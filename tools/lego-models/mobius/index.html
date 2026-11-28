@@ -268,6 +268,7 @@ const STYLE = {
   top:  { col: h => (trueStyle() ? [h, LS.edge(h)] : ["#f7ce1e", "#5c4a00"]), dash: false, studs: true },
   below:{ col: h => (trueStyle() ? [h, LS.edge(h)] : ["#1e8fe6", "#06345a"]), dash: false, studs: true },
   attach:{ col: h => (trueStyle() ? [h, LS.edge(h)] : ["#a97fe0", "#3c2366"]), dash: false, studs: true },
+  hang: { col: h => ["none", "#2a1250"], dash: true, studs: false },
 };
 let current = [];
 function brickSVG(b, kind, ring) {
@@ -313,6 +314,8 @@ function mapSVG(pg) {
     bricks.filter(b => b.k === L && placedPg[b.n] < pg.idx).forEach(b => s += brickSVG(b, "old"));
     if (pg.kind === "stand") pg.pl.layers.flat().map(B_).filter(b => b.k === L).forEach(b => s += brickSVG(b, "old", RING_PILLAR));
     if (pg.kind === "attach") pieceBricks(pg.pc).map(B_).filter(b => b.k === L).forEach(b => s += brickSVG(b, "attach", RING_PIECE));
+    // a sub-build's lower bricks, hanging below this layer: dashed outlines drawn over everything, so its shape and turn are clear
+    if (pg.kind === "attach") pieceBricks(pg.pc).map(B_).filter(b => b.k < L).forEach(b => s += brickSVG(b, "hang"));
     pg.items.forEach(b => s += brickSVG(b, "top"));
     return s + "</svg>";
   }
@@ -385,10 +388,17 @@ function show(i) {
   $("parts").innerHTML = LS.distinct(SC).map(cl => chip(cl.hex, 4, cnt4(cl)) + chip(cl.hex, 2, cnt2(cl))).join("");
   const nn = String(s + 1).padStart(2, "0"), dir = `steps${LS.suffix(SC)}`;
   $("shot").src = pg.kind === "main" ? `${dir}/step_${nn}.webp` : pg.kind === "pillar" ? `${dir}/pillar_${pg.pl.name}.webp` : pg.kind === "stand" ? `${dir}/stand_${pg.pl.name}.webp`
-    : pg.kind === "attach" ? `${dir}/attach_${pg.pc.name}.webp` : `${dir}/sub_${pg.pc.name}_${pg.li + 1}.webp`;
-  $("belowwrap").classList.add("hidden");
+    : pg.kind === "attach" ? `${dir}/hover_${pg.pc.name}.webp` : `${dir}/sub_${pg.pc.name}_${pg.li + 1}.webp`;
+  // lowering a sub-build: the main picture has it just above its place, the second one shows it landed
+  $("belowwrap").classList.toggle("hidden", pg.kind !== "attach");
+  $("below").style.maxWidth = "";
+  if (pg.kind === "attach") {
+    $("belowwrap").querySelector("h2").textContent = `Sub-build ${pg.pc.name} in place`;
+    $("below").style.maxWidth = "62%";
+    $("below").src = `${dir}/attach_${pg.pc.name}.webp`; $("below").alt = `Sub-build ${pg.pc.name} in place on the model`;
+  }
   $("shottitle").textContent = pg.kind === "main" ? "Model after this step" : pg.kind === "pillar" ? `Pillar ${pg.pl.name}, ready to stand` : pg.kind === "stand" ? `Pillar ${pg.pl.name} in place`
-    : pg.kind === "attach" ? `Sub-build ${pg.pc.name} in place` : `Sub-build ${pg.pc.name} so far`;
+    : pg.kind === "attach" ? `Sub-build ${pg.pc.name}, just above its place` : `Sub-build ${pg.pc.name} so far`;
   $("maptitle").textContent = pg.kind === "main" ? `Layer ${pg.layer + 1} from above` : pg.kind === "pillar" ? `Pillar ${pg.pl.name}, layer by layer`
     : pg.kind === "stand" ? `Layer 1 from above: where pillar ${pg.pl.name} stands` : pg.kind === "attach" ? `Layer ${pg.layer + 1} from above: where sub-build ${pg.pc.name} lands`
     : `Sub-build ${pg.pc.name}: its layer ${pg.li + 1} from above`;
@@ -403,7 +413,8 @@ function show(i) {
     lg = `<span>${newSw}new: place on top</span>`;
     if (pg.kind !== "main" && pg.kind !== "piece") lg = "";
     const subSw = trueStyle() ? sw(main, `3px solid ${RING_PIECE}`) : sw("#a97fe0", `3px solid ${RING_PIECE}`);
-    if (pg.kind === "attach") lg += `<span>${subSw}sub-build ${pg.pc.name}: its bricks in this layer</span>`;
+    if (pg.kind === "attach") lg += `<span>${subSw}sub-build ${pg.pc.name}: its bricks in this layer</span>` +
+      (pieceBricks(pg.pc).some(n => bricks[n].k < pg.layer) ? `<span>${sw("none", "1.5px dashed #2a1250")}its lower bricks, hanging below</span>` : "");
     if (pg.kind === "piece" && pg.attach.length) lg += `<span>${subSw}sub-build ${pg.attach.map(x => x.name).join(", ")} lands here</span>`;
     if (pg.kind === "stand") lg += `<span>${sw("#6c6e68", `3px solid ${RING_PILLAR}`)}pillar ${pg.pl.name} stands here</span>`;
     if (pg.kind !== "piece" && bricks.some(b => b.k === pg.layer && placedPg[b.n] < pg.idx)) lg += `<span>${trueStyle() ? sw(fadeOf(main), `1px solid ${fadeEdge(main)}`) : sw("#d01012", "1px solid #3a0a04")}already in place</span>`;
@@ -433,7 +444,8 @@ function show(i) {
   } else if (pg.kind === "attach") {
     const top = pieceBricks(pg.pc).map(B_).filter(b => b.k === pg.layer);
     t = `<h3>Lower sub-build ${pg.pc.name}</h3><p>Lower sub-build ${pg.pc.name} straight down onto the model, so its top bricks (purple on the map, ${ringBox(top)}) sit on layer ${pg.layer}. ` +
-        `Its lower bricks hang beside the layers below. In the picture it's the ${trueStyle() ? "full-colour" : "purple"} part.</p>`;
+        `Its lower bricks hang beside the layers below (dashed outlines on the map).</p>` +
+        `<p>The big picture shows it ${trueStyle() ? "in full colour" : "in purple"} just above its place, turned the way it goes in; the small one shows it landed.</p>`;
   } else {
     t = `<h3>Build layer ${s + 1}</h3>`;
     t += s === 0 ? `<p>Place ${bricksTxt} directly on the baseplates.</p>` : cnt ? `<p>Place the ${bricksTxt} on top of layer ${s}, in any order.</p>` : `<p>Nothing more to add in this layer.</p>`;
@@ -446,7 +458,7 @@ function show(i) {
 $("mapwrap").addEventListener("click", e => {
   const g = e.target.closest("g[data-idx]"); if (!g) return;
   const { b, kind } = current[+g.dataset.idx], r = rect(b);
-  const what = kind === "top" ? "new, on top" : kind === "attach" ? "part of a sub-build" : kind === "old" ? "already placed" : "layer below";
+  const what = kind === "top" ? "new, on top" : kind === "attach" ? "part of a sub-build" : kind === "hang" ? `part of the sub-build, hanging below (layer ${b.k + 1})` : kind === "old" ? "already placed" : "layer below";
   const nm = bname(b);
   $("info").textContent = `${nm[0].toUpperCase() + nm.slice(1)} ${b.o === 2 ? "2×2" : "2×4"} · columns ${r.x + 1}–${r.x + r.w} · rows ${r.y + 1}–${r.y + r.h} · layer ${b.k + 1} (${what})`;
 });
