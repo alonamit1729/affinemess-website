@@ -60,6 +60,10 @@ main { max-width: 1240px; margin: 0 auto; padding: 12px 16px 40px; display: grid
 .mapwrap { overflow-x: auto; border-radius: 6px; background: #f7f9fb; }
 .mapwrap svg { display: block; width: 100%; height: auto; }
 .mapwrap.zoom svg { width: 260%; }
+#shot, #below { cursor: zoom-in; }
+#lightbox { position: fixed; inset: 0; z-index: 50; background: rgba(20, 16, 10, 0.88); overflow: auto; cursor: zoom-out; display: none; }
+#lightbox.open { display: block; }
+#lightbox img { display: block; max-width: none; margin: auto; }
 .front { text-align: center; font-size: 12px; color: var(--muted); }
 .info { font-family: var(--mono); font-size: 13px; color: var(--ink); min-height: 1.4em; padding: 0 4px; }
 .todo { padding: 14px 18px; display: grid; gap: 10px; }
@@ -394,17 +398,17 @@ function show(i) {
   $("parts").innerHTML = LS.distinct(SC).map(cl => SIZES.map(z => chip(cl.hex, z, cntOf(cl, z))).join("")).join("");
   const nn = String(s + 1).padStart(2, "0"), dir = `steps${LS.suffix(SC)}`;
   $("shot").src = pg.kind === "main" ? `${dir}/step_${nn}.webp` : pg.kind === "pillar" ? `${dir}/pillar_${pg.pl.name}.webp` : pg.kind === "stand" ? `${dir}/stand_${pg.pl.name}.webp`
-    : pg.kind === "attach" ? `${dir}/hover_${pg.pc.name}.webp` : `${dir}/sub_${pg.pc.name}_${pg.li + 1}.webp`;
+    : pg.kind === "attach" ? `${dir}/hoverz_${pg.pc.name}.webp` : `${dir}/sub_${pg.pc.name}_${pg.li + 1}.webp`;
   // lowering a sub-build: the main picture has it just above its place, the second one shows it landed
   $("belowwrap").classList.toggle("hidden", pg.kind !== "attach");
   $("below").style.maxWidth = "";
   if (pg.kind === "attach") {
-    $("belowwrap").querySelector("h2").textContent = `Sub-build ${pg.pc.name} in place`;
+    $("belowwrap").querySelector("h2").textContent = `Sub-build ${pg.pc.name} in place, on the whole model`;
     $("below").style.maxWidth = "62%";
     $("below").src = `${dir}/attach_${pg.pc.name}.webp`; $("below").alt = `Sub-build ${pg.pc.name} in place on the model`;
   }
   $("shottitle").textContent = pg.kind === "main" ? "Model after this step" : pg.kind === "pillar" ? `Pillar ${pg.pl.name}, ready to stand` : pg.kind === "stand" ? `Pillar ${pg.pl.name} in place`
-    : pg.kind === "attach" ? `Sub-build ${pg.pc.name}, just above its place` : `Sub-build ${pg.pc.name} so far`;
+    : pg.kind === "attach" ? `Sub-build ${pg.pc.name}, just above its place (close-up)` : `Sub-build ${pg.pc.name} so far`;
   $("maptitle").textContent = pg.kind === "main" ? `Layer ${pg.layer + 1} from above` : pg.kind === "pillar" ? `Pillar ${pg.pl.name}, layer by layer`
     : pg.kind === "stand" ? `Layer 1 from above: where pillar ${pg.pl.name} stands` : pg.kind === "attach" ? `Layer ${pg.layer + 1} from above: where sub-build ${pg.pc.name} lands`
     : `Sub-build ${pg.pc.name}: its layer ${pg.li + 1} from above`;
@@ -451,7 +455,7 @@ function show(i) {
     const top = pieceBricks(pg.pc).map(B_).filter(b => b.k === pg.layer);
     t = `<h3>Lower sub-build ${pg.pc.name}</h3><p>Lower sub-build ${pg.pc.name} straight down onto the model, so its top bricks (purple on the map, ${ringBox(top)}) sit on layer ${pg.layer}. ` +
         `Its lower bricks hang beside the layers below (dashed outlines on the map).</p>` +
-        `<p>The big picture shows it ${trueStyle() ? "in full colour" : "in purple"} just above its place, turned the way it goes in; the small one shows it landed.</p>`;
+        `<p>The big picture is a close-up of it ${trueStyle() ? "in full colour" : "in purple"}, just above its place and turned the way it goes in; the small one shows it landed, on the whole model. Tap a picture to enlarge it.</p>`;
   } else {
     t = `<h3>Build layer ${s + 1}</h3>`;
     t += s === 0 ? `<p>Place ${bricksTxt} directly on the baseplates.</p>` : cnt ? `<p>Place the ${bricksTxt} on top of layer ${s}, in any order.</p>` : `<p>Nothing more to add in this layer.</p>`;
@@ -472,6 +476,18 @@ $("prev").onclick = () => show(page - 1);
 $("next").onclick = () => show(page + 1);
 $("begin-btn").onclick = () => show(0);
 $("range").oninput = e => show(+e.target.value - 1);
+// tap a picture to see it enlarged, centred where you tapped; tap again or Esc to close
+const LB = document.createElement("div"); LB.id = "lightbox"; LB.innerHTML = '<img alt="">'; document.body.appendChild(LB);
+function openLB(img, e) {
+  const r = img.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+  const W = Math.max(img.naturalWidth, r.width * 2.2), H = W * img.naturalHeight / img.naturalWidth;
+  const big = LB.querySelector("img"); big.src = img.currentSrc || img.src; big.alt = img.alt;
+  big.style.width = W + "px"; big.style.height = H + "px";
+  LB.classList.add("open"); LB.scrollLeft = fx * W - innerWidth / 2; LB.scrollTop = fy * H - innerHeight / 2;
+}
+["shot", "below"].forEach(id => $(id).addEventListener("click", e => openLB(e.currentTarget, e)));
+LB.addEventListener("click", () => LB.classList.remove("open"));
+addEventListener("keydown", e => { if (e.key === "Escape") LB.classList.remove("open"); });
 $("zoom").onclick = e => { const z = $("mapwrap").classList.toggle("zoom"); e.target.setAttribute("aria-pressed", z); e.target.textContent = z ? "Fit" : "Zoom"; };
 document.addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT") return;
