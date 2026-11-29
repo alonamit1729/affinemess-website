@@ -155,7 +155,7 @@ a.am-btn { text-decoration:none; display:inline-block; }
 <script>
 // bricks per role (0 side A, 1 side B, 2 rim, 3 pillar) as [2x4, 2x2]
 // or, for a model with more brick sizes, { size: [count per role] }
-const COUNTS = { mobius: {"2×4": [1310, 0, 0, 136], "2×3": [1211, 0, 0, 0], "2×2": [333, 0, 0, 0], "1×4": [553, 0, 0, 0], "1×3": [910, 0, 0, 0], "1×2": [470, 0, 0, 0], "1×1": [36, 0, 0, 0]}, trefoil: [[3013, 84], [2936, 150], [1910, 155], [129, 2]],
+const COUNTS = { mobius: {"2×4": [1310, 0, 0, 136], "2×3": [1211, 0, 0, 0], "2×2": [333, 0, 0, 0], "1×4": [553, 0, 0, 0], "1×3": [910, 0, 0, 0], "1×2": [470, 0, 0, 0], "1×1": [36, 0, 0, 0]}, trefoil: {"2×4": [319, 326, 249, 68], "2×3": [392, 442, 296, 0], "2×2": [104, 119, 105, 0], "1×4": [186, 171, 171, 0], "1×3": [237, 266, 288, 0], "1×2": [186, 161, 218, 0], "1×1": [13, 17, 42, 0]},
                  boy: [[4929, 197], null, [385, 31], null, [1475, 17]],
                  antioloid: [[2504, 97], [2462, 65], [766, 55], [90, 1], null, [820, 46]],
                  borromean: [[2262, 64], [2173, 295], [524, 42], [9, 3], null, [506, 64], [514, 53]] };
@@ -177,11 +177,11 @@ const MODELS = {
       <p>A band with a half twist: one side, one edge. Tilted 65° so that no part of the band is flatter than about 51°, which lets it go up layer by layer like a curved wall. It is drawn at one-stud resolution, and the bricks of each layer straddle the joints of the layer below, as in a brick wall.</p>
       <table class="facts"><tr><td>Bricks</td><td>4,959</td></tr>__PARTS__
       <tr><td>Size</td><td>78 × 40 × 82 cm</td></tr><tr><td>Layers</td><td>85</td></tr><tr><td>Weight</td><td>≈ 7.6 kg</td></tr></table>` },
-  trefoil: { w: 1552, h: 1940, alt: sc => `Photo-real render of the trefoil Seifert surface in ${LEGO_SCHEMES.distinct(sc).map(c => c.name).join(", ")} bricks`,
+  trefoil: { w: 1474, h: 1842, alt: sc => `Photo-real render of the trefoil Seifert surface in ${LEGO_SCHEMES.distinct(sc).map(c => c.name).join(", ")} bricks`,
     html: `<h2>A Seifert surface for the trefoil</h2>
-      <p>One page of the Milnor fibration of <em>z² + w³</em>: a punctured torus whose single edge is the trefoil knot. It is orientable, so its two sides get two colours, __C0__ and __C1__; the __C2__ bricks trace the knot.</p>
-      <table class="facts"><tr><td>Bricks</td><td>8,379</td></tr>__PARTS__
-      <tr><td>Size</td><td>66 × 82 × 81 cm</td></tr><tr><td>Layers</td><td>84</td></tr><tr><td>Weight</td><td>≈ 19 kg</td></tr></table>` },
+      <p>One page of the Milnor fibration of <em>z² + w³</em>: a punctured torus whose single edge is the trefoil knot. It is orientable, so its two sides get two colours, __C0__ and __C1__; the __C2__ bricks trace the knot. It is drawn at one-stud resolution, as a band four studs thick, and the bricks of each layer straddle the joints of the layer below.</p>
+      <table class="facts"><tr><td>Bricks</td><td>4,376</td></tr>__PARTS__
+      <tr><td>Size</td><td>46 × 58 × 57 cm</td></tr><tr><td>Layers</td><td>59</td></tr><tr><td>Weight</td><td>≈ 6.7 kg</td></tr></table>` },
   antioloid: { w: 2800, h: 2240, alt: sc => `Photo-real render of the anti-oloid in ${LEGO_SCHEMES.distinct(sc).map(c => c.name).join(", ")} bricks`,
     html: `<h2>Anti-oloid</h2>
       <p>The oloid's two circles, equal and in perpendicular planes with each through the other's centre, joined by a band of straight segments. The circles are linked once, so the band is an annulus with a full twist: a Hopf band. Its sides are __C0__ and __C1__; the upright circle is __C2__ and the level one __C5__.</p>

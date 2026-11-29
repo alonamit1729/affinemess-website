@@ -14,10 +14,9 @@
     mobius: [   // the stud-resolution model (2026-11-28); other colour schemes to be redone for it
       { id: "classic", name: "Red", colors: [RED, null, RED, DBG] },
     ],
-    trefoil: [
-      { id: "classic", name: "Orange, azure, white", colors: [["#fe8a18", "orange"], ["#36aebf", "medium azure"], WHITE, DBG] },
-      { id: "red-white-black", name: "Red rim, white and black", colors: [WHITE, ["#05131d", "black"], RED, DBG] },
-      { id: "red-white-grey", name: "Red rim, white and grey", colors: [WHITE, ["#a0a5a9", "light bluish grey"], RED, DBG] },
+    trefoil: [   // the stud-resolution model (2026-11-29); both schemes' step pictures are in full colour
+      { id: "classic", name: "Orange, azure, white", style: "true", colors: [["#fe8a18", "orange"], ["#36aebf", "medium azure"], WHITE, DBG] },
+      { id: "navy-tan", name: "Navy and tan, red knot", style: "true", colors: [["#0a3463", "dark blue"], ["#e4cd9e", "tan"], RED, ["#a0a5a9", "light bluish grey"]] },
     ],
     antioloid: [   // role 2 = the upright circle, role 5 = the level circle
       { id: "classic", name: "Orange, azure", colors: [["#fe8a18", "orange"], ["#36aebf", "medium azure"], WHITE, DBG, null, ["#0a3463", "dark blue"]] },
