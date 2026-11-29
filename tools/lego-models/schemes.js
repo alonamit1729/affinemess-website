@@ -26,9 +26,9 @@
       { id: "classic", name: "Black, white, grey rings", colors: [["#fe8a18", "orange"], ["#36aebf", "medium azure"], ["#05131d", "black"], ["#a0a5a9", "light bluish grey"], null, WHITE, DBG] },
       { id: "primary", name: "Red, blue, yellow rings", colors: [WHITE, DBG, RED, ["#a0a5a9", "light bluish grey"], null, ["#0055bf", "blue"], ["#f2cd37", "yellow"]] },
     ],
-    boy: [   // one-sided: no side B; no pillars; role 4 is the double curve
-      { id: "classic", name: "Azure, orange curve", colors: [["#36aebf", "medium azure"], null, WHITE, null, ["#fe8a18", "orange"]] },
-      { id: "white-red", name: "White, red rim, black curve", colors: [WHITE, null, RED, null, ["#05131d", "black"]] },
+    boy: [   // the stud-resolution model (2026-11-29): one-sided, no side B; no pillars; role 4 is the double curve
+      { id: "classic", name: "Azure, orange curve", style: "true", colors: [["#36aebf", "medium azure"], null, WHITE, null, ["#fe8a18", "orange"]] },
+      { id: "white-blue-red", name: "White, blue rim, red curve", style: "true", colors: [WHITE, null, ["#0055bf", "blue"], null, RED] },
     ],
   };
   function get(model, id) {
