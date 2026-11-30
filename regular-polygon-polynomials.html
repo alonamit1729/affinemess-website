@@ -183,7 +183,7 @@ input[type=range] { accent-color:var(--accent); }
           <div class="box" id="stair"><canvas></canvas></div>
           <div class="status" id="status"></div>
         </div>
-        <p class="norot" id="norot" hidden>Rotation is explored for the triangle to the hexagon. Here you see the Chebyshev position only.</p>
+        <p class="norot" id="norot" hidden>In the least possible degree, this Chebyshev position is the only rotation of the polygon that works (up to mirroring in the x-axis). Rotations away from it are explored for the triangle to the hexagon.</p>
         <div id="exact">
           <div class="fblock"><span class="am-label">the derivative</span><span class="tex-block" id="fd"></span></div>
           <div class="fblock"><span class="am-label">the polynomial</span><span class="tex-block" id="fp"></span></div>
@@ -470,7 +470,7 @@ function texts() {
   if (atC) exactPanel();
   if (ROT[k]) {
     let st;
-    if (atC) st = '<span class="rigid"><b>Rigid.</b></span> The Chebyshev position: P′ ∝ T' + sub(k) + ', the only polynomial of degree ' + r.deg + ' with these extrema. Turn the polygon to climb the staircase.';
+    if (atC) st = '<span class="rigid"><b>Rigid.</b></span> The Chebyshev position: P′ ∝ T' + sub(k) + '. Degree ' + r.deg + ' is the least any polynomial with ' + k + ' extrema can have, and in that degree this is the only rotation of the ' + NAMES[k] + ' that works (up to mirroring in the x-axis), realized by exactly this one polynomial. Turn the polygon to climb the staircase.';
     else if (r.rigid) { const nx = R[i + (i > center ? 1 : -1)]; st = '<span class="rigid"><b>Rigid.</b></span> The end of the degree-' + r.deg + ' step: the family has collapsed to this one polynomial.' + (nx ? ' One notch further needs degree ' + nx.deg + '.' : ' Beyond this, more than degree ' + r.deg + ' is needed.'); }
     else st = 'Degree ' + r.deg + ' is the least possible here (t = ' + (r.t < 0 ? '−' : '') + Math.abs(r.t).toFixed(4) + '), and the solutions of that degree form a <b>' + dim + '-parameter family</b>.';
     $('status').innerHTML = st;
