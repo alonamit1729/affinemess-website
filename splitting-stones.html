@@ -6,6 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..500,0..100&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="quora/katex/katex.min.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css'">
 <style>
 /* am-kit v1 BEGIN */
 :root{
@@ -91,6 +92,13 @@ input[type=range] { accent-color:var(--accent); }
 :root { --series-1:#35598F; --series-2:#4F7A4A; }
 .ls-n { width:9.5em; }
 .ls-ab { width:3.4em; text-align:center; }
+/* math in controls: KaTeX when loaded, italic serif fallback; never uppercase mono */
+.mv, .tex { font-family:var(--serif); font-style:italic; text-transform:none; letter-spacing:0; }
+.katex { font-size:1.08em; text-transform:none; letter-spacing:0; }
+.ls-var { font-size:19px; color:var(--ink); line-height:1; padding:0 1px; }
+.ls-var .katex { font-size:1em; }
+.am-label .katex, .am-label .mv { font-size:1.45em; color:var(--ink-soft); }
+.ls-legend .katex, .ls-legend .mv { font-size:1.35em; color:var(--ink-soft); }
 .ls-group { display:inline-flex; align-items:center; gap:8px; }
 .ls-speed { width:110px; }
 #cv { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; display:block; }
@@ -106,7 +114,7 @@ input[type=range] { accent-color:var(--accent); }
 .ls-card .ls-sing b { color:var(--accent-deep); font-weight:500; }
 .ls-card .ls-line em { color:var(--accent-deep); }
 .ls-legend { position:absolute; right:14px; top:12px; z-index:4; display:flex; gap:14px; font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-faint); pointer-events:none; }
-.ls-legend span::before { content:""; display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; vertical-align:-1px; background:var(--c); }
+.ls-legend > span::before { content:""; display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; vertical-align:-1px; background:var(--c); }
 .ls-err { font-family:var(--mono); font-size:11px; color:var(--accent-deep); }
 @media (max-width:900px) { .ls-legend { display:none; } }
 @media (max-width:600px) {
@@ -122,19 +130,19 @@ input[type=range] { accent-color:var(--accent); }
   <header class="am-bar">
     <a class="am-home" href="https://affinemess.com/#applets/splitting-stones" target="_top">affine<span class="sep">·</span>mess</a>
     <span class="ls-group">
-      <label class="am-label" for="aIn">a</label>
+      <label class="ls-var" for="aIn"><span class="tex" data-tex="a">a</span></label>
       <input id="aIn" class="am-input ls-ab" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="1">
-      <label class="am-label" for="bIn">b</label>
+      <label class="ls-var" for="bIn"><span class="tex" data-tex="b">b</span></label>
       <input id="bIn" class="am-input ls-ab" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="3">
     </span>
     <span class="ls-group">
-      <label class="am-label" for="nIn">n</label>
+      <label class="ls-var" for="nIn"><span class="tex" data-tex="n">n</span></label>
       <input id="nIn" class="am-input ls-n" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="20">
-      <button class="am-btn" id="goBtn">Go</button>
     </span>
     <span class="am-seg">
       <button class="am-btn" id="playBtn" aria-pressed="false">Play</button>
-      <button class="am-btn" id="stepBtn">Step</button>
+      <button class="am-btn" id="backBtn" title="One step back (left arrow)">Back</button>
+      <button class="am-btn" id="stepBtn" title="One step forward (right arrow)">Step</button>
       <button class="am-btn" id="endBtn">End</button>
       <button class="am-btn" id="resetBtn">Reset</button>
     </span>
@@ -174,7 +182,7 @@ input[type=range] { accent-color:var(--accent); }
       <p>The largest singleton grows like log<sub>&mu;</sub>&thinsp;<i>n</i>, where &mu; is the smallest absolute value of a root of <i>P</i>. For (1, 3), &mu; = &radic;2, so a run with <i>n</i> stones lasts about 2&thinsp;log<sub>2</sub><i>n</i> steps. For larger <i>b</i>, &mu; is close to 1 and runs get long.</p>
       <p>The applet's cycle detector looks for any repeated window, not just the wave. It costs nothing, and it double-checks the theorem on every run.</p>
       <h3>Reading the picture</h3>
-      <p>Dark stones are waiting to be processed. Blue stones are the half heading to <i>i</i>+<i>a</i>, green the half heading to <i>i</i>+<i>b</i>, and ochre stones are singletons. For larger <i>n</i> the piles become bars, labelled with their counts. Drag the line sideways to look around; Play or Step picks the cursor up again. Space plays or pauses, and the right arrow steps.</p>
+      <p>Dark stones are waiting to be processed. Blue stones are the half heading to <i>i</i>+<i>a</i>, green the half heading to <i>i</i>+<i>b</i>, and ochre stones are singletons. For larger <i>n</i> the piles become bars, labelled with their counts. Play runs the process for the <i>a</i>, <i>b</i> and <i>n</i> in the bar (change them and press Play again for a new run); Back and Step move one step at a time, End jumps to the finish, and Reset starts over. Drag the line sideways to look around; Play, Back or Step picks the cursor up again. Keys: space plays or pauses, the left and right arrows step back and forward.</p>
     </aside>
   </div>
 </div>
@@ -200,15 +208,44 @@ input[type=range] { accent-color:var(--accent); }
 /* am-kit v1 END */
 </script>
 <script>
+/* KaTeX: the site's own copy (as on the Quora pages), else the same version from cdnjs */
+(function () {
+  function renderAll() {
+    document.querySelectorAll('.tex').forEach(function (e) {
+      try { katex.render(e.getAttribute('data-tex'), e, { throwOnError: false }); } catch (_) {}
+    });
+    window.dispatchEvent(new Event('katex-ready'));
+  }
+  function load(src, fallback) {
+    var sc = document.createElement('script');
+    sc.src = src; sc.onload = renderAll;
+    if (fallback) sc.onerror = function () { load(fallback, null); };
+    document.head.appendChild(sc);
+  }
+  load('quora/katex/katex.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js');
+})();
+</script>
+<script>
 (function () {
 'use strict';
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
-const nIn = $('nIn'), playBtn = $('playBtn'), stepBtn = $('stepBtn'), endBtn = $('endBtn'), resetBtn = $('resetBtn');
+const nIn = $('nIn'), playBtn = $('playBtn'), stepBtn = $('stepBtn'), endBtn = $('endBtn'), resetBtn = $('resetBtn'), backBtn = $('backBtn');
 const speedIn = $('speed'), errEl = $('err');
 const aIn = $('aIn'), bIn = $('bIn');
 const MAXDIGITS = 80, MAXB = 12, MAXSTEPS = 200000;
 let A = 1, B = 3;
+
+/* ---------- math typesetting ---------- */
+function m(tex) {
+  if (window.katex) { try { return katex.renderToString(tex, { throwOnError: false }); } catch (_) {} }
+  const html = tex.replace(/\{,\}/g, ',').replace(/\\times/g, '×').replace(/\^\{(\d+)\}/g, '<sup>$1</sup>');
+  return '<span class="mv">' + html + '</span>';
+}
+function setLegend() {
+  $('legA').innerHTML = 'to ' + m('i+' + A);
+  $('legB').innerHTML = 'to ' + m('i+' + B);
+}
 
 /* ---------- numbers ---------- */
 function fmtFull(b) {
@@ -273,7 +310,7 @@ function simulate(n) {
   let last = 2;
   for (const s of steps) if (s.h > 0n) last = Math.max(last, s.i + B); else last = Math.max(last, s.i);
   if (result.type === 'loop') last = Math.max(last, result.endI + B + 2);
-  return { n, steps, result, peak, last, peakF: 1 };
+  return { n, a: A, b: B, steps, result, peak, last, peakF: 1 };
 }
 
 /* ---------- state ---------- */
@@ -348,8 +385,12 @@ function setPlaying(p) {
   playing = p;
   playBtn.setAttribute('aria-pressed', p ? 'true' : 'false');
   playBtn.textContent = p ? 'Pause' : 'Play';
+  refreshButtons();
+}
+function refreshButtons() {
   const fin = run && done();
-  playBtn.disabled = stepBtn.disabled = endBtn.disabled = !!fin;
+  stepBtn.disabled = endBtn.disabled = !!fin && !inputsChanged();
+  backBtn.disabled = !run || (idx === 0 && !anim);
 }
 
 /* ---------- layout ---------- */
@@ -586,16 +627,24 @@ function singList() {
   if (!arr.length) return 'Singletons: none yet';
   return 'Singletons (' + arr.length + '): <b>' + arr.join(', ') + '</b>';
 }
+function texN(b) {
+  const t = b.toString();
+  if (t.length <= 12) return t.replace(/\B(?=(\d{3})+(?!\d))/g, '{,}');
+  return t[0] + '.' + t.slice(1, 3) + '\\times10^{' + (t.length - 1) + '}';
+}
+function params() {
+  return m('(a,b)=(' + run.a + ',' + run.b + ')') + ' · ' + m('n=' + texN(run.n));
+}
 function updateStatus() {
   const L = $('cardLabel'), T = $('cardLine'), S = $('cardSing');
   const res = run.result;
   S.innerHTML = singList();
   if (done()) {
     if (res.type === 'term') {
-      L.textContent = 'Terminated · (a, b) = (' + A + ', ' + B + ') · n = ' + nLabel(run.n);
+      L.innerHTML = 'Terminated · ' + params();
       T.innerHTML = 'Nothing left from position ' + res.i + ' on: every stone is a singleton.';
     } else if (res.type === 'loop') {
-      L.textContent = 'Runs forever · (a, b) = (' + A + ', ' + B + ') · n = ' + nLabel(run.n);
+      L.innerHTML = 'Runs forever · ' + params();
       T.innerHTML = 'The window (' + winText(res.win) + ') at <i>i</i> = ' + res.i +
         ' repeats the one at <i>i</i> = ' + res.first + (res.period === 1 ? '' : ' (period ' + res.period + ')') +
         ', so the pattern marches right forever. <em>No new singletons can appear.</em>';
@@ -607,7 +656,8 @@ function updateStatus() {
     return;
   }
   const s = anim ? anim.s : run.steps[idx];
-  L.textContent = (s.loop ? 'Looping · ' : '') + 'Step i = ' + s.i + ' · (a, b) = (' + A + ', ' + B + ') · n = ' + nLabel(run.n);
+  L.innerHTML = (s.loop ? 'Looping · ' : '') + 'Step ' + m('i=' + s.i) + ' · ' + params();
+  refreshButtons();
   let line;
   if (s.m === 0n) line = 'No stones at ' + s.i + '. Move on.';
   else if (s.h === 0n) line = 'One stone at ' + s.i + ': it stays behind as a singleton.';
@@ -640,49 +690,80 @@ function frame(now) {
 
 /* ---------- controls ---------- */
 function gcd(x, y) { while (y) [x, y] = [y, x % y]; return x; }
-function readAB() {
-  const a = parseInt(aIn.value.trim(), 10), b = parseInt(bIn.value.trim(), 10);
-  if (!/^\d+$/.test(aIn.value.trim()) || !/^\d+$/.test(bIn.value.trim()) || !(a >= 1 && a < b && b <= MAXB))
-    return 'need 1 ≤ a < b ≤ ' + MAXB;
-  if (gcd(a, b) !== 1) return 'a and b should have no common factor';
-  A = a; B = b;
-  $('legA').textContent = 'to i+' + A; $('legB').textContent = 'to i+' + B;
-  return null;
-}
-function go() {
-  const e = readAB();
-  if (e) { errEl.textContent = e; return; }
+function readInputs() {
+  const as = aIn.value.trim(), bs = bIn.value.trim();
+  const a = parseInt(as, 10), b = parseInt(bs, 10);
+  if (!/^\d+$/.test(as) || !/^\d+$/.test(bs) || !(a >= 1 && a < b && b <= MAXB))
+    return { err: 'need 1 ≤ a < b ≤ ' + MAXB };
+  if (gcd(a, b) !== 1) return { err: 'a and b should have no common factor' };
   const n = parseN(nIn.value);
-  if (n === null) { errEl.textContent = 'positive integer, up to ' + MAXDIGITS + ' digits'; return; }
-  errEl.textContent = '';
-  start(n);
-  setPlaying(true); beginStep();
+  if (n === null) return { err: 'n: a positive integer, up to ' + MAXDIGITS + ' digits' };
+  return { a, b, n };
 }
-$('goBtn').addEventListener('click', go);
-for (const el of [nIn, aIn, bIn]) el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
-playBtn.addEventListener('click', () => {
-  if (done()) return;
+function inputsChanged() {
+  const q = readInputs();
+  return !q.err && run && (q.a !== run.a || q.b !== run.b || q.n !== run.n);
+}
+// Start a fresh run from the inputs. Returns false if the inputs are invalid.
+function fresh() {
+  const q = readInputs();
+  if (q.err) { errEl.textContent = q.err; return false; }
+  errEl.textContent = '';
+  A = q.a; B = q.b; setLegend();
+  start(q.n);
+  return true;
+}
+// If the inputs differ from the current run, start over from them first.
+function sync() {
+  if (!run || inputsChanged()) return fresh();
+  const q = readInputs();
+  errEl.textContent = q.err || '';
+  return !q.err || !!run;
+}
+function play() {
+  if (!sync()) return;
   follow = true;
-  if (playing) { setPlaying(false); }
-  else { setPlaying(true); if (!anim) beginStep(); }
-});
+  if (playing) { setPlaying(false); return; }
+  if (done()) start(run.n);           // finished: play again from the start
+  setPlaying(true); if (!anim) beginStep();
+}
+function rebuild() {                  // recompute the picture after the first idx steps
+  live = [run.n]; single = new Set();
+  for (let k = 0; k < idx; k++) commit(run.steps[k]);
+}
+function back() {
+  if (!run) return;
+  follow = true; setPlaying(false);
+  if (anim) { anim = null; updateStatus(); return; }   // undo the step in flight
+  if (idx === 0) return;
+  idx--; rebuild(); updateStatus();
+}
+playBtn.addEventListener('click', play);
+for (const el of [nIn, aIn, bIn]) {
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (fresh()) { setPlaying(true); beginStep(); } } });
+  el.addEventListener('input', refreshButtons);
+}
 stepBtn.addEventListener('click', () => {
+  if (!sync()) return;
   follow = true;
   setPlaying(false);
   if (anim) { finishAnim(); updateStatus(); }
   else if (beginStep()) {} else updateStatus();
   if (done()) updateStatus();
 });
+backBtn.addEventListener('click', back);
 endBtn.addEventListener('click', () => {
+  if (!sync()) return;
   finishAnim();
   while (idx < run.steps.length) { commit(run.steps[idx]); idx++; }
   follow = true; setPlaying(false); updateStatus();
 });
-resetBtn.addEventListener('click', () => { start(run.n); });
+resetBtn.addEventListener('click', () => { fresh(); });
 addEventListener('keydown', e => {
   if (e.target === nIn || e.target === aIn || e.target === bIn) return;
   if (e.key === ' ') { e.preventDefault(); playBtn.click(); }
   else if (e.key === 'ArrowRight') { e.preventDefault(); stepBtn.click(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); backBtn.click(); }
 });
 
 // panning
@@ -713,8 +794,9 @@ try {
   if (q.get('b')) bIn.value = q.get('b');
   if (q.get('n')) nIn.value = q.get('n');
 } catch (_) {}
-if (readAB()) { aIn.value = '1'; bIn.value = '3'; readAB(); }
-start(parseN(nIn.value) || 20n);
+if (readInputs().err) { aIn.value = '1'; bIn.value = '3'; nIn.value = '20'; }
+fresh();
+window.addEventListener('katex-ready', () => { setLegend(); if (run) updateStatus(); });
 requestAnimationFrame(frame);
 })();
 </script>
