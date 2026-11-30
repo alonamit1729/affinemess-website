@@ -111,6 +111,9 @@ input[type=range] { accent-color:var(--accent); }
 .ls-card .am-label { display:block; margin-bottom:2px; }
 .ls-card .ls-line { font-size:15px; line-height:1.4; }
 .ls-card .ls-sing { font-family:var(--mono); font-size:11.5px; color:var(--ink-soft); margin-top:5px; line-height:1.5; word-break:break-word; }
+.ls-card .ls-val { margin-top:7px; padding-top:6px; border-top:1px solid var(--line-soft); font-size:14.5px; line-height:1.55; color:var(--ink); }
+.ls-card .ls-val .katex { font-size:1.06em; }
+.ls-card .ls-beta { font-size:13px; color:var(--ink-soft); margin-top:2px; }
 .ls-card .ls-sing b { color:var(--accent-deep); font-weight:500; }
 .ls-card .ls-line em { color:var(--accent-deep); }
 .ls-legend { position:absolute; right:14px; top:12px; z-index:4; display:flex; gap:14px; font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-faint); pointer-events:none; }
@@ -160,6 +163,8 @@ input[type=range] { accent-color:var(--accent); }
       <span class="am-label" id="cardLabel">Ready</span>
       <div class="ls-line" id="cardLine"></div>
       <div class="ls-sing" id="cardSing"></div>
+      <div class="ls-val" id="cardVal"></div>
+      <div class="ls-val ls-beta" id="cardBeta"></div>
     </div>
     <div class="ls-legend">
       <span style="--c:var(--series-1)" id="legA">to i+1</span>
@@ -182,6 +187,7 @@ input[type=range] { accent-color:var(--accent); }
       <p>The largest singleton grows like log<sub>&mu;</sub>&thinsp;<i>n</i>, where &mu; is the smallest absolute value of a root of <i>P</i>. For (1, 3), &mu; = &radic;2, so a run with <i>n</i> stones lasts about 2&thinsp;log<sub>2</sub><i>n</i> steps. For larger <i>b</i>, &mu; is close to 1 and runs get long.</p>
       <p>The applet's cycle detector looks for any repeated window, not just the wave. It costs nothing, and it double-checks the theorem on every run.</p>
       <h3>Reading the picture</h3>
+      <p>The box at the top left writes the current arrangement as a sum of powers of &beta;: a pile of <i>c</i> stones at position <i>p</i> contributes <i>c</i>&beta;<sup><i>p</i></sup>. The sum is always <i>n</i>, since no step changes it. At the end, the singletons give the base-&beta; expansion of <i>n</i>, and the travelling wave, marked with a brace, is worth 0. Long sums are shortened with &ctdot;.</p>
       <p>Dark stones are waiting to be processed. Blue stones are the half heading to <i>i</i>+<i>a</i>, green the half heading to <i>i</i>+<i>b</i>, and ochre stones are singletons. For larger <i>n</i> the piles become bars, labelled with their counts. Play runs the process for the <i>a</i>, <i>b</i> and <i>n</i> in the bar (change them and press Play again for a new run); Back and Step move one step at a time, End jumps to the finish, and Reset starts over. Drag the line sideways to look around; Play, Back or Step picks the cursor up again. Keys: space plays or pauses, the left and right arrows step back and forward.</p>
     </aside>
   </div>
@@ -240,6 +246,11 @@ let A = 1, B = 3;
 function m(tex) {
   if (window.katex) { try { return katex.renderToString(tex, { throwOnError: false }); } catch (_) {} }
   const html = tex.replace(/\{,\}/g, ',').replace(/\\times/g, '×').replace(/\^\{(\d+)\}/g, '<sup>$1</sup>');
+  return '<span class="mv">' + html + '</span>';
+}
+// tex with a hand-written HTML fallback (used when KaTeX hasn't loaded)
+function mm(tex, html) {
+  if (window.katex) { try { return katex.renderToString(tex, { throwOnError: false }); } catch (_) {} }
   return '<span class="mv">' + html + '</span>';
 }
 function setLegend() {
@@ -625,7 +636,8 @@ function winText(w) {
 function singList() {
   const arr = [...single].sort((a, b) => a - b);
   if (!arr.length) return 'Singletons: none yet';
-  return 'Singletons (' + arr.length + '): <b>' + arr.join(', ') + '</b>';
+  const list = arr.length <= 40 ? arr.join(', ') : arr.slice(0, 24).join(', ') + ', …, ' + arr.slice(-12).join(', ');
+  return 'Singletons (' + arr.length + '): <b>' + list + '</b>';
 }
 function texN(b) {
   const t = b.toString();
@@ -635,10 +647,74 @@ function texN(b) {
 function params() {
   return m('(a,b)=(' + run.a + ',' + run.b + ')') + ' · ' + m('n=' + texN(run.n));
 }
+/* ---------- n as a sum of powers of beta ---------- */
+function term(c, p) {          // [tex, html] for c·β^p
+  const ct = c === 1n && p > 0 ? '' : texN(c), ch = c === 1n && p > 0 ? '' : fmtFull(c);
+  if (p === 0) return [ct, ch];
+  const pt = p === 1 ? '\\beta' : '\\beta^{' + p + '}', ph = p === 1 ? 'β' : 'β<sup>' + p + '</sup>';
+  return [ct + pt, ch + ph];
+}
+function sumOf(list, keep) {   // list of [c, p], descending p; keep at most `keep` terms
+  if (!list.length) return ['0', '0'];
+  let shown = list.map(([c, p]) => term(c, p)), cut = false;
+  if (shown.length > keep) {
+    const head = Math.ceil((keep - 1) / 2), tail = keep - 1 - head;
+    shown = shown.slice(0, head).concat([['\\cdots', '⋯']], shown.slice(shown.length - tail));
+    cut = true;
+  }
+  return [shown.map(t => t[0]).join('+'), shown.map(t => t[1]).join(' + '), cut];
+}
+function arrangement() {       // nonzero piles, highest position first
+  const out = [];
+  for (let p = live.length - 1; p >= 0; p--) if (live[p] !== undefined && live[p] > 0n) out.push([live[p], p]);
+  return out;
+}
+function valueLine() {
+  const all = arrangement(), nT = texN(run.n), nH = fmtFull(run.n);
+  const res = run.result;
+  if (done() && res.type === 'loop') {
+    const singles = all.filter(([c, p]) => single.has(p) && c === 1n);
+    const wave = all.filter(([c, p]) => !(single.has(p) && c === 1n));
+    const S = sumOf(singles, 9), Wv = sumOf(wave, 4);
+    return mm(nT + '=' + (singles.length ? S[0] + '+' : '') + '\\underbrace{' + Wv[0] + '}_{=\\,0}',
+              nH + ' = ' + (singles.length ? S[1] + ' + ' : '') + '[' + Wv[1] + '] (= 0)') +
+      '';
+  }
+  const S = sumOf(all, 9);
+  return mm(nT + '=' + S[0], nH + ' = ' + S[1]) +
+    (all.length > 9 ? ' <span class="am-label">' + all.length + ' terms</span>' : '');
+}
+function polyTex(a, b) {       // P(x) = sum_{j<a} 2x^j + sum_{a<=j<b} x^j, compressed
+  const terms = [];
+  for (let j = b - 1; j >= 0; j--) terms.push([j < a ? 2 : 1, j]);
+  const one = ([c, j]) => {
+    const co = c === 2 ? '2' : '';
+    if (j === 0) return [String(c), String(c)];
+    return [co + (j === 1 ? 'x' : 'x^{' + j + '}'), co + (j === 1 ? 'x' : 'x<sup>' + j + '</sup>')];
+  };
+  const parts = [];
+  for (let k = 0; k < terms.length; ) {   // runs of equal coefficients longer than 3 become first + ... + last
+    let e = k; while (e + 1 < terms.length && terms[e + 1][0] === terms[k][0]) e++;
+    if (e - k >= 3) parts.push(one(terms[k]), ['\\cdots', '⋯'], one(terms[e]));
+    else for (let t = k; t <= e; t++) parts.push(one(terms[t]));
+    k = e + 1;
+  }
+  return [parts.map(t => t[0]).join('+'), parts.map(t => t[1]).join(' + ')];
+}
+function betaLine() {
+  const a = run.a, b = run.b;
+  if (a === 1 && b === 2) return mm('\\beta=-2', 'β = −2') + ' <span class="am-label">negabinary</span>';
+  if (a === 2 && b === 3) return mm('\\beta=-1\\pm i', 'β = −1 ± i');
+  if (a === 1 && b === 3) return mm('\\beta=(-1\\pm\\sqrt{-7})/2', 'β = (−1 ± √−7)/2');
+  const P = polyTex(a, b);
+  return mm('\\beta', 'β') + ' = any root of ' + mm('P(x)=' + P[0], 'P(x) = ' + P[1]);
+}
 function updateStatus() {
   const L = $('cardLabel'), T = $('cardLine'), S = $('cardSing');
   const res = run.result;
   S.innerHTML = singList();
+  $('cardVal').innerHTML = valueLine();
+  $('cardBeta').innerHTML = betaLine();
   if (done()) {
     if (res.type === 'term') {
       L.innerHTML = 'Terminated · ' + params();
