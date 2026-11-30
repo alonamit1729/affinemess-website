@@ -187,7 +187,7 @@ input[type=range] { accent-color:var(--accent); }
       <p>The largest singleton grows like log<sub>&mu;</sub>&thinsp;<i>n</i>, where &mu; is the smallest absolute value of a root of <i>P</i>. For (1, 3), &mu; = &radic;2, so a run with <i>n</i> stones lasts about 2&thinsp;log<sub>2</sub><i>n</i> steps. For larger <i>b</i>, &mu; is close to 1 and runs get long.</p>
       <p>The applet's cycle detector looks for any repeated window, not just the wave. It costs nothing, and it double-checks the theorem on every run.</p>
       <h3>Reading the picture</h3>
-      <p>The box at the top left writes the current arrangement as a sum of powers of &beta;: a pile of <i>c</i> stones at position <i>p</i> contributes <i>c</i>&beta;<sup><i>p</i></sup>. The sum is always <i>n</i>, since no step changes it. At the end, the singletons give the base-&beta; expansion of <i>n</i>, and the travelling wave, marked with a brace, is worth 0. Long sums are shortened with &ctdot;.</p>
+      <p>The box at the top left writes the current arrangement as a sum of powers of &beta;: a pile of <i>c</i> stones at position <i>p</i> contributes <i>c</i>&beta;<sup><i>p</i></sup>. The sum is always <i>n</i>, since no step changes it. The travelling wave is worth &beta;<sup><i>i</i></sup><i>P</i>(&beta;) = 0, so once the run settles it is dropped, and what remains is the base-&beta; expansion of <i>n</i>. Long sums are shortened with &ctdot;.</p>
       <p>Dark stones are waiting to be processed. Blue stones are the half heading to <i>i</i>+<i>a</i>, green the half heading to <i>i</i>+<i>b</i>, and ochre stones are singletons. For larger <i>n</i> the piles become bars, labelled with their counts. Play runs the process for the <i>a</i>, <i>b</i> and <i>n</i> in the bar (change them and press Play again for a new run); Back and Step move one step at a time, End jumps to the finish, and Reset starts over. Drag the line sideways to look around; Play, Back or Step picks the cursor up again. Keys: space plays or pauses, the left and right arrows step back and forward.</p>
     </aside>
   </div>
@@ -672,13 +672,11 @@ function arrangement() {       // nonzero piles, highest position first
 function valueLine() {
   const all = arrangement(), nT = texN(run.n), nH = fmtFull(run.n);
   const res = run.result;
-  if (done() && res.type === 'loop') {
+  if (done() && res.type === 'loop') {   // the wave is worth 0: keep just the singletons
     const singles = all.filter(([c, p]) => single.has(p) && c === 1n);
-    const wave = all.filter(([c, p]) => !(single.has(p) && c === 1n));
-    const S = sumOf(singles, 9), Wv = sumOf(wave, 4);
-    return mm(nT + '=' + (singles.length ? S[0] + '+' : '') + '\\underbrace{' + Wv[0] + '}_{=\\,0}',
-              nH + ' = ' + (singles.length ? S[1] + ' + ' : '') + '[' + Wv[1] + '] (= 0)') +
-      '';
+    const S = sumOf(singles, 9);
+    return mm(nT + '=' + S[0], nH + ' = ' + S[1]) +
+      (singles.length > 9 ? ' <span class="am-label">' + singles.length + ' terms</span>' : '');
   }
   const S = sumOf(all, 9);
   return mm(nT + '=' + S[0], nH + ' = ' + S[1]) +
