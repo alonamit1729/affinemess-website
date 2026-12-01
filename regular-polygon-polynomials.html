@@ -195,7 +195,7 @@ input[type=range] { accent-color:var(--accent); }
         <div id="numeric" hidden>
           <span class="am-label" id="barlabel">coefficients (signed log scale)</span>
           <div class="box" id="bars"><canvas></canvas></div>
-          <div class="legend">Bars: the polynomial drawn. Whiskers: the spread of four extreme members of its family (a sample, so the true spread is wider).</div>
+          <div class="legend">Bars: the polynomial drawn. Whiskers: the full range of each coefficient over its family.</div>
           <span class="am-label">the polynomial drawn (numerical)</span>
           <div class="formula" id="poly"></div>
         </div>
@@ -225,7 +225,7 @@ input[type=range] { accent-color:var(--accent); }
       <p>Step 3 holds for every t: with <span class="tex" data-tex="P'\propto T_k-t">P′ ∝ T_k − t</span> the extrema always form an <em>affinely</em> regular polygon, a vertically sheared copy; t = 0 is exactly the case with no shear.</p>
       <h3>Rotating the polygon</h3>
       <p>Allow any degree and the rotated polygons are reachable too: the extrema are exactly the vertices when <span class="tex" data-tex="P'=(T_k-t)\,g">P′ = (T_k − t)·g</span> with <span class="tex" data-tex="g\ge0">g ≥ 0</span> on the whole line and P taking the right values at the nodes. In x-order the vertices always alternate between the upper and lower half of the circle, and from that a density argument gives a suitable g for every rotation that leaves no two vertices stacked vertically. The least degree, though, depends on the rotation: it is rigid at t = 0 and climbs a staircase as the polygon turns, without bound as two vertices line up vertically (Markov's inequality).</p>
-      <p>Within a step of least degree d, all solutions of degree d form a family of dimension <span class="tex" data-tex="d-2k+1">d − 2k + 1</span>: any two differ by <span class="tex" data-tex="(T_k-t)^2h">(T_k − t)²·h</span>. The band on the graph spans four extreme members (extremizing P(±1.25R)); the bold curve is the family's analytic centre (maximizing log det of the Gram matrix of g). At the end of each step the family collapses to one rigid polynomial, where g has acquired a real double root; one notch further a fresh family of higher degree takes over and the curve jumps.</p>
+      <p>Within a step of least degree d, all solutions of degree d form a family of dimension <span class="tex" data-tex="d-2k+1">d − 2k + 1</span>: any two differ by <span class="tex" data-tex="(T_k-t)^2h">(T_k − t)²·h</span>. The shaded band on the graph is the exact range of the whole family at each x between the outermost extrema (outside them it fans out enormously), and the whiskers on the coefficient bars are the exact range of each coefficient; each was computed as the maximum and minimum of a linear function over the family, a pair of semidefinite programs. The bold curve is the family's analytic centre (maximizing log det of the Gram matrix of g). Some stretches of the graph are far stiffer than others: on the side of the polygon that must drop furthest in the least room, the family can barely move. At the end of each step the family collapses to one rigid polynomial, where g has acquired a real double root; one notch further a fresh family of higher degree takes over and the curve jumps.</p>
       <p>For odd k the reflection x ↦ −x sends t to −t and the staircase is symmetric; for even k it is not. The square needs only degree 7 just left of the centre but 9 just right of it, and on the right it climbs in steps of 4.</p>
       <h3>How it was computed</h3>
       <p>The Chebyshev formulas are exact (generated with SymPy). The rotated polynomials are numerical: for each rotation and degree, deciding whether g exists is a small semidefinite program (g is a sum of squares); crossovers were found by bisection on a scale-free feasibility margin. Every polynomial shown was corrected to take the vertex values exactly and checked to have g ≥ 0 on a fine grid. The highest steps are the least reliable.</p>
@@ -284,7 +284,12 @@ const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹', SUB = '₀₁₂₃₄₅₆₇₈₉';
 const sup = m => String(m).split('').map(d => SUP[+d]).join('');
 const sub = m => String(m).split('').map(d => SUB[+d]).join('');
-const CACHE = {};
+const CACHE = {}, ENV = {};
+function envRow(j) {
+  const E = ENV[k]; if (!E || !E.rows[j]) return null;
+  const v = E.rows[j], n = E.x.length, d = R[j].deg + 1;
+  return { x: E.x, lo: v.slice(0, n), hi: v.slice(n, 2 * n), clo: v.slice(2 * n, 2 * n + d), chi: v.slice(2 * n + d, 2 * n + 2 * d) };
+}
 let k = 5, unit = false, R = [], i = 0, center = 0, dmin = 6, dmax = 6, showFam = true;
 let playing = false, dir = 1, hold = 0, last = 0, reqId = 0, topMemo = {};
 
@@ -359,14 +364,27 @@ function drawPlot() {
   g.fillStyle = soft; V.forEach(p => g.fillRect(X(p[0]) - 1, Y(0) - 4, 2, 8));
   const M = Math.max(700, Math.round(W * 2)), xs = []; for (let s = 0; s <= M; s++) xs.push(xmin + (xmax - xmin) * s / M);
   const cl = y => Math.max(-2 * H, Math.min(3 * H, Y(y)));
-  if (showFam && r.gh.length) {
-    const vals = r.gh.map(c => xs.map(x => Rs * clen(c, x / Rs)));
-    g.beginPath();
-    xs.forEach((x, s) => { let m = Infinity; for (const v of vals) m = Math.min(m, v[s]); g[s ? 'lineTo' : 'moveTo'](X(x), cl(m)); });
-    for (let s = M; s >= 0; s--) { let m = -Infinity; for (const v of vals) m = Math.max(m, v[s]); g.lineTo(X(xs[s]), cl(m)); }
-    g.closePath(); g.globalAlpha = .16; g.fillStyle = acc; g.fill(); g.globalAlpha = .45; g.strokeStyle = acc; g.lineWidth = 1;
-    for (const v of vals) { g.beginPath(); xs.forEach((x, s) => g[s ? 'lineTo' : 'moveTo'](X(x), cl(v[s]))); g.stroke(); }
-    g.globalAlpha = 1;
+  const env = envRow(i);
+  if (showFam && env) {
+    /* exact range of the whole family at each x (unit-circle coordinates, offsets from the drawn curve) */
+    /* knots: grid points strictly between the outermost extrema, plus the extrema themselves where every member agrees */
+    const nodes = V.map(p => p[0] / Rs).sort((a, b) => a - b), u0 = nodes[0], u1 = nodes[k - 1];
+    const kn = nodes.map(u => [u, 0, 0]);
+    env.x.forEach((u, q) => { if (u > u0 && u < u1 && nodes.every(v => Math.abs(v - u) > 1e-9)) kn.push([u, env.lo[q], env.hi[q]]); });
+    kn.sort((a, b) => a[0] - b[0]);
+    const up = [], dn = []; let q = 0;
+    for (const x of [u0 * Rs, ...xs.filter(x => x > u0 * Rs && x < u1 * Rs), u1 * Rs]) {
+      const u = x / Rs; while (q < kn.length - 2 && kn[q + 1][0] < u) q++;
+      const a = kn[q], b = kn[q + 1], f = Math.max(0, Math.min(1, (u - a[0]) / (b[0] - a[0])));
+      const lo = a[1] + f * (b[1] - a[1]), hi = a[2] + f * (b[2] - a[2]), y = clen(r.c, u);
+      up.push([X(x), cl(Rs * (y + hi))]); dn.push([X(x), cl(Rs * (y + lo))]);
+    }
+    if (up.length) {
+      g.beginPath(); up.forEach((p, s) => g[s ? 'lineTo' : 'moveTo'](p[0], p[1])); for (let s = dn.length - 1; s >= 0; s--) g.lineTo(dn[s][0], dn[s][1]);
+      g.closePath(); g.globalAlpha = .18; g.fillStyle = acc; g.fill(); g.globalAlpha = .5; g.strokeStyle = acc; g.lineWidth = 1;
+      for (const L of [up, dn]) { g.beginPath(); L.forEach((p, s) => g[s ? 'lineTo' : 'moveTo'](p[0], p[1])); g.stroke(); }
+      g.globalAlpha = 1;
+    }
   }
   g.beginPath(); V.forEach((p, m) => g[m ? 'lineTo' : 'moveTo'](X(p[0]), Y(p[1]))); g.closePath();
   g.globalAlpha = .11; g.fillStyle = acc; g.fill(); g.globalAlpha = 1; g.strokeStyle = acc; g.lineWidth = 1.6; g.stroke();
@@ -415,7 +433,7 @@ function drawBars() {
   if (i === center || !R.length) return;
   const box = $('bars'), [g, W, H] = size(box.querySelector('canvas'), box); if (!W) return;
   const r = R[i], ink = css('--ink'), acc = css('--accent'), lsoft = css('--line-soft');
-  const mono = monoScaled(r.c), gm = r.gh.map(monoScaled);
+  const mono = monoScaled(r.c), env = envRow(i), Rs0 = scaleR();
   const key = k + (unit ? 'u' : 's');
   if (topMemo.key !== key) { let tp = 1; for (const rr of R) for (const v of monoScaled(rr.c)) tp = Math.max(tp, Math.abs(slog(v))); topMemo = { key, top: tp }; }
   const top = topMemo.top;
@@ -430,8 +448,8 @@ function drawBars() {
     g.fillStyle = ink; g.globalAlpha = Math.abs(mono[m]) < 1e-9 ? .25 : .85;
     g.fillRect(x - slot * 0.32, Math.min(mid, mid - v * sy), slot * 0.64, Math.max(1, Math.abs(v * sy)));
     g.globalAlpha = 1;
-    if (showFam && gm.length) {
-      let lo = Infinity, hi = -Infinity; for (const q of gm) { const w = slog(q[m] || 0); lo = Math.min(lo, w); hi = Math.max(hi, w); }
+    if (showFam && env && m < env.clo.length) {
+      const f = Math.pow(Rs0, 1 - m), lo = slog(env.clo[m] * f), hi = slog(env.chi[m] * f);
       if (hi - lo > 1e-3) { g.strokeStyle = acc; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, mid - lo * sy); g.lineTo(x, mid - hi * sy);
         g.moveTo(x - 3, mid - lo * sy); g.lineTo(x + 3, mid - lo * sy); g.moveTo(x - 3, mid - hi * sy); g.lineTo(x + 3, mid - hi * sy); g.stroke(); }
     }
@@ -508,8 +526,10 @@ function load() {
   if (!ROT[k]) return use([chebRow(k)]);
   if (CACHE[k]) return use(CACHE[k]);
   use([chebRow(k)]);                                   /* show the exact case while the data arrives */
-  fetch(DATA_DIR + 'data-' + k + '.json').then(r => r.json()).then(d => { CACHE[k] = d; if (my === reqId) use(d); })
+  const kk = k;
+  fetch(DATA_DIR + 'data-' + kk + '.json').then(r => r.json()).then(d => { CACHE[kk] = d; if (my === reqId) use(d); })
     .catch(() => { $('status').textContent = 'Could not load the rotation data.'; });
+  if (!ENV[kk]) fetch(DATA_DIR + 'env-' + kk + '.json').then(r => r.json()).then(e => { ENV[kk] = e; if (kk === k) { drawPlot(); drawBars(); } }).catch(() => {});
 }
 
 /* ---------- controls ---------- */
