@@ -426,7 +426,7 @@ function drawStair() {
   }
   /* crossovers and the Chebyshev point */
   R.forEach(r => { if (r.rigid && Math.abs(r.t) > 1e-12) { g.beginPath(); g.arc(X(r.t), Y(r.deg), 2.6, 0, 7); g.fillStyle = css('--accent-deep'); g.fill(); } });
-  g.beginPath(); g.arc(X(0), Y(dmin), 3.6, 0, 7); g.fillStyle = ink; g.fill();
+  g.beginPath(); g.arc(X(0), Y(dmin), 3.6, 0, 7); g.fillStyle = css('--accent-deep'); g.fill();   /* the Chebyshev point: an isolated jump point */
   /* current position */
   const cur = R[i];
   g.strokeStyle = faint; g.lineWidth = 1; g.beginPath(); g.moveTo(X(cur.t), STP.T); g.lineTo(X(cur.t), H - STP.B); g.stroke();
