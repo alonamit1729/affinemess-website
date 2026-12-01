@@ -10,6 +10,7 @@
    in the highlight yellow / blue of the default Möbius pages. */
 (function () {
   const RED = ["#c91a09", "bright red"], WHITE = ["#f4f4f4", "white"], DBG = ["#6c6e68", "dark bluish grey"];
+  const TAN = ["#e4cd9e", "tan"], BLACK = ["#05131d", "black"];
   const MODELS = {
     mobius: [   // the stud-resolution model (2026-11-28); other colour schemes to be redone for it
       { id: "classic", name: "Red", colors: [RED, null, RED, DBG] },
@@ -29,6 +30,11 @@
     boy: [   // the stud-resolution model (2026-11-29): one-sided, no side B; no pillars; role 4 is the double curve
       { id: "classic", name: "Azure, orange curve", style: "true", colors: [["#36aebf", "medium azure"], null, WHITE, null, ["#fe8a18", "orange"]] },
       { id: "white-blue-red", name: "White, blue rim, red curve", style: "true", colors: [WHITE, null, ["#0055bf", "blue"], null, RED] },
+    ],
+    penrose: [   // Penrose stairs (2026-12-01): 0 walls, 1 parapet, 2 trim (plinth and string course), 3 windows, 4 door,
+                 // 5-12 the stair treads, three steps per role, from the lowest step up
+      { id: "classic", name: "Tan and white", style: "true", colors: [TAN, TAN, ["#958a73", "dark tan"], BLACK, ["#582a12", "reddish brown"], WHITE, WHITE, WHITE, WHITE, WHITE, WHITE, WHITE, WHITE] },
+      { id: "rainbow", name: "White, rainbow steps", style: "true", colors: [WHITE, WHITE, ["#a0a5a9", "light bluish grey"], BLACK, ["#582a12", "reddish brown"], RED, ["#fe8a18", "orange"], ["#f2cd37", "yellow"], ["#bbe90b", "lime"], ["#237841", "green"], ["#078bc9", "dark azure"], ["#0055bf", "blue"], ["#923978", "magenta"]] },
     ],
   };
   function get(model, id) {
