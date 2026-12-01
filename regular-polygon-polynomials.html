@@ -116,7 +116,7 @@ input[type=range] { accent-color:var(--accent); }
 .facts b { font-weight:500; color:var(--ink); }
 .box { position:relative; }
 .box canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
-#stair { height:140px; touch-action:none; cursor:pointer; }
+#stair { height:150px; touch-action:none; cursor:pointer; }
 #bars { height:140px; }
 .status { font-size:15px; line-height:1.45; margin:8px 0 14px; }
 .status b { font-weight:500; font-style:italic; }
@@ -394,36 +394,43 @@ function drawPlot() {
   V.forEach(p => { g.beginPath(); g.arc(X(p[0]), Y(p[1]), 4.6, 0, 2 * Math.PI); g.fillStyle = acc; g.fill(); g.lineWidth = 1.6; g.strokeStyle = card; g.stroke(); });
 }
 
-/* ---------- staircase ---------- */
+/* ---------- staircase (true t-axis; the Chebyshev case is an isolated point) ---------- */
+const STP = { L: 26, R: 6, T: 8, B: 30 };
 function drawStair() {
   if (!ROT[k] || !R.length) return;
   const box = $('stair'), [g, W, H] = size(box.querySelector('canvas'), box); if (!W) return;
   const ink = css('--ink'), faint = css('--ink-faint'), acc = css('--accent'), lsoft = css('--line-soft');
-  const padL = 26, padB = 30, padT = 8, N = R.length;
-  const X = j => padL + (W - padL - 6) * j / (N - 1), Y = d => padT + (H - padT - padB) * (dmax - d) / (dmax - dmin);
+  const X = t => STP.L + (W - STP.L - STP.R) * (t + 1) / 2, Y = d => STP.T + (H - STP.T - STP.B) * (dmax - d) / (dmax - dmin);
   g.font = '10px "JetBrains Mono", monospace'; g.textBaseline = 'middle'; g.textAlign = 'right';
   const dstep = (dmax - dmin) > 6 ? 2 : 1;
   for (let d = dmin; d <= dmax; d += dstep) {
-    g.strokeStyle = lsoft; g.lineWidth = 1; g.beginPath(); g.moveTo(padL, Y(d)); g.lineTo(W, Y(d)); g.stroke();
-    g.fillStyle = faint; g.fillText(d, padL - 5, Y(d));
+    g.strokeStyle = lsoft; g.lineWidth = 1; g.beginPath(); g.moveTo(STP.L, Y(d)); g.lineTo(W - STP.R, Y(d)); g.stroke();
+    g.fillStyle = faint; g.fillText(d, STP.L - 5, Y(d));
   }
-  g.strokeStyle = ink; g.lineWidth = 2; g.beginPath();
-  R.forEach((r, j) => { if (j === 0) g.moveTo(X(0), Y(r.deg)); else { if (r.deg !== R[j - 1].deg) { g.lineTo(X(j - 0.5), Y(R[j - 1].deg)); g.lineTo(X(j - 0.5), Y(r.deg)); } g.lineTo(X(j), Y(r.deg)); } });
-  g.stroke();
-  g.textBaseline = 'top'; g.fillStyle = faint;
-  const labs = [];
-  R.forEach((r, j) => { if (r.rigid) labs.push([j, j === center ? 't=0' : (r.t < 0 ? '−' : '') + Math.abs(r.t).toFixed(3)]); });
-  labs.sort((a, b) => Math.abs(a[0] - center) - Math.abs(b[0] - center));
-  const placed = [];
-  for (const [j, txt] of labs) {
-    const w = g.measureText(txt).width, lx = Math.min(Math.max(X(j), padL + w / 2), W - w / 2);
-    let row = 0; while (row < 2 && placed.some(p => p[1] === row && Math.abs(p[0] - lx) < w + 6)) row++;
-    if (row === 2) continue;
-    placed.push([lx, row]); g.textAlign = 'center'; g.fillText(txt, lx, H - padB + 4 + row * 12);
+  /* t axis ticks */
+  g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = faint;
+  for (const tv of [-1, -0.5, 0, 0.5, 1]) {
+    g.strokeStyle = lsoft; g.beginPath(); g.moveTo(X(tv), H - STP.B); g.lineTo(X(tv), H - STP.B + 3); g.stroke();
+    g.fillText(tv === 0 ? '0' : (tv < 0 ? '−' : '') + Math.abs(tv), X(tv), H - STP.B + 5);
   }
-  R.forEach((r, j) => { if (r.rigid) { g.beginPath(); g.arc(X(j), Y(r.deg), 2.6, 0, 7); g.fillStyle = css('--accent-deep'); g.fill(); } });
-  g.strokeStyle = faint; g.lineWidth = 1; g.beginPath(); g.moveTo(X(i), padT); g.lineTo(X(i), H - padB); g.stroke();
-  g.beginPath(); g.arc(X(i), Y(R[i].deg), 4.6, 0, 7); g.fillStyle = acc; g.fill();
+  g.fillText('t = cos kφ', (STP.L + W) / 2, H - STP.B + 17);
+  /* the two sides, each a step function ending at t = 0 (open there) */
+  g.strokeStyle = ink; g.lineWidth = 2;
+  for (const side of [-1, 1]) {
+    const rows = R.filter(r => side * r.t > 1e-12).sort((p, q) => side * (p.t - q.t));   /* from the centre outwards */
+    if (!rows.length) continue;
+    g.beginPath(); g.moveTo(X(0), Y(rows[0].deg)); let d = rows[0].deg;
+    for (const r of rows) { if (r.deg !== d) { g.lineTo(X(r.t), Y(d)); g.lineTo(X(r.t), Y(r.deg)); d = r.deg; } g.lineTo(X(r.t), Y(r.deg)); }
+    g.stroke();
+    g.beginPath(); g.arc(X(0), Y(rows[0].deg), 2.6, 0, 7); g.fillStyle = css('--paper-card'); g.fill(); g.lineWidth = 1.4; g.strokeStyle = ink; g.stroke(); g.lineWidth = 2;
+  }
+  /* crossovers and the Chebyshev point */
+  R.forEach(r => { if (r.rigid && Math.abs(r.t) > 1e-12) { g.beginPath(); g.arc(X(r.t), Y(r.deg), 2.6, 0, 7); g.fillStyle = css('--accent-deep'); g.fill(); } });
+  g.beginPath(); g.arc(X(0), Y(dmin), 3.6, 0, 7); g.fillStyle = ink; g.fill();
+  /* current position */
+  const cur = R[i];
+  g.strokeStyle = faint; g.lineWidth = 1; g.beginPath(); g.moveTo(X(cur.t), STP.T); g.lineTo(X(cur.t), H - STP.B); g.stroke();
+  g.beginPath(); g.arc(X(cur.t), Y(cur.deg), 4.6, 0, 7); g.fillStyle = acc; g.fill();
 }
 
 /* ---------- coefficient bars (rotated positions) ---------- */
@@ -539,7 +546,10 @@ rot.addEventListener('input', () => setI(+rot.value));
 $('center').addEventListener('click', () => setI(center));
 $('fam').addEventListener('change', e => { showFam = e.target.checked; drawPlot(); drawBars(); });
 const stairBox = $('stair');
-function stairPick(e) { const b = stairBox.getBoundingClientRect(); setI(Math.round((e.clientX - b.left - 26) / (b.width - 32) * (R.length - 1))); }
+function stairPick(e) {
+  const b = stairBox.getBoundingClientRect(), t = 2 * (e.clientX - b.left - STP.L) / (b.width - STP.L - STP.R) - 1;
+  let best = 0; R.forEach((r, j) => { if (Math.abs(r.t - t) < Math.abs(R[best].t - t)) best = j; }); setI(best);
+}
 stairBox.addEventListener('pointerdown', e => { stairPick(e); stairBox.setPointerCapture(e.pointerId); });
 stairBox.addEventListener('pointermove', e => { if (e.buttons) stairPick(e); });
 const pb = $('play');
