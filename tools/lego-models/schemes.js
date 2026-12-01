@@ -18,9 +18,9 @@
       { id: "classic", name: "Orange, azure, white", style: "true", colors: [["#fe8a18", "orange"], ["#36aebf", "medium azure"], WHITE, DBG] },
       { id: "navy-tan", name: "Navy and tan, red knot", style: "true", colors: [["#0a3463", "dark blue"], ["#e4cd9e", "tan"], RED, ["#a0a5a9", "light bluish grey"]] },
     ],
-    antioloid: [   // role 2 = the upright circle, role 5 = the level circle
-      { id: "classic", name: "Orange, azure", colors: [["#fe8a18", "orange"], ["#36aebf", "medium azure"], WHITE, DBG, null, ["#0a3463", "dark blue"]] },
-      { id: "red-white", name: "Red, white and black", colors: [RED, WHITE, ["#05131d", "black"], ["#a0a5a9", "light bluish grey"], null, DBG] },
+    antioloid: [   // the stud-resolution model (2026-11-30): role 2 = the upright circle, role 5 = the level circle
+      { id: "classic", name: "Orange, azure", style: "true", colors: [["#fe8a18", "orange"], ["#36aebf", "medium azure"], WHITE, DBG, null, ["#0a3463", "dark blue"]] },
+      { id: "yellow-azure", name: "Yellow and azure, white and black circles", style: "true", colors: [["#f2cd37", "yellow"], ["#078bc9", "dark azure"], WHITE, ["#a0a5a9", "light bluish grey"], null, ["#05131d", "black"]] },
     ],
     borromean: [   // the stud-resolution model (2026-11-29): roles 2, 5 and 6 = the three rings; no pillars
       { id: "classic", name: "Black, white, grey rings", style: "true", colors: [["#fe8a18", "orange"], ["#36aebf", "medium azure"], ["#05131d", "black"], null, null, WHITE, DBG] },

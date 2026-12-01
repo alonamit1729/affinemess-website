@@ -157,7 +157,7 @@ a.am-btn { text-decoration:none; display:inline-block; }
 // or, for a model with more brick sizes, { size: [count per role] }
 const COUNTS = { mobius: {"2×4": [1310, 0, 0, 136], "2×3": [1211, 0, 0, 0], "2×2": [333, 0, 0, 0], "1×4": [553, 0, 0, 0], "1×3": [910, 0, 0, 0], "1×2": [470, 0, 0, 0], "1×1": [36, 0, 0, 0]}, trefoil: {"2×4": [319, 326, 249, 68], "2×3": [392, 442, 296, 0], "2×2": [104, 119, 105, 0], "1×4": [186, 171, 171, 0], "1×3": [237, 266, 288, 0], "1×2": [186, 161, 218, 0], "1×1": [13, 17, 42, 0]},
                  boy: {"2×4": [811, 0, 52, 0, 313], "2×3": [754, 0, 95, 0, 221], "2×2": [191, 0, 26, 0, 49], "1×4": [310, 0, 39, 0, 53], "1×3": [496, 0, 80, 0, 92], "1×2": [325, 0, 68, 0, 62], "1×1": [46, 0, 11, 0, 3]},
-                 antioloid: [[2504, 97], [2462, 65], [766, 55], [90, 1], null, [820, 46]],
+                 antioloid: {"2×4": [270, 311, 102, 328, 0, 137], "2×3": [396, 351, 125, 0, 0, 93], "2×2": [78, 88, 49, 0, 0, 36], "1×4": [118, 113, 65, 0, 0, 64], "1×3": [182, 165, 97, 0, 0, 81], "1×2": [86, 151, 65, 0, 0, 75], "1×1": [11, 22, 6, 0, 0, 17]},
                  borromean: {"2×4": [313, 375, 92, 0, 0, 74, 89], "2×3": [273, 275, 99, 0, 0, 85, 106], "2×2": [67, 57, 43, 0, 0, 34, 21], "1×4": [81, 125, 53, 0, 0, 71, 43], "1×3": [146, 174, 91, 0, 0, 104, 103], "1×2": [115, 72, 69, 0, 0, 111, 69], "1×1": [25, 8, 19, 0, 0, 31, 12]} };
 function partsRows(name, sc) {
   if (!Array.isArray(COUNTS[name]))   // one row per colour and size
@@ -182,11 +182,11 @@ const MODELS = {
       <p>One page of the Milnor fibration of <em>z² + w³</em>: a punctured torus whose single edge is the trefoil knot. It is orientable, so its two sides get two colours, __C0__ and __C1__; the __C2__ bricks trace the knot. It is drawn at one-stud resolution, as a band four studs thick, and the bricks of each layer straddle the joints of the layer below.</p>
       <table class="facts"><tr><td>Bricks</td><td>4,376</td></tr>__PARTS__
       <tr><td>Size</td><td>46 × 58 × 57 cm</td></tr><tr><td>Layers</td><td>59</td></tr><tr><td>Weight</td><td>≈ 6.7 kg</td></tr></table>` },
-  antioloid: { w: 2800, h: 2240, alt: sc => `Photo-real render of the anti-oloid in ${LEGO_SCHEMES.distinct(sc).map(c => c.name).join(", ")} bricks`,
+  antioloid: { w: 2730, h: 2184, alt: sc => `Photo-real render of the anti-oloid in ${LEGO_SCHEMES.distinct(sc).map(c => c.name).join(", ")} bricks`,
     html: `<h2>Anti-oloid</h2>
-      <p>The oloid's two circles, equal and in perpendicular planes with each through the other's centre, joined by a band of straight segments. The circles are linked once, so the band is an annulus with a full twist: a Hopf band. Its sides are __C0__ and __C1__; the upright circle is __C2__ and the level one __C5__.</p>
-      <table class="facts"><tr><td>Bricks</td><td>6,906</td></tr>__PARTS__
-      <tr><td>Size</td><td>96 × 66 × 64 cm</td></tr><tr><td>Layers</td><td>67</td></tr><tr><td>Weight</td><td>≈ 16 kg</td></tr></table>` },
+      <p>The oloid's two circles, equal and in perpendicular planes with each through the other's centre, joined by a band of straight segments. The circles are linked once, so the band is an annulus with a full twist: a Hopf band. Its sides are __C0__ and __C1__; the upright circle is __C2__ and the level one __C5__. It is drawn at one-stud resolution, as a band four studs thick, and the bricks of each layer straddle the joints of the layer below; grey pillars hold the level circle up while the band above it is built.</p>
+      <table class="facts"><tr><td>Bricks</td><td>3,682</td></tr>__PARTS__
+      <tr><td>Size</td><td>66 × 45 × 45 cm</td></tr><tr><td>Layers</td><td>47</td></tr><tr><td>Weight</td><td>≈ 6.0 kg</td></tr></table>` },
   borromean: { w: 2662, h: 2129, alt: sc => `Photo-real render of a Seifert surface for the Borromean rings in ${LEGO_SCHEMES.distinct(sc).map(c => c.name).join(", ")} bricks`,
     html: `<h2>The Borromean rings</h2>
       <p>Three rings, no two of them linked, that still can't be pulled apart. The surface is a single piece whose edge is all three rings at once: a Seifert surface for the link. It is a torus with three holes (genus one), the least any Seifert surface for these rings can have. It has two sides, __C0__ and __C1__, and the rings are __C2__, __C5__ and __C6__. It is drawn at one-stud resolution, as a band four studs thick, and the bricks of each layer straddle the joints of the layer below.</p>
