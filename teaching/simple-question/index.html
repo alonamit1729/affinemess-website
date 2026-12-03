@@ -414,6 +414,8 @@ var LX = (function () {
 
   // ---- lesson: beats [{label, dur, text}], render(t) called every frame ----
   function lesson(opt) {
+    // optional sync nudge for testing: ?lead=0.4 shows the picture 0.4 s earlier relative to the voice (default 0, no change)
+    var LEAD = (function () { var m = /[?&]lead=(-?[\d.]+)/.exec(location.search); return m ? parseFloat(m[1]) || 0 : 0; })();
     var beats, S, T, renderFn, loop = false;
     var q = function (s) { return document.querySelector(s); };
     var playBtn = q('[data-lx-play]'), prevBtn = q('[data-lx-prev]'), nextBtn = q('[data-lx-next]');
@@ -440,12 +442,12 @@ var LX = (function () {
     }
     function seek(nt, keep) {
       t = clamp(nt, 0, T); if (!keep) playing = false;
-      if (audio) { try { audio.currentTime = t; } catch (_) { } if (!playing) audio.pause(); }
+      if (audio) { try { audio.currentTime = Math.max(0, t - LEAD); } catch (_) { } if (!playing) audio.pause(); }
       if (api.onSeek) api.onSeek(); sync(!keep);
     }
     function play() {
       if (t >= T - 1e-6) t = 0; playing = true;
-      if (audio) { try { audio.currentTime = t; } catch (_) { } var pr = audio.play(); if (pr && pr.catch) pr.catch(function () { playing = false; sync(); }); }
+      if (audio) { try { audio.currentTime = Math.max(0, t - LEAD); } catch (_) { } var pr = audio.play(); if (pr && pr.catch) pr.catch(function () { playing = false; sync(); }); }
       if (api.onSeek) api.onSeek(); sync();
     }
     function pause() { playing = false; if (audio) audio.pause(); sync(); }
@@ -463,7 +465,7 @@ var LX = (function () {
     function frame(now) {
       var dt = last == null ? 0 : Math.min(0.1, (now - last) / 1000); last = now;
       if (playing) {
-        if (audio) { t = Math.min(T, audio.currentTime); }          // the narration is the clock
+        if (audio) { t = Math.min(T, audio.currentTime + LEAD); }          // the narration is the clock
         else { t += dt; if (t >= T) { if (loop) t -= T; else { t = T; playing = false; } } }
         sync();
       }
