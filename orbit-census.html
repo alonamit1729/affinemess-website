@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Orbit Census · affine·mess</title>
+<title>Orbit Explorer · affine·mess</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..500,0..100&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -281,9 +281,18 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
     </aside>
     <aside class="am-about" id="am-about" aria-hidden="true">
       <button class="am-btn am-close">Close</button>
-      <h2>Orbit Census</h2>
-      <p>Pick a space <i>X</i> and type a map <i>f</i> : <i>X</i> → <i>X</i>. Draw an arrow from every point <i>x</i> to <i>f</i>(<i>x</i>). Each connected piece of the resulting directed graph is a <em>cycle</em> with trees hanging off it, or a forward-infinite path that never closes up. This applet takes a census of the cycles: fixed points first, then cycles of length 2, 3, … up to the bound you set with <b>periods ≤</b>. On ℝ, intervals, ℤ, ℤ/n and ℚ the picture is that directed graph itself, never the graph of <i>f</i>: cycles are drawn as rings, the points that flow into them hang off them as trees, and a path that never closes up is drawn as a chain.</p>
-      <p>Cycles are colored by length. A filled dot is an <em>attracting</em> periodic point (the multiplier λ = <i>f</i>′(<i>x</i><sub>0</sub>)⋯<i>f</i>′(<i>x</i><sub>n−1</sub>) has |λ| &lt; 1), a hollow dot is <em>repelling</em>. Click a row of the table, an orbit in the list, or a point in the picture to highlight it. Drag to pan, scroll or pinch to zoom; labels appear as you zoom in.</p>
+      <h2>Orbit Explorer</h2>
+      <p>This applet finds all the cycles of a map. Pick a space <i>X</i> (ℝ, an interval [<i>a</i>, <i>b</i>], ℤ, ℤ/<i>n</i>, ℚ or ℂ) and type a map <i>f</i> : <i>X</i> → <i>X</i>. Draw an arrow from every point <i>x</i> to <i>f</i>(<i>x</i>). Following the arrows from any starting point, you either close up into a <em>cycle</em> or run on forever. A point on a cycle of length <i>n</i> is a <em>periodic point</em> of least period <i>n</i>, and a cycle of length 1 is a fixed point. The applet lists every cycle up to the length you set with <b>periods ≤</b>, and the panel counts them by period. Click a row of its table to highlight those cycles.</p>
+      <p>The fastest way in is the menu of examples in the top bar: try the logistic map's period-3 window, the Collatz map on ℤ, or the Douady rabbit on ℂ.</p>
+
+      <h3>Reading the picture</h3>
+      <p>Except on ℂ, the picture is the arrow diagram itself, never the graph of <i>f</i>, and it is laid out for legibility: where a point sits on the screen means nothing, and only the arrows carry information. Cycles are drawn as rings, colored by length. Points that land on a cycle after finitely many steps hang off it as trees, and orbits that never close up are drawn as chains, ending at ∞ when they escape. On ℝ and on intervals there are far too many points to draw, so the picture shows the cycles, a few levels of their preimages (set in Options), and a handful of sample orbits.</p>
+      <ul>
+        <li>On ℝ, intervals and ℂ, a filled cycle point is <em>attracting</em> (its multiplier λ = <i>f</i>′(<i>x</i><sub>0</sub>)⋯<i>f</i>′(<i>x</i><sub>n−1</sub>) has |λ| &lt; 1), a hollow one is <em>repelling</em> (|λ| &gt; 1), and a half-filled one is <em>neutral</em> (|λ| = 1).</li>
+        <li>On ℤ, ℤ/<i>n</i> and ℚ there is no derivative, so cycle points are simply filled. On ℤ/<i>n</i>, a hollow leaf is a point with no preimage.</li>
+        <li>A ringed point is the start <i>x</i><sub>0</sub> of a sample orbit. A dashed arrow into a ring means “converges to this cycle”; a dashed copy of a cycle point is where a bi-infinite path emerges from a repelling cycle; on ℤ, a dashed arrow labeled <span class="m">+k</span> skips steps spent outside the window.</li>
+      </ul>
+      <p>On ℂ the picture is the plane itself, shaded by escape time, with the periodic points plotted where they are. Click a point or an orbit to highlight it. Drag to pan, scroll or pinch to zoom; labels appear as you zoom in.</p>
 
       <h3>On ℝ and on an interval</h3>
       <p><b>Cycles.</b> Points of period <i>n</i> are roots of <i>f</i><sup>n</sup>(<i>x</i>) − <i>x</i>. The applet evaluates this on a fine grid over [<i>a</i>, <i>b</i>], brackets each sign change, polishes it by bisection, and also hunts tangential roots where <i>f</i><sup>n</sup> only touches the diagonal. It sorts roots by their <em>least</em> period and merges points of the same cycle. On ℝ, [<i>a</i>, <i>b</i>] is only the search window and orbits may leave it; on an interval it is the space <i>X</i>, and cycles that leave it are discarded. For a polynomial of degree <i>d</i> ≥ 2 the table also shows the most cycles a period can have (see ℂ below), so you can see when the line has all of them, as for the logistic map at <i>r</i> = 4.</p>
@@ -340,7 +349,7 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
 /* am-kit v1 END */
 </script>
 <script>
-/* Orbit Census engine: parsing, evaluation in R / C / exact Q, cycle finding, Sharkovsky. No DOM. */
+/* Orbit Explorer engine: parsing, evaluation in R / C / exact Q, cycle finding, Sharkovsky. No DOM. */
 (function (G) {
 'use strict';
 
