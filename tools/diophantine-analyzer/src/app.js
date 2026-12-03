@@ -22,7 +22,7 @@ function rich(s) {
 }
 function proseHtml(t) { return linkNames(esc(t)).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>'); }
 /* author names in prose become links to the cited work */
-const NAME_LINKS = [['Bennett–Ghadermarzi', 'bennettghad'], ['Booker–Sutherland', 'boosuth'], ['Booker & Sutherland', 'boosuth'], ['Conrad I', 'conrad1'], ['Lander–Parkin–Selfridge', 'lps'], ['Brudno (1970, 1976)', 'brudno70'], ['Bremner (1981)', 'bremner81'], ['Amit (2026)', 'amit2610'], ['OEIS A359314', 'oeis359314'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ['Elsenhans & Jahnel', 'elsenhans'], ['Huisman', 'huisman'], ['Bruin–Stoll', 'bruinstoll'], ['Epoch AI', 'epoch114'], ['Bremner–Macleod', 'bmcorr'], ['Grechuk–Ratcliffe', 'shortestcubic'], ['SymPy', 'sympydio'], ['PARI', 'pari'], ['LMFDB', 'lmfdb'], ['Selmer (1951)', 'selmer51'], ['Lectures on Elliptic Curves §18', 'cassels'], ["Selmer's example", 'selmerconrad'], ['MathOverflow discussion', 'mo2779'], ['Reichardt 1942', 'reichardt'], ['Elkies (1988)', 'elkies88'], ['Lander and Parkin, 1966', 'lp66'], ["Tunnell's theorem", 'tunnell'], ["Robertson's LMM algorithm", 'robertson'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ["Mihăilescu's theorem", 'metsankyla'], ['Darmon–Granville', 'darmongranville'], ['Gebel–Pethő–Zimmer', 'gpz'], ['Tzanakis–de Weger', 'tzanakisdeweger']];
+const NAME_LINKS = [['Elsholtz–Tao', 'elsholtztao'], ['Stewart (1954)', 'stewart54'], ['Salez (2014)', 'salez14'], ['Mihnea–Dumitru (2025)', 'mihneadumitru25'], ['A002966', 'oeisA002966'], ['A002967', 'oeisA002967'], ['Bennett–Ghadermarzi', 'bennettghad'], ['Booker–Sutherland', 'boosuth'], ['Booker & Sutherland', 'boosuth'], ['Conrad I', 'conrad1'], ['Lander–Parkin–Selfridge', 'lps'], ['Brudno (1970, 1976)', 'brudno70'], ['Bremner (1981)', 'bremner81'], ['Amit (2026)', 'amit2610'], ['OEIS A359314', 'oeis359314'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ['Elsenhans & Jahnel', 'elsenhans'], ['Huisman', 'huisman'], ['Bruin–Stoll', 'bruinstoll'], ['Epoch AI', 'epoch114'], ['Bremner–Macleod', 'bmcorr'], ['Grechuk–Ratcliffe', 'shortestcubic'], ['SymPy', 'sympydio'], ['PARI', 'pari'], ['LMFDB', 'lmfdb'], ['Selmer (1951)', 'selmer51'], ['Lectures on Elliptic Curves §18', 'cassels'], ["Selmer's example", 'selmerconrad'], ['MathOverflow discussion', 'mo2779'], ['Reichardt 1942', 'reichardt'], ['Elkies (1988)', 'elkies88'], ['Lander and Parkin, 1966', 'lp66'], ["Tunnell's theorem", 'tunnell'], ["Robertson's LMM algorithm", 'robertson'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ["Mihăilescu's theorem", 'metsankyla'], ['Darmon–Granville', 'darmongranville'], ['Gebel–Pethő–Zimmer', 'gpz'], ['Tzanakis–de Weger', 'tzanakisdeweger']];
 function linkNames(html) {
   for (const [name, id] of NAME_LINKS) { const r = REFS[id]; if (!r || !/^https:\/\//.test(r.u || '')) continue; const e = esc(name); if (html.includes(e)) html = html.split(e).join(`<a href="${esc(r.u)}" target="_blank" rel="noopener">${e}</a>`); }
   return html;
@@ -52,6 +52,13 @@ const REFS = {
   bmcorr: { c: 'A. Bremner and A. Macleod, Corrigendum: An unusual cubic representation problem, Annales Math. Inform. 62 (2025) 26–27 (corrects Table 2).', u: 'https://doi.org/10.33039/ami.2025.10.022' },
   bremnerguy: { c: 'A. Bremner and R. K. Guy, Two more representation problems, Proc. Edinburgh Math. Soc. 40 (1997) 1–17.', u: 'https://doi.org/10.1017/S0013091500023397' },
   amitquora: { c: 'A. Amit, How do you find the positive integer solutions to x/(y+z) + y/(z+x) + z/(x+y) = 4? (Quora; cited in the Bremner–Macleod corrigendum).', u: 'https://www.quora.com/How-do-you-find-the-positive-integer-solutions-to-frac-x-y+z-+-frac-y-z+x-+-frac-z-x+y-4' },
+  stewart54: { c: 'B. M. Stewart, Sums of distinct divisors, Amer. J. Math. 76 (1954) 779–785: finitely many t-term representations, found by exhaustive search.', u: 'https://doi.org/10.2307/2372651' },
+  eppsteinegypt: { c: 'D. Eppstein, Algorithms for Egyptian fractions (survey with code): greedy, splitting, Golomb, binary remainder, Bleicher/Erdős, and the bounded search for a fixed number of terms.', u: 'https://ics.uci.edu/~eppstein/numth/egypt/' },
+  elsholtztao: { c: 'C. Elsholtz and T. Tao, Counting the number of solutions to the Erdős–Straus equation on unit fractions, J. Aust. Math. Soc. 94 (2013) 50–105.', u: 'https://arxiv.org/abs/1107.1010' },
+  salez14: { c: 'S. E. Salez, The Erdős–Straus conjecture: new modular equations and checking up to N = 10¹⁷ (2014).', u: 'https://arxiv.org/abs/1406.6307' },
+  mihneadumitru25: { c: 'S. Mihnea and B. C. Dumitru, Further verification and empirical evidence for the Erdős–Straus conjecture (2025): checked to 10¹⁸.', u: 'https://arxiv.org/abs/2509.00128' },
+  oeisA002967: { c: 'OEIS A002967: the same count with every ordering counted (1, 1, 10, 215, 12231, 2025462, …).', u: 'https://oeis.org/A002967' },
+  oeisA002966: { c: 'OEIS A002966: number of solutions of 1 = 1/x₁ + … + 1/xₙ with x₁ ≤ … ≤ xₙ (1, 1, 3, 14, 147, 3462, 294314, …).', u: 'https://oeis.org/A002966' },
   robertson: { c: 'J. P. Robertson, Solving the generalized Pell equation x² − Dy² = N (2004): the LMM algorithm via PQa.', u: 'http://www.jpr2718.org/pell.pdf' },
   conradpell2: { c: 'K. Conrad, Pell\'s equation II (solving the generalized Pell equation x² − dy² = n).', u: 'https://kconrad.math.uconn.edu/blurbs/ugradnumthy/pelleqn2.pdf' },
   alpern: { c: 'D. Alpern, Generic two integer variable equation solver (step-by-step quadratic solutions).', u: 'https://www.alpertron.com.ar/QUAD.HTM' },
@@ -121,6 +128,9 @@ function matchRef(r) { // Claude reference -> curated id or null
 const EXAMPLES = [
   { l: 'Your example: 6x³ − 8x²y = 4', e: ['6x^3 - 8x^2y = 4'] },
   { l: 'Mordell: y² = x³ − 5 (Conrad)', e: ['y^2 = x^3 - 5'] },
+  { l: 'Egyptian fractions: 4/199 as four unit fractions', e: ['1/a + 1/b + 1/c + 1/d = 4/199'], c: { positive: true } },
+  { l: 'Erdős–Straus: 4/13 as three unit fractions', e: ['1/x + 1/y + 1/z = 4/13'], c: { positive: true } },
+  { l: '1 as six unit fractions (3462 up to order)', e: ['1/a + 1/b + 1/c + 1/d + 1/e + 1/f = 1'], c: { positive: true } },
   { l: 'Fermat\'s y² = x³ − 2', e: ['y^2 = x^3 - 2'] },
   { l: 'Mordell: y² = x³ + 17 (16 solutions)', e: ['y^2 = x^3 + 17'] },
   { l: 'Sum of three cubes = 42', e: ['x^3 + y^3 + z^3 = 42'] },
@@ -207,6 +217,7 @@ if(op==='local')out=DE.localCheck(P,opts);
 else if(op==='box'){const b=DE.boundedBox(P);out=b?{box:{lo:b.lo.map(String),hi:b.hi.map(String),reason:b.reason},res:DE.enumerateBox(P,b,opts)}:null;}
 else if(op==='search')out=DE.search(P,opts);
 else if(op==='eslp')out=DE.eslpSearch(P,DE.eslpData(P),opts);
+else if(op==='egypt'){const r=DE.egyptianSolve(P,{deadline:Date.now()+opts.timeMs});out=r;}
 else if(op==='qsurf')out=DE.quadricSurfaceFamily(P,{deadline:Date.now()+opts.timeMs});
 else if(op==='quadric')out=DE.quadricSolve(P,{deadline:Date.now()+opts.timeMs});
 else if(op==='binquad')out=opts.dat.D<0n?{elliptic:DE.ellipticQuadratic(P,opts.dat,opts.cap)}:DE.solveBinQuad(opts.dat,{X:opts.X,Y:opts.Y,deadline:Date.now()+opts.timeMs});
@@ -264,7 +275,7 @@ function run() {
     S.P = P2; S.cls = DE.classify(P2);
   }
   const Pn = S.P; S.code = DE.codeFor(Pn, S.cls); S.famous = DE.matchFamous(Pn); S.split = Pn.eqs.length > 1 ? DE.splitBranches(Pn) : null; if (S.split) S.split.branches.forEach(b => { b.cls = DE.classify(b.sub); });
-  S.bqPending = null; S.qdPending = false; S.qsPending = false; S.res.bqTimeout = null;
+  S.bqPending = null; S.qdPending = false; S.qsPending = false; S.pg = DE.permGroup(Pn); S.egPending = Pn.domain === 'Z' && !!DE.unitFractionForm(Pn); S.res.bqTimeout = null;
   try { quickSolvers(); } catch (e) { console.warn('quick solver', e); }
   S.res.known = knownData();
   renderAll(); plotSetup(); loadCachedReport();
@@ -273,6 +284,13 @@ function run() {
     try {
       const P = S.P;
       S.res.local = await jobs.run('local', P, { timeMs: 2500 }); if (id !== S.runId) return; renderAll(); plotDraw();
+      if (S.egPending) { // unit fractions: exhaustive in positive integers
+        S.res.solving = true; renderAll();
+        const out = await jobs.run('egypt', P, { timeMs: S.searchSec * 1000 }); if (id !== S.runId) return;
+        S.res.solving = false; const C = S.res.complete || (S.res.complete = {});
+        if (out) egyptSolver(P, C, out);
+        renderAll(); plotFit();
+      }
       if (S.qsPending && !(S.res.local && S.res.local.obstruction)) { // quadric surface over Z: look for an infinite plane slice
         S.res.solving = true; renderAll();
         const out = await jobs.run('qsurf', P, { timeMs: Math.max(2000, S.searchSec * 500) }); if (id !== S.runId) return;
@@ -296,12 +314,13 @@ function run() {
         else if (out) binQuadSolver(P, d, C, out);
         renderAll(); plotFit();
       }
-      const box = await jobs.run('box', P, { timeMs: Math.max(4000, S.searchSec * 1000) }); if (id !== S.runId) return;
+      if (S.res.complete && S.res.complete.final && S.res.complete.egypt) { renderAll(); plotFit(); return; }
+      const box = await jobs.run('box', P, { timeMs: Math.max(4000, S.searchSec * 1000), blocks: symBlocks() }); if (id !== S.runId) return;
       if (box && box.res) { S.res.box = box; renderAll(); plotFit(); return; }
       if (S.res.complete && (S.res.complete.final || S.res.complete.noSearch)) { renderAll(); plotFit(); return; }
       S.res.searching = true; renderAll();
       const useEslp = S.cls.fam.some(f => f.id === 'eslp') && P.domain === 'Z';
-      S.res.search = await jobs.run(useEslp ? 'eslp' : 'search', P, useEslp ? { timeMs: Math.min(4500, S.searchSec * 1000), cap: S.searchSec >= 60 ? 6000000 : S.searchSec >= 15 ? 3000000 : 1500000 } : { timeMs: S.searchSec * 1000, max: 150 }); S.res.searching = false; if (id !== S.runId) return;
+      S.res.search = await jobs.run(useEslp ? 'eslp' : 'search', P, useEslp ? { timeMs: Math.min(4500, S.searchSec * 1000), cap: S.searchSec >= 60 ? 6000000 : S.searchSec >= 15 ? 3000000 : 1500000 } : { timeMs: S.searchSec * 1000, max: 150, blocks: symBlocks() }); S.res.searching = false; if (id !== S.runId) return;
       renderAll(); plotFit();
     } catch (e) { if (e.message !== 'cancelled') { S.res.jobError = e.message; S.res.searching = false; renderAll(); } }
   })();
@@ -322,6 +341,28 @@ function branchMordell(b) { // complete integer solutions of a split branch via 
   return { k: mo.data.k, r, meth, pts, tex: mordellTexFor(b.sub, mo) };
 }
 // complete solution of a x^2 + b xy + c y^2 + d x + e y + f = 0 with D >= 0 (engine: solveBinQuad)
+// unit fractions: complete list in positive integers, or an infinite family with signs
+function egyptSolver(P, C, r) {
+  const V = P.vars.map(DE.varTex), n = P.vars.length; const show = (k, word) => `${k} ${word}${k === 1 ? '' : 's'}`;
+  const sum = `${r.a.map((c, i) => `\\tfrac{${c}}{${V[i]}}`).join(' + ')} = ${r.q === 1n ? r.p : `\\tfrac{${r.p}}{${r.q}}`}`;
+  if (r.infinite) { const f = r.infinite; const ai = r.a[f.i], aj = r.a[f.j]; const mem = t => { const v = new Array(n).fill(0n); v[f.i] = ai * t; v[f.j] = -aj * t; f.rest.forEach((k, m) => { v[k] = f.vals[m]; }); return v.map(String); };
+    const sols = []; for (const t of [1n, -1n, 2n, -2n, 3n, -3n, 5n]) { const v = mem(t); try { if (DE.verify(P, rationalTuple(v)).ok) sols.push(v); } catch (e) { /* skip */ } }
+    if (sols.length < 3) return;
+    const famTex = '(' + P.vars.map((_, k) => k === f.i ? (ai === 1n ? 't' : ai + 't') : k === f.j ? (aj === 1n ? '-t' : '-' + aj + 't') : String(f.vals[f.rest.indexOf(k)])).join(',\\ ') + ')';
+    Object.assign(C, { verdict: 'infinite', familyOnly: true, solutions: sols, order: 'sample', vtext: 'Infinitely many integer solutions (signs allowed); an explicit family is below.',
+      param: [`P:Two terms cancel: $\\tfrac{${ai}}{${ai === 1n ? '' : ai}t} + \\tfrac{${aj}}{-${aj === 1n ? '' : aj}t} = 0$, so for every nonzero integer $t$:`, `${famTex}`, 'P:This is one family, not the general solution. Choose the positive constraint for the finite count.'],
+      cert: 'Two of the terms cancel for every t, and the remaining terms already add up to the target.' });
+    return;
+  }
+  if (r.signed && r.complete) { Object.assign(C, { final: true, verdict: r.sols.length ? 'complete' : 'none', solutions: r.sols.map(v => v.map(String)), cert: `Certificate: with two terms, $${sum}$ is equivalent to $(px - qa)(py - qb) = q^2ab$, so every solution comes from a divisor of $q^2ab$ (both signs); all were checked.` }); return; }
+  if (!('count' in r)) return;
+  const sols = r.sols.map(v => v.map(String));
+  if (r.timeout) { Object.assign(C, { solutions: sols }); S.res.bqTimeout = r.greedy ? 'the exhaustive count (the solution shown comes from the greedy expansion)' : `the exhaustive count (${show(r.count, 'solution')} found so far)`; return; }
+  const ordered = r.ordered, upTo = r.count;
+  const cert = `Certificate: exhaustive search, ordered so each term is at least as large as the next among equal weights. The largest of the remaining $m$ terms is at least $1/m$ of what is left, which bounds its denominator from above, and the terms before it bound it from below; the last two terms come from the divisors of $q^2ab$ in $(px - qa)(py - qb) = q^2ab$. The search visited ${r.nodes.toLocaleString('en-US')} branches; the largest denominator is ${r.maxDen}.`;
+  Object.assign(C, { final: true, verdict: upTo ? 'complete' : 'none', solutions: sols, src: 'complete', egypt: { ordered, upTo, listed: sols.length },
+    vtext: upTo ? `Complete: ${ordered.toLocaleString('en-US')} solution${ordered === 1 ? '' : 's'} in positive integers (${upTo.toLocaleString('en-US')} up to order${r.capped ? `; the first ${sols.length.toLocaleString('en-US')} are listed` : ''}).` : 'No solutions in positive integers.', cert });
+}
 // a quadric surface over Z with an infinite plane slice: infinitely many solutions, with an explicit family (not all of them)
 function qsurfSolver(P, C, fam) {
   const V = P.vars.map(DE.varTex), ok = v => { try { return DE.verify(P, rationalTuple(v.map(String))).ok; } catch (e) { return false; } };
@@ -579,6 +620,13 @@ function knownData() {
   const g1 = cls.fam.find(f => f.id === 'genus1');
   if (g1 && g1.data.fx.length === 4) { const f = g1.data.fx.map(c => c * g1.data.alpha); if (f[0] === 0n && f[2] === 0n && f[3] === 1n && f[1] < 0n && DE.isSquare(-f[1])) { const nn = DE.isqrt(-f[1]); out.notes.push({ html: `This is the congruent number curve for n = ${nn}: ${nn} is a congruent number (the area of a right triangle with rational sides) exactly when the curve has a rational point with y ≠ 0, i.e. positive rank. Tunnell's theorem gives a criterion that decides it, one direction assuming the Birch–Swinnerton-Dyer conjecture.`, refs: ['tunnell'] }); } }
   const moK = cls.fam.find(f => f.id === 'mordell');
+  const uf = P.domain === 'Z' ? DE.unitFractionForm(P) : null;
+  if (uf && uf.a.every(x => x === uf.a[0])) { const g = DE.bgcd(uf.r[0], uf.a[0]) || 1n; let num = uf.r[0] / g, den = uf.a[0] / g; if (den < 0n) { num = -num; den = -den; } const nT = P.vars.length;
+    if (nT === 3 && num === 4n && den >= 2n) out.notes.push({ html: `The Erdős–Straus conjecture (1948) says 4/n = 1/x + 1/y + 1/z has a solution in positive integers for every n ≥ 2. It is open; Mordell's identities settle every n outside six residue classes mod 840, and computer checks have reached 10¹⁸ (Salez (2014) to 10¹⁷, Mihnea–Dumitru (2025) beyond). Elsholtz–Tao studied how many solutions there are: few, for a typical prime.`, refs: ['salez14', 'mihneadumitru25', 'elsholtztao'] });
+    if (nT === 3 && num === 5n && den >= 2n) out.notes.push({ html: `Sierpiński's conjecture (1956) is the analogue for 5/n = 1/x + 1/y + 1/z; it is also open.`, refs: ['eppsteinegypt'] });
+    if (num === 1n && den === 1n) out.notes.push({ html: `The number of solutions of 1 = 1/x₁ + … + 1/xₙ with x₁ ≤ … ≤ xₙ is OEIS A002966: 1, 1, 3, 14, 147, 3462, 294314, …; counting every order, A002967: 1, 1, 10, 215, 12231, 2025462, … The largest denominators come from Sylvester's sequence 2, 3, 7, 43, 1807, …`, refs: ['oeisA002966', 'oeisA002967'] });
+    if (nT === 4 && num === 4n && den >= 2n) out.notes.push({ html: `With four terms, 4/n always has a solution (split one term of a 3-term or 2-term expansion with 1/m = 1/(m+1) + 1/(m(m+1))); the open question, Erdős–Straus, is about three terms.`, refs: ['eppsteinegypt'] });
+  }
   if (moK && P.domain === 'Z' && moK.data.k === -2n) out.notes.push({ html: "Fermat's sandwich: the solutions (3, ±5) say 25 < 26 < 27, and Fermat claimed 26 is the only number squeezed between a square and a cube. Euler's proof uses unique factorization in Z[√−2].", refs: ['conrad1'] });
   if (moK && P.domain === 'Z' && moK.data.k === 1n) out.notes.push({ html: "The solutions (2, ±3) give 3² − 2³ = 1. By Mihăilescu's theorem (Catalan's conjecture, 2002) this is the only pair of consecutive perfect powers.", refs: ['mihailescu', 'metsankyla'] });
   const fam = id => cls.fam.find(f => f.id === id);
@@ -599,6 +647,11 @@ function knownData() {
 
 /* ---------------- collect solutions from every source ---------------- */
 function allSolutions() {
+  const C0 = S.res && S.res.complete, sig = [S.P, S.res, C0, C0 && C0.solutions, C0 && C0.solutions && C0.solutions.length, S.res && S.res.box, S.res && S.res.search, S.res && S.res.search && S.res.search.solutions.length, S.res && S.res.known, S.kb, S.kb.length, S.claude, S.claude && S.claude.sols && S.claude.sols.filter(s => s.ok).length, S.showTrivial, S.sessionCerts && S.sessionCerts.length];
+  if (allSolutions.memo && allSolutions.memo.sig.every((x, i) => x === sig[i])) return allSolutions.memo.out;
+  const out = allSolutions0(); allSolutions.memo = { sig, out }; return out;
+}
+function allSolutions0() {
   const P = S.P; if (!P || !P.ok) return [];
   const seen = new Map(); const add = (vals, src, extra = {}) => { const key = vals.join(','); if (seen.has(key)) { seen.get(key).src.add(src); return; } seen.set(key, Object.assign({ vals, src: new Set([src]) }, extra)); };
   const C = S.res.complete; if (C && C.solutions) C.solutions.forEach(v => add(v.map(String), C.src || (C.final ? 'complete' : 'engine')));
@@ -612,6 +665,8 @@ function allSolutions() {
   const ed = eslpFam();
   if (ed) { const all = [...seen.values()]; const triv = all.filter(s => DE.eslpKey(ed, s.vals).trivial); S.trivialCount = triv.length; return S.showTrivial ? all : all.filter(s => !DE.eslpKey(ed, s.vals).trivial); }
   S.trivialCount = 0;
+  const pg = permGroupOn(); let list = [...seen.values()];
+  if (pg && list.length * pg.perms.length <= 30000) for (const s of list) for (const p of pg.perms) { const w = DE.applyPerm(s.vals, p); const k = w.join(','); if (!seen.has(k)) seen.set(k, Object.assign({}, s, { vals: w, src: new Set(s.src) })); }
   return [...seen.values()];
 }
 function eslpFam() { const f = S.cls && S.cls.fam.find(f => f.id === 'eslp'); return f ? f.data : null; }
@@ -622,21 +677,39 @@ function certFor(P) {
 }
 /* ± symmetry: variables that occur only to even powers, and a joint sign flip of the rest */
 function symmetry() { if (!S.P || !S.P.ok || S.cons.positive || S.cons.nonneg) return null; const s = DE.signSymmetry(S.P); return (s.even.length || s.joint) ? s : null; }
+function symBlocks() { return S.pg && S.pg.blocks.length ? S.pg.blocks : undefined; }
+function permGroupOn() { return S.pg && S.pg.perms.length > 1 && !eslpFam() ? S.pg : null; }
+const rcmp = (x, y) => { const l = x.n * y.d, r = y.n * x.d; return l < r ? -1 : l > r ? 1 : 0; };
 function groupInfo(sols) {
   const ed = eslpFam();
   if (ed) { const groups = new Map(); for (const s of sols) { const ek = DE.eslpKey(ed, s.vals); if (!groups.has(ek.key)) groups.set(ek.key, { rep: s.vals, ek, mult: 1, src: new Set(s.src), by: s.by, ref: s.ref }); else s.src.forEach(x => groups.get(ek.key).src.add(x)); } return { sym: null, eslp: ed, groups: [...groups.values()], total: groups.size }; }
-  const sym = symmetry(); const groups = new Map(); let total = 0;
-  for (const s of sols) {
-    let v = s.vals.map(x => DE.rParse(x)); let mult = 1;
+  if (groupInfo.memo && groupInfo.memo.sols === sols) return groupInfo.memo.out;
+  const sym = symmetry(), pg = permGroupOn(); const groups = new Map(); const memberOf = new Map(); let total = 0;
+  const norm = v0 => { const v = v0.slice(); let mult = 1;
     if (sym) {
       for (const i of sym.even) if (v[i].n !== 0n) { mult *= 2; if (v[i].n < 0n) v[i] = DE.R(-v[i].n, v[i].d); }
       if (sym.joint) { const f = sym.rest.find(i => v[i].n !== 0n); if (f !== undefined) { mult *= 2; if (v[f].n < 0n) for (const i of sym.rest) v[i] = DE.R(-v[i].n, v[i].d); } }
     }
-    const rep = v.map(DE.rstr); const key = rep.join(',');
-    if (!groups.has(key)) { groups.set(key, { rep, mult, src: new Set(s.src), by: s.by, ref: s.ref }); total += mult; }
+    return [v, mult]; };
+  for (const s of sols) {
+    const raw = s.vals.map(x => DE.rParse(x)); let [v, mult] = norm(raw); let k0 = v.map(DE.rstr).join(','), key = k0, pc = 1;
+    if (pg) {
+      if (memberOf.has(k0)) key = memberOf.get(k0);
+      else { const orb = new Map(); for (const p of pg.perms) { const [w] = norm(DE.applyPerm(raw, p)); orb.set(w.map(DE.rstr).join(','), w); }
+        let best = null; for (const w of orb.values()) { if (!best) { best = w; continue; } for (let i = 0; i < w.length; i++) { const c = rcmp(w[i], best[i]); if (c) { if (c < 0) best = w; break; } } }
+        key = best.map(DE.rstr).join(','); for (const k of orb.keys()) memberOf.set(k, key); v = best; pc = orb.size; mult *= pc; }
+    }
+    if (!groups.has(key)) { groups.set(key, { rep: v.map(DE.rstr), mult, pc, src: new Set(s.src), by: s.by, ref: s.ref }); total += mult; }
     else { const g = groups.get(key); s.src.forEach(x => g.src.add(x)); g.by = g.by || s.by; g.ref = g.ref || s.ref; }
   }
-  return { sym, groups: [...groups.values()], total };
+  const out = { sym, pg, groups: [...groups.values()], total }; groupInfo.memo = { sols, out }; return out;
+}
+function permText(pg) {
+  const P = S.P, nm = i => P.vars[i], list = b => b.length === 2 ? `${nm(b[0])} and ${nm(b[1])}` : b.slice(0, -1).map(nm).join(', ') + ' and ' + nm(b[b.length - 1]);
+  const fact = k => k <= 1 ? 1 : k * fact(k - 1); const prod = pg.blocks.reduce((t, b) => t * fact(b.length), 1);
+  if (prod === pg.perms.length) { if (pg.blocks.length === 1 && pg.blocks[0].length === P.vars.length) return 'order'; return pg.blocks.map(b => b.length === 2 ? 'swapping ' + list(b) : 'the order of ' + list(b)).join(' and '); }
+  if (pg.perms.length === 3 && P.vars.length === 3) return `cyclic shifts of (${P.vars.join(', ')})`;
+  return `the ${pg.perms.length} permutations of the variables that preserve the equation`;
 }
 function symText(sym) {
   const P = S.P; const parts = [];
@@ -648,8 +721,8 @@ function symText(sym) {
 function countText(g) {
   if (g.eslp) { const n = g.groups.length; return `${n} nontrivial primitive solution${n === 1 ? '' : 's'}, up to order${g.eslp.k % 2 === 0 ? ', signs' : ''} and swapping sides`; }
   const n = g.total; const base = `${n} solution${n === 1 ? '' : 's'}`;
-  if (!g.sym || g.groups.length === n) return base;
-  return `${base} (${g.groups.length} up to ${symText(g.sym)})`;
+  if ((!g.sym && !g.pg) || g.groups.length === n) return base;
+  return `${base} (${g.groups.length} up to ${[g.sym && symText(g.sym), g.pg && permText(g.pg)].filter(Boolean).join(' and ')})`;
 }
 function groupTex(g, sym) {
   const P = S.P; const v = g.rep.map(x => DE.rParse(x));
@@ -663,7 +736,8 @@ function verdict() {
   if (!P || !P.ok) return null;
   const n = allSolutions().length;
   const known = r.known || { notes: [] };
-  if (C && C.final && C.verdict === 'none') return { b: 'none', t: 'No solutions.', cert: C.cert || C.text };
+  if (C && C.final && C.verdict === 'none') return { b: 'none', t: C.vtext || 'No solutions.', cert: C.cert || C.text };
+  if (C && C.final && C.egypt) return { b: 'complete', t: C.vtext, cert: C.cert };
   if (C && C.final && C.vtext && C.verdict === 'complete') return { b: 'complete', t: C.vtext, cert: C.cert };
   if (r.local && r.local.obstruction && r.local.obstruction.primitive && P.eqs.every(e => DE.isHomog(e)) && (() => { try { return DE.verify(P, rationalTuple(P.vars.map(() => '0'))).ok; } catch (e) { return false; } })()) { const o = r.local.obstruction; return { b: 'complete', t: `Only the trivial solution (${P.vars.map(() => '0').join(', ')}).`, cert: `Certificate: there is no primitive solution modulo ${o.m}${o.homogenized ? ' (after homogenizing)' : ''}, so every solution is divisible by every power of each prime involved: only 0 remains.` }; }
   if (r.local && r.local.obstruction) { const o = r.local.obstruction; return { b: 'none', t: 'No solutions.', cert: `Certificate: ${o.homogenized ? 'after clearing denominators (homogenizing), ' : ''}there is no ${o.primitive ? 'primitive ' : ''}solution modulo ${o.m}.` }; }
@@ -760,7 +834,7 @@ function groupChip(g, sym) {
     return `<span class="sol${srcs.includes('literature') ? ' lit' : ''}">${tex(eslpTex(g, ed.k))}<small>${esc(srcs.join(' + '))}${extra} · verified</small></span>`;
   }
   const srcs = [...g.src]; const lit = g.by ? ` · ${g.by}` : '';
-  return `<span class="sol${srcs.includes('literature') ? ' lit' : ''}">${tex(groupTex(g, sym))}<small>${esc(srcs.join(' + ') + lit)} · verified</small></span>`;
+  return `<span class="sol${srcs.includes('literature') ? ' lit' : ''}">${tex(groupTex(g, sym))}<small>${esc(srcs.join(' + ') + lit)}${g.pc > 1 ? ` · ${g.pc} orderings` : ''} · verified</small></span>`;
 }
 function renderSolutions() {
   const P = S.P, el = $('#solutions'); if (!P || !P.ok) { el.innerHTML = ''; return; }
@@ -824,7 +898,7 @@ async function keepSearching() {
   const prev = S.res.search; if (!prev || S.res.searchingMore) return; const id = S.runId;
   S.res.searchingMore = true; renderVerdict();
   try {
-    const r = await jobs.run('search', S.P, { timeMs: S.searchSec * 1000, max: 150, start: prev.radius + 1 }); if (id !== S.runId) return;
+    const r = await jobs.run('search', S.P, { timeMs: S.searchSec * 1000, max: 150, start: prev.radius + 1, blocks: symBlocks() }); if (id !== S.runId) return;
     const seen = new Set(prev.solutions.map(v => v.join(',')));
     S.res.search = Object.assign({}, r, { solutions: prev.solutions.concat(r.solutions.filter(v => !seen.has(v.join(',')))), families: [...new Set([...(prev.families || []), ...(r.families || [])])] });
   } catch (e) { if (e.message !== 'cancelled') S.res.jobError = e.message; }

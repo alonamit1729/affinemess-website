@@ -539,6 +539,7 @@ function search(P, opts = {}) {
       if (zIndex >= 0) { const zi = others.indexOf(zIndex); if (zi >= 0 && tup[zi] < 1) continue; }
       if ((++evals & 255) === 0 && Date.now() - t0 > budget) { stopped = 'time'; break outer; }
       const x = new Array(n); others.forEach((i, j) => { x[i] = BigInt(tup[j]); });
+      if (opts.blocks && !blocksSorted(opts.blocks, x, sv)) continue;
       const c = Array.from({ length: coeffs.length }, (_, k) => coeffs[k] ? evalTermsIntPartial(coeffs[k], x, sv) : 0n);
       const rr = uIntRoots(c);
       let cand = rr.roots; const fiberFree = rr.all;
@@ -596,8 +597,10 @@ function enumerateBox(P, box, opts = {}) {
   if (idxN === 0) { const c = Array.from({ length: coeffs.length }, (_, k) => coeffs[k] ? evalTermsIntPartial(coeffs[k], [0n], 0) : 0n); for (const v of uIntRoots(c, true).roots) if (v >= box.lo[0] && v <= box.hi[0]) { const val = [R(v)]; if (verify(P, val).ok) sols.push(val.map(rstr)); } return { solutions: sols, complete: true }; }
   for (;;) {
     if (Date.now() - t0 > budget) return null;
+    if (!opts.blocks || blocksSorted(opts.blocks, x, sv)) {
     const c = Array.from({ length: coeffs.length }, (_, k) => coeffs[k] ? evalTermsIntPartial(coeffs[k], x, sv) : 0n);
     for (const v of uIntRoots(c, true).roots) { if (v < box.lo[sv] || v > box.hi[sv]) continue; const xx = x.slice(); xx[sv] = v; const val = xx.map(q => R(q)); if (verify(P, val).ok) sols.push(val.map(rstr)); }
+    }
     let j = idxN - 1; while (j >= 0 && ++x[j] > box.hi[j]) { x[j] = box.lo[j]; j--; } if (j < 0) break;
   }
   return { solutions: sols, complete: true };
@@ -659,6 +662,9 @@ function classify(P) {
   const add = (o) => fam.push(o);
   if (!E.length) return { fam, facts };
   if (E.some(e => !e.terms.length)) { add({ id: 'identity', title: 'An identity', status: 'complete', text: 'One of the equations reduces to 0 = 0, so it holds for every value (away from zeros of denominators).' }); }
+  { const uf = unitFractionForm(P); if (uf) { const unit = uf.a.every(x => x === uf.a[0]);
+    add({ id: 'egypt', title: unit ? 'Egyptian fractions: a sum of unit fractions' : 'A weighted sum of reciprocals', status: P.domain === 'Z' ? 'complete' : 'open', refs: ['stewart54', 'eppsteinegypt', 'elsholtztao'],
+      text: P.domain === 'Z' ? `In positive integers there are only finitely many solutions for a fixed number of terms (Stewart 1954), and all of them can be listed: order the terms from largest to smallest; the largest of the remaining m terms is at least 1/m of what is left, which bounds its denominator, and the last two terms a/x + b/y = p/q satisfy (px − qa)(py − qb) = q²ab, so they come from the divisors of q²ab. With signs allowed, two terms can cancel (1/t − 1/t = 0), which usually gives infinitely many solutions.` : 'Over the rationals the reciprocals are arbitrary rationals, so this is a linear condition on 1/x_i with infinitely many solutions.' }); } }
   if (E.some(e => e.terms.length && e.deg === 0)) { add({ id: 'contradiction', title: 'No solutions', status: 'none', text: 'After simplification one equation reads c = 0 with c ≠ 0.' }); return { fam, facts }; }
   if (E.length > 1) {
     if (E.every(e => e.deg <= 1)) add({ id: 'linsys', title: 'System of linear equations', status: 'complete', refs: ['cohen1'], text: P.domain === 'Z' ? 'Solved completely by reducing the coefficient matrix with unimodular column operations (Hermite normal form); the integer solutions form a translate of a lattice.' : 'Gaussian elimination gives all rational solutions as an affine subspace.' });
@@ -1424,6 +1430,147 @@ function qsFamilyPolys(fam) { // for a polynomial family: each coordinate as {c:
   return fam.v0.map((x, i) => ({ c: [S[0] * fam.u[i] + T[0] * fam.w[i], S[1] * fam.u[i] + T[1] * fam.w[i], S[2] * fam.u[i] + T[2] * fam.w[i] + x * L], dn: L }));
 }
 
+/* ================= Symmetries: permutations of the variables that preserve the system ================= */
+function polyKey(ts, perm) { // canonical text of a polynomial (up to sign) after renaming variable i -> perm[i]
+  const n = perm.length;
+  const m = ts.map(t => { const e = new Array(n).fill(0); for (let i = 0; i < n; i++) e[perm[i]] = t.e[i]; return [e.join('.'), t.c]; }).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+  const s = m.length && m[0][1] < 0n ? -1n : 1n;
+  return m.map(([e, c]) => e + ':' + (s * c)).join('|');
+}
+function permGroup(P) { // {perms, blocks}: perms = all permutations g with F(g x) = ±F'(x) for the system; blocks = classes where G contains every transposition
+  const n = P.vars.length; const id = [...Array(n).keys()];
+  if (n < 2 || n > 9) return { perms: [id], blocks: [] };
+  const sysKey = perm => [P.eqs.map(e => polyKey(e.terms, perm)).sort().join('#'), P.exclusions.map(ts => polyKey(ts, perm)).sort().join('#')].join('##');
+  const base = sysKey(id); const ok = perm => sysKey(perm) === base;
+  const tr = (i, j) => { const p = id.slice(); p[i] = j; p[j] = i; return p; };
+  const cls = id.slice(); const find = i => cls[i] === i ? i : (cls[i] = find(cls[i]));
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (find(i) !== find(j) && ok(tr(i, j))) cls[find(j)] = find(i);
+  const bm = new Map(); for (let i = 0; i < n; i++) { const r = find(i); if (!bm.has(r)) bm.set(r, []); bm.get(r).push(i); }
+  const blocks = [...bm.values()].filter(b => b.length > 1);
+  let perms;
+  if (n <= 7) { perms = []; for (const p of perms0(n)) if (ok(p)) perms.push(p); }
+  else { perms = [id]; for (const b of blocks) { const next = []; for (const q of perms0(b.length)) for (const p of perms) { const r = p.slice(); b.forEach((i, k) => { r[i] = p[b[q[k]]]; }); next.push(r); } perms = next; if (perms.length > 50000) break; } }
+  return { perms, blocks };
+}
+function* perms0(n) { const a = [...Array(n).keys()]; const c = new Array(n).fill(0); yield a.slice(); let i = 0; while (i < n) { if (c[i] < i) { const k = i % 2 ? c[i] : 0; [a[k], a[i]] = [a[i], a[k]]; yield a.slice(); c[i]++; i = 0; } else { c[i] = 0; i++; } } }
+function applyPerm(v, perm) { const w = new Array(v.length); for (let i = 0; i < v.length; i++) w[perm[i]] = v[i]; return w; }
+function blocksSorted(blocks, x, skip) { // within each block, the coordinates other than `skip` are non-decreasing
+  for (const b of blocks) { let prev = null; for (const i of b) { if (i === skip) continue; if (prev !== null && x[i] < prev) return false; prev = x[i]; } }
+  return true;
+}
+
+/* ================= Unit fractions: a_1/x_1 + ... + a_n/x_n = r with all a_i > 0, r > 0 =================
+   Recognizes the cleared form A·x_1⋯x_n + Σ B_i ∏_{j≠i} x_j = 0 (with x_i ≠ 0).                         */
+function unitFractionForm(P) {
+  if (P.eqs.length !== 1) return null; const n = P.vars.length; if (n < 2) return null;
+  const ts = P.eqs[0].terms; if (ts.length !== n + 1) return null;
+  const ex = new Set(P.exclusions.filter(e => e.length === 1 && e[0].e.filter(Boolean).length === 1 && e[0].e.every(x => x <= 1)).map(e => e[0].e.indexOf(1)));
+  if (ex.size !== n) return null;
+  let A = null; const B = new Array(n).fill(null);
+  for (const t of ts) {
+    if (t.e.some(x => x > 1)) return null; const z = t.e.map((x, i) => x ? -1 : i).filter(i => i >= 0);
+    if (z.length === 0) { if (A !== null) return null; A = t.c; } else if (z.length === 1) { if (B[z[0]] !== null) return null; B[z[0]] = t.c; } else return null;
+  }
+  if (A === null || B.some(b => b === null)) return null;
+  return { a: B.map(b => -b), r: [A, 1n] }; // Σ a_i / x_i = A
+}
+function egyptianSolve(P, opts = {}) {
+  const form = unitFractionForm(P); if (!form) return null;
+  const DL = opts.deadline || (Date.now() + 4000), cap = opts.cap || 20000;
+  const n = P.vars.length; let a = form.a.slice(); let [p, q] = form.r;
+  const cons = P.constraints, positive = cons.positive || cons.nonneg;
+  const out = { n, a, p, q, sign: 1 };
+  const allPos = a.every(x => x > 0n), allNeg = a.every(x => x < 0n);
+  if (!allPos && !allNeg) return Object.assign(out, { mixed: true });
+  if (allNeg) { a = a.map(x => -x); p = -p; out.a = a; }
+  // reduce: Σ a_i/x_i = p/q with a_i > 0; normalize gcd of a's into the target
+  { const g = a.reduce((g, x) => bgcd(g, x), 0n); a = a.map(x => x / g); q *= g; const h = bgcd(p < 0n ? -p : p, q); p /= h; q /= h; out.a = a; out.p = p; out.q = q; }
+  if (positive && p <= 0n) return Object.assign(out, { complete: true, sols: [], count: 0, reason: 'positive' });
+  if (!positive) { // integers of any sign
+    if (p === 0n) return Object.assign(out, { signed: true, unknown: true });
+    if (n >= 3) { // two terms can cancel: a_i/(a_i t) + a_j/(-a_j t) = 0, so infinitely many if the other n-2 terms can make p/q (with signs) — try positive values
+      const sgn = p < 0n ? -1n : 1n;
+      const rest = [...Array(n).keys()].slice(2);
+      const sub = egyptPositive(rest.map(i => a[i]), sgn * p, q, DL, 1);
+      if (sub.sols.length) return Object.assign(out, { infinite: { i: 0, j: 1, rest, vals: sub.sols[0].map(v => sgn * v), sgn } });
+      return Object.assign(out, { signed: true, unknown: true });
+    }
+    // n = 2 with signs: (p x − q a1)(p y − q a2) = q² a1 a2, all divisor signs
+    const sols = twoTerm(a[0], a[1], p, q, null, null, true, DL); if (!sols) return Object.assign(out, { timeout: true });
+    return Object.assign(out, { complete: true, signed: true, sols, count: sols.length, symmetricSorted: false });
+  }
+  const res = egyptPositive(a, p, q, DL, cap);
+  if (res.timeout && !res.count && a.every(x => x === 1n)) { const w = egyptGreedy(p, q, n); if (w) { res.sols = [w]; res.greedy = true; } }
+  return Object.assign(out, res);
+}
+// all solutions of Σ a_i/x_i = p/q (a_i, p, q > 0) in positive integers, one per ordering within blocks of equal a_i
+function egyptPositive(a, p, q, DL, cap) {
+  const n = a.length; const blockOf = a.map(x => x.toString());
+  const sols = []; let count = 0, ordered = 0, nodes = 0, timeout = false, maxDen = 0n;
+  const blockIdx = [...new Set(blockOf)].map(k => blockOf.map((b, i) => b === k ? i : -1).filter(i => i >= 0));
+  const fact = k => { let f = 1; for (let i = 2; i <= k; i++) f *= i; return f; };
+  const pool = new Set(); const addPrimes = x => { const f = factor(x < 0n ? -x : x, 50); for (const pr of f.f.keys()) pool.add(pr); return f.complete; };
+  addPrimes(q); a.forEach(addPrimes);
+  const facCache = new Map(); const facX = x => { if (facCache.has(x)) return; facCache.set(x, true); addPrimes(x); };
+  const x = new Array(n).fill(0n);
+  const record = () => { count++; ordered += blockIdx.reduce((t, b) => { const runs = new Map(); for (const i of b) runs.set(x[i], (runs.get(x[i]) || 0) + 1); let m = fact(b.length); for (const c of runs.values()) m /= fact(c); return t * m; }, 1); if (sols.length < cap) sols.push(x.slice()); for (const v of x) if (v > maxDen) maxDen = v; };
+  function rec(rem, L, p, q) {
+    if (timeout) return; if ((++nodes & 1023) === 0 && Date.now() > DL) { timeout = true; return; }
+    const m = rem.length;
+    if (m === 1) { const i = rem[0]; const num = a[i] * q; if (num % p === 0n) { const v = num / p; if (v >= L[i]) { x[i] = v; record(); } } return; }
+    if (m === 2) {
+      const [i, j] = rem; const same = blockOf[i] === blockOf[j];
+      const r2 = twoTerm(a[i], a[j], p, q, L[i], L[j], false, DL, pool); if (!r2) { timeout = true; return; }
+      for (const [u, v] of r2) { if (same && u > v) continue; x[i] = u; x[j] = v; record(); }
+      return;
+    }
+    const seenBlock = new Set();
+    for (const j of rem) {
+      if (seenBlock.has(blockOf[j])) continue; seenBlock.add(blockOf[j]); // only the first remaining member of each block can carry the largest term
+      let lo = a[j] * q / p + 1n; if (lo < L[j]) lo = L[j];
+      const hi = BigInt(m) * a[j] * q / p;
+      for (let v = lo; v <= hi; v++) {
+        if (timeout) return;
+        const nL = L.slice();
+        for (const i of rem) { if (i === j) continue; const t = a[i] * v; let b = i < j ? t / a[j] + 1n : (t + a[j] - 1n) / a[j]; if (b > nL[i]) nL[i] = b; }
+        // remaining target p/q − a_j/v
+        let np = p * v - a[j] * q, nq = q * v; if (np <= 0n) continue; const g = bgcd(np, nq); np /= g; nq /= g;
+        // prune: the remaining terms are at most Σ a_i / nL_i
+        let sp = 0n, sq = 1n; for (const i of rem) if (i !== j) { sp = sp * nL[i] + a[i] * sq; sq *= nL[i]; }
+        if (np * sq > sp * nq) break; // larger v only raises the target and the lower bounds
+        facX(v); x[j] = v; rec(rem.filter(i => i !== j), nL, np, nq);
+      }
+    }
+  }
+  rec([...Array(n).keys()], new Array(n).fill(1n), p, q);
+  return { complete: !timeout, sols, count, ordered, nodes, timeout, maxDen, capped: count > sols.length };
+}
+// greedy (Fibonacci–Sylvester) expansion of p/q, padded to exactly n terms with 1/x = 1/(x+1) + 1/(x(x+1)); null if it needs more than n terms
+function egyptGreedy(p, q, n) {
+  const t = []; while (p > 0n) { if (t.length >= n) return null; const x = (q + p - 1n) / p; t.push(x); p = p * x - q; q = q * x; const g = bgcd(p, q) || 1n; p /= g; q /= g; }
+  while (t.length < n) { t.sort((a, b) => a < b ? -1 : a > b ? 1 : 0); const x = t.pop(); t.push(x + 1n, x * (x + 1n)); }
+  return t.sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+}
+// a1/x + a2/y = p/q: (p x − q a1)(p y − q a2) = q² a1 a2. Positive mode: x ≥ Lx, y ≥ Ly, both factors > 0. Signed: x, y ≠ 0 any sign.
+function twoTerm(a1, a2, p, q, Lx, Ly, signed, DL, pool) {
+  const N = q * q * a1 * a2; const out = [];
+  if (N === 0n) return out;
+  let fm;
+  if (pool) { fm = new Map(); let rest = N < 0n ? -N : N; for (const pr of pool) { if (rest % pr) continue; let e = 0; while (rest % pr === 0n) { rest /= pr; e++; } fm.set(pr, e); } if (rest > 1n) { const f = factor(rest, 2000); if (!f.complete) return null; for (const [pr, e] of f.f) { fm.set(pr, (fm.get(pr) || 0) + e); pool.add(pr); } } }
+  else { const f = factor(N < 0n ? -N : N, 3000); if (!f.complete) return null; fm = f.f; }
+  let ds = [1n]; for (const [pr, e] of fm) { const nx = []; for (const d of ds) { let pk = 1n; for (let k = 0; k <= e; k++) { nx.push(d * pk); pk *= pr; } } ds = nx; if (ds.length > 3e6) return null; }
+  const A = (N < 0n ? -N : N), sN = N < 0n ? -1n : 1n;
+  for (const d0 of ds) for (const s of (signed ? [1n, -1n] : [1n])) {
+    const u = s * d0, v = sN * A / u; // u v = N
+    const xn = u + q * a1, yn = v + q * a2; if (xn % p || yn % p) continue;
+    const X = xn / p, Y = yn / p; if (X === 0n || Y === 0n) continue;
+    if (!signed && (X < Lx || Y < Ly || X <= 0n || Y <= 0n)) continue;
+    out.push([X, Y]);
+  }
+  out.sort((s, t) => s[0] < t[0] ? -1 : s[0] > t[0] ? 1 : 0);
+  return out;
+}
+
 /* ================= Case splits =================
    An equation that is a binary quadratic form in two variables and factors into rational linear
    factors (y^2 = z^2, yz = 0, 2a^2 - ab - b^2 = 0, ...) splits the system into cases. */
@@ -1570,7 +1717,7 @@ return {
   // analysis
   classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, verify, parseAssignment, checkConstraints,
   solveLinearZ, pellFundamental, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
-  KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys,
+  KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve,
 };
 }
 if (typeof module !== 'undefined') module.exports = makeEngine;

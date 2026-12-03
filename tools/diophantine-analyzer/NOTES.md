@@ -79,6 +79,12 @@ for third-party scripts (403/CORS reports on the sage-cell list). The page must 
 is slow or down. "Ask Claude" needs a different route there (the `sample` capability exists only in claude.ai):
 an API key behind a small server.
 
+## Egyptian fractions and symmetry (2026-12-02)
+- `unitFractionForm` recognizes Σ a_i/x_i = A after the parser clears denominators. `egyptianSolve` enumerates every positive solution: the largest remaining term is ≥ 1/m of what is left (upper bound), earlier terms bound it from below, the last two come from divisors of q²ab in (px − qa)(py − qb) = q²ab. Checked against OEIS A002966/A002967 (n ≤ 6) and triple loops. 4/199 with four terms: 19,523 up to order (466,371 ordered) in ~2.5 s.
+- Signed integers: two terms cancel, so an n ≥ 3 equation with a positive (n−2)-term solution has an infinite family; n = 2 is solved by signed divisors.
+- Timeout fallback: greedy (Fibonacci–Sylvester) expansion padded by 1/x = 1/(x+1) + 1/(x(x+1)). The other one-expansion methods (Golomb, binary remainder, Bleicher/Erdős) don't fix the number of terms, so they add nothing for completeness.
+- `permGroup(P)`: the subgroup of S_n preserving the system (all n! permutations for n ≤ 7); `blocks` = classes of the transpositions it contains. Searches and box enumeration keep only tuples sorted within each block (apart from the solved variable); the page expands orbits back (when ≤ 30,000 points) and lists one representative per orbit with "k orderings".
+
 ## Roadmap (agreed 2026-12-02)
 
 1. Rational points on quadrics: Legendre / Hasse–Minkowski, find a point, parametrize (conics and higher).
