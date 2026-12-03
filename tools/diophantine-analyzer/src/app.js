@@ -1545,9 +1545,12 @@ function plotDraw() {
   // curves via marching squares on the pixel grid (works in either scale)
   const P = S.P; const g = 3; const nx = Math.ceil(W / g) + 1, ny = Math.ceil(H / g) + 1;
   const xs = Array.from({ length: nx }, (_, i) => fromX(i * g)), ys = Array.from({ length: ny }, (_, j) => fromY(j * g));
-  // zeros of denominators are excluded: never draw inside cells where a denominator changes sign
+  // zeros of denominators are excluded: skip curve segments that run along them (spurious components from clearing
+  // denominators), and mark the isolated points where the curve crosses them with hollow circles
   const exTs = P.exclusions.map(ex => plotTerms({ terms: ex }));
   const D = new Int8Array(nx * ny); if (exTs.length) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let s = 1; for (const ts of exTs) { let v = 0; for (const t of ts) v += t.c * Math.pow(xs[i], t.a) * Math.pow(ys[j], t.b); s *= v > 0 ? 1 : v < 0 ? -1 : 0; } D[j * nx + i] = s; }
+  const exAt = (k, px, py) => { const x = fromX(px), y = fromY(py); let v = 0; for (const t of exTs[k]) v += t.c * Math.pow(x, t.a) * Math.pow(y, t.b); return v; };
+  const holes = [];
   P.eqs.forEach((eq, k) => {
     const ts = plotTerms(eq);
     const F = new Float64Array(nx * ny); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let s = 0; const x = xs[i], y = ys[j]; for (const t of ts) s += t.c * Math.pow(x, t.a) * Math.pow(y, t.b); F[j * nx + i] = s; }
@@ -1555,16 +1558,33 @@ function plotDraw() {
     const lerp = (a, b) => { const t = (isFinite(a) && isFinite(b) && a !== b) ? a / (a - b) : 0.5; return Math.max(0, Math.min(1, t)); };
     for (let j = 0; j + 1 < ny; j++) for (let i = 0; i + 1 < nx; i++) {
       const a = F[j * nx + i], b = F[j * nx + i + 1], c = F[(j + 1) * nx + i + 1], d = F[(j + 1) * nx + i];
-      if (exTs.length) { const d0 = D[j * nx + i]; if (!d0 || D[j * nx + i + 1] !== d0 || D[(j + 1) * nx + i + 1] !== d0 || D[(j + 1) * nx + i] !== d0) continue; }
+      const d0 = D[j * nx + i], cut = exTs.length > 0 && (!d0 || D[j * nx + i + 1] !== d0 || D[(j + 1) * nx + i + 1] !== d0 || D[(j + 1) * nx + i] !== d0);
       const pts = []; const X = i * g, Y = j * g;
       if ((a > 0) !== (b > 0)) pts.push([X + g * lerp(a, b), Y]);
       if ((b > 0) !== (c > 0)) pts.push([X + g, Y + g * lerp(b, c)]);
       if ((d > 0) !== (c > 0)) pts.push([X + g * lerp(d, c), Y + g]);
       if ((a > 0) !== (d > 0)) pts.push([X, Y + g * lerp(a, d)]);
-      if (pts.length >= 2) { ctx2.moveTo(pts[0][0], pts[0][1]); ctx2.lineTo(pts[1][0], pts[1][1]); if (pts.length === 4) { ctx2.moveTo(pts[2][0], pts[2][1]); ctx2.lineTo(pts[3][0], pts[3][1]); } }
+      let segs = pts.length >= 2 ? (pts.length === 4 ? [[pts[0], pts[1]], [pts[2], pts[3]]] : [[pts[0], pts[1]]]) : [];
+      if (cut && pts.length === 4) { // the curve crosses a spurious excluded component here: join the two crossings that are off it
+        const off = pts.filter(p => exTs.every((_, e) => { const sc = Math.max(Math.abs(exAt(e, X, Y)), Math.abs(exAt(e, X + g, Y)), Math.abs(exAt(e, X, Y + g)), Math.abs(exAt(e, X + g, Y + g))) || 1; return Math.abs(exAt(e, p[0], p[1])) >= 0.12 * sc; }));
+        if (off.length === 2) segs = [[off[0], off[1]]]; }
+      for (const [p, q] of segs) {
+        if (cut) { let skip = false;
+          for (let e = 0; e < exTs.length; e++) {
+            const sc = Math.max(Math.abs(exAt(e, X, Y)), Math.abs(exAt(e, X + g, Y)), Math.abs(exAt(e, X, Y + g)), Math.abs(exAt(e, X + g, Y + g))) || 1;
+            const vp = exAt(e, p[0], p[1]), vq = exAt(e, q[0], q[1]);
+            if (Math.abs(vp) < 0.12 * sc && Math.abs(vq) < 0.12 * sc) { skip = true; break; } // runs along the excluded set
+            if ((vp > 0) !== (vq > 0)) { const t = vp / (vp - vq); holes.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]); }
+          }
+          if (skip) continue; }
+        ctx2.moveTo(p[0], p[1]); ctx2.lineTo(q[0], q[1]);
+      }
     }
     ctx2.stroke();
   });
+  // excluded points on the curve (a denominator vanishes there): hollow circles
+  const shown = []; for (const [hx, hy] of holes) { if (shown.some(([sx, sy]) => Math.hypot(sx - hx, sy - hy) < 7)) continue; shown.push([hx, hy]);
+    ctx2.beginPath(); ctx2.arc(hx, hy, 3.4, 0, 7); ctx2.fillStyle = css('--paper-card'); ctx2.fill(); ctx2.lineWidth = 1.4; ctx2.strokeStyle = css('--ink'); ctx2.stroke(); }
   // solutions
   for (const p of plotPoints()) { const X = toX(p.x), Y = toY(p.y); if (X < -10 || X > W + 10 || Y < -10 || Y > H + 10) continue; ctx2.beginPath(); ctx2.arc(X, Y, 4.6, 0, 7); ctx2.fillStyle = p.lit ? css('--accent-deep') : css('--accent'); ctx2.fill(); ctx2.lineWidth = 1.5; ctx2.strokeStyle = css('--paper-card'); ctx2.stroke(); }
   // off-screen solutions: say how many, so nothing is silently hidden
