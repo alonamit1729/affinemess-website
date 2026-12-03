@@ -260,8 +260,8 @@ html[data-style=clay] .lx-step{ letter-spacing:.08em; font-weight:700; }
 .tx sup{ font-size:.6em; line-height:0; }
 .tx .hl, .tx.hl{ color:var(--accent-deep); }
 .tx .tr, .tx.tr{ color:var(--track); }
-.tx.plate{ background:color-mix(in srgb, var(--scene-bg) 88%, transparent); box-shadow:0 0 14px 10px color-mix(in srgb, var(--scene-bg) 88%, transparent); border-radius:12px; padding:0 6px; }
 .tx .em, .tx.em{ font-style:italic; }
+.tx.plate{ background:color-mix(in srgb, var(--scene-bg) 88%, transparent); box-shadow:0 0 14px 10px color-mix(in srgb, var(--scene-bg) 88%, transparent); border-radius:12px; padding:0 6px; }
 .tx.back{ background:color-mix(in srgb, var(--paper-card) 90%, transparent); border-radius:6px; padding:2px 18px 6px; }
 .mono{ font-family:var(--mono); letter-spacing:.06em; color:var(--ink-soft); }
 .lab{ font-family:var(--mono); font-size:20px; letter-spacing:.04em; color:var(--ink-soft); }
@@ -279,6 +279,38 @@ html[data-style=clay] .lx-step{ letter-spacing:.08em; font-weight:700; }
 #cc[aria-pressed="true"]{ color:var(--paper-card); background:var(--ink); border-color:var(--ink); }
 .lx-stage{ background:var(--paper); }
 .frame{ background:var(--scene-bg); box-shadow:0 0 0 1px var(--line-soft); }
+
+/* ---- video export: no bar, the frame fills the window ---- */
+html.export .am-bar{ display:none; }
+html.export .frame{ box-shadow:none; }
+/* ---- review notes ---- */
+.am-bar{ position:relative; }
+.nt-marks{ position:absolute; height:8px; pointer-events:none; }
+.nt-mark{ position:absolute; top:0; width:9px; height:9px; margin-left:-4.5px; border-radius:50%; background:var(--track); border:1.5px solid var(--paper-card); padding:0; cursor:pointer; pointer-events:auto; }
+.nt-mark:hover{ background:var(--accent); }
+.nt-stickies{ position:absolute; right:1.4%; top:2.2%; z-index:6; display:flex; flex-direction:column; gap:8px; align-items:flex-end; max-width:min(380px, 46%); pointer-events:none; }
+.nt-sticky{ pointer-events:auto; cursor:pointer; background:#FFF3BF; border:1px solid #E2C766; border-left:4px solid var(--accent); border-radius:4px;
+  padding:7px 12px 9px; font-family:var(--serif); font-size:clamp(12px, 1.5vw, 17px); line-height:1.35; color:var(--ink); box-shadow:0 10px 22px -16px rgba(30,24,16,.6);
+  animation:nt-in .18s ease-out; white-space:pre-wrap; }
+.nt-sticky .mono{ display:block; font-size:10px; letter-spacing:.12em; color:var(--accent-deep); margin-bottom:2px; }
+@keyframes nt-in{ from{ opacity:0; transform:translateY(-6px); } to{ opacity:1; transform:none; } }
+.nt-editor{ position:absolute; left:50%; bottom:14px; transform:translateX(-50%); z-index:30; width:min(640px, calc(100% - 20px));
+  background:var(--paper-card); border:1px solid var(--line); border-radius:6px; padding:12px 14px; box-shadow:0 16px 36px -22px rgba(30,24,16,.6); }
+.nt-editor[hidden]{ display:none; }
+.nt-head{ display:flex; justify-content:space-between; font-family:var(--mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--accent-deep); margin-bottom:6px; }
+.nt-status{ color:var(--ink-faint); }
+.nt-editor textarea{ width:100%; resize:vertical; font-family:var(--serif); font-size:17px; line-height:1.4; color:var(--ink); background:var(--paper-hover); border:1px solid var(--line); border-radius:4px; padding:8px 10px; }
+.nt-editor textarea:focus{ outline:none; border-color:var(--accent); }
+.nt-row{ display:flex; gap:8px; align-items:center; margin-top:8px; }
+.nt-mic.is-on{ color:var(--paper-card); background:var(--accent-deep); border-color:var(--accent-deep); }
+.nt-pane{ width:min(460px, 100%); z-index:25; }
+.nt-item{ display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:start; padding:10px 0; border-top:1px solid var(--line-soft); }
+.nt-time{ background:none; border:0; padding:2px 0; cursor:pointer; font-size:12px; color:var(--accent-deep); }
+.nt-time:hover{ text-decoration:underline; }
+.nt-text{ font-size:15.5px; line-height:1.45; white-space:pre-wrap; }
+.nt-dump{ width:100%; height:140px; margin-top:8px; font-family:var(--mono); font-size:12px; }
+.nt-copied{ font-size:11px; color:var(--ink-faint); }
+.nt-where{ font-size:13.5px !important; color:var(--ink-soft); }
 </style></head>
 <body>
 <div class="am-app">
@@ -319,6 +351,7 @@ html[data-style=clay] .lx-step{ letter-spacing:.08em; font-weight:700; }
   </div>
 </div>
 <audio id="narr" src="narration.mp4" preload="auto"></audio>
+<script>if (/[?&]export/.test(location.search)) document.documentElement.classList.add('export');</script>
 <script>
 /* am-kit v1 BEGIN */
 (function () {
@@ -978,11 +1011,11 @@ const CAST3 = (() => {
 })();
 // ===== "A simple question leads to depth": the scene, timed to Alon's narration =====
 // One scene, two layouts: landscape 16:9 (1600 x 900 virtual px) and portrait 9:16 (900 x 1600), chosen by window.SQ_PORTRAIT.
-// narration data (take 2, v3), from the Whisper transcript of the cleaned audio: [word, time in s] in the v1 word numbering; null = word not spoken; 719+ = the new ending
-const WORDS = [["Sometimes",0.4],["very",0.9],["naive",1.52],["questions",2.48],["can",3.52],["lead",3.74],["to",3.88],["truly",4.22],["interesting",5.06],["mathematics.",5.58],["A",6.3],["question",6.62],["was",6.8],["asked,",7.1],["is",7.9],["64",8.36],["the",8.58],["only",8.78],["number",9.16],["that",9.42],["is",9.58],["both",9.86],["a",10.1],["square",10.46],["and",10.88],["a",10.98],["cube?",11.36],["You",12.02],["can",12.2],["see",12.4],["how",12.56],["a",12.72],["young",12.88],["student",13.2],["can",13.44],["ask",13.74],["this",13.96],["question,",14.38],["being",14.62],["familiar",15.06],["with",15.3],["just",15.54],["a",15.7],["few",15.92],["small",16.2],["squares",16.58],["and",16.78],["cubes.",17.12],["Of",17.86],["course,",18.0],["64",18.38],["is",18.58],["not",18.74],["the",18.92],["only",19.14],["one.",19.4],["Zero",20.1],["squared",20.42],["is",20.64],["zero",20.84],["cubed,",21.22],["and",21.42],["one",21.62],["squared",21.88],["is",22.16],["one",22.36],["cubed.",22.72],["But",23.3],["even",23.44],["if",23.6],["you",23.7],["ignore",24.1],["these",24.4],["silly,",24.84],["uninteresting",25.36],["examples,",26.08],["we",27.2],["see",27.34],["that",27.5],["every",27.88],["sixth",28.22],["power,",28.68],["is",29.16],["both",29.44],["a",29.64],["square",29.92],["and",30.14],["a",30.22],["cube.",30.48],["Seven",31.34],["to",31.56],["the",31.66],["sixth",31.9],["power",32.26],["is",32.62],["seven",33.02],["cubed,",33.42],["squared,",33.98],["but",34.56],["also",34.92],["seven",35.58],["squared,",35.98],["cubed.",36.7],["So",38.29],["there",38.45],["are",38.63],["infinitely",39.01],["many",39.31],["sixth",39.65],["powers,",40.03],["and",40.45],["therefore",40.79],["there",41.27],["are",41.41],["infinitely",41.75],["many",42.05],["numbers",42.55],["that",42.99],["are",43.09],null,null,null,null,["both",43.31],["a",43.51],["square",43.87],["and",44.35],["a",44.47],["cube.",44.69],["Look",45.75],["at",45.83],["what",45.93],["we",46.05],["found.",46.41],["We",47.01],["found",47.27],["that",47.39],["the",47.47],["equation",47.89],["y",48.23],["squared",48.55],["equals",49.01],["x",49.39],["cubed",49.73],["has",50.31],["infinitely",50.77],["many",51.03],["solutions",51.49],["in",51.69],["integers.",52.03],["And",52.59],["again,",52.73],["this",52.97],["wasn't",53.21],["hard.",53.71],["Once",54.39],["we",54.53],["found",54.83],["the",54.99],["right",55.13],["perspective,",55.63],["it",56.15],["was",56.31],["obvious.",56.65],["The",58.29],["equation",58.69],["y",58.95],["squared",59.25],["equals",59.55],["x",59.93],["cubed",60.23],["can",60.47],["also",60.83],["be",61.01],["thought",61.23],["of",61.51],["as",62.07],["an",62.15],["equation",62.49],["in",62.69],["real",62.93],["numbers.",63.37],["As",64.23],["such,",64.51],["we",64.83],["can",65.07],["graph",65.45],["it",65.63],["as",65.85],["we",65.95],["do.",66.11],["It",66.73],["looks",66.89],["like",67.05],["this,",67.39],["and",68.23],["it",68.37],["has",68.73],["a",69.01],["little",69.33],["pointy",70.05],["end.",70.71],["And",71.14],["what",71.57],["I",71.67],["want",71.81],["to",71.93],["tell",72.17],["you",72.43],["or",72.69],["discuss",73.03],["here",73.33],["is",73.61],["that",73.81],["this",74.11],["pointy",74.47],["end",74.93],["is,",75.35],["in",75.61],["some",75.93],["sense,",76.35],["the",76.89],["reason",77.31],["that",77.57],["there",77.73],["are",77.91],["infinitely",78.33],["many",78.67],["integer",79.23],["solutions",79.85],["to",80.59],["that",80.77],["equation.",81.27],["Now,",81.71],["that",81.91],["sounds",82.17],["crazy.",82.61],["This",83.37],["little",83.63],["cusp,",84.01],["this",84.79],["little",84.97],["corner",85.47],["in",85.67],["the",85.77],["graph",86.13],["is",86.81],["a",86.91],["single",87.17],["point",87.57],["at",87.77],["(0,",88.09],["0).",88.37],["Why",89.39],["does",89.55],["it",89.65],["have",89.83],["anything",90.05],["to",90.23],["do",90.41],["with",90.69],["the",90.81],["infinitely",91.25],["many",91.53],["integer",91.99],["points",92.53],["on",93.05],["that",93.31],["same",93.63],["graph?",94.09],["Well,",95.83],["here's",95.99],["what",96.19],["happens.",96.55],["If",97.21],["you",97.31],["take",97.51],["this",97.75],null,null,["very",98.03],["same",98.25],["equation,",98.73],["y",99.39],["squared",99.67],["equals",100.17],["x",100.57],["cubed,",100.93],["and",101.97],["we",102.09],["change",102.35],["it",102.49],["ever",102.79],["so",102.97],["slightly",103.39],["to",103.67],["be",103.91],["y",104.23],["squared",104.49],["equals",104.89],["x",105.23],["cubed",105.41],["plus",105.77],["1,",106.17],["or",106.67],["y",106.87],["squared",107.15],["equals",107.55],["x",107.87],["cubed",108.05],["plus",108.33],["2,",108.59],["or",108.93],["minus",109.31],["3,",109.65],["or",109.87],["what",110.03],["have",110.25],["you.",110.41],["All",111.25],["of",111.36],["those",111.53],["equations,",112.0],["if",112.5],["you",112.62],["plot",112.92],["them",113.19],["out,",113.56],["you'll",114.33],["see",114.56],["that",114.7],["they",114.81],["are",114.92],["smooth.",115.39],["The",116.75],["graphs",117.03],["are",117.19],["very",117.39],["nice,",117.67],["and",117.81],["they",117.92],["don't",118.05],["have",118.44],["this",118.69],["little",118.98],["sharp",119.67],["corner.",120.06],["That's",120.69],["one",121.0],["thing",121.31],["that",121.59],["sets",121.89],["them",122.06],["apart",122.42],["from",122.86],["y",123.56],["squared",123.89],["equals",124.33],["x",124.67],["cubed",124.89],["without",125.2],["the",125.53],["plus",125.77],["anything.",126.09],["Another",127.37],["thing",127.66],["that",127.87],["sets",128.12],["them",128.28],["apart",128.6],["is",128.82],["that",129.0],["each",129.31],["and",129.43],["every",129.62],["one",129.81],["of",129.94],["those",130.21],["equations,",130.78],["y",131.55],["squared",131.94],["equals",132.38],["x",132.81],["cubed",133.21],["plus",133.62],["1",134.03],["or",134.31],["plus",134.65],["2",134.93],["or",135.15],["minus",135.44],["3,",135.87],["each",136.62],["and",136.72],["every",136.88],["one",136.97],["of",137.12],["those",137.47],["equations",138.0],["only",138.5],["has",138.81],["finitely",139.26],["many",139.78],["solutions",140.34],["in",140.81],["integers.",141.41],["Not",142.69],["only",142.93],["is",143.2],["this",143.43],["true,",143.82],["this",144.59],["is",144.7],["also",144.99],["much,",145.47],["much",145.76],["harder",146.15],["to",146.37],["prove",146.78],["than",147.32],["the",147.47],["little",147.65],["exercise",148.11],["we",148.47],["did",148.72],["with",149.26],["sixth",149.91],["powers.",150.44],["So",152.22],["there are",152.5],["two",152.78],["families",153.24],["of",153.4],["examples",153.84],["here.",154.16],["One",154.76],["example",155.16],["had",155.4],["a",155.52],["pointy",155.86],["graph",156.34],["and",156.94],["infinitely",157.44],["many",157.68],["solutions",158.12],["and",158.44],["it",158.56],["was",158.68],["easy.",159.08],["And",160.08],["the",160.18],["other",160.36],["family",160.76],["had",161.1],["smooth",161.6],["graphs,",162.18],["and",162.72],["it",162.82],["only",163.06],["had",163.3],["finitely",163.72],["many",164.22],["solutions",164.7],["in",164.94],["integers,",165.38],["and",166.04],["it",166.2],["was",166.4],["hard.",166.8],["And",167.38],["that is",167.68],["not",167.98],["a",168.12],["coincidence.",168.68],["Those",169.86],["equations",170.22],["are",170.44],["called",170.72],["cubic",171.04],["curves.",171.54],["And",172.24],["cubic",172.52],["curves",172.94],["can",173.14],["be",173.3],["singular",173.8],["or",174.6],["non-singular.",174.86],["They",175.68],["can",175.84],["be",176.04],["smooth",176.52],["or",177.1],["pointy.",177.78],["Here",179.44],["are",179.58],["some",179.78],["examples",180.26],["of",180.46],["curves",180.86],["that",181.14],["all",181.36],["look",181.58],["very",181.9],["similar.",182.34],["y",183.06],["squared",183.46],["equals",183.9],["x",184.34],["cubed",184.58],["plus",184.92],["something",185.32],["x",185.7],["squared",186.02],["plus",186.4],["something",186.72],["x",187.1],["plus",187.42],["another",187.92],["thing.",188.16],["Many",188.82],["of",188.94],["them",189.08],["are",189.26],["smooth,",189.76],["some",190.52],["of",190.62],["them",190.72],["are",190.82],["not.",191.12],["Here",191.71],["is",191.83],["one",192.01],["which",192.19],["is",192.33],["not",192.57],["smooth,",192.89],["and",193.13],["here",193.49],["is",193.63],["one",193.83],["which",194.05],["is.",194.27],["And",195.63],["once",195.83],["again,",196.03],["the",196.23],["one",196.43],["which",196.63],["is",196.79],["not",197.05],["smooth,",197.47],["the",198.13],["one",198.29],["that",198.43],["has",198.71],["this",198.95],["single",199.41],["point",199.71],["where",199.91],["things",200.17],["look",200.37],["different,",200.79],["this",201.27],["singularity,",201.79],["this",202.75],["one",202.95],["has",203.17],["infinitely",203.65],["many",203.95],["solutions",204.37],["in",204.57],["integers,",205.01],["and",205.79],["it",206.03],["is",206.25],["very",206.55],null,["Easy",206.91],["to",207.07],["show",207.31],["that.",207.59],["Those",208.35],["other",208.65],["ones",208.95],["that",209.11],["are",209.25],["smooth",209.63],["always",210.13],["only",210.63],["have",211.51],["finitely",211.91],["many",212.27],["solutions,",212.75],["sometimes",214.03],["not",214.41],["at",214.57],["all,",214.79],["sometimes",215.25],["one,",215.53],["sometimes",215.99],["two,",216.27],["sometimes",216.73],["a",216.91],["thousand,",217.19],["but",217.47],["only",217.89],["finitely",218.25],["many.",218.75],["And",219.49],["for",219.67],["each",219.95],["and",220.07],["every",220.27],["one",220.43],["of",220.57],["those,",221.13],["proving",221.75],["that,",222.15],["finding",223.01],["those",223.31],["solutions",223.81],["and",224.23],["proving",224.59],["that",224.79],["there",224.95],["are",225.09],["no",225.29],["others",225.75],["is",226.45],["not",226.79],["a",227.03],["trivial",227.39],["task",227.79],["at",227.97],["all.",228.17],["We",228.75],["will",228.89],["talk",229.11],["about",229.33],["some",229.55],["of",229.67],["those",229.83],["examples",230.23],["in",230.47],["other",230.67],["videos.",231.11],["But",232.33],["for",232.45],["now,",232.67],["I",233.12],["just",233.34],["wanted",233.61],["to",233.77],["draw",234.03],["your",234.17],["attention",234.53],["to",234.81],["this",235.01],["beautiful",235.45],["connection",235.91],["between",236.47],["the",236.73],["geometry",237.33],["of",237.67],["an",237.77],["equation",238.15],["and",238.71],["its",239.01],["arithmetic.",239.61],["The",240.31],["geometry",240.79],["reveals",241.27],["itself",241.56],["when",242.05],["we",242.19],["look",242.41],["at",242.53],["the",242.65],["variables",243.21],["x",243.55],["and",243.73],["y",243.99],["as",244.33],["real",244.67],["numbers,",245.15],["and",245.69],["we",245.83],["just",246.11],["plot",246.56],["them",246.83],["on",247.37],["the",247.5],["Cartesian",247.73],["plane",248.41],["as",248.79],["we",248.91],["do.",249.05],["The",249.71],["arithmetic",250.23],["reveals",250.99],["itself",251.33],["when",251.55],["we",251.69],["ask:",252.05],["Does",252.61],["this",252.81],["equation",253.23],["have",253.47],["solutions",253.89],["in",254.12],["integers?",254.61],["That",255.65],["is",255.81],["often",256.06],["a",256.23],["much",256.5],["harder",256.82],["question.",257.35],["Number",258.19],["theory",258.49],["deals",258.85],["with",259.0],["those",259.21],["questions,",259.61],["and",259.81],["it's",259.93],["amazing",260.37],["how",260.61],["number",260.94],["theory",261.38],["intertwines",261.85],["with",263.21],["geometry,",263.82],["differential",264.91],["geometry,",265.55],["algebraic",266.09],["geometry,",266.69],["and",267.12],["the",267.53],["concept",267.85],["of",268.09],["smoothness.",268.43]];
-const CUES = [[0.34,3.5,"Sometimes very naive questions"],[3.5,6.0,"can lead to truly interesting mathematics."],[6.0,7.55,"A question was asked,"],[7.6,11.06,"is 64 the only number that is both a square and a"],[11.06,14.08,"cube? You can see how a young student can ask this"],[14.08,16.28,"question being familiar with just a few small"],[16.28,17.56,"squares and cubes."],[17.56,19.8,"Of course, 64 is not the only one."],[19.8,22.42,"Zero squared is zero cubed and one squared is one"],[22.42,25.06,"cubed. But even if you ignore these silly,"],[25.06,26.53,"uninteresting examples,"],[26.9,29.84,"we see that every sixth power is both a square."],[29.84,30.93,"And a cube."],[31.04,34.26,"Seven to the sixth power is seven cubed squared,"],[34.26,36.4,"but also seven squared"],[36.4,40.15,"cubed. So there are infinitely many sixth powers,"],[40.15,42.69,"and therefore, there are infinitely many numbers"],[42.69,45.14,"that are both a square and a cube."],[45.45,46.71,"Look at what we found."],[46.71,50.01,"We found that the equation y squared equals x cubed"],[50.01,52.29,"has infinitely many solutions in integers."],[52.29,54.09,"And again, this wasn't hard."],[54.09,55.85,"Once we found the right perspective,"],[55.85,57.1,"it was obvious."],[57.99,60.93,"The equation y squared equals x cubed can also be"],[60.93,63.82,"thought of as an equation in real numbers."],[63.93,66.43,"As such, we can graph it as we do."],[66.43,67.84,"It looks like this."],[67.93,69.75,"And it has a little"],[69.75,71.16,"pointy end."],[71.27,74.17,"What I want to tell you or discuss here is that this"],[74.17,76.59,"pointy end is, in some sense,"],[76.59,79.55,"the reason that there are infinitely many integer"],[79.55,81.41,"solutions to that equation."],[81.41,83.06,"Now, that sounds crazy."],[83.07,84.46,"This little cusp,"],[84.49,86.51,"this little corner in the graph,"],[86.51,88.82,"is a single point at (0, 0)."],[89.09,91.23,"Why does it have anything to do with the infinitely"],[91.23,94.54,"many integer points on that same graph?"],[95.53,96.91,"Well, here's what happens."],[96.91,99.09,"If you take this very same equation,"],[99.09,101.38,"y squared equals x cubed,"],[101.67,104.59,"and we change it ever so slightly to be y squared"],[104.59,108.03,"equals x cubed plus 1, or y squared equals x cubed"],[108.03,110.86,"plus 2, or minus 3, or what have you."],[110.95,114.01,"All of those equations, if you plot them out,"],[114.03,115.84,"you'll see that they are smooth."],[116.45,118.68,"The graphs are very nice, and they don't have this"],[118.68,120.39,"little sharp corner."],[120.39,123.26,"That's one thing that sets them apart from"],[123.26,126.54,"y squared equals x cubed without the plus anything."],[127.07,129.32,"Another thing that sets them apart is that each and"],[129.32,131.23,"every one of those equations,"],[131.25,135.57,"y squared equals x cubed plus one or plus 2 or minus"],[135.57,138.96,"3, each and every one of those equations only has"],[138.96,141.86,"finitely many solutions in integers."],[142.39,144.27,"Not only is this true,"],[144.29,147.35,"this is also much, much harder to prove than the"],[147.35,150.89,"little exercise we did with sixth powers."],[151.92,154.46,"So there are two families of examples here."],[154.46,157.82,"One example had a pointy graph and infinitely many"],[157.82,159.53,"solutions and it was easy."],[159.78,163.0,"And the other family had smooth graphs and it only"],[163.0,166.5,"had finitely many solutions in integers and it was"],[166.5,169.13,"hard. And that is not a coincidence."],[169.56,171.94,"Those equations are called cubic curves."],[171.94,174.25,"And cubic curves can be singular"],[174.3,175.31,"or non-singular."],[175.38,178.23,"They can be smooth or pointy."],[179.14,182.04,"Here are some examples of curves that all look very"],[182.04,185.72,"similar. y squared equals x cubed plus something x"],[185.72,188.52,"squared plus something x plus another thing."],[188.52,190.21,"Many of them are smooth."],[190.22,191.41,"Some of them are not."],[191.41,192.83,"Here is one which is not smooth,"],[192.83,194.72,"and here is one which is."],[195.33,197.83,"And once again, the one which is not smooth,"],[197.83,200.49,"the one that has this single point where things look"],[200.49,202.24,"different, this singularity,"],[202.45,205.46,"this one has infinitely many solutions in integers,"],[205.49,208.04,"and it is very easy to show that."],[208.05,210.08,"Those other ones that are smooth"],[210.33,213.2,"only have finitely many solutions."],[213.73,215.69,"Sometimes not at all, sometimes one,"],[215.69,217.17,"sometimes two, sometimes a thousand,"],[217.17,219.19,"but only finitely many."],[219.19,221.45,"And for each and every one of those,"],[221.45,223.93,"proving that, finding those solutions,"],[223.93,226.15,"and proving that there are no others,"],[226.15,228.45,"is not a trivial task at all."],[228.45,230.81,"We will talk about some of those examples in other"],[230.81,234.23,"videos. But for now, I just wanted to draw your"],[234.23,237.03,"attention to this beautiful connection between the"],[237.03,240.01,"geometry of an equation and its arithmetic."],[240.01,242.91,"The geometry reveals itself when we look at the"],[242.91,245.39,"variables x and y as real numbers,"],[245.39,248.49,"and we just plot them on the Cartesian plane,"],[248.49,249.41,"as we do."],[249.41,252.31,"The arithmetic reveals itself when we ask,"],[252.31,255.06,"does this equation have solutions in integers?"],[255.35,257.8,"That is often a much harder question."],[257.89,259.51,"Number theory deals with those questions,"],[259.51,262.3,"and it's amazing how number theory intertwines"],[262.91,265.79,"with geometry, differential geometry,"],[265.79,268.88,"algebraic geometry, and the concept of smoothness."]];
-const TOTAL = 273.0;
-const AUDIO_VERSION = "v3";
+// narration data (take 2, v4: lead-in bump and tail thud removed, a thinking pause after "cube?"): [word, time in s] in the v1 word numbering; null = not spoken; 719+ = the ending
+const WORDS = [["Sometimes",0.6],["very",0.96],["naive",1.28],["questions",1.86],["can",2.58],["lead",2.82],["to",2.98],["truly",3.34],["interesting",3.92],["mathematics.",4.44],["A",5.16],["question",5.48],["was",5.66],["asked,",5.96],["is",6.76],["64",7.22],["the",7.44],["only",7.64],["number",8.02],["that",8.28],["is",8.44],["both",8.72],["a",8.96],["square",9.32],["and",9.74],["a",9.84],["cube?",10.22],["You",12.37],["can",12.55],["see",12.75],["how",12.91],["a",13.07],["young",13.23],["student",13.55],["can",13.79],["ask",14.09],["this",14.31],["question,",14.73],["being",14.97],["familiar",15.41],["with",15.65],["just",15.89],["a",16.05],["few",16.27],["small",16.55],["squares",16.93],["and",17.13],["cubes.",17.47],["Of",18.21],["course,",18.35],["64",18.73],["is",18.93],["not",19.09],["the",19.27],["only",19.49],["one.",19.75],["Zero",20.45],["squared",20.77],["is",20.99],["zero",21.19],["cubed,",21.57],["and",21.77],["one",21.97],["squared",22.23],["is",22.51],["one",22.71],["cubed.",23.07],["But",23.65],["even",23.79],["if",23.95],["you",24.05],["ignore",24.45],["these",24.75],["silly,",25.19],["uninteresting",25.71],["examples,",26.43],["we",27.55],["see",27.69],["that",27.85],["every",28.23],["sixth",28.57],["power,",29.03],["is",29.51],["both",29.79],["a",29.99],["square",30.27],["and",30.49],["a",30.57],["cube.",30.83],["Seven",31.69],["to",31.91],["the",32.01],["sixth",32.25],["power",32.61],["is",32.97],["seven",33.37],["cubed,",33.77],["squared,",34.33],["but",34.91],["also",35.27],["seven",35.93],["squared,",36.33],["cubed.",37.05],["So",38.64],["there",38.8],["are",38.98],["infinitely",39.36],["many",39.66],["sixth",40.0],["powers,",40.38],["and",40.8],["therefore",41.14],["there",41.62],["are",41.76],["infinitely",42.1],["many",42.4],["numbers",42.9],["that",43.34],["are",43.44],null,null,null,null,["both",43.66],["a",43.86],["square",44.22],["and",44.7],["a",44.82],["cube.",45.04],["Look",46.1],["at",46.18],["what",46.28],["we",46.4],["found.",46.76],["We",47.36],["found",47.62],["that",47.74],["the",47.82],["equation",48.24],["y",48.58],["squared",48.9],["equals",49.36],["x",49.74],["cubed",50.08],["has",50.66],["infinitely",51.12],["many",51.38],["solutions",51.84],["in",52.04],["integers.",52.38],["And",52.94],["again,",53.08],["this",53.32],["wasn't",53.56],["hard.",54.06],["Once",54.74],["we",54.88],["found",55.18],["the",55.34],["right",55.48],["perspective,",55.98],["it",56.5],["was",56.66],["obvious.",57.0],["The",58.64],["equation",59.04],["y",59.3],["squared",59.6],["equals",59.9],["x",60.28],["cubed",60.58],["can",60.82],["also",61.18],["be",61.36],["thought",61.58],["of",61.86],["as",62.42],["an",62.5],["equation",62.84],["in",63.04],["real",63.28],["numbers.",63.72],["As",64.58],["such,",64.86],["we",65.18],["can",65.42],["graph",65.8],["it",65.98],["as",66.2],["we",66.3],["do.",66.46],["It",67.08],["looks",67.24],["like",67.4],["this,",67.74],["and",68.58],["it",68.72],["has",69.08],["a",69.36],["little",69.68],["pointy",70.4],["end.",71.06],["And",71.49],["what",71.92],["I",72.02],["want",72.16],["to",72.28],["tell",72.52],["you",72.78],["or",73.04],["discuss",73.38],["here",73.68],["is",73.96],["that",74.16],["this",74.46],["pointy",74.82],["end",75.28],["is,",75.7],["in",75.96],["some",76.28],["sense,",76.7],["the",77.24],["reason",77.66],["that",77.92],["there",78.08],["are",78.26],["infinitely",78.68],["many",79.02],["integer",79.58],["solutions",80.2],["to",80.94],["that",81.12],["equation.",81.62],["Now,",82.06],["that",82.26],["sounds",82.52],["crazy.",82.96],["This",83.72],["little",83.98],["cusp,",84.36],["this",85.14],["little",85.32],["corner",85.82],["in",86.02],["the",86.12],["graph",86.48],["is",87.16],["a",87.26],["single",87.52],["point",87.92],["at",88.12],["(0,",88.44],["0).",88.72],["Why",89.74],["does",89.9],["it",90.0],["have",90.18],["anything",90.4],["to",90.58],["do",90.76],["with",91.04],["the",91.16],["infinitely",91.6],["many",91.88],["integer",92.34],["points",92.88],["on",93.4],["that",93.66],["same",93.98],["graph?",94.44],["Well,",96.18],["here's",96.34],["what",96.54],["happens.",96.9],["If",97.56],["you",97.66],["take",97.86],["this",98.1],null,null,["very",98.38],["same",98.6],["equation,",99.08],["y",99.74],["squared",100.02],["equals",100.52],["x",100.92],["cubed,",101.28],["and",102.32],["we",102.44],["change",102.7],["it",102.84],["ever",103.14],["so",103.32],["slightly",103.74],["to",104.02],["be",104.26],["y",104.58],["squared",104.84],["equals",105.24],["x",105.58],["cubed",105.76],["plus",106.12],["1,",106.52],["or",107.02],["y",107.22],["squared",107.5],["equals",107.9],["x",108.22],["cubed",108.4],["plus",108.68],["2,",108.94],["or",109.28],["minus",109.66],["3,",110.0],["or",110.22],["what",110.38],["have",110.6],["you.",110.76],["All",111.6],["of",111.71],["those",111.88],["equations,",112.35],["if",112.85],["you",112.97],["plot",113.27],["them",113.54],["out,",113.91],["you'll",114.68],["see",114.91],["that",115.05],["they",115.16],["are",115.27],["smooth.",115.74],["The",117.1],["graphs",117.38],["are",117.54],["very",117.74],["nice,",118.02],["and",118.16],["they",118.27],["don't",118.4],["have",118.79],["this",119.04],["little",119.33],["sharp",120.02],["corner.",120.41],["That's",121.04],["one",121.35],["thing",121.66],["that",121.94],["sets",122.24],["them",122.41],["apart",122.77],["from",123.21],["y",123.91],["squared",124.24],["equals",124.68],["x",125.02],["cubed",125.24],["without",125.55],["the",125.88],["plus",126.12],["anything.",126.44],["Another",127.72],["thing",128.01],["that",128.22],["sets",128.47],["them",128.63],["apart",128.95],["is",129.17],["that",129.35],["each",129.66],["and",129.78],["every",129.97],["one",130.16],["of",130.29],["those",130.56],["equations,",131.13],["y",131.9],["squared",132.29],["equals",132.73],["x",133.16],["cubed",133.56],["plus",133.97],["1",134.38],["or",134.66],["plus",135.0],["2",135.28],["or",135.5],["minus",135.79],["3,",136.22],["each",136.97],["and",137.07],["every",137.23],["one",137.32],["of",137.47],["those",137.82],["equations",138.35],["only",138.85],["has",139.16],["finitely",139.61],["many",140.13],["solutions",140.69],["in",141.16],["integers.",141.76],["Not",143.04],["only",143.28],["is",143.55],["this",143.78],["true,",144.17],["this",144.94],["is",145.05],["also",145.34],["much,",145.82],["much",146.11],["harder",146.5],["to",146.72],["prove",147.13],["than",147.67],["the",147.82],["little",148.0],["exercise",148.46],["we",148.82],["did",149.07],["with",149.61],["sixth",150.26],["powers.",150.79],["So",152.57],["there are",152.85],["two",153.13],["families",153.59],["of",153.75],["examples",154.19],["here.",154.51],["One",155.11],["example",155.51],["had",155.75],["a",155.87],["pointy",156.21],["graph",156.69],["and",157.29],["infinitely",157.79],["many",158.03],["solutions",158.47],["and",158.79],["it",158.91],["was",159.03],["easy.",159.43],["And",160.43],["the",160.53],["other",160.71],["family",161.11],["had",161.45],["smooth",161.95],["graphs,",162.53],["and",163.07],["it",163.17],["only",163.41],["had",163.65],["finitely",164.07],["many",164.57],["solutions",165.05],["in",165.29],["integers,",165.73],["and",166.39],["it",166.55],["was",166.75],["hard.",167.15],["And",167.73],["that is",168.03],["not",168.33],["a",168.47],["coincidence.",169.03],["Those",170.21],["equations",170.57],["are",170.79],["called",171.07],["cubic",171.39],["curves.",171.89],["And",172.59],["cubic",172.87],["curves",173.29],["can",173.49],["be",173.65],["singular",174.15],["or",174.95],["non-singular.",175.21],["They",176.03],["can",176.19],["be",176.39],["smooth",176.87],["or",177.45],["pointy.",178.13],["Here",179.79],["are",179.93],["some",180.13],["examples",180.61],["of",180.81],["curves",181.21],["that",181.49],["all",181.71],["look",181.93],["very",182.25],["similar.",182.69],["y",183.41],["squared",183.81],["equals",184.25],["x",184.69],["cubed",184.93],["plus",185.27],["something",185.67],["x",186.05],["squared",186.37],["plus",186.75],["something",187.07],["x",187.45],["plus",187.77],["another",188.27],["thing.",188.51],["Many",189.17],["of",189.29],["them",189.43],["are",189.61],["smooth,",190.11],["some",190.87],["of",190.97],["them",191.07],["are",191.17],["not.",191.47],["Here",192.06],["is",192.18],["one",192.36],["which",192.54],["is",192.68],["not",192.92],["smooth,",193.24],["and",193.48],["here",193.84],["is",193.98],["one",194.18],["which",194.4],["is.",194.62],["And",195.98],["once",196.18],["again,",196.38],["the",196.58],["one",196.78],["which",196.98],["is",197.14],["not",197.4],["smooth,",197.82],["the",198.48],["one",198.64],["that",198.78],["has",199.06],["this",199.3],["single",199.76],["point",200.06],["where",200.26],["things",200.52],["look",200.72],["different,",201.14],["this",201.62],["singularity,",202.14],["this",203.1],["one",203.3],["has",203.52],["infinitely",204.0],["many",204.3],["solutions",204.72],["in",204.92],["integers,",205.36],["and",206.14],["it",206.38],["is",206.6],["very",206.9],null,["Easy",207.26],["to",207.42],["show",207.66],["that.",207.94],["Those",208.7],["other",209.0],["ones",209.3],["that",209.46],["are",209.6],["smooth",209.98],["always",210.48],["only",210.98],["have",211.86],["finitely",212.26],["many",212.62],["solutions,",213.1],["sometimes",214.38],["not",214.76],["at",214.92],["all,",215.14],["sometimes",215.6],["one,",215.88],["sometimes",216.34],["two,",216.62],["sometimes",217.08],["a",217.26],["thousand,",217.54],["but",217.82],["only",218.24],["finitely",218.6],["many.",219.1],["And",219.84],["for",220.02],["each",220.3],["and",220.42],["every",220.62],["one",220.78],["of",220.92],["those,",221.48],["proving",222.1],["that,",222.5],["finding",223.36],["those",223.66],["solutions",224.16],["and",224.58],["proving",224.94],["that",225.14],["there",225.3],["are",225.44],["no",225.64],["others",226.1],["is",226.8],["not",227.14],["a",227.38],["trivial",227.74],["task",228.14],["at",228.32],["all.",228.52],["We",229.1],["will",229.24],["talk",229.46],["about",229.68],["some",229.9],["of",230.02],["those",230.18],["examples",230.58],["in",230.82],["other",231.02],["videos.",231.46],["But",232.68],["for",232.8],["now,",233.02],["I",233.47],["just",233.69],["wanted",233.96],["to",234.12],["draw",234.38],["your",234.52],["attention",234.88],["to",235.16],["this",235.36],["beautiful",235.8],["connection",236.26],["between",236.82],["the",237.08],["geometry",237.68],["of",238.02],["an",238.12],["equation",238.5],["and",239.06],["its",239.36],["arithmetic.",239.96],["The",240.66],["geometry",241.14],["reveals",241.62],["itself",241.91],["when",242.4],["we",242.54],["look",242.76],["at",242.88],["the",243.0],["variables",243.56],["x",243.9],["and",244.08],["y",244.34],["as",244.68],["real",245.02],["numbers,",245.5],["and",246.04],["we",246.18],["just",246.46],["plot",246.91],["them",247.18],["on",247.72],["the",247.85],["Cartesian",248.08],["plane",248.76],["as",249.14],["we",249.26],["do.",249.4],["The",250.06],["arithmetic",250.58],["reveals",251.34],["itself",251.68],["when",251.9],["we",252.04],["ask:",252.4],["Does",252.96],["this",253.16],["equation",253.58],["have",253.82],["solutions",254.24],["in",254.47],["integers?",254.96],["That",256.0],["is",256.16],["often",256.41],["a",256.58],["much",256.85],["harder",257.17],["question.",257.7],["Number",258.54],["theory",258.84],["deals",259.2],["with",259.35],["those",259.56],["questions,",259.96],["and",260.16],["it's",260.28],["amazing",260.72],["how",260.96],["number",261.29],["theory",261.73],["intertwines",262.2],["with",263.56],["geometry,",264.17],["differential",265.26],["geometry,",265.9],["algebraic",266.44],["geometry,",267.04],["and",267.47],["the",267.88],["concept",268.2],["of",268.44],["smoothness.",268.78]];
+const CUES = [[0.3,2.28,"Sometimes very naive questions"],[2.28,4.86,"can lead to truly interesting mathematics."],[4.86,6.41,"A question was asked,"],[6.46,9.92,"is 64 the only number that is both a square and a"],[9.92,14.43,"cube? You can see how a young student can ask this"],[14.43,16.63,"question being familiar with just a few small"],[16.63,17.91,"squares and cubes."],[17.91,20.15,"Of course, 64 is not the only one."],[20.15,22.77,"Zero squared is zero cubed and one squared is one"],[22.77,25.41,"cubed. But even if you ignore these silly,"],[25.41,26.88,"uninteresting examples,"],[27.25,30.19,"we see that every sixth power is both a square."],[30.19,31.28,"And a cube."],[31.39,34.61,"Seven to the sixth power is seven cubed squared,"],[34.61,36.75,"but also seven squared"],[36.75,40.5,"cubed. So there are infinitely many sixth powers,"],[40.5,43.04,"and therefore, there are infinitely many numbers"],[43.04,45.49,"that are both a square and a cube."],[45.8,47.06,"Look at what we found."],[47.06,50.36,"We found that the equation y squared equals x cubed"],[50.36,52.64,"has infinitely many solutions in integers."],[52.64,54.44,"And again, this wasn't hard."],[54.44,56.2,"Once we found the right perspective,"],[56.2,57.45,"it was obvious."],[58.34,61.28,"The equation y squared equals x cubed can also be"],[61.28,64.17,"thought of as an equation in real numbers."],[64.28,66.78,"As such, we can graph it as we do."],[66.78,68.19,"It looks like this."],[68.28,70.1,"And it has a little"],[70.1,71.51,"pointy end."],[71.62,74.52,"What I want to tell you or discuss here is that this"],[74.52,76.94,"pointy end is, in some sense,"],[76.94,79.9,"the reason that there are infinitely many integer"],[79.9,81.76,"solutions to that equation."],[81.76,83.41,"Now, that sounds crazy."],[83.42,84.81,"This little cusp,"],[84.84,86.86,"this little corner in the graph,"],[86.86,89.17,"is a single point at (0, 0)."],[89.44,91.58,"Why does it have anything to do with the infinitely"],[91.58,94.89,"many integer points on that same graph?"],[95.88,97.26,"Well, here's what happens."],[97.26,99.44,"If you take this very same equation,"],[99.44,101.73,"y squared equals x cubed,"],[102.02,104.94,"and we change it ever so slightly to be y squared"],[104.94,108.38,"equals x cubed plus 1, or y squared equals x cubed"],[108.38,111.21,"plus 2, or minus 3, or what have you."],[111.3,114.36,"All of those equations, if you plot them out,"],[114.38,116.19,"you'll see that they are smooth."],[116.8,119.03,"The graphs are very nice, and they don't have this"],[119.03,120.74,"little sharp corner."],[120.74,123.61,"That's one thing that sets them apart from"],[123.61,126.89,"y squared equals x cubed without the plus anything."],[127.42,129.67,"Another thing that sets them apart is that each and"],[129.67,131.58,"every one of those equations,"],[131.6,135.92,"y squared equals x cubed plus one or plus 2 or minus"],[135.92,139.31,"3, each and every one of those equations only has"],[139.31,142.21,"finitely many solutions in integers."],[142.74,144.62,"Not only is this true,"],[144.64,147.7,"this is also much, much harder to prove than the"],[147.7,151.24,"little exercise we did with sixth powers."],[152.27,154.81,"So there are two families of examples here."],[154.81,158.17,"One example had a pointy graph and infinitely many"],[158.17,159.88,"solutions and it was easy."],[160.13,163.35,"And the other family had smooth graphs and it only"],[163.35,166.85,"had finitely many solutions in integers and it was"],[166.85,169.48,"hard. And that is not a coincidence."],[169.91,172.29,"Those equations are called cubic curves."],[172.29,174.6,"And cubic curves can be singular"],[174.65,175.66,"or non-singular."],[175.73,178.58,"They can be smooth or pointy."],[179.49,182.39,"Here are some examples of curves that all look very"],[182.39,186.07,"similar. y squared equals x cubed plus something x"],[186.07,188.87,"squared plus something x plus another thing."],[188.87,190.56,"Many of them are smooth."],[190.57,191.76,"Some of them are not."],[191.76,193.18,"Here is one which is not smooth,"],[193.18,195.07,"and here is one which is."],[195.68,198.18,"And once again, the one which is not smooth,"],[198.18,200.84,"the one that has this single point where things look"],[200.84,202.59,"different, this singularity,"],[202.8,205.81,"this one has infinitely many solutions in integers,"],[205.84,208.39,"and it is very easy to show that."],[208.4,210.43,"Those other ones that are smooth"],[210.68,213.55,"only have finitely many solutions."],[214.08,216.04,"Sometimes not at all, sometimes one,"],[216.04,217.52,"sometimes two, sometimes a thousand,"],[217.52,219.54,"but only finitely many."],[219.54,221.8,"And for each and every one of those,"],[221.8,224.28,"proving that, finding those solutions,"],[224.28,226.5,"and proving that there are no others,"],[226.5,228.8,"is not a trivial task at all."],[228.8,231.16,"We will talk about some of those examples in other"],[231.16,234.58,"videos. But for now, I just wanted to draw your"],[234.58,237.38,"attention to this beautiful connection between the"],[237.38,240.36,"geometry of an equation and its arithmetic."],[240.36,243.26,"The geometry reveals itself when we look at the"],[243.26,245.74,"variables x and y as real numbers,"],[245.74,248.84,"and we just plot them on the Cartesian plane,"],[248.84,249.76,"as we do."],[249.76,252.66,"The arithmetic reveals itself when we ask,"],[252.66,255.41,"does this equation have solutions in integers?"],[255.7,258.15,"That is often a much harder question."],[258.24,259.86,"Number theory deals with those questions,"],[259.86,262.65,"and it's amazing how number theory intertwines"],[263.26,266.14,"with geometry, differential geometry,"],[266.14,269.23,"algebraic geometry, and the concept of smoothness."]];
+const TOTAL = 272.7;
+const AUDIO_VERSION = "v4";
 const { clamp, smooth, lerp, kf } = LX;
 const PT = window.SQ_PORTRAIT === true, FW = PT ? 900 : 1600, FH = PT ? 1600 : 900, CX = FW / 2;
 const L = (land, port) => PT ? port : land;                                           // pick a layout value
@@ -1087,7 +1120,13 @@ function cubicPolys(a, b, c, xmax, N = 260) {
   const rs = roots(a, b, c), res = [], yv = x => Math.sqrt(Math.max(0, f3(a, b, c, x)));
   const branch = r => { if (xmax <= r) return; const U = []; for (let i = 0; i <= N; i++) { const u = i / N, x = r + (xmax - r) * u * u; U.push([x, yv(x)]); } res.push(U.slice().reverse().map(([x, y]) => [x, -y]).concat(U.slice(1))); };
   if (rs.length >= 3) { const [r1, r2] = rs; const U = []; for (let i = 0; i <= 120; i++) { const u = i / 120, x = r1 + (r2 - r1) * (1 - Math.cos(Math.PI * u)) / 2; U.push([x, yv(x)]); } res.push(U.concat(U.slice(0, -1).reverse().map(([x, y]) => [x, -y]))); }
-  if (rs.length === 2) branch(f3(a, b, c, (rs[0] + rs[1]) / 2) >= 0 ? rs[0] : rs[1]);   // a double root (a node, or an isolated point)
+  if (rs.length === 2) {                      // a double root: a node (two branches crossing) or an isolated point
+    const df = r => Math.abs((3 * r + 2 * a) * r + b), [rd, sr] = df(rs[0]) < df(rs[1]) ? [rs[0], rs[1]] : [rs[1], rs[0]];
+    if (sr < rd && xmax > sr) {                // node: y = ±(x − rd)·√(x − sr), each sign one smooth curve through the crossing
+      const U = []; for (let i = 0; i <= N; i++) { const u = i / N, x = sr + (xmax - sr) * u * u; U.push([x, (x - rd) * Math.sqrt(Math.max(0, x - sr))]); }
+      res.push(U.slice().reverse().map(([x, y]) => [x, -y]).concat(U.slice(1)));
+    } else branch(rs[1]);
+  }
   else if (rs.length) branch(rs[rs.length - 1]);
   return res;
 }
@@ -1197,8 +1236,11 @@ const silly = tx('silly examples', ...L([346, 676], [790, 485]), { size: 30, cls
 const f1 = sent([['<i>n</i><sup>6</sup>', AT(80)], ['= (<i>n</i><sup>3</sup>)<sup>2</sup>', AT(85)], ['= (<i>n</i><sup>2</sup>)<sup>3</sup>', AT(88)]], CX, L(250, 380), { size: L(72, 68) });
 const f2 = sent([['7<sup>6</sup>', AT(89)], ['= 117 649', AT(93)], ['= 343<sup>2</sup>', AT(96)], ['= 49<sup>3</sup>', AT(100)]], CX, L(462, 680), { size: L(60, 52) });
 const n343 = tx('343 = 7<sup>3</sup>', 0, 0, { size: 28 }), n49 = tx('49 = 7<sup>2</sup>', 0, 0, { size: 28 }); n343.d.style.color = n49.d.style.color = C.faint;
-const listH = tx('both a square and a cube', CX, L(640, 960), { cls: 'lab' });
-const list = sent([['64', AT(106)], ['729', AT(107)], ['4 096', AT(108)], ['15 625', AT(109)], ['46 656', AT(111)], ['117 649', AT(114)], ['…', AT(115)]].map(([h, tt]) => [tr(h), tt]), CX, L(700, 1070), { size: L(44, 48), sep: ' ', width: L(1500, 760) });
+const listH = tx('both a square and a cube', CX, L(640, 860), { cls: 'lab' });
+const list = sent([['64', AT(106)], ['729', AT(107)], ['4 096', AT(108)], ['15 625', AT(109)], ['46 656', AT(111)], ['117 649', AT(114)], ['…', AT(115)]].map(([h, tt]) => [tr(h), tt]), CX, L(690, 1130), { size: L(44, 46), sep: ' ', width: L(1500, 780) });
+if (PT) list.d.style.lineHeight = '3.3';                          // room under each line for the forms below
+// under each n⁶: (n³)² and (n²)³, growing out of the number
+const FORMS = [2, 3, 4, 5, 6, 7].map((n, j) => ({ j, sq: tx(`${n ** 3}<sup>2</sup>`, 0, 0, { size: L(27, 28), cls: 'hl' }), cu: tx(`${n ** 2}<sup>3</sup>`, 0, 0, { size: L(27, 28), cls: 'hl' }) }));
 // ---------- 4 · y² = x³ ----------
 const k4 = sent(words(134, 149, { 139: EQ0, 140: '', 141: '', 142: '', 143: '', 145: em('infinitely'), 146: em('many') }), CX, L(250, 330), { size: L(48, 54), width: L(1300, 820) });
 const pairs = sent(['(1, 1)', '(4, 8)', '(9, 27)', '(16, 64)', '(25, 125)', '…'].map((h, j) => [h, AT(145) + .26 * j]), CX, L(445, 700), { size: L(46, 48), sep: ' ', width: L(1500, 740) });
@@ -1223,6 +1265,7 @@ const PAN3 = [1, 2, -3].map((k, i) => {
   return { k, R, cx, v, lab };
 });
 const PTS3 = [[[-1, 0], [0, 1], [0, -1], [2, 3], [2, -3]], [[-1, 1], [-1, -1]], []];
+const FLY = [AT(384) - .1, AT(387) - .1, AT(390) - .1], FLY_D = .95;    // each curve leaves the main plot on the "plus"/"minus" before its number
 const CNT3 = ['5 integer points', '2 integer points', 'no integer points'].map((s, i) => { const p = PAN3[i]; return tx(s, ...(PT ? [p.R[2] - 12, p.R[3] - 22] : [p.cx, 680]), { cls: 'lab' + (PT ? ' plate' : ''), ax: L(.5, 1) }); });
 function card(badge, name, text) { return tx(`<div class="card" style="width:${L(760, 800)}px"><div class="mono-badge">${badge}</div><div><div class="nm">${name}</div><div class="st">${text}</div></div></div>`, CX, L(770, 1490)); }
 const siegel = card('S', 'Carl Ludwig Siegel · 1929', 'A smooth cubic curve has only finitely many integer points.');
@@ -1301,6 +1344,7 @@ let curT = 0;
 const cuspPx = () => { const v = mainView(curT); return [X(v, 0), Y(v, 0)]; };
 const nodePx = () => { const p = PAN4[1]; return [X(p.v, 1), Y(p.v, 0)]; };
 const OFF_R = L(1760, 1060), OFF_L = -170;
+const CUSPOFF = [-50, 36];                                   // close enough that a wing touches the cusp
 // the "smooth" scan: Flutter glides along y² = x³ − 3 while a feather brushes the curve just behind her
 const SCAN0 = AT(333) - .25, SCAN1 = AT(338) + .65;
 const scanRun = () => branchPx(mainView(curT), RA, 0, 0, -3);
@@ -1318,8 +1362,8 @@ const VISITS = [
            { a: AT(95) + .45, b: AT(95) + .8, c: AT(99) - .3, d: AT(99) - .1, at: () => tokAt(f2, 2) },
            { a: AT(99) + .38, b: AT(99) + .72, c: AT(103) + .1, d: AT(103) + .4, at: () => tokAt(f2, 3) }] },
   // the cusp: she arrives once the gliding point has passed through it
-  { legs: [{ t0: AT(200) - .55, t1: AT(201) + .1, from: () => [OFF_L, L(780, 1250)], to: () => add(cuspPx(), [-118, 108]) },
-           { t0: AT(213) + .3, t1: AT(213) + 1.6, from: () => add(cuspPx(), [-118, 108]), to: () => [OFF_L, L(830, 1300)] }],
+  { legs: [{ t0: AT(200) - .55, t1: AT(201) + .1, from: () => [OFF_L, L(780, 1250)], to: () => add(cuspPx(), CUSPOFF) },
+           { t0: AT(213) + .3, t1: AT(213) + 1.6, from: () => add(cuspPx(), CUSPOFF), to: () => [OFF_L, L(830, 1300)] }],
     gest: [{ a: AT(201) + .12, b: AT(201) + .5, c: AT(213) - .2, d: AT(213) + .25, at: cuspPx }] },
   // "they are smooth": a scan along one of the smooth curves
   { legs: [{ t0: SCAN0 - 1.15, t1: SCAN0, from: () => [OFF_R, L(820, 1300)], to: () => add(scanAt(0), flyOff()) },
@@ -1457,6 +1501,10 @@ function render(t) {
     if (a > .005) { const p2 = tokAt(f2, 2), p3 = tokAt(f2, 3); n343.x = p2[0]; n343.y = p2[1] + 70; n49.x = p3[0]; n49.y = p3[1] + 70; }
     place(n343, up(t, AT(96) + .35) * a); place(n49, up(t, AT(100) + .35) * a);
     place(listH, up(t, AT(106) - .4) * a); place(list, a); build(list, t);
+    if (a > .005) FORMS.forEach(f => {
+      const [x, y] = tokAt(list, f.j), t0 = list.toks[f.j].t + .35;
+      [[f.sq, 0, L(46, 44)], [f.cu, .18, L(82, 78)]].forEach(([e, d, dy]) => { const k = up(t, t0 + d, .45); e.x = x; e.y = y + dy * k; place(e, k * a, 0, 0, lerp(.6, 1, k)); });
+    }); else FORMS.forEach(f => { place(f.sq, 0); place(f.cu, 0); });
   }
   // 4 · y² = x³ has infinitely many integer solutions
   { const a = up(t, AT(134) - .2) * out(t, AT(164) - .5);
@@ -1465,24 +1513,31 @@ function render(t) {
     const e = up(t, AT(154) - .15, .22); place(easy4, e * a, 0, 0, lerp(1.35, 1, e), -6);
   }
   // 5–6 · the graph of y² = x³; a point rides it; its cusp; integer points; then y² = x³ + k and its relatives
-  { const a = up(t, AT(164) + .1, .5) * out(t, AT(364) - .2, .6);
+  { const a = up(t, AT(164) + .1, .5) * out(t, FLY[2] + 1.0, .4);
+    const rest = out(t, AT(372) - .2, .6);                      // what isn't flying fades as "each and every one of those equations" starts
     let rp = null; const v = mainView(t), R = RA;
     if (a > .005) {
-      axes(v, R, a * up(t, AT(178) - .1, .6));
+      axes(v, R, a * up(t, AT(178) - .1, .6) * out(t, AT(379) - .2, .6));
       const k = kf(t, [[AT(302) - .35, 0], [AT(302) + .5, 1], [AT(310) - .25, 1], [AT(310) + .5, 2], [AT(313) - .25, 2], [AT(313) + .6, -3]]);
       const ghost = a * .26 * up(t, AT(283) - .2, .6);
-      if (t > AT(283) - .3) drawCubic(v, R, 0, 0, 0, C.guide, ghost, 3);
+      if (t > AT(283) - .3) drawCubic(v, R, 0, 0, 0, C.guide, ghost * rest, 3);
       // "if you plot them out": the relatives y² = x³ + k, faint
-      const fam = a * .62 * up(t, AT(325) - .25, .7) * out(t, AT(363) + .4, .7);
-      if (fam > .005) [3, 2, 1, -1, -2].forEach((kk, j) => drawCubic(v, R, 0, 0, kk, C.guide, fam * up(t, AT(325) - .25 + .12 * j, .5), 2.6));
-      drawCubic(v, R, 0, 0, k, C.ink, a, 4.4, t < AT(283) ? up(t, AT(186) - .2, 1.8) : 1);
+      const fam = a * .62 * up(t, AT(325) - .25, .7);
+      if (fam > .005) [3, 2, 1, -1, -2].forEach((kk, j) => {
+        const famA = fam * up(t, AT(325) - .25 + .12 * j, .5);
+        if (kk === 1 || kk === 2) {                              // the two that will fly: darken on "each and every one", then leave
+          const dark = up(t, AT(372) - .2, .6), gone = t > FLY[kk - 1];
+          if (!gone) { drawCubic(v, R, 0, 0, kk, C.guide, famA * (1 - dark), 2.6); drawCubic(v, R, 0, 0, kk, C.ink, a * dark, 3.6); }
+        } else drawCubic(v, R, 0, 0, kk, C.guide, famA * rest, 2.6);
+      });
+      if (t < FLY[2]) drawCubic(v, R, 0, 0, k, C.ink, a, 4.4, t < AT(283) ? up(t, AT(186) - .2, 1.8) : 1);
       // "… from y² = x³ without the plus anything": the original curve flashes in ochre (when Alon refers to something on screen, light it up)
       const fl = a * up(t, AT(355) - .15, .3) * out(t, AT(363) + .25, .6);
       if (fl > .005) { drawCubic(v, R, 0, 0, 0, C.act, fl, 5); }
       const cx = X(v, 0), cy = Y(v, 0);
       [AT(200), AT(239), AT(242)].forEach(t0 => ripple(t, t0, cx, cy, C.act, 8));
       ripple(t, AT(345), cx, cy, C.act, 8); ripple(t, AT(355) - .1, cx, cy, C.act, 8);
-      lab00.x = cx + 52; lab00.y = cy + 36;
+      lab00.x = cx - 62; lab00.y = cy + 40;
       ipoints(t, v, R, [[0, 0], [1, 1], [1, -1], [4, 8], [4, -8], [9, 27], [9, -27]], j => AT(264) + .26 * Math.ceil(j / 2), a * out(t, AT(272), .5));
       lab48.x = X(v, 4) + 50; lab48.y = Y(v, 8) - 12; lab927.x = X(v, 9) + 58; lab927.y = Y(v, 27);
       // a point glides along y² = x³ as (s², s³), passing through the cusp as Alon says "pointy"
@@ -1501,13 +1556,18 @@ function render(t) {
     const kk = t < AT(302) - .05 ? 0 : t < AT(310) - .05 ? 1 : t < AT(313) - .05 ? 2 : -3;
     setHTML(eqMain, EQ0 + (kk ? hl(kk > 0 ? ` + ${kk}` : ` − ${-kk}`) : ''));
     const pk = Math.max(LX.pulse(t, AT(302) - .05), LX.pulse(t, AT(310) - .05), LX.pulse(t, AT(313) - .05));
-    place(eqMain, a * up(t, AT(166) - .2), 0, 0, pk >= 0 ? 1 + .06 * Math.sin(Math.PI * pk) : 1);
+    place(eqMain, a * up(t, AT(166) - .2) * out(t, AT(379) - .2, .5), 0, 0, pk >= 0 ? 1 + .06 * Math.sin(Math.PI * pk) : 1);
   }
   // 7 · y² = x³ + 1, + 2, − 3: only finitely many integer points (Siegel)
   { const a = out(t, AT(428) - .4);
     PAN3.forEach((p, i) => {
       const pa = up(t, [AT(385), AT(388), AT(391)][i] - .35, .45) * a;
-      if (pa > .005) { box(p.R, C.soft, pa); axes(p.v, p.R, pa, false); drawCubic(p.v, p.R, 0, 0, p.k, C.ink, pa, 3.6); ipoints(t, p.v, p.R, PTS3[i], j => AT(401) + .5 * i + .1 * j, pa, 7); }
+      if (pa > .005) { box(p.R, C.soft, pa); axes(p.v, p.R, pa, false); ipoints(t, p.v, p.R, PTS3[i], j => AT(401) + .5 * i + .1 * j, pa, 7); }
+      const e = smooth((t - FLY[i]) / FLY_D);
+      if (t > FLY[i] && a > .005) {                             // in flight from the main plot to this panel, then at home
+        const R = RA.map((q, j) => lerp(q, p.R[j], e)), v = mixView(V3, p.v, e);
+        drawCubic(v, R, 0, 0, p.k, C.ink, a, lerp(4.4, 3.6, e));
+      }
       place(p.lab, pa); place(CNT3[i], up(t, AT(403) + .4 * i) * a);
     });
     place(k7, up(t, AT(392) - .2) * out(t, AT(406), .4) * a); build(k7, t);
@@ -1601,6 +1661,146 @@ function render(t) {
 }
 const audio = document.getElementById('narr');
 window.lesson = LX.lesson({ beats, render, audio });
+// ===== review notes (review pages, or any page opened with #review) =====
+// Pause, write or dictate a note at this moment; it shows for ~2 s whenever playback passes it.
+// Saved in the artifact's database (collection "notes": {t, text, audio, layout, created, updated}), where Claude reads them;
+// if the store is unavailable, kept in this browser, and "Copy all" puts them on the clipboard for the chat.
+(function () {
+  const NOTES_AUDIO = (typeof AUDIO_VERSION !== 'undefined' ? AUDIO_VERSION : 'v1');   // which cut of the narration note times refer to
+  const LAYOUT = window.SQ_PORTRAIT ? 'portrait' : 'landscape';
+  const SHOW = 2.2;
+  const $ = s => document.querySelector(s);
+  if (!window.SQ_REVIEW && !/review/.test(location.hash + location.search)) { addEventListener('hashchange', () => { if (/review/.test(location.hash)) location.reload(); }); return; }
+  const bar = $('.am-bar'), frameEl = $('#frame'), stageEl = $('#stage');
+  const fmt = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = t - 60 * m; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+  // ---- UI ----
+  const addBtn = document.createElement('button'); addBtn.className = 'am-btn nt-add'; addBtn.textContent = '+ Note'; addBtn.title = 'Pause and add a note here (N)';
+  const listBtn = document.createElement('button'); listBtn.className = 'am-btn'; listBtn.textContent = 'Notes'; listBtn.setAttribute('aria-expanded', 'false');
+  const spacer = bar.querySelector('.am-spacer'); bar.insertBefore(addBtn, spacer); bar.insertBefore(listBtn, spacer);
+  const marks = document.createElement('div'); marks.className = 'nt-marks'; const scrub = $('[data-lx-scrub]');
+  scrub.parentNode.insertBefore(marks, scrub.nextSibling);
+  const stickies = document.createElement('div'); stickies.className = 'nt-stickies'; frameEl.appendChild(stickies);
+  const ed = document.createElement('div'); ed.className = 'nt-editor'; ed.hidden = true;
+  ed.innerHTML = `<div class="nt-head"><span class="nt-at"></span><span class="nt-status"></span></div>
+    <textarea rows="3" placeholder="What should change here?"></textarea>
+    <div class="nt-row"><button class="am-btn nt-mic" hidden>Dictate</button><button class="am-btn nt-del" hidden>Delete</button><span class="am-spacer"></span>
+    <button class="am-btn nt-cancel">Cancel</button><button class="am-btn lx-primary nt-save">Save</button></div>`;
+  stageEl.appendChild(ed);
+  const pane = document.createElement('aside'); pane.className = 'am-about nt-pane'; pane.setAttribute('aria-hidden', 'true');
+  pane.innerHTML = `<button class="am-btn am-close">Close</button><h2>Review notes</h2><p class="nt-where"></p>
+    <div class="nt-row"><button class="am-btn nt-copy">Copy all</button><span class="nt-copied mono"></span></div>
+    <textarea class="nt-dump" readonly hidden></textarea><div class="nt-list"></div>`;
+  stageEl.appendChild(pane);
+  const ta = ed.querySelector('textarea'), atEl = ed.querySelector('.nt-at'), stEl = ed.querySelector('.nt-status');
+  const micBtn = ed.querySelector('.nt-mic'), delBtn = ed.querySelector('.nt-del'), whereEl = pane.querySelector('.nt-where');
+
+  // ---- storage: the artifact's database, or this browser ----
+  let notes = [], db = null, editing = null, editT = 0, lastKey = '';
+  const LS = 'sq-notes-' + NOTES_AUDIO + '-' + LAYOUT;
+  const local = { load() { try { return JSON.parse(localStorage.getItem(LS) || '[]'); } catch (_) { return []; } }, save(l) { try { localStorage.setItem(LS, JSON.stringify(l)); } catch (_) { } } };
+  function setNotes(list) { notes = list.filter(n => !n.audio || n.audio === NOTES_AUDIO).sort((a, b) => a.t - b.t); drawMarks(); drawList(); listBtn.textContent = notes.length ? `Notes (${notes.length})` : 'Notes'; lastKey = ''; }
+  async function saveNote(t, text) {
+    const now = Date.now(), body = { t: +t.toFixed(2), text, audio: NOTES_AUDIO, layout: LAYOUT, updated: now, created: editing ? (editing.created || now) : now };
+    if (db) { if (editing) await db.collection('notes').doc(editing.id).set(body); else await db.collection('notes').add(body); return; }
+    const list = local.load();
+    if (editing) { const n = list.find(x => x.id === editing.id); if (n) Object.assign(n, { text, updated: now }); } else list.push({ id: 'n' + now.toString(36), ...body });
+    local.save(list); setNotes(list);
+  }
+  async function deleteNote(n) {
+    if (db) { await db.collection('notes').doc(n.id).delete(); return; }
+    const list = local.load().filter(x => x.id !== n.id); local.save(list); setNotes(list);
+  }
+  setNotes(local.load());
+  whereEl.textContent = 'Kept in this browser. Press Copy all and paste the notes into our chat.';
+  (async function connect() {
+    if (!window.claude || !claude.use) return;
+    try {
+      const d = await claude.use('db'); if (!d) return;
+      let live = false;
+      const timer = setTimeout(() => { if (!live) whereEl.textContent = 'Can’t reach the notes store yet; new notes will be kept in this browser.'; }, 10000);
+      d.collection('notes').onSnapshot(snap => {
+        if (!db) {                      // first answer: the store works; move any notes kept in this browser into it, once
+          db = d; const pending = local.load();
+          if (pending.length) (async () => { for (const n of pending) { const { id, ...b } = n; try { await d.collection('notes').add(b); } catch (_) { return; } } local.save([]); })();
+        }
+        if (!snap.metadata.fromCache) { live = true; clearTimeout(timer); }
+        setNotes(snap.docs.map(s => ({ id: s.id, ...s.data() })));
+        whereEl.textContent = 'Saved with the lesson, where Claude can read them directly.';
+      }, () => { clearTimeout(timer); db = null; whereEl.textContent = 'The notes store is unavailable; notes are kept in this browser. Use Copy all.'; });
+    } catch (_) { }
+  })();
+
+  // ---- dictation (Chromium and the desktop app) ----
+  let dict = null, listening = false, base = '';
+  (async () => { try { if (window.claude && claude.use) { dict = await claude.use('dictation'); if (dict) { micBtn.hidden = false;
+    dict.onPartial(({ text }) => { ta.value = base + text; });
+    dict.onFinal(({ text }) => { base = base + text + ' '; ta.value = base; });
+    dict.onState(({ state }) => { listening = state === 'listening'; micBtn.textContent = listening ? 'Stop' : 'Dictate'; micBtn.classList.toggle('is-on', listening); });
+  } } } catch (_) { } })();
+  micBtn.addEventListener('click', () => {
+    if (!dict) return;
+    if (listening) { dict.stop().catch(() => { }); return; }
+    base = ta.value ? ta.value.replace(/\s*$/, ' ') : '';
+    dict.start().catch(e => { if (e && e.code === 'not_granted') micBtn.hidden = true; });
+  });
+
+  // ---- editor ----
+  function openEditor(n) {
+    lesson.pause(); editing = n || null; editT = n ? n.t : lesson.t;
+    atEl.textContent = (n ? 'Note at ' : 'New note at ') + fmt(editT); stEl.textContent = '';
+    ta.value = n ? n.text : ''; delBtn.hidden = !n; ed.hidden = false; setTimeout(() => ta.focus(), 30);
+  }
+  function closeEditor() { if (listening && dict) dict.stop().catch(() => { }); ed.hidden = true; editing = null; }
+  async function commit() {
+    const text = ta.value.trim(); if (!text) { closeEditor(); return; }
+    stEl.textContent = 'Saving…';
+    try { await saveNote(editT, text); closeEditor(); }
+    catch (e) { stEl.textContent = e && e.code === 'quota_exceeded' ? 'The notes store is full.' : 'Couldn’t save; try again.'; }
+  }
+  addBtn.addEventListener('click', () => openEditor(null));
+  ed.querySelector('.nt-cancel').addEventListener('click', closeEditor);
+  ed.querySelector('.nt-save').addEventListener('click', commit);
+  delBtn.addEventListener('click', async () => { if (!editing) return; stEl.textContent = 'Deleting…'; try { await deleteNote(editing); closeEditor(); } catch (_) { stEl.textContent = 'Couldn’t delete; try again.'; } });
+  ta.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeEditor(); } if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); commit(); } });
+  addEventListener('keydown', e => { if ((e.key === 'n' || e.key === 'N') && !e.metaKey && !e.ctrlKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && ed.hidden) { e.preventDefault(); openEditor(null); } });
+
+  // ---- list pane ----
+  function setPane(open) { pane.classList.toggle('open', open); pane.setAttribute('aria-hidden', !open); listBtn.setAttribute('aria-expanded', open); }
+  listBtn.addEventListener('click', () => setPane(!pane.classList.contains('open')));
+  pane.querySelector('.am-close').addEventListener('click', () => setPane(false));
+  function drawList() {
+    const el = pane.querySelector('.nt-list');
+    if (!notes.length) { el.innerHTML = '<p>No notes yet. Pause anywhere and press <b>+ Note</b> (or N).</p>'; return; }
+    el.innerHTML = notes.map((n, i) => `<div class="nt-item"><button class="nt-time mono" data-go="${i}">${fmt(n.t)}</button><div class="nt-text">${esc(n.text)}</div><button class="am-btn nt-edit" data-ed="${i}">Edit</button></div>`).join('');
+  }
+  pane.addEventListener('click', e => {
+    const g = e.target.closest('[data-go]'), d = e.target.closest('[data-ed]');
+    if (g) lesson.seek(Math.max(0, notes[+g.dataset.go].t - .4));
+    if (d) { const n = notes[+d.dataset.ed]; lesson.seek(n.t); setPane(false); openEditor(n); }
+  });
+  pane.querySelector('.nt-copy').addEventListener('click', async () => {
+    const txt = `Review notes · A simple question leads to depth · narration ${NOTES_AUDIO} · ${LAYOUT}\n` + notes.map(n => `[${fmt(n.t)}] ${n.text}`).join('\n');
+    const msg = pane.querySelector('.nt-copied'), dump = pane.querySelector('.nt-dump');
+    try { await navigator.clipboard.writeText(txt); msg.textContent = 'Copied ' + notes.length + ' notes'; dump.hidden = true; }
+    catch (_) { dump.value = txt; dump.hidden = false; dump.focus(); dump.select(); msg.textContent = 'Select all and copy'; }
+  });
+  // markers on the timeline
+  function drawMarks() { marks.innerHTML = notes.map((n, i) => `<button class="nt-mark" data-m="${i}" style="left:${(n.t / lesson.T * 100).toFixed(3)}%" title="${fmt(n.t)}: ${esc(n.text.slice(0, 80))}"></button>`).join(''); }
+  marks.addEventListener('click', e => { const m = e.target.closest('[data-m]'); if (m) lesson.seek(Math.max(0, notes[+m.dataset.m].t - .4)); });
+  function placeMarks() { const r = scrub.getBoundingClientRect(), p = scrub.parentNode.getBoundingClientRect(); Object.assign(marks.style, { left: (r.left - p.left + 7) + 'px', width: (r.width - 14) + 'px', top: (r.top - p.top - 3) + 'px' }); }
+  new ResizeObserver(placeMarks).observe(scrub); addEventListener('resize', placeMarks); setTimeout(placeMarks, 50);
+
+  // ---- notes on the picture while playback passes them ----
+  function tick() {
+    const t = lesson.t, vis = notes.filter(n => t >= n.t - .05 && t < n.t + SHOW), key = vis.map(n => n.id + n.updated).join('|');
+    if (key !== lastKey) { lastKey = key; stickies.innerHTML = vis.map(n => `<div class="nt-sticky" data-id="${esc(n.id)}"><span class="mono">${fmt(n.t)}</span>${esc(n.text)}</div>`).join(''); }
+    requestAnimationFrame(tick);
+  }
+  stickies.addEventListener('click', e => { const s = e.target.closest('.nt-sticky'); if (!s) return; const n = notes.find(x => x.id === s.dataset.id); if (n) { lesson.seek(n.t); openEditor(n); } });
+  requestAnimationFrame(tick);
+})();
 }
 </script>
 </body></html>
