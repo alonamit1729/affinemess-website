@@ -1399,7 +1399,7 @@ function plotSetup() {
   if (!V.ok) { plotAvailable(false, 'no picture'); msg.hidden = false; const what = P.eqs.length > 1 ? `a system in ${P.vars.length} unknowns` : P.vars.length === 1 ? 'an equation in one unknown' : `a non-homogeneous equation in ${P.vars.length} unknowns`;
     msg.textContent = `No picture for ${what}. The picture draws plane curves: one equation in two unknowns, or a homogeneous equation in three (drawn in the chart ${P.vars[2] || 'z'} = 1).`; plotDraw(); return; }
   plotAvailable(true); msg.hidden = true;
-  $('#plotcap').textContent = (homog ? `chart ${P.vars[2]} = 1 · ` : '') + (V.mode === 'all' ? 'signed-log scale' : 'real locus');
+  $('#plotcap').textContent = capJoin([homog ? `chart ${P.vars[2]} = 1` : '', V.mode === 'all' ? 'log scale' : 'real locus']);
   try { V.feats = landmarks(plotTerms(P.eqs[0])); } catch (e) { V.feats = []; }
   plotFit();
 }
@@ -1613,7 +1613,7 @@ function v3Off() { V3.on = false; $('#plotwrap').classList.remove('is3d'); if (V
 async function v3Setup(P, chart) {
   V3.chart = chart; V3.F = surfaceFns(P.eqs[0]); V3.on = true; V3.key = ''; V3.auto = true; V3.last = 0; V3.rotX = -0.42; V3.rotY = 0.75; V3.dist = 6.9;
   $('#plotwrap').classList.add('is3d'); const msg = $('#plotmsg');
-  $('#plotcap').textContent = (chart >= 0 ? `chart ${P.vars[chart]} = 1` : 'surface') + ' · drag to rotate';
+  $('#plotcap').textContent = capJoin([chart >= 0 ? `chart ${P.vars[chart]} = 1` : 'surface', 'drag to rotate']);
   let THREE; try { THREE = await loadThree(); } catch (e) { msg.hidden = false; msg.textContent = 'The 3D view needs three.js, which could not be loaded.'; return; }
   if (S.P !== P) return;
   if (!v3Init(THREE)) { msg.hidden = false; msg.textContent = 'The 3D view needs WebGL, which this browser did not provide.'; return; }
@@ -1635,7 +1635,7 @@ function v3Build(force) {
       const ax = new THREE.BufferGeometry(); ax.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1.06, 0, 0, 0, -1, 0, 0, 1.06, 0, 0, 0, -1, 0, 0, 1.06]), 3));
       V3.frame = new THREE.Group(); V3.frame.add(box, new THREE.LineSegments(ax, new THREE.LineBasicMaterial({ color: new THREE.Color(css('--ink-faint')) }))); V3.group.add(V3.frame); }
     $('#plotmsg').hidden = pos.length > 0; if (!pos.length) $('#plotmsg').textContent = 'No real points in this box.';
-    $('#plotcap').textContent = [V3.chart >= 0 ? `chart ${P.vars[V3.chart]} = 1` : 'surface', V.mode === 'all' ? 'signed-log' : '', 'drag to rotate'].filter(Boolean).join(' · ');
+    $('#plotcap').textContent = capJoin([V3.chart >= 0 ? `chart ${P.vars[V3.chart]} = 1` : 'surface', V.mode === 'all' ? 'log scale' : '', 'drag to rotate']);
   }
   v3Points(); v3Kick();
 }
@@ -1665,7 +1665,10 @@ cv.addEventListener('pointermove', e => {
 cv.addEventListener('pointerup', () => { drag = null; cv.style.cursor = 'grab'; });
 cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); const W = cv.clientWidth, H = cv.clientHeight; const px = e.clientX - r.left, py = e.clientY - r.top; const ux = V.cx + (px - W / 2) / V.sx, uy = V.cy - (py - H / 2) / V.sy; const k = Math.exp(-e.deltaY * 0.0015); V.sx = Math.max(1e-6, Math.min(4000, V.sx * k)); V.sy = Math.max(1e-6, Math.min(4000, V.sy * k)); V.cx = ux - (px - W / 2) / V.sx; V.cy = uy + (py - H / 2) / V.sy; plotDraw(); }, { passive: false });
 cv.addEventListener('dblclick', plotFit);
-function setView(m) { V.mode = m; for (const [id, k] of [['viewShape', 'shape'], ['viewAll', 'all']]) { const b = $('#' + id); b.classList.toggle('is-on', m === k); b.setAttribute('aria-pressed', m === k); } if (S.P && S.P.ok && V.ok) { const homog = V.z >= 0; $('#plotcap').textContent = (homog ? `chart ${S.P.vars[2]} = 1 · ` : '') + (m === 'all' ? 'signed-log scale' : 'real locus'); } plotFit(); }
+function capJoin(xs) { return xs.filter(Boolean).map(s => s.replace(/ /g, '\u00a0')).join(' · '); }
+function fitPlotCap() { const w = $('#plotwrap'), b = w && w.querySelector('.plotbtns'); if (!b) return; w.style.setProperty('--capright', (b.offsetWidth + 18) + 'px'); }
+addEventListener('resize', fitPlotCap); setTimeout(fitPlotCap, 0);
+function setView(m) { V.mode = m; for (const [id, k] of [['viewShape', 'shape'], ['viewAll', 'all']]) { const b = $('#' + id); b.classList.toggle('is-on', m === k); b.setAttribute('aria-pressed', m === k); } if (S.P && S.P.ok && V.ok) { const homog = V.z >= 0; $('#plotcap').textContent = capJoin([homog ? `chart ${S.P.vars[2]} = 1` : '', m === 'all' ? 'log scale' : 'real locus']); } plotFit(); }
 $('#viewShape').addEventListener('click', () => setView('shape'));
 $('#viewAll').addEventListener('click', () => setView('all'));
 const plotRO = new ResizeObserver(() => plotDraw()); plotRO.observe($('#plotwrap'));

@@ -118,7 +118,7 @@ select.am-input { padding:7px 8px; max-width:230px; }
 .mono { font-family:var(--mono); font-size:12.5px; }
 .plotwrap { position:relative; flex:1 1 auto; min-height:210px; border-top:1px solid var(--line); background:var(--paper-card); }
 .plotwrap canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; display:block; }
-.plotcap { position:absolute; left:10px; top:8px; pointer-events:none; }
+.plotcap { position:absolute; left:10px; top:8px; right:var(--capright, 190px); pointer-events:none; line-height:1.55; z-index:2; }
 .plotbtns { position:absolute; right:8px; top:6px; display:flex; gap:6px; }
 .plotbtns .am-btn { padding:5px 8px; background:var(--paper-card); }
 .plotbtns .am-btn.is-on { background:var(--ink); }
@@ -240,7 +240,7 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
         <div class="plotwrap" id="plotwrap">
           <canvas id="plot" aria-label="Real locus with solutions marked"></canvas>
           <span class="am-label plotcap" id="plotcap">real locus · solutions</span>
-          <div class="plotbtns"><span class="am-seg" role="group" aria-label="View"><button class="am-btn is-on" id="viewShape" aria-pressed="true" title="Frame the curve's shape: tangencies, crossings, small solutions">Shape</button><button class="am-btn" id="viewAll" aria-pressed="false" title="Every known solution, on a signed-log scale">All points</button></span></div>
+          <div class="plotbtns"><span class="am-seg" role="group" aria-label="View"><button class="am-btn is-on" id="viewShape" aria-pressed="true" title="Frame the curve's shape: tangencies, crossings, small solutions">Shape</button><button class="am-btn" id="viewAll" aria-pressed="false" title="Every known solution, on a logarithmic scale (signs kept)">All points</button></span></div>
           <span class="am-label plotnote" id="plotnote"></span>
           <div class="plotmsg" id="plotmsg" hidden></div>
         </div>
@@ -280,7 +280,7 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
       <h3>Typing</h3>
       <p><code>6x^3 - 8x^2y = 4</code>, <code>y² = x³ + 17</code>, <code>(x^5-1)/(x-1) = y^2</code>, <code>a/(b+c)+b/(c+a)+c/(a+b) = 4</code>. Implicit multiplication works; <code>x1</code> and <code>x_1</code> are subscripted variables; <code>xy</code> means <span class="tex" data-tex="x\cdot y">x·y</span>.</p>
       <h3>The picture</h3>
-      <p>One equation in two unknowns is drawn as a plane curve; a homogeneous equation in three as a curve in the chart where the last variable is 1. One equation in three unknowns (or a homogeneous one in four) is drawn as a surface you can rotate: drag to turn it, scroll to zoom, double-click to reset. Solutions are the ochre dots. <em>Shape</em> frames the interesting part; <em>All points</em> switches to a signed-log scale so every solution found fits. Systems have no picture yet.</p>
+      <p>One equation in two unknowns is drawn as a plane curve; a homogeneous equation in three as a curve in the chart where the last variable is 1. One equation in three unknowns (or a homogeneous one in four) is drawn as a surface you can rotate: drag to turn it, scroll to zoom, double-click to reset. Solutions are the ochre dots. <em>Shape</em> frames the interesting part; <em>All points</em> switches to a logarithmic scale, keeping signs, so every solution found fits. Systems have no picture yet.</p>
       <h3>How the search works</h3>
       <p>When no complete algorithm applies, the Analyzer searches outward from 0. It picks one variable to solve for exactly (by integer root-finding) and runs through the others in growing boxes: first all values with absolute value 0, then 1, then 2, and so on, until the time limit runs out. The report states the box it finished. For example, "every solution with |x| ≤ 6726399" means every such x was tried and the matching y values were all found, however large. For rational solutions the box bounds the numerators and the common denominator. <em>Keep searching</em> continues from the edge of that box.</p>
       <h3>The time limit</h3>
