@@ -17,8 +17,8 @@ further. Every solution shown is re-verified with exact arithmetic.
 | `src/app.js` | Page logic: pipeline (`run`), quick solvers, rendering, plot (2D canvas, 3D three.js), Claude panel and tools, db log. |
 | `src/app.html` | Template (affine·mess am-kit look, light only). `/*__ENGINE__*/` and `/*__APP__*/` are filled by the build. |
 | `src/build.py` | `python3 src/build.py [out.html]` → `build/index.html` (git-ignored). Injects the newest `data/mordell*.json`. |
-| `data/mordell1000.json` | Proven integral points, rank, torsion, generators of y² = x³ + k, 0 < \|k\| ≤ 1000 (Sage). |
-| `sage/` | Scripts that made the table (`mordell_table.py`) and the resumable sharded version (`mordell_shard.py`). Need passagemath (pip: passagemath-schemes, -eclib, -pari). |
+| `data/mordell10000.json.gz` | Proven integral points, rank, torsion, generators of y² = x³ + k, 0 < \|k\| ≤ 10⁴ (Sage), except the curves listed under `fails` (rank not settled in time; the page falls back to search and cites Bennett–Ghadermarzi). Checked 2026-12-02 against von Känel–Matschke: ranks and integral points agree on every curve in both; brute force to \|x\| ≤ 10⁵ finds nothing missing. |
+| `sage/` | Scripts that made the table: `mordell_table.py` (|k| ≤ 1000), `mordell_shard.py` (resumable shards), `mordell_retry.py` (curves where mwrank/ellrank failed: analytic rank 0/1 via Gross–Zagier–Kolyvagin, generator from ellrank or a Heegner point, per-curve time cap), `merge_compare.py` (merge, compare with v K–M). Need passagemath (pip: passagemath-schemes, -eclib, -pari). |
 | `tests/` | `engine_test.js` (node, unit tests), `famous_test.js`, `eslp_test.js`, `binquad_crosscheck.js` (random binary quadratics vs brute force), `binquad_one.js` (inspect one), `ui_smoke.py` (Playwright). |
 
 Publishing: build, then publish `build/index.html` to the artifact slug above (Claude's artifact tools,
@@ -71,7 +71,7 @@ Publishing: build, then publish `build/index.html` to the artifact slug above (C
 
 1. Rational points on quadrics: Legendre / Hasse–Minkowski, find a point, parametrize (conics and higher).
 2. Integer points on indefinite quadric surfaces (parametrize from a solution).
-3. Mordell table to |k| ≤ 10⁴ (Sage job, `sage/mordell_shard.py`); later Thue cubics and quartic genus 1.
+3. Mordell table to |k| ≤ 10⁴: done 2026-12-02 except ~190 hard curves (mostly rank 1 with a large generator); rerun `mordell_retry.py` with a longer `CAP`. Later: Thue cubics and quartic genus 1.
 4. Linear over ℚ; linear with ≥ 0 constraints (Frobenius, counting).
 5. Grow the famous-equation catalog toward 40–50.
 6. (Done 2026-12-02: `tests/benchmark.json`, `tests/benchmark.py`, results in `tests/results/`.) Benchmark of ~100 equations across the regimes (single variable, linear, quadratic curves/surfaces/higher,

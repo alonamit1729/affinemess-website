@@ -6,8 +6,10 @@ rd = lambda p: open(os.path.join(here, p)).read()
 t, e, a = rd('app.html'), rd('engine.js').replace("if (typeof module !== 'undefined') module.exports = makeEngine;", ''), rd('app.js')
 assert '</script' not in e and '</script' not in a
 data = os.path.join(here, '..', 'data')
-srcs = sorted(f for f in os.listdir(data) if f.startswith('mordell') and f.endswith('.json'))
-mt = json.load(open(os.path.join(data, srcs[-1]))) if srcs else None
+import gzip
+def load(f): return json.load(gzip.open(f, 'rt') if f.endswith('.gz') else open(f))
+tabs = [load(os.path.join(data, f)) for f in os.listdir(data) if f.startswith('mordell') and (f.endswith('.json') or f.endswith('.json.gz'))]
+mt = max(tabs, key=lambda t: t['N']) if tabs else None
 if mt:
     d = {}
     for k, v in mt['points'].items():

@@ -514,6 +514,36 @@
   {
    "r": 6,
    "eq": [
+    "y^2 = x^3 - 10000"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "must": [
+    [
+     "25",
+     "75"
+    ]
+   ],
+   "src": "von Känel–Matschke table; omitted in Bennett–Ghadermarzi negative-k PDF p. 18"
+  },
+  {
+   "r": 6,
+   "eq": [
+    "y^2 = x^3 + 8569"
+   ],
+   "truth": "finite",
+   "n": 8,
+   "must": [
+    [
+     "110781386",
+     "1166004406095"
+    ]
+   ],
+   "src": "von Känel–Matschke table (rank 2)"
+  },
+  {
+   "r": 6,
+   "eq": [
     "x^3 - 2y^3 = 1"
    ],
    "truth": "finite",

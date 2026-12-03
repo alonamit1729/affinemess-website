@@ -299,6 +299,13 @@ function run() {
   })();
 }
 const rationalTuple = vals => vals.map(v => DE.rParse(v));
+function methodText(m) {
+  if (m === 'pari') return "PARI's ellrank (matching unconditional rank bounds) plus saturation";
+  if (m === 'analytic rank 0') return 'the analytic rank, which is 0, so the rank is 0 (Gross–Zagier–Kolyvagin)';
+  if (m && m.startsWith('analytic rank 1')) return `the analytic rank, which is 1, so the rank is 1 (Gross–Zagier–Kolyvagin), with a generator from ${m.includes('Heegner') ? 'a Heegner point' : "PARI's ellrank"}, saturated`;
+  if (m === 'pari ellrank(4)') return "PARI's ellrank at higher effort plus saturation";
+  return 'mwrank';
+}
 function mordellTexFor(sub, mo) { const X = DE.varTex(sub.vars[mo.data.xi]), Y = DE.varTex(sub.vars[mo.data.yi]); const k = mo.data.k; return `${Y}^2 = ${mo.data.flipX ? `(-${X})` : X}^3 ${k < 0n ? '-' : '+'} ${k < 0n ? -k : k}`; }
 function branchMordell(b) { // complete integer solutions of a split branch via the Mordell table, mapped back to the user's variables
   const mo = b.cls && b.cls.fam.find(f => f.id === 'mordell'); if (!mo || !MT || !MT.d[String(mo.data.k)] || b.sub.eqs.length !== 1) return null;
@@ -418,7 +425,7 @@ function quickSolvers() {
   const used = eq ? DE.usedVars(eq) : [];
   const mo = fam('mordell'); const anyCons = Object.values(S.cons).some(Boolean);
   if (!C.final && mo && MT && MT.d[String(mo.data.k)] && P.eqs.length === 1) {
-    const [r, t, meth, flat, gens, tors] = MT.d[String(mo.data.k)]; const how = meth === 'pari' ? "PARI's ellrank (matching unconditional rank bounds) plus saturation" : 'mwrank';
+    const [r, t, meth, flat, gens, tors] = MT.d[String(mo.data.k)]; const how = methodText(meth);
     if (P.domain === 'Z') {
       const sols = [];
       for (let q = 0; q < flat.length; q += 2) { const X = BigInt(flat[q]), Y = BigInt(flat[q + 1]); for (const y of (Y ? [Y, -Y] : [Y])) { const v = P.vars.map(() => '0'); v[mo.data.xi] = (mo.data.flipX ? -X : X).toString(); v[mo.data.yi] = y.toString(); if (DE.verify(P, rationalTuple(v)).ok) sols.push(v); } }
@@ -560,7 +567,7 @@ function knownData() {
   const nl = fam('nagell');
   if (nl) for (const s of DE.KNOWN.nagell) if (s.n === nl.data.n && s.q === nl.data.q) { const v = P.vars.map(() => '0'); v[nl.data.xi] = s.x; v[nl.data.yi] = s.y; const vv = DE.verify(P, rationalTuple(v)); if (vv.ok) out.sols.push({ vals: v, by: 'Nagell–Ljunggren (classical)', ref: 'bugeaudmignotte' }); const v2 = v.slice(); v2[nl.data.yi] = '-' + s.y; if (s.q % 2 === 0 && DE.verify(P, rationalTuple(v2)).ok) out.sols.push({ vals: v2, by: 'Nagell–Ljunggren (classical)', ref: 'bugeaudmignotte' }); }
   const mo = fam('mordell');
-  if (mo && P.domain === 'Z' && !(MT && MT.d[String(mo.data.k)])) { const k = mo.data.k; const ak = k < 0n ? -k : k; out.notes.push({ html: ak <= 10000000n ? `|k| = ${ak} ≤ 10⁷: the complete list of integer solutions is in the Bennett–Ghadermarzi tables.` : `|k| > 10⁷: beyond the Bennett–Ghadermarzi tables.`, refs: ['bennettghad'] }); }
+  if (mo && P.domain === 'Z' && !(MT && MT.d[String(mo.data.k)])) { const k = mo.data.k; const ak = k < 0n ? -k : k; out.notes.push({ html: (MT && ak <= BigInt(MT.N) ? `This k is in the range of the page's table (|k| ≤ ${MT.N}), but Sage could not settle the rank of this curve within its time limit, so it is missing there. ` : '') + (ak <= 10000000n ? `|k| = ${ak} ≤ 10⁷: the complete list of integer solutions is in the Bennett–Ghadermarzi tables.` : `|k| > 10⁷: beyond the Bennett–Ghadermarzi tables.`), refs: ['bennettghad'] }); }
   return out;
 }
 
@@ -895,7 +902,7 @@ function claudeTools() {
       execute: (inp) => { const k = String(Math.trunc(Number(inp.k))); const e = MT && MT.d[k]; activity.push(`Mordell table k = ${k}: ${e ? 'found' : 'not in table'}`); renderClaudePanel();
         if (!e) return { k, in_table: false, note: `Outside the page's table (0 < |k| <= ${MT ? MT.N : 0}). Complete integral-point lists exist for all 0 < |k| <= 10^7 (Bennett–Ghadermarzi, ref id bennettghad) but are not loaded here; say so rather than giving a list from memory.` };
         const [r, t, meth, flat, gens] = e; const pts = []; for (let q = 0; q < flat.length; q += 2) pts.push([flat[q], flat[q + 1]]);
-        return { k, in_table: true, rank: r, torsion_order: t, generators: gens, integral_points_with_y_ge_0: pts, count_with_signs: pts.reduce((s, p) => s + (String(p[1]) === '0' ? 1 : 2), 0), complete: true, method: (meth === 'pari' ? "PARI ellrank (matching unconditional bounds) + saturation" : 'mwrank') + ", then Sage integral_points (elliptic logarithms), computed for this page", cite: ['gpz (|k| <= 10^4)', 'bennettghad (|k| <= 10^7)'] }; } },
+        return { k, in_table: true, rank: r, torsion_order: t, generators: gens, integral_points_with_y_ge_0: pts, count_with_signs: pts.reduce((s, p) => s + (String(p[1]) === '0' ? 1 : 2), 0), complete: true, method: methodText(meth) + ", then Sage integral_points (elliptic logarithms), computed for this page", cite: ['gpz (|k| <= 10^4)', 'bennettghad (|k| <= 10^7)'] }; } },
     { name: 'analyze_equations', description: 'Run the page engine on a different (e.g. reduced) equation or system: returns its classification (families such as mordell with k, pell, thue, genus1, ...), any famous-equation match, and any complete answer the engine has (e.g. from the Mordell table). Same domain as the current problem.', inputSchema: { type: 'object', properties: { equations: { type: 'array', items: { type: 'string' } } }, required: ['equations'] },
       execute: (inp) => { const lines = (inp.equations || []).map(String).slice(0, 6); const Q = DE.buildProblem(lines, { domain: S.domain }); activity.push(`analyze ${lines.join(' ; ').slice(0, 60)}`); renderClaudePanel();
         if (!Q.ok) return { ok: false, error: Q.error }; const cl = DE.classify(Q); const out = { ok: true, variables: Q.vars, normal_form: DE.problemText(Q), families: cl.fam.map(f => ({ id: f.id, title: f.title, status: f.status, k: f.data && f.data.k != null ? String(f.data.k) : undefined, refs: f.refs })), famous: DE.matchFamous(Q).map(m => m.f.name) };
