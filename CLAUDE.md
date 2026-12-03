@@ -53,7 +53,8 @@ Claude Projects push here; these rules keep them from overwriting each other.
   folder `<slug>/`; this repo gets only the built `teaching/<slug>/index.html` and `narration.mp4`. Always rebuild from that repo's
   latest `src/`, never from an older page.
 - A lesson page is assembled from the shared kit (head, `lesson-kit`, `ink3d`, `cast3d`) plus the lesson's scene and
-  narration data; the scene source for "A simple question leads to depth" is `~/Claude/lessons/simple-question/lesson/`.
+  narration data; the sources for "A simple question leads to depth" are in `affinemess-lessons/simple-question/` (the iMac's
+  `~/Claude/lessons/` keeps only large media and older, superseded copies).
 
 ## Large files
 
