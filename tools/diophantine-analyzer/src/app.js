@@ -207,6 +207,7 @@ if(op==='local')out=DE.localCheck(P,opts);
 else if(op==='box'){const b=DE.boundedBox(P);out=b?{box:{lo:b.lo.map(String),hi:b.hi.map(String),reason:b.reason},res:DE.enumerateBox(P,b,opts)}:null;}
 else if(op==='search')out=DE.search(P,opts);
 else if(op==='eslp')out=DE.eslpSearch(P,DE.eslpData(P),opts);
+else if(op==='quadric')out=DE.quadricSolve(P,{deadline:Date.now()+opts.timeMs});
 else if(op==='binquad')out=opts.dat.D<0n?{elliptic:DE.ellipticQuadratic(P,opts.dat,opts.cap)}:DE.solveBinQuad(opts.dat,{X:opts.X,Y:opts.Y,deadline:Date.now()+opts.timeMs});
 postMessage({id,ok:true,out});}catch(err){postMessage({id,ok:false,err:String(err&&err.message||err)});}};`], { type: 'text/javascript' }));
 function makeJobRunner() {
@@ -262,7 +263,7 @@ function run() {
     S.P = P2; S.cls = DE.classify(P2);
   }
   const Pn = S.P; S.code = DE.codeFor(Pn, S.cls); S.famous = DE.matchFamous(Pn); S.split = Pn.eqs.length > 1 ? DE.splitBranches(Pn) : null; if (S.split) S.split.branches.forEach(b => { b.cls = DE.classify(b.sub); });
-  S.bqPending = null; S.res.bqTimeout = null;
+  S.bqPending = null; S.qdPending = false; S.res.bqTimeout = null;
   try { quickSolvers(); } catch (e) { console.warn('quick solver', e); }
   S.res.known = knownData();
   renderAll(); plotSetup(); loadCachedReport();
@@ -271,6 +272,13 @@ function run() {
     try {
       const P = S.P;
       S.res.local = await jobs.run('local', P, { timeMs: 2500 }); if (id !== S.runId) return; renderAll(); plotDraw();
+      if (S.qdPending) { // rational points on a quadric (or primitive integer points on a homogeneous one)
+        S.res.solving = true; renderAll();
+        const out = await jobs.run('quadric', P, { timeMs: S.searchSec * 1000 }); if (id !== S.runId) return;
+        S.res.solving = false; const C = S.res.complete || (S.res.complete = {});
+        if (out && out.timeout) S.res.bqTimeout = out.timeout; else if (out) quadricSolver(P, C, out);
+        renderAll(); plotFit();
+      }
       if (S.bqPending && !(S.res.local && S.res.local.obstruction)) { // exact solver for binary quadratics, in the worker, within the time limit
         const d = S.bqPending; S.res.solving = true; renderAll();
         const out = await jobs.run('binquad', P, { dat: d, X: DE.varTex(P.vars[d.i]), Y: DE.varTex(P.vars[d.j]), timeMs: S.searchSec * 1000, cap: 800000 * S.searchSec }); if (id !== S.runId) return;
@@ -299,6 +307,42 @@ function branchMordell(b) { // complete integer solutions of a split branch via 
   return { k: mo.data.k, r, meth, pts, tex: mordellTexFor(b.sub, mo) };
 }
 // complete solution of a x^2 + b xy + c y^2 + d x + e y + f = 0 with D >= 0 (engine: solveBinQuad)
+// rational points on one quadratic equation (any number of variables), via the engine's quadricSolve
+function quadricSolver(P, C, r) {
+  const nv = P.vars.length, names = r.param ? (r.param.m <= 3 ? ['r', 's', 't'].slice(3 - r.param.m) : Array.from({ length: r.param.m }, (_, i) => `s_{${i + 1}}`)) : [];
+  const cons = S.cons, anyCons = Object.values(cons).some(Boolean);
+  const zero = P.vars.map(() => '0'); const zeroOK = r.homog && (() => { try { return DE.verify(P, rationalTuple(zero)).ok; } catch (e) { return false; } })();
+  const hm = 'Hasse–Minkowski: a quadratic form has a nontrivial rational zero exactly when it has one over the reals and over every p-adic field.';
+  const diagTex = r.diag ? r.diag.filter(x => x !== 0n).map(x => DE.rstr(DE.R(x, 2n))).join(', ') : '';
+  if (r.status === 'none') {
+    const where = r.where === 'R' ? 'over the real numbers' : `over the ${r.where}-adic numbers $\\mathbb{Q}_{${r.where}}$`;
+    const what = r.homog ? 'nontrivial rational zero' : 'rational solution';
+    Object.assign(C, { final: true, verdict: zeroOK ? 'complete' : 'none', solutions: zeroOK ? [zero] : [], vtext: zeroOK ? `Only the trivial solution (${zero.join(', ')}).` : undefined,
+      cert: `After diagonalizing, the form is $\\langle ${diagTex} \\rangle$${r.homog ? '' : ' (with the homogenizing variable)'}. It has no ${what} because it has none ${where}. ${hm}` });
+    return;
+  }
+  const lead = r.homog ? 'primitive integer solutions' : 'rational solutions';
+  if (r.status === 'unknown') { Object.assign(C, { verdict: 'infinite', noSearch: false, vtext: `Infinitely many ${lead}: the form is solvable over the reals and every $p$-adic field, so by Hasse–Minkowski a rational point exists; none was found within the time limit.`, cert: hm }); return; }
+  // samples from the parametrization
+  const toVals = X => { if (r.homog) { const g = X.reduce((g, x) => DE.bgcd(g, x), 0n) || 1n; return X.map(x => (x / g).toString()); } const w = X[nv]; if (w === 0n) return null; return X.slice(0, nv).map(x => DE.rstr(DE.R(x, w))); };
+  const ht = v => v.reduce((m, s) => { const q = DE.rParse(s); const a = (q.n < 0n ? -q.n : q.n) > q.d ? (q.n < 0n ? -q.n : q.n) : q.d; return a > m ? a : m; }, 0n);
+  const seen = new Set(), got = [];
+  const push = v => { if (!v) return; const k = v.join(); if (seen.has(k)) return; seen.add(k); try { if (DE.verify(P, rationalTuple(v)).ok) got.push(v); } catch (e) { /* excluded */ } };
+  push(toVals(r.point));
+  if (r.param) { const m = r.param.m, Bd = m <= 2 ? 12 : m === 3 ? 5 : 3; const idx = new Array(m).fill(-Bd);
+    for (let guard = 0; guard < 20000; guard++) { const s = idx.map(BigInt); if (s.some(x => x !== 0n)) push(toVals(DE.quadricEval(r, s))); let j = 0; while (j < m && ++idx[j] > Bd) { idx[j] = -Bd; j++; } if (j === m) break; } }
+  got.sort((p, q) => { const a1 = ht(p), b1 = ht(q); return a1 < b1 ? -1 : a1 > b1 ? 1 : 0; });
+  const sols = got.slice(0, 16);
+  if (!r.param) { Object.assign(C, { solutions: sols, cert: `The quadric is singular, and the point (${r.point.join(', ')}) lies in the radical of the form, so rational solutions exist; the search continues for more.` }); return; }
+  const polyT = ts => { let s = ''; for (const t of ts) { const a1 = t.c < 0n ? -t.c : t.c; let mon = t.e.map((k, i) => k ? names[i] + (k > 1 ? '^' + k : '') : '').join(''); s += (s ? (t.c < 0n ? ' - ' : ' + ') : (t.c < 0n ? '-' : '')) + (a1 === 1n && mon ? '' : a1) + mon; } return s || '0'; };
+  const Xs = r.param.polys.map(polyT), V = P.vars.map(DE.varTex);
+  const param = [];
+  if (r.homog) { param.push(`P:Every solution is a rational multiple of`); param.push(`(${V.join(', ')}) = \\left(${Xs.join(',\\ ')}\\right)`); param.push(`P:for integers $${names.join(', ')}$ (not all 0)${r.n >= 4 ? `, apart from points on the lines of the quadric through $(${r.point.join(', ')})$` : ''}. The integer solutions are the integer points on these lines through the origin.`); }
+  else { param.push(`P:Every rational solution other than $(${toVals(r.point) ? toVals(r.point).join(', ') : r.point.join(', ')})$${r.n >= 4 ? ' (and the points on the lines of the quadric through it)' : ''} is`); V.forEach((v, i) => param.push(`${v} = \\dfrac{${Xs[i]}}{${Xs[nv]}}`)); param.push(`P:for integers $${names.join(', ')}$ with nonzero denominator.`); }
+  Object.assign(C, { verdict: anyCons ? 'param' : 'infinite', final: !anyCons, noSearch: !anyCons, order: 'sample', solutions: sols, param,
+    vtext: `Infinitely many ${lead}; the general solution is below.`,
+    cert: `Diagonalizing gives $\\langle ${diagTex} \\rangle$; ${r.n === 3 ? "Legendre's descent" : r.n === 4 ? 'splitting it into two binary forms that represent a common value t, each solved by Legendre’s descent,' : 'reducing to four variables'} finds the point $(${r.point.join(', ')})$${r.homog ? '' : ' (last coordinate: the homogenizing variable)'}. Lines through it meet the quadric in exactly one more point, which gives the parametrization. (Legendre; Hasse–Minkowski; Cremona–Rusin.)${anyCons ? ' The constraints are applied to the listed solutions only.' : ''}` });
+}
 function binQuadSolver(P, d, C, r) {
   const shortNums = s => String(s).replace(/\d{29,}/g, m => `${m.slice(0, 10)}\\ldots${m.slice(-6)}`);
   const X = DE.varTex(P.vars[d.i]), Y = DE.varTex(P.vars[d.j]); if (!r) return;
@@ -449,6 +493,7 @@ function quickSolvers() {
     }
   }
   if (!C.final && !C.verdict && bq && P.domain === 'Z' && P.eqs.length === 1 && bq.data.D >= 0n) S.bqPending = bq.data;
+  if (!C.final && !C.verdict && !S.bqPending && P.eqs.length === 1 && P.eqs[0].deg === 2 && P.vars.length >= 2 && (P.domain === 'Q' || (DE.isHomog(P.eqs[0]) && P.vars.length >= 3))) S.qdPending = true;
   const mk = fam('markov');
   if (!C.final && mk && P.domain === 'Z' && P.eqs.length === 1) {
     const sq = P.eqs[0].terms.find(t => DE.tdeg(t) === 2), cube = P.eqs[0].terms.find(t => DE.tdeg(t) === 3);
@@ -586,6 +631,8 @@ function verdict() {
   const n = allSolutions().length;
   const known = r.known || { notes: [] };
   if (C && C.final && C.verdict === 'none') return { b: 'none', t: 'No solutions.', cert: C.cert || C.text };
+  if (C && C.final && C.vtext && C.verdict === 'complete') return { b: 'complete', t: C.vtext, cert: C.cert };
+  if (r.local && r.local.obstruction && r.local.obstruction.primitive && P.eqs.every(e => DE.isHomog(e)) && (() => { try { return DE.verify(P, rationalTuple(P.vars.map(() => '0'))).ok; } catch (e) { return false; } })()) { const o = r.local.obstruction; return { b: 'complete', t: `Only the trivial solution (${P.vars.map(() => '0').join(', ')}).`, cert: `Certificate: there is no primitive solution modulo ${o.m}${o.homogenized ? ' (after homogenizing)' : ''}, so every solution is divisible by every power of each prime involved: only 0 remains.` }; }
   if (r.local && r.local.obstruction) { const o = r.local.obstruction; return { b: 'none', t: 'No solutions.', cert: `Certificate: ${o.homogenized ? 'after clearing denominators (homogenizing), ' : ''}there is no ${o.primitive ? 'primitive ' : ''}solution modulo ${o.m}.` }; }
   const cert = certFor(P);
   if (cert) { const g = groupInfo(allSolutions()); return { b: n ? 'complete' : 'none', t: n ? `Complete: ${countText(g)}.` : 'No solutions.', cert: `Complete list certified by Sage (output pasted ${cert.created}); every solution re-verified here.` }; }
@@ -653,7 +700,7 @@ function renderChecks() {
   const r = S.res; const items = [];
   const C = r.complete;
   const solvedElse = !!((C && (C.final || C.verdict === 'infinite')) || (r.box && r.box.res) || certFor(P) || (S.famous || []).some(m => m.f.verdict && m.f.verdict[P.domain]));
-  if (r.bqTimeout) items.push(`<div class="card"><h4>Exact solver: out of time ${badge('partial', S.searchSec + ' s')}</h4><p>This equation has a complete method (the binary quadratic solver), but it stopped after ${S.searchSec} seconds while computing ${esc(r.bqTimeout)}. ${S.searchSec < 60 ? '<button class="am-btn" id="bqMore">Try again with 60 s</button> or choose a longer time limit above.' : 'Larger time limits are not offered; the search below still looks for solutions.'}</p></div>`);
+  if (r.bqTimeout) items.push(`<div class="card"><h4>Exact solver: out of time ${badge('partial', S.searchSec + ' s')}</h4><p>This equation has a complete method, but it stopped after ${S.searchSec} seconds while computing ${esc(r.bqTimeout)}. ${S.searchSec < 60 ? '<button class="am-btn" id="bqMore">Try again with 60 s</button> or choose a longer time limit above.' : 'Larger time limits are not offered; the search below still looks for solutions.'}</p></div>`);
   if (C && C.param) items.push(`<div class="card"><h4>General solution</h4>${(Array.isArray(C.param) ? C.param.map(paramLine) : [`<div class="bigeq param">${tex(C.param, true)}</div>`]).join('')}${C.cert ? `<p class="note">${rich(C.cert)}</p>` : ''}</div>`);
   if (r.local) {
     if (r.local.obstruction) { const o = r.local.obstruction; items.push(`<div class="card"><h4>Local obstruction ${badge('none', 'certificate')}</h4><p>No ${o.primitive ? 'primitive ' : ''}solution modulo ${o.m}${o.homogenized ? ' (for the homogenized equation, which captures rational solutions)' : ''}. Every ${S.domain === 'Z' ? 'integer' : 'rational'} solution would give one, so there are none.</p></div>`); }
@@ -1165,6 +1212,7 @@ function fmt(v) {
 /* ---------------- 3D view: one equation in three unknowns (or homogeneous in four, chart w = 1) ---------------- */
 const V3 = { on: false, chart: -1, B: 1, mode: '', key: '', rotX: -0.42, rotY: 0.75, dist: 6.9, auto: true, raf: 0, dirty: true, pts: [], hoverI: -1 };
 window.__V3 = V3; // for tests
+window.__dio = { load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !S.res || !S.res.local, timeout: S.res && S.res.bqTimeout }; } }; // for the benchmark
 const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 function loadThree() {
   if (window.THREE) return Promise.resolve(window.THREE);

@@ -1,0 +1,62 @@
+# Coverage benchmark. From tools/diophantine-analyzer:
+#   python3 src/build.py && (python3 -m http.server 8765 &) && python3 tests/benchmark.py [--sec 5] [--only 3,4] [--out results.json]
+import asyncio, json, os, sys, time
+from playwright.async_api import async_playwright
+here = os.path.dirname(os.path.abspath(__file__))
+B = json.load(open(os.path.join(here, 'benchmark.json')))
+args = sys.argv[1:]; opt = lambda k, d=None: args[args.index(k) + 1] if k in args else d
+SEC, ONLY, OUT = int(opt('--sec', '5')), opt('--only'), opt('--out')
+KATEX = os.environ.get('KATEX_JS', '/tmp/vendor-katex/x/package/dist/katex.min.js')
+THREE = os.environ.get('THREE_JS', '/tmp/three/package/build/three.min.js')
+def key(t): return tuple(sorted(abs(int(x)) if '/' not in x else x for x in t))
+def score(c, s):
+    t, b, n = s['t'] or '', s['b'], s['n']; inf = 'nfinitely' in t; settled = b in ('complete', 'none')
+    must_ok = all(any(key(x) == key(m) for x in s['sols']) for m in c.get('must', []))
+    tr = c['truth']
+    if tr == 'none':
+        if n: return 'WRONG', f'{n} solutions but truth is none'
+        return ('SOLVED', '') if b == 'none' else ('MISS', 'not proven')
+    if tr == 'finite':
+        if b == 'none': return 'WRONG', 'claims none'
+        if settled and inf: return 'WRONG', 'claims infinitely many'
+        if settled and 'n' in c and n != c['n']: return 'WRONG', f'complete with {n}, expected {c["n"]}'
+        if settled: return 'SOLVED', ''
+        return ('FOUND', f'{n} found, not proven complete') if n else ('MISS', 'none found')
+    if tr == 'infinite':
+        if b == 'none': return 'WRONG', 'claims none'
+        if settled and inf: return ('SOLVED', '') if must_ok else ('FOUND', 'infinite, but a known solution is missing')
+        if settled: return 'WRONG', 'claims a finite complete list'
+        return ('FOUND', f'{n} found') if n else ('MISS', 'none found')
+    if tr == 'some':
+        if b == 'none': return 'WRONG', 'claims none'
+        return ('SOLVED', '') if n and must_ok else ('FOUND', 'known solution missing') if n else ('MISS', 'none found')
+async def main():
+    async with async_playwright() as p:
+        br = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        ctx = await br.new_context(viewport={'width': 1280, 'height': 900})
+        if os.path.exists(KATEX): await ctx.route('https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js', lambda r: r.fulfill(path=KATEX, content_type='text/javascript'))
+        pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        await pg.goto('http://localhost:8765/build/index.html'); await pg.wait_for_timeout(1200)
+        await pg.click(f'[data-sec="{SEC}"]')
+        rows = []
+        for c in B['cases']:
+            if ONLY and str(c['r']) not in ONLY.split(','): continue
+            await pg.evaluate('([l, d, c]) => window.__dio.load(l, d, c)', [c['eq'], c.get('d', 'Z'), c.get('cons', [])])
+            t0 = time.time(); await pg.wait_for_timeout(600)
+            while time.time() - t0 < SEC * 3 + 10:
+                s = await pg.evaluate('window.__dio.state()')
+                if not s['busy'] and not (s['t'] or '').startswith(('Searching', 'Solving', 'Analyzing')): break
+                await pg.wait_for_timeout(400)
+            s = await pg.evaluate('window.__dio.state()')
+            res, why = score(c, s)
+            rows.append({'r': c['r'], 'eq': ' ; '.join(c['eq']), 'd': c.get('d', 'Z'), 'cons': c.get('cons', []), 'res': res, 'why': why, 'verdict': (s['t'] or '')[:90], 'n': s['n'], 'sec': round(time.time() - t0, 1)})
+            print(f"{res:7} r{c['r']:<2} {c.get('d','Z')} {' ; '.join(c['eq'])[:44]:44} {why[:40]}", flush=True)
+        await br.close()
+    print('\nregime                         SOLVED FOUND MISS WRONG')
+    for r, name in B['regimes'].items():
+        rr = [x for x in rows if str(x['r']) == r]
+        if rr: print(f"{r:>2} {name:27} " + ' '.join(f"{sum(1 for x in rr if x['res'] == k):5}" for k in ('SOLVED', 'FOUND', 'MISS', 'WRONG')))
+    tot = {k: sum(1 for x in rows if x['res'] == k) for k in ('SOLVED', 'FOUND', 'MISS', 'WRONG')}
+    print('   total                       ' + ' '.join(f'{v:5}' for v in tot.values()), '| page errors:', len(errs))
+    if OUT: json.dump({'when': time.strftime('%Y-%m-%d %H:%M'), 'sec': SEC, 'rows': rows, 'total': tot, 'errors': errs[:20]}, open(OUT, 'w'), indent=1)
+asyncio.run(main())

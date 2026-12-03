@@ -1222,6 +1222,151 @@ function finishBQ(res) {
   return res;
 }
 
+/* ================= Quadrics over Q (Legendre, Hasse–Minkowski, parametrization) =================
+   One equation of degree 2. Over Q: homogenize (extra variable w), find a rational point of the
+   projective quadric, and parametrize by lines through it. Over Z, a homogeneous equation is the same
+   problem (integer solutions are multiples of primitive ones).                                         */
+function sqfPart(n) { // n = s^2 * m, m squarefree (sign kept in m); needs factoring
+  const fn = factor(babs(n)); if (!fn.complete) throw new Error('TIMEOUT:factoring ' + n);
+  let s = 1n, m = n < 0n ? -1n : 1n; for (const [p, k] of fn.f) { s *= p ** BigInt(k >> 1); if (k & 1) m *= p; } return { s, m };
+}
+function legSym(a, p) { a = ((a % p) + p) % p; if (a === 0n) return 0; return modpow(a, (p - 1n) / 2n, p) === 1n ? 1 : -1; }
+function hilbert(a, b, p) { // (a, b)_p for nonzero integers
+  let al = 0, be = 0; while (a % p === 0n) { a /= p; al++; } while (b % p === 0n) { b /= p; be++; }
+  if (p !== 2n) { let s = ((al * be) % 2 && (p % 4n) === 3n) ? -1 : 1; if (be % 2) s *= legSym(a, p); if (al % 2) s *= legSym(b, p); return s; }
+  const m8 = x => ((x % 8n) + 8n) % 8n, eps = u => ((m8(u) - 1n) / 2n) % 2n, om = u => ((m8(u) * m8(u) - 1n) / 8n) % 2n;
+  const e = eps(a) * eps(b) + BigInt(al) * om(b) + BigInt(be) * om(a); return e % 2n === 0n ? 1 : -1;
+}
+function isSqQp(d, p) { let k = 0; while (d % p === 0n) { d /= p; k++; } if (k % 2) return false; if (p === 2n) return ((d % 8n) + 8n) % 8n === 1n; return legSym(d, p) === 1; }
+function localIsotropic(a) { // diagonal form with nonzero integer coefficients: is there a nontrivial zero over R and every Q_p?
+  const n = a.length; if (n < 2) return { ok: false, where: 'R' };
+  if (a.every(x => x > 0n) || a.every(x => x < 0n)) return { ok: false, where: 'R' };
+  if (n >= 5) return { ok: true };
+  const ps = new Set([2n]); for (const x of a) { const f = factor(babs(x)); if (!f.complete) throw new Error('TIMEOUT:factoring ' + x); for (const [p] of f.f) ps.add(p); }
+  const d = a.reduce((s, x) => s * x, 1n);
+  for (const p of ps) {
+    let eps = 1; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) eps *= hilbert(a[i], a[j], p);
+    let iso;
+    if (n === 2) iso = isSqQp(-d, p);
+    else if (n === 3) iso = hilbert(-1n, -d, p) === eps;
+    else iso = !isSqQp(d, p) || eps === hilbert(-1n, -1n, p);
+    if (!iso) return { ok: false, where: p };
+  }
+  return { ok: true };
+}
+function solveXAB(A, B, depth = 0) { // X^2 = A Y^2 + B Z^2, A, B squarefree nonzero: nontrivial integer solution or null (Legendre's descent)
+  if (depth > 200) throw new Error('TIMEOUT:Legendre descent');
+  if (A === 1n) return [1n, 1n, 0n]; if (B === 1n) return [1n, 0n, 1n]; if (A + B === 0n) return [0n, 1n, 1n];
+  if (A < 0n && B < 0n) return null;
+  if (babs(A) > babs(B)) { const r = solveXAB(B, A, depth + 1); return r && [r[0], r[2], r[1]]; }
+  const aB = babs(B); const fB = factor(aB); if (!fB.complete) throw new Error('TIMEOUT:factoring ' + aB);
+  const roots = sqrtModAll(A, fB.f); if (!roots.length) return null;
+  let t = roots[0] % aB; if (t > aB / 2n) t -= aB;
+  const kp = (t * t - A) / B; if (kp === 0n) return [t, 1n, 0n];
+  const { s: m, m: k } = sqfPart(kp);
+  const r = solveXAB(A, k, depth + 1); if (!r) return null;
+  const [X, Y, Z] = r; const out = [t * X + A * Y, X + t * Y, k * m * Z];
+  const g = bgcd(bgcd(out[0], out[1]), out[2]) || 1n; return out.map(v => v / g);
+}
+function diagZero(a) { // nontrivial integer zero of sum a_i y_i^2 (a_i nonzero integers), or null; local test first
+  const n = a.length;
+  if (n === 1) return null;
+  const sq = a.map(sqfPart);
+  if (n === 2) { const r = -sq[0].m * sq[1].m; if (!isSquare(r)) return null; // a0 y0^2 = -a1 y1^2
+    // y0 / y1 = sqrt(-a1/a0): with squarefree parts, -m1/m0 is a square only if m0 = -m1
+    if (sq[0].m !== -sq[1].m) return null; const y = [sq[1].s, sq[0].s]; return y; }
+  if (!localIsotropic(sq.map(x => x.m)).ok) return null;
+  if (n === 3) { // a x^2 + b y^2 + c z^2 = 0  ->  X^2 = A y^2 + B z^2 with X = a x, A = -ab, B = -ac (squarefree parts)
+    const [a0, b0, c0] = sq.map(x => x.m); const A = sqfPart(-a0 * b0), B = sqfPart(-a0 * c0);
+    const r = solveXAB(A.m, B.m); if (!r) return null;
+    // X = a0 x, Y = A.s y, Z = B.s z  (rational), then undo the squarefree scalings y_i = Y_i / s_i
+    let x = R(r[0], a0), y = R(r[1], A.s), z = R(r[2], B.s);
+    const v = [rdiv(x, R(sq[0].s)), rdiv(y, R(sq[1].s)), rdiv(z, R(sq[2].s))];
+    const L = v.reduce((l, q) => l / bgcd(l, q.d) * q.d, 1n); let w = v.map(q => q.n * (L / q.d)); const g = w.reduce((g, q) => bgcd(g, q), 0n) || 1n; return w.map(q => q / g);
+  }
+  if (n === 4) { // a0 x^2 + a1 y^2 = t = -(a2 z^2 + a3 w^2): search t
+    const m = sq.map(x => x.m);
+    const cand = []; for (let t = 1n; t <= 3000n; t++) { cand.push(t, -t); }
+    for (const t of cand) {
+      if (QD.deadline && Date.now() > QD.deadline) throw new Error('TIMEOUT:the search for a common value t of the two halves');
+      if (!localIsotropic([m[0], m[1], -t]).ok || !localIsotropic([m[2], m[3], t]).ok) continue;
+      const p1 = diagZero([m[0], m[1], -t]), p2 = diagZero([m[2], m[3], t]); if (!p1 || !p2) continue;
+      if (p1[2] === 0n) return scaleBack([p1[0], p1[1], 0n, 0n]);
+      if (p2[2] === 0n) return scaleBack([0n, 0n, p2[0], p2[1]]);
+      return scaleBack([p1[0] * p2[2], p1[1] * p2[2], p2[0] * p1[2], p2[1] * p1[2]]);
+    }
+    return null;
+    function scaleBack(z) { // zero of sum m_i z_i^2 -> zero of sum a_i y_i^2 with a_i = s_i^2 m_i: y_i = z_i / s_i
+      const L = sq.reduce((l, x) => l / bgcd(l, x.s) * x.s, 1n); const y = z.map((v, i) => v * (L / sq[i].s)); const g = y.reduce((g, q) => bgcd(g, q), 0n) || 1n; return y.map(q => q / g); }
+  }
+  // n >= 5: indefinite (checked above); fold the tail into one coefficient and recurse to n = 4
+  for (let tries = 0; tries < 400; tries++) {
+    const v = a.slice(3).map((_, i) => BigInt(((tries * 7 + i * 3) % 5) - 2)); if (v.every(x => x === 0n)) continue;
+    const c = a.slice(3).reduce((s, x, i) => s + x * v[i] * v[i], 0n); if (c === 0n) { const y = [0n, 0n, 0n, ...v]; return y; }
+    const z = diagZero([a[0], a[1], a[2], c]); if (z) return [z[0], z[1], z[2], ...v.map(x => x * z[3])];
+  }
+  return null;
+}
+const QD = { deadline: 0 };
+function quadricSolve(P, opts = {}) {
+  QD.deadline = opts.deadline || 0;
+  try { return quadricSolve0(P, opts); } catch (err) { const m = String(err && err.message || err); if (m.startsWith('TIMEOUT:')) return { timeout: m.slice(8) }; throw err; }
+}
+function quadricSolve0(P, opts) {
+  const eq = P.eqs[0], nv = P.vars.length, homog = isHomog(eq) && eq.deg === 2;
+  // symmetric integer matrix G with Q(v) = v^T G v / 2, on the variables plus w (if not homogeneous)
+  const n = homog ? nv : nv + 1; const G = Array.from({ length: n }, () => new Array(n).fill(0n));
+  for (const t of eq.terms) {
+    const e = homog ? t.e.slice() : [...t.e, 2 - tdeg(t)]; const idx = []; e.forEach((k, i) => { for (let j = 0; j < k; j++) idx.push(i); });
+    if (idx.length !== 2) return null; const [i, j] = idx; if (i === j) G[i][i] += 2n * t.c; else { G[i][j] += t.c; G[j][i] += t.c; }
+  }
+  const B = (u, v) => { let s = 0n; for (let i = 0; i < n; i++) if (u[i]) for (let j = 0; j < n; j++) s += u[i] * G[i][j] * v[j]; return s; };
+  // diagonalize: integer basis b_1..b_n, pairwise orthogonal for G
+  const basis = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => i === j ? 1n : 0n));
+  const diag = [];
+  for (let i = 0; i < n; i++) {
+    let k = basis.findIndex((b, j) => j >= i && B(b, b) !== 0n);
+    if (k < 0) { // all remaining isotropic: try b_i + b_j
+      let found = false; for (let j = i; j < n && !found; j++) for (let l = j + 1; l < n && !found; l++) if (B(basis[j], basis[l]) !== 0n) { basis[j] = basis[j].map((x, q) => x + basis[l][q]); k = j; found = true; }
+      if (!found) { for (let j = i; j < n; j++) diag.push(0n); break; }
+    }
+    [basis[i], basis[k]] = [basis[k], basis[i]];
+    const bi = basis[i], Nii = B(bi, bi); diag.push(Nii);
+    for (let j = i + 1; j < n; j++) { const c = B(basis[j], bi); if (c === 0n) continue; let nb = basis[j].map((x, q) => Nii * x - c * bi[q]); const g = nb.reduce((g, x) => bgcd(g, x), 0n) || 1n; basis[j] = nb.map(x => x / g); }
+  }
+  const res = { homog, n, nv, steps: [], rank: diag.filter(x => x !== 0n).length };
+  const nz = diag.map((x, i) => [x, i]).filter(([x]) => x !== 0n);
+  const zeroIdx = diag.map((x, i) => x === 0n ? i : -1).filter(i => i >= 0);
+  let y = null;
+  if (zeroIdx.length) { y = new Array(n).fill(0n); y[zeroIdx[0]] = 1n; res.singular = true; } // a vector in the radical is a solution
+  else {
+    const lt = localIsotropic(nz.map(([x]) => sqfPart(x).m));
+    if (!lt.ok) { res.status = 'none'; res.where = lt.where; res.diag = diag; return res; }
+    const z = diagZero(nz.map(([x]) => x)); if (!z) { res.status = 'unknown'; res.diag = diag; return res; }
+    y = new Array(n).fill(0n); nz.forEach(([, i], k) => { y[i] = z[k]; });
+  }
+  let Pt = new Array(n).fill(0n); for (let i = 0; i < n; i++) if (y[i]) for (let q = 0; q < n; q++) Pt[q] += y[i] * basis[i][q];
+  { const g = Pt.reduce((g, x) => bgcd(g, x), 0n) || 1n; Pt = Pt.map(x => x / g); }
+  if (B(Pt, Pt) !== 0n || Pt.every(x => x === 0n)) throw new Error('internal: point check failed');
+  res.point = Pt; res.diag = diag; res.status = 'point';
+  // parametrize by lines through Pt (pivot coordinate kk with Pt[kk] != 0; directions with d[kk] = 0)
+  if (res.singular) return res;
+  let kk = homog ? Pt.findIndex(x => x !== 0n) : (Pt[n - 1] !== 0n ? n - 1 : Pt.findIndex(x => x !== 0n));
+  const free = []; for (let i = 0; i < n; i++) if (i !== kk) free.push(i);
+  // X(s) = (d^T G d) Pt - 2 (Pt^T G d) d, d_i = s_{free.indexOf(i)}
+  const m = free.length, PG = Array.from({ length: n }, (_, j) => { let s = 0n; for (let i = 0; i < n; i++) s += Pt[i] * G[i][j]; return s; });
+  const polys = Array.from({ length: n }, () => new Map()); const add = (mp, a, b, c) => { const e = new Array(m).fill(0); e[a]++; e[b]++; const key = e.join(','); mp.set(key, (mp.get(key) || 0n) + c); };
+  for (let a = 0; a < m; a++) for (let b = 0; b < m; b++) { const gab = G[free[a]][free[b]]; if (gab) for (let i = 0; i < n; i++) if (Pt[i]) add(polys[i], a, b, gab * Pt[i]); }
+  for (let a = 0; a < m; a++) for (let b = 0; b < m; b++) { const c = -2n * PG[free[b]]; if (c) add(polys[free[a]], a, b, c); }
+  let gall = 0n; for (const mp of polys) for (const [k, c] of [...mp]) { if (c === 0n) mp.delete(k); else gall = bgcd(gall, c); }
+  if (gall > 1n) for (const mp of polys) for (const [k, c] of mp) mp.set(k, c / gall);
+  res.param = { pivot: kk, free, m, polys: polys.map(mp => [...mp].map(([k, c]) => ({ c, e: k.split(',').map(Number) }))) };
+  return res;
+}
+function quadricEval(res, s) { // integer parameter vector s -> projective integer point X (length n)
+  return res.param.polys.map(ts => ts.reduce((acc, t) => { let v = t.c; t.e.forEach((k, i) => { v *= s[i] ** BigInt(k); }); return acc + v; }, 0n));
+}
+
 /* ================= Case splits =================
    An equation that is a binary quadratic form in two variables and factors into rational linear
    factors (y^2 = z^2, yz = 0, 2a^2 - ab - b^2 = 0, ...) splits the system into cases. */
@@ -1368,7 +1513,7 @@ return {
   // analysis
   classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, verify, parseAssignment, checkConstraints,
   solveLinearZ, pellFundamental, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
-  KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt,
+  KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero,
 };
 }
 if (typeof module !== 'undefined') module.exports = makeEngine;

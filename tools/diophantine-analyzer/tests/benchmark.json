@@ -1,0 +1,803 @@
+{
+ "about": "Coverage benchmark. truth: none | finite (n = number of solutions in the domain, affine, after constraints) | infinite | some (solutions exist; whether there are infinitely many is open or beside the point). must: solutions a complete answer contains. d: Z (default) or Q. cons: constraints.",
+ "cases": [
+  {
+   "r": 1,
+   "eq": [
+    "x^3 - 6x^2 + 11x - 6 = 0"
+   ],
+   "truth": "finite",
+   "n": 3
+  },
+  {
+   "r": 1,
+   "eq": [
+    "2x^3 - 3x^2 - 11x + 6 = 0"
+   ],
+   "truth": "finite",
+   "n": 2
+  },
+  {
+   "r": 1,
+   "eq": [
+    "2x^3 - 3x^2 - 11x + 6 = 0"
+   ],
+   "d": "Q",
+   "truth": "finite",
+   "n": 3
+  },
+  {
+   "r": 1,
+   "eq": [
+    "x^5 - x - 1 = 0"
+   ],
+   "truth": "none"
+  },
+  {
+   "r": 1,
+   "eq": [
+    "x^4 - 10x^2 + 1 = 0"
+   ],
+   "truth": "none"
+  },
+  {
+   "r": 1,
+   "eq": [
+    "6x^2 - 5x + 1 = 0"
+   ],
+   "truth": "none"
+  },
+  {
+   "r": 1,
+   "eq": [
+    "6x^2 - 5x + 1 = 0"
+   ],
+   "d": "Q",
+   "truth": "finite",
+   "n": 2
+  },
+  {
+   "r": 1,
+   "eq": [
+    "x^10 = 1"
+   ],
+   "truth": "finite",
+   "n": 2
+  },
+  {
+   "r": 1,
+   "eq": [
+    "x^7 = 128"
+   ],
+   "truth": "finite",
+   "n": 1
+  },
+  {
+   "r": 2,
+   "eq": [
+    "6x + 10y + 15z = 1"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 2,
+   "eq": [
+    "3x + 6y = 5"
+   ],
+   "truth": "none"
+  },
+  {
+   "r": 2,
+   "eq": [
+    "x + y + z = 6",
+    "x - y = 2"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 2,
+   "eq": [
+    "x + y = 5",
+    "x - y = 1"
+   ],
+   "truth": "finite",
+   "n": 1
+  },
+  {
+   "r": 2,
+   "eq": [
+    "x + y = 5",
+    "x - y = 2"
+   ],
+   "truth": "none"
+  },
+  {
+   "r": 2,
+   "eq": [
+    "x + y = 5",
+    "x - y = 2"
+   ],
+   "d": "Q",
+   "truth": "finite",
+   "n": 1
+  },
+  {
+   "r": 2,
+   "eq": [
+    "2x + 3y = 1"
+   ],
+   "d": "Q",
+   "truth": "infinite"
+  },
+  {
+   "r": 2,
+   "eq": [
+    "3x + 5y = 7"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "none"
+  },
+  {
+   "r": 2,
+   "eq": [
+    "3x + 5y = 22"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "finite",
+   "n": 1
+  },
+  {
+   "r": 2,
+   "eq": [
+    "6x + 9y + 20z = 43"
+   ],
+   "cons": [
+    "nonneg"
+   ],
+   "truth": "none"
+  },
+  {
+   "r": 3,
+   "eq": [
+    "x^2 - 61y^2 = 1"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "1766319049",
+     "226153980"
+    ]
+   ]
+  },
+  {
+   "r": 3,
+   "eq": [
+    "3x^2 - xy - y^2 = 36"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "4",
+     "2"
+    ]
+   ]
+  },
+  {
+   "r": 3,
+   "eq": [
+    "x^2 + xy + y^2 = 49"
+   ],
+   "truth": "finite",
+   "n": 18
+  },
+  {
+   "r": 3,
+   "eq": [
+    "x^2 - y^2 = 36"
+   ],
+   "truth": "finite",
+   "n": 6
+  },
+  {
+   "r": 3,
+   "eq": [
+    "x^2 - 2xy + y^2 = y"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 3,
+   "eq": [
+    "xy = 2x + 3y + 7"
+   ],
+   "truth": "finite",
+   "n": 4
+  },
+  {
+   "r": 3,
+   "eq": [
+    "x^2 - 3y^2 = 2"
+   ],
+   "truth": "none"
+  },
+  {
+   "r": 3,
+   "eq": [
+    "x^2 + y^2 = 2025"
+   ],
+   "truth": "finite",
+   "n": 12
+  },
+  {
+   "r": 3,
+   "eq": [
+    "x^2 + 3y^2 = 84"
+   ],
+   "truth": "finite",
+   "n": 12
+  },
+  {
+   "r": 3,
+   "eq": [
+    "x^2 - 5y^2 = -1"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "r": 3,
+   "eq": [
+    "x^2 - 34y^2 = -1"
+   ],
+   "truth": "none"
+  },
+  {
+   "r": 3,
+   "eq": [
+    "x^2 - 6y^2 = 3"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "r": 3,
+   "eq": [
+    "3x^2 + 2y^2 = 7"
+   ],
+   "truth": "none"
+  },
+  {
+   "r": 3,
+   "eq": [
+    "x^2 - 1000003y^2 = 1000007000013"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "1000004",
+     "1"
+    ]
+   ]
+  },
+  {
+   "r": 3,
+   "eq": [
+    "x^2 + y^2 = 3"
+   ],
+   "d": "Q",
+   "truth": "none"
+  },
+  {
+   "r": 3,
+   "eq": [
+    "x^2 + y^2 = 21"
+   ],
+   "d": "Q",
+   "truth": "none"
+  },
+  {
+   "r": 3,
+   "eq": [
+    "x^2 + y^2 = 2"
+   ],
+   "d": "Q",
+   "truth": "infinite"
+  },
+  {
+   "r": 3,
+   "eq": [
+    "x^2 - 2y^2 = 7"
+   ],
+   "d": "Q",
+   "truth": "infinite"
+  },
+  {
+   "r": 3,
+   "eq": [
+    "3x^2 + 5y^2 = 7"
+   ],
+   "d": "Q",
+   "truth": "none"
+  },
+  {
+   "r": 4,
+   "eq": [
+    "x^2 + y^2 + z^2 = 100"
+   ],
+   "truth": "finite",
+   "n": 30
+  },
+  {
+   "r": 4,
+   "eq": [
+    "x^2 + y^2 + z^2 = 7"
+   ],
+   "truth": "none"
+  },
+  {
+   "r": 4,
+   "eq": [
+    "x^2 + y^2 = z^2 + 1"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 4,
+   "eq": [
+    "x^2 + y^2 = z^2"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 4,
+   "eq": [
+    "xy = z^2"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 4,
+   "eq": [
+    "x^2 + y^2 = 3z^2"
+   ],
+   "truth": "finite",
+   "n": 1
+  },
+  {
+   "r": 4,
+   "eq": [
+    "x^2 + y^2 + z^2 = 7"
+   ],
+   "d": "Q",
+   "truth": "none"
+  },
+  {
+   "r": 4,
+   "eq": [
+    "x^2 + y^2 + z^2 = 3"
+   ],
+   "d": "Q",
+   "truth": "infinite"
+  },
+  {
+   "r": 4,
+   "eq": [
+    "x^2 + y^2 - z^2 = 5"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 4,
+   "eq": [
+    "x^2 + 2y^2 + 3z^2 = 0"
+   ],
+   "d": "Q",
+   "truth": "finite",
+   "n": 1
+  },
+  {
+   "r": 5,
+   "eq": [
+    "x^2 + y^2 + z^2 + w^2 = 30"
+   ],
+   "truth": "finite",
+   "n": 576
+  },
+  {
+   "r": 5,
+   "eq": [
+    "x^2 + y^2 + z^2 = w^2"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 5,
+   "eq": [
+    "x^2 + y^2 = z^2 + w^2"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 5,
+   "eq": [
+    "a^2 + b^2 + c^2 + d^2 + e^2 = 1"
+   ],
+   "truth": "finite",
+   "n": 10
+  },
+  {
+   "r": 5,
+   "eq": [
+    "x^2 + y^2 + z^2 + w^2 = 7"
+   ],
+   "d": "Q",
+   "truth": "infinite"
+  },
+  {
+   "r": 6,
+   "eq": [
+    "y^2 = x^3 + 17"
+   ],
+   "truth": "finite",
+   "n": 16
+  },
+  {
+   "r": 6,
+   "eq": [
+    "y^2 = x^3 - 2"
+   ],
+   "truth": "finite",
+   "n": 2
+  },
+  {
+   "r": 6,
+   "eq": [
+    "y^2 = x^3 + 7"
+   ],
+   "truth": "none"
+  },
+  {
+   "r": 6,
+   "eq": [
+    "y^2 = x^3 + 1"
+   ],
+   "truth": "finite",
+   "n": 5
+  },
+  {
+   "r": 6,
+   "eq": [
+    "y^2 = x^3 + 1"
+   ],
+   "d": "Q",
+   "truth": "finite",
+   "n": 5
+  },
+  {
+   "r": 6,
+   "eq": [
+    "y^2 = x^3 - x"
+   ],
+   "d": "Q",
+   "truth": "finite",
+   "n": 3
+  },
+  {
+   "r": 6,
+   "eq": [
+    "y^2 = x^3 + 2"
+   ],
+   "d": "Q",
+   "truth": "infinite"
+  },
+  {
+   "r": 6,
+   "eq": [
+    "y^2 = x^3 + 4000"
+   ],
+   "truth": "finite"
+  },
+  {
+   "r": 6,
+   "eq": [
+    "x^3 - 2y^3 = 1"
+   ],
+   "truth": "finite",
+   "n": 2
+  },
+  {
+   "r": 6,
+   "eq": [
+    "x^3 + y^3 = 1729"
+   ],
+   "truth": "finite",
+   "n": 4
+  },
+  {
+   "r": 6,
+   "eq": [
+    "y^2 = x^3 - 3x + 5"
+   ],
+   "truth": "finite"
+  },
+  {
+   "r": 6,
+   "eq": [
+    "3x^3 + 4y^3 + 5z^3 = 0"
+   ],
+   "d": "Q",
+   "truth": "finite",
+   "n": 1
+  },
+  {
+   "r": 7,
+   "eq": [
+    "y^2 = x^4 + 1"
+   ],
+   "truth": "finite",
+   "n": 2
+  },
+  {
+   "r": 7,
+   "eq": [
+    "2y^2 = x^4 - 17"
+   ],
+   "truth": "none"
+  },
+  {
+   "r": 7,
+   "eq": [
+    "y^2 = x^4 - 2"
+   ],
+   "truth": "none"
+  },
+  {
+   "r": 7,
+   "eq": [
+    "x^2 + y^2 = z^2",
+    "x^2 - y^2 = w^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "none"
+  },
+  {
+   "r": 8,
+   "eq": [
+    "x^3 + y^3 + z^3 = 4"
+   ],
+   "truth": "none"
+  },
+  {
+   "r": 8,
+   "eq": [
+    "x^3 + y^3 + z^3 = 3"
+   ],
+   "truth": "some",
+   "must": [
+    [
+     "1",
+     "1",
+     "1"
+    ],
+    [
+     "4",
+     "4",
+     "-5"
+    ]
+   ]
+  },
+  {
+   "r": 8,
+   "eq": [
+    "x^3 + y^3 + z^3 = 42"
+   ],
+   "truth": "some",
+   "must": [
+    [
+     "-80538738812075974",
+     "80435758145817515",
+     "12602123297335631"
+    ]
+   ]
+  },
+  {
+   "r": 8,
+   "eq": [
+    "x^2 + y^2 + z^2 = 3xyz"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 8,
+   "eq": [
+    "a^3 + b^3 + c^3 = d^3"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "3",
+     "4",
+     "5",
+     "6"
+    ]
+   ]
+  },
+  {
+   "r": 8,
+   "eq": [
+    "a^3 + b^3 = c^3 + d^3"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 9,
+   "eq": [
+    "a^4 + b^4 = c^4 + d^4"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "59",
+     "158",
+     "133",
+     "134"
+    ]
+   ]
+  },
+  {
+   "r": 9,
+   "eq": [
+    "a^4 + b^4 + c^4 = d^4"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 9,
+   "eq": [
+    "x^4 + y^4 = z^4 + 1"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 10,
+   "eq": [
+    "3x^3 + 4y^3 + 5z^3 = 0"
+   ],
+   "truth": "finite",
+   "n": 1
+  },
+  {
+   "r": 10,
+   "eq": [
+    "n(n+1)(2n+1)/6 = m^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "finite",
+   "n": 2
+  },
+  {
+   "r": 10,
+   "eq": [
+    "(x^5 - 1)/(x - 1) = y^2"
+   ],
+   "truth": "finite",
+   "n": 6
+  },
+  {
+   "r": 10,
+   "eq": [
+    "x^3 + y^3 = z^3"
+   ],
+   "cons": [
+    "nonzero"
+   ],
+   "truth": "none"
+  },
+  {
+   "r": 10,
+   "eq": [
+    "a^5 + b^5 + c^5 + d^5 = e^5"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 10,
+   "eq": [
+    "x^6 + y^6 + z^6 = a^6 + b^6 + c^6"
+   ],
+   "cons": [
+    "nonzero"
+   ],
+   "truth": "some"
+  },
+  {
+   "r": 10,
+   "eq": [
+    "a^2 + b^2 = d^2",
+    "a^2 + c^2 = e^2",
+    "b^2 + c^2 = f^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 10,
+   "eq": [
+    "yz = x^3 + 17",
+    "y^2 = z^2"
+   ],
+   "truth": "finite",
+   "n": 16
+  },
+  {
+   "r": 10,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 4"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "some"
+  },
+  {
+   "r": 10,
+   "eq": [
+    "x^4 + y^4 = z^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "none"
+  }
+ ],
+ "regimes": {
+  "1": "single variable",
+  "2": "linear",
+  "3": "quadratic curves",
+  "4": "quadric surfaces",
+  "5": "higher quadrics",
+  "6": "cubic curves",
+  "7": "other genus 1",
+  "8": "del Pezzo / cubic surfaces",
+  "9": "K3",
+  "10": "sporadic and famous"
+ }
+}
