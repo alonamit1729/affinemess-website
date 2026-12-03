@@ -207,6 +207,7 @@ if(op==='local')out=DE.localCheck(P,opts);
 else if(op==='box'){const b=DE.boundedBox(P);out=b?{box:{lo:b.lo.map(String),hi:b.hi.map(String),reason:b.reason},res:DE.enumerateBox(P,b,opts)}:null;}
 else if(op==='search')out=DE.search(P,opts);
 else if(op==='eslp')out=DE.eslpSearch(P,DE.eslpData(P),opts);
+else if(op==='qsurf')out=DE.quadricSurfaceFamily(P,{deadline:Date.now()+opts.timeMs});
 else if(op==='quadric')out=DE.quadricSolve(P,{deadline:Date.now()+opts.timeMs});
 else if(op==='binquad')out=opts.dat.D<0n?{elliptic:DE.ellipticQuadratic(P,opts.dat,opts.cap)}:DE.solveBinQuad(opts.dat,{X:opts.X,Y:opts.Y,deadline:Date.now()+opts.timeMs});
 postMessage({id,ok:true,out});}catch(err){postMessage({id,ok:false,err:String(err&&err.message||err)});}};`], { type: 'text/javascript' }));
@@ -263,7 +264,7 @@ function run() {
     S.P = P2; S.cls = DE.classify(P2);
   }
   const Pn = S.P; S.code = DE.codeFor(Pn, S.cls); S.famous = DE.matchFamous(Pn); S.split = Pn.eqs.length > 1 ? DE.splitBranches(Pn) : null; if (S.split) S.split.branches.forEach(b => { b.cls = DE.classify(b.sub); });
-  S.bqPending = null; S.qdPending = false; S.res.bqTimeout = null;
+  S.bqPending = null; S.qdPending = false; S.qsPending = false; S.res.bqTimeout = null;
   try { quickSolvers(); } catch (e) { console.warn('quick solver', e); }
   S.res.known = knownData();
   renderAll(); plotSetup(); loadCachedReport();
@@ -272,6 +273,13 @@ function run() {
     try {
       const P = S.P;
       S.res.local = await jobs.run('local', P, { timeMs: 2500 }); if (id !== S.runId) return; renderAll(); plotDraw();
+      if (S.qsPending && !(S.res.local && S.res.local.obstruction)) { // quadric surface over Z: look for an infinite plane slice
+        S.res.solving = true; renderAll();
+        const out = await jobs.run('qsurf', P, { timeMs: Math.max(2000, S.searchSec * 500) }); if (id !== S.runId) return;
+        S.res.solving = false; const C = S.res.complete || (S.res.complete = {});
+        if (out && !out.timeout) qsurfSolver(P, C, out);
+        renderAll(); plotFit();
+      }
       if (S.qdPending) { // rational points on a quadric (or primitive integer points on a homogeneous one)
         S.res.solving = true; renderAll();
         const out = await jobs.run('quadric', P, { timeMs: S.searchSec * 1000 }); if (id !== S.runId) return;
@@ -314,6 +322,23 @@ function branchMordell(b) { // complete integer solutions of a split branch via 
   return { k: mo.data.k, r, meth, pts, tex: mordellTexFor(b.sub, mo) };
 }
 // complete solution of a x^2 + b xy + c y^2 + d x + e y + f = 0 with D >= 0 (engine: solveBinQuad)
+// a quadric surface over Z with an infinite plane slice: infinitely many solutions, with an explicit family (not all of them)
+function qsurfSolver(P, C, fam) {
+  const V = P.vars.map(DE.varTex), ok = v => { try { return DE.verify(P, rationalTuple(v.map(String))).ok; } catch (e) { return false; } };
+  const far = [20, -20, 60, -60].some(k => ok(DE.qsFamilyAt(fam, k)));
+  const members = []; for (let k = -8; k <= 8; k++) { const v = DE.qsFamilyAt(fam, k); if (ok(v)) members.push(v.map(String)); }
+  const seen = new Set(); const sols = members.filter(v => { const k = v.join(); if (seen.has(k)) return false; seen.add(k); return true; });
+  if (!sols.length) return;
+  const nTex = (() => { let s = ''; fam.normal.forEach((c, i) => { if (!c) return; const a1 = c < 0n ? -c : c; s += (s ? (c < 0n ? ' - ' : ' + ') : (c < 0n ? '-' : '')) + (a1 === 1n ? '' : a1) + V[i]; }); return `${s} = ${fam.c}`; })();
+  const pT = p => { const g0 = [p.c[0], p.c[1], p.c[2], p.dn].reduce((g, x) => DE.bgcd(g, x), 0n) || 1n; let [A, B, Cc] = p.c.map(x => x / g0), dn = p.dn / g0; if (dn < 0n) { A = -A; B = -B; Cc = -Cc; dn = -dn; }
+    let s = ''; for (const [co, v] of [[A, 't^2'], [B, 't'], [Cc, '']]) { if (co === 0n) continue; const a1 = co < 0n ? -co : co; s += (s ? (co < 0n ? ' - ' : ' + ') : (co < 0n ? '-' : '')) + (a1 === 1n && v ? '' : a1) + v; } s = s || '0'; return dn === 1n ? s : `\\frac{${s}}{${dn}}`; };
+  const param = [];
+  if (fam.type === 'poly' || fam.type === 'plane') { const ps = DE.qsFamilyPolys(fam); param.push(`P:For example, on the plane $${nTex}$ every integer $t$ gives a solution:`); if (ps) param.push(`(${V.join(', ')}) = \\left(${ps.map(pT).join(',\\ ')}\\right)`); param.push('P:This is one family, not the general solution.'); }
+  else param.push(`P:For example, on the plane $${nTex}$ the equation becomes a Pell-type binary quadratic with infinitely many solutions, such as ${sols.slice(0, 3).map(v => '$(' + v.join(', ') + ')$').join(', ')}, …; this is one family, not the general solution.`);
+  if (!far) { Object.assign(C, { solutions: sols }); return; }
+  Object.assign(C, { verdict: 'infinite', familyOnly: true, solutions: sols, order: 'sample', param, vtext: 'Infinitely many integer solutions; an explicit infinite family is below (not all solutions).',
+    cert: `On the plane $${nTex}$ the integer points form a lattice in two parameters, and the equation becomes a binary quadratic equation in them, which the binary quadratic solver solves completely; it has infinitely many solutions, so the surface does too.` });
+}
 // rational points on one quadratic equation (any number of variables), via the engine's quadricSolve
 function quadricSolver(P, C, r) {
   const nv = P.vars.length, names = r.param ? (r.param.m <= 3 ? ['r', 's', 't'].slice(3 - r.param.m) : Array.from({ length: r.param.m }, (_, i) => `s_{${i + 1}}`)) : [];
@@ -500,6 +525,7 @@ function quickSolvers() {
     }
   }
   if (!C.final && !C.verdict && bq && P.domain === 'Z' && P.eqs.length === 1 && bq.data.D >= 0n) S.bqPending = bq.data;
+  if (!C.final && !C.verdict && P.domain === 'Z' && P.eqs.length === 1 && P.eqs[0].deg === 2 && P.vars.length === 3 && !DE.isHomog(P.eqs[0])) S.qsPending = true;
   if (!C.final && !C.verdict && !S.bqPending && P.eqs.length === 1 && P.eqs[0].deg === 2 && P.vars.length >= 2 && (P.domain === 'Q' || (DE.isHomog(P.eqs[0]) && P.vars.length >= 3))) S.qdPending = true;
   const mk = fam('markov');
   if (!C.final && mk && P.domain === 'Z' && P.eqs.length === 1) {
@@ -747,7 +773,7 @@ function renderSolutions() {
   const pm = G.sym && G.groups.length < G.total ? ' Each ± stands for both signs.' : '';
   const ed = eslpFam(); let sqNote = '';
   if (ed && ed.k >= 4 && ed.k % 2 === 0 && ed.L.length === ed.R.length && G.groups.length) { const sq = arr => arr.reduce((t, x) => { const q = DE.rParse(x); return t + q.n * q.n; }, 0n); const agree = G.groups.filter(g => sq(g.ek.a) === sq(g.ek.b)).length; sqNote = ` In ${agree} of these ${G.groups.length} the sums of squares agree as well.`; }
-  const lead = !sols.length ? '' : ed && ed.infinite && r.search && r.search.kind === 'eslp' ? (r.search.radius == null ? `Infinitely many solutions are known. Here are some, not necessarily the smallest.` : (() => { const R = BigInt(r.search.radius); const mx = g => g.rep.reduce((m, x) => { const v = DE.rParse(x); const t = v.n < 0n ? -v.n : v.n; return t > m ? t : m; }, 0n); const within = G.groups.filter(g => mx(g) <= R).length, beyond = G.groups.length - within; return beyond ? `Infinitely many solutions are known. ${within ? `All ${within} with every value at most ${r.search.radius} are listed first` : `None has every value at most ${r.search.radius}`}; the ${beyond === 1 ? 'one' : beyond} beyond that ${beyond === 1 ? 'comes' : 'come'} from the literature.` : `Infinitely many solutions are known. Here are all ${G.groups.length} with every value at most ${r.search.radius}, smallest first.`; })()) + sqNote : inf ? (C.order === 'ordered' ? `Infinitely many solutions. Here are the first ${G.groups.length}${G.sym ? ' up to sign' : ''}, by ${C.orderKey === 'max' ? 'the largest coordinate' : 'the size of $' + DE.varTex(P.vars[C.orderKey]) + '$'}; the general solution under Certificates & checks produces them all.` : 'Infinitely many solutions. Here are a few, not necessarily the smallest; the general solution under Certificates & checks produces them all.') + pm : countText(G) + '.' + pm + sqNote;
+  const lead = !sols.length ? '' : ed && ed.infinite && r.search && r.search.kind === 'eslp' ? (r.search.radius == null ? `Infinitely many solutions are known. Here are some, not necessarily the smallest.` : (() => { const R = BigInt(r.search.radius); const mx = g => g.rep.reduce((m, x) => { const v = DE.rParse(x); const t = v.n < 0n ? -v.n : v.n; return t > m ? t : m; }, 0n); const within = G.groups.filter(g => mx(g) <= R).length, beyond = G.groups.length - within; return beyond ? `Infinitely many solutions are known. ${within ? `All ${within} with every value at most ${r.search.radius} are listed first` : `None has every value at most ${r.search.radius}`}; the ${beyond === 1 ? 'one' : beyond} beyond that ${beyond === 1 ? 'comes' : 'come'} from the literature.` : `Infinitely many solutions are known. Here are all ${G.groups.length} with every value at most ${r.search.radius}, smallest first.`; })()) + sqNote : inf ? (C.order === 'ordered' ? `Infinitely many solutions. Here are the first ${G.groups.length}${G.sym ? ' up to sign' : ''}, by ${C.orderKey === 'max' ? 'the largest coordinate' : 'the size of $' + DE.varTex(P.vars[C.orderKey]) + '$'}; ${C && C.familyOnly ? 'the family under Certificates & checks gives infinitely many more.' : 'the general solution under Certificates & checks produces them all.'}` : `Infinitely many solutions. Here are a few, not necessarily the smallest; ${C && C.familyOnly ? 'the family under Certificates & checks gives infinitely many more.' : 'the general solution under Certificates & checks produces them all.'}`) + pm : countText(G) + '.' + pm + sqNote;
   let body = sols.length ? `<div class="note rich">${rich(lead)}</div><div class="sols">${G.groups.slice(0, 160).map(g => groupChip(g, G.sym)).join('')}</div>` + (G.groups.length > 160 ? `<p class="note">…and ${G.groups.length - 160} more.</p>` : '') : `<p class="empty">${r.searching ? 'Searching…' : 'None found yet.'}</p>`;
   if (eslpFam()) body += S.trivialCount || S.showTrivial ? `<p class="note">${S.showTrivial ? 'Trivial solutions are shown.' : `${S.trivialCount} trivial solution${S.trivialCount === 1 ? '' : 's'} hidden (the two sides are the same numbers rearranged).`} <button class="am-btn" id="toggleTrivial">${S.showTrivial ? 'Hide trivial' : 'Show them'}</button></p>` : `<p class="note">Trivial solutions, where the two sides are the same numbers rearranged, are left out.</p>`;
   if (proj && S.domain === 'Z' && !eslpFam()) body += `<p class="note">Homogeneous equation: listed up to sign are the primitive solutions (gcd 1); every solution is an integer multiple of one of these, and (0, …, 0) is trivial.</p>`;

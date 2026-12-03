@@ -82,7 +82,7 @@ an API key behind a small server.
 ## Roadmap (agreed 2026-12-02)
 
 1. Rational points on quadrics: Legendre / Hasse–Minkowski, find a point, parametrize (conics and higher).
-2. Integer points on indefinite quadric surfaces (parametrize from a solution).
+2. Integer points on indefinite quadric surfaces. DONE (2026-12-02): `quadricSurfaceFamily` slices by planes n·v = c (|n_i| ≤ 2, |c| ≤ 12), solves each slice with `solveBinQuad`, and reports the first infinite slice as an explicit family (polynomial preferred, else a Pell orbit). Proves "infinitely many"; does not give all solutions. Benchmark 74/90, 0 wrong.
 3. Mordell table to |k| ≤ 10⁴: done 2026-12-02 except ~190 hard curves (mostly rank 1 with a large generator); rerun `mordell_retry.py` with a longer `CAP`. Later: Thue cubics and quartic genus 1.
 4. Linear over ℚ; linear with ≥ 0 constraints (Frobenius, counting).
 5. Grow the famous-equation catalog toward 40–50.

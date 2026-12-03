@@ -1367,6 +1367,63 @@ function quadricEval(res, s) { // integer parameter vector s -> projective integ
   return res.param.polys.map(ts => ts.reduce((acc, t) => { let v = t.c; t.e.forEach((k, i) => { v *= s[i] ** BigInt(k); }); return acc + v; }, 0n));
 }
 
+/* ================= Quadric surfaces over Z: infinite families from plane slices =================
+   F(x, y, z) = 0 of degree 2. On a plane n·v = c the integer points form a 2-dimensional lattice
+   v = v0 + s u + t w, and F restricted to it is a binary quadratic in (s, t), which solveBinQuad solves
+   completely. A slice with infinitely many solutions proves the surface has infinitely many and gives an
+   explicit family (a polynomial family in t, or a Pell-type orbit).                                     */
+function quadricSurfaceFamily(P, opts = {}) {
+  const DL = opts.deadline || (Date.now() + 3000);
+  const eq = P.eqs[0], n = P.vars.length; if (n !== 3) return null;
+  const F = v => evalTermsInt(eq.terms, v);
+  const normals = [];
+  const R2 = [-2, -1, 0, 1, 2];
+  for (const a of R2) for (const b of R2) for (const c of R2) {
+    const nv = [a, b, c].map(BigInt); if (nv.every(x => x === 0n)) continue;
+    const g = nv.reduce((g, x) => bgcd(g, x), 0n); if (g !== 1n) continue;
+    const first = nv.find(x => x !== 0n); if (first < 0n) continue; // n and -n give the same planes
+    normals.push(nv);
+  }
+  normals.sort((p, q) => p.reduce((s, x) => s + babs(x), 0n) < q.reduce((s, x) => s + babs(x), 0n) ? -1 : 1);
+  const cs = [0n]; for (let k = 1n; k <= 12n; k++) cs.push(k, -k);
+  let best = null;
+  for (const nv of normals) for (const c of cs) {
+    if (Date.now() > DL) return best ? Object.assign(best, { partialSearch: true }) : { timeout: 'the search for an infinite plane slice' };
+    const L = solveLinearZ([nv], [c]); if (!L || L.basis.length !== 2) continue;
+    const v0 = L.particular, [u, w] = L.basis;
+    const at = (s, t) => v0.map((x, i) => x + s * u[i] + t * w[i]);
+    const mk = x => Object.assign(x, { normal: nv, c, v0, u, w });
+    const f00 = F(at(0n, 0n)), fp0 = F(at(1n, 0n)), fm0 = F(at(-1n, 0n)), f0p = F(at(0n, 1n)), f0m = F(at(0n, -1n)), fpp = F(at(1n, 1n));
+    const A = (fp0 + fm0) / 2n - f00, d = (fp0 - fm0) / 2n, C = (f0p + f0m) / 2n - f00, e = (f0p - f0m) / 2n, f = f00, B = fpp - A - C - d - e - f;
+    if (A === 0n && B === 0n && C === 0n) {
+      if (d === 0n && e === 0n) { if (f === 0n) return mk({ type: 'plane' }); continue; }
+      const Ls = solveLinearZ([[d, e]], [-f]); if (!Ls) continue;
+      const [s0, t0] = Ls.particular, [p1, q1] = Ls.basis[0];
+      return mk({ type: 'poly', S: { c: [0n, p1, s0], dn: 1n }, T: { c: [0n, q1, t0], dn: 1n } });
+    }
+    if (B * B - 4n * A * C < 0n) continue;
+    let r; try { r = solveBinQuad({ a: A, b: B, c: C, d, e, f }, { deadline: Math.min(DL, Date.now() + 400) }); } catch (err) { r = null; }
+    if (!r || r.timeout || !r.infinite) continue;
+    const poly = r.families.find(fm => fm.type !== 'orbit');
+    if (poly) { const sw = r.ctx.swap; return mk({ type: 'poly', S: sw ? poly.fy : poly.fx, T: sw ? poly.fx : poly.fy }); }
+    if (!best) best = mk({ type: 'orbit', bq: r, fam: r.families[0], slice: { A, B, C, d, e, f } });
+  }
+  return best;
+}
+function qsFamilyAt(fam, k) { // member k of a family found by quadricSurfaceFamily: integer point, or null
+  let s, t;
+  if (fam.type === 'plane') { s = BigInt(k); t = 0n; }
+  else if (fam.type === 'poly') { const kk = BigInt(k), ev = p => (p.c[0] * kk * kk + p.c[1] * kk + p.c[2]) / p.dn; s = ev(fam.S); t = ev(fam.T); }
+  else { const pt = bqAt(fam.bq, fam.fam, k); s = pt[0]; t = pt[1]; }
+  return fam.v0.map((x, i) => x + s * fam.u[i] + t * fam.w[i]);
+}
+function qsFamilyPolys(fam) { // for a polynomial family: each coordinate as {c: [t^2, t, 1], dn}
+  if (fam.type !== 'poly') return null;
+  const L = fam.S.dn / bgcd(fam.S.dn, fam.T.dn) * fam.T.dn;
+  const S = fam.S.c.map(x => x * (L / fam.S.dn)), T = fam.T.c.map(x => x * (L / fam.T.dn));
+  return fam.v0.map((x, i) => ({ c: [S[0] * fam.u[i] + T[0] * fam.w[i], S[1] * fam.u[i] + T[1] * fam.w[i], S[2] * fam.u[i] + T[2] * fam.w[i] + x * L], dn: L }));
+}
+
 /* ================= Case splits =================
    An equation that is a binary quadratic form in two variables and factors into rational linear
    factors (y^2 = z^2, yz = 0, 2a^2 - ab - b^2 = 0, ...) splits the system into cases. */
@@ -1513,7 +1570,7 @@ return {
   // analysis
   classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, verify, parseAssignment, checkConstraints,
   solveLinearZ, pellFundamental, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
-  KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero,
+  KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys,
 };
 }
 if (typeof module !== 'undefined') module.exports = makeEngine;
