@@ -1,0 +1,34 @@
+name: repo-size-watch
+
+# Weekly check of the repo's total size on GitHub (all history included, not just the current files).
+# GitHub recommends keeping a repo under about 1 GB and sends no warning of its own.
+#   over 800 MB: a yellow warning on the run (no email)
+#   over 900 MB: the run fails (red X, and an email to the repo owner)
+# Fix when it fails: stop committing regenerated big files (see "Large files" in CLAUDE.md) and plan a history
+# cleanup / split, e.g. move tools/lego-models/ to its own repo.
+# Run it by hand any time: Actions tab, "repo-size-watch", "Run workflow".
+on:
+  schedule:
+    - cron: '17 13 * * 1'   # Mondays 13:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  size:
+    runs-on: ubuntu-latest
+    steps:
+      - name: repo size vs thresholds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          kb=$(gh api "repos/$GITHUB_REPOSITORY" --jq .size)
+          mb=$((kb / 1024))
+          echo "Repo size on GitHub: ${mb} MB (soft limit about 1000 MB)" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$mb" -ge 900 ]; then
+            echo "::error::Repo is ${mb} MB, over the 900 MB alarm. See the comment at the top of repo-size-watch.yml."
+            exit 1
+          elif [ "$mb" -ge 800 ]; then
+            echo "::warning::Repo is ${mb} MB, over the 800 MB early warning."
+          fi

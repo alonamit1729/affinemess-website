@@ -55,6 +55,7 @@ clone. So:
 - Rebuild generated data only when its content changed, and commit it only then (the builders write a file only if
   the bytes differ). A 30 MB catalog rewritten on every rebuild adds megabytes to every future clone.
 - The GitHub check `size-check` flags (red X and email) a push that adds or changes a file over 5 MB outside the exceptions; it flags, it does not block.
+- The weekly workflow `repo-size-watch` reads the repo's total size (history included) from GitHub: a warning above 800 MB, a failed run (email) above 900 MB. GitHub's own soft limit is about 1 GB. Most of the history is old versions of `tools/lego-models/` images; avoid rewriting those, and see the split/purge idea before regenerating them.
 
 ## Before every push
 
