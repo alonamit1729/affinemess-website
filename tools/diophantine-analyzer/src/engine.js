@@ -957,6 +957,69 @@ function matchFamous(P) {
   }
   return out;
 }
+/* ================= Elimination of variables that occur only linearly =================
+   If every term containing a variable of L is (constant)·(that variable), the system reads A·ℓ = b(f) with A constant.
+   Smith form U A V = diag(d_1, …, d_r): with ℓ = V w, d_i w_i = (U b)_i for i ≤ r, w_i free for i > r, and (U b)_i = 0 for i > r.
+   When rank A = number of equations, every solution is: f with d_i | (U b)_i(f) (a congruence condition on f mod d_i), and
+   w_i = (U b)_i(f)/d_i; over Q, every f.                                                                                       */
+function smithForm(A0) {
+  const m = A0.length, n = A0[0].length; const A = A0.map(r => r.slice());
+  const U = [...Array(m).keys()].map(i => [...Array(m).keys()].map(j => i === j ? 1n : 0n)), V = [...Array(n).keys()].map(i => [...Array(n).keys()].map(j => i === j ? 1n : 0n));
+  const swapR = (M, i, j) => { [M[i], M[j]] = [M[j], M[i]]; }, swapC = (M, i, j) => { for (const r of M) [r[i], r[j]] = [r[j], r[i]]; };
+  const addR = (M, src, dst, q) => { for (let k = 0; k < M[0].length; k++) M[dst][k] -= q * M[src][k]; }, addC = (M, src, dst, q) => { for (const r of M) r[dst] -= q * r[src]; };
+  const d = []; let t = 0;
+  for (; t < Math.min(m, n); t++) {
+    for (;;) {
+      let best = null; for (let i = t; i < m; i++) for (let j = t; j < n; j++) if (A[i][j] !== 0n && (!best || babs(A[i][j]) < babs(A[best[0]][best[1]]))) best = [i, j];
+      if (!best) return { U, V, d, r: t };
+      swapR(A, t, best[0]); swapR(U, t, best[0]); swapC(A, t, best[1]); swapC(V, t, best[1]);
+      let done = true; const p = A[t][t];
+      for (let i = t + 1; i < m; i++) { const q = A[i][t] / p; if (q) { addR(A, t, i, q); addR(U, t, i, q); } if (A[i][t] !== 0n) done = false; }
+      for (let j = t + 1; j < n; j++) { const q = A[t][j] / p; if (q) { addC(A, t, j, q); addC(V, t, j, q); } if (A[t][j] !== 0n) done = false; }
+      if (done) break;
+    }
+    if (A[t][t] < 0n) { for (let k = 0; k < m; k++) U[t][k] = -U[t][k]; A[t][t] = -A[t][t]; }
+    d.push(A[t][t]);
+  }
+  return { U, V, d, r: t };
+}
+function linearElim(P, opts = {}) {
+  const n = P.vars.length, m = P.eqs.length; if (!P.ok || P.exclusions.length) return null;
+  if (P.eqs.every(e => e.deg <= 1)) return null; // fully linear systems have their own solver
+  const pure = [...Array(n).keys()].filter(i => P.eqs.every(e => e.terms.every(t => !t.e[i] || (t.e[i] === 1 && t.e.every((x, k) => k === i || !x)))) && P.eqs.some(e => e.terms.some(t => t.e[i])));
+  if (!pure.length || pure.length === n) return null;
+  const free = [...Array(n).keys()].filter(i => !pure.includes(i));
+  const A = P.eqs.map(e => pure.map(i => { const t = e.terms.find(t => t.e[i] === 1); return t ? t.c : 0n; }));
+  const key = e => e.join('.');
+  const b = P.eqs.map(e => { const M = new Map(); for (const t of e.terms) if (!pure.some(i => t.e[i])) M.set(key(t.e), (M.get(key(t.e)) || 0n) - t.c); return M; }); // A ℓ = b(f)
+  const { U, V, d, r } = smithForm(A);
+  const c = U.map(row => { const M = new Map(); row.forEach((u, j) => { if (!u) return; for (const [k, v] of b[j]) M.set(k, (M.get(k) || 0n) + u * v); }); for (const [k, v] of M) if (!v) M.delete(k); return M; });
+  for (let i = r; i < m; i++) if (c[i].size) return { reduced: true, pure, free }; // leftover equations in the free variables alone: not handled yet
+  const toTerms = M => [...M].map(([k, v]) => ({ c: v, e: k.split('.').map(Number) }));
+  const cT = c.map(toTerms);
+  const Dl = d.reduce((L, x) => x === 1n ? L : L / bgcd(L, x) * x, 1n);
+  let good = null, classes = 1;
+  if (P.domain === 'Z' && Dl > 1n) {
+    const k = free.length; const total = Number(Dl) ** k; if (!(total <= (opts.maxClasses || 200000))) return { tooMany: true, pure, free, D: Dl };
+    classes = total; good = [];
+    const f = new Array(k).fill(0n); const x = new Array(n).fill(0n);
+    for (let idx = 0; idx < total; idx++) {
+      let q = idx; for (let j = 0; j < k; j++) { f[j] = BigInt(q % Number(Dl)); q = Math.floor(q / Number(Dl)); x[free[j]] = f[j]; }
+      let ok = true; for (let i = 0; i < r; i++) if (d[i] !== 1n && evalTermsInt(cT[i], x) % d[i] !== 0n) { ok = false; break; }
+      if (ok) good.push(f.slice());
+    }
+  }
+  // ℓ_j = Σ_k V[j][k] w_k : w_k = c_k(f)/d_k (k < r), t_k (k ≥ r)
+  const kern = pure.length - r;
+  const ell = pure.map((_, j) => { const M = new Map(); let den = 1n; for (let k = 0; k < r; k++) den = den / bgcd(den, d[k]) * d[k];
+    for (let k = 0; k < r; k++) { const s = V[j][k]; if (!s) continue; for (const [kk, v] of c[k]) M.set(kk, (M.get(kk) || 0n) + s * v * (den / d[k])); }
+    for (const [kk, v] of M) if (!v) M.delete(kk);
+    return { num: toTerms(M), den, t: [...Array(kern).keys()].map(k => V[j][r + k]) }; });
+  const at = (fv, tv) => { const x = new Array(n).fill(0n); free.forEach((i, j) => { x[i] = fv[j]; }); const out = x.map(v => R(v));
+    pure.forEach((i, j) => { let v = R(evalTermsInt(ell[j].num, x), ell[j].den); ell[j].t.forEach((s, k) => { v = radd(v, R(s * tv[k])); }); out[i] = v; }); return out; };
+  return { pure, free, A, d, r, D: Dl, good, classes, kern, ell, at, none: !!(good && !good.length) };
+}
+
 /* ================= Polynomial identities: parametric families from the literature =================
    Each family is proved on the spot: substituting it gives a polynomial in the parameters of degree at most `deg`,
    and it vanishes at (deg + 1) values of each parameter, so it vanishes identically.                              */
@@ -1815,7 +1878,7 @@ return {
   // analysis
   classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, verify, parseAssignment, checkConstraints,
   solveLinearZ, pellFundamental, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
-  KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval,
+  KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm,
 };
 }
 if (typeof module !== 'undefined') module.exports = makeEngine;

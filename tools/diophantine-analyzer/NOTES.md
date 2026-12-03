@@ -91,6 +91,10 @@ an API key behind a small server.
 - Brudno's sixth-power results are not polynomial identities (they come from elliptic curves), so they stay in the equal-sums card.
 - To add an identity: append to `IDENTITIES` with a safe `deg`, verify it with sympy, add a case to tests/identity_test.js.
 
+## Linear elimination (2026-12-03)
+- `linearElim(P)`: variables that occur only as (constant)·(variable) form L; the system is A·ℓ = b(f). `smithForm(A)` gives U A V = diag(d); with ℓ = V w, d_i w_i = (U b)_i(f). When the leftover rows (U b)_i, i > r, vanish identically, the solutions are all f satisfying d_i | (U b)_i(f) (checked over every residue class mod lcm d_i, at most 200,000) times free kernel parameters, each solution once. tests/linelim_test.js compares with brute force.
+- Not yet: leftover equations in the free variables (rank of A below the number of equations); general genus-0 curves (integral points via a rational parametrization, as in Poulakis–Voskresenskaya) beyond the "graph of polynomials" case covered here.
+
 ## Roadmap (agreed 2026-12-02)
 
 1. Rational points on quadrics: Legendre / Hasse–Minkowski, find a point, parametrize (conics and higher).

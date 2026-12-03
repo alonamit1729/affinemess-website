@@ -137,6 +137,8 @@ function matchRef(r) { // Claude reference -> curated id or null
 const EXAMPLES = [
   { l: 'Your example: 6x³ − 8x²y = 4', e: ['6x^3 - 8x^2y = 4'] },
   { l: 'Mordell: y² = x³ − 5 (Conrad)', e: ['y^2 = x^3 - 5'] },
+  { l: 'Eliminate linear unknowns: x² + y − z = 0, 2x + 5y − 4z = 0', e: ['x^2 + y - z = 0', '2x + 5y - 4z = 0'] },
+  { l: 'Congruence classes: 3z = x² + y² + 1', e: ['3z = x^2 + y^2 + 1'] },
   { l: 'Mahler: X³ + Y³ + Z³ = 10³ (polynomial families)', e: ['X^3 + Y^3 + Z^3 = 1000'] },
   { l: 'Ryley: x³ + y³ + z³ = 7 over ℚ', e: ['x^3 + y^3 + z^3 = 7'], d: 'Q' },
   { l: 'Egyptian fractions: 4/199 as four unit fractions', e: ['1/a + 1/b + 1/c + 1/d = 4/199'], c: { positive: true } },
@@ -353,6 +355,39 @@ function branchMordell(b) { // complete integer solutions of a split branch via 
   return { k: mo.data.k, r, meth, pts, tex: mordellTexFor(b.sub, mo) };
 }
 // complete solution of a x^2 + b xy + c y^2 + d x + e y + f = 0 with D >= 0 (engine: solveBinQuad)
+// variables that occur only linearly (with constant coefficients) are eliminated exactly: a complete parametrization
+function linElimSolver(P, C) {
+  const L = DE.linearElim(P); if (!L || L.reduced || L.tooMany) return;
+  const V = P.vars.map(DE.varTex), F = L.free.map(i => V[i]), Lv = L.pure.map(i => V[i]);
+  const list = xs => xs.length === 1 ? '$' + xs[0] + '$' : xs.slice(0, -1).map(x => '$' + x + '$').join(', ') + ' and $' + xs[xs.length - 1] + '$';
+  const anyCons = Object.values(S.cons).some(Boolean);
+  if (L.none) { Object.assign(C, { final: true, noSearch: true, verdict: 'none', cert: `The system is linear in ${list(Lv)}; eliminating ${Lv.length === 1 ? 'it' : 'them'} exactly (Smith normal form) leaves the condition that ${L.d.filter(x => x !== 1n).join(' and ')} divide${L.d.filter(x => x !== 1n).length === 1 ? 's' : ''} certain polynomials in ${list(F)}, and no residue class of ${list(F)} modulo ${L.D} satisfies it.` }); return; }
+  const tNames = [...Array(L.kern).keys()].map(k => L.kern === 1 ? 't' : `t_{${k + 1}}`);
+  const rowTex = j => { const e = L.ell[j]; let s = e.num.length ? DE.termsTex(e.num, P.vars) : '0'; if (e.den !== 1n) s = `\\tfrac{${s}}{${e.den}}`;
+    e.t.forEach((c, k) => { if (!c) return; const a1 = c < 0n ? -c : c; s = (s === '0' ? (c < 0n ? '-' : '') : s + (c < 0n ? ' - ' : ' + ')) + (a1 === 1n ? '' : a1) + tNames[k]; }); return s; };
+  const rows = L.pure.map((i, j) => `${V[i]} &= ${rowTex(j)}`);
+  const dom = P.domain === 'Q' ? '\\mathbb{Q}' : '\\mathbb{Z}';
+  const params = [...F, ...tNames];
+  let cond = '';
+  if (L.good && L.D > 1n) {
+    const fmt = g => L.free.length === 1 ? String(g[0]) : '(' + g.join(', ') + ')';
+    const cls = L.good.length <= 16 ? L.good.map(fmt).join(', ') : `${L.good.length} of the ${L.classes} classes`;
+    cond = `${F.length === 1 ? '$' + F[0] + '$' : '$(' + F.join(', ') + ')$'} congruent modulo ${L.D} to ${L.good.length === 1 ? '' : 'one of '}${cls} (exactly the choices that make the fractions integers)`;
+  }
+  const param = [`\\begin{aligned}${rows.join('\\\\')}\\end{aligned}`, cond ? `P:for $${params.join(', ')} \\in ${dom}$ with ${cond}.` : `P:for every $${params.join(', ')} \\in ${dom}$.`];
+  // sample solutions
+  const sols = []; const seen = new Set(); const k = L.free.length;
+  const fr = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5]; const tr = L.kern ? [0, 1, -1] : [0];
+  outer: for (let s = 0; s < 400 && sols.length < 14; s++) {
+    const fv = []; let q = s; for (let j = 0; j < k; j++) { fv.push(BigInt(fr[q % fr.length])); q = Math.floor(q / fr.length); } if (q > 0) break;
+    for (const t of (L.kern === 0 ? [[]] : L.kern === 1 ? tr.map(x => [BigInt(x)]) : tr.flatMap(x => tr.map(y => [BigInt(x), BigInt(y), ...new Array(L.kern - 2).fill(0n)])))) {
+      const v = L.at(fv, t); if (P.domain === 'Z' && v.some(x => x.d !== 1n)) continue; const key = v.map(DE.rstr).join(','); if (seen.has(key)) continue; seen.add(key);
+      if (DE.verify(P, v).ok) sols.push(v.map(DE.rstr)); if (sols.length >= 14) break outer; } }
+  const D1 = L.d.every(x => x === 1n);
+  Object.assign(C, { final: !anyCons, noSearch: !anyCons, verdict: anyCons ? 'param' : 'infinite', order: 'sample', solutions: sols, src: 'complete', param,
+    vtext: `Infinitely many solutions; the general solution is below${D1 || P.domain === 'Q' ? '' : ` (${L.good.length} residue class${L.good.length === 1 ? '' : 'es'} modulo ${L.D})`}.`,
+    cert: `The system is linear in ${list(Lv)} with constant coefficients, so ${Lv.length === 1 ? 'it' : 'they'} can be eliminated exactly: with the Smith normal form $UAV = \\mathrm{diag}(${L.d.join(', ')})$ of the coefficient matrix, ${P.domain === 'Q' ? 'every rational choice of the other variables gives exactly one solution' + (L.kern ? ' for each value of the free parameters' : '') : D1 ? `the coefficient matrix is unimodular, so every integer choice of ${list(F)} gives exactly one integer solution` + (L.kern ? ' for each value of the free parameters' : '') : `a choice of ${list(F)} gives integer values exactly when it satisfies the congruences mod ${L.D}, found by checking all ${L.classes} residue classes`}. Every solution arises exactly once.` });
+}
 // parametric identities: infinitely many solutions, with explicit families (not all of them)
 function identityVerdict() {
   const P = S.P, ids = S.idents || []; if (!ids.length) return;
@@ -568,6 +603,7 @@ function quickSolvers() {
       Object.assign(C, { final: !anyCons, order: 'sample', verdict: L.basis.length ? (anyCons ? 'param' : 'infinite') : 'complete', solutions: L.basis.length ? lsample : [L.particular.map(String)], param: `\\begin{aligned}${rows.join('\\\\')}\\end{aligned}`, cert: L.basis.length ? `All integer solutions, with ${params.map(p => '$' + p + '$').join(', ')} ranging over the integers (unimodular column reduction).` + (anyCons ? ' The constraints cut this lattice down; the search below lists what survives.' : '') : 'Unique integer solution.' });
     }
   }
+  if (!C.final && !C.verdict) { try { linElimSolver(P, C); } catch (e) { console.warn('linear elimination', e); } }
   const bq = fam('binquad');
   if (!C.final && bq && P.domain === 'Z') {
     const d = bq.data;
