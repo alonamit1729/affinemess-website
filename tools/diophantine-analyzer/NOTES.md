@@ -74,5 +74,28 @@ Publishing: build, then publish `build/index.html` to the artifact slug above (C
 3. Mordell table to |k| ≤ 10⁴ (Sage job, `sage/mordell_shard.py`); later Thue cubics and quartic genus 1.
 4. Linear over ℚ; linear with ≥ 0 constraints (Frobenius, counting).
 5. Grow the famous-equation catalog toward 40–50.
-6. Benchmark of ~100 equations across the regimes (single variable, linear, quadratic curves/surfaces/higher,
+6. (Done 2026-12-02: `tests/benchmark.json`, `tests/benchmark.py`, results in `tests/results/`.) Benchmark of ~100 equations across the regimes (single variable, linear, quadratic curves/surfaces/higher,
    cubic curves, other genus 1, del Pezzo, K3, sporadic), scored before and after each change.
+7. **Benchmark v2, after items 1–5** (spec from Alon and Dot, 2026-12-02). The point is whether the Analyzer makes the
+   *right claim*: complete list, proof of no solutions, complete parametrization, or only a verified witness or bounded
+   search. Each case records its source and the exact claim; correctness and completeness are scored separately (a valid
+   point found by search is never a complete solution).
+   - Cases: a varied ~100 from Grechuk's size ordering H = Σ |coef| · 2^(degree), using the solved database in §9 of
+     Ratcliffe, *Two Thousand Solved Examples* (https://arxiv.org/pdf/2404.08719v3#page=447): mix finite lists,
+     impossibility proofs, infinite families, not just the first 100 rows. Harder cases from Grechuk's open-problem
+     tables (https://arxiv.org/html/2404.08518v11); the unofficial tracker (https://jagbanwa.github.io/OpenDiophantineTracker/)
+     helps find cases, but check the underlying reference ("no known polynomial parametrization" ≠ "no known solution").
+     Pin a small first batch and run it on the current Analyzer before changing anything.
+   - Quadratics vs PARI/GP: `qfbsolve(Q, n, 3)` for the nonsingular, nonzero norm-equation cases, imprimitive solutions
+     included; compare orbits, not seed coordinates, and check the congruence filters back to integer points. For
+     rational quadrics, `qfsolve` on the homogenized form (a projective witness with last coordinate 0 is not an affine one).
+   - Mordell: keep Sage provenance; check against von Känel–Matschke
+     (https://bmatschke.github.io/solving-classical-diophantine-equations/#data-for-mordell-equations, |k| ≤ 10^4,
+     CC BY-NC 3.0: check only, never ship) and Bennett–Ghadermarzi (https://personal.math.ubc.ca/~bennett/BeGa-data.html).
+     Dot found the 1000-table agrees with v K–M on ranks and integral points for all 2000 curves (incl. the 90 PARI
+     fallbacks). Regressions: k = −10000 has (25, ±75) (missing from B–G's negative-k PDF, p. 18); k = 8569 has
+     (110781386, ±1166004406095). A rank/point match does not show our generators are saturated.
+   - Beyond Mordell: Cremona's ecdata (https://github.com/JohnCremona/ecdata) and LMFDB for other elliptic curves
+     (same model; compare generators as bases); v K–M cubic Thue tables
+     (https://bmatschke.github.io/solving-classical-diophantine-equations/#data-for-cubic-thue-equations), integral
+     solutions only over ℤ.
