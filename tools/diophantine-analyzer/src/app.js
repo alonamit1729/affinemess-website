@@ -743,7 +743,7 @@ function knownData() {
   const nl = fam('nagell');
   if (nl) for (const s of DE.KNOWN.nagell) if (s.n === nl.data.n && s.q === nl.data.q) { const v = P.vars.map(() => '0'); v[nl.data.xi] = s.x; v[nl.data.yi] = s.y; const vv = DE.verify(P, rationalTuple(v)); if (vv.ok) out.sols.push({ vals: v, by: 'Nagell–Ljunggren (classical)', ref: 'bugeaudmignotte' }); const v2 = v.slice(); v2[nl.data.yi] = '-' + s.y; if (s.q % 2 === 0 && DE.verify(P, rationalTuple(v2)).ok) out.sols.push({ vals: v2, by: 'Nagell–Ljunggren (classical)', ref: 'bugeaudmignotte' }); }
   const mo = fam('mordell');
-  if (mo && P.domain === 'Z' && !(MT && MT.d[String(mo.data.k)])) { const k = mo.data.k; const ak = k < 0n ? -k : k; out.notes.push({ html: (MT && ak <= BigInt(MT.N) ? `This k is in the range of the page's table (|k| ≤ ${MT.N}), but Sage could not settle the rank of this curve within its time limit, so it is missing there. ` : '') + (ak <= 10000000n ? `|k| = ${ak} ≤ 10⁷: the complete list of integer solutions is in the Bennett–Ghadermarzi tables.` : `|k| > 10⁷: beyond the Bennett–Ghadermarzi tables.`), refs: ['bennettghad'] }); }
+  if (mo && P.domain === 'Z' && !(MT && MT.d[String(mo.data.k)])) { const k = mo.data.k; const ak = k < 0n ? -k : k; out.notes.push({ html: (MT && ak <= BigInt(MT.N) ? `This k is in the range of the Analyzer's table (|k| ≤ ${MT.N}), but Sage could not settle the rank of this curve within its time limit, so it is missing there. ` : '') + (ak <= 10000000n ? `|k| = ${ak} ≤ 10⁷: the complete list of integer solutions is in the Bennett–Ghadermarzi tables.` : `|k| > 10⁷: beyond the Bennett–Ghadermarzi tables.`), refs: ['bennettghad'] }); }
   return out;
 }
 
@@ -970,7 +970,7 @@ function renderElsewhere() {
     ${codeBlock('codeSage', 'Sage', c.sage, `<a class="am-btn" href="${esc(sagecellUrl(c.sage))}" target="_blank" rel="noopener">Open in SageMathCell</a>`)}
     ${/SOLUTIONS/.test(c.sage) && S.domain === 'Z' && !certFor(P) ? `<div class="form"><span class="note">This code proves its answer. Run it, then paste the output here to certify the complete list:</span><textarea class="am-input" id="sageOut" placeholder="SOLUTIONS [(...), ...]" style="font-family:var(--mono);font-size:13px;min-height:60px"></textarea><div class="row"><button class="am-btn" id="certify">Certify</button><span class="msg" id="certMsg"></span></div></div>` : ''}
     ${codeBlock('codeMagma', 'Magma', c.magma, `<a class="am-btn" href="http://magma.maths.usyd.edu.au/calc/" target="_blank" rel="noopener">Magma calculator</a>`)}
-    ${codeBlock('codePy', 'SymPy (runs in this page)', c.sympy, pyBtn)}
+    ${codeBlock('codePy', 'SymPy (runs in your browser)', c.sympy, pyBtn)}
     <pre id="pyOut" hidden></pre></div>`;
 }
 document.addEventListener('click', async e => {
@@ -1022,10 +1022,10 @@ function renderClaudePanel() {
   const el = $('#claude'); const P = S.P; if (!P || !P.ok) { el.innerHTML = ''; return; }
   const head = `<div class="sec"><span class="am-label">Ask Claude</span></div>`;
   const v = verdict() || {}; const settled = v.b === 'complete' || v.b === 'none';
-  const why = settled ? 'The engine has settled this equation. Claude can add what the engine cannot: why the method works, a proof you can follow, the history and literature, and related equations worth trying.' : 'The engine has not settled this equation. Claude can look for a transformation or a proof, search for more solutions with the page\'s exact tools, connect it to the literature, and say honestly what is known.';
+  const why = settled ? 'The engine has settled this equation. Claude can add what the engine cannot: why the method works, a proof you can follow, the history and literature, and related equations worth trying.' : 'The engine has not settled this equation. Claude can look for a transformation or a proof, search for more solutions with the Analyzer\'s exact tools, connect it to the literature, and say honestly what is known.';
   const state = S.claudeBusy ? '' : S.claude ? `<p class="note">Claude's report for this equation is below (${esc(TIERS.find(t => t[0] === S.claude.tier)?.[1] || S.claude.tier)}${S.claude.fromCache ? ', saved' : ''}).</p>` : `<p class="note">Not run yet for this equation. It runs only when you click, on your own Claude usage.</p>`;
   const tierHelp = `<p class="note">Quick: a short take in seconds. Standard: about a minute. Deep: the most capable model, a few minutes, best for unsettled equations.</p>`;
-  if (!sample) { el.innerHTML = head + `<div class="card"><p class="note">${hasClaude ? 'Connecting to Claude…' : 'Open this page inside Claude to let Claude analyze the equation with the engine\'s tools.'}</p></div>` + (S.claude ? claudeReportHtml(S.claude) : ''); return; }
+  if (!sample) { el.innerHTML = head + `<div class="card"><p class="note">${hasClaude ? 'Connecting to Claude…' : 'Open the Analyzer inside Claude to let Claude analyze the equation with the engine\'s tools.'}</p></div>` + (S.claude ? claudeReportHtml(S.claude) : ''); return; }
   const cached = S.cachedReport && !S.claude ? `<p class="note">A saved report from ${esc(S.cachedReport.created)} (${esc(S.cachedReport.tier)}) exists for this equation. <button class="am-btn" id="showCached">Show it</button></p>` : '';
   const tiers = `<span class="am-seg">${TIERS.map(([k, l]) => `<button class="am-btn${S.tier === k ? ' is-on' : ''}" data-tier="${k}" aria-pressed="${S.tier === k}">${l}</button>`).join('')}</span>`;
   const pyNote = PY.state === 'ready' ? '<span class="note">SymPy available to Claude.</span>' : '';
@@ -1050,7 +1050,7 @@ function engineSummary() {
   const C = r.complete; if (C) lines.push(`Complete solver: verdict=${C.verdict}${C.cert ? '; ' + C.cert : ''}`);
   if (r.box && r.box.res) lines.push('Bounded region enumerated completely.');
   if (r.search) lines.push(`Search: radius ${r.search.radius} completed (solved for ${r.search.solvedFor}); ${r.search.solutions.length} solutions.`);
-  if ((S.idents || []).length) lines.push('Polynomial identity families matched and proved by the page: ' + S.idents.map(m => `${m.name}: (${S.P.vars.join(', ')}) = (${m.coordsTex.join('; ')})${m.dval ? ' with d = ' + m.dval : ''}`).join(' | '));
+  if ((S.idents || []).length) lines.push('Polynomial identity families matched and proved by the Analyzer: ' + S.idents.map(m => `${m.name}: (${S.P.vars.join(', ')}) = (${m.coordsTex.join('; ')})${m.dval ? ' with d = ' + m.dval : ''}`).join(' | '));
   const sols = allSolutions(); if (sols.length) lines.push('Verified solutions so far: ' + sols.slice(0, 40).map(s => '(' + s.vals.join(', ') + ')' + (s.by ? ' [' + s.by + ']' : '')).join(' '));
   if (r.known && r.known.notes.length) lines.push('Known: ' + r.known.notes.map(n => n.html).join(' '));
   const key = DE.eqKey(P); const kb = S.kb.filter(k => k.eqKey === key);
@@ -1077,23 +1077,24 @@ ${engineSummary()}
 CURATED BIBLIOGRAPHY (cite by id when relevant; you may cite other works only if you are sure they exist; they will be flagged as unverified)
 ${Object.entries(REFS).map(([id, r]) => `${id}: ${r.c}`).join('\n')}
 
-TOOLS (exact arithmetic, running in the page)
+TOOLS (the Analyzer's own exact arithmetic, running in the user's browser)
 - verify_solution: exact substitution, also checks constraints and denominators.
 - search_solutions: bounded exact search to a given height.
 - check_modulus: is the system solvable modulo m (primitive solutions for homogeneous/rational problems)?
 - check_identity: does lhs - rhs expand to 0? Use it to confirm every algebraic rewrite you present.
-- lookup_mordell: the page's complete, proven table for y^2 = x^3 + k, 0 < |k| <= ${MT ? MT.N : 0} (rank, generators, all integral points).
-- analyze_equations: classify a reduced equation or system with the page engine (families, famous-equation catalog, case splits).
+- lookup_mordell: the Analyzer's complete, proven table for y^2 = x^3 + k, 0 < |k| <= ${MT ? MT.N : 0} (rank, generators, all integral points).
+- analyze_equations: classify a reduced equation or system with the Analyzer's engine (families, famous-equation catalog, case splits).
 ${PY.state === 'ready' ? '- run_sympy: run Python with SymPy loaded (print results).\n' : ''}Rules:
 1. Report a solution only if verify_solution confirmed it in this session.
 2. Confirm algebraic transformations with check_identity before presenting them as correct. In the final JSON, list under transformations only identities a reader would want checked (factorizations, completed squares, changes of variables written as polynomial identities); describe substitutions such as z = y in words, and never list trivial ones like yy = y^2.
 3. Say precisely whether a claim is proved here, a known theorem (cite), conditional (e.g. on GRH/BSD), conjectural, or unknown. Never claim completeness without a proof or a citation.
 4. Use LaTeX between $...$ for mathematics. Write for a strong undergraduate.
 5. You have only a few tool rounds; spend them on what matters.
-6. When you reduce the problem to a standard family, check the reduced equation with analyze_equations, and for a Mordell equation call lookup_mordell: its result is a complete, proven answer, so report the solutions (verified) and status complete, citing the table and the bibliography ids it names. Never write "as I recall" about anything a tool here can check; if no tool covers it, cite a bibliography id or say plainly that it is not verified here.
+6. Refer to this tool as the Analyzer (never "the page"), and describe what its tools did in words ("the Analyzer checked this identity by expansion"), not by tool names.
+7. When you reduce the problem to a standard family, check the reduced equation with analyze_equations, and for a Mordell equation call lookup_mordell: its result is a complete, proven answer, so report the solutions (verified) and status complete, citing the table and the bibliography ids it names. Never write "as I recall" about anything a tool here can check; if no tool covers it, cite a bibliography id or say plainly that it is not verified here.
 
 FINAL MESSAGE: only this JSON object (no other text):
-{"summary": "2-4 sentences", "classification": "one line", "status": "complete|infinite|none|partial|open|unknown", "status_note": "what exactly is proved and how", "transformations": [{"description": "...", "lhs": "expression", "rhs": "expression"}], "methods": [{"name": "...", "how": "..."}], "argument": "the proof or proof sketch, or the best partial argument", "solutions": [{"values": {"${P.vars[0]}": "..."}, "note": "..."}], "families": [{"description": "... ($...$ allowed)", "latex": "bare LaTeX, no $ delimiters", "members": [{"${P.vars[0]}": "..."}, "at least 4 explicit members, which the page verifies"], "param": {"${P.vars[0]}": "polynomial in t"}, "map": {"${P.vars[0]}": "expression in the unknowns"}}], "references": [{"id": "curated id or null", "cite": "full citation", "why": "..."}], "sage": "Sage code worth running, or empty", "magma": "Magma code worth running, or empty", "next_steps": ["..."]}`;
+{"summary": "2-4 sentences", "classification": "one line", "status": "complete|infinite|none|partial|open|unknown", "status_note": "what exactly is proved and how", "transformations": [{"description": "...", "lhs": "expression", "rhs": "expression"}], "methods": [{"name": "...", "how": "..."}], "argument": "the proof or proof sketch, or the best partial argument", "solutions": [{"values": {"${P.vars[0]}": "..."}, "note": "..."}], "families": [{"description": "... ($...$ allowed)", "latex": "bare LaTeX, no $ delimiters", "members": [{"${P.vars[0]}": "..."}, "at least 4 explicit members, which the Analyzer verifies"], "param": {"${P.vars[0]}": "polynomial in t"}, "map": {"${P.vars[0]}": "expression in the unknowns"}}], "references": [{"id": "curated id or null", "cite": "full citation", "why": "..."}], "sage": "Sage code worth running, or empty", "magma": "Magma code worth running, or empty", "next_steps": ["..."]}`;
 }
 function claudeTools() {
   const P = S.P; const tools = [
@@ -1105,12 +1106,12 @@ function claudeTools() {
       execute: (inp) => { const r = DE.checkMod(P, inp.m); activity.push(`mod ${r.modulus}: ${r.solvable ? 'solvable' : 'NO solutions'}`); renderClaudePanel(); return r; } },
     { name: 'check_identity', description: 'Check that lhs - rhs expands to zero (polynomials or rational functions, syntax like 2x^3 - (y+1)^2). Returns {identical, difference_numerator}.', inputSchema: { type: 'object', properties: { lhs: { type: 'string' }, rhs: { type: 'string' } }, required: ['lhs', 'rhs'] },
       execute: (inp) => { const r = DE.identityCheck(inp.lhs, inp.rhs); S.idLog.push({ lhs: String(inp.lhs), rhs: String(inp.rhs), ok: r.identical }); activity.push(`identity ${String(inp.lhs).slice(0, 40)} = ${String(inp.rhs).slice(0, 40)}: ${r.identical ? 'holds' : 'fails'}`); renderClaudePanel(); return r; } },
-    { name: 'lookup_mordell', description: `Look up y^2 = x^3 + k in the page's precomputed Sage table (0 < |k| <= ${MT ? MT.N : 0}). Returns rank, torsion order, generators, and the complete list of integral points, with the method and citations. Use it whenever an equation reduces to a Mordell equation.`, inputSchema: { type: 'object', properties: { k: { type: 'integer' } }, required: ['k'] },
+    { name: 'lookup_mordell', description: `Look up y^2 = x^3 + k in the Analyzer's precomputed Sage table (0 < |k| <= ${MT ? MT.N : 0}). Returns rank, torsion order, generators, and the complete list of integral points, with the method and citations. Use it whenever an equation reduces to a Mordell equation.`, inputSchema: { type: 'object', properties: { k: { type: 'integer' } }, required: ['k'] },
       execute: (inp) => { const k = String(Math.trunc(Number(inp.k))); const e = MT && MT.d[k]; activity.push(`Mordell table k = ${k}: ${e ? 'found' : 'not in table'}`); renderClaudePanel();
-        if (!e) return { k, in_table: false, note: `Outside the page's table (0 < |k| <= ${MT ? MT.N : 0}). Complete integral-point lists exist for all 0 < |k| <= 10^7 (Bennett–Ghadermarzi, ref id bennettghad) but are not loaded here; say so rather than giving a list from memory.` };
+        if (!e) return { k, in_table: false, note: `Outside the Analyzer's table (0 < |k| <= ${MT ? MT.N : 0}). Complete integral-point lists exist for all 0 < |k| <= 10^7 (Bennett–Ghadermarzi, ref id bennettghad) but are not loaded here; say so rather than giving a list from memory.` };
         const [r, t, meth, flat, gens] = e; const pts = []; for (let q = 0; q < flat.length; q += 2) pts.push([flat[q], flat[q + 1]]);
-        return { k, in_table: true, rank: r, torsion_order: t, generators: gens, integral_points_with_y_ge_0: pts, count_with_signs: pts.reduce((s, p) => s + (String(p[1]) === '0' ? 1 : 2), 0), complete: true, method: methodText(meth) + ", then Sage integral_points (elliptic logarithms), computed for this page", cite: ['gpz (|k| <= 10^4)', 'bennettghad (|k| <= 10^7)'] }; } },
-    { name: 'analyze_equations', description: 'Run the page engine on a different (e.g. reduced) equation or system: returns its classification (families such as mordell with k, pell, thue, genus1, ...), any famous-equation match, and any complete answer the engine has (e.g. from the Mordell table). Same domain as the current problem.', inputSchema: { type: 'object', properties: { equations: { type: 'array', items: { type: 'string' } } }, required: ['equations'] },
+        return { k, in_table: true, rank: r, torsion_order: t, generators: gens, integral_points_with_y_ge_0: pts, count_with_signs: pts.reduce((s, p) => s + (String(p[1]) === '0' ? 1 : 2), 0), complete: true, method: methodText(meth) + ", then Sage integral_points (elliptic logarithms), computed for the Analyzer", cite: ['gpz (|k| <= 10^4)', 'bennettghad (|k| <= 10^7)'] }; } },
+    { name: 'analyze_equations', description: 'Run the Analyzer\'s engine on a different (e.g. reduced) equation or system: returns its classification (families such as mordell with k, pell, thue, genus1, ...), any famous-equation match, and any complete answer the engine has (e.g. from the Mordell table). Same domain as the current problem.', inputSchema: { type: 'object', properties: { equations: { type: 'array', items: { type: 'string' } } }, required: ['equations'] },
       execute: (inp) => { const lines = (inp.equations || []).map(String).slice(0, 6); const Q = DE.buildProblem(lines, { domain: S.domain }); activity.push(`analyze ${lines.join(' ; ').slice(0, 60)}`); renderClaudePanel();
         if (!Q.ok) return { ok: false, error: Q.error }; const cl = DE.classify(Q); const out = { ok: true, variables: Q.vars, normal_form: DE.problemText(Q), families: cl.fam.map(f => ({ id: f.id, title: f.title, status: f.status, k: f.data && f.data.k != null ? String(f.data.k) : undefined, refs: f.refs })), famous: DE.matchFamous(Q).map(m => m.f.name) };
         const mo = cl.fam.find(f => f.id === 'mordell'); if (mo && MT && MT.d[String(mo.data.k)]) out.mordell_table = `k = ${mo.data.k} is in the table: call lookup_mordell for the complete answer.`;
@@ -1121,7 +1122,7 @@ function claudeTools() {
     execute: async (inp) => { activity.push('running SymPy…'); renderClaudePanel(); const out = await py(String(inp.code), 100000); activity.push('SymPy done'); renderClaudePanel(); return String(out).slice(-6000); } });
   return tools;
 }
-const ERRCOPY = { not_granted: 'Claude access was declined for this page.', sampling_disabled: 'Claude is not available for this account.', rate_limited: 'Too many requests or usage limit reached; try again later.', session_expired: 'Please sign in to Claude again.', refused: 'Claude declined this request.', empty_completion: 'Claude returned nothing; try a different tier.', invalid_json: 'Claude\'s answer could not be parsed; try again.', tools_unavailable: 'Page tools are not available in this view.', prompt_too_large: 'The problem description is too large.', upstream_error: 'Connection problem; try again.' };
+const ERRCOPY = { not_granted: 'Claude access was declined for the Analyzer.', sampling_disabled: 'Claude is not available for this account.', rate_limited: 'Too many requests or usage limit reached; try again later.', session_expired: 'Please sign in to Claude again.', refused: 'Claude declined this request.', empty_completion: 'Claude returned nothing; try a different tier.', invalid_json: 'Claude\'s answer could not be parsed; try again.', tools_unavailable: 'Page tools are not available in this view.', prompt_too_large: 'The problem description is too large.', upstream_error: 'Connection problem; try again.' };
 async function askClaude() {
   if (!sample || S.claudeBusy) return;
   S.claudeBusy = true; S.claudeErr = ''; S.stream = ''; S.claudeStatus = 'Thinking… (deep analyses can take a minute or two)'; activity.length = 0; S.claudeVerified = new Set(); S.idLog = [];
@@ -1178,8 +1179,8 @@ function familyStatus(c) {
   if (c.param === true) bits.push('the parametrization satisfies the equations identically (checked by expansion)'); else if (c.param === false) bits.push('the parametrization does not satisfy the equations identically');
   if (c.map) bits.push(c.map.ok === c.map.tried ? `the map sends members to solutions (${c.map.tried} checks)` : `the map failed ${c.map.tried - c.map.ok} of ${c.map.tried} checks`);
   const good = (c.members ? c.membersOk === c.members : true) && c.param !== false && (!c.map || c.map.ok === c.map.tried) && (c.members || c.param);
-  if (!bits.length) return `<p class="note">${badge('open', 'not checked')} No explicit members or parametrization were given, so the page could not check this family.</p>`;
-  return `<p class="note">${badge(good ? 'ok' : 'bad', good ? 'checked' : 'problem')} Checked by the page: ${bits.join('; ')}.</p>`;
+  if (!bits.length) return `<p class="note">${badge('open', 'not checked')} No explicit members or parametrization were given, so the Analyzer could not check this family.</p>`;
+  return `<p class="note">${badge(good ? 'ok' : 'bad', good ? 'checked' : 'problem')} Checked by the Analyzer: ${bits.join('; ')}.</p>`;
 }
 function claudeReportHtml(c) {
   const o = c.o; const st = { complete: 'complete', infinite: 'complete', none: 'none', partial: 'partial', open: 'open' }[o.status] || 'partial';
@@ -1188,7 +1189,7 @@ function claudeReportHtml(c) {
   const body = [
     `<h4>Claude's analysis ${badge(st, o.status || 'unknown')} ${c.fromCache ? '<span class="badge">saved</span>' : ''}</h4>${o.classification ? `<p><i>${esc(o.classification)}</i></p>` : ''}${rich(o.summary)}${o.status_note ? `<p class="note">${rich(o.status_note)}</p>` : ''}`,
     sec('Argument', o.argument ? rich(o.argument) : ''),
-    sec('Steps checked by the page', steps.map(({ t, ok }) => `<div class="step">${rich(t.description || '')}${t.lhs && t.rhs ? `<div class="bigeq" style="font-size:18px">${safeExprTex(t.lhs)} ${tex('=')} ${safeExprTex(t.rhs)} ${ok === true ? '<span class="badge ok" title="The page expanded both sides with exact arithmetic and found them equal.">checked by expansion</span>' : ok === false ? badge('bad', 'not an identity') : badge('open', 'not checkable')}</div>` : ''}</div>`).join('')),
+    sec('Steps checked by the Analyzer', steps.map(({ t, ok }) => `<div class="step">${rich(t.description || '')}${t.lhs && t.rhs ? `<div class="bigeq" style="font-size:18px">${safeExprTex(t.lhs)} ${tex('=')} ${safeExprTex(t.rhs)} ${ok === true ? '<span class="badge ok" title="The Analyzer expanded both sides with exact arithmetic and found them equal.">checked by expansion</span>' : ok === false ? badge('bad', 'not an identity') : badge('open', 'not checkable')}</div>` : ''}</div>`).join('')),
     sec('Families', (c.fams || []).map(fc => `<div class="step">${rich(fc.f.description || '')}${fc.f.latex ? `<div class="bigeq fam">${longTex(bareTex(fc.f.latex))}</div>` : ''}${familyStatus(fc)}</div>`).join('')),
     sec('Solutions Claude proposed', c.sols.length ? `<div class="sols">${c.sols.map(s => s.vals ? `<span class="sol">${tex(DE.solTex(s.vals))}<small>${s.ok ? 'verified' : 'FAILS: ' + esc(s.why.join('; '))}</small></span>` : `<span class="sol"><small>unreadable: ${esc(s.raw)}</small></span>`).join('')}</div>` : ''),
     sec('References', c.refs.length ? `<ul class="refs">${c.refs.map(({ r, id }) => `<li>${id ? `${esc(REFS[id].c)} ${httpsLink(REFS[id].u)} ${badge('ok', 'in library')}` : `${esc(r.cite || '')} ${badge('open', 'not in the library: check before citing')}`}${r.why ? `<br><span class="note">${esc(r.why)}</span>` : ''}</li>`).join('')}</ul>` : ''),
@@ -1215,7 +1216,7 @@ function subscribeLog() {
 }
 function renderLog() {
   const el = $('#logList');
-  if (!db) { el.innerHTML = `<p class="empty">${hasClaude ? (S.dbChecked ? 'The log needs Claude\'s storage, which is not available in this view.' : 'Loading…') : 'Open this page inside Claude to keep a shared log.'}</p>`; return; }
+  if (!db) { el.innerHTML = `<p class="empty">${hasClaude ? (S.dbChecked ? 'The log needs Claude\'s storage, which is not available in this view.' : 'Loading…') : 'Open the Analyzer inside Claude to keep a shared log.'}</p>`; return; }
   if (!S.kb.length) { el.innerHTML = '<p class="empty">Nothing yet. Verified solutions, references and notes will appear here, dated.</p>'; return; }
   el.innerHTML = S.kb.map(k => `<div class="logentry"><button class="am-btn x" data-kbdel="${esc(k.id)}" aria-label="Remove entry">Remove</button><span class="d">${esc(k.created || '')}</span> ${badge(k.status === 'verified' ? 'ok' : k.status === 'refuted' ? 'bad' : 'open', k.status || 'note')}<br>${esc(k.text || '')}${k.eqTex ? `<div style="font-size:16px">${tex(k.eqTex)}</div>` : ''}${k.source ? `<div class="note">Source: ${/^https:\/\//.test(k.source) ? httpsLink(k.source, k.source) : esc(k.source)}</div>` : ''}${k.assessment ? `<div class="note rich">${rich(k.assessment)}</div>` : ''}</div>`).join('');
 }
