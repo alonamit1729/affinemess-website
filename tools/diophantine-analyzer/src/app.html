@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diophantine Analyzer · affine·mess</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..500,0..100&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE: a number theorist's referee report, pleasant and exact.
+   IDEA: an analyzer — the equation on the left, the referee's report on the right.
+   PICTURE: the real locus of the equation with its lattice/rational points lit in ochre.
+   COLOUR and TYPE: affine·mess paper palette; Fraunces + JetBrains Mono; math in KaTeX (MathML).
+   LAYOUT: slim bar; editor + picture column; scrolling report column; stacks on phones. */
+/* am-kit v1 BEGIN */
+:root{
+  --paper:#F2EBD9; --paper-card:#FBF6E8; --paper-hover:#FFFAEC;
+  --ink:#1E1810; --ink-soft:#5C5142; --ink-faint:#8A7D66;
+  --accent:#B85820; --accent-deep:#8A3F12;
+  --grid:#D8CCAE; --surface:#9DB0C4; --line:#B8AB8A; --line-soft:#D4C9AC;
+  --serif:'Fraunces', Georgia, 'Times New Roman', serif;
+  --mono:'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+html, body { margin:0; height:100%; }
+body {
+  background:var(--paper); color:var(--ink);
+  font-family:var(--serif); font-weight:380; line-height:1.5;
+  font-variation-settings:"opsz" 14, "SOFT" 50;
+  -webkit-font-smoothing:antialiased;
+}
+*, *::before, *::after { box-sizing:border-box; }
+.am-app { height:100%; display:flex; flex-direction:column; overflow:hidden; }
+.am-bar {
+  display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; flex-shrink:0;
+  padding:10px 14px; background:var(--paper-card); border-bottom:1px solid var(--line);
+}
+.am-spacer { flex:1 1 auto; }
+.am-hint { font-size:14px; color:var(--ink-soft); line-height:1.3; }
+.am-hint b { font-weight:500; font-style:italic; color:var(--ink); }
+.am-label { font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); }
+.am-stage { position:relative; flex:1 1 auto; min-height:0; }
+.am-dots {
+  background-color:var(--paper-card);
+  background-image:radial-gradient(circle, var(--grid) 1px, transparent 1.4px);
+  background-size:32px 32px;
+}
+.am-home {
+  display:none; white-space:nowrap; text-decoration:none; color:var(--ink);
+  font-family:var(--serif); font-weight:500; font-size:17px;
+  font-variation-settings:"opsz" 144, "SOFT" 30;
+  padding-right:12px; border-right:1px solid var(--line-soft);
+}
+.am-home .sep { color:var(--accent); font-style:italic; font-weight:400; margin:0 .12em; }
+.am-home:hover { color:var(--accent-deep); }
+html.am-standalone .am-home { display:inline-block; }
+.am-btn {
+  font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--ink-soft); background:transparent; border:1px solid var(--line); border-radius:3px;
+  padding:8px 11px; cursor:pointer; white-space:nowrap; touch-action:manipulation;
+  transition:color .2s, border-color .2s, background .2s;
+}
+.am-btn:hover, .am-btn:focus-visible { color:var(--accent); border-color:var(--accent); background:var(--paper-hover); outline:none; }
+.am-btn:disabled { opacity:.4; cursor:default; color:var(--ink-soft); border-color:var(--line); background:transparent; }
+.am-btn[aria-pressed="true"], .am-btn.is-on { color:var(--paper-card); background:var(--ink); border-color:var(--ink); }
+.am-seg { display:inline-flex; border:1px solid var(--line); border-radius:3px; overflow:hidden; }
+.am-seg .am-btn { border:0; border-radius:0; border-right:1px solid var(--line); }
+.am-seg .am-btn:last-child { border-right:0; }
+.am-input { font-family:var(--mono); font-size:13px; color:var(--ink); background:var(--paper-card); border:1px solid var(--line); border-radius:3px; padding:7px 9px; }
+.am-input:focus { outline:none; border-color:var(--accent); }
+input[type=range] { accent-color:var(--accent); }
+.am-about {
+  position:absolute; top:0; right:0; bottom:0; z-index:20;
+  width:min(440px, 100%); overflow-y:auto;
+  background:var(--paper-card); border-left:1px solid var(--line);
+  box-shadow:-14px 0 30px -20px rgba(30,24,16,.45);
+  padding:20px 24px 28px;
+  transform:translateX(104%); visibility:hidden;
+  transition:transform .35s cubic-bezier(.16,1,.3,1), visibility 0s linear .35s;
+}
+.am-about.open { transform:none; visibility:visible; transition:transform .35s cubic-bezier(.16,1,.3,1); }
+.am-about h2 { font-family:var(--serif); font-style:italic; font-weight:400; font-size:26px; line-height:1.1; font-variation-settings:"opsz" 144, "SOFT" 80; letter-spacing:-.01em; margin:4px 0 14px; }
+.am-about h3 { font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); font-weight:400; margin:22px 0 8px; }
+.am-about p, .am-about li { font-size:15.5px; line-height:1.6; }
+.am-about p { margin:0 0 12px; }
+.am-about em { color:var(--accent-deep); }
+.am-about a { color:var(--accent-deep); }
+.am-about .am-close { float:right; margin:0 0 8px 12px; }
+@media (max-width:600px) {
+  .am-bar { padding:8px 10px; }
+  .am-hint { font-size:12.5px; flex:1 1 100%; order:5; }
+  .am-about { width:100%; border-left:0; padding:16px 18px 24px; }
+}
+/* am-kit v1 END */
+/* ---- this applet ---- */
+.katex, .mv { text-transform:none; letter-spacing:0; }
+.mv { font-family:var(--serif); font-style:italic; }
+.katex math { font-size:1.08em; }
+.am-about { width:min(660px, 100%); }
+.am-about li { margin-bottom:6px; }
+.am-btn .katex { font-size:15px; }
+.title { font-family:var(--serif); font-style:italic; font-size:17px; color:var(--ink); white-space:nowrap; }
+select.am-input { padding:7px 8px; max-width:230px; }
+
+.app { display:grid; grid-template-columns:minmax(320px, 430px) minmax(0, 1fr); height:100%; }
+.left { display:flex; flex-direction:column; min-height:0; border-right:1px solid var(--line); background:var(--paper); }
+.editor { padding:14px 16px 12px; overflow-y:auto; flex:0 1 auto; max-height:64%; }
+.lab { display:block; margin:12px 0 6px; }
+.lab:first-child { margin-top:0; }
+.eqrow { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; margin-bottom:8px; }
+.eqrow input { font:15px/1.4 var(--mono); width:100%; padding:9px 10px; }
+.eqrow .am-btn { padding:8px 10px; }
+.preview { grid-column:1 / -1; min-height:30px; font-size:20px; padding:0 2px; overflow-x:auto; overflow-y:hidden; }
+.preview.err { font-size:13.5px; color:var(--accent-deep); font-style:italic; line-height:1.35; }
+.chips { display:flex; flex-wrap:wrap; gap:6px; }
+.row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.row input[type=range] { flex:1 1 140px; }
+.mono { font-family:var(--mono); font-size:12.5px; }
+.plotwrap { position:relative; flex:1 1 auto; min-height:210px; border-top:1px solid var(--line); background:var(--paper-card); }
+.plotwrap canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; display:block; }
+.plotcap { position:absolute; left:10px; top:8px; pointer-events:none; }
+.plotbtns { position:absolute; right:8px; top:6px; display:flex; gap:6px; }
+.plotbtns .am-btn { padding:5px 8px; background:var(--paper-card); }
+.plotbtns .am-btn.is-on { background:var(--ink); }
+.plotbtns .am-btn:disabled, .plotbtns .am-btn.is-on:disabled { background:var(--paper-card); color:var(--ink-faint); border-color:var(--line); }
+.plotnote { position:absolute; left:10px; bottom:8px; pointer-events:none; color:var(--accent-deep); }
+.plotmsg[hidden] { display:none; }
+details.fold > summary { list-style:none; cursor:pointer; display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; font-family:var(--serif); font-size:inherit; letter-spacing:0; text-transform:none; color:var(--ink); padding:0; }
+details.fold > summary .note { font-size:13px; font-style:italic; }
+details.fold > summary::-webkit-details-marker { display:none; }
+details.fold > summary h4 { margin:0; }
+details.fold > summary h4::before { content:'▸ '; color:var(--ink-faint); font-style:normal; }
+details.fold[open] > summary h4::before { content:'▾ '; }
+details.fold > p { margin-top:10px; }
+.plotwrap.noplot { flex:0 0 auto; height:120px; min-height:0; }
+.plotwrap.is3d #plot { display:none; }
+#plot3d { position:absolute; inset:0; width:100%; height:100%; cursor:grab; touch-action:none; display:block; }
+.plotwrap:not(.is3d) #plot3d, .plotwrap:not(.is3d) .axlab { display:none; }
+.axlab { position:absolute; pointer-events:none; font-size:16px; color:var(--ink-soft); }
+.tip3d { position:absolute; pointer-events:none; font-family:var(--mono); font-size:11px; color:var(--ink); background:var(--paper-card); border:1px solid var(--line); border-radius:3px; padding:2px 5px; white-space:nowrap; }
+.tip3d[hidden] { display:none; }
+.plotwrap.noplot canvas { display:none; }
+.plotwrap.noplot .plotmsg { padding-top:40px; font-size:13.5px; }
+.plotmsg { position:absolute; inset:0; display:grid; place-items:center; padding:20px; text-align:center; color:var(--ink-faint); font-style:italic; font-size:14.5px; }
+
+.report { overflow-y:auto; padding:18px clamp(16px, 3vw, 40px) 48px; min-height:0; }
+.report > section { max-width:920px; }
+.sec { margin:26px 0 8px; display:flex; align-items:baseline; gap:10px; }
+.verdict { background:var(--paper-card); border:1px solid var(--line); border-radius:4px; padding:16px 18px 14px; }
+/* Chrome stretches a MathML fence only with an OpenType MATH font; Fraunces has none, so fences use the system math font */
+math mtable[columnalign="left"] mtd { text-align:left; } /* Chrome ignores columnalign */
+math mo[fence="true"], math mo[stretchy="true"] { font-family:'STIX Two Math', 'Cambria Math', 'Latin Modern Math', math; }
+.bigeq { font-size:clamp(20px, 2.6vw, 28px); overflow-x:auto; overflow-y:hidden; padding:2px 0 6px; }
+.bigeq.param { font-size:20px; padding:2px 0; }
+.paramtext p { font-size:18px; line-height:1.5; margin:4px 0 6px; }
+@media (max-width:600px) { .bigeq.param { font-size:16px; } .paramtext p { font-size:16.5px; } }
+.vline { font-size:18px; line-height:1.45; margin-top:6px; }
+.vline i { color:var(--accent-deep); }
+.steps { margin:8px 0 0; padding-left:18px; color:var(--ink-soft); font-size:14.5px; }
+.facts { display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:10px; }
+.facts span { font-size:14px; color:var(--ink-soft); }
+.facts b { font-family:var(--mono); font-weight:500; font-size:12.5px; color:var(--ink); }
+.card { background:var(--paper-card); border:1px solid var(--line-soft); border-radius:4px; padding:12px 14px; margin:8px 0; }
+.card h4 { font-family:var(--serif); font-style:italic; font-weight:450; font-size:18.5px; margin:0 0 6px; line-height:1.25; display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
+.card p { margin:0 0 8px; font-size:15.5px; }
+.refs { margin:4px 0 0; padding-left:18px; font-size:14px; color:var(--ink-soft); }
+.refs li { margin:2px 0; }
+a { color:var(--accent-deep); }
+.badge { font-family:var(--mono); font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; border:1px solid var(--line); padding:2px 6px; border-radius:2px; color:var(--ink-soft); white-space:nowrap; font-style:normal; }
+.badge.complete, .badge.ok { background:var(--ink); color:var(--paper-card); border-color:var(--ink); }
+.badge.none, .badge.bad { color:var(--accent-deep); border-color:var(--accent); }
+.badge.open { color:var(--ink-faint); border-style:dashed; }
+.sols { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0; }
+.sol { display:inline-flex; align-items:center; gap:8px; border:1px solid var(--line-soft); background:var(--paper); border-radius:3px; padding:4px 9px; font-size:17px; max-width:100%; overflow-x:auto; }
+.sol small { font-family:var(--mono); font-size:9.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-faint); white-space:nowrap; }
+.sol.lit { border-color:var(--accent); }
+.note { font-size:14.5px; color:var(--ink-soft); }
+pre { background:var(--paper); border:1px solid var(--line-soft); border-radius:3px; padding:10px 12px; font:12.5px/1.5 var(--mono); overflow-x:auto; margin:6px 0; white-space:pre; }
+.codehead { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.codehead .am-btn { padding:5px 9px; }
+details > summary { cursor:pointer; font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-soft); padding:4px 0; }
+.claude-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.activity { font:12px/1.5 var(--mono); color:var(--ink-soft); margin:8px 0 0; padding-left:0; list-style:none; max-height:180px; overflow-y:auto; }
+.activity li::before { content:"› "; color:var(--accent); }
+.stream { font:12px/1.45 var(--mono); color:var(--ink-faint); max-height:90px; overflow:hidden; white-space:pre-wrap; margin-top:6px; mask-image:linear-gradient(to bottom, transparent, #000 40%); }
+.rich p { margin:0 0 10px; }
+textarea.am-input, input.am-input.wide { width:100%; font-size:14px; }
+textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); font-size:15.5px; }
+.form { display:grid; gap:8px; margin-top:8px; }
+.msg { font-size:14.5px; margin-top:6px; }
+.msg.bad { color:var(--accent-deep); }
+.logentry { border-bottom:1px solid var(--line-soft); padding:10px 0; font-size:15px; }
+.logentry .d { font-family:var(--mono); font-size:11.5px; color:var(--ink-faint); }
+.logentry .x { float:right; padding:3px 7px; font-size:9.5px; }
+.empty { color:var(--ink-faint); font-style:italic; font-size:15px; }
+@media (max-width:860px) {
+  .am-stage { overflow-y:auto; }
+  .app { grid-template-columns:minmax(0,1fr); height:auto; }
+  .left { border-right:0; border-bottom:1px solid var(--line); }
+  .editor { max-height:none; }
+  .plotwrap { flex:none; height:260px; }
+  .report { overflow:visible; }
+}
+</style></head>
+<body>
+<div class="am-app">
+  <header class="am-bar">
+    <a class="am-home" href="https://affinemess.com/#applets/diophantine" target="_top">affine<span class="sep">·</span>mess</a>
+    <span class="title">Diophantine Analyzer</span>
+    <span class="am-seg" role="group" aria-label="Solve in">
+      <button class="am-btn is-on" id="domZ" aria-pressed="true" title="Integer solutions"><span class="tex" data-tex="\mathbb{Z}">Z</span></button>
+      <button class="am-btn" id="domQ" aria-pressed="false" title="Rational solutions"><span class="tex" data-tex="\mathbb{Q}">Q</span></button>
+    </span>
+    <select class="am-input" id="examples" aria-label="Examples"><option value="">Examples…</option></select>
+    <span class="am-spacer"></span>
+    <button class="am-btn" id="logBtn" aria-expanded="false" aria-controls="logpane">Log</button>
+    <button class="am-btn" data-am-about aria-expanded="false" aria-controls="am-about">About</button>
+  </header>
+  <div class="am-stage">
+    <div class="app">
+      <div class="left">
+        <div class="editor">
+          <span class="am-label lab">Equation</span>
+          <div id="rows"></div>
+          <div class="row"><button class="am-btn is-on" id="goBtn" title="Or press Enter">Analyze</button><button class="am-btn" id="addEq">+ Add equation</button></div>
+          <div class="note" id="dirtyNote" style="min-height:1.2em;margin-top:6px"></div>
+          <span class="am-label lab">Constraints</span>
+          <div class="chips" id="chips"></div>
+          <span class="am-label lab" title="How long the exact solvers and the searches may run before reporting">Time limit</span>
+          <span class="am-seg" role="group" aria-label="Time limit" id="secSeg"><button class="am-btn" data-sec="5">5 s</button><button class="am-btn" data-sec="15">15 s</button><button class="am-btn" data-sec="60">60 s</button></span>
+        </div>
+        <div class="plotwrap" id="plotwrap">
+          <canvas id="plot" aria-label="Real locus with solutions marked"></canvas>
+          <span class="am-label plotcap" id="plotcap">real locus · solutions</span>
+          <div class="plotbtns"><span class="am-seg" role="group" aria-label="View"><button class="am-btn is-on" id="viewShape" aria-pressed="true" title="Frame the curve's shape: tangencies, crossings, small solutions">Shape</button><button class="am-btn" id="viewAll" aria-pressed="false" title="Every known solution, on a signed-log scale">All points</button></span></div>
+          <span class="am-label plotnote" id="plotnote"></span>
+          <div class="plotmsg" id="plotmsg" hidden></div>
+        </div>
+      </div>
+      <main class="report" id="report" aria-live="polite">
+        <section id="verdict"></section>
+        <section id="classes"></section>
+        <section id="checks"></section>
+        <section id="solutions"></section>
+        <section id="claude"></section>
+        <section id="elsewhere"></section>
+        <section id="contribute"></section>
+      </main>
+    </div>
+
+    <aside class="am-about" id="logpane" aria-hidden="true">
+      <button class="am-btn am-close" id="logClose">Close</button>
+      <h2>What we've learned</h2>
+      <p class="note">A dated log of solutions, references and corrections: yours, Claude's, and anything the engine verified. Solutions are checked by exact substitution before they are stored.</p>
+      <div class="form">
+        <textarea class="am-input" id="noteText" placeholder="Something worth remembering, e.g. a representation of 142 as a sum of three cubes, a paper, a trick"></textarea>
+        <input class="am-input wide" id="noteSrc" placeholder="Source (link or citation)">
+        <div class="row"><button class="am-btn" id="noteAdd">Add to log</button><span class="msg" id="noteMsg"></span></div>
+      </div>
+      <h3>Entries</h3>
+      <div id="logList"><p class="empty">Loading…</p></div>
+    </aside>
+
+    <aside class="am-about" id="am-about" aria-hidden="true">
+      <button class="am-btn am-close">Close</button>
+      <h2>Diophantine Analyzer</h2>
+      <p>Type a polynomial equation (or a system) and choose whether you want <em>integer</em> or <em>rational</em> solutions. The Analyzer normalizes the equation, classifies it, looks for local obstructions, runs exact searches and, where a complete algorithm exists, solves it outright. Then you can ask Claude to go further.</p>
+      <h3>What counts as an answer</h3>
+      <p>Every solution on the page has been substituted back into the equations with exact integer arithmetic, whoever proposed it: the search, a published table, Claude, or you. A "no solutions" verdict comes with a certificate: a modulus with no solutions, an empty real locus, or a finite region enumerated completely. When the engine only searched, it says how far.</p>
+      <h3>Scope</h3>
+      <p>Pure polynomial Diophantine equations: exponents are fixed numbers, no factorials, no variables restricted to primes. Fractions are allowed; the Analyzer clears denominators and remembers which values are excluded.</p>
+      <h3>Typing</h3>
+      <p><code>6x^3 - 8x^2y = 4</code>, <code>y² = x³ + 17</code>, <code>(x^5-1)/(x-1) = y^2</code>, <code>a/(b+c)+b/(c+a)+c/(a+b) = 4</code>. Implicit multiplication works; <code>x1</code> and <code>x_1</code> are subscripted variables; <code>xy</code> means <span class="tex" data-tex="x\cdot y">x·y</span>.</p>
+      <h3>The picture</h3>
+      <p>One equation in two unknowns is drawn as a plane curve; a homogeneous equation in three as a curve in the chart where the last variable is 1. One equation in three unknowns (or a homogeneous one in four) is drawn as a surface you can rotate: drag to turn it, scroll to zoom, double-click to reset. Solutions are the ochre dots. <em>Shape</em> frames the interesting part; <em>All points</em> switches to a signed-log scale so every solution found fits. Systems have no picture yet.</p>
+      <h3>How the search works</h3>
+      <p>When no complete algorithm applies, the Analyzer searches outward from 0. It picks one variable to solve for exactly (by integer root-finding) and runs through the others in growing boxes: first all values with absolute value 0, then 1, then 2, and so on, until the time limit runs out. The report states the box it finished. For example, "every solution with |x| ≤ 6726399" means every such x was tried and the matching y values were all found, however large. For rational solutions the box bounds the numerators and the common denominator. <em>Keep searching</em> continues from the edge of that box.</p>
+      <h3>The time limit</h3>
+      <p>The <em>Time limit</em> setting (5, 15 or 60 seconds) applies to everything the page runs on its own: the exact solvers (for example the binary quadratic solver, whose slow steps are the continued fraction of √D, factoring, and finding which powers of the unit give integers), the enumeration of bounded regions, and the search. Everything runs in your browser, in the background, so a longer limit costs nothing but waiting. If an exact solver runs out of time, the page says which step it was on and offers to try again with more time.</p>
+      <h3>How Claude helps</h3>
+      <p>Claude reads the engine's findings and can call four page tools: exact verification of a proposed solution, a deeper search, a congruence check modulo any m, and an identity checker for algebraic rewrites (plus SymPy, once Python is loaded). Claude's references are compared with the curated bibliography below; anything outside it is marked unverified. Calls run on your own Claude account.</p>
+      <h3>Computing elsewhere</h3>
+      <p>Sage and Magma cannot run inside this page, so each report offers ready-made code: open it in SageMathCell with one click, or paste it into the free Magma calculator. SymPy runs here, in your browser, after a one-time download of about 15 MB.</p>
+      <h3>Curated bibliography</h3>
+      <ul id="biblio"></ul>
+      <h3>Credits</h3>
+      <p>Data from the literature is credited where it appears. The name tips its hat to Vannevar Bush's Differential Analyzer (MIT, 1931). Built for affine·mess.</p>
+    </aside>
+  </div>
+</div>
+<script>
+/* am-kit v1 BEGIN */
+(function () {
+  try { if (window.top === window) document.documentElement.classList.add('am-standalone'); }
+  catch (_) { /* cross-origin parent: we are framed */ }
+  var btn = document.querySelector('[data-am-about]');
+  var pane = document.getElementById('am-about');
+  if (!btn || !pane) return;
+  function set(open) {
+    pane.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    pane.setAttribute('aria-hidden', open ? 'false' : 'true');
+  }
+  btn.addEventListener('click', function () { set(!pane.classList.contains('open')); });
+  var close = pane.querySelector('.am-close');
+  if (close) close.addEventListener('click', function () { set(false); });
+  addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
+  if (location.hash === '#about') set(true);
+})();
+/* am-kit v1 END */
+</script>
+<script>
+/*__ENGINE__*/
+</script>
+<script>
+/*__APP__*/
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" defer onload="window.dispatchEvent(new Event('katex-ready'))"></script>
+</body></html>

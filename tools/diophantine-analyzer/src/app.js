@@ -1,0 +1,1341 @@
+{
+const DE = makeEngine();
+const MT = /*__MORDELL__*/null; // proven integral points on y^2 = x^3 + k, 0 < |k| <= MT.N (Sage)
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function tex(s, display) {
+  if (window.katex) { try { return katex.renderToString(String(s), { output: 'mathml', throwOnError: false, displayMode: !!display }); } catch (e) { /* fall through */ } }
+  const plain = String(s).replace(/\\left|\\right|\\[,; ]|\\ /g, '').replace(/\\tfrac\{([^}]*)\}\{([^}]*)\}/g, '$1/$2').replace(/\\cdot/g, '·').replace(/\\mathbb\{(.)\}/g, '$1').replace(/[{}]/g, '').replace(/\\/g, '');
+  return '<span class="mv">' + esc(plain) + '</span>';
+}
+function renderStaticTex() { document.querySelectorAll('.tex[data-tex]').forEach(el => { el.innerHTML = tex(el.dataset.tex); }); }
+/* Claude's prose: escape, then typeset $...$ and $$...$$ */
+// a general-solution line: display math, or prose with inline $math$ when it starts with 'P:' (prose must wrap, display math does not)
+function paramLine(l) { return String(l).startsWith('P:') ? `<div class="paramtext">${rich(String(l).slice(2))}</div>` : `<div class="bigeq param">${tex(l)}</div>`; }
+function rich(s) {
+  const out = []; const str = String(s || '');
+  const re = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g; let last = 0, m;
+  while ((m = re.exec(str))) { out.push(proseHtml(str.slice(last, m.index))); out.push(m[1] ? tex(m[1], true) : tex(m[2])); last = re.lastIndex; }
+  out.push(proseHtml(str.slice(last)));
+  return out.join('').split(/\n{2,}/).map(p => '<p>' + p.replace(/\n/g, '<br>') + '</p>').join('');
+}
+function proseHtml(t) { return linkNames(esc(t)).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>'); }
+/* author names in prose become links to the cited work */
+const NAME_LINKS = [['Bennett–Ghadermarzi', 'bennettghad'], ['Booker–Sutherland', 'boosuth'], ['Booker & Sutherland', 'boosuth'], ['Conrad I', 'conrad1'], ['Lander–Parkin–Selfridge', 'lps'], ['Brudno (1970, 1976)', 'brudno70'], ['Bremner (1981)', 'bremner81'], ['Amit (2026)', 'amit2610'], ['OEIS A359314', 'oeis359314'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ['Elsenhans & Jahnel', 'elsenhans'], ['Huisman', 'huisman'], ['Bruin–Stoll', 'bruinstoll'], ['Epoch AI', 'epoch114'], ['Bremner–Macleod', 'bmcorr'], ['Grechuk–Ratcliffe', 'shortestcubic'], ['SymPy', 'sympydio'], ['PARI', 'pari'], ['LMFDB', 'lmfdb'], ['Selmer (1951)', 'selmer51'], ['Lectures on Elliptic Curves §18', 'cassels'], ["Selmer's example", 'selmerconrad'], ['MathOverflow discussion', 'mo2779'], ['Reichardt 1942', 'reichardt'], ['Elkies (1988)', 'elkies88'], ['Lander and Parkin, 1966', 'lp66'], ["Tunnell's theorem", 'tunnell'], ["Robertson's LMM algorithm", 'robertson'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ["Mihăilescu's theorem", 'metsankyla'], ['Darmon–Granville', 'darmongranville'], ['Gebel–Pethő–Zimmer', 'gpz'], ['Tzanakis–de Weger', 'tzanakisdeweger']];
+function linkNames(html) {
+  for (const [name, id] of NAME_LINKS) { const r = REFS[id]; if (!r || !/^https:\/\//.test(r.u || '')) continue; const e = esc(name); if (html.includes(e)) html = html.split(e).join(`<a href="${esc(r.u)}" target="_blank" rel="noopener">${e}</a>`); }
+  return html;
+}
+const httpsLink = (u, label) => (/^https:\/\//.test(u || '') ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(label || 'link')}</a>` : '');
+
+/* ---------------- curated bibliography ---------------- */
+const REFS = {
+  grechuk: { c: 'B. Grechuk, Polynomial Diophantine Equations: A Systematic Approach, Springer, 2024.', u: 'https://link.springer.com/book/10.1007/978-3-031-62949-5' },
+  grechukarxiv: { c: 'B. Grechuk, Diophantine equations: a systematic approach, arXiv:2108.08705.', u: 'https://arxiv.org/abs/2108.08705' },
+  grechukopen: { c: 'B. Grechuk, A systematic approach to Diophantine equations: open problems (updated list), arXiv:2404.08518.', u: 'https://arxiv.org/abs/2404.08518' },
+  ratcliffe: { c: 'A. Ratcliffe, A systematic approach to Diophantine equations: two thousand solved examples, arXiv:2404.08719.', u: 'https://arxiv.org/abs/2404.08719' },
+  threemono: { c: 'B. Grechuk et al., Diophantine equations with three monomials, arXiv:2307.02513.', u: 'https://arxiv.org/abs/2307.02513' },
+  shortestcubic: { c: 'B. Grechuk and A. Ratcliffe, On the shortest open cubic equations, arXiv:2603.29831 (2026).', u: 'https://arxiv.org/abs/2603.29831' },
+  certify: { c: 'Certifying non-existence of integer points on curves, arXiv:2610.18916 (2026).', u: 'https://arxiv.org/abs/2610.18916' },
+  conrad1: { c: 'K. Conrad, Examples of Mordell\'s equation (congruence methods, Lebesgue\'s trick, unique factorization).', u: 'https://kconrad.math.uconn.edu/blurbs/gradnumthy/mordelleqn1.pdf' },
+  conrad2: { c: 'K. Conrad, Examples of Mordell\'s equation, II (class-number arguments when Z[√−k] lacks unique factorization).', u: 'https://kconrad.math.uconn.edu/blurbs/gradnumthy/mordelleqn2.pdf' },
+  bennettghad: { c: 'M. A. Bennett and A. Ghadermarzi, Mordell\'s equation: a classical approach, LMS J. Comput. Math. 18 (2015) 633–646 (all |k| ≤ 10⁷).', u: 'https://arxiv.org/abs/1311.7077' },
+  gpz: { c: 'J. Gebel, A. Pethő and H. G. Zimmer, On Mordell\'s equation, Compositio Math. 110 (1998) 335–367 (|k| ≤ 10⁴).', u: 'https://doi.org/10.1023/A:1000281602647' },
+  matschke: { c: 'R. von Känel and B. Matschke, data: S-integral points on Mordell curves.', u: 'https://www.math.u-bordeaux.fr/~bmatschke/data/' },
+  boosuth: { c: 'A. R. Booker and A. V. Sutherland, On a question of Mordell, PNAS 118 (2021) e2022377118.', u: 'https://doi.org/10.1073/pnas.2022377118' },
+  booker33: { c: 'A. R. Booker, Cracking the problem with 33, Research in Number Theory 5 (2019), article 26.', u: 'https://doi.org/10.1007/s40993-019-0162-1' },
+  elsenhans: { c: 'A.-S. Elsenhans and J. Jahnel, New sums of three cubes, Math. Comp. 78 (2009) 1227–1230.', u: 'https://doi.org/10.1090/S0025-5718-08-02168-6' },
+  huisman: { c: 'S. G. Huisman, Newer sums of three cubes, arXiv:1604.07746 (2016).', u: 'https://arxiv.org/abs/1604.07746' },
+  epoch114: { c: 'Epoch AI, FrontierMath open problems: three cubes summing to 114 (open as of July 2026).', u: 'https://epoch.ai/files/open-problems/sum-of-three-cubes.pdf' },
+  bremnermacleod: { c: 'A. Bremner and A. Macleod, An unusual cubic representation problem, Annales Math. Inform. 43 (2014) 29–41.', u: 'https://geodesic.mathdoc.fr/item/AMI_2014_43_a3/' },
+  bmcorr: { c: 'A. Bremner and A. Macleod, Corrigendum: An unusual cubic representation problem, Annales Math. Inform. 62 (2025) 26–27 (corrects Table 2).', u: 'https://doi.org/10.33039/ami.2025.10.022' },
+  bremnerguy: { c: 'A. Bremner and R. K. Guy, Two more representation problems, Proc. Edinburgh Math. Soc. 40 (1997) 1–17.', u: 'https://doi.org/10.1017/S0013091500023397' },
+  amitquora: { c: 'A. Amit, How do you find the positive integer solutions to x/(y+z) + y/(z+x) + z/(x+y) = 4? (Quora; cited in the Bremner–Macleod corrigendum).', u: 'https://www.quora.com/How-do-you-find-the-positive-integer-solutions-to-frac-x-y+z-+-frac-y-z+x-+-frac-z-x+y-4' },
+  robertson: { c: 'J. P. Robertson, Solving the generalized Pell equation x² − Dy² = N (2004): the LMM algorithm via PQa.', u: 'http://www.jpr2718.org/pell.pdf' },
+  conradpell2: { c: 'K. Conrad, Pell\'s equation II (solving the generalized Pell equation x² − dy² = n).', u: 'https://kconrad.math.uconn.edu/blurbs/ugradnumthy/pelleqn2.pdf' },
+  alpern: { c: 'D. Alpern, Generic two integer variable equation solver (step-by-step quadratic solutions).', u: 'https://www.alpertron.com.ar/QUAD.HTM' },
+  matthews: { c: 'K. R. Matthews, The Diophantine equation ax² + bxy + cy² = N, D = b² − 4ac > 0, J. Théor. Nombres Bordeaux 14 (2002) 257–270.', u: 'https://www.numdam.org/item/JTNB_2002__14_1_257_0/' },
+  sympydio: { c: 'SymPy, Diophantine module (classify_diop, diophantine, diop_DN, diop_ternary_quadratic).', u: 'https://docs.sympy.org/latest/modules/solvers/diophantine.html' },
+  cohen1: { c: 'H. Cohen, Number Theory, Vol. I: Tools and Diophantine Equations, GTM 239, Springer, 2007.' },
+  cohen2: { c: 'H. Cohen, Number Theory, Vol. II: Analytic and Modern Tools, GTM 240, Springer, 2007.' },
+  smart: { c: 'N. P. Smart, The Algorithmic Resolution of Diophantine Equations, LMS Student Texts 41, Cambridge, 1998.' },
+  mordellbook: { c: 'L. J. Mordell, Diophantine Equations, Academic Press, 1969.' },
+  niven: { c: 'I. Niven, H. S. Zuckerman and H. L. Montgomery, An Introduction to the Theory of Numbers, 5th ed., Wiley.' },
+  legendre: { c: 'K. Ireland and M. Rosen, A Classical Introduction to Modern Number Theory, GTM 84, ch. 17 (Legendre\'s theorem on ax² + by² + cz² = 0).' },
+  wiles: { c: 'A. Wiles, Modular elliptic curves and Fermat\'s Last Theorem, Ann. of Math. 141 (1995) 443–551.', u: 'https://doi.org/10.2307/2118559' },
+  darmongranville: { c: 'H. Darmon and A. Granville, On the equations z^m = F(x, y) and Ax^p + By^q = Cz^r, Bull. LMS 27 (1995) 513–543.', u: 'https://doi.org/10.1112/blms/27.6.513' },
+  bennettfermat: { c: 'M. A. Bennett, I. Chen, S. R. Dahmen and S. Yazdani, Generalized Fermat equations: a miscellany, Int. J. Number Theory 11 (2015).' },
+  hurwitz: { c: 'A. Hurwitz, Über eine Aufgabe der unbestimmten Analysis, Archiv der Math. und Physik 11 (1907).' },
+  vieta: { c: 'A. Engel, Problem-Solving Strategies, Springer, 1998 (Vieta jumping / root flipping).' },
+  tzanakis: { c: 'N. Tzanakis, Solving Elliptic Diophantine Equations by Estimating Linear Forms in Elliptic Logarithms, Birkhäuser, 2013.' },
+  cremona: { c: 'J. E. Cremona, Algorithms for Modular Elliptic Curves, 2nd ed., Cambridge, 1997.' },
+  faltings: { c: 'G. Faltings, Endlichkeitssätze für abelsche Varietäten über Zahlkörpern, Invent. Math. 73 (1983) 349–366.', u: 'https://eudml.org/doc/143051' },
+  stoll: { c: 'M. Stoll, Rational points on curves, J. Théor. Nombres Bordeaux 23 (2011) 257–277.', u: 'https://doi.org/10.5802/jtnb.760' },
+  bruinstoll: { c: 'N. Bruin and M. Stoll, Two-cover descent on hyperelliptic curves, Math. Comp. 78 (2009).', u: 'https://arxiv.org/abs/0803.2052' },
+  schinzeltijdeman: { c: 'A. Schinzel and R. Tijdeman, On the equation y^m = P(x), Acta Arith. 31 (1976).' },
+  thue: { c: 'A. Thue, Über Annäherungswerte algebraischer Zahlen, J. reine angew. Math. 135 (1909) 284–305.', u: 'https://doi.org/10.1515/crll.1909.135.284' },
+  baker: { c: 'A. Baker, Transcendental Number Theory, Cambridge, 1975.' },
+  tzanakisdeweger: { c: 'N. Tzanakis and B. M. M. de Weger, On the practical solution of the Thue equation, J. Number Theory 31 (1989) 99–132.', u: 'https://doi.org/10.1016/0022-314X(89)90014-0' },
+  bugeaudmignotte: { c: 'Y. Bugeaud and M. Mignotte, L\'équation de Nagell–Ljunggren (xⁿ − 1)/(x − 1) = y^q, Enseign. Math. 48 (2002).' },
+  ljunggren: { c: 'W. Ljunggren, Noen setninger om ubestemte likninger av formen (xⁿ − 1)/(x − 1) = y^q, Norsk Mat. Tidsskr. 25 (1943).' },
+  poonen: { c: 'B. Poonen, Undecidability in number theory, Notices AMS 55 (2008) 344–350.', u: 'https://math.berkeley.edu/~poonen/papers/h10_notices.pdf' },
+  poulakis: { c: 'D. Poulakis and E. Voskresenskaya, On the practical solution of genus zero Diophantine equations, J. Symbolic Comput. 30 (2000).' },
+  selmer51: { c: 'E. S. Selmer, The Diophantine equation ax³ + by³ + cz³ = 0, Acta Math. 85 (1951) 203–362.', u: 'https://projecteuclid.org/journals/acta-mathematica/volume-85/issue-none/The-diophantine-equation-ax3by3cz30/10.1007/BF02395746.full' },
+  cassels: { c: 'J. W. S. Cassels, Lectures on Elliptic Curves, LMS Student Texts 24, Cambridge, 1991 (§18: Selmer\'s curve).', u: 'https://doi.org/10.1017/CBO9781139172530' },
+  selmerconrad: { c: 'K. Conrad, Selmer\'s example (expository note: the local solutions, and the proof via the field Q(∛6)).', u: 'https://kconrad.math.uconn.edu/blurbs/gradnumthy/selmerexample.pdf' },
+  mo2779: { c: 'MathOverflow 2779, Proof of no rational point on Selmer\'s curve 3x³ + 4y³ + 5z³ = 0 (discussion with pointers to proofs).', u: 'https://mathoverflow.net/questions/2779/proof-of-no-rational-point-on-selmers-curve-3x34y35z3-0' },
+  aitkenlemm: { c: 'W. Aitken and F. Lemmermeyer, Counterexamples to the Hasse principle (elementary introduction to Lind–Reichardt-type examples), arXiv:1108.6310.', u: 'https://arxiv.org/abs/1108.6310' },
+  metsankyla: { c: 'T. Metsänkylä, Catalan\'s conjecture: another old Diophantine problem solved, Bull. AMS 41 (2004) 43–57 (survey of Mihăilescu\'s proof).', u: 'https://www.ams.org/journals/bull/2004-41-01/S0273-0979-03-00993-5' },
+  lind: { c: 'C.-E. Lind, Untersuchungen über die rationalen Punkte der ebenen kubischen Kurven vom Geschlecht Eins, thesis, Uppsala, 1940.' },
+  reichardt: { c: 'H. Reichardt, Einige im Kleinen überall lösbare, im Grossen unlösbare diophantische Gleichungen, J. reine angew. Math. 184 (1942) 12–18.', u: 'https://eudml.org/doc/150100' },
+  watson: { c: 'G. N. Watson, The problem of the square pyramid, Messenger of Math. 48 (1918) 1–22.' },
+  anglin: { c: 'W. S. Anglin, The square pyramid puzzle, Amer. Math. Monthly 97 (1990) 120–124.' },
+  elkies88: { c: 'N. D. Elkies, On A⁴ + B⁴ + C⁴ = D⁴, Math. Comp. 51 (1988) 825–835.', u: 'https://doi.org/10.1090/S0025-5718-1988-0930224-9' },
+  lp66: { c: 'L. J. Lander and T. R. Parkin, Counterexample to Euler\'s conjecture on sums of like powers, Bull. AMS 72 (1966) 1079.', u: 'https://projecteuclid.org/euclid.bams/1183528522' },
+  guyupint: { c: 'R. K. Guy, Unsolved Problems in Number Theory, 3rd ed., Springer, 2004.', u: 'https://doi.org/10.1007/978-0-387-26677-0' },
+  tunnell: { c: 'J. B. Tunnell, A classical Diophantine problem and modular forms of weight 3/2, Invent. Math. 72 (1983) 323–334.', u: 'https://doi.org/10.1007/BF01389327' },
+  mihailescu: { c: 'P. Mihăilescu, Primary cyclotomic units and a proof of Catalan\'s conjecture, J. reine angew. Math. 572 (2004) 167–195.' },
+  lps: { c: 'L. J. Lander, T. R. Parkin and J. L. Selfridge, A survey of equal sums of like powers, Math. Comp. 21 (1967) 446–459.', u: 'https://doi.org/10.1090/S0025-5718-1967-0222008-0' },
+  subbarao: { c: 'K. Subba Rao, On sums of sixth powers, J. London Math. Soc. 9 (1934) 172–173.' },
+  brudno70: { c: 'S. Brudno, On generating infinitely many solutions of the Diophantine equation A⁶ + B⁶ + C⁶ = D⁶ + E⁶ + F⁶, Math. Comp. 24 (1970) 453–454.', u: 'https://www.ams.org/mcom/1970-24-110/S0025-5718-1970-0271020-4/' },
+  brudno76: { c: 'S. Brudno, Triples of sixth powers with equal sums, Math. Comp. 30 (1976) 646–648.', u: 'https://doi.org/10.1090/S0025-5718-1976-0406923-6' },
+  brudnokaplansky: { c: 'S. Brudno and I. Kaplansky, Equal sums of sixth powers, J. Number Theory 6 (1974) 401–403.', u: 'https://doi.org/10.1016/0022-314X(74)90036-5' },
+  bremner81: { c: 'A. Bremner, A geometric approach to equal sums of sixth powers, Proc. London Math. Soc. (3) 43 (1981) 544–581.', u: 'https://doi.org/10.1112/plms/s3-43.3.544' },
+  amit2610: { c: 'A. Amit, Brudno\'s families of equal sums of sixth powers and Bremner\'s K3 surface, Hexagon preprint 2610.00191 (2026).', u: 'https://hexagonmath.org/2610.00191v1' },
+  oeis359314: { c: 'OEIS A359314: sextuples with equal sums of sixth powers and of squares.', u: 'https://oeis.org/A359314' },
+  pari: { c: 'The PARI Group, PARI/GP (thue, qfsolve, ellrank, hyperellratpoints).', u: 'https://pari.math.u-bordeaux.fr/' },
+  lmfdb: { c: 'The LMFDB Collaboration, The L-functions and Modular Forms Database (elliptic and genus 2 curves).', u: 'https://www.lmfdb.org/' },
+};
+$('#biblio').innerHTML = Object.values(REFS).map(r => `<li>${esc(r.c)} ${httpsLink(r.u)}</li>`).join('');
+const refItem = id => REFS[id] ? `<li>${esc(REFS[id].c)} ${httpsLink(REFS[id].u)}</li>` : '';
+function matchRef(r) { // Claude reference -> curated id or null
+  if (r && r.id && REFS[r.id]) return r.id;
+  const words = String((r && r.cite) || '').toLowerCase().match(/[a-zà-ÿ]{4,}/g) || [];
+  let best = null, score = 0;
+  for (const [id, v] of Object.entries(REFS)) { const t = v.c.toLowerCase(); const s = words.filter(w => t.includes(w)).length; if (s > score) { score = s; best = id; } }
+  return score >= 4 ? best : null;
+}
+
+/* ---------------- state ---------------- */
+const EXAMPLES = [
+  { l: 'Your example: 6x³ − 8x²y = 4', e: ['6x^3 - 8x^2y = 4'] },
+  { l: 'Mordell: y² = x³ − 5 (Conrad)', e: ['y^2 = x^3 - 5'] },
+  { l: 'Fermat\'s y² = x³ − 2', e: ['y^2 = x^3 - 2'] },
+  { l: 'Mordell: y² = x³ + 17 (16 solutions)', e: ['y^2 = x^3 + 17'] },
+  { l: 'Sum of three cubes = 42', e: ['x^3 + y^3 + z^3 = 42'] },
+  { l: 'Sum of three cubes = 114 (open)', e: ['x^3 + y^3 + z^3 = 114'] },
+  { l: 'Pell: x² − 61y² = 1', e: ['x^2 - 61y^2 = 1'] },
+  { l: 'Nagell–Ljunggren (x⁵−1)/(x−1) = y²', e: ['(x^5 - 1)/(x - 1) = y^2'] },
+  { l: 'Fruit puzzle (Bremner–Macleod, N = 4)', e: ['a/(b+c) + b/(c+a) + c/(a+b) = 4'], c: { positive: true } },
+  { l: 'Markov: x² + y² + z² = 3xyz', e: ['x^2 + y^2 + z^2 = 3xyz'], c: { positive: true } },
+  { l: 'Markov surface, all signs (3D)', e: ['x^2 + y^2 + z^2 = 3xyz'] },
+  { l: 'Sphere: x² + y² + z² = 100 (3D, 30 points)', e: ['x^2 + y^2 + z^2 = 100'] },
+  { l: 'Hyperboloid: x² + y² = z² + 1 (3D, all points)', e: ['x^2 + y^2 = z^2 + 1'], v: 'all' },
+  { l: 'Disguised Mordell pair: yz = x³ + 17, y² = z²', e: ['yz = x^3 + 17', 'y^2 = z^2'] },
+  { l: 'Legendre: 3x² + 4y² = 5z²', e: ['3x^2 + 4y^2 = 5z^2'] },
+  { l: "Selmer's cubic: 3x³ + 4y³ + 5z³ = 0", e: ['3x^3 + 4y^3 + 5z^3 = 0'] },
+  { l: "Lucas's cannonballs: 1² + ⋯ + n² = m²", e: ['n(n+1)(2n+1)/6 = m^2'] },
+  { l: 'Euler bricks', e: ['a^2 + b^2 = d^2', 'a^2 + c^2 = e^2', 'b^2 + c^2 = f^2'], c: { positive: true } },
+  { l: 'Thue: x³ − 2y³ = 1', e: ['x^3 - 2y^3 = 1'] },
+  { l: 'Equal sixth powers (Brudno sextic)', e: ['x^6 + y^6 + z^6 = a^6 + b^6 + c^6'], c: { nonzero: true } },
+  { l: 'Taxicab: a³ + b³ = c³ + d³', e: ['a^3 + b^3 = c^3 + d^3'], c: { positive: true } },
+  { l: 'Ellipse: x² + xy + y² = 49', e: ['x^2 + xy + y^2 = 49'] },
+  { l: 'Hyperbola: 3x² − xy − y² = 36 (6 families)', e: ['3x^2 - xy - y^2 = 36'] },
+  { l: 'Parabola: x² − 2xy + y² = y', e: ['x^2 - 2xy + y^2 = y'] },
+  { l: 'Generalized Fermat (2,3,7)', e: ['x^2 + y^3 = z^7'], c: { primitive: true } },
+  { l: 'Rational points: x² + y² = 2 over ℚ', e: ['x^2 + y^2 = 2'], d: 'Q' },
+  { l: 'System: x+y+z = 6, x²+y²+z² = 14', e: ['x + y + z = 6', 'x^2 + y^2 + z^2 = 14'] },
+  { l: 'Linear: 6x + 10y + 15z = 1', e: ['6x + 10y + 15z = 1'] },
+];
+const CONS = [
+  { k: 'positive', l: 'Positive' }, { k: 'nonneg', l: '≥ 0' }, { k: 'nonzero', l: '≠ 0' }, { k: 'distinct', l: 'Distinct' }, { k: 'primitive', l: 'gcd = 1' },
+];
+const S = { searchSec: 5, lines: ['6x^3 - 8x^2y = 4'], domain: 'Z', cons: { positive: false, nonneg: false, nonzero: false, distinct: false, primitive: false }, bound: 60,
+  P: null, cls: null, code: null, res: {}, kb: [], claude: null, claudeBusy: false, idLog: [], runId: 0, claudeVerified: new Set(), dbChecked: false };
+try { const saved = JSON.parse(localStorage.getItem('dio-state') || 'null'); if (saved && Array.isArray(saved.lines) && saved.lines.length) { S.lines = saved.lines; S.domain = saved.domain === 'Q' ? 'Q' : 'Z'; Object.assign(S.cons, saved.cons || {}); S.searchSec = [5, 15, 60].includes(+saved.searchSec) ? +saved.searchSec : 5; } } catch (e) { /* no storage */ }
+const save = () => { try { localStorage.setItem('dio-state', JSON.stringify({ lines: S.lines, domain: S.domain, cons: S.cons, searchSec: S.searchSec })); } catch (e) { /* ignore */ } };
+
+/* ---------------- editor ---------------- */
+$('#examples').innerHTML += EXAMPLES.map((x, i) => `<option value="${i}">${esc(x.l)}</option>`).join('');
+$('#examples').addEventListener('change', e => { const x = EXAMPLES[+e.target.value]; if (!x) return; S.lines = x.e.slice(); S.domain = x.d || 'Z'; for (const k in S.cons) S.cons[k] = !!(x.c && x.c[k]); e.target.value = ''; if (V.mode !== (x.v || 'shape')) setView(x.v || 'shape'); buildRows(); syncControls(); schedule(0); });
+function buildRows() {
+  $('#rows').innerHTML = S.lines.map((l, i) => `<div class="eqrow"><input class="am-input eq" data-i="${i}" value="${esc(l)}" spellcheck="false" autocomplete="off" aria-label="Equation ${i + 1}" placeholder="${i ? 'another equation' : 'e.g. y^2 = x^3 + 17'}">${S.lines.length > 1 ? `<button class="am-btn" data-del="${i}" aria-label="Remove equation ${i + 1}">×</button>` : '<span></span>'}<div class="preview" id="pv${i}"></div></div>`).join('');
+  S.lines.forEach((_, i) => preview(i));
+}
+function preview(i) {
+  const el = $('#pv' + i); if (!el) return; const s = S.lines[i];
+  if (!s.trim()) { el.className = 'preview'; el.innerHTML = ''; return; }
+  let p = DE.parseEquation(s);
+  if (!p.ok && !p.scope) { // tolerate unfinished typing: close parentheses
+    const open = (s.match(/[([{]/g) || []).length - (s.match(/[)\]}]/g) || []).length;
+    if (open > 0) { const p2 = DE.parseEquation(s + ')'.repeat(open)); if (p2.ok) p = p2; }
+  }
+  if (p.ok) { el.className = 'preview'; el.innerHTML = tex(p.latex); }
+  else { el.className = 'preview err'; el.textContent = p.error; }
+}
+$('#rows').addEventListener('input', e => { const i = e.target.dataset.i; if (i == null) return; S.lines[+i] = e.target.value; preview(+i); markDirty(); });
+$('#rows').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input.eq')) { e.preventDefault(); go(); } });
+$('#rows').addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (!d) return; S.lines.splice(+d.dataset.del, 1); buildRows(); markDirty(); });
+$('#goBtn').addEventListener('click', go);
+/* The engine runs only on Enter / Analyze (or an example pick). Settings re-run at once, unless the equation is being edited. */
+function markDirty() { S.dirty = S.lines.join('\n') !== S.ranLines; syncGo(); }
+function syncGo() { const b = $('#goBtn'); b.classList.toggle('is-on', !!S.dirty); $('#dirtyNote').textContent = S.dirty ? 'Edited: press Enter or Analyze to update the report.' : ''; }
+function go() { clearTimeout(timer); run(); }
+function settingChanged() { if (S.dirty) { $('#dirtyNote').textContent = 'Settings changed: they apply when you press Enter or Analyze.'; return; } schedule(0); }
+$('#addEq').addEventListener('click', () => { S.lines.push(''); buildRows(); markDirty(); const ins = document.querySelectorAll('input.eq'); ins[ins.length - 1].focus(); });
+$('#chips').innerHTML = CONS.map(c => `<button class="am-btn" data-c="${c.k}" aria-pressed="false">${esc(c.l)}</button>`).join('');
+$('#chips').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const k = b.dataset.c; S.cons[k] = !S.cons[k]; if (k === 'positive' && S.cons.positive) S.cons.nonneg = false; if (k === 'nonneg' && S.cons.nonneg) S.cons.positive = false; syncControls(); settingChanged(); });
+function setDomain(d) { S.domain = d; syncControls(); settingChanged(); }
+$('#domZ').addEventListener('click', () => setDomain('Z'));
+$('#domQ').addEventListener('click', () => setDomain('Q'));
+document.addEventListener('click', e => { if (e.target && e.target.id === 'bqMore') { S.searchSec = 60; syncControls(); run(); } });
+$('#secSeg').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (!b) return; S.searchSec = +b.dataset.sec; syncControls(); settingChanged(); });
+function syncControls() {
+  for (const [id, d] of [['domZ', 'Z'], ['domQ', 'Q']]) { const b = $('#' + id); b.classList.toggle('is-on', S.domain === d); b.setAttribute('aria-pressed', S.domain === d); }
+  document.querySelectorAll('[data-c]').forEach(b => { const on = !!S.cons[b.dataset.c]; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); b.disabled = S.domain === 'Q' && b.dataset.c === 'primitive'; });
+  document.querySelectorAll('[data-sec]').forEach(b => { const on = +b.dataset.sec === S.searchSec; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
+}
+let timer = null;
+function schedule(ms = 450) { clearTimeout(timer); timer = setTimeout(run, ms); }
+
+/* ---------------- workers ---------------- */
+const engineSrc = makeEngine.toString();
+const workerUrl = URL.createObjectURL(new Blob([`const DE=(${engineSrc})();
+onmessage=(e)=>{const {id,op,P,opts}=e.data;try{let out;
+if(op==='local')out=DE.localCheck(P,opts);
+else if(op==='box'){const b=DE.boundedBox(P);out=b?{box:{lo:b.lo.map(String),hi:b.hi.map(String),reason:b.reason},res:DE.enumerateBox(P,b,opts)}:null;}
+else if(op==='search')out=DE.search(P,opts);
+else if(op==='eslp')out=DE.eslpSearch(P,DE.eslpData(P),opts);
+else if(op==='binquad')out=opts.dat.D<0n?{elliptic:DE.ellipticQuadratic(P,opts.dat,opts.cap)}:DE.solveBinQuad(opts.dat,{X:opts.X,Y:opts.Y,deadline:Date.now()+opts.timeMs});
+postMessage({id,ok:true,out});}catch(err){postMessage({id,ok:false,err:String(err&&err.message||err)});}};`], { type: 'text/javascript' }));
+function makeJobRunner() {
+  let w = null, seq = 0; const pending = new Map();
+  const ensure = () => { if (!w) { w = new Worker(workerUrl); w.onmessage = e => { const p = pending.get(e.data.id); if (!p) return; pending.delete(e.data.id); e.data.ok ? p.res(e.data.out) : p.rej(new Error(e.data.err)); }; } return w; };
+  return {
+    run(op, P, opts) { const id = ++seq; return new Promise((res, rej) => { pending.set(id, { res, rej }); ensure().postMessage({ id, op, P, opts }); }); },
+    cancel() { if (w) { w.terminate(); w = null; } for (const p of pending.values()) p.rej(new Error('cancelled')); pending.clear(); },
+  };
+}
+const jobs = makeJobRunner();      // the page's own pipeline
+const toolJobs = makeJobRunner();  // Claude's tool calls
+
+/* Python (SymPy) in a worker, loaded on demand */
+const PY_BASE = 'https://cdn.jsdelivr.net/pyodide/v0.29.3/full/';
+const PY_WRAP = `import sys, io, traceback
+__buf = io.StringIO(); __old = (sys.stdout, sys.stderr); sys.stdout = __buf; sys.stderr = __buf
+try:
+    __ns = {}
+    exec("from sympy import *\\nfrom sympy.solvers.diophantine.diophantine import *\\n", __ns)
+    exec(__user_code, __ns)
+except Exception:
+    traceback.print_exc()
+finally:
+    sys.stdout, sys.stderr = __old
+__buf.getvalue()[-12000:]`;
+const pyUrl = URL.createObjectURL(new Blob([`let py=null,ready=null;
+async function init(){importScripts('${PY_BASE}pyodide.js');py=await loadPyodide({indexURL:'${PY_BASE}'});await py.loadPackage('sympy');}
+onmessage=async(e)=>{const {id,code}=e.data;try{if(!ready)ready=init();await ready;if(code==null){postMessage({id,ok:true,out:'ready'});return;}
+py.globals.set('__user_code',code);const out=py.runPython(${JSON.stringify(PY_WRAP)});postMessage({id,ok:true,out:String(out)});}catch(err){ready=ready&&py?ready:null;postMessage({id,ok:false,err:String(err&&err.message||err)});}};`], { type: 'text/javascript' }));
+const PY = { w: null, seq: 0, pending: new Map(), state: 'off' };
+function py(code, timeoutMs = 120000) {
+  if (!PY.w) { PY.w = new Worker(pyUrl); PY.w.onmessage = e => { const p = PY.pending.get(e.data.id); if (!p) return; PY.pending.delete(e.data.id); clearTimeout(p.t); e.data.ok ? p.res(e.data.out) : p.rej(new Error(e.data.err)); }; PY.w.onerror = () => { for (const p of PY.pending.values()) p.rej(new Error('Python could not start here')); PY.pending.clear(); PY.w = null; setPyState('failed'); }; }
+  const id = ++PY.seq;
+  return new Promise((res, rej) => { const t = setTimeout(() => { PY.pending.delete(id); PY.w && PY.w.terminate(); PY.w = null; setPyState('off'); rej(new Error('Python timed out and was restarted')); }, timeoutMs); PY.pending.set(id, { res, rej, t }); PY.w.postMessage({ id, code }); });
+}
+function setPyState(s) { PY.state = s; renderElsewhere(); renderClaudePanel(); }
+async function loadPython() { if (PY.state === 'ready' || PY.state === 'loading') return; setPyState('loading'); try { await py(null, 180000); setPyState('ready'); } catch (e) { setPyState('failed'); PY.err = e.message; } }
+
+/* ---------------- pipeline ---------------- */
+function run() {
+  save(); S.ranLines = S.lines.join('\n'); S.dirty = false; syncGo();
+  const lines = S.lines.filter(l => l.trim());
+  const P = DE.buildProblem(lines, { domain: S.domain, constraints: S.cons });
+  S.P = P; S.res = {}; S.claude = null; S.idLog = []; S.runId++; jobs.cancel();
+  if (!P.ok) { S.cls = null; renderAll(); plotSetup(); return; }
+  S.cls = DE.classify(P);
+  const std = DE.standardNames(P, S.cls); const P2 = std && DE.renameProblem(P, std.map);
+  if (P2) {
+    const pairs = Object.entries(std.map).filter(([u, v]) => u !== v);
+    const isSwap = pairs.length === 2 && pairs[0][0] === pairs[1][1] && pairs[0][1] === pairs[1][0];
+    P2.steps.unshift(isSwap ? `Swapped ${[pairs[0][0], pairs[0][1]].sort().join(' and ')}${std.why ? ' to match the standard form ' + std.why : ''}.` : `Renamed the variables${std.why ? ' to the standard form ' + std.why : ''}: ${pairs.map(([u, v]) => u + ' → ' + v).join(', ')}.`);
+    S.P = P2; S.cls = DE.classify(P2);
+  }
+  const Pn = S.P; S.code = DE.codeFor(Pn, S.cls); S.famous = DE.matchFamous(Pn); S.split = Pn.eqs.length > 1 ? DE.splitBranches(Pn) : null; if (S.split) S.split.branches.forEach(b => { b.cls = DE.classify(b.sub); });
+  S.bqPending = null; S.res.bqTimeout = null;
+  try { quickSolvers(); } catch (e) { console.warn('quick solver', e); }
+  S.res.known = knownData();
+  renderAll(); plotSetup(); loadCachedReport();
+  const id = S.runId;
+  (async () => {
+    try {
+      const P = S.P;
+      S.res.local = await jobs.run('local', P, { timeMs: 2500 }); if (id !== S.runId) return; renderAll(); plotDraw();
+      if (S.bqPending && !(S.res.local && S.res.local.obstruction)) { // exact solver for binary quadratics, in the worker, within the time limit
+        const d = S.bqPending; S.res.solving = true; renderAll();
+        const out = await jobs.run('binquad', P, { dat: d, X: DE.varTex(P.vars[d.i]), Y: DE.varTex(P.vars[d.j]), timeMs: S.searchSec * 1000, cap: 800000 * S.searchSec }); if (id !== S.runId) return;
+        S.res.solving = false; const C = S.res.complete || (S.res.complete = {});
+        if (out && 'elliptic' in out) { const el = out.elliptic; if (!el) S.res.bqTimeout = 'the bounded enumeration of the ellipse'; else Object.assign(C, { final: true, verdict: el.solutions.length ? 'complete' : 'none', solutions: el.solutions, cert: el.empty ? 'The real locus is empty (negative definite discriminant with no real points).' : `Negative discriminant: the curve is a bounded ellipse, so ${DE.varTex(P.vars[d.i])} lies in [${el.range[0]}, ${el.range[1]}]; every value was checked exactly.` }); }
+        else if (out && out.timeout) S.res.bqTimeout = out.timeout;
+        else if (out) binQuadSolver(P, d, C, out);
+        renderAll(); plotFit();
+      }
+      const box = await jobs.run('box', P, { timeMs: Math.max(4000, S.searchSec * 1000) }); if (id !== S.runId) return;
+      if (box && box.res) { S.res.box = box; renderAll(); plotFit(); return; }
+      if (S.res.complete && (S.res.complete.final || S.res.complete.noSearch)) { renderAll(); plotFit(); return; }
+      S.res.searching = true; renderAll();
+      const useEslp = S.cls.fam.some(f => f.id === 'eslp') && P.domain === 'Z';
+      S.res.search = await jobs.run(useEslp ? 'eslp' : 'search', P, useEslp ? { timeMs: Math.min(4500, S.searchSec * 1000), cap: S.searchSec >= 60 ? 6000000 : S.searchSec >= 15 ? 3000000 : 1500000 } : { timeMs: S.searchSec * 1000, max: 150 }); S.res.searching = false; if (id !== S.runId) return;
+      renderAll(); plotFit();
+    } catch (e) { if (e.message !== 'cancelled') { S.res.jobError = e.message; S.res.searching = false; renderAll(); } }
+  })();
+}
+const rationalTuple = vals => vals.map(v => DE.rParse(v));
+function mordellTexFor(sub, mo) { const X = DE.varTex(sub.vars[mo.data.xi]), Y = DE.varTex(sub.vars[mo.data.yi]); const k = mo.data.k; return `${Y}^2 = ${mo.data.flipX ? `(-${X})` : X}^3 ${k < 0n ? '-' : '+'} ${k < 0n ? -k : k}`; }
+function branchMordell(b) { // complete integer solutions of a split branch via the Mordell table, mapped back to the user's variables
+  const mo = b.cls && b.cls.fam.find(f => f.id === 'mordell'); if (!mo || !MT || !MT.d[String(mo.data.k)] || b.sub.eqs.length !== 1) return null;
+  const [r, , meth, flat] = MT.d[String(mo.data.k)]; const pts = [];
+  for (let q = 0; q < flat.length; q += 2) { const X = BigInt(flat[q]), Y = BigInt(flat[q + 1]); for (const y of (Y ? [Y, -Y] : [Y])) { const v = b.sub.vars.map(() => '0'); v[mo.data.xi] = (mo.data.flipX ? -X : X).toString(); v[mo.data.yi] = y.toString(); const u = b.back(v); if (DE.verify(S.P, rationalTuple(u)).ok) pts.push(u); } }
+  return { k: mo.data.k, r, meth, pts, tex: mordellTexFor(b.sub, mo) };
+}
+// complete solution of a x^2 + b xy + c y^2 + d x + e y + f = 0 with D >= 0 (engine: solveBinQuad)
+function binQuadSolver(P, d, C, r) {
+  const shortNums = s => String(s).replace(/\d{29,}/g, m => `${m.slice(0, 10)}\\ldots${m.slice(-6)}`);
+  const X = DE.varTex(P.vars[d.i]), Y = DE.varTex(P.vars[d.j]); if (!r) return;
+  const toV = pt => { const v = P.vars.map(() => '0'); v[d.i] = pt[0].toString(); v[d.j] = pt[1].toString(); return v; };
+  const ok = pt => { try { return DE.verify(P, rationalTuple(toV(pt))).ok; } catch (e) { return false; } };
+  const big = pt => { const p = pt[0] < 0n ? -pt[0] : pt[0], q = pt[1] < 0n ? -pt[1] : pt[1]; return p > q ? p : q; };
+  const cons = S.cons, signCons = cons.positive || cons.nonneg || cons.nonzero, otherCons = cons.distinct || cons.primitive;
+  const refs = r.kind === 'pell' ? "Lagrange; Matthews; Robertson's LMM algorithm; Conrad's Pell notes; Alpern's solver" : "Lagrange; Alpern's solver";
+  const steps = shortNums(r.steps.join(' ')); if (r.how) r.how = shortNums(r.how);
+  if (!r.infinite) {
+    const sols = r.points.filter(ok).map(toV);
+    Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, src: 'complete', cert: `${steps} Then ${r.how}; this gives every integer solution${signCons || otherCons ? ', and the constraints are applied to that list' : ''}. (${refs}.)` });
+    return;
+  }
+  // lower bound for max(|x|, |y|) on a polynomial family at parameter t (to know when to stop scanning)
+  const lb = (fm, t) => { let best = 0n; for (const p of [fm.fx, fm.fy]) { const [A, B, Cc] = p.c.map(z => z < 0n ? -z : z); const at = t < 0n ? -t : t; const v = (A * at * at - B * at - Cc) / (p.dn < 0n ? -p.dn : p.dn); if (v > best) best = v; } return best; };
+  const scan = (fm, cut, keep) => { // all members with size <= cut that satisfy keep()
+    const got = [];
+    if (fm.type === 'orbit') { for (const dir of [1, -1]) { let over = 0; for (let k = dir === 1 ? 0 : -1; Math.abs(k) < 400; k += dir) { const pt = DE.bqAt(r, fm, k); if (big(pt) <= cut) { over = 0; if (keep(pt)) got.push(pt); } else if (++over >= 3) break; } } }
+    else { for (const dir of [1n, -1n]) for (let t = dir === 1n ? 0n : -1n, n = 0; n < 200000; t += dir, n++) { if (lb(fm, t) > cut) break; const pt = DE.bqAt(r, fm, t); if (big(pt) <= cut && keep(pt)) got.push(pt); } }
+    return got;
+  };
+  const famOK = fm => { // does the family contain infinitely many members meeting the sign constraints?
+    if (!signCons) return true;
+    const far = fm.type === 'orbit' ? [25, -25] : [10n ** 30n, -(10n ** 30n)];
+    return far.some(k => ok(DE.bqAt(r, fm, k)));
+  };
+  const infinite = r.families.some(famOK);
+  // collect the smallest solutions (all members up to a cutoff, so the list is an initial segment)
+  let cut = 10n, got = [];
+  const finiteAll = signCons && !infinite;
+  for (let it = 0; it < 40; it++, cut *= 10n) {
+    got = []; for (const fm of r.families) got.push(...scan(fm, cut, ok)); got.push(...r.points.filter(ok));
+    if (!finiteAll && got.length >= 14) break;
+    if (finiteAll && it >= 8) break;
+  }
+  if (finiteAll) { // every family eventually violates the sign constraints: enumerate up to where the signs settle
+    const seen = new Set(), sols = [];
+    for (const fm of r.families) { const pts = fm.type === 'orbit' ? Array.from({ length: 81 }, (_, i) => DE.bqAt(r, fm, i - 40)) : (() => { const R = [fm.fx, fm.fy].reduce((m, p) => { const lead = p.c[0] !== 0n ? p.c[0] : p.c[1]; if (lead === 0n) return m; const L = lead < 0n ? -lead : lead; const mx = p.c.reduce((q, z) => { const w = z < 0n ? -z : z; return w > q ? w : q; }, 0n); const v = 2n + mx / L; return v > m ? v : m; }, 2n); const lim = R > 200000n ? 200000n : R; const arr = []; for (let t = -lim; t <= lim; t++) arr.push(DE.bqAt(r, fm, t)); return arr; })();
+      for (const pt of pts) if (ok(pt)) { const k = pt.join(); if (!seen.has(k)) { seen.add(k); sols.push(toV(pt)); } } }
+    for (const pt of r.points) if (ok(pt)) { const k = pt.join(); if (!seen.has(k)) { seen.add(k); sols.push(toV(pt)); } }
+    Object.assign(C, { final: true, noSearch: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, src: 'complete', cert: `${steps} Then ${r.how}. Every family eventually leaves the region allowed by the constraints, so only finitely many solutions qualify; all of them are listed. (${refs}.)` });
+    return;
+  }
+  got.sort((p, q) => { const a1 = big(p), b1 = big(q); return a1 < b1 ? -1 : a1 > b1 ? 1 : 0; });
+  const seen = new Set(); const sols = []; for (const pt of got) { const k = pt.join(); if (!seen.has(k)) { seen.add(k); sols.push(toV(pt)); } }
+  // keep an initial segment: everything up to the size of the 14th smallest
+  if (sols.length > 14) { const lim = big(got[13]); while (sols.length && big([BigInt(sols[sols.length - 1][d.i]), BigInt(sols[sols.length - 1][d.j])]) > lim) sols.pop(); }
+  const param = [];
+  const orbits = r.families.filter(f => f.type === 'orbit'), polys = r.families.filter(f => f.type !== 'orbit');
+  if (polys.length) { param.push(`P:${polys.length === 1 ? 'All solutions' : `The solutions form ${polys.length} families`}, with $t \\in \\mathbb{Z}$:`); polys.forEach(f => param.push(f.tex)); }
+  if (orbits.length) {
+    const nb = z => { const t = z.toString(); return t.length <= 28 ? t : `${t.slice(0, t[0] === '-' ? 11 : 10)}\\ldots${t.slice(-6)}\\,{\\scriptstyle(${t.replace('-', '').length}\\text{ digits})}`; };
+    const keyB = b => b[0] + ',' + b[1]; const all = new Set(orbits.map(f => keyB(f.base))); const shown = []; const used = new Set();
+    for (const f of orbits) { const k = keyB(f.base); if (used.has(k)) continue; const neg = [-f.base[0], -f.base[1]], kn = keyB(neg); used.add(k);
+      if (all.has(kn) && !used.has(kn)) { used.add(kn); const b = f.base[0] < 0n || (f.base[0] === 0n && f.base[1] < 0n) ? neg : f.base; shown.push(`\\pm(${nb(b[0])}, ${nb(b[1])})`); } else shown.push(`(${nb(f.base[0])}, ${nb(f.base[1])})`); }
+    param.push(`P:Every solution is reached from one of ${orbits.length === 1 ? 'the solution' : `these ${orbits.length} solutions`}${shown.length < orbits.length ? ' (± pairs written once)' : ''} ${shown.map(x => '$' + x + '$').join(', ')} by applying the map`);
+    param.push(`(${X}, ${Y}) \\mapsto \\left(${shortNums(r.mapF[0])},\\ ${shortNums(r.mapF[1])}\\right)`);
+    param.push('P:or its inverse');
+    param.push(`(${X}, ${Y}) \\mapsto \\left(${shortNums(r.mapB[0])},\\ ${shortNums(r.mapB[1])}\\right)`);
+    param.push(`P:any number of times. The map comes from multiplying $v + u\\sqrt{${r.D}}$ by $${shortNums(r.stepTex)}$, a unit of norm 1${/\\d{29,}/.test(r.mapF.join('') + r.stepTex) ? '; long numbers are abbreviated here, and the listed solutions are exact' : ''}.`);
+  }
+  const note = otherCons ? ' The constraints are applied to the listed solutions only.' : signCons ? ' Only solutions meeting the constraints are listed.' : '';
+  Object.assign(C, { verdict: otherCons ? 'param' : 'infinite', final: !otherCons, noSearch: true, order: 'ordered', orderKey: 'max', solutions: sols, src: 'complete', param,
+    vtext: `Infinitely many solutions, in ${r.families.length} famil${r.families.length === 1 ? 'y' : 'ies'}; the general solution is below.`,
+    cert: `${steps} Then ${r.how}.${note} (${refs}.)` });
+}
+function quickSolvers() {
+  const P = S.P, cls = S.cls, fam = id => cls.fam.find(f => f.id === id); const C = {};
+  const eq = P.eqs[0];
+  if (fam('contradiction')) { Object.assign(C, { final: true, verdict: 'none', text: 'No solutions: the equation simplifies to a nonzero constant.' }); }
+  if (P.eqs.length === 1 && eq && DE.noRealSolutions(eq)) Object.assign(C, { final: true, verdict: 'none', cert: 'No real solutions: a sum of even powers with the same sign as the constant term cannot vanish.' });
+  const used = eq ? DE.usedVars(eq) : [];
+  const mo = fam('mordell'); const anyCons = Object.values(S.cons).some(Boolean);
+  if (!C.final && mo && MT && MT.d[String(mo.data.k)] && P.eqs.length === 1) {
+    const [r, t, meth, flat, gens, tors] = MT.d[String(mo.data.k)]; const how = meth === 'pari' ? "PARI's ellrank (matching unconditional rank bounds) plus saturation" : 'mwrank';
+    if (P.domain === 'Z') {
+      const sols = [];
+      for (let q = 0; q < flat.length; q += 2) { const X = BigInt(flat[q]), Y = BigInt(flat[q + 1]); for (const y of (Y ? [Y, -Y] : [Y])) { const v = P.vars.map(() => '0'); v[mo.data.xi] = (mo.data.flipX ? -X : X).toString(); v[mo.data.yi] = y.toString(); if (DE.verify(P, rationalTuple(v)).ok) sols.push(v); } }
+      Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, src: 'Sage table', cert: `Proven complete list: Sage found a Mordell–Weil basis (rank ${r}, via ${how}), then every integral point by elliptic logarithms (precomputed for all $0 < |k| \\le ${MT.N}$). Independently, Bennett–Ghadermarzi solved $y^2 = x^3 + k$ for every $0 < |k| \\le 10^7$.` });
+    } else if (!anyCons) {
+      const toUser = pt => { const v = P.vars.map(() => '0'); v[mo.data.xi] = DE.rstr(mo.data.flipX ? DE.rneg(pt.x) : pt.x); v[mo.data.yi] = DE.rstr(pt.y); return v; };
+      const G = (gens || []).map(g => ({ x: DE.rParse(g[0]), y: DE.rParse(g[1]) })), Tp = (tors || []).map(g => ({ x: DE.rParse(g[0]), y: DE.rParse(g[1]) }));
+      if (r > 0 && G.length === r) {
+        const sample = ecSample(G, Tp).map(toUser).filter(v => DE.verify(P, rationalTuple(v)).ok);
+        const X = DE.varTex(P.vars[mo.data.xi]), Y = DE.varTex(P.vars[mo.data.yi]);
+        const gtex = G.map((g, i) => `G_{${i + 1}} = ${DE.solTex(toUser(g))}`).join(',\\ ');
+        const ttex = Tp.length ? `T \\in \\{O,\\ ${Tp.map(q => DE.solTex(toUser(q))).join(',\\ ')}\\}` : 'T = O';
+        Object.assign(C, { verdict: 'infinite', order: 'sample', solutions: sample, vtext: `Infinitely many rational solutions: the Mordell–Weil rank is ${r}.`,
+          param: [`P = ${G.map((_, i) => `n_{${i + 1}} G_{${i + 1}}`).join(' + ')} + T,\\quad n_i \\in \\mathbb{Z}`, gtex, ttex],
+          cert: `Every rational point is such a combination, uniquely (Mordell–Weil; rank ${r} and a basis proven via ${how}). The sum is the chord-and-tangent law on $Y^2 = X^3 ${mo.data.k < 0n ? '-' : '+'} ${mo.data.k < 0n ? -mo.data.k : mo.data.k}$${mo.data.flipX ? ` (here $X = -${X}$, $Y = ${Y}$)` : ''}: for $P \\ne \\pm Q$ take $\\lambda = (Y_2 - Y_1)/(X_2 - X_1)$, for $P = Q$ take $\\lambda = 3X_1^2/(2Y_1)$; then $X_3 = \\lambda^2 - X_1 - X_2$ and $Y_3 = \\lambda(X_1 - X_3) - Y_1$. $O$ is the point at infinity.` });
+      } else if (r > 0) Object.assign(C, { verdict: 'infinite', vtext: `Infinitely many rational solutions: the Mordell–Weil rank is ${r}.`, cert: `Rank ${r} (proven, via ${how}).` });
+      else Object.assign(C, { final: true, verdict: Tp.length ? 'complete' : 'none', solutions: Tp.map(toUser).filter(v => DE.verify(P, rationalTuple(v)).ok), src: 'Sage table', cert: `Rank 0 (proven, via ${how}): the rational points are exactly the torsion points, ${t - 1} of them besides the point at infinity.` });
+    }
+  }
+  if (!C.final && S.split) {
+    const res = S.split.branches.map(b => ({ b, m: branchMordell(b) })); const splitEq = DE.varTex(S.split.vars[0]) + ',\\ ' + DE.varTex(S.split.vars[1]);
+    if (res.every(x => x.m) && P.domain === 'Z') {
+      const seen = new Set(), sols = []; for (const x of res) for (const u of x.m.pts) { const key = u.join(','); if (!seen.has(key)) { seen.add(key); sols.push(u); } }
+      Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, src: 'Sage table',
+        cert: `Case split: equation ${S.split.eqIndex + 1} factors into linear factors in $${splitEq}$, so every solution lies in one of ${res.length} cases. ${res.map(x => `Case $${x.b.rel}$: $${x.m.tex}$, a Mordell equation with ${x.m.pts.length ? x.m.pts.length + ' integer solution' + (x.m.pts.length > 1 ? 's' : '') : 'no integer solutions'}`).join('. ')}. Each Mordell equation is solved completely in the precomputed Sage table (Mordell–Weil basis, then all integral points by elliptic logarithms; $0 < |k| \\le ${MT.N}$); independently, Gebel–Pethő–Zimmer solved every $|k| \\le 10^4$ and Bennett–Ghadermarzi every $|k| \\le 10^7$.` });
+    } else if (res.every(x => x.m) && P.domain === 'Q' && res.some(x => x.m.r > 0)) {
+      const x = res.find(x => x.m.r > 0);
+      Object.assign(C, { verdict: 'infinite', vtext: `Infinitely many rational solutions: one case is a Mordell curve of rank ${x.m.r}.`, cert: `Case split on equation ${S.split.eqIndex + 1}: in the case $${x.b.rel}$ the system becomes $${x.m.tex}$, whose Mordell–Weil rank is ${x.m.r} (precomputed Sage table), so it has infinitely many rational points.` });
+    }
+  }
+  if (!C.final && fam('univariate') && P.eqs.length === 1) {
+    const i = used[0]; const c = []; for (const t of eq.terms) c[t.e[i]] = (c[t.e[i]] || 0n) + t.c; for (let k = 0; k < c.length; k++) c[k] = c[k] || 0n;
+    const rr = DE.uRatRoots(c); const roots = rr && (P.domain === 'Q' ? rr : rr.filter(r => r.d === 1n));
+    if (roots) { const sols = roots.map(r => { const v = P.vars.map(() => DE.R(0n)); v[i] = r; return v; }).filter(v => DE.verify(P, v).ok && P.vars.length === 1).map(v => v.map(DE.rstr)); C.final = true; C.solutions = sols; C.verdict = sols.length ? 'complete' : 'none'; C.cert = 'Rational root theorem: every candidate p/q (p | constant term, q | leading coefficient) was tested exactly.'; }
+  }
+  if (!C.final && (fam('linear') || fam('linsys')) && P.domain === 'Z' && P.eqs.every(e => e.deg <= 1)) {
+    const A = P.eqs.map(e => P.vars.map((_, i) => { const t = e.terms.find(t => t.e[i] === 1); return t ? t.c : 0n; }));
+    const b = P.eqs.map(e => { const t = e.terms.find(t => DE.tdeg(t) === 0); return t ? -t.c : 0n; });
+    const L = DE.solveLinearZ(A, b);
+    if (!L) Object.assign(C, { final: true, verdict: 'none', cert: 'No integer solutions: the system is inconsistent over Z (Hermite normal form; for one equation, the gcd of the coefficients does not divide the constant).' });
+    else {
+      const params = L.basis.map((_, k) => `t_{${k + 1}}`);
+      const rows = P.vars.map((v, i) => `${DE.varTex(v)} &= ${linRow(L.particular[i], L.basis.map(vec => vec[i]), params)}`);
+      const anyCons = Object.values(S.cons).some(Boolean);
+      const lsample = []; if (L.basis.length) { const ts = L.basis.length === 1 ? [[0], [1], [-1], [2], [-2]] : [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [1, -1]].map(t => t.concat(new Array(L.basis.length - 2).fill(0))); for (const tt of ts) { const v = L.particular.map((p, i) => (p + L.basis.reduce((s, vec, k) => s + BigInt(tt[k] || 0) * vec[i], 0n)).toString()); if (DE.verify(P, rationalTuple(v)).ok) lsample.push(v); } }
+      Object.assign(C, { final: !anyCons, order: 'sample', verdict: L.basis.length ? (anyCons ? 'param' : 'infinite') : 'complete', solutions: L.basis.length ? lsample : [L.particular.map(String)], param: `\\begin{aligned}${rows.join('\\\\')}\\end{aligned}`, cert: L.basis.length ? `All integer solutions, with ${params.map(p => '$' + p + '$').join(', ')} ranging over the integers (unimodular column reduction).` + (anyCons ? ' The constraints cut this lattice down; the search below lists what survives.' : '') : 'Unique integer solution.' });
+    }
+  }
+  const bq = fam('binquad');
+  if (!C.final && bq && P.domain === 'Z') {
+    const d = bq.data;
+    if (d.D < 0n && P.eqs.length === 1) S.bqPending = d;
+    const pellish = d.b === 0n && d.d === 0n && d.e === 0n && d.a === 1n && d.c < 0n && (d.f === -1n || d.f === 1n) && !DE.isSquare(-d.c);
+    if (!C.final && pellish) {
+      const D = -d.c, N = -d.f; const pf = DE.pellFundamental(D);
+      if (pf) {
+        const X = DE.varTex(P.vars[d.i]), Y = DE.varTex(P.vars[d.j]);
+        const toV = s => { const v = P.vars.map(() => '0'); v[d.i] = s[0].toString(); v[d.j] = s[1].toString(); return v; };
+        const unit = N === 1n ? [pf.x, pf.y] : pf.minusOne ? [pf.minusOne.x, pf.minusOne.y] : null;
+        if (unit) {
+          const [a1, b1] = unit; const seq = []; let [xk, yk] = N === 1n ? [1n, 0n] : [a1, b1];
+          const step = N === 1n ? [a1, b1] : [pf.x, pf.y]; // +1: multiply by the unit; -1: by its square
+          while (seq.length < 6 && xk.toString().length <= 160) { seq.push([xk, yk]); [xk, yk] = [step[0] * xk + D * step[1] * yk, step[1] * xk + step[0] * yk]; }
+          const sols = []; for (const [x, y] of seq) for (const sx of [1n, -1n]) for (const sy of [1n, -1n]) { const v = toV([sx * x, sy * y]); if (!sols.some(w => w.join() === v.join()) && DE.verify(P, rationalTuple(v)).ok) sols.push(v); }
+          const [s0, s1] = step;
+          Object.assign(C, { verdict: 'infinite', order: 'ordered', orderKey: d.i, solutions: sols,
+            param: [`${X} + ${Y}\\sqrt{${D}} = \\pm\\left(${a1} + ${b1 === 1n ? '' : b1}\\sqrt{${D}}\\right)^{${N === 1n ? 'k' : '2k+1'}},\\quad k \\in \\mathbb{Z}`, `P:or step by step, from $(${X}_0, ${Y}_0) = (${N === 1n ? '1, 0' : a1 + ', ' + b1})$:`, `${X}_{k+1} = ${s0}\\,${X}_k + ${s1 * D}\\,${Y}_k,`, `${Y}_{k+1} = ${s1}\\,${X}_k + ${s0}\\,${Y}_k`],
+            cert: N === 1n ? `Pell's equation: the fundamental solution comes from the continued fraction of √${D}, and every solution is ± a power of it (Lagrange). Negative powers give the sign changes of ${'$' + Y + '$'}. The recurrence lists the solutions with ${'$' + X + ', ' + Y + ' \\ge 0$'} in increasing order.` : `Negative Pell equation: solvable because the continued fraction of √${D} has odd period; the solutions are ± the odd powers of the fundamental unit of norm −1, listed in increasing order by the recurrence.` });
+        }
+        else Object.assign(C, { final: true, verdict: 'none', cert: `x² − ${D}y² = −1 has no solutions: the continued fraction of √${D} has even period, so no unit of norm −1 exists.` });
+      }
+    }
+  }
+  if (!C.final && !C.verdict && bq && P.domain === 'Z' && P.eqs.length === 1 && bq.data.D >= 0n) S.bqPending = bq.data;
+  const mk = fam('markov');
+  if (!C.final && mk && P.domain === 'Z' && P.eqs.length === 1) {
+    const sq = P.eqs[0].terms.find(t => DE.tdeg(t) === 2), cube = P.eqs[0].terms.find(t => DE.tdeg(t) === 3);
+    const k = (cube.c < 0n ? -cube.c : cube.c); const [i0, i1, i2] = used;
+    if (k === 1n || k === 3n) {
+      const root = k === 3n ? [1n, 1n, 1n] : [3n, 3n, 3n]; const B = 10n ** 8n; const seen = new Set(); const out = []; const queue = [root];
+      while (queue.length && out.length < 400) { const t = queue.shift(); const key = t.slice().sort((a, b) => (a < b ? -1 : 1)).join(','); if (seen.has(key)) continue; seen.add(key); out.push(t);
+        for (let j = 0; j < 3; j++) { const o = t.filter((_, q) => q !== j); const nv = k * o[0] * o[1] - t[j]; if (nv > t[j] && nv <= B) { const u = t.slice(); u[j] = nv; queue.push(u); } } }
+      const mx = t => t.reduce((m, v) => v > m ? v : m, 0n);
+      out.sort((a, b) => (mx(a) < mx(b) ? -1 : mx(a) > mx(b) ? 1 : 0));
+      const firstK = out.slice(0, 10); const sols = [];
+      for (const t of firstK) { const ps = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]; for (const p of ps) { const v = P.vars.map(() => '0'); v[i0] = t[p[0]].toString(); v[i1] = t[p[1]].toString(); v[i2] = t[p[2]].toString(); if (!sols.some(w => w.join() === v.join()) && DE.verify(P, rationalTuple(v)).ok) sols.push(v); } }
+      const X = P.vars.map(DE.varTex);
+      Object.assign(C, { verdict: 'infinite', order: S.cons.positive ? 'ordered' : 'sample', orderKey: 'max', solutions: sols, vtext: 'Infinitely many solutions; the general solution is below.',
+        param: [`P:Start at $(${root.join(', ')})$ and repeat $${X[i2]} \\mapsto ${k === 1n ? '' : k}${X[i0]}${X[i1]} - ${X[i2]}$, or the same move on another coordinate; then permute the coordinates.`],
+        cert: `Vieta jumping: if $(${X.join(', ')})$ is a solution, so is the triple with one coordinate replaced by the other root of the quadratic in it. From any positive solution other than $(${root.join(', ')})$, exactly one such move lowers the largest coordinate, so every positive solution descends to $(${root.join(', ')})$ and is reached from it: the solutions form a ternary tree (Markov 1879; Hurwitz 1907 for general k).` + (S.cons.positive ? '' : ` Without a positivity constraint, also take $(0, 0, 0)$ and changes of sign of any two coordinates.`) });
+    }
+  }
+  const ts = fam('twosquares');
+  if (!C.final && ts && P.domain === 'Z') {
+    const N = DE.formPlusConst(eq).m; const pairs = DE.sumTwoSquares(N);
+    if (pairs) { const [i, j] = used; const out = new Set(); for (const [a, b] of pairs) for (const [u, v] of [[a, b], [b, a]]) for (const su of [1n, -1n]) for (const sv of [1n, -1n]) { const val = P.vars.map(() => '0'); val[i] = (su * u).toString(); val[j] = (sv * v).toString(); if (DE.verify(P, rationalTuple(val)).ok) out.add(val.join('|')); } const sols = [...out].map(s => s.split('|')); Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, cert: `Checked every ${DE.varTex(P.vars[i])} with ${DE.varTex(P.vars[i])}² ≤ ${N}.` }); }
+  }
+  S.res.complete = Object.keys(C).length ? C : null;
+}
+function linRow(p0, cs, params) {
+  const parts = []; if (p0 !== 0n) parts.push(p0.toString());
+  cs.forEach((c, k) => { if (c === 0n) return; const a = c < 0n ? -c : c; const body = (a === 1n ? '' : a.toString()) + params[k]; parts.push(parts.length ? (c < 0n ? '- ' : '+ ') + body : (c < 0n ? '-' : '') + body); });
+  return parts.length ? parts.join(' ') : '0';
+}
+function ecAdd(p, q) { // chord-and-tangent on Y^2 = X^3 + k (a = 0); null is the point at infinity
+  if (!p) return q; if (!q) return p; const eqR = (u, v) => u.n === v.n && u.d === v.d;
+  let lam; if (eqR(p.x, q.x)) { if (!eqR(p.y, q.y) || p.y.n === 0n) return null; lam = DE.rdiv(DE.rmul(DE.R(3n), DE.rmul(p.x, p.x)), DE.rmul(DE.R(2n), p.y)); }
+  else lam = DE.rdiv(DE.rsub(q.y, p.y), DE.rsub(q.x, p.x));
+  const x3 = DE.rsub(DE.rsub(DE.rmul(lam, lam), p.x), q.x); return { x: x3, y: DE.rsub(DE.rmul(lam, DE.rsub(p.x, x3)), p.y) };
+}
+const ecNeg = p => p && { x: p.x, y: DE.rneg(p.y) };
+function ecSample(G, T) { // a handful of points: small combinations of the generators, plus torsion
+  const mul = (p, n) => { let r = null; const b = n < 0 ? ecNeg(p) : p; for (let i = 0; i < Math.abs(n); i++) r = ecAdd(r, b); return r; };
+  const coeffs = G.length === 1 ? [[1], [-1], [2], [-2], [3], [-3]] : [[1, 0], [0, 1], [1, 1], [1, -1], [-1, 0], [0, -1], [-1, -1], [-1, 1], [2, 0], [0, 2]].map(c => c.concat(new Array(G.length - 2).fill(0)));
+  const pts = []; const add = p => { if (p && !pts.some(q => q.x.n === p.x.n && q.x.d === p.x.d && q.y.n === p.y.n && q.y.d === p.y.d)) pts.push(p); };
+  T.forEach(add);
+  for (const c of coeffs) { let p = null; c.forEach((n, i) => { p = ecAdd(p, mul(G[i], n)); }); for (const t of [null, ...T]) add(ecAdd(p, t)); }
+  const h = p => { const b = v => (v.n < 0n ? -v.n : v.n) > v.d ? (v.n < 0n ? -v.n : v.n) : v.d; return b(p.x).toString().length; };
+  return pts.filter(p => h(p) < 60).sort((a, b) => h(a) - h(b)).slice(0, 14);
+}
+function knownData() {
+  const P = S.P, cls = S.cls, out = { sols: [], notes: [] };
+  for (const m of S.famous || []) (m.f.sols || []).forEach((v, i) => { try { const u = m.toUser(v); if (DE.verify(P, rationalTuple(u)).ok) out.sols.push({ vals: u, by: (m.f.solBy && m.f.solBy[i]) || m.f.name, ref: m.f.refs[0] }); } catch (e) { /* skip */ } });
+  const g1 = cls.fam.find(f => f.id === 'genus1');
+  if (g1 && g1.data.fx.length === 4) { const f = g1.data.fx.map(c => c * g1.data.alpha); if (f[0] === 0n && f[2] === 0n && f[3] === 1n && f[1] < 0n && DE.isSquare(-f[1])) { const nn = DE.isqrt(-f[1]); out.notes.push({ html: `This is the congruent number curve for n = ${nn}: ${nn} is a congruent number (the area of a right triangle with rational sides) exactly when the curve has a rational point with y ≠ 0, i.e. positive rank. Tunnell's theorem gives a criterion that decides it, one direction assuming the Birch–Swinnerton-Dyer conjecture.`, refs: ['tunnell'] }); } }
+  const moK = cls.fam.find(f => f.id === 'mordell');
+  if (moK && P.domain === 'Z' && moK.data.k === -2n) out.notes.push({ html: "Fermat's sandwich: the solutions (3, ±5) say 25 < 26 < 27, and Fermat claimed 26 is the only number squeezed between a square and a cube. Euler's proof uses unique factorization in Z[√−2].", refs: ['conrad1'] });
+  if (moK && P.domain === 'Z' && moK.data.k === 1n) out.notes.push({ html: "The solutions (2, ±3) give 3² − 2³ = 1. By Mihăilescu's theorem (Catalan's conjecture, 2002) this is the only pair of consecutive perfect powers.", refs: ['mihailescu', 'metsankyla'] });
+  const fam = id => cls.fam.find(f => f.id === id);
+  if (fam('threecubes')) {
+    const k = DE.formPlusConst(P.eqs[0]).m; const kn = Number(k); const K = DE.KNOWN.threecubes;
+    const mod9 = ((kn % 9) + 9) % 9;
+    for (const r of K.reps) if (BigInt(r.k) === k) { const v = r.x; if (DE.verify(P, rationalTuple(v)).ok) out.sols.push({ vals: v, by: r.by, ref: r.ref }); }
+    if (K.open.includes(kn)) out.notes.push({ html: `${kn} is one of the seven k ≤ 1000 for which no representation is known (Booker–Sutherland 2021).` + (kn === 114 ? ' Epoch AI lists 114 as open as of July 2026.' : ''), refs: ['boosuth', 'epoch114'], status: 'open' });
+    if (K.noPrimitive.includes(kn)) out.notes.push({ html: `${kn} has representations, but no primitive one (gcd 1) is known.`, refs: ['boosuth'] });
+    if (mod9 === 4 || mod9 === 5) out.notes.push({ html: `k ≡ ${mod9} (mod 9): impossible, since cubes are 0 or ±1 mod 9.`, status: 'none' });
+  }
+  const nl = fam('nagell');
+  if (nl) for (const s of DE.KNOWN.nagell) if (s.n === nl.data.n && s.q === nl.data.q) { const v = P.vars.map(() => '0'); v[nl.data.xi] = s.x; v[nl.data.yi] = s.y; const vv = DE.verify(P, rationalTuple(v)); if (vv.ok) out.sols.push({ vals: v, by: 'Nagell–Ljunggren (classical)', ref: 'bugeaudmignotte' }); const v2 = v.slice(); v2[nl.data.yi] = '-' + s.y; if (s.q % 2 === 0 && DE.verify(P, rationalTuple(v2)).ok) out.sols.push({ vals: v2, by: 'Nagell–Ljunggren (classical)', ref: 'bugeaudmignotte' }); }
+  const mo = fam('mordell');
+  if (mo && P.domain === 'Z' && !(MT && MT.d[String(mo.data.k)])) { const k = mo.data.k; const ak = k < 0n ? -k : k; out.notes.push({ html: ak <= 10000000n ? `|k| = ${ak} ≤ 10⁷: the complete list of integer solutions is in the Bennett–Ghadermarzi tables.` : `|k| > 10⁷: beyond the Bennett–Ghadermarzi tables.`, refs: ['bennettghad'] }); }
+  return out;
+}
+
+/* ---------------- collect solutions from every source ---------------- */
+function allSolutions() {
+  const P = S.P; if (!P || !P.ok) return [];
+  const seen = new Map(); const add = (vals, src, extra = {}) => { const key = vals.join(','); if (seen.has(key)) { seen.get(key).src.add(src); return; } seen.set(key, Object.assign({ vals, src: new Set([src]) }, extra)); };
+  const C = S.res.complete; if (C && C.solutions) C.solutions.forEach(v => add(v.map(String), C.src || (C.final ? 'complete' : 'engine')));
+  const cert = certFor(P); if (cert) cert.values.forEach(v => { try { if (DE.verify(P, rationalTuple(v)).ok) add(v.map(String), 'Sage'); } catch (e) { /* skip */ } });
+  if (S.res.box && S.res.box.res) S.res.box.res.solutions.forEach(v => add(v, 'complete'));
+  if (S.res.search) S.res.search.solutions.forEach(v => add(v, 'search'));
+  if (S.res.known) S.res.known.sols.forEach(s => add(s.vals, 'literature', { by: s.by, ref: s.ref }));
+  const key = DE.eqKey(P);
+  for (const k of S.kb) if (k.eqKey === key && k.kind === 'solution' && k.status === 'verified' && Array.isArray(k.values)) { try { if (DE.verify(P, rationalTuple(k.values)).ok) add(k.values, 'log', { by: k.by }); } catch (e) { /* stale */ } }
+  if (S.claude && S.claude.sols) S.claude.sols.filter(s => s.ok).forEach(s => add(s.vals, 'Claude'));
+  const ed = eslpFam();
+  if (ed) { const all = [...seen.values()]; const triv = all.filter(s => DE.eslpKey(ed, s.vals).trivial); S.trivialCount = triv.length; return S.showTrivial ? all : all.filter(s => !DE.eslpKey(ed, s.vals).trivial); }
+  S.trivialCount = 0;
+  return [...seen.values()];
+}
+function eslpFam() { const f = S.cls && S.cls.fam.find(f => f.id === 'eslp'); return f ? f.data : null; }
+
+function certFor(P) {
+  if (!P || !P.ok || P.domain !== 'Z') return null; const key = DE.eqKey(P);
+  return (S.sessionCerts || []).find(c => c.eqKey === key) || S.kb.find(k => k.kind === 'certificate' && k.eqKey === key && Array.isArray(k.values)) || null;
+}
+/* ± symmetry: variables that occur only to even powers, and a joint sign flip of the rest */
+function symmetry() { if (!S.P || !S.P.ok || S.cons.positive || S.cons.nonneg) return null; const s = DE.signSymmetry(S.P); return (s.even.length || s.joint) ? s : null; }
+function groupInfo(sols) {
+  const ed = eslpFam();
+  if (ed) { const groups = new Map(); for (const s of sols) { const ek = DE.eslpKey(ed, s.vals); if (!groups.has(ek.key)) groups.set(ek.key, { rep: s.vals, ek, mult: 1, src: new Set(s.src), by: s.by, ref: s.ref }); else s.src.forEach(x => groups.get(ek.key).src.add(x)); } return { sym: null, eslp: ed, groups: [...groups.values()], total: groups.size }; }
+  const sym = symmetry(); const groups = new Map(); let total = 0;
+  for (const s of sols) {
+    let v = s.vals.map(x => DE.rParse(x)); let mult = 1;
+    if (sym) {
+      for (const i of sym.even) if (v[i].n !== 0n) { mult *= 2; if (v[i].n < 0n) v[i] = DE.R(-v[i].n, v[i].d); }
+      if (sym.joint) { const f = sym.rest.find(i => v[i].n !== 0n); if (f !== undefined) { mult *= 2; if (v[f].n < 0n) for (const i of sym.rest) v[i] = DE.R(-v[i].n, v[i].d); } }
+    }
+    const rep = v.map(DE.rstr); const key = rep.join(',');
+    if (!groups.has(key)) { groups.set(key, { rep, mult, src: new Set(s.src), by: s.by, ref: s.ref }); total += mult; }
+    else { const g = groups.get(key); s.src.forEach(x => g.src.add(x)); g.by = g.by || s.by; g.ref = g.ref || s.ref; }
+  }
+  return { sym, groups: [...groups.values()], total };
+}
+function symText(sym) {
+  const P = S.P; const parts = [];
+  const names = sym.even.map(i => P.vars[i]); const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
+  if (sym.even.length) parts.push((sym.even.length === 1 ? 'the sign of ' : 'the signs of ') + list);
+  if (sym.joint) parts.push(`a joint sign change of (${sym.rest.map(i => P.vars[i]).join(', ')})`);
+  return parts.join(' and ');
+}
+function countText(g) {
+  if (g.eslp) { const n = g.groups.length; return `${n} nontrivial primitive solution${n === 1 ? '' : 's'}, up to order${g.eslp.k % 2 === 0 ? ', signs' : ''} and swapping sides`; }
+  const n = g.total; const base = `${n} solution${n === 1 ? '' : 's'}`;
+  if (!g.sym || g.groups.length === n) return base;
+  return `${base} (${g.groups.length} up to ${symText(g.sym)})`;
+}
+function groupTex(g, sym) {
+  const P = S.P; const v = g.rep.map(x => DE.rParse(x));
+  const cell = (r, i) => { const t = r.d === 1n ? r.n.toString() : (r.n < 0n ? '-' : '') + '\\tfrac{' + (r.n < 0n ? -r.n : r.n) + '}{' + r.d + '}'; return sym && sym.even.includes(i) && r.n !== 0n ? '\\pm ' + t : t; };
+  const inner = '\\left(' + v.map(cell).join(',\\ ') + '\\right)';
+  return sym && sym.joint && sym.rest.some(i => v[i].n !== 0n) ? '\\pm' + inner : inner;
+}
+/* ---------------- verdict ---------------- */
+function verdict() {
+  const P = S.P, r = S.res, C = r.complete;
+  if (!P || !P.ok) return null;
+  const n = allSolutions().length;
+  const known = r.known || { notes: [] };
+  if (C && C.final && C.verdict === 'none') return { b: 'none', t: 'No solutions.', cert: C.cert || C.text };
+  if (r.local && r.local.obstruction) { const o = r.local.obstruction; return { b: 'none', t: 'No solutions.', cert: `Certificate: ${o.homogenized ? 'after clearing denominators (homogenizing), ' : ''}there is no ${o.primitive ? 'primitive ' : ''}solution modulo ${o.m}.` }; }
+  const cert = certFor(P);
+  if (cert) { const g = groupInfo(allSolutions()); return { b: n ? 'complete' : 'none', t: n ? `Complete: ${countText(g)}.` : 'No solutions.', cert: `Complete list certified by Sage (output pasted ${cert.created}); every solution re-verified here.` }; }
+  const fm = (S.famous || []).find(m => m.f.verdict && m.f.verdict[P.domain]);
+  if (fm) { const [b, t] = fm.f.verdict[P.domain]; const listed = (fm.f.sols || []).filter(v => { try { return DE.verify(P, rationalTuple(fm.toUser(v))).ok; } catch (e) { return false; } });
+    if (b === 'complete' && fm.f.sols.length && !listed.length) return { b: 'none', t: 'No solutions satisfying the constraints.', cert: fm.f.name + ': ' + fm.f.text };
+    const tt = b === 'complete' && fm.f.id === 'cannonball' ? `Complete: ${countText(groupInfo(allSolutions()))}.` : t;
+    return { b, t: tt, cert: `${fm.f.name}. ${fm.f.text}` }; }
+  if (C && C.verdict === 'infinite') return { b: 'complete', t: C.vtext || 'Infinitely many solutions; the general solution is below.', cert: C.param ? '' : C.cert };
+  if (C && C.verdict === 'rank0') return n === C.expected ? { b: 'complete', t: `Complete: ${n} rational solution${n === 1 ? '' : 's'}.`, cert: C.cert } : { b: 'partial', t: `Exactly ${C.expected} rational solution${C.expected === 1 ? '' : 's'}; ${n} found so far.`, cert: C.cert };
+  if (C && C.final) return { b: 'complete', t: `Complete: ${countText(groupInfo(allSolutions()))}.`, cert: C.cert };
+  if (r.box && r.box.res) return { b: 'complete', t: `Complete: ${countText(groupInfo(allSolutions()))}.`, cert: `The region is bounded (${r.box.box.reason}); every point was checked exactly.` };
+  if (known.notes.some(x => x.status === 'open') && !n) return { b: 'open', t: 'Open problem: no solution is known.', cert: '' };
+  if (r.solving) return { b: '', t: 'Solving exactly…', cert: '' };
+  if (r.searching) return { b: '', t: 'Searching…', cert: '' };
+  const s = r.search;
+  const ed = eslpFam();
+  if (s && s.kind === 'eslp' && ed && ed.infinite) { const g = groupInfo(allSolutions()); return { b: 'complete', t: `Infinitely many nontrivial solutions are known; ${g.groups.length} ${g.groups.length === 1 ? 'is' : 'are'} listed below.`, cert: coverText(s) + ' See the classification card for the parametric families.' }; }
+  if (s) {
+    const h = s.radius; const fin = S.cls.fam.find(f => f.status === 'finite');
+    const cover = coverText(s);
+    if (n) return { b: 'partial', t: `${countText(groupInfo(allSolutions()))} found; completeness not established.`, cert: cover + (fin ? ' The theory says there are finitely many.' : '') };
+    return { b: 'partial', t: `No solutions found (search ${s.stopped === 'time' ? 'reached' : 'to'} height ${h}).`, cert: cover + (r.local ? ` No local obstruction modulo ${r.local.checked.slice(0, 14).join(', ')}${r.local.checked.length > 14 ? ', …' : ''}.` : '') };
+  }
+  return { b: '', t: 'Analyzing…', cert: '' };
+}
+
+function coverText(s) {
+  if (s.kind === 'eslp') return s.radius == null ? 'The search found too many solutions to list completely; these are some of them.' : `Every primitive solution with all values at most ${s.radius}${s.nonnegOnly ? ' (nonnegative values)' : ' in absolute value'} has been found, by matching the sums on the two sides (meet in the middle).`;
+  const o = (s.others || []).map(v => v === 'denominator' ? 'the denominator' : '$' + DE.varTex(v) + '$');
+  const lst = o.length === 1 ? o[0] : o.slice(0, -1).join(', ') + ' and ' + o[o.length - 1];
+  if (!o.length) return '';
+  return `Every solution with ${o.length > 1 ? 'all of ' : ''}${lst} at most ${s.radius} in absolute value${s.rational ? ' (rational points in lowest terms, by numerators and denominator)' : ''} has been found; $${DE.varTex(s.solvedFor === 'the denominator' ? 'd' : s.solvedFor)}$ was solved for exactly.`
+}
+/* ---------------- rendering ---------------- */
+function renderAll() { renderVerdict(); renderClasses(); renderChecks(); renderSolutions(); renderClaudePanel(); renderElsewhere(); renderContribute(); }
+const badge = (b, label) => b ? `<span class="badge ${b}">${esc(label || ({ complete: 'settled', none: 'no solutions', partial: 'partial', open: 'open', finite: 'finitely many', infinite: 'infinitely many' }[b] || b))}</span>` : '';
+const squash = s => String(s).replace(/\\cdot|\s+/g, '');
+function normSame(P) { return P.src.length === P.eqs.length && P.eqs.every((e, i) => squash(DE.eqTex(e, P.vars)) === squash(P.src[i])) && !P.steps.length; }
+function renderVerdict() {
+  const P = S.P; const el = $('#verdict');
+  if (!P || !P.ok) { el.innerHTML = `<div class="verdict"><div class="vline">${P && P.error ? `<i>${esc(P.error)}</i>` : 'Type an equation on the left.'}</div></div>`; return; }
+  const v = verdict(); const fpc = P.eqs.length === 1 ? DE.formPlusConst(P.eqs[0]) : null;
+  const eqs = P.eqs.map(e => DE.eqTex(e, P.vars)).join('\\\\');
+  const facts = (S.cls.facts || []).map(f => `<span>${esc(f.k)} <b>${esc(f.v)}</b></span>`).join('');
+  const excl = P.exclusions.length ? `<li>Excluded: ${P.exclusions.map(x => tex(DE.termsTex(x, P.vars) + ' = 0')).join(', ')} (zeros of denominators).</li>` : '';
+  const cons = Object.entries(S.cons).filter(([k, on]) => on && !(S.domain === 'Q' && k === 'primitive')).map(([k]) => CONS.find(c => c.k === k).l.toLowerCase());
+  el.innerHTML = `<div class="verdict">
+    <div class="am-label">${S.domain === 'Z' ? 'Integer' : 'Rational'} solutions${cons.length ? ' · ' + esc(cons.join(', ')) : ''}</div>
+    <div class="bigeq">${tex(P.src.length > 1 ? `\\left\\{\\begin{array}{l}${P.src.join('\\\\')}\\end{array}\\right.` : P.src[0], true)}</div>
+    ${v ? `<div class="vline">${badge(v.b)} ${esc(v.t)}</div>${v.cert ? `<div class="note">${rich(v.cert)}</div>` : ''}` : ''}
+    ${S.res.search && S.res.search.kind !== 'eslp' && S.res.search.stopped === 'time' && !(v && (v.b === 'complete' || v.b === 'none')) ? `<div class="row" style="margin-top:8px">${S.res.searchingMore ? '<span class="note">Searching further…</span>' : `<button class="am-btn" id="moreSearch">Keep searching (${S.searchSec} s)</button>`}</div>` : ''}
+    <ul class="steps">${normSame(P) ? '' : `<li>Normal form: ${tex(P.eqs.length > 1 ? `\\left\\{\\begin{array}{l}${P.eqs.map(e => DE.eqTex(e, P.vars)).join('\\\\')}\\end{array}\\right.` : eqs)}</li>`}${P.steps.map(s => `<li>${esc(s)}</li>`).join('')}${excl}</ul>
+    <div class="facts">${facts}</div></div>`;
+}
+function renderClasses() {
+  const P = S.P; const el = $('#classes'); if (!P || !P.ok) { el.innerHTML = ''; return; }
+  const fam = S.cls.fam;
+  const splitCard = S.split ? `<div class="card"><h4>Splits into cases ${badge('complete', 'reduction')}</h4><p>Equation ${S.split.eqIndex + 1} is a product of linear factors in ${tex(DE.varTex(S.split.vars[0]))} and ${tex(DE.varTex(S.split.vars[1]))}, so each solution satisfies one of:</p><ul class="steps">${S.split.branches.map(b => { const mo = b.cls.fam.find(f => f.id === 'mordell'); return `<li>${tex(b.rel)}: ${mo ? tex(mordellTexFor(b.sub, mo)) + ', a Mordell equation' : tex(b.sub.eqs.map(e => DE.eqTex(e, b.sub.vars)).join(',\\ ')) + (b.cls.fam[0] ? ' (' + esc(b.cls.fam[0].title.split('  ')[0]) + ')' : '')}</li>`; }).join('')}</ul></div>` : '';
+  const famCards = splitCard + (S.famous || []).map(m => `<div class="card"><h4>${esc(m.f.name)} ${badge('complete', 'famous equation')}</h4><p>${linkNames(esc(m.f.text))}</p>${m.f.param ? m.f.param.map(paramLine).join('') : ''}<ul class="refs">${m.f.refs.map(refItem).join('')}</ul></div>`).join('');
+  el.innerHTML = `<div class="sec"><span class="am-label">Classification &amp; methods</span></div>` + famCards + (fam.length ? fam.map(f => `<div class="card"><h4>${esc(f.title)} ${badge(f.status === 'complete' ? 'complete' : f.status === 'none' ? 'none' : f.status === 'open' ? 'open' : f.status === 'finite' ? 'finite' : f.status === 'infinite' ? 'infinite' : 'partial', { complete: 'algorithm exists', none: 'no solutions', open: 'no general method', finite: 'finitely many', infinite: 'infinitely many', partial: 'partial theory' }[f.status] || f.status)}</h4><p>${linkNames(esc(f.text))}</p>${(f.refs || []).length ? `<ul class="refs">${f.refs.map(refItem).join('')}</ul>` : ''}</div>`).join('') : '<p class="empty">No special structure recognized.</p>');
+}
+function renderChecks() {
+  const P = S.P, el = $('#checks'); if (!P || !P.ok) { el.innerHTML = ''; return; }
+  const r = S.res; const items = [];
+  const C = r.complete;
+  const solvedElse = !!((C && (C.final || C.verdict === 'infinite')) || (r.box && r.box.res) || certFor(P) || (S.famous || []).some(m => m.f.verdict && m.f.verdict[P.domain]));
+  if (r.bqTimeout) items.push(`<div class="card"><h4>Exact solver: out of time ${badge('partial', S.searchSec + ' s')}</h4><p>This equation has a complete method (the binary quadratic solver), but it stopped after ${S.searchSec} seconds while computing ${esc(r.bqTimeout)}. ${S.searchSec < 60 ? '<button class="am-btn" id="bqMore">Try again with 60 s</button> or choose a longer time limit above.' : 'Larger time limits are not offered; the search below still looks for solutions.'}</p></div>`);
+  if (C && C.param) items.push(`<div class="card"><h4>General solution</h4>${(Array.isArray(C.param) ? C.param.map(paramLine) : [`<div class="bigeq param">${tex(C.param, true)}</div>`]).join('')}${C.cert ? `<p class="note">${rich(C.cert)}</p>` : ''}</div>`);
+  if (r.local) {
+    if (r.local.obstruction) { const o = r.local.obstruction; items.push(`<div class="card"><h4>Local obstruction ${badge('none', 'certificate')}</h4><p>No ${o.primitive ? 'primitive ' : ''}solution modulo ${o.m}${o.homogenized ? ' (for the homogenized equation, which captures rational solutions)' : ''}. Every ${S.domain === 'Z' ? 'integer' : 'rational'} solution would give one, so there are none.</p></div>`); }
+    else if (solvedElse) items.push(`<details class="card fold"><summary><h4>Congruences</h4><span class="note">not needed here; expand for the local checks</span></summary><p>Solvable modulo ${r.local.checked.join(', ')}${r.local.primitive ? ' (primitive solutions)' : ''}. No obstruction from these moduli.</p></details>`);
+    else items.push(`<div class="card"><h4>Congruences</h4><p>Solvable modulo ${r.local.checked.join(', ')}${r.local.primitive ? ' (primitive solutions)' : ''}. No obstruction from these moduli${r.local.skipped.length ? `; ${r.local.skipped.length} larger moduli skipped for time` : ''}.</p><p class="note">${(S.famous || []).some(m => m.f.id === 'selmer' || m.f.id.startsWith('lind')) ? 'This is exactly the famous case where solvability modulo every m (and over the reals) does not give a global solution.' : "Local solvability everywhere does not imply a global solution (e.g. Selmer's 3x³ + 4y³ + 5z³ = 0)."}</p></div>`);
+  } else if (!solvedElse) items.push(`<div class="card"><h4>Congruences</h4><p class="note">Checking small moduli…</p></div>`);
+  if (r.known && r.known.notes.length) items.push(...r.known.notes.map(nt => `<div class="card"><h4>From the literature ${nt.status ? badge(nt.status) : ''}</h4><p>${linkNames(esc(nt.html))}</p>${(nt.refs || []).length ? `<ul class="refs">${nt.refs.map(refItem).join('')}</ul>` : ''}</div>`));
+  if (r.jobError) items.push(`<div class="card"><p class="msg bad">${esc(r.jobError)}</p></div>`);
+  el.innerHTML = `<div class="sec"><span class="am-label">Certificates &amp; checks</span></div>` + items.join('');
+}
+function solChip(s) {
+  const srcs = [...s.src]; const lit = s.by ? ` · ${s.by}` : '';
+  return `<span class="sol${srcs.includes('literature') ? ' lit' : ''}">${tex(DE.solTex(s.vals))}<small>${esc(srcs.join(' + ') + lit)} · verified</small></span>`;
+}
+function eslpTex(g, k) { const side = arr => arr.length ? arr.map(x => `{${x}}^{${k}}`).join(' + ') : '0'; return side(g.ek.a) + ' = ' + side(g.ek.b); }
+function groupChip(g, sym) {
+  const ed = eslpFam();
+  if (ed) {
+    const srcs = [...g.src]; let extra = '';
+    if (ed.k >= 4 && ed.k % 2 === 0 && ed.L.length === ed.R.length) { const sq = arr => arr.reduce((s, x) => { const r = DE.rParse(x); return s + r.n * r.n; }, 0n); extra = sq(g.ek.a) === sq(g.ek.b) ? ' · squares agree too' : ' · squares differ'; }
+    return `<span class="sol${srcs.includes('literature') ? ' lit' : ''}">${tex(eslpTex(g, ed.k))}<small>${esc(srcs.join(' + '))}${extra} · verified</small></span>`;
+  }
+  const srcs = [...g.src]; const lit = g.by ? ` · ${g.by}` : '';
+  return `<span class="sol${srcs.includes('literature') ? ' lit' : ''}">${tex(groupTex(g, sym))}<small>${esc(srcs.join(' + ') + lit)} · verified</small></span>`;
+}
+function renderSolutions() {
+  const P = S.P, el = $('#solutions'); if (!P || !P.ok) { el.innerHTML = ''; return; }
+  const sols = allSolutions(); const r = S.res;
+  const head = `<div class="sec"><span class="am-label">Solutions</span><span class="note">${tex('(' + P.vars.map(DE.varTex).join(', ') + ')')}</span></div>`;
+  const s = r.search; const proj = s && s.projective;
+  const C = r.complete;
+  const G = groupInfo(sols); const inf = C && (C.verdict === 'infinite' || C.verdict === 'param');
+  if (inf && C.order === 'ordered') { const key = C.orderKey === 'max' ? (g => g.rep.reduce((m, x) => { const v = DE.rParse(x); const a = v.n < 0n ? -v.n : v.n; return a > m ? a : m; }, 0n)) : (g => { const v = DE.rParse(g.rep[C.orderKey]); return v.n < 0n ? -v.n : v.n; }); G.groups.sort((a, b) => { const p = key(a), q = key(b); return p < q ? -1 : p > q ? 1 : 0; }); }
+  const pm = G.sym && G.groups.length < G.total ? ' Each ± stands for both signs.' : '';
+  const ed = eslpFam(); let sqNote = '';
+  if (ed && ed.k >= 4 && ed.k % 2 === 0 && ed.L.length === ed.R.length && G.groups.length) { const sq = arr => arr.reduce((t, x) => { const q = DE.rParse(x); return t + q.n * q.n; }, 0n); const agree = G.groups.filter(g => sq(g.ek.a) === sq(g.ek.b)).length; sqNote = ` In ${agree} of these ${G.groups.length} the sums of squares agree as well.`; }
+  const lead = !sols.length ? '' : ed && ed.infinite && r.search && r.search.kind === 'eslp' ? (r.search.radius == null ? `Infinitely many solutions are known. Here are some, not necessarily the smallest.` : (() => { const R = BigInt(r.search.radius); const mx = g => g.rep.reduce((m, x) => { const v = DE.rParse(x); const t = v.n < 0n ? -v.n : v.n; return t > m ? t : m; }, 0n); const within = G.groups.filter(g => mx(g) <= R).length, beyond = G.groups.length - within; return beyond ? `Infinitely many solutions are known. ${within ? `All ${within} with every value at most ${r.search.radius} are listed first` : `None has every value at most ${r.search.radius}`}; the ${beyond === 1 ? 'one' : beyond} beyond that ${beyond === 1 ? 'comes' : 'come'} from the literature.` : `Infinitely many solutions are known. Here are all ${G.groups.length} with every value at most ${r.search.radius}, smallest first.`; })()) + sqNote : inf ? (C.order === 'ordered' ? `Infinitely many solutions. Here are the first ${G.groups.length}${G.sym ? ' up to sign' : ''}, by ${C.orderKey === 'max' ? 'the largest coordinate' : 'the size of $' + DE.varTex(P.vars[C.orderKey]) + '$'}; the general solution under Certificates & checks produces them all.` : 'Infinitely many solutions. Here are a few, not necessarily the smallest; the general solution under Certificates & checks produces them all.') + pm : countText(G) + '.' + pm + sqNote;
+  let body = sols.length ? `<div class="note rich">${rich(lead)}</div><div class="sols">${G.groups.slice(0, 160).map(g => groupChip(g, G.sym)).join('')}</div>` + (G.groups.length > 160 ? `<p class="note">…and ${G.groups.length - 160} more.</p>` : '') : `<p class="empty">${r.searching ? 'Searching…' : 'None found yet.'}</p>`;
+  if (eslpFam()) body += S.trivialCount || S.showTrivial ? `<p class="note">${S.showTrivial ? 'Trivial solutions are shown.' : `${S.trivialCount} trivial solution${S.trivialCount === 1 ? '' : 's'} hidden (the two sides are the same numbers rearranged).`} <button class="am-btn" id="toggleTrivial">${S.showTrivial ? 'Hide trivial' : 'Show them'}</button></p>` : `<p class="note">Trivial solutions, where the two sides are the same numbers rearranged, are left out.</p>`;
+  if (proj && S.domain === 'Z' && !eslpFam()) body += `<p class="note">Homogeneous equation: listed up to sign are the primitive solutions (gcd 1); every solution is an integer multiple of one of these, and (0, …, 0) is trivial.</p>`;
+  if (s && s.rational) body += `<p class="note">Rational points are found by searching integer points on the homogenized equation; a point is listed once, in lowest terms.</p>`;
+  if (s && s.families && s.families.length) body += `<p class="note">On these fibers the remaining variable is free: ${esc(s.families.join('; '))}.</p>`;
+  if (sols.some(x => x.by)) body += `<ul class="refs">${[...new Set(sols.filter(x => x.ref).map(x => x.ref))].map(refItem).join('')}</ul>`;
+  el.innerHTML = head + body;
+}
+
+/* ---------------- compute elsewhere ---------------- */
+function sagecellUrl(code) { return 'https://sagecell.sagemath.org/?lang=sage&c=' + encodeURIComponent(code); }
+function codeBlock(id, title, code, extra) { return `<div class="codehead"><span class="am-label">${esc(title)}</span><button class="am-btn" data-copy="${id}">Copy</button>${extra || ''}</div><pre id="${id}">${esc(code)}</pre>`; }
+function renderElsewhere() {
+  const P = S.P, el = $('#elsewhere'); if (!P || !P.ok || !S.code) { el.innerHTML = ''; return; }
+  const c = S.code; const pyBtn = PY.state === 'ready' ? '<button class="am-btn" id="runPy">Run SymPy here</button>' : PY.state === 'loading' ? '<span class="note">Loading Python…</span>' : PY.state === 'failed' ? `<span class="note">Python could not load here${PY.err ? ': ' + esc(PY.err) : ''}.</span>` : '<button class="am-btn" id="loadPy">Load Python (≈15 MB)</button>';
+  el.innerHTML = `<div class="sec"><span class="am-label">Compute elsewhere</span></div><div class="card">
+    ${codeBlock('codeSage', 'Sage', c.sage, `<a class="am-btn" href="${esc(sagecellUrl(c.sage))}" target="_blank" rel="noopener">Open in SageMathCell</a>`)}
+    ${/SOLUTIONS/.test(c.sage) && S.domain === 'Z' && !certFor(P) ? `<div class="form"><span class="note">This code proves its answer. Run it, then paste the output here to certify the complete list:</span><textarea class="am-input" id="sageOut" placeholder="SOLUTIONS [(...), ...]" style="font-family:var(--mono);font-size:13px;min-height:60px"></textarea><div class="row"><button class="am-btn" id="certify">Certify</button><span class="msg" id="certMsg"></span></div></div>` : ''}
+    ${codeBlock('codeMagma', 'Magma', c.magma, `<a class="am-btn" href="http://magma.maths.usyd.edu.au/calc/" target="_blank" rel="noopener">Magma calculator</a>`)}
+    ${codeBlock('codePy', 'SymPy (runs in this page)', c.sympy, pyBtn)}
+    <pre id="pyOut" hidden></pre></div>`;
+}
+document.addEventListener('click', async e => {
+  const cp = e.target.closest('[data-copy]'); if (cp) { const t = $('#' + cp.dataset.copy); try { await navigator.clipboard.writeText(t.textContent); cp.textContent = 'Copied'; setTimeout(() => { cp.textContent = 'Copy'; }, 1200); } catch (_) { cp.textContent = 'Select & copy'; } return; }
+  if (e.target.id === 'loadPy') { loadPython(); return; }
+  if (e.target.id === 'moreSearch') { keepSearching(); return; }
+  if (e.target.id === 'toggleTrivial') { S.showTrivial = !S.showTrivial; renderSolutions(); renderVerdict(); return; }
+  if (e.target.id === 'certify') { certifyFromSage(); return; }
+  if (e.target.id === 'runPy') { const out = $('#pyOut'); out.hidden = false; out.textContent = 'Running…'; try { out.textContent = await py(S.code.sympy, 60000) || '(no output)'; } catch (err) { out.textContent = String(err.message); } }
+});
+
+async function certifyFromSage() {
+  const P = S.P, msg = $('#certMsg'), txt = $('#sageOut').value; const say = (t, bad) => { msg.textContent = t; msg.className = 'msg' + (bad ? ' bad' : ''); };
+  const at = txt.indexOf('SOLUTIONS'); if (at < 0) { say('Paste the line that starts with SOLUTIONS.', true); return; }
+  const n = P.vars.length; const tuples = [...txt.slice(at).matchAll(/\(([^()]*)\)/g)].map(m => m[1].split(',').map(x => x.trim()).filter(Boolean)).filter(t => t.length === n && t.every(x => /^-?\d+$/.test(x)));
+  if (!/SOLUTIONS\s*\[\s*\]/.test(txt) && !tuples.length) { say('Could not read any solutions in that output.', true); return; }
+  const bad = tuples.filter(t => !DE.verify(Object.assign({}, P, { constraints: {} }), rationalTuple(t)).ok);
+  if (bad.length) { say(`(${bad[0].join(', ')}) is not a solution: this output is for a different equation.`, true); return; }
+  const set = new Set(tuples.map(t => t.join(',')));
+  const missing = allSolutions().filter(s => !set.has(s.vals.join(',')));
+  if (missing.length) { say(`The pasted list misses (${missing[0].vals.join(', ')}), which is a verified solution, so it cannot be the complete list for this equation.`, true); return; }
+  const entry = { kind: 'certificate', eqKey: DE.eqKey(P), eqTex: P.src.join(',\\ '), domain: 'Z', values: tuples, status: 'verified', by: 'Sage', source: 'Sage (generated code, output pasted by you)', text: `${today()}: Sage certified the complete list of ${tuples.length} integer solution${tuples.length === 1 ? '' : 's'}; each re-verified by exact substitution.` };
+  S.sessionCerts = (S.sessionCerts || []).concat([Object.assign({ created: today() }, entry)]);
+  try { if (db) await addKB(entry); say('Certified and logged.'); } catch (err) { say('Certified for this session; not logged: ' + err.message, true); }
+  renderAll(); plotFit();
+}
+async function keepSearching() {
+  const prev = S.res.search; if (!prev || S.res.searchingMore) return; const id = S.runId;
+  S.res.searchingMore = true; renderVerdict();
+  try {
+    const r = await jobs.run('search', S.P, { timeMs: S.searchSec * 1000, max: 150, start: prev.radius + 1 }); if (id !== S.runId) return;
+    const seen = new Set(prev.solutions.map(v => v.join(',')));
+    S.res.search = Object.assign({}, r, { solutions: prev.solutions.concat(r.solutions.filter(v => !seen.has(v.join(',')))), families: [...new Set([...(prev.families || []), ...(r.families || [])])] });
+  } catch (e) { if (e.message !== 'cancelled') S.res.jobError = e.message; }
+  S.res.searchingMore = false; renderAll(); plotDraw();
+}
+/* ---------------- Claude ---------------- */
+let sample = null, db = null, user = null;
+const hasClaude = typeof window.claude === 'object' && window.claude && typeof window.claude.use === 'function';
+if (hasClaude) {
+  claude.use('sample').then(s => { sample = s; renderClaudePanel(); }).catch(() => {});
+  claude.use('db').then(d => { db = d; S.dbChecked = true; if (db) { subscribeLog(); loadCachedReport(); } else renderLog(); }).catch(() => { S.dbChecked = true; renderLog(); });
+  claude.use('user').then(u => { user = u; }).catch(() => {});
+}
+const TIERS = [['quick', 'Quick'], ['default', 'Standard'], ['complex', 'Deep']];
+S.tier = 'complex';
+let claudeCtl = null; const activity = [];
+function renderClaudePanel() {
+  const el = $('#claude'); const P = S.P; if (!P || !P.ok) { el.innerHTML = ''; return; }
+  const head = `<div class="sec"><span class="am-label">Ask Claude</span></div>`;
+  const v = verdict() || {}; const settled = v.b === 'complete' || v.b === 'none';
+  const why = settled ? 'The engine has settled this equation. Claude can add what the engine cannot: why the method works, a proof you can follow, the history and literature, and related equations worth trying.' : 'The engine has not settled this equation. Claude can look for a transformation or a proof, search for more solutions with the page\'s exact tools, connect it to the literature, and say honestly what is known.';
+  const state = S.claudeBusy ? '' : S.claude ? `<p class="note">Claude's report for this equation is below (${esc(TIERS.find(t => t[0] === S.claude.tier)?.[1] || S.claude.tier)}${S.claude.fromCache ? ', saved' : ''}).</p>` : `<p class="note">Not run yet for this equation. It runs only when you click, on your own Claude usage.</p>`;
+  const tierHelp = `<p class="note">Quick: a short take in seconds. Standard: about a minute. Deep: the most capable model, a few minutes, best for unsettled equations.</p>`;
+  if (!sample) { el.innerHTML = head + `<div class="card"><p class="note">${hasClaude ? 'Connecting to Claude…' : 'Open this page inside Claude to let Claude analyze the equation with the engine\'s tools.'}</p></div>`; return; }
+  const cached = S.cachedReport && !S.claude ? `<p class="note">A saved report from ${esc(S.cachedReport.created)} (${esc(S.cachedReport.tier)}) exists for this equation. <button class="am-btn" id="showCached">Show it</button></p>` : '';
+  const tiers = `<span class="am-seg">${TIERS.map(([k, l]) => `<button class="am-btn${S.tier === k ? ' is-on' : ''}" data-tier="${k}" aria-pressed="${S.tier === k}">${l}</button>`).join('')}</span>`;
+  const pyNote = PY.state === 'ready' ? '<span class="note">SymPy available to Claude.</span>' : '';
+  const ctrl = S.claudeBusy ? `<button class="am-btn" id="stopClaude">Stop</button><span class="note">${esc(S.claudeStatus || 'Thinking…')}</span>` : `<button class="am-btn is-on" id="askClaude">${S.claude ? 'Ask again' : settled ? 'Ask Claude to explain' : 'Ask Claude to dig deeper'}</button>${tiers}${pyNote}`;
+  const acts = activity.length ? `<ul class="activity">${activity.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : '';
+  const stream = S.claudeBusy && S.stream ? `<div class="stream">${esc(S.stream.slice(-700))}</div>` : '';
+  el.innerHTML = head + `<div class="card"><p>${esc(why)}</p>${state}<div class="claude-actions">${ctrl}</div>${S.claudeBusy ? '' : tierHelp}${cached}${acts}${stream}${S.claudeErr ? `<p class="msg bad">${esc(S.claudeErr)}</p>` : ''}</div>` + (S.claude ? claudeReportHtml(S.claude) : '');
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tier]'); if (t) { S.tier = t.dataset.tier; renderClaudePanel(); return; }
+  if (e.target.id === 'askClaude') askClaude();
+  if (e.target.id === 'stopClaude' && claudeCtl) claudeCtl.abort();
+  if (e.target.id === 'showCached' && S.cachedReport) { try { S.claude = processClaude(JSON.parse(S.cachedReport.json), true); renderAll(); plotDraw(); } catch (_) { /* bad cache */ } }
+});
+function engineSummary() {
+  const P = S.P, r = S.res, lines = [];
+  if (P.steps.length) lines.push('Normalization: ' + P.steps.join(' '));
+  lines.push('Classification: ' + (S.cls.fam.map(f => `${f.title} [${f.status}]`).join('; ') || 'none'));
+  if (S.split) lines.push('CASE SPLIT: ' + S.split.branches.map(b => `${b.rel} gives ${b.lines.join(' & ')} [${b.cls.fam.map(f => f.title).join('; ')}]`).join(' | '));
+  lines.push('Invariants: ' + S.cls.facts.map(f => `${f.k}=${f.v}`).join(', '));
+  if (r.local) lines.push(r.local.obstruction ? `LOCAL OBSTRUCTION: no ${r.local.obstruction.primitive ? 'primitive ' : ''}solution mod ${r.local.obstruction.m}` : `Solvable modulo ${r.local.checked.join(',')}`);
+  const C = r.complete; if (C) lines.push(`Complete solver: verdict=${C.verdict}${C.cert ? '; ' + C.cert : ''}`);
+  if (r.box && r.box.res) lines.push('Bounded region enumerated completely.');
+  if (r.search) lines.push(`Search: radius ${r.search.radius} completed (solved for ${r.search.solvedFor}); ${r.search.solutions.length} solutions.`);
+  const sols = allSolutions(); if (sols.length) lines.push('Verified solutions so far: ' + sols.slice(0, 40).map(s => '(' + s.vals.join(', ') + ')' + (s.by ? ' [' + s.by + ']' : '')).join(' '));
+  if (r.known && r.known.notes.length) lines.push('Known: ' + r.known.notes.map(n => n.html).join(' '));
+  const key = DE.eqKey(P); const kb = S.kb.filter(k => k.eqKey === key);
+  if (kb.length) lines.push('Log entries for this equation: ' + kb.slice(0, 12).map(k => `[${k.created}, ${k.kind}, ${k.status}] ${k.text || ''} ${k.source ? '(source: ' + k.source + ')' : ''}`).join(' | '));
+  return lines.join('\n');
+}
+function buildPrompt() {
+  const P = S.P;
+  const cons = Object.entries(S.cons).filter(([k, on]) => on && !(S.domain === 'Q' && k === 'primitive')).map(([k]) => k).join(', ') || 'none';
+  return `You are the research assistant inside "Diophantine Analyzer", an educational tool by a mathematician (strong in number theory and combinatorics). A deterministic engine has already analyzed the problem. Your job: go deeper. Classify it precisely, look for transformations that simplify it (factoring, substitutions, completing squares, reduction to a known family), connect it to the literature, find solutions, and give an honest account of what is proved.
+
+PROBLEM
+Domain: ${S.domain === 'Z' ? 'integers' : 'rational numbers'}
+Constraints: ${cons}
+As typed: ${S.lines.filter(l => l.trim()).join(' ; ')}
+Normalized (each line = 0):
+${DE.problemText(P)}
+Variables: ${P.vars.join(', ')}
+${P.exclusions.length ? 'Denominators that must not vanish: ' + P.exclusions.map(x => DE.termsText(x, P.vars)).join(' ; ') : ''}
+
+ENGINE FINDINGS
+${engineSummary()}
+
+CURATED BIBLIOGRAPHY (cite by id when relevant; you may cite other works only if you are sure they exist; they will be flagged as unverified)
+${Object.entries(REFS).map(([id, r]) => `${id}: ${r.c}`).join('\n')}
+
+TOOLS (exact arithmetic, running in the page)
+- verify_solution: exact substitution, also checks constraints and denominators.
+- search_solutions: bounded exact search to a given height.
+- check_modulus: is the system solvable modulo m (primitive solutions for homogeneous/rational problems)?
+- check_identity: does lhs - rhs expand to 0? Use it to confirm every algebraic rewrite you present.
+- lookup_mordell: the page's complete, proven table for y^2 = x^3 + k, 0 < |k| <= ${MT ? MT.N : 0} (rank, generators, all integral points).
+- analyze_equations: classify a reduced equation or system with the page engine (families, famous-equation catalog, case splits).
+${PY.state === 'ready' ? '- run_sympy: run Python with SymPy loaded (print results).\n' : ''}Rules:
+1. Report a solution only if verify_solution confirmed it in this session.
+2. Confirm algebraic transformations with check_identity before presenting them as correct. In the final JSON, list under transformations only identities a reader would want checked (factorizations, completed squares, changes of variables written as polynomial identities); describe substitutions such as z = y in words, and never list trivial ones like yy = y^2.
+3. Say precisely whether a claim is proved here, a known theorem (cite), conditional (e.g. on GRH/BSD), conjectural, or unknown. Never claim completeness without a proof or a citation.
+4. Use LaTeX between $...$ for mathematics. Write for a strong undergraduate.
+5. You have only a few tool rounds; spend them on what matters.
+6. When you reduce the problem to a standard family, check the reduced equation with analyze_equations, and for a Mordell equation call lookup_mordell: its result is a complete, proven answer, so report the solutions (verified) and status complete, citing the table and the bibliography ids it names. Never write "as I recall" about anything a tool here can check; if no tool covers it, cite a bibliography id or say plainly that it is not verified here.
+
+FINAL MESSAGE: only this JSON object (no other text):
+{"summary": "2-4 sentences", "classification": "one line", "status": "complete|infinite|none|partial|open|unknown", "status_note": "what exactly is proved and how", "transformations": [{"description": "...", "lhs": "expression", "rhs": "expression"}], "methods": [{"name": "...", "how": "..."}], "argument": "the proof or proof sketch, or the best partial argument", "solutions": [{"values": {"${P.vars[0]}": "..."}, "note": "..."}], "families": [{"description": "...", "latex": "..."}], "references": [{"id": "curated id or null", "cite": "full citation", "why": "..."}], "sage": "Sage code worth running, or empty", "magma": "Magma code worth running, or empty", "next_steps": ["..."]}`;
+}
+function claudeTools() {
+  const P = S.P; const tools = [
+    { name: 'verify_solution', description: 'Exactly substitute values into the equations. Returns {ok, why}. Values may be integers or fractions like "3/5".', inputSchema: { type: 'object', properties: { values: { type: 'object', description: 'map variable -> value as a string' } }, required: ['values'] },
+      execute: (inp) => { const vals = DE.parseAssignment(P, inp.values || {}); const v = DE.verify(P, vals); const tup = vals.map(DE.rstr); activity.push(`verify (${tup.join(', ')}): ${v.ok ? 'ok' : v.why.join('; ')}`); renderClaudePanel(); if (v.ok) S.claudeVerified.add(tup.join(',')); return { ok: v.ok, why: v.why, tuple: tup }; } },
+    { name: 'search_solutions', description: 'Exact bounded search for solutions with all coordinates (numerators/denominator for rationals) up to `height` in absolute value, for up to `seconds` seconds (max 30). Returns solutions found and the height fully covered.', inputSchema: { type: 'object', properties: { height: { type: 'integer' }, seconds: { type: 'number' } }, required: ['height'] },
+      execute: async (inp, ctx) => { const h = Math.max(1, Math.min(5000, Number(inp.height) || 50)); const sec = Math.max(1, Math.min(30, Number(inp.seconds) || 8)); activity.push(`search to height ${h} (${sec}s)…`); renderClaudePanel(); const onAbort = () => toolJobs.cancel(); ctx.signal.addEventListener('abort', onAbort); try { const r = await toolJobs.run('search', P, { bound: h, timeMs: sec * 1000, max: 60 }); activity.push(`searched to height ${r.radius}: ${r.solutions.length} solution(s)`); renderClaudePanel(); r.solutions.forEach(s => S.claudeVerified.add(s.join(','))); return { solutions: r.solutions.slice(0, 40), fully_covered_height: r.radius, stopped: r.stopped, families: r.families }; } finally { ctx.signal.removeEventListener('abort', onAbort); } } },
+    { name: 'check_modulus', description: 'Is the system solvable modulo m (2 <= m <= 100000, limited by m^variables)? Returns {solvable, example_residues}.', inputSchema: { type: 'object', properties: { m: { type: 'integer' } }, required: ['m'] },
+      execute: (inp) => { const r = DE.checkMod(P, inp.m); activity.push(`mod ${r.modulus}: ${r.solvable ? 'solvable' : 'NO solutions'}`); renderClaudePanel(); return r; } },
+    { name: 'check_identity', description: 'Check that lhs - rhs expands to zero (polynomials or rational functions, syntax like 2x^3 - (y+1)^2). Returns {identical, difference_numerator}.', inputSchema: { type: 'object', properties: { lhs: { type: 'string' }, rhs: { type: 'string' } }, required: ['lhs', 'rhs'] },
+      execute: (inp) => { const r = DE.identityCheck(inp.lhs, inp.rhs); S.idLog.push({ lhs: String(inp.lhs), rhs: String(inp.rhs), ok: r.identical }); activity.push(`identity ${String(inp.lhs).slice(0, 40)} = ${String(inp.rhs).slice(0, 40)}: ${r.identical ? 'holds' : 'fails'}`); renderClaudePanel(); return r; } },
+    { name: 'lookup_mordell', description: `Look up y^2 = x^3 + k in the page's precomputed Sage table (0 < |k| <= ${MT ? MT.N : 0}). Returns rank, torsion order, generators, and the complete list of integral points, with the method and citations. Use it whenever an equation reduces to a Mordell equation.`, inputSchema: { type: 'object', properties: { k: { type: 'integer' } }, required: ['k'] },
+      execute: (inp) => { const k = String(Math.trunc(Number(inp.k))); const e = MT && MT.d[k]; activity.push(`Mordell table k = ${k}: ${e ? 'found' : 'not in table'}`); renderClaudePanel();
+        if (!e) return { k, in_table: false, note: `Outside the page's table (0 < |k| <= ${MT ? MT.N : 0}). Complete integral-point lists exist for all 0 < |k| <= 10^7 (Bennett–Ghadermarzi, ref id bennettghad) but are not loaded here; say so rather than giving a list from memory.` };
+        const [r, t, meth, flat, gens] = e; const pts = []; for (let q = 0; q < flat.length; q += 2) pts.push([flat[q], flat[q + 1]]);
+        return { k, in_table: true, rank: r, torsion_order: t, generators: gens, integral_points_with_y_ge_0: pts, count_with_signs: pts.reduce((s, p) => s + (String(p[1]) === '0' ? 1 : 2), 0), complete: true, method: (meth === 'pari' ? "PARI ellrank (matching unconditional bounds) + saturation" : 'mwrank') + ", then Sage integral_points (elliptic logarithms), computed for this page", cite: ['gpz (|k| <= 10^4)', 'bennettghad (|k| <= 10^7)'] }; } },
+    { name: 'analyze_equations', description: 'Run the page engine on a different (e.g. reduced) equation or system: returns its classification (families such as mordell with k, pell, thue, genus1, ...), any famous-equation match, and any complete answer the engine has (e.g. from the Mordell table). Same domain as the current problem.', inputSchema: { type: 'object', properties: { equations: { type: 'array', items: { type: 'string' } } }, required: ['equations'] },
+      execute: (inp) => { const lines = (inp.equations || []).map(String).slice(0, 6); const Q = DE.buildProblem(lines, { domain: S.domain }); activity.push(`analyze ${lines.join(' ; ').slice(0, 60)}`); renderClaudePanel();
+        if (!Q.ok) return { ok: false, error: Q.error }; const cl = DE.classify(Q); const out = { ok: true, variables: Q.vars, normal_form: DE.problemText(Q), families: cl.fam.map(f => ({ id: f.id, title: f.title, status: f.status, k: f.data && f.data.k != null ? String(f.data.k) : undefined, refs: f.refs })), famous: DE.matchFamous(Q).map(m => m.f.name) };
+        const mo = cl.fam.find(f => f.id === 'mordell'); if (mo && MT && MT.d[String(mo.data.k)]) out.mordell_table = `k = ${mo.data.k} is in the table: call lookup_mordell for the complete answer.`;
+        const sp = Q.eqs.length > 1 && DE.splitBranches(Q); if (sp) out.case_split = sp.branches.map(b => ({ case: b.rel, becomes: b.lines, families: DE.classify(b.sub).fam.map(f => f.title) }));
+        return out; } },
+  ];
+  if (PY.state === 'ready') tools.push({ name: 'run_sympy', description: 'Run Python 3 code with SymPy already imported (from sympy import *). Print what you need; returns stdout (truncated).', inputSchema: { type: 'object', properties: { code: { type: 'string' } }, required: ['code'] },
+    execute: async (inp) => { activity.push('running SymPy…'); renderClaudePanel(); const out = await py(String(inp.code), 100000); activity.push('SymPy done'); renderClaudePanel(); return String(out).slice(-6000); } });
+  return tools;
+}
+const ERRCOPY = { not_granted: 'Claude access was declined for this page.', sampling_disabled: 'Claude is not available for this account.', rate_limited: 'Too many requests or usage limit reached; try again later.', session_expired: 'Please sign in to Claude again.', refused: 'Claude declined this request.', empty_completion: 'Claude returned nothing; try a different tier.', invalid_json: 'Claude\'s answer could not be parsed; try again.', tools_unavailable: 'Page tools are not available in this view.', prompt_too_large: 'The problem description is too large.', upstream_error: 'Connection problem; try again.' };
+async function askClaude() {
+  if (!sample || S.claudeBusy) return;
+  S.claudeBusy = true; S.claudeErr = ''; S.stream = ''; S.claudeStatus = 'Thinking… (deep analyses can take a minute or two)'; activity.length = 0; S.claudeVerified = new Set(); S.idLog = [];
+  claudeCtl = new AbortController(); const runAt = S.runId; renderClaudePanel();
+  try {
+    let tools = claudeTools();
+    try { const lim = await sample.limits(); if (!lim.tools) tools = undefined; } catch (_) { /* assume tools */ }
+    const out = await sample.json(buildPrompt(), { tools, modelTier: S.tier, signal: claudeCtl.signal, onText: ({ text }) => { S.stream = text; S.claudeStatus = 'Writing…'; renderClaudePanel(); } });
+    if (runAt !== S.runId) return;
+    S.claude = processClaude(out, false); S.cachedReport = null;
+    saveReport(out); autoLog();
+  } catch (e) {
+    if (e && e.code === 'cancelled') S.claudeErr = 'Stopped.'; else S.claudeErr = (e && ERRCOPY[e.code]) || (e && e.message) || String(e);
+    if (e && (e.code === 'not_granted' || e.code === 'sampling_disabled' || e.code === 'capability_disabled')) sample = null;
+  } finally { S.claudeBusy = false; claudeCtl = null; renderAll(); plotDraw(); }
+}
+// a single monomial on each side (yy = y^2): true but not worth displaying
+function trivialIdentity(l, r) { const mono = s => { s = String(s).replace(/\s+/g, '').replace(/^[+-]/, ''); return !/[()+\-\/]/.test(s); }; return mono(l) && mono(r); }
+function processClaude(o, fromCache) {
+  const P = S.P; o = o && typeof o === 'object' ? o : {};
+  const sols = (Array.isArray(o.solutions) ? o.solutions : []).slice(0, 60).map(s => { try { const vals = DE.parseAssignment(P, s.values || s); const v = DE.verify(P, vals); return { vals: vals.map(DE.rstr), ok: v.ok, why: v.why, note: s.note || '' }; } catch (err) { return { bad: String(err.message), raw: JSON.stringify(s.values || s), ok: false, note: s.note || '' }; } });
+  const refs = (Array.isArray(o.references) ? o.references : []).slice(0, 20).map(r => ({ r, id: matchRef(r) }));
+  const trans = (Array.isArray(o.transformations) ? o.transformations : []).slice(0, 12).map(t => { let ok = null; try { if (t.lhs && t.rhs) ok = DE.identityCheck(t.lhs, t.rhs).identical; } catch (_) { ok = null; } return { t, ok }; });
+  return { o, sols, refs, trans, fromCache, tier: S.tier };
+}
+function claudeReportHtml(c) {
+  const o = c.o; const st = { complete: 'complete', infinite: 'complete', none: 'none', partial: 'partial', open: 'open' }[o.status] || 'partial';
+  const parts = [];
+  parts.push(`<div class="card rich"><h4>Claude's report ${badge(st, o.status || 'unknown')} ${c.fromCache ? '<span class="badge">saved</span>' : ''}</h4>${o.classification ? `<p><i>${esc(o.classification)}</i></p>` : ''}${rich(o.summary)}${o.status_note ? `<p class="note">${rich(o.status_note)}</p>` : ''}</div>`);
+  if (c.trans.length) parts.push(`<div class="card"><h4>Transformations</h4>${c.trans.map(({ t, ok }) => `<div class="rich">${rich(t.description || '')}${t.lhs && t.rhs && !(ok === true && trivialIdentity(t.lhs, t.rhs)) ? `<div class="bigeq" style="font-size:18px">${safeExprTex(t.lhs)} ${tex('=')} ${safeExprTex(t.rhs)} ${ok === true ? '<span class="badge ok" title="The page expanded both sides with exact arithmetic and found them equal, so this step is not taken on Claude\'s word.">checked by expansion</span>' : ok === false ? badge('bad', 'not an identity') : badge('open', 'not checkable')}</div>` : ''}</div>`).join('')}</div>`);
+  if (Array.isArray(o.methods) && o.methods.length) parts.push(`<div class="card rich"><h4>Methods</h4>${o.methods.map(m => `<p><b>${esc(m.name || '')}</b>: ${rich(m.how || '').replace(/^<p>|<\/p>$/g, '')}</p>`).join('')}</div>`);
+  if (o.argument) parts.push(`<div class="card rich"><h4>Argument</h4>${rich(o.argument)}</div>`);
+  if (c.sols.length) parts.push(`<div class="card"><h4>Solutions Claude proposed</h4><div class="sols">${c.sols.map(s => s.vals ? `<span class="sol">${tex(DE.solTex(s.vals))}<small>${s.ok ? 'verified' : 'FAILS: ' + esc(s.why.join('; '))}</small></span>` : `<span class="sol"><small>unreadable: ${esc(s.raw)}</small></span>`).join('')}</div></div>`);
+  if (Array.isArray(o.families) && o.families.length) parts.push(`<div class="card rich"><h4>Families</h4>${o.families.map(f => `${rich(f.description || '')}${f.latex ? `<div class="bigeq">${tex(f.latex, true)}</div>` : ''}`).join('')}<p class="note">Parametric families are Claude's claims; spot-check members with the disagree form below.</p></div>`);
+  if (c.refs.length) parts.push(`<div class="card"><h4>References</h4><ul class="refs">${c.refs.map(({ r, id }) => `<li>${id ? `${esc(REFS[id].c)} ${httpsLink(REFS[id].u)} ${badge('ok', 'in library')}` : `${esc(r.cite || '')} ${badge('open', 'unverified — check before citing')}`}${r.why ? `<br><span class="note">${esc(r.why)}</span>` : ''}</li>`).join('')}</ul></div>`);
+  const code = [o.sage ? codeBlock('cSage', 'Sage (from Claude)', String(o.sage), `<a class="am-btn" href="${esc(sagecellUrl(String(o.sage)))}" target="_blank" rel="noopener">Open in SageMathCell</a>`) : '', o.magma ? codeBlock('cMagma', 'Magma (from Claude)', String(o.magma)) : ''].join('');
+  if (code) parts.push(`<div class="card">${code}</div>`);
+  if (Array.isArray(o.next_steps) && o.next_steps.length) parts.push(`<div class="card rich"><h4>Next steps</h4><ul class="refs">${o.next_steps.map(s => `<li>${rich(s).replace(/^<p>|<\/p>$/g, '')}</li>`).join('')}</ul></div>`);
+  return parts.join('');
+}
+function safeExprTex(s) { const p = DE.parseEquation(String(s)); if (p.ok) return tex(p.latex.replace(/ = 0$/, '')); return `<code>${esc(s)}</code>`; }
+
+/* ---------------- knowledge log (db) ---------------- */
+let unsubLog = null, logTimer = null;
+function subscribeLog() {
+  if (!db || unsubLog) return;
+  logTimer = setTimeout(() => { if (!S.kbLoaded) { $('#logList').innerHTML = '<p class="empty">The log can\'t be reached yet.</p>'; } }, 10000);
+  try {
+    unsubLog = db.collection('kb').orderBy('created', 'desc').limit(500).onSnapshot(snap => {
+      if (!snap.metadata.fromCache) clearTimeout(logTimer); S.kbLoaded = true;
+      S.kb = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); renderLog(); renderSolutions(); plotDraw();
+    }, err => { clearTimeout(logTimer); $('#logList').innerHTML = `<p class="empty">Log unavailable (${esc(err.code)}).</p>`; });
+  } catch (e) { $('#logList').innerHTML = '<p class="empty">Log unavailable.</p>'; }
+}
+function renderLog() {
+  const el = $('#logList');
+  if (!db) { el.innerHTML = `<p class="empty">${hasClaude ? (S.dbChecked ? 'The log needs Claude\'s storage, which is not available in this view.' : 'Loading…') : 'Open this page inside Claude to keep a shared log.'}</p>`; return; }
+  if (!S.kb.length) { el.innerHTML = '<p class="empty">Nothing yet. Verified solutions, references and notes will appear here, dated.</p>'; return; }
+  el.innerHTML = S.kb.map(k => `<div class="logentry"><button class="am-btn x" data-kbdel="${esc(k.id)}" aria-label="Remove entry">Remove</button><span class="d">${esc(k.created || '')}</span> ${badge(k.status === 'verified' ? 'ok' : k.status === 'refuted' ? 'bad' : 'open', k.status || 'note')}<br>${esc(k.text || '')}${k.eqTex ? `<div style="font-size:16px">${tex(k.eqTex)}</div>` : ''}${k.source ? `<div class="note">Source: ${/^https:\/\//.test(k.source) ? httpsLink(k.source, k.source) : esc(k.source)}</div>` : ''}${k.assessment ? `<div class="note rich">${rich(k.assessment)}</div>` : ''}</div>`).join('');
+}
+async function addKB(entry) {
+  if (!db) throw new Error('The log is not available in this view.');
+  if (entry.kind === 'solution' && S.kb.some(k => k.kind === 'solution' && k.eqKey === entry.eqKey && Array.isArray(k.values) && k.values.join(',') === entry.values.join(','))) return null;
+  const body = Object.assign({ created: today(), by: 'user', status: 'note' }, entry);
+  return db.collection('kb').add(JSON.parse(JSON.stringify(body)));
+}
+document.addEventListener('click', async e => {
+  const d = e.target.closest('[data-kbdel]'); if (d && db) { try { await db.doc('kb/' + d.dataset.kbdel).delete(); } catch (err) { /* ignore */ } }
+});
+$('#noteAdd').addEventListener('click', async () => {
+  const text = $('#noteText').value.trim(); if (!text) return; const msg = $('#noteMsg');
+  try { await addKB({ kind: 'note', text: `${today()}: ${text}`, source: $('#noteSrc').value.trim(), status: 'note' }); $('#noteText').value = ''; $('#noteSrc').value = ''; msg.textContent = 'Added.'; msg.className = 'msg'; }
+  catch (err) { msg.textContent = err.message; msg.className = 'msg bad'; }
+});
+const eqLabel = P => P.src.join(',\\ ');
+function autoLog() { // store Claude's verified solutions that nothing else had found
+  if (!db || !S.claude) return; const P = S.P; const key = DE.eqKey(P);
+  const known = new Set(allSolutions().filter(s => [...s.src].some(x => x !== 'Claude')).map(s => s.vals.join(',')));
+  for (const s of S.claude.sols) if (s.ok && !known.has(s.vals.join(','))) {
+    addKB({ kind: 'solution', eqKey: key, eqTex: eqLabel(P), domain: S.domain, values: s.vals, status: 'verified', by: 'Claude', text: `${today()}: Claude found ${S.domain === 'Z' ? 'an integer' : 'a rational'} solution (${s.vals.join(', ')}), verified by exact substitution.`, source: 'Claude (' + S.tier + ' tier)' }).catch(() => {});
+  }
+}
+async function saveReport(o) { if (!db) return; try { await db.doc('reports/' + DE.hashKey(DE.eqKey(S.P) + '|' + S.domain + '|' + JSON.stringify(S.cons))).set({ created: today(), tier: S.tier, eq: DE.problemText(S.P), json: JSON.stringify(o).slice(0, 200000) }); } catch (e) { /* non-fatal */ } }
+async function loadCachedReport() { S.cachedReport = null; if (!db || !S.P || !S.P.ok) return; const id = S.runId; try { const snap = await db.doc('reports/' + DE.hashKey(DE.eqKey(S.P) + '|' + S.domain + '|' + JSON.stringify(S.cons))).get(); if (id === S.runId && snap.exists) { S.cachedReport = snap.data(); renderClaudePanel(); } } catch (e) { /* ignore */ } }
+
+/* ---------------- disagree / contribute ---------------- */
+function renderContribute() {
+  const P = S.P, el = $('#contribute'); if (!P || !P.ok) { el.innerHTML = ''; return; }
+  const key = DE.eqKey(P); const mine = S.kb.filter(k => k.eqKey === key && k.kind !== 'solution');
+  el.innerHTML = `<div class="sec"><span class="am-label">Disagree, or know more?</span></div><div class="card">
+    <p class="note">Tell the Analyzer what it missed: a solution, a reference, an argument that there are no (more) solutions. Solutions are checked on the spot; other claims are logged and can be sent to Claude for an assessment.</p>
+    <div class="form"><div class="row"><select class="am-input" id="cKind"><option value="solution">A solution</option><option value="reference">A reference</option><option value="argument">An argument / proof</option><option value="other">Something else</option></select></div>
+    <textarea class="am-input" id="cText" placeholder="e.g. (x, y) = (3, 5), or a citation, or an argument"></textarea>
+    <input class="am-input wide" id="cSrc" placeholder="Source (optional): a link or citation">
+    <div class="row"><button class="am-btn" id="cSubmit">Check &amp; save</button>${sample ? '<button class="am-btn" id="cAsk">Ask Claude to assess</button>' : ''}<span class="msg" id="cMsg"></span></div></div>
+    ${mine.length ? `<span class="am-label lab">Logged for this equation</span>${mine.map(k => `<div class="logentry"><span class="d">${esc(k.created)}</span> ${badge(k.status === 'supported' ? 'ok' : k.status === 'refuted' ? 'bad' : 'open', k.status)}<br>${esc(k.text)}${k.assessment ? `<div class="note rich">Claude: ${rich(k.assessment)}</div>` : ''}</div>`).join('')}` : ''}</div>`;
+}
+document.addEventListener('click', async e => {
+  if (e.target.id !== 'cSubmit' && e.target.id !== 'cAsk') return;
+  const P = S.P; const kind = $('#cKind').value, text = $('#cText').value.trim(), src = $('#cSrc').value.trim(), msg = $('#cMsg');
+  if (!text) return; const key = DE.eqKey(P);
+  const say = (t, bad) => { msg.textContent = t; msg.className = 'msg' + (bad ? ' bad' : ''); };
+  if (kind === 'solution' && e.target.id === 'cSubmit') {
+    let vals; try { vals = DE.parseAssignment(P, text); } catch (err) { say('Could not read the values: ' + err.message + '. Try (3, 5) or x=3, y=5.', true); return; }
+    const v = DE.verify(P, vals); const tup = vals.map(DE.rstr);
+    if (!v.ok) { say(`That does not check out: ${v.why.join('; ')}.`, true); return; }
+    say(`Verified: (${tup.join(', ')}) is a solution.`);
+    try { await addKB({ kind: 'solution', eqKey: key, eqTex: eqLabel(P), domain: S.domain, values: tup, status: 'verified', by: 'user', text: `${today()}: added ${S.domain === 'Z' ? 'an integer' : 'a rational'} solution (${tup.join(', ')}), verified by exact substitution.`, source: src }); } catch (err) { say('Verified, but not saved: ' + err.message, true); }
+    renderSolutions(); plotDraw(); return;
+  }
+  let ref = null;
+  try { ref = await addKB({ kind, eqKey: key, eqTex: eqLabel(P), domain: S.domain, status: 'pending', by: 'user', text: `${today()}: ${kind}: ${text}`, source: src }); say('Logged.'); } catch (err) { say('Not saved: ' + err.message, true); }
+  if (e.target.id === 'cAsk' && sample) {
+    say('Asking Claude…');
+    try {
+      const prompt = `A user of the Diophantine Analyzer disagrees with or adds to the analysis. Assess the claim carefully and honestly.\n\nPROBLEM (${S.domain === 'Z' ? 'integers' : 'rationals'}; constraints: ${Object.keys(S.cons).filter(k => S.cons[k]).join(', ') || 'none'}):\n${DE.problemText(P)}\n\nENGINE FINDINGS:\n${engineSummary()}\n\nCLAIM (${kind}): ${text}\nSOURCE: ${src || 'none given'}\n\nUse verify_solution for any concrete solution and check_identity for algebra. Reply with only JSON: {"verdict": "supported|refuted|uncertain", "reasoning": "2-6 sentences, LaTeX in $...$", "verified_solutions": [{"values": {}}]}`;
+      const out = await sample.json(prompt, { tools: claudeTools(), modelTier: S.tier });
+      const vd = ['supported', 'refuted', 'uncertain'].includes(out.verdict) ? out.verdict : 'uncertain';
+      msg.className = 'msg rich' + (vd === 'refuted' ? ' bad' : ''); msg.innerHTML = `<b>Claude: ${esc(vd)}.</b> ` + rich(out.reasoning || '').replace(/^<p>|<\/p>$/g, '');
+      if (ref) await ref.update({ status: vd, assessment: String(out.reasoning || '').slice(0, 4000) });
+      if (Array.isArray(out.verified_solutions)) for (const s of out.verified_solutions) { try { const vals = DE.parseAssignment(P, s.values || s); if (DE.verify(P, vals).ok) await addKB({ kind: 'solution', eqKey: key, eqTex: eqLabel(P), domain: S.domain, values: vals.map(DE.rstr), status: 'verified', by: 'Claude', text: `${today()}: solution (${vals.map(DE.rstr).join(', ')}) from assessing a user's claim, verified by exact substitution.`, source: src }); } catch (_) { /* skip */ } }
+    } catch (err) { say((err && ERRCOPY[err.code]) || (err && err.message) || 'Claude could not assess this.', true); }
+  }
+});
+
+/* ---------------- log drawer ---------------- */
+(function () {
+  const btn = $('#logBtn'), pane = $('#logpane');
+  const set = open => { pane.classList.toggle('open', open); btn.setAttribute('aria-expanded', open); pane.setAttribute('aria-hidden', !open); if (open) { const a = $('#am-about'); a.classList.remove('open'); a.setAttribute('aria-hidden', 'true'); } };
+  btn.addEventListener('click', () => set(!pane.classList.contains('open')));
+  $('#logClose').addEventListener('click', () => set(false));
+  addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+  document.querySelector('[data-am-about]').addEventListener('click', () => set(false));
+})();
+
+/* ---------------- picture: real locus + solutions ---------------- */
+/* Two views. "Shape": equal scales, framed on the curve's landmarks (points with horizontal or vertical
+   tangents, singular points, axis crossings) plus the small solutions near them. "All points": a signed-log
+   (asinh) scale on each axis, scaled independently, so huge and tiny solutions share one picture. */
+const cv = $('#plot'), ctx2 = cv.getContext('2d');
+const V = { mode: 'shape', cx: 0, cy: 0, sx: 24, sy: 24, ok: false, ax: 0, ay: 1, z: -1, feats: [] };
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const Tf = v => V.mode === 'all' ? Math.asinh(v) : v, Ti = u => V.mode === 'all' ? Math.sinh(u) : u;
+function plotTerms(eq) { // numeric terms in the two plotted coordinates (chart z = 1 for projective curves)
+  return eq.terms.map(t => ({ c: Number(t.c), a: t.e[V.ax] || 0, b: t.e[V.ay] || 0, rest: t.e.some((k, i) => k && i !== V.ax && i !== V.ay && i !== V.z) })).filter(t => !t.rest);
+}
+function evalD(ts, x, y) { // F, Fx, Fy, Fxx, Fxy, Fyy and a magnitude scale
+  let F = 0, Fx = 0, Fy = 0, Fxx = 0, Fxy = 0, Fyy = 0, M = 0;
+  for (const { c, a, b } of ts) {
+    const xa = Math.pow(x, a), yb = Math.pow(y, b), v = c * xa * yb; F += v; M += Math.abs(v);
+    if (a) Fx += c * a * Math.pow(x, a - 1) * yb;
+    if (b) Fy += c * b * xa * Math.pow(y, b - 1);
+    if (a > 1) Fxx += c * a * (a - 1) * Math.pow(x, a - 2) * yb;
+    if (a && b) Fxy += c * a * b * Math.pow(x, a - 1) * Math.pow(y, b - 1);
+    if (b > 1) Fyy += c * b * (b - 1) * xa * Math.pow(y, b - 2);
+  }
+  return { F, Fx, Fy, Fxx, Fxy, Fyy, M };
+}
+function landmarks(ts) {
+  const out = []; const add = (x, y, kind) => { if (!isFinite(x) || !isFinite(y) || Math.abs(x) > 1e7 || Math.abs(y) > 1e7) return; if (out.some(p => Math.hypot(p.x - x, p.y - y) < 1e-6 * (1 + Math.hypot(x, y)))) return; out.push({ x, y, kind }); };
+  // axis crossings: real roots of F(x, 0) and F(0, y)
+  const uni = (pick) => { const c = []; for (const t of ts) { const k = pick(t); if (k === null) continue; c[k] = (c[k] || 0) + t.c; } for (let i = 0; i < c.length; i++) c[i] = c[i] || 0; return c; };
+  const rr = c => { try { return realRootsNum(c); } catch (_) { return []; } };
+  rr(uni(t => t.b ? null : t.a)).forEach(x => add(x, 0, 'axis'));
+  rr(uni(t => t.a ? null : t.b)).forEach(y => add(0, y, 'axis'));
+  // tangency / singular points: Newton on (F, Fx) and (F, Fy) from seeds at many scales
+  const seeds = [[0, 0]]; for (let r = 0.25; r <= 3e4; r *= 2) for (let k = 0; k < 12; k++) seeds.push([r * Math.cos(k * Math.PI / 6 + 0.3), r * Math.sin(k * Math.PI / 6 + 0.3)]);
+  for (const which of ['x', 'y']) for (const [x0, y0] of seeds) {
+    let x = x0, y = y0, ok = false;
+    for (let it = 0; it < 60; it++) {
+      const d = evalD(ts, x, y); const G = which === 'x' ? d.Fx : d.Fy, Gx = which === 'x' ? d.Fxx : d.Fxy, Gy = which === 'x' ? d.Fxy : d.Fyy;
+      const det = d.Fx * Gy - d.Fy * Gx; if (!isFinite(det) || Math.abs(det) < 1e-300) break;
+      const dx = (d.F * Gy - d.Fy * G) / det, dy = (d.Fx * G - d.F * Gx) / det;
+      x -= dx; y -= dy; if (!isFinite(x) || !isFinite(y)) break;
+      if (Math.abs(dx) + Math.abs(dy) < 1e-10 * (1 + Math.abs(x) + Math.abs(y))) { const e = evalD(ts, x, y); ok = Math.abs(e.F) <= 1e-7 * (1 + e.M); break; }
+    }
+    if (ok) add(x, y, which === 'x' ? 'horizontal tangent' : 'vertical tangent');
+  }
+  return out;
+}
+function realRootsNum(c) { // real roots of a numeric polynomial (low -> high)
+  while (c.length && c[c.length - 1] === 0) c.pop(); const n = c.length - 1; if (n < 1) return [];
+  if (n === 1) return [-c[0] / c[1]];
+  const crit = realRootsNum(c.slice(1).map((v, i) => v * (i + 1)));
+  const M = 1 + Math.max(...c.slice(0, n).map(v => Math.abs(v / c[n])));
+  const pts = [-M, ...crit.filter(x => x > -M && x < M), M]; const f = x => { let s = 0; for (let i = n; i >= 0; i--) s = s * x + c[i]; return s; };
+  const out = [];
+  for (let i = 0; i + 1 < pts.length; i++) { let a = pts[i], b = pts[i + 1], fa = f(a), fb = f(b); if (fa === 0) { out.push(a); continue; } if (fa * fb > 0) continue; for (let k = 0; k < 200; k++) { const m = (a + b) / 2, fm = f(m); if (fa * fm <= 0) { b = m; fb = fm; } else { a = m; fa = fm; } } out.push((a + b) / 2); }
+  return out;
+}
+function plotAvailable(on, cap) { $('#plotwrap').classList.toggle('noplot', !on); for (const id of ['viewShape', 'viewAll']) { $('#' + id).disabled = !on; $('#' + id).title = on ? $('#' + id).dataset.tip || $('#' + id).title : 'No picture for this equation'; } if (!on) { $('#plotcap').textContent = cap || 'picture'; $('#plotnote').textContent = ''; } }
+function plotSetup() {
+  const P = S.P; const msg = $('#plotmsg'); V.ok = false; V.feats = [];
+  for (const id of ['viewShape', 'viewAll']) { const b = $('#' + id); if (!b.dataset.tip) b.dataset.tip = b.title; }
+  if (!P || !P.ok) { v3Off(); plotAvailable(false); msg.hidden = false; msg.textContent = 'The picture appears once the equation parses.'; plotDraw(); return; }
+  const ch3 = surfaceEligible(P);
+  if (ch3 > -2) { plotAvailable(true); msg.hidden = true; $('#plotnote').textContent = ''; v3Setup(P, ch3); return; }
+  v3Off();
+  const homog = DE.isHomog(P.eqs[0]) && P.vars.length === 3;
+  if (P.vars.length === 2) { V.ax = 0; V.ay = 1; V.z = -1; V.ok = true; }
+  else if (homog) { V.ax = 0; V.ay = 1; V.z = 2; V.ok = true; }
+  if (!V.ok) { plotAvailable(false, 'no picture'); msg.hidden = false; const what = P.eqs.length > 1 ? `a system in ${P.vars.length} unknowns` : P.vars.length === 1 ? 'an equation in one unknown' : `a non-homogeneous equation in ${P.vars.length} unknowns`;
+    msg.textContent = `No picture for ${what}. The picture draws plane curves: one equation in two unknowns, or a homogeneous equation in three (drawn in the chart ${P.vars[2] || 'z'} = 1).`; plotDraw(); return; }
+  plotAvailable(true); msg.hidden = true;
+  $('#plotcap').textContent = (homog ? `chart ${P.vars[2]} = 1 · ` : '') + (V.mode === 'all' ? 'signed-log scale' : 'real locus');
+  try { V.feats = landmarks(plotTerms(P.eqs[0])); } catch (e) { V.feats = []; }
+  plotFit();
+}
+function plotPoints() {
+  if (!V.ok) return [];
+  return allSolutions().map(s => { const v = s.vals.map(x => { const r = DE.rParse(x); return Number(r.n) / Number(r.d); }); if (V.z >= 0) { if (v[V.z] === 0) return null; return { x: v[V.ax] / v[V.z], y: v[V.ay] / v[V.z], lit: s.src.has('literature') }; } return { x: v[V.ax], y: v[V.ay], lit: s.src.has('literature') }; }).filter(p => p && isFinite(p.x) && isFinite(p.y));
+}
+function fitBox(pts, equal) {
+  const W = cv.clientWidth || 400, H = cv.clientHeight || 300;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const p of pts) { const X = Tf(p.x), Y = Tf(p.y); x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
+  const minSpan = V.mode === 'all' ? 2 : 6;
+  const grow = (a, b) => { const span = Math.max(b - a, minSpan); const m = (a + b) / 2; return [m - span * 0.62, m + span * 0.62]; };
+  [x0, x1] = grow(x0, x1); [y0, y1] = grow(y0, y1);
+  V.cx = (x0 + x1) / 2; V.cy = (y0 + y1) / 2;
+  V.sx = W / (x1 - x0); V.sy = H / (y1 - y0);
+  if (equal) V.sx = V.sy = Math.min(V.sx, V.sy);
+}
+function plotFit() {
+  if (!V.ok) { plotDraw(); return; }
+  const sols = plotPoints();
+  if (V.mode === 'all') {
+    const pts = sols.length ? sols.concat(V.feats) : V.feats.concat([{ x: -10, y: -10 }, { x: 10, y: 10 }]);
+    fitBox(pts.length ? pts.concat([{ x: 0, y: 0 }]) : [{ x: 0, y: 0 }], false);
+  } else {
+    const F = V.feats.length ? V.feats : [{ x: 0, y: 0 }];
+    const ext = Math.max(1, ...F.map(p => Math.max(Math.abs(p.x), Math.abs(p.y))));
+    const near = sols.filter(p => Math.max(Math.abs(p.x), Math.abs(p.y)) <= Math.max(12, 3 * ext)).sort((a, b) => Math.max(Math.abs(a.x), Math.abs(a.y)) - Math.max(Math.abs(b.x), Math.abs(b.y))).slice(0, 12);
+    fitBox(F.concat(near, [{ x: 0, y: 0 }]), true);
+  }
+  plotDraw();
+}
+function plotDraw() {
+  if (V3.on) { v3Build(false); return; }
+  const dpr = Math.min(2.5, window.devicePixelRatio || 1); const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx2.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx2.fillStyle = css('--paper-card'); ctx2.fillRect(0, 0, W, H);
+  if (!V.ok || !S.P || !S.P.ok) { const note = $('#plotnote'); if (note) note.textContent = ''; return; }
+  const toX = x => W / 2 + (Tf(x) - V.cx) * V.sx, toY = y => H / 2 - (Tf(y) - V.cy) * V.sy;
+  const fromX = px => Ti(V.cx + (px - W / 2) / V.sx), fromY = py => Ti(V.cy - (py - H / 2) / V.sy);
+  const log = V.mode === 'all';
+  // lattice dots (linear view, when they are far enough apart)
+  if (!log && V.sx >= 9) { ctx2.fillStyle = css('--grid'); const xa = Math.ceil(fromX(0)), xb = Math.floor(fromX(W)), ya = Math.ceil(fromY(H)), yb = Math.floor(fromY(0)); if ((xb - xa) * (yb - ya) < 40000) for (let x = xa; x <= xb; x++) for (let y = ya; y <= yb; y++) { ctx2.beginPath(); ctx2.arc(toX(x), toY(y), 1.3, 0, 7); ctx2.fill(); } }
+  ctx2.strokeStyle = css('--line'); ctx2.lineWidth = 1; ctx2.beginPath(); ctx2.moveTo(0, toY(0)); ctx2.lineTo(W, toY(0)); ctx2.moveTo(toX(0), 0); ctx2.lineTo(toX(0), H); ctx2.stroke();
+  // ticks
+  ctx2.fillStyle = css('--ink-faint'); ctx2.font = '10px "JetBrains Mono", monospace';
+  const ticks = (lo, hi, s) => { // values in data space
+    if (!log) { const st = niceStep(70 / s); const out = []; for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) if (Math.abs(v) > st * 1e-9) out.push(v); return out; }
+    const out = []; let last = -Infinity;
+    const cands = []; for (let e = 0; e <= 15; e++) for (const m of [1, 2, 5]) { cands.push(m * 10 ** e, -m * 10 ** e); }
+    cands.sort((a, b) => a - b);
+    for (const v of cands) { if (v < lo || v > hi) continue; const px = Math.asinh(v) * s; if (px - last >= 46) { out.push(v); last = px; } }
+    return out;
+  };
+  if (W > 240) {
+    const yAxisX = Math.min(W - 36, Math.max(3, toX(0) + 4)), xAxisY = Math.min(H - 4, Math.max(12, toY(0) + 12));
+    for (const x of ticks(fromX(0), fromX(W), V.sx)) ctx2.fillText(fmt(x), toX(x) + 3, xAxisY);
+    for (const y of ticks(fromY(H), fromY(0), V.sy)) ctx2.fillText(fmt(y), yAxisX, toY(y) - 3);
+  }
+  // curves via marching squares on the pixel grid (works in either scale)
+  const P = S.P; const g = 3; const nx = Math.ceil(W / g) + 1, ny = Math.ceil(H / g) + 1;
+  const xs = Array.from({ length: nx }, (_, i) => fromX(i * g)), ys = Array.from({ length: ny }, (_, j) => fromY(j * g));
+  // zeros of denominators are excluded: never draw inside cells where a denominator changes sign
+  const exTs = P.exclusions.map(ex => plotTerms({ terms: ex }));
+  const D = new Int8Array(nx * ny); if (exTs.length) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let s = 1; for (const ts of exTs) { let v = 0; for (const t of ts) v += t.c * Math.pow(xs[i], t.a) * Math.pow(ys[j], t.b); s *= v > 0 ? 1 : v < 0 ? -1 : 0; } D[j * nx + i] = s; }
+  P.eqs.forEach((eq, k) => {
+    const ts = plotTerms(eq);
+    const F = new Float64Array(nx * ny); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let s = 0; const x = xs[i], y = ys[j]; for (const t of ts) s += t.c * Math.pow(x, t.a) * Math.pow(y, t.b); F[j * nx + i] = s; }
+    ctx2.strokeStyle = k ? css('--ink-soft') : css('--ink'); ctx2.lineWidth = 1.7; ctx2.lineCap = 'round'; ctx2.beginPath();
+    const lerp = (a, b) => { const t = (isFinite(a) && isFinite(b) && a !== b) ? a / (a - b) : 0.5; return Math.max(0, Math.min(1, t)); };
+    for (let j = 0; j + 1 < ny; j++) for (let i = 0; i + 1 < nx; i++) {
+      const a = F[j * nx + i], b = F[j * nx + i + 1], c = F[(j + 1) * nx + i + 1], d = F[(j + 1) * nx + i];
+      if (exTs.length) { const d0 = D[j * nx + i]; if (!d0 || D[j * nx + i + 1] !== d0 || D[(j + 1) * nx + i + 1] !== d0 || D[(j + 1) * nx + i] !== d0) continue; }
+      const pts = []; const X = i * g, Y = j * g;
+      if ((a > 0) !== (b > 0)) pts.push([X + g * lerp(a, b), Y]);
+      if ((b > 0) !== (c > 0)) pts.push([X + g, Y + g * lerp(b, c)]);
+      if ((d > 0) !== (c > 0)) pts.push([X + g * lerp(d, c), Y + g]);
+      if ((a > 0) !== (d > 0)) pts.push([X, Y + g * lerp(a, d)]);
+      if (pts.length >= 2) { ctx2.moveTo(pts[0][0], pts[0][1]); ctx2.lineTo(pts[1][0], pts[1][1]); if (pts.length === 4) { ctx2.moveTo(pts[2][0], pts[2][1]); ctx2.lineTo(pts[3][0], pts[3][1]); } }
+    }
+    ctx2.stroke();
+  });
+  // solutions
+  for (const p of plotPoints()) { const X = toX(p.x), Y = toY(p.y); if (X < -10 || X > W + 10 || Y < -10 || Y > H + 10) continue; ctx2.beginPath(); ctx2.arc(X, Y, 4.6, 0, 7); ctx2.fillStyle = p.lit ? css('--accent-deep') : css('--accent'); ctx2.fill(); ctx2.lineWidth = 1.5; ctx2.strokeStyle = css('--paper-card'); ctx2.stroke(); }
+  // off-screen solutions: say how many, so nothing is silently hidden
+  const all = plotPoints(); const off = all.filter(p => { const X = toX(p.x), Y = toY(p.y); return X < 0 || X > W || Y < 0 || Y > H; }).length;
+  const note = $('#plotnote'); if (note) note.textContent = off ? `${off} solution${off === 1 ? '' : 's'} outside the view${V.mode === 'shape' ? ' · All points shows them' : ''}` : '';
+  if (hover) { ctx2.font = '11px "JetBrains Mono", monospace'; const t = hover.t; const w = ctx2.measureText(t).width + 10; const X = Math.min(W - w - 4, hover.X + 10), Y = Math.max(16, hover.Y - 10); ctx2.fillStyle = css('--paper-card'); ctx2.fillRect(X - 2, Y - 13, w, 18); ctx2.strokeStyle = css('--line'); ctx2.strokeRect(X - 2, Y - 13, w, 18); ctx2.fillStyle = css('--ink'); ctx2.fillText(t, X + 3, Y); }
+}
+function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))); for (const m of [1, 2, 5, 10]) if (m * p >= raw) return m * p; return 10 * p; }
+function fmt(v) {
+  const a = Math.abs(v);
+  if (a >= 1e3 && V.mode === 'all') { const units = [[1e12, 'T'], [1e9, 'G'], [1e6, 'M'], [1e3, 'k']]; for (const [u, s] of units) if (a >= u) return (v < 0 ? '−' : '') + +(a / u).toFixed(1) + s; }
+  if (a >= 1e5 || (a < 1e-3 && v)) return v.toExponential(0);
+  return String(+v.toFixed(6)).replace('-', '−');
+}
+/* ---------------- 3D view: one equation in three unknowns (or homogeneous in four, chart w = 1) ---------------- */
+const V3 = { on: false, chart: -1, B: 1, mode: '', key: '', rotX: -0.42, rotY: 0.75, dist: 6.9, auto: true, raf: 0, dirty: true, pts: [], hoverI: -1 };
+window.__V3 = V3; // for tests
+const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+function loadThree() {
+  if (window.THREE) return Promise.resolve(window.THREE);
+  if (!V3.loading) V3.loading = new Promise((res, rej) => { const s = document.createElement('script'); s.src = THREE_URL; s.onload = () => window.THREE ? res(window.THREE) : rej(new Error('three.js did not load')); s.onerror = () => { V3.loading = null; rej(new Error('three.js could not be loaded')); }; document.head.appendChild(s); });
+  return V3.loading;
+}
+function surfaceEligible(P) {
+  if (!P || !P.ok || P.eqs.length !== 1) return -2;
+  if (P.vars.length === 3 && !DE.isHomog(P.eqs[0])) return -1;           // affine surface
+  if (P.vars.length === 4 && DE.isHomog(P.eqs[0])) return 3;              // projective surface, chart (4th var) = 1
+  return -2;
+}
+function surfaceFns(eq) { // f and its gradient in x-space (the chart variable, if any, is set to 1)
+  const ts = eq.terms.map(t => ({ c: Number(t.c), e: t.e.slice(0, 3) }));
+  const pw = (x, k) => k === 0 ? 1 : k === 1 ? x : k === 2 ? x * x : Math.pow(x, k);
+  const f = (x, y, z) => { let s = 0; for (const t of ts) s += t.c * pw(x, t.e[0]) * pw(y, t.e[1]) * pw(z, t.e[2]); return s; };
+  const grad = (x, y, z) => { let a = 0, b = 0, c = 0; for (const t of ts) { const [i, j, k] = t.e; const X = pw(x, i), Y = pw(y, j), Z = pw(z, k);
+    if (i) a += t.c * i * pw(x, i - 1) * Y * Z; if (j) b += t.c * j * X * pw(y, j - 1) * Z; if (k) c += t.c * k * X * Y * pw(z, k - 1); } return [a, b, c]; };
+  return { f, grad };
+}
+function surfacePoints() { // solutions in chart coordinates
+  return allSolutions().map(s => { const v = s.vals.map(x => { const r = DE.rParse(x); return Number(r.n) / Number(r.d); }); if (V3.chart >= 0) { const w = v[V3.chart]; if (!w) return null; return { p: [v[0] / w, v[1] / w, v[2] / w], s, lit: s.src.has('literature') }; } return { p: v.slice(0, 3), s, lit: s.src.has('literature') }; }).filter(Boolean);
+}
+function surfaceBox(F) { // half-width of the cube, in display units
+  const pts = surfacePoints(), nrm = p => Math.max(...p.map(Math.abs));
+  if (V.mode === 'all') { const m = Math.max(10, ...pts.map(q => nrm(q.p))); return Math.asinh(m) * 1.08; }
+  let R0 = 0; for (let R = 1; R <= 4096 && !R0; R *= 2) { let pos = false, neg = false; const n = 8; for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) for (let k = 0; k <= n; k++) { const v = F.f(-R + 2 * R * i / n, -R + 2 * R * j / n, -R + 2 * R * k / n); if (v > 0) pos = true; else if (v < 0) neg = true; } if (pos && neg) R0 = R; }
+  if (!R0) R0 = 8;
+  // a bounded piece (sphere, ellipsoid): grow the box until its boundary misses the surface
+  const faceSign = R => { let pos = false, neg = false; const n = 10; for (let a = 0; a <= n; a++) for (let b = 0; b <= n; b++) { const s = -R + 2 * R * a / n, t = -R + 2 * R * b / n; for (const v of [F.f(R, s, t), F.f(-R, s, t), F.f(s, R, t), F.f(s, -R, t), F.f(s, t, R), F.f(s, t, -R)]) { if (v > 0) pos = true; else if (v < 0) neg = true; } } return pos && neg; };
+  for (const m of [1.2, 1.5, 2, 2.5, 3]) if (!faceSign(R0 * m)) { R0 = R0 * m * 1.04 / 1.2; break; }
+  const near = pts.map(q => nrm(q.p)).filter(m => m <= Math.max(12, 4 * R0)).sort((a, b) => a - b).slice(0, 24);
+  return Math.max(R0 < 2 ? 3 : 1.5, 1.15 * Math.max(0, ...near), 1.2 * R0);
+}
+function surfaceMesh(F, B, N) { // marching tetrahedra on an N^3 grid over [-B, B]^3 in display space
+  const T = V.mode === 'all'; const toX = u => T ? Math.sinh(u) : u; const dx = u => T ? Math.cosh(u) : 1;
+  const h = 2 * B / N, M = N + 1, val = new Float64Array(M * M * M), X = new Float64Array(M);
+  for (let i = 0; i < M; i++) X[i] = toX(-B + i * h);
+  for (let i = 0; i < M; i++) for (let j = 0; j < M; j++) for (let k = 0; k < M; k++) { let v = F.f(X[i], X[j], X[k]); if (!isFinite(v)) v = v > 0 ? 1e300 : -1e300; val[(i * M + j) * M + k] = v; }
+  const pos = [], nor = [];
+  const TETS = [[0, 1, 3, 7], [0, 1, 5, 7], [0, 2, 3, 7], [0, 2, 6, 7], [0, 4, 5, 7], [0, 4, 6, 7]];
+  const cp = new Array(8), cv = new Float64Array(8);
+  const cut = (a, b) => { const t = cv[a] / (cv[a] - cv[b]); return [cp[a][0] + t * (cp[b][0] - cp[a][0]), cp[a][1] + t * (cp[b][1] - cp[a][1]), cp[a][2] + t * (cp[b][2] - cp[a][2])]; };
+  const emit = (p, q, r) => {
+    const ns = [p, q, r].map(u => { const g = F.grad(toX(u[0]), toX(u[1]), toX(u[2])); let a = g[0] * dx(u[0]), b = g[1] * dx(u[1]), c = g[2] * dx(u[2]); const l = Math.hypot(a, b, c) || 1; return [a / l, b / l, c / l]; });
+    const e1 = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], e2 = [r[0] - p[0], r[1] - p[1], r[2] - p[2]];
+    const cr = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+    const avg = [ns[0][0] + ns[1][0] + ns[2][0], ns[0][1] + ns[1][1] + ns[2][1], ns[0][2] + ns[1][2] + ns[2][2]];
+    const tri = cr[0] * avg[0] + cr[1] * avg[1] + cr[2] * avg[2] < 0 ? [[p, ns[0]], [r, ns[2]], [q, ns[1]]] : [[p, ns[0]], [q, ns[1]], [r, ns[2]]];
+    for (const [u, n] of tri) { pos.push(u[0] / B, u[1] / B, u[2] / B); nor.push(n[0], n[1], n[2]); }
+  };
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) for (let k = 0; k < N; k++) {
+    let any = 0, all = 0;
+    for (let c = 0; c < 8; c++) { const a = i + (c & 1), b = j + ((c >> 1) & 1), d = k + ((c >> 2) & 1); cv[c] = val[(a * M + b) * M + d]; cp[c] = [-B + a * h, -B + b * h, -B + d * h]; if (cv[c] < 0) any++; }
+    if (any === 0 || any === 8) continue;
+    for (const t of TETS) {
+      const ins = t.filter(c => cv[c] < 0), out = t.filter(c => cv[c] >= 0);
+      if (ins.length === 0 || ins.length === 4) continue;
+      if (ins.length === 1) emit(cut(ins[0], out[0]), cut(ins[0], out[1]), cut(ins[0], out[2]));
+      else if (ins.length === 3) emit(cut(out[0], ins[0]), cut(out[0], ins[1]), cut(out[0], ins[2]));
+      else { const a = cut(ins[0], out[0]), b = cut(ins[0], out[1]), c = cut(ins[1], out[1]), d = cut(ins[1], out[0]); emit(a, b, c); emit(a, c, d); }
+    }
+  }
+  return { pos: new Float32Array(pos), nor: new Float32Array(nor) };
+}
+function v3Init(THREE) {
+  if (V3.renderer) return true;
+  try { V3.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch (e) { return false; }
+  V3.renderer.setPixelRatio(Math.min(2.5, window.devicePixelRatio || 1));
+  const el = V3.renderer.domElement; el.id = 'plot3d'; el.setAttribute('aria-label', 'Real surface with solutions marked; drag to rotate'); $('#plotwrap').insertBefore(el, $('#plot').nextSibling);
+  V3.scene = new THREE.Scene(); V3.camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+  V3.scene.add(new THREE.AmbientLight(0xffffff, 0.55)); const key = new THREE.DirectionalLight(0xffffff, 0.7); key.position.set(0.4, 0.8, 1); V3.camera.add(key); V3.scene.add(V3.camera);
+  V3.group = new THREE.Group(); V3.scene.add(V3.group);
+  V3.labels = ['x', 'y', 'z'].map(() => { const s = document.createElement('span'); s.className = 'axlab'; $('#plotwrap').appendChild(s); return s; });
+  V3.tip = document.createElement('span'); V3.tip.className = 'tip3d'; V3.tip.hidden = true; $('#plotwrap').appendChild(V3.tip);
+  let drag = null;
+  el.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, rx: V3.rotX, ry: V3.rotY }; V3.auto = false; el.setPointerCapture(e.pointerId); el.style.cursor = 'grabbing'; });
+  el.addEventListener('pointermove', e => {
+    if (drag) { V3.rotY = drag.ry + (e.clientX - drag.x) * 0.01; V3.rotX = Math.max(-1.5, Math.min(1.5, drag.rx + (e.clientY - drag.y) * 0.01)); v3Kick(); return; }
+    const r = el.getBoundingClientRect(); v3Hover(e.clientX - r.left, e.clientY - r.top);
+  });
+  el.addEventListener('pointerup', () => { drag = null; el.style.cursor = 'grab'; });
+  el.addEventListener('pointerleave', () => { if (V3.hoverI >= 0) { V3.hoverI = -1; V3.tip.hidden = true; } });
+  el.addEventListener('wheel', e => { e.preventDefault(); V3.dist = Math.max(2.2, Math.min(20, V3.dist * Math.exp(e.deltaY * 0.0012))); v3Kick(); }, { passive: false });
+  el.addEventListener('dblclick', () => { V3.rotX = -0.42; V3.rotY = 0.75; V3.dist = 6.9; v3Kick(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) v3Kick(); });
+  return true;
+}
+function v3Hover(px, py) {
+  const THREE = window.THREE; if (!THREE || !V3.pts.length) return; const W = V3.renderer.domElement.clientWidth, H = V3.renderer.domElement.clientHeight;
+  let best = -1, bd = 12; const v = new THREE.Vector3();
+  V3.pts.forEach((q, i) => { v.set(q.u[0], q.u[1], q.u[2]).applyMatrix4(V3.group.matrixWorld).project(V3.camera); const X = (v.x + 1) / 2 * W, Y = (1 - v.y) / 2 * H; const d = Math.hypot(X - px, Y - py); if (d < bd) { bd = d; best = i; } });
+  V3.hoverI = best;
+  if (best < 0) { V3.tip.hidden = true; return; }
+  V3.tip.hidden = false; V3.tip.textContent = '(' + V3.pts[best].s.vals.join(', ') + ')'; V3.tip.style.left = Math.min(W - 10 - V3.tip.offsetWidth, px + 12) + 'px'; V3.tip.style.top = Math.max(4, py - 26) + 'px';
+}
+function v3Kick() { V3.dirty = true; if (!V3.raf && V3.on) V3.raf = requestAnimationFrame(v3Frame); }
+function v3Frame(ts) {
+  V3.raf = 0; if (!V3.on || document.hidden) return;
+  const el = V3.renderer.domElement, wrap = $('#plotwrap'); const W = wrap.clientWidth, H = wrap.clientHeight; if (!W || !H) return;
+  if (el.width !== Math.round(W * V3.renderer.getPixelRatio()) || el.height !== Math.round(H * V3.renderer.getPixelRatio())) { V3.renderer.setSize(W, H, false); V3.camera.aspect = W / H; V3.camera.updateProjectionMatrix(); }
+  if (V3.auto) { const t = ts || performance.now(); if (V3.last) V3.rotY += Math.min(50, t - V3.last) * 0.00018; V3.last = t; }
+  const fit = W / H < 1 ? 1 / (W / H) : 1; V3.camera.position.set(0, 0, V3.dist * fit); V3.camera.lookAt(0, 0, 0);
+  V3.group.rotation.set(V3.rotX, V3.rotY, 0, 'XYZ'); V3.group.updateMatrixWorld(true);
+  V3.renderer.render(V3.scene, V3.camera);
+  const THREE = window.THREE, v = new THREE.Vector3();
+  [[1.12, 0, 0], [0, 1.12, 0], [0, 0, 1.12]].forEach((p, i) => { v.set(p[0], p[1], p[2]).applyMatrix4(V3.group.matrixWorld).project(V3.camera); const s = V3.labels[i]; s.style.left = ((v.x + 1) / 2 * W - 5) + 'px'; s.style.top = ((1 - v.y) / 2 * H - 9) + 'px'; });
+  if (V3.auto) V3.raf = requestAnimationFrame(v3Frame);
+}
+function v3Off() { V3.on = false; $('#plotwrap').classList.remove('is3d'); if (V3.raf) cancelAnimationFrame(V3.raf); V3.raf = 0; if (V3.tip) V3.tip.hidden = true; }
+async function v3Setup(P, chart) {
+  V3.chart = chart; V3.F = surfaceFns(P.eqs[0]); V3.on = true; V3.key = ''; V3.auto = true; V3.last = 0; V3.rotX = -0.42; V3.rotY = 0.75; V3.dist = 6.9;
+  $('#plotwrap').classList.add('is3d'); const msg = $('#plotmsg');
+  $('#plotcap').textContent = (chart >= 0 ? `chart ${P.vars[chart]} = 1` : 'surface') + ' · drag to rotate';
+  let THREE; try { THREE = await loadThree(); } catch (e) { msg.hidden = false; msg.textContent = 'The 3D view needs three.js, which could not be loaded.'; return; }
+  if (S.P !== P) return;
+  if (!v3Init(THREE)) { msg.hidden = false; msg.textContent = 'The 3D view needs WebGL, which this browser did not provide.'; return; }
+  V3.labels.forEach((s, i) => { s.innerHTML = tex(DE.varTex(P.vars[i])); });
+  v3Build(true);
+}
+function v3Build(force) {
+  if (!V3.on || !window.THREE || !V3.renderer) return;
+  const THREE = window.THREE, P = S.P; const B = surfaceBox(V3.F);
+  const key = V.mode + ':' + B.toPrecision(3);
+  if (force || V3.mode !== V.mode || Math.abs(B - V3.B) / V3.B > 0.08 || !V3.mesh) {
+    V3.B = B; V3.mode = V.mode;
+    if (V3.mesh) { V3.group.remove(V3.mesh); V3.mesh.geometry.dispose(); }
+    const { pos, nor } = surfaceMesh(V3.F, B, window.innerWidth < 600 ? 36 : 48);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    V3.mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: new THREE.Color(css('--surface') || '#8FA6BF'), side: THREE.DoubleSide }));
+    V3.group.add(V3.mesh);
+    if (!V3.frame) { const box = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2, 2, 2)), new THREE.LineBasicMaterial({ color: new THREE.Color(css('--line-soft')) }));
+      const ax = new THREE.BufferGeometry(); ax.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1.06, 0, 0, 0, -1, 0, 0, 1.06, 0, 0, 0, -1, 0, 0, 1.06]), 3));
+      V3.frame = new THREE.Group(); V3.frame.add(box, new THREE.LineSegments(ax, new THREE.LineBasicMaterial({ color: new THREE.Color(css('--ink-faint')) }))); V3.group.add(V3.frame); }
+    $('#plotmsg').hidden = pos.length > 0; if (!pos.length) $('#plotmsg').textContent = 'No real points in this box.';
+    $('#plotcap').textContent = [V3.chart >= 0 ? `chart ${P.vars[V3.chart]} = 1` : 'surface', V.mode === 'all' ? 'signed-log' : '', 'drag to rotate'].filter(Boolean).join(' · ');
+  }
+  v3Points(); v3Kick();
+}
+function v3Points() {
+  const THREE = window.THREE; if (!THREE || !V3.group) return;
+  if (V3.dots) { V3.group.remove(V3.dots); V3.dots.geometry.dispose(); V3.dots = null; }
+  const T = V.mode === 'all', B = V3.B; let off = 0; V3.pts = [];
+  for (const q of surfacePoints()) { const u = q.p.map(x => (T ? Math.asinh(x) : x) / B); if (u.some(c => Math.abs(c) > 1.001)) { off++; continue; } V3.pts.push({ u, s: q.s, lit: q.lit }); }
+  if (V3.pts.length) {
+    const geo = new THREE.SphereGeometry(0.03, 12, 8); const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    const m = new THREE.InstancedMesh(geo, mat, V3.pts.length); const M4 = new THREE.Matrix4(), c1 = new THREE.Color(css('--accent')), c2 = new THREE.Color(css('--accent-deep'));
+    V3.pts.forEach((q, i) => { M4.makeTranslation(q.u[0], q.u[1], q.u[2]); m.setMatrixAt(i, M4); m.setColorAt(i, q.lit ? c2 : c1); });
+    V3.dots = m; V3.group.add(m);
+  }
+  const note = $('#plotnote'); if (note) note.textContent = off ? `${off} solution${off === 1 ? '' : 's'} outside the box${V.mode === 'shape' ? ' · All points shows them' : ''}` : '';
+  v3Kick();
+}
+let drag = null, hover = null;
+cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, cx: V.cx, cy: V.cy }; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; });
+cv.addEventListener('pointermove', e => {
+  const r = cv.getBoundingClientRect(); const px = e.clientX - r.left, py = e.clientY - r.top;
+  if (drag) { V.cx = drag.cx - (e.clientX - drag.x) / V.sx; V.cy = drag.cy + (e.clientY - drag.y) / V.sy; hover = null; plotDraw(); return; }
+  const W = cv.clientWidth, H = cv.clientHeight; let best = null;
+  for (const s of allSolutions()) { const v = s.vals.map(x => { const q = DE.rParse(x); return Number(q.n) / Number(q.d); }); const x = V.z >= 0 ? v[V.ax] / v[V.z] : v[V.ax], y = V.z >= 0 ? v[V.ay] / v[V.z] : v[V.ay]; const X = W / 2 + (Tf(x) - V.cx) * V.sx, Y = H / 2 - (Tf(y) - V.cy) * V.sy; const d = Math.hypot(X - px, Y - py); if (d < 9 && (!best || d < best.d)) best = { d, X, Y, t: '(' + s.vals.join(', ') + ')' }; }
+  const changed = (best && best.t) !== (hover && hover.t); hover = best; if (changed) plotDraw();
+});
+cv.addEventListener('pointerup', () => { drag = null; cv.style.cursor = 'grab'; });
+cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); const W = cv.clientWidth, H = cv.clientHeight; const px = e.clientX - r.left, py = e.clientY - r.top; const ux = V.cx + (px - W / 2) / V.sx, uy = V.cy - (py - H / 2) / V.sy; const k = Math.exp(-e.deltaY * 0.0015); V.sx = Math.max(1e-6, Math.min(4000, V.sx * k)); V.sy = Math.max(1e-6, Math.min(4000, V.sy * k)); V.cx = ux - (px - W / 2) / V.sx; V.cy = uy + (py - H / 2) / V.sy; plotDraw(); }, { passive: false });
+cv.addEventListener('dblclick', plotFit);
+function setView(m) { V.mode = m; for (const [id, k] of [['viewShape', 'shape'], ['viewAll', 'all']]) { const b = $('#' + id); b.classList.toggle('is-on', m === k); b.setAttribute('aria-pressed', m === k); } if (S.P && S.P.ok && V.ok) { const homog = V.z >= 0; $('#plotcap').textContent = (homog ? `chart ${S.P.vars[2]} = 1 · ` : '') + (m === 'all' ? 'signed-log scale' : 'real locus'); } plotFit(); }
+$('#viewShape').addEventListener('click', () => setView('shape'));
+$('#viewAll').addEventListener('click', () => setView('all'));
+const plotRO = new ResizeObserver(() => plotDraw()); plotRO.observe($('#plotwrap'));
+
+/* ---------------- start ---------------- */
+addEventListener('katex-ready', () => { renderStaticTex(); S.lines.forEach((_, i) => preview(i)); renderAll(); });
+renderStaticTex(); buildRows(); syncControls(); run(); renderLog();
+}
