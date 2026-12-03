@@ -117,6 +117,19 @@ input[type=range] { accent-color:var(--accent); }
 .oc-f { display:inline-flex; align-items:center; gap:7px; flex:0 1 auto; }
 .oc-f .am-input { width:clamp(170px, 24vw, 330px); }
 .oc-f .am-input.bad { border-color:var(--accent); background:var(--paper-hover); }
+/* live typeset preview of what was typed, under the box while it has focus */
+.oc-f { position:relative; }
+.oc-prev { position:absolute; top:calc(100% + 6px); left:0; z-index:40; min-width:100%; width:max-content; max-width:min(620px, calc(100vw - 20px));
+  background:var(--paper-card); border:1px solid var(--line); border-radius:3px; box-shadow:0 12px 26px -18px rgba(30,24,16,.55);
+  padding:8px 12px 9px; font-size:19px; line-height:1.3; color:var(--ink); overflow-x:auto; overflow-y:hidden; cursor:text; }
+.oc-prev[hidden] { display:none; }
+.oc-prev .katex { font-size:1.05em; }
+.oc-prev .pars { display:block; margin-top:5px; font-size:13.5px; color:var(--ink-soft); }
+.oc-prev .pars .katex { font-size:15px; color:var(--ink-soft); }
+.oc-prev .err { display:block; font-size:13.5px; font-style:italic; color:var(--accent-deep); max-width:440px; white-space:normal; }
+.oc-prev .src { display:block; margin-top:5px; font-family:var(--mono); font-size:12.5px; color:var(--ink-soft); white-space:pre; }
+.oc-prev .src mark { background:none; color:var(--accent-deep); border-bottom:2px solid var(--accent); }
+.oc-prev .hint { display:block; margin-top:4px; font-family:var(--mono); font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-faint); }
 .oc-ctx, .oc-params { display:inline-flex; align-items:center; gap:7px; flex-wrap:wrap; }
 .oc-ctx:empty, .oc-params:empty { display:none; }
 .oc-ctx .am-input, .oc-params .am-input { width:66px; padding:6px 7px; font-size:12.5px; }
@@ -254,7 +267,7 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
 <div class="am-app">
   <header class="am-bar">
     <a class="am-home" href="https://affinemess.com/#applets/orbit-explorer" target="_top">affine<span class="sep">·</span>mess</a>
-    <label class="oc-f"><span class="oc-mlab" id="fxLabel">$f(x) =$</span><input id="fx" class="am-input" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="formula for f"></label>
+    <label class="oc-f"><span class="oc-mlab" id="fxLabel">$f(x) =$</span><input id="fx" class="am-input" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="formula for f" aria-describedby="fxPrev"><span class="oc-prev" id="fxPrev" role="status" aria-live="polite" hidden></span></label>
     <div class="am-seg oc-seg" id="space" role="group" aria-label="space">
       <button class="am-btn" data-space="R" title="the real line">$\mathbb{R}$</button><button class="am-btn" data-space="I" title="an interval [a, b]">$[a,b]$</button><button class="am-btn" data-space="Z" title="the integers">$\mathbb{Z}$</button><button class="am-btn" data-space="ZN" title="integers mod n">$\mathbb{Z}/n$</button><button class="am-btn" data-space="Q" title="the rationals">$\mathbb{Q}$</button><button class="am-btn" data-space="C" title="the complex plane">$\mathbb{C}$</button>
     </div>
@@ -386,7 +399,7 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
       <p>The table shows found / expected cycles ($\nu(n)/n$), so you can see whether the hunt was complete. The background shades the escape time; the dark set is where orbits stay bounded (the filled Julia set, for a polynomial). Sharkovsky's theorem is a fact about the line and has no analogue here: $z \mapsto \omega z$ with $\omega$ a primitive cube root of unity has the fixed point $0$ and every other point has period 3, with no period 2 anywhere.</p>
 
       <h3>Writing $f$</h3>
-      <p>Use <span class="m">x</span> (or <span class="m">z</span>), numbers, <span class="m">+ − * / ^</span>, implicit multiplication (<span class="m">3x</span>, <span class="m">r x(1-x)</span>), constants <span class="m">pi</span>, <span class="m">e</span>, <span class="m">i</span>. Functions: <span class="m">sin cos tan exp log sqrt abs floor ceil round sign frac min max mod gcd</span>, and the hyperbolic and inverse trig functions. <span class="m">a % b</span> is the remainder in $[0, b)$. Comparisons <span class="m">&lt; &lt;= == != &gt;= &gt;</span> give 1 or 0, and <span class="m">if(cond, a, b)</span> picks a branch. <span class="m">pl(x, x1,y1, x2,y2, …)</span> is the piecewise-linear map through the given points. Single letters such as <span class="m">r</span>, <span class="m">c</span>, <span class="m">a</span>, <span class="m">k</span> become parameters with sliders; their boxes accept fractions like <span class="m">-29/16</span>, which stay exact over $\mathbb{Z}$ and $\mathbb{Q}$. The box takes plain text; the panel shows the formula as it was understood, typeset, so you can check the parse.</p>
+      <p>Use <span class="m">x</span> (or <span class="m">z</span>), numbers, <span class="m">+ − * / ^</span>, implicit multiplication (<span class="m">3x</span>, <span class="m">r x(1-x)</span>), constants <span class="m">pi</span>, <span class="m">e</span>, <span class="m">i</span>. Functions: <span class="m">sin cos tan exp log sqrt abs floor ceil round sign frac min max mod gcd</span>, and the hyperbolic and inverse trig functions. <span class="m">a % b</span> is the remainder in $[0, b)$. Comparisons <span class="m">&lt; &lt;= == != &gt;= &gt;</span> give 1 or 0, and <span class="m">if(cond, a, b)</span> picks a branch. <span class="m">pl(x, x1,y1, x2,y2, …)</span> is the piecewise-linear map through the given points. Single letters such as <span class="m">r</span>, <span class="m">c</span>, <span class="m">a</span>, <span class="m">k</span> become parameters with sliders; their boxes accept fractions like <span class="m">-29/16</span>, which stay exact over $\mathbb{Z}$ and $\mathbb{Q}$. The box takes plain text. While you type, a typeset preview under the box shows the formula as it was understood (with the parameters and their values), or, if it does not parse, what went wrong with the spot marked; the panel keeps the typeset formula once it is computed.</p>
 
       <h3>Fine print</h3>
       <p>On $\mathbb{R}$ and $\mathbb{C}$ everything is floating point. Roots are verified by their residual, discontinuities are detected numerically, and two cycles closer than about $10^{-8}$ are merged. Convergence of a sample orbit is declared when it comes within $10^{-10}$ of an attracting cycle, or when it repeats itself to $10^{-9}$ with some period up to $\max(N, 64)$; neutral cycles get a looser test, since orbits creep toward them. On $\mathbb{Z}$ and $\mathbb{Q}$ only the explicitly listed operations are exact; a formula with <span class="m">sqrt</span> or <span class="m">sin</span> over $\mathbb{Z}$ falls back to floating point and must land on integers.</p>
@@ -2530,30 +2543,44 @@ function numTex(s) {
   const q = /^(\d*\.?\d*)[eE]([+-]?\d+)$/.exec(s);
   return q ? (q[1] === '1' ? '' : q[1] + '\\cdot ') + '10^{' + (+q[2]) + '}' : s;
 }
-/* returns [tex, precedence]: 0 comparison, 1 sum (or leading minus), 2 product, 4 power, 5 atomic */
-function texOf(n) {
-  const par = t => /\\frac|cases|\\sqrt|\\left/.test(t) ? '\\left(' + t + '\\right)' : '(' + t + ')';   // tall contents get tall parens
-  const P = (e, need) => { const [t, p] = texOf(e); return p < need ? par(t) : t; };
-  const T = e => texOf(e)[0];
+/* returns [tex, precedence]: 0 comparison, 1 sum (or leading minus), 2 product, 3 function of an atom, 4 power, 5 atomic.
+   inExp: inside an exponent, where a quotient reads better as a/b than as a tiny \frac */
+let texVar = 'x';
+const TRIG = new Set(['sin', 'cos', 'tan', 'sinh', 'cosh', 'tanh', 'log']);
+function texOf(n, inExp) {
+  const tall = t => /\\frac|cases|\\sqrt|\\left|\\sum/.test(t);
+  const par = t => tall(t) ? '\\left(' + t + '\\right)' : '(' + t + ')';
+  const P = (e, need) => { const [t, p] = texOf(e, inExp); return p < need ? par(t) : t; };
+  const T = e => texOf(e, inExp)[0];
+  const fnApply = (fn, A) => A.length === 1 && (A[0].t === 'atom' || A[0].t === 'num') ? [fn + ' ' + T(A[0]), 3] : [fn + par(A.map(T).join(', ')), 5];
   switch (n.t) {
-    case 'num': return [numTex(n.s), 5];
-    case 'atom': return [n.s === 'pi' ? '\\pi ' : n.s, 5];
+    case 'num': return [numTex(n.s.replace(/^\./, '0.')), 5];
+    case 'atom': return [n.s === 'pi' ? '\\pi ' : n.s === 'x' || n.s === 'z' ? texVar : n.s, 5];   // x and z both mean the variable
     case 'neg': return ['-' + P(n.a, 2), 1];
     case 'cmp': return [P(n.a, 1) + CMP_TEX[n.op] + P(n.b, 1), 0];
     case 'bin': {
       const { op, a, b } = n;
       if (op === '+') { const r = P(b, 1); return [P(a, 1) + (r[0] === '-' ? r : '+' + r), 1]; }
       if (op === '-') return [P(a, 1) + '-' + P(b, 2), 1];
-      if (op === '/') return ['\\frac{' + T(a) + '}{' + T(b) + '}', 5];
+      if (op === '/') {
+        if (a.t === 'neg') { const [q] = texOf({ t: 'bin', op: '/', a: a.a, b }, inExp); return ['-' + q, 1]; }   // -x/2 as -\frac{x}{2}
+        return inExp ? [P(a, 4) + '/' + P(b, 4), 2] : ['\\frac{' + T(a) + '}{' + T(b) + '}', 5];
+      }
       if (op === '%') return [P(a, 2) + '\\bmod ' + P(b, 4), 2];
       if (op === '^') {
-        const [bt, bp] = texOf(a);
-        const base = bp < 5 || (a.t === 'bin' && a.op === '/') || a.t === 'call' && !FN_TEX[a.f] ? par(bt) : bt;
-        return [base + '^{' + T(b) + '}', 4];
+        const ex = texOf(b, true)[0];
+        // sin(x)^2 is written sin^2 x
+        if (a.t === 'call' && TRIG.has(a.f) && a.args.length === 1 && b.t === 'num' && /^\d+$/.test(b.s)) {
+          const [ft] = fnApply((FN_TEX[a.f] || '') + '^{' + ex + '}', a.args);
+          return [ft, 3];
+        }
+        const [bt, bp] = texOf(a, inExp);
+        const base = bp < 5 || (a.t === 'bin' && a.op === '/') || (a.t === 'num' && /[.\\]/.test(bt)) || (a.t === 'call' && /^(sqrt|cbrt|exp)$/.test(a.f)) ? par(bt) : bt;
+        return [base + '^{' + ex + '}', 4];
       }
-      // product: juxtapose, except before a number
+      // product: juxtapose, with a dot before a number or between a number and a fraction
       const l = P(a, 2), r = P(b, 2);
-      const dot = /^[\d.]/.test(r) || (/\\frac/.test(l) && /^\\frac/.test(r));
+      const dot = /^[\d.]/.test(r) || (/\\frac/.test(l) && /^\\frac/.test(r)) || (/[\d.]$/.test(l) && /^\\frac/.test(r)) || /^-/.test(r);
       return [l + (dot ? '\\cdot ' : /[a-zA-Z]$/.test(l) && /^[a-zA-Z]/.test(r) ? ' ' : '') + r, 2];
     }
     case 'call': {
@@ -2562,23 +2589,36 @@ function texOf(n) {
         case 'abs': return ['\\left|' + T(A[0]) + '\\right|', 5];
         case 'floor': return ['\\left\\lfloor ' + T(A[0]) + '\\right\\rfloor ', 5];
         case 'ceil': return ['\\left\\lceil ' + T(A[0]) + '\\right\\rceil ', 5];
+        case 'frac': return ['\\left\\{ ' + T(A[0]) + '\\right\\} ', 5];
         case 'sqrt': return ['\\sqrt{' + T(A[0]) + '}', 5];
         case 'cbrt': return ['\\sqrt[3]{' + T(A[0]) + '}', 5];
-        case 'exp': return ['e^{' + T(A[0]) + '}', 5];
+        case 'exp': { const e = texOf(A[0], true)[0]; return e.length > 24 ? ['\\exp' + par(T(A[0])), 5] : ['e^{' + e + '}', 5]; }
+        case 'log': return fnApply('\\ln', A);
         case 'mod': return [P(A[0], 2) + '\\bmod ' + P(A[1], 4), 2];
-        case 'if': return ['\\begin{cases}' + T(A[1]) + ' & \\text{if } ' + T(A[0]) + '\\\\ ' + T(A[2]) + ' & \\text{otherwise}\\end{cases}', 5];
+        case 'if': {
+          // if(c, a, if(d, b, e)) becomes one cases block with three rows
+          let rows = '', cur = n;
+          while (cur.t === 'call' && cur.f === 'if') { rows += T(cur.args[1]) + ' & \\text{if } ' + T(cur.args[0]) + '\\\\ '; cur = cur.args[2]; }
+          return ['\\begin{cases}' + rows + T(cur) + ' & \\text{otherwise}\\end{cases}', 5];
+        }
+        case 'pl': {
+          const pts = [];
+          for (let k = 1; k + 1 < A.length; k += 2) pts.push('(' + T(A[k]) + ', ' + T(A[k + 1]) + ')');
+          return ['\\operatorname{pl}\\bigl(' + T(A[0]) + ';\\ ' + pts.join(', ') + '\\bigr)', 5];
+        }
       }
       const fn = FN_TEX[n.f] || '\\operatorname{' + n.f + '}';
-      if (A.length === 1 && (A[0].t === 'atom' || A[0].t === 'num') && !['frac', 'round', 'sgn'].includes(n.f) && n.f !== 'sign') return [fn + ' ' + T(A[0]), 3];
-      return [fn + par(A.map(T).join(', ')), 5];
+      if (['frac', 'round', 'sign', 'min', 'max', 'gcd'].includes(n.f)) return [fn + par(A.map(T).join(', ')), 5];
+      return fnApply(fn, A);
     }
   }
   return ['?', 5];
 }
-function fTex(v) {
+function fTex(v, ast) {
   const x = v || (S.space === 'C' ? 'z' : 'x');
   let t;
-  try { t = texOf(S.parsed ? S.parsed.ast : E.parse(S.src).ast)[0]; } catch (e) { t = '\\text{?}'; }
+  texVar = x;
+  try { t = texOf(ast || (S.parsed ? S.parsed.ast : E.parse(S.src).ast))[0]; } catch (e) { t = '\\text{?}'; }
   return 'f(' + x + ') = ' + t;
 }
 
@@ -2731,6 +2771,28 @@ function paramValues() {
     Pf[n] = pv.v; Pq[n] = pv.q;
   }
   return { Pf, Pq };
+}
+
+/* live preview of the formula box: typeset as you type, or the parse error with its position marked */
+const fxPrev = $('#fxPrev');
+function updatePreview() {
+  const src = fxIn.value, v = S.space === 'C' ? 'z' : 'x';
+  if (!src.trim()) { fxPrev.innerHTML = '<span class="err">' + tx('Type a formula in $' + v + '$, such as x^2 + c or r x(1 - x).') + '</span>'; return; }
+  let p;
+  try { p = E.parse(src); } catch (e) {
+    const at = /position (\d+)/.exec(e.message), nm = /^Unknown name “([A-Za-z_]+)”/.exec(e.message);
+    const k = at ? +at[1] - 1 : nm ? src.indexOf(nm[1]) : /at the end|end of formula/.test(e.message) ? src.length : -1;
+    let h = '<span class="err">' + tx(e.message) + '</span>';
+    if (k >= 0 && src.length <= 90) h += '<span class="src">' + esc(src.slice(0, k)) + '<mark>' + (esc(src.slice(k, k + 1)) || '&nbsp;') + '</mark>' + esc(src.slice(k + 1)) + '</span>';
+    fxPrev.innerHTML = h;
+    return;
+  }
+  let h = mt(fTex(v, p.ast));
+  if (p.params.length) h += '<span class="pars">' + p.params.map(n => {
+    const t = S.params[n] && E.parseParamValue(S.params[n].text) ? S.params[n].text : null;
+    return mt(n + (t ? ' = ' + tn(String(t).trim().replace(/^(-?\d+)\/(\d+)$/, '$1/$2')) : ''));
+  }).join(', ') + (p.params.some(n => !S.params[n]) ? ' <span class="hint">new parameter: gets a slider</span>' : '') + '</span>';
+  fxPrev.innerHTML = h;
 }
 
 /* ---------------- canvas ---------------- */
@@ -3869,8 +3931,11 @@ $('#fit').addEventListener('click', () => {
 });
 
 /* ---------------- controls wiring ---------------- */
-fxIn.addEventListener('input', () => { S.src = fxIn.value; exSel.value = ''; schedule(500); });
-fxIn.addEventListener('keydown', e => { if (e.key === 'Enter') recompute(); });
+fxIn.addEventListener('input', () => { S.src = fxIn.value; exSel.value = ''; updatePreview(); schedule(500); });
+fxIn.addEventListener('keydown', e => { if (e.key === 'Enter') recompute(); else if (e.key === 'Escape') fxPrev.hidden = true; });
+fxIn.addEventListener('focus', () => { updatePreview(); fxPrev.hidden = false; });
+fxIn.addEventListener('blur', () => { fxPrev.hidden = true; });
+fxPrev.addEventListener('mousedown', e => e.preventDefault());   // clicking the preview keeps the box focused
 Nin.addEventListener('input', () => { S.N = +Nin.value; Nval.textContent = S.N; schedule(300); });
 $$('#space .am-btn').forEach(b => b.addEventListener('click', () => {
   if (S.space === b.dataset.space) return;
