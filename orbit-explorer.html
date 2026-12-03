@@ -174,6 +174,18 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
 .oc-opt .am-input { width:110px; }
 .oc-opt[hidden] { display:none; }
 
+/* exact-value card (f in Q[x] on R) */
+.oc-card { position:absolute; right:10px; top:50px; z-index:6; width:min(340px, calc(100% - 20px)); max-height:calc(100% - 56px); overflow-y:auto;
+  background:var(--paper-card); border:1px solid var(--line); border-radius:3px; box-shadow:0 12px 26px -18px rgba(30,24,16,.55); padding:10px 13px 12px; }
+.oc-card[hidden] { display:none; }
+.oc-card .am-close { float:right; padding:5px 8px; margin:0 0 4px 8px; }
+.oc-card .kind { font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); padding-top:4px; }
+.oc-card .val { font-family:var(--serif); font-size:23px; line-height:1.2; font-variation-settings:"opsz" 144, "SOFT" 60; margin:6px 0 4px; word-break:break-word; clear:both; }
+.oc-card dl { display:grid; grid-template-columns:auto 1fr; gap:4px 10px; margin:6px 0 0; }
+.oc-card dt { font-family:var(--mono); font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-faint); padding-top:2px; }
+.oc-card dd { margin:0; font-family:var(--mono); font-size:11.5px; line-height:1.45; color:var(--ink); word-break:break-all; }
+.oc-card p { font-size:13px; line-height:1.45; color:var(--ink-soft); margin:8px 0 0; }
+
 @media (max-width:760px) and (max-aspect-ratio:5/4) {
   .oc-main { flex-direction:column; }
   .oc-panel { flex:0 0 44%; border-left:0; border-top:1px solid var(--line); padding:8px 14px 20px; }
@@ -215,6 +227,7 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
       <div class="oc-pic" id="pic">
         <canvas id="cv" aria-label="picture of the dynamics"></canvas>
         <div class="oc-busy" id="busy"></div>
+        <div class="oc-card" id="card" hidden role="dialog" aria-label="exact value"></div>
         <button class="am-btn oc-fit" id="fit" title="reset the view">Fit</button>
         <div class="oc-readout" id="readout"></div>
       </div>
@@ -242,6 +255,11 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
         <span class="am-label">Preimage depth</span>
         <div class="am-seg" id="depthSeg"><button class="am-btn" data-depth="0">0</button><button class="am-btn" data-depth="1">1</button><button class="am-btn" data-depth="2">2</button><button class="am-btn" data-depth="3">3</button></div>
         <p>Pre-periodic points hanging off each cycle: x with f(x) on the cycle, then their preimages, and so on (at most 400 in all).</p>
+      </div>
+      <div class="oc-opt" data-for="R I">
+        <span class="am-label">Exact values</span>
+        <div class="am-seg" id="exactSeg"><button class="am-btn" data-exact="1">On</button><button class="am-btn" data-exact="0">Off</button></div>
+        <p>When f is a polynomial with rational coefficients, rational and quadratic points are named exactly, as 5/3 or (1+√5)/2, once an exact check confirms them. Click a point for its minimal polynomial and 40 digits.</p>
       </div>
       <div class="oc-opt" data-for="C">
         <span class="am-label">Search effort</span>
@@ -307,6 +325,10 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
       <p>Odd numbers first, then twice the odds, then four times the odds, and so on, with the powers of 2 last, in decreasing order. <em>Sharkovsky's theorem</em> (1964): if a continuous map of an interval into ℝ has a point of least period <i>m</i>, it has points of least period <i>n</i> for every <i>n</i> with <i>m</i> ▷ <i>n</i>. In particular, period 3 forces every period (Li and Yorke rediscovered this in 1975 under the title <i>Period three implies chaos</i>). The theorem is sharp: for every <i>m</i> there is a continuous map whose set of periods is exactly {<i>n</i> : <i>m</i> ⊵ <i>n</i>}. The example <span class="m">pl(x, 1,3, 2,5, 3,4, 4,2, 5,1)</span> is the classic one with period 5 and no period 3.</p>
       <p>The proof only looks at the intervals between consecutive points of the given orbit and how <i>f</i> stretches them over each other. So it is enough that <i>f</i> is continuous on the smallest interval containing that orbit, and the forced orbits live inside that interval too. The applet uses exactly this: it takes the Sharkovsky-strongest period it found, checks numerically that <i>f</i> has no jumps or poles on the span of a witnessing orbit, and lights up every period that orbit forces, including periods beyond your search bound. Forced periods that the numerical search did not find are not errors in the theorem; they exist, usually in very thin windows.</p>
       <p>A corollary worth knowing: if a continuous map has only finitely many periods, they are 1, 2, 4, …, 2<sup>k</sup>. The logistic map at <i>r</i> = 3.5 is an example.</p>
+
+      <h3>Exact values</h3>
+      <p>When <i>f</i> is a polynomial with rational coefficients (a parameter counts as the number you typed, so 3.83 is 383/100), the applet also names points on ℝ exactly. Each periodic and pre-periodic point is refined to about 115 digits by Newton's method. A continued fraction then proposes a rational value, and a small lattice reduction (LLL) proposes a quadratic equation <i>a</i> + <i>bx</i> + <i>cx</i><sup>2</sup> = 0. The candidate is then checked in exact arithmetic, in ℚ or in ℚ(√<i>D</i>): <i>f</i><sup>n</sup>(<i>x</i>) = <i>x</i> for a point of period <i>n</i>, and <i>f</i>(<i>y</i>) = the exact point it lands on for a pre-periodic <i>y</i>. Only what passes gets a label such as 5/3 or (1+√5)/2. Colors and filled or hollow dots mean the same as everywhere else. Click a cycle point or a pre-periodic point for a card with its minimal polynomial over ℚ, an interval with rational endpoints that separates it from its conjugate, and 40 digits. <b>Exact values</b> in Options turns this off.</p>
+      <p>All points of a cycle generate the same field, so a cycle is all rational, all quadratic, or all of higher degree. Going up a tree the degree can only grow, since a preimage has at least the degree of its image: for <i>x</i><sup>2</sup> − 2 the chain 2 ← −2 ← 0 ← √2 ← √(2+√2) is rational, rational, rational, quadratic, quartic. Points of degree 3 or more are shown as decimals: the search rules out quadratics with small coefficients, but proving the degree would need factoring <i>f</i><sup>n</sup>(<i>x</i>) − <i>x</i> over ℚ, which this page does not do. For example, 2cos(2π/7), on a 3-cycle of <i>x</i><sup>2</sup> − 2, is cubic. The example <i>x</i><sup>2</sup> − 29/16 has a rational 3-cycle, −1/4 → −7/4 → 5/4, next to the fixed points (2 ± √33)/4 and the 2-cycle (−2 ± √17)/4.</p>
 
       <h3>On ℤ, ℤ/n and ℚ</h3>
       <p>Here arithmetic is exact (big integers and fractions), and the picture is the functional graph itself: cycles as rings, trees of preimages hanging off them.</p>
@@ -1902,7 +1924,327 @@ function buildRealGraph(A, opt) {
   return G;
 }
 
+/* ===================== exact values: f in Q[x] on R ===================== */
+/* The polynomial f over Q, its periodic and pre-periodic points refined to XP bits by Newton's method,
+   then recognised as rational or quadratic by a continued fraction or a small LLL, and each candidate
+   checked with exact arithmetic (in Q, or in Q[t]/(t^2 + Bt + C)). Nothing is labelled exactly unless
+   the check succeeds. Higher degrees would need factoring f^n(x) - x over Q, which is not done here. */
+const XP = 384, XPb = BigInt(XP), XONE = 1n << XPb;
+function polyQ(ast, P) {
+  const trim = a => { while (a.length && a[a.length - 1].n === 0n) a.pop(); return a; };
+  const add = (a, b) => { const r = []; for (let i = 0; i < Math.max(a.length, b.length); i++) r.push(Q.add(a[i] || Q.ZERO, b[i] || Q.ZERO)); return trim(r); };
+  const scale = (a, c) => trim(a.map(v => Q.mul(v, c)));
+  const mul = (a, b) => {
+    if (!a.length || !b.length) return [];
+    if (a.length + b.length - 2 > 64) return null;
+    const r = new Array(a.length + b.length - 1).fill(Q.ZERO);
+    for (let i = 0; i < a.length; i++) for (let j = 0; j < b.length; j++) r[i + j] = Q.add(r[i + j], Q.mul(a[i], b[j]));
+    return trim(r);
+  };
+  function g(n) {
+    switch (n.t) {
+      case 'num': return trim([Q.lit(n.s)]);
+      case 'atom': return (n.s === 'x' || n.s === 'z') ? [Q.ZERO, Q.ONE] : P[n.s] ? trim([P[n.s]]) : null;
+      case 'neg': { const a = g(n.a); return a && scale(a, Q.int(-1)); }
+      case 'bin': {
+        const a = g(n.a), b = g(n.b);
+        if (!a || !b) return null;
+        if (n.op === '+') return add(a, b);
+        if (n.op === '-') return add(a, scale(b, Q.int(-1)));
+        if (n.op === '*') return mul(a, b);
+        if (n.op === '/') return b.length === 1 ? scale(a, Q.div(Q.ONE, b[0])) : null;
+        if (n.op === '^') {
+          if (b.length > 1) return null;
+          const e = b[0] || Q.ZERO;
+          if (e.d !== 1n || e.n < 0n || e.n > 64n) return null;
+          let r = [Q.ONE];
+          for (let k = 0n; k < e.n && r; k++) r = mul(r, a);
+          return r;
+        }
+        return null;
+      }
+      default: return null;
+    }
+  }
+  try { const r = g(ast); return r && r.length >= 2 ? r : null; } catch (e) { return null; }
+}
+const fxQ = q => (q.n << XPb) / q.d;
+const fxMul = (a, b) => (a * b) >> XPb;
+function fxNum(x) {
+  if (!isFinite(x)) return null;
+  const e = Math.max(0, Math.ceil(Math.log2(Math.abs(x) + 1)));
+  return BigInt(Math.round(x * Math.pow(2, 52 - e))) << BigInt(XP - 52 + e);
+}
+const fxToNum = a => Number(a >> BigInt(XP - 60)) / 1152921504606846976;
+function fxDec(X, digits) {
+  const neg = X < 0n, A = babs(X), ip = A >> XPb;
+  const fr = (((A - (ip << XPb)) * 10n ** BigInt(digits)) >> XPb).toString().padStart(digits, '0');
+  return (neg ? '−' : '') + ip.toString() + '.' + fr;
+}
+/* continued fraction of X / 2^XP; a convergent p/q within q·2^(tol−XP) of it, or null */
+function ratGuess(X, tol) {
+  let n = X, d = XONE, p0 = 0n, q0 = 1n, p1 = 1n, q1 = 0n;
+  for (let i = 0; i < 400; i++) {
+    let a = n / d; if (n % d !== 0n && n < 0n) a -= 1n;
+    [p0, p1] = [p1, a * p1 + p0]; [q0, q1] = [q1, a * q1 + q0];
+    if (bitlen(q1) > XP / 2 - 24) return null;
+    if (babs(X * q1 - p1 * XONE) <= (q1 << BigInt(tol))) return Q.make(p1, q1);
+    const r = n - a * d; if (r === 0n) return null;
+    n = d; d = r;
+  }
+  return null;
+}
+/* integral LLL (Cohen, A Course in Computational Algebraic Number Theory, Alg. 2.6.7), exact BigInt */
+function lll(Bin) {
+  const n = Bin.length, b = [null].concat(Bin.map(r => r.slice()));
+  const dot = (u, v) => { let s = 0n; for (let i = 0; i < u.length; i++) s += u[i] * v[i]; return s; };
+  const fdiv = (a, m) => { let q = a / m; if ((a % m !== 0n) && ((a < 0n) !== (m < 0n))) q -= 1n; return q; };
+  const d = [1n], lam = [];
+  for (let i = 0; i <= n; i++) lam.push(new Array(n + 1).fill(0n));
+  let k = 2, kmax = 1;
+  d[1] = dot(b[1], b[1]);
+  if (d[1] === 0n) return Bin;
+  const redi = (k, l) => {
+    if (2n * babs(lam[k][l]) > d[l]) {
+      const q = fdiv(2n * lam[k][l] + d[l], 2n * d[l]);
+      b[k] = b[k].map((x, t) => x - q * b[l][t]);
+      lam[k][l] -= q * d[l];
+      for (let i = 1; i < l; i++) lam[k][i] -= q * lam[l][i];
+    }
+  };
+  const swapi = k => {
+    [b[k], b[k - 1]] = [b[k - 1], b[k]];
+    for (let j = 1; j <= k - 2; j++) [lam[k][j], lam[k - 1][j]] = [lam[k - 1][j], lam[k][j]];
+    const L = lam[k][k - 1];
+    const B = (d[k - 2] * d[k] + L * L) / d[k - 1];
+    for (let i = k + 1; i <= kmax; i++) {
+      const t = lam[i][k];
+      lam[i][k] = (d[k] * lam[i][k - 1] - L * t) / d[k - 1];
+      lam[i][k - 1] = (B * t + L * lam[i][k]) / d[k];
+    }
+    d[k - 1] = B;
+  };
+  let guard = 0;
+  while (k <= n && guard++ < 20000) {
+    if (k > kmax) {
+      kmax = k;
+      for (let j = 1; j <= k; j++) {
+        let u = dot(b[k], b[j]);
+        for (let i = 1; i < j; i++) u = (d[i] * u - lam[k][i] * lam[j][i]) / d[i - 1];
+        if (j < k) lam[k][j] = u; else { d[k] = u; if (u === 0n) return b.slice(1); }
+      }
+    }
+    redi(k, k - 1);
+    if (4n * d[k] * d[k - 2] < 3n * d[k - 1] * d[k - 1] - 4n * lam[k][k - 1] * lam[k][k - 1]) {
+      swapi(k); k = Math.max(2, k - 1);
+    } else {
+      for (let l = k - 2; l >= 1; l--) redi(k, l);
+      k++;
+    }
+  }
+  return b.slice(1);
+}
+function makeExact(c) {
+  const d = c.length - 1;
+  const cf = c.map(fxQ);
+  const dc = c.slice(1).map((v, k) => Q.mul(v, Q.int(k + 1))), dcf = dc.map(fxQ);
+  const fF = x => { let y = cf[d]; for (let k = d - 1; k >= 0; k--) y = fxMul(y, x) + cf[k]; return y; };
+  const fpF = x => { let y = dcf[d - 1]; for (let k = d - 2; k >= 0; k--) y = fxMul(y, x) + dcf[k]; return y; };
+  const fQ = x => { let y = c[d]; for (let k = d - 1; k >= 0; k--) y = Q.add(Q.mul(y, x), c[k]); return y; };
+  const big = x => bitlen(x) > XP + 160;
+  // Q[t]/(t^2 + B t + C): elements [a, b] = a + b t
+  const Kmul = (u, v, K) => {
+    const bd = Q.mul(u[1], v[1]);
+    return [Q.sub(Q.mul(u[0], v[0]), Q.mul(bd, K.C)), Q.sub(Q.add(Q.mul(u[0], v[1]), Q.mul(u[1], v[0])), Q.mul(bd, K.B))];
+  };
+  const fK = (z, K) => { let y = [c[d], Q.ZERO]; for (let k = d - 1; k >= 0; k--) { y = Kmul(y, z, K); y = [Q.add(y[0], c[k]), y[1]]; } return y; };
+  const qeq = (u, v) => Q.cmp(u, v) === 0;
+  const tooBig = q => bitlen(q.n) + bitlen(q.d) > 4000;
+
+  function newton(x0, F) {   // F(x) -> [value, derivative] in fixed point
+    let x = fxNum(x0); if (x == null) return null;
+    for (let it = 0; it < 80; it++) {
+      const r = F(x); if (!r) return null;
+      if (r[1] === 0n) return null;
+      const dx = (r[0] << XPb) / r[1];
+      x -= dx;
+      if (babs(dx) < (1n << 40n)) return x;
+    }
+    return null;
+  }
+  const cycF = n => x => {
+    let y = x, dd = XONE;
+    for (let i = 0; i < n; i++) { dd = fxMul(dd, fpF(y)); y = fF(y); if (big(y) || big(dd)) return null; }
+    return [y - x, dd - XONE];
+  };
+  const preF = v => y => { const fy = fF(y); return big(fy) ? null : [fy - v, fpF(y)]; };
+
+  function quadGuess(X) {
+    const s = 240n, v0 = 1n << s, v1 = X >> (XPb - s), v2 = (X * X) >> (2n * XPb - s);
+    const R = lll([[1n, 0n, 0n, v0], [0n, 1n, 0n, v1], [0n, 0n, 1n, v2]]);
+    let best = null;
+    for (const r of R) {
+      if (r[2] === 0n) continue;
+      if (bitlen(r[0]) > 90 || bitlen(r[1]) > 90 || bitlen(r[2]) > 90) continue;
+      const K = { B: Q.make(r[1], r[2]), C: Q.make(r[0], r[2]) };
+      const disc = Q.sub(Q.mul(K.B, K.B), Q.mul(Q.int(4), K.C));
+      if (disc.n <= 0n) continue;
+      if (Q.iroot(disc.n, 2) !== null && Q.iroot(disc.d, 2) !== null) continue;   // reducible: rational roots
+      // which root is X?
+      const mid = fxQ(Q.div(K.B, Q.int(-2)));
+      K.sign = X > mid ? 1 : -1;
+      if (!best) best = K;
+    }
+    return best;
+  }
+  function quadObj(K, X) {   // monic t^2 + Bt + C, the root nearest X
+    return { deg: 2, B: K.B, C: K.C, X, sign: X > fxQ(Q.div(K.B, Q.int(-2))) ? 1 : -1 };
+  }
+  // the element a + b t of Q(t) as its own quadratic object (t is the root carried by K)
+  function elemObj(e, K, Xt) {
+    if (e[1].n === 0n) return { deg: 1, q: e[0], X: fxQ(e[0]) };
+    const B = Q.neg(Q.sub(Q.mul(Q.int(2), e[0]), Q.mul(e[1], K.B)));
+    const C = Q.add(Q.sub(Q.mul(e[0], e[0]), Q.mul(Q.mul(e[0], e[1]), K.B)), Q.mul(Q.mul(e[1], e[1]), K.C));
+    return quadObj({ B, C }, fxQ(e[0]) + fxMul(fxQ(e[1]), Xt));
+  }
+  const unknown = X => ({ deg: 0, X });
+
+  /* a cycle given by floating-point points; returns one exact object per point */
+  function cycle(pts) {
+    const n = pts.length;
+    const Xs = pts.map(x => newton(x, cycF(n)));
+    // rational?
+    let q = null;
+    if (Xs[0] != null) q = ratGuess(Xs[0], 120);
+    if (!q) { // neutral cycles converge slowly; try the plain double
+      const g = ratGuessNum(pts[0]);
+      if (g) q = g;
+    }
+    if (q) {
+      try {
+        const orb = [q]; let y = q;
+        for (let i = 1; i <= n; i++) { y = fQ(y); if (tooBig(y)) throw 0; orb.push(y); }
+        const near = (v, x) => Math.abs(Q.toNumber(v) - x) < 1e-6 * (1 + Math.abs(x));
+        if (qeq(orb[n], q) && pts.every((x, i) => near(orb[i], x))) return orb.slice(0, n).map(v => ({ deg: 1, q: v, X: fxQ(v) }));
+      } catch (e) { /* fall through */ }
+    }
+    if (Xs[0] == null) return pts.map(() => unknown(null));
+    const K = quadGuess(Xs[0]);
+    if (K) {
+      try {
+        const out = []; let e = [Q.ZERO, Q.ONE];
+        for (let i = 0; i < n; i++) { out.push(elemObj(e, K, Xs[0])); e = fK(e, K); if (tooBig(e[0]) || tooBig(e[1])) throw 0; }
+        if (qeq(e[0], Q.ZERO) && qeq(e[1], Q.ONE)) {
+          // the floating-point order of pts must match
+          if (out.every((o, i) => Math.abs(fxToNum(o.X) - pts[i]) < 1e-6 * (1 + Math.abs(pts[i])))) return out;
+        }
+      } catch (e) { /* fall through */ }
+    }
+    return Xs.map(unknown);
+  }
+  function ratGuessNum(x) {   // small rationals from a double
+    if (!isFinite(x)) return null;
+    let n = x, p0 = 0, q0 = 1, p1 = 1, q1 = 0;
+    for (let i = 0; i < 40; i++) {
+      const a = Math.floor(n);
+      [p0, p1] = [p1, a * p1 + p0]; [q0, q1] = [q1, a * q1 + q0];
+      if (q1 > 1e6) return null;
+      if (Math.abs(x - p1 / q1) <= 1e-12 * (1 + Math.abs(x))) return Q.make(BigInt(p1), BigInt(q1));
+      const r = n - a; if (r < 1e-15) return null;
+      n = 1 / r;
+    }
+    return null;
+  }
+  /* y with f(y) = parent (an exact object); returns an exact object */
+  function pre(y, parent) {
+    if (!parent || parent.X == null) return unknown(null);
+    if (parent.deg === 1) {   // critical preimages (f'(y) = 0) defeat Newton, so try small rationals first
+      const g = ratGuessNum(y);
+      try { if (g && qeq(fQ(g), parent.q)) return { deg: 1, q: g, X: fxQ(g) }; } catch (e) { /* too big */ }
+    }
+    const Y = newton(y, preF(parent.X));
+    if (Y == null) return unknown(null);
+    if (parent.deg === 0) return unknown(Y);     // deg Q(y) >= deg Q(f(y))
+    if (parent.deg === 1) {
+      const q = ratGuess(Y, 120);
+      if (q && qeq(fQ(q), parent.q)) return { deg: 1, q, X: fxQ(q) };
+    }
+    const K = quadGuess(Y);
+    if (K) {
+      const w = fK([Q.ZERO, Q.ONE], K);
+      if (parent.deg === 1) {
+        if (w[1].n === 0n && qeq(w[0], parent.q)) return quadObj(K, Y);
+      } else {
+        const o = elemObj(w, K, Y);
+        if (o.deg === 2 && qeq(o.B, parent.B) && qeq(o.C, parent.C) && o.sign === parent.sign) return quadObj(K, Y);
+      }
+    }
+    return unknown(Y);
+  }
+  return { cycle, pre, fQ, coeffs: c };
+}
+/* text forms */
+function exInt(n) { return n.toString().replace('-', '−'); }
+function exRat(q) { return exInt(q.n) + (q.d === 1n ? '' : '/' + q.d.toString()); }
+function blcm(a, b) { return a / bgcd(a, b) * b; }
+/* (P ± S√D)/L for a quadratic object */
+function exQuadParts(o) {
+  const disc = Q.sub(Q.mul(o.B, o.B), Q.mul(Q.int(4), o.C));
+  let R = disc.n * disc.d, s = 1n;
+  for (let p = 2n; p <= 20000n && p * p <= R; p++) while (R % (p * p) === 0n) { R /= p * p; s *= p; }
+  const r2 = Q.iroot(R, 2); if (r2 !== null) { s *= r2; R = 1n; }
+  const u = Q.div(o.B, Q.int(-2)), sg = Q.make(s, 2n * disc.d);   // root = u ± sg·√R
+  const L = blcm(u.d, sg.d);
+  let P = u.n * (L / u.d), S = sg.n * (L / sg.d);
+  return { P, S: o.sign < 0 ? -S : S, D: R, L };
+}
+function exLabel(o) {
+  if (!o) return null;
+  if (o.deg === 1) return exRat(o.q);
+  if (o.deg !== 2) return null;
+  const { P, S, D, L } = exQuadParts(o);
+  const sq = (babs(S) === 1n ? '' : babs(S).toString()) + '√' + D.toString();
+  let t = P === 0n ? (S < 0n ? '−' : '') + sq : exInt(P) + (S < 0n ? '−' : '+') + sq;
+  if (L !== 1n) t = (P === 0n ? t : '(' + t + ')') + '/' + L.toString();
+  return t;
+}
+/* minimal polynomial with coprime integer coefficients, as text in x */
+function exMinPoly(o) {
+  const cs = o.deg === 1 ? [Q.neg(o.q), Q.ONE] : [o.C, o.B, Q.ONE];
+  const L = cs.reduce((m, q) => blcm(m, q.d), 1n);
+  let ints = cs.map(q => q.n * (L / q.d));
+  const g = ints.reduce((m, v) => bgcd(m, v), 0n);
+  ints = ints.map(v => v / g);
+  let t = '';
+  for (let k = ints.length - 1; k >= 0; k--) {
+    const a = ints[k]; if (a === 0n) continue;
+    const mon = k === 0 ? '' : k === 1 ? 'x' : 'x²';
+    const mag = (babs(a) === 1n && k > 0) ? '' : babs(a).toString();
+    t += (t ? (a < 0n ? ' − ' : ' + ') : (a < 0n ? '−' : '')) + mag + mon;
+  }
+  return t;
+}
+/* a rational interval [m/10^k, (m+1)/10^k] that contains this root of the minimal polynomial and not the other */
+function exIsolate(o) {
+  if (o.deg !== 2) return null;
+  const g = x => Q.add(Q.mul(Q.add(x, o.B), x), o.C);
+  for (let k = 1; k <= 60; k++) {
+    const T = 10n ** BigInt(k);
+    let m = (o.X * T) >> XPb;
+    const a = Q.make(m, T), b = Q.make(m + 1n, T);
+    const ga = g(a), gb = g(b);
+    if (ga.n === 0n || gb.n === 0n || (ga.n < 0n) === (gb.n < 0n)) continue;
+    // exactly one root inside: the vertex -B/2 must lie outside [a, b]
+    const v = Q.div(o.B, Q.int(-2));
+    if (Q.cmp(v, a) > 0 && Q.cmp(v, b) < 0) continue;
+    const dec = M => { const neg = M < 0n, A = babs(M), fr = (A % T).toString().padStart(k, '0'); return (neg ? '−' : '') + (A / T) + '.' + fr; };
+    return [dec(m), dec(m + 1n)];
+  }
+  return null;
+}
+
 G.DynEngine = {
+  polyQ, makeExact, exLabel, exQuadParts, exMinPoly, exIsolate, fxDec, fxToNum,
   makePreimageFinder, analyzeRealOrbits, buildRealGraph,
   DynErr, parse, tokenize, structurallyContinuous, holomorphicCheck, polyDegree,
   compileReal, compileComplex, compileExact, HC, Q, parseParamValue,
@@ -1943,6 +2285,7 @@ const EXAMPLES = [
     { label: 'Tent map', src: 'min(2x, 2 - 2x)', space: 'I', lo: '0', hi: '1', N: 8 },
     { label: 'Period 5, no period 3', src: 'pl(x, 1,3, 2,5, 3,4, 4,2, 5,1)', space: 'I', lo: '1', hi: '5', N: 10 },
     { label: 'x² + c on ℝ', src: 'x^2 + c', space: 'R', lo: '-2.2', hi: '2.2', params: { c: ['-1.76', -2, 0.25] }, N: 8 },
+    { label: 'x² − 29/16 on ℝ, exact values', src: 'x^2 + c', space: 'R', lo: '-2.5', hi: '2.5', params: { c: ['-29/16', -2, 0.25] }, N: 4 },
     { label: 'cos x on ℝ', src: 'cos(x)', space: 'R', lo: '-4', hi: '4', N: 6 },
     { label: 'Logistic map on all of ℝ', src: 'r x (1 - x)', space: 'R', lo: '-0.5', hi: '1.5', params: { r: ['3.83', 2.8, 4] }, N: 6 },
     { label: 'Doubling map (has a jump)', src: '2x % 1', space: 'I', lo: '0', hi: '1', N: 6 }
@@ -1972,7 +2315,7 @@ const S = {
   zEsc: 40, qEsc: 30, stepCap: 20000, escMode: 'auto', grid: 40000, eff: 1, shade: true,
   params: {},          // name -> {text, min, max}
   views: { C: { cx: 0, cy: 0, span: 4 }, G: null },
-  depth: 1, perDest: 3, biInf: true, extraP: null,
+  depth: 1, perDest: 3, biInf: true, extraP: null, exact: true,
   res: null, hl: null, parsed: null
 };
 
@@ -2066,6 +2409,7 @@ function syncBar() {
   $$('#depthSeg .am-btn').forEach(b => b.setAttribute('aria-pressed', +b.dataset.depth === S.depth ? 'true' : 'false'));
   $$('#pathSeg .am-btn').forEach(b => b.setAttribute('aria-pressed', +b.dataset.paths === S.perDest ? 'true' : 'false'));
   $$('#biSeg .am-btn').forEach(b => b.setAttribute('aria-pressed', (b.dataset.bi === '1') === S.biInf ? 'true' : 'false'));
+  $$('#exactSeg .am-btn').forEach(b => b.setAttribute('aria-pressed', (b.dataset.exact === '1') === S.exact ? 'true' : 'false'));
   $$('#effSeg .am-btn').forEach(b => b.setAttribute('aria-pressed', +b.dataset.eff === S.eff ? 'true' : 'false'));
   $$('#escSeg .am-btn').forEach(b => b.setAttribute('aria-pressed', b.dataset.esc === S.escMode ? 'true' : 'false'));
   $$('#shadeSeg .am-btn').forEach(b => b.setAttribute('aria-pressed', (b.dataset.shade === '1') === S.shade ? 'true' : 'false'));
@@ -2523,7 +2867,7 @@ async function recompute() {
     setBusy('Computing…');
     await new Promise(r => setTimeout(r, 0));
     if (my !== job) return;
-    if (S.space === 'R' || S.space === 'I') res = await computeReal(Pf, tick);
+    if (S.space === 'R' || S.space === 'I') res = await computeReal(Pf, tick, Pq);
     else if (S.space === 'C') res = await computeComplex(Pf, tick);
     else res = await computeDiscrete(Pf, Pq, tick);
   } catch (e) {
@@ -2538,6 +2882,7 @@ async function recompute() {
   readout.textContent = '';
   const prevKind = S.res && S.res.kind;
   S.res = res;
+  hideCard();
   if (S.hl && !hlValid()) S.hl = null;
   if (res.graph) { if (!S.views.G || prevKind !== res.kind) fitGraph(); updateHlComps(); }
   if (res.kind === 'complex') scheduleShade(30); else shade = null;
@@ -2551,7 +2896,7 @@ function hlValid() {
   return !!(P && P.orbits.length && (S.hl.i == null || S.hl.i < P.orbits.length));
 }
 
-async function computeReal(Pf, tick) {
+async function computeReal(Pf, tick, Pq) {
   const ast = S.parsed.ast;
   const f = E.compileReal(ast, Pf);
   const structCont = E.structurallyContinuous(ast);
@@ -2595,8 +2940,23 @@ async function computeReal(Pf, tick) {
   await tick('Sharkovsky');
   const shark = E.sharkovskyAnalysis(periods, f, structCont);
   const deg = E.polyDegree(ast);
-  const res = { kind: 'real', f, A, periods, notes: r.notes, leftDomain: r.leftDomain, lo, hi, cont, structCont, undef, invariant, shark, deg, G: r.G,
-    label: nd => fmtR(nd.v, 4) };
+  // exact values when f is in Q[x]: short cycles first, within a time budget (the rest on demand)
+  let EX = null;
+  if (S.exact) {
+    const co = E.polyQ(ast, Pq);
+    if (co) {
+      EX = E.makeExact(co);
+      const t0 = performance.now();
+      const order = A.cyc.map((c, ci) => ci).sort((u, v) => A.cyc[u].p - A.cyc[v].p);
+      for (const ci of order) {
+        if (performance.now() - t0 > 900) break;
+        exCycle(EX, A.cyc[ci]);
+        await tick('exact values');
+      }
+    }
+  }
+  const res = { kind: 'real', f, A, periods, notes: r.notes, leftDomain: r.leftDomain, lo, hi, cont, structCont, undef, invariant, shark, deg, G: r.G, EX,
+    label: nd => { const L = nd.ex && exLab(nd.ex); return L && L.length <= 18 ? L : fmtR(nd.v, 4); } };
   buildRealPicture(res, S.extraP);
   return res;
 }
@@ -2604,6 +2964,34 @@ function buildRealPicture(R, extraP) {
   R.graph = E.buildRealGraph(R.A, { budget: 60, depth: S.depth, extraP });
   R.layout = E.layoutGraph(R.graph, W / Math.max(1, H));
   R.drawnP = new Set(R.graph.cycMeta.map(m => m.p));
+  if (R.EX) {
+    const t0 = performance.now();
+    for (let id = 0; id < R.graph.nodes.length && performance.now() - t0 < 900; id++) exNode(R, id);
+  }
+}
+/* ---------------- exact values (f in Q[x] on R) ---------------- */
+function exCycle(EX, c) {
+  if (c.ex === undefined) { try { c.ex = EX.cycle(c.pts); } catch (e) { c.ex = null; } }
+  return c.ex;
+}
+function exNode(R, id) {
+  const g = R.graph, nd = g.nodes[id];
+  if (!R.EX || !nd || nd.pseudo || nd.role === 'path') return null;
+  if (nd.ex !== undefined) return nd.ex;
+  nd.ex = null;
+  if (nd.cyc >= 0 || nd.ghost) {
+    const c = R.A.cyc[nd.ghost ? nd.srcCi : nd.ci], ex = exCycle(R.EX, c);
+    if (ex) nd.ex = ex[c.pts.indexOf(nd.v)] || null;
+  } else if (nd.role === 'pre') {
+    const p = g.next[id];
+    try { nd.ex = R.EX.pre(nd.v, p >= 0 ? exNode(R, p) : null); } catch (e) { nd.ex = null; }
+  }
+  return nd.ex;
+}
+function exLab(o) {
+  if (!o) return null;
+  if (o.lab === undefined) o.lab = E.exLabel(o);
+  return o.lab;
 }
 
 async function computeComplex(Pf, tick) {
@@ -2797,6 +3185,11 @@ function panelReal(R) {
   if (R.cont.ok) h += '<p class="oc-note">f is continuous on ' + (isI ? 'the interval' : 'the window') + (R.structCont ? '' : ' (checked numerically)') + '.</p>';
   else if (R.cont.why !== 'undefined') h += '<p class="oc-note warn">f has a ' + (R.cont.why === 'pole' ? 'pole' : 'jump') + ' near x ≈ ' + fmtR(R.cont.at) + '.</p>';
   if (R.deg >= 2) h += '<p class="oc-note">f is a polynomial of degree ' + R.deg + ', so period n has at most ν(n)/n cycles (column “max”).</p>';
+  if (R.EX) {
+    let r1 = 0, r2 = 0;
+    R.A.cyc.forEach(c => { if (c.ex) c.ex.forEach(o => { if (o && o.deg === 1) r1++; else if (o && o.deg === 2) r2++; }); });
+    h += '<p class="oc-note">f has rational coefficients, so points are named exactly where an exact check succeeds' + (r1 + r2 ? ': ' + [r1 ? r1 + ' rational' : '', r2 ? r2 + ' quadratic' : ''].filter(Boolean).join(' and ') + ' periodic point' + (r1 + r2 === 1 ? '' : 's') : '; no rational or quadratic periodic points') + '. Click a point for its minimal polynomial.</p>';
+  }
   R.notes.forEach(t => { h += '<p class="oc-note warn">' + esc(t) + '</p>'; });
   h += '</section>';
   h += '<section><h4>Cycles by period</h4>' + periodsTableReal(R);
@@ -2831,11 +3224,13 @@ function panelReal(R) {
     h += '<p class="oc-note">No usable orbit: f is not continuous on the span of any cycle found.</p>';
   } else h += '<p class="oc-note">No periodic points found in the ' + (isI ? 'interval' : 'window') + '.</p>';
   h += '</section>';
-  h += orbitList(R, x => fmtR(x, 5), o => 'λ = ' + fmtR(o.lambda, 4) + ' · ' + o.kind + (o.approx ? ' · tangential' : '') + (o.src === 'orbit' ? ' · found by following orbits' : ''));
+  const exMap = new Map();
+  if (R.EX) R.A.cyc.forEach(c => { if (c.ex) c.pts.forEach((x, i) => { const L = exLab(c.ex[i]); if (L) exMap.set(x, L); }); });
+  h += orbitList(R, x => exMap.get(x) || fmtR(x, 5), o => 'λ = ' + fmtR(o.lambda, 4) + ' · ' + o.kind + (o.approx ? ' · tangential' : '') + (o.src === 'orbit' ? ' · found by following orbits' : ''));
   return h;
 }
 function cycleName(c, short) {
-  const nm = c.p === 1 ? 'fixed point ' + fmtR(c.pts[0], 4) : c.p + '-cycle';
+  const nm = c.p === 1 ? 'fixed point ' + ((c.ex && exLab(c.ex[0])) || fmtR(c.pts[0], 4)) : c.p + '-cycle';
   return (short ? '' : 'the ') + c.kind + ' ' + nm;
 }
 function typicalOrbits(R) {
@@ -3076,7 +3471,8 @@ function realNodeInfo(R, nd) {
   if (nd.pseudo === 'leaves') return 'the orbit leaves ' + iv + (nd.outVal != null ? ' (lands on ' + fmtR(nd.outVal, 6) + ')' : '');
   if (nd.pseudo === 'undef') return 'the orbit reaches a point where f is undefined';
   const fx = R.f(nd.v);
-  let t = 'x = ' + fmtR(nd.v, 9) + '   f(x) = ' + fmtR(fx, 7);
+  const xl = exLab(exNode(R, nd.id));
+  let t = 'x = ' + (xl ? xl + ' ≈ ' : '') + fmtR(nd.v, 9) + '   f(x) = ' + fmtR(fx, 7);
   if (nd.ghost) {
     const c = A.cyc[nd.srcCi];
     return 'on ' + cycleName(c) + ' (λ = ' + fmtR(c.lambda, 4) + '): the path emerges from it, and its backward orbit converges to it';
@@ -3109,6 +3505,39 @@ function nodeInfo(id) {
   else t += '   undecided';
   return t;
 }
+const card = $('#card');
+const SUP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+const sup = n => String(n).split('').map(ch => SUP[ch]).join('');
+function hideCard() { if (!card.hidden) { card.hidden = true; card.innerHTML = ''; } }
+function showCard(R, id) {
+  const nd = R.graph.nodes[id], A = R.A;
+  const o = exNode(R, id);
+  const deg = o ? o.deg : 0;
+  const c = (nd.cyc >= 0 || nd.ghost) ? A.cyc[nd.ghost ? nd.srcCi : nd.ci] : null;
+  const kind = deg === 1 ? 'rational' : deg === 2 ? 'quadratic irrational' : 'degree not determined';
+  const lab = exLab(o);
+  let h = '<button class="am-btn am-close" data-card-close>Close</button><div class="kind">' + (c ? chip(c.p, c.kind) : '') + kind + '</div>';
+  h += '<div class="val">' + (lab ? esc(lab) : '≈ ' + (o && o.X != null ? E.fxDec(o.X, 12) : fmtR(nd.v, 12))) + '</div><dl>';
+  if (deg) h += '<dt>min. poly.</dt><dd>' + esc(E.exMinPoly(o)) + '</dd>';
+  if (deg === 2) { const iv = E.exIsolate(o); if (iv) h += '<dt>isolated in</dt><dd>(' + iv[0] + ', ' + iv[1] + ')</dd>'; }
+  h += '<dt>decimal</dt><dd>' + (o && o.X != null ? E.fxDec(o.X, 40) + '…' : fmtR(nd.v, 15)) + '</dd>';
+  if (c) h += '<dt>orbit</dt><dd>' + (c.p === 1 ? 'fixed point' : 'period ' + c.p) + ', λ = ' + fmtR(c.lambda, 5) + ' (' + c.kind + ')</dd>';
+  else h += '<dt>orbit</dt><dd>lands on ' + aCycle(A.cyc[nd.landsOn].p) + ' after ' + nd.depth + ' step' + (nd.depth === 1 ? '' : 's') + '</dd>';
+  if (deg) {
+    const field = deg === 1 ? 'ℚ' : 'ℚ(√' + E.exQuadParts(o).D + ')';
+    let chk;
+    if (c) chk = 'f' + (c.p === 1 ? '' : sup(c.p)) + '(x) = x, computed in ' + field;
+    else { const p = exNode(R, R.graph.next[id]); chk = 'f(x) = ' + (exLab(p) || 'its image') + ', computed in ' + field; }
+    h += '<dt>checked</dt><dd>' + esc(chk) + '</dd></dl>';
+  } else {
+    h += '</dl><p>' + (o && o.X != null ? 'No rational or quadratic value fits: no equation a + bx + cx² = 0 with integer coefficients up to about 10¹⁵ holds to 70 digits, so the degree is most likely 3 or more. Proving it would take factoring over ℚ, which this page does not do.' : 'Newton’s method did not converge to high precision here (a multiple root?), so no exact value was attempted.') + '</p>';
+  }
+  card.innerHTML = h;
+  card.hidden = false;
+}
+card.addEventListener('click', e => { if (e.target.closest('[data-card-close]')) hideCard(); });
+card.addEventListener('pointerdown', e => e.stopPropagation());
+addEventListener('keydown', e => { if (e.key === 'Escape') hideCard(); });
 function hover(x, y) {
   const R = S.res;
   if (!R || R.kind === 'error') { readout.textContent = ''; return; }
@@ -3126,7 +3555,7 @@ function click(x, y) {
   const R = S.res; if (!R) return;
   if (R.kind === 'real') {
     const id = nearestNode(x, y);
-    if (id == null) { if (S.hl) setHL(null); return; }
+    if (id == null) { hideCard(); if (S.hl) setHL(null); return; }
     const nd = R.graph.nodes[id];
     let h;
     if (nd.cyc >= 0) { const m = R.graph.cycMeta[nd.cyc]; h = { p: m.p, i: m.i }; }
@@ -3135,6 +3564,7 @@ function click(x, y) {
     const same = S.hl && JSON.stringify(S.hl) === JSON.stringify(h);
     setHL(same ? null : h);
     readout.textContent = nodeInfo(id);
+    if (R.EX && (nd.cyc >= 0 || nd.ghost || nd.role === 'pre')) showCard(R, id); else hideCard();
   } else if (R.kind === 'complex') {
     const hit = nearestOrbitPoint(x, y);
     if (hit) setHL(S.hl && S.hl.p === hit.P.p && S.hl.i === hit.i ? null : { p: hit.P.p, i: hit.i });
@@ -3174,6 +3604,7 @@ $$('#gridSeg .am-btn').forEach(b => b.addEventListener('click', () => { S.grid =
 $$('#depthSeg .am-btn').forEach(b => b.addEventListener('click', () => { S.depth = +b.dataset.depth; syncBar(); if (S.res && S.res.kind === 'real') { buildRealPicture(S.res, S.extraP); fitGraph(); updateHlComps(); renderPanel(); draw(); } }));
 $$('#pathSeg .am-btn').forEach(b => b.addEventListener('click', () => { S.perDest = +b.dataset.paths; S.views.G = null; syncBar(); recompute(); }));
 $$('#biSeg .am-btn').forEach(b => b.addEventListener('click', () => { S.biInf = b.dataset.bi === '1'; S.views.G = null; syncBar(); recompute(); }));
+$$('#exactSeg .am-btn').forEach(b => b.addEventListener('click', () => { S.exact = b.dataset.exact === '1'; syncBar(); recompute(); }));
 $$('#effSeg .am-btn').forEach(b => b.addEventListener('click', () => { S.eff = +b.dataset.eff; syncBar(); recompute(); }));
 $$('#escSeg .am-btn').forEach(b => b.addEventListener('click', () => { S.escMode = b.dataset.esc; S.views.G = null; syncBar(); recompute(); }));
 $$('#shadeSeg .am-btn').forEach(b => b.addEventListener('click', () => { S.shade = b.dataset.shade === '1'; syncBar(); if (S.shade) computeShade(); else { shade = null; draw(); } }));
