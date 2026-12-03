@@ -6,6 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..500,0..100&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="quora/katex/katex.min.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css'">
 <style>
 /* am-kit v1 BEGIN */
 :root{
@@ -95,7 +96,23 @@ input[type=range] { accent-color:var(--accent); }
 .am-about { width:min(560px, 100%); }
 .am-about code, .am-about .m { font-family:var(--mono); font-size:13px; color:var(--ink); background:var(--paper); padding:1px 4px; border-radius:2px; }
 .am-about ul { padding-left:20px; margin:0 0 12px; }
-.am-about .ord { font-family:var(--mono); font-size:12.5px; line-height:1.7; background:var(--paper); padding:8px 10px; border-radius:3px; margin:0 0 12px; }
+.am-about .ord { font-size:15px; line-height:1.7; background:var(--paper); padding:8px 10px; border-radius:3px; margin:0 0 12px; overflow-x:auto; }
+
+/* math: KaTeX everywhere (italic-serif fallback until it loads) */
+.katex, .mv { text-transform:none; letter-spacing:0; font-style:normal; }
+.mv { font-family:var(--serif); font-style:italic; }
+.mv .up { font-style:normal; }
+.tex-block { display:block; }
+.nb { white-space:nowrap; }
+.tex-block .katex-display { margin:0; text-align:left; }
+.tex-block .katex-display > .katex { text-align:left; }
+.am-about .katex { font-size:1.06em; }
+.am-about h3 .katex { font-size:13px; color:var(--ink-soft); }
+.oc-mlab { font-size:15px; color:var(--ink-soft); white-space:nowrap; line-height:1; }
+.oc-mlab .katex { font-size:1.15em; }
+.oc-seg .am-btn .katex { font-size:14.5px; }
+.am-label .katex { font-size:13.5px; color:var(--ink-soft); }
+.oc-ctx .sep .katex { font-size:16px; }
 
 .oc-f { display:inline-flex; align-items:center; gap:7px; flex:0 1 auto; }
 .oc-f .am-input { width:clamp(170px, 24vw, 330px); }
@@ -109,14 +126,14 @@ input[type=range] { accent-color:var(--accent); }
 .oc-n { display:inline-flex; align-items:center; gap:7px; }
 .oc-n input[type=range] { width:96px; }
 .oc-n .val { font-family:var(--mono); font-size:12.5px; color:var(--ink); min-width:18px; }
-select.am-input { padding:6px 7px; font-size:11.5px; max-width:190px; cursor:pointer; }
+
 .oc-seg .am-btn { padding:8px 9px; font-size:12px; letter-spacing:.04em; text-transform:none; }
 
 .oc-main { position:absolute; inset:0; display:flex; }
 .oc-pic { position:relative; flex:1 1 auto; min-width:0; min-height:0; background:var(--paper-card); }
 .oc-pic canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; display:block; }
 .oc-pic canvas.dragging { cursor:grabbing; }
-.oc-readout { position:absolute; left:10px; bottom:10px; max-width:calc(100% - 20px); font-family:var(--mono); font-size:11px; color:var(--ink-soft);
+.oc-readout { position:absolute; left:10px; bottom:10px; max-width:calc(100% - 20px); font-family:var(--mono); font-size:11px; color:var(--ink-soft); white-space:pre-wrap;
   background:rgba(251,246,232,.92); border:1px solid var(--line-soft); border-radius:3px; padding:4px 8px; pointer-events:none; line-height:1.45; }
 .oc-readout:empty { display:none; }
 .oc-busy { position:absolute; left:10px; top:10px; font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--accent-deep);
@@ -128,7 +145,10 @@ select.am-input { padding:6px 7px; font-size:11.5px; max-width:190px; cursor:poi
 .oc-panel section:last-child { border-bottom:0; }
 .oc-panel h4 { margin:0 0 7px; font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); font-weight:400; }
 .oc-sig { font-family:var(--serif); font-style:italic; font-size:20px; line-height:1.2; font-variation-settings:"opsz" 144, "SOFT" 80; margin:2px 0 6px; }
-.oc-sig .fx { font-family:var(--mono); font-style:normal; font-size:12.5px; color:var(--ink-soft); display:block; margin-top:3px; word-break:break-all; }
+.oc-sig .katex { font-size:21px; }
+.oc-sig .fx { font-style:normal; color:var(--ink-soft); display:block; margin-top:5px; overflow-x:auto; overflow-y:hidden; padding-bottom:2px; }
+.oc-sig .fx .katex { font-size:16px; color:var(--ink); }
+.oc-panel .katex { font-size:1.1em; }
 .oc-note { font-size:13.5px; line-height:1.45; color:var(--ink-soft); margin:0 0 6px; }
 .oc-note b { color:var(--ink); font-weight:500; }
 .oc-note.warn { color:var(--accent-deep); }
@@ -150,6 +170,10 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
 .oc-orbits li:hover { background:var(--paper-hover); color:var(--accent-deep); }
 .oc-orbits li.sel { background:var(--paper); }
 .oc-orbits li .meta { color:var(--ink-faint); font-size:10.5px; display:block; }
+.oc-orbits li .katex { font-size:13px; }
+.oc-orbits li .meta .katex { font-size:11.5px; }
+.oc-stats .katex, .oc-pt .katex { font-size:12.5px; }
+.oc-readout .katex { font-size:12.5px; color:var(--ink); }
 .oc-orbits .grp { font-family:var(--mono); font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-faint); padding:8px 6px 2px; cursor:default; }
 .oc-orbits .grp:hover { background:none; color:var(--ink-faint); }
 .oc-shark svg { display:block; width:100%; height:auto; margin:2px 0 6px; }
@@ -185,6 +209,26 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
 .oc-card dt { font-family:var(--mono); font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-faint); padding-top:2px; }
 .oc-card dd { margin:0; font-family:var(--mono); font-size:11.5px; line-height:1.45; color:var(--ink); word-break:break-all; }
 .oc-card p { font-size:13px; line-height:1.45; color:var(--ink-soft); margin:8px 0 0; }
+.oc-card .val .katex { font-size:24px; }
+.oc-card dd .katex { font-size:13px; }
+.oc-card dd { word-break:normal; overflow-wrap:break-word; }
+.oc-card dd.dec { word-break:break-all; }
+
+/* examples menu (a native select cannot typeset its entries) */
+.am-bar { position:relative; z-index:30; }
+.oc-ex { position:relative; display:inline-block; }
+.oc-exbtn { font-size:11.5px; padding:6px 24px 6px 8px; max-width:220px; cursor:pointer; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; position:relative; line-height:1.35; }
+.oc-exbtn::after { content:""; position:absolute; right:9px; top:50%; margin-top:-2px; border:4px solid transparent; border-top-color:var(--ink-soft); border-bottom:0; }
+.oc-exbtn:hover, .oc-exbtn[aria-expanded="true"] { border-color:var(--accent); }
+.oc-exbtn .katex { font-size:13px; }
+.oc-exmenu { position:absolute; top:calc(100% + 4px); left:0; z-index:40; width:min(330px, calc(100vw - 20px)); overflow-y:auto;
+  background:var(--paper-card); border:1px solid var(--line); border-radius:3px; box-shadow:0 12px 26px -18px rgba(30,24,16,.55); padding:4px 0 6px; }
+.oc-exmenu[hidden] { display:none; }
+.oc-exmenu .grp { font-family:var(--mono); font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-faint); padding:8px 12px 3px; }
+.oc-exmenu button { display:block; width:100%; text-align:left; background:none; border:0; padding:5px 12px; font-family:var(--serif); font-size:14.5px; color:var(--ink); cursor:pointer; line-height:1.35; }
+.oc-exmenu button:hover, .oc-exmenu button:focus-visible { background:var(--paper-hover); color:var(--accent-deep); outline:none; }
+.oc-exmenu button[aria-checked="true"] { background:var(--paper); }
+.oc-exmenu .katex { font-size:1.05em; }
 
 @media (max-width:760px) and (max-aspect-ratio:5/4) {
   .oc-main { flex-direction:column; }
@@ -198,7 +242,7 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
   .oc-f { flex:1 1 100%; }
   .oc-f .am-input { width:auto; flex:1 1 auto; min-width:0; }
   .oc-seg .am-btn { padding:7px 8px; }
-  select.am-input { max-width:150px; }
+  .oc-exbtn { max-width:170px; }
   .oc-ctx .am-input, .oc-params .am-input { width:52px; }
   .oc-n input[type=range] { width:76px; }
   .oc-par input[type=range] { width:84px; }
@@ -210,14 +254,14 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
 <div class="am-app">
   <header class="am-bar">
     <a class="am-home" href="https://affinemess.com/#applets/orbit-explorer" target="_top">affine<span class="sep">·</span>mess</a>
-    <label class="oc-f"><span class="am-label" id="fxLabel">f(x) =</span><input id="fx" class="am-input" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="formula for f"></label>
+    <label class="oc-f"><span class="oc-mlab" id="fxLabel">$f(x) =$</span><input id="fx" class="am-input" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="formula for f"></label>
     <div class="am-seg oc-seg" id="space" role="group" aria-label="space">
-      <button class="am-btn" data-space="R" title="the real line">ℝ</button><button class="am-btn" data-space="I" title="an interval [a, b]">[a,b]</button><button class="am-btn" data-space="Z" title="the integers">ℤ</button><button class="am-btn" data-space="ZN" title="integers mod n">ℤ/n</button><button class="am-btn" data-space="Q" title="the rationals">ℚ</button><button class="am-btn" data-space="C" title="the complex plane">ℂ</button>
+      <button class="am-btn" data-space="R" title="the real line">$\mathbb{R}$</button><button class="am-btn" data-space="I" title="an interval [a, b]">$[a,b]$</button><button class="am-btn" data-space="Z" title="the integers">$\mathbb{Z}$</button><button class="am-btn" data-space="ZN" title="integers mod n">$\mathbb{Z}/n$</button><button class="am-btn" data-space="Q" title="the rationals">$\mathbb{Q}$</button><button class="am-btn" data-space="C" title="the complex plane">$\mathbb{C}$</button>
     </div>
     <span class="oc-ctx" id="ctx"></span>
-    <label class="oc-n"><span class="am-label">periods ≤</span><input type="range" id="N" min="1" max="16" step="1" value="8"><span class="val" id="Nval">8</span></label>
+    <label class="oc-n"><span class="am-label">periods</span><span class="oc-mlab">$\le$</span><input type="range" id="N" min="1" max="16" step="1" value="8"><span class="val" id="Nval">8</span></label>
     <span class="oc-params" id="params"></span>
-    <select class="am-input" id="examples" aria-label="examples"></select>
+    <div class="oc-ex"><button class="am-input oc-exbtn" id="examples" aria-haspopup="true" aria-expanded="false" aria-controls="exMenu" title="examples">Examples…</button><div class="oc-exmenu" id="exMenu" role="menu" hidden></div></div>
     <span class="am-spacer"></span>
     <button class="am-btn" id="optBtn" aria-expanded="false" aria-controls="opts">Options</button>
     <button class="am-btn" data-am-about aria-expanded="false" aria-controls="am-about">About</button>
@@ -239,12 +283,12 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
       <div class="oc-opt" data-for="R I">
         <span class="am-label">Grid points for the root search</span>
         <div class="am-seg" id="gridSeg"><button class="am-btn" data-grid="10000">10k</button><button class="am-btn" data-grid="40000">40k</button><button class="am-btn" data-grid="160000">160k</button></div>
-        <p>Periodic points of period n are the roots of f<sup>n</sup>(x) − x. They are bracketed on this grid and then polished by bisection. A finer grid finds the tightly packed ones of high period.</p>
+        <p>Periodic points of period $n$ are the roots of $f^n(x) - x$. They are bracketed on this grid and then polished by bisection. A finer grid finds the tightly packed ones of high period.</p>
       </div>
       <div class="oc-opt" data-for="R I">
         <span class="am-label">Sample paths per destination</span>
         <div class="am-seg" id="pathSeg"><button class="am-btn" data-paths="0">0</button><button class="am-btn" data-paths="1">1</button><button class="am-btn" data-paths="3">3</button><button class="am-btn" data-paths="6">6</button></div>
-        <p>Typical forward orbits, from starting points spread over the interval, drawn until they visibly reach their fate: a cycle, ∞, or no fate at all.</p>
+        <p>Typical forward orbits, from starting points spread over the interval, drawn until they visibly reach their fate: a cycle, $\infty$, or no fate at all.</p>
       </div>
       <div class="oc-opt" data-for="R I">
         <span class="am-label">Bi-infinite paths</span>
@@ -254,98 +298,98 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
       <div class="oc-opt" data-for="R I">
         <span class="am-label">Preimage depth</span>
         <div class="am-seg" id="depthSeg"><button class="am-btn" data-depth="0">0</button><button class="am-btn" data-depth="1">1</button><button class="am-btn" data-depth="2">2</button><button class="am-btn" data-depth="3">3</button></div>
-        <p>Pre-periodic points hanging off each cycle: x with f(x) on the cycle, then their preimages, and so on (at most 400 in all).</p>
+        <p>Pre-periodic points hanging off each cycle: $x$ with $f(x)$ on the cycle, then their preimages, and so on (at most 400 in all).</p>
       </div>
       <div class="oc-opt" data-for="R I">
         <span class="am-label">Exact values</span>
         <div class="am-seg" id="exactSeg"><button class="am-btn" data-exact="1">On</button><button class="am-btn" data-exact="0">Off</button></div>
-        <p>When f is a polynomial with rational coefficients, rational and quadratic points are named exactly, as 5/3 or (1+√5)/2, once an exact check confirms them. Click a point for its minimal polynomial and 40 digits.</p>
+        <p>When $f$ is a polynomial with rational coefficients, rational and quadratic points are named exactly, as $5/3$ or $(1+\sqrt{5})/2$, once an exact check confirms them. Click a point for its minimal polynomial and 40 digits.</p>
       </div>
       <div class="oc-opt" data-for="C">
         <span class="am-label">Search effort</span>
         <div class="am-seg" id="effSeg"><button class="am-btn" data-eff="0.4">Low</button><button class="am-btn" data-eff="1">Normal</button><button class="am-btn" data-eff="2.5">High</button></div>
-        <p>Newton's method on f<sup>n</sup>(z) − z from a grid of starting points in the visible window, plus random restarts for polynomials until the count is complete or time runs out.</p>
+        <p>Newton's method on $f^n(z) - z$ from a grid of starting points in the visible window, plus random restarts for polynomials until the count is complete or time runs out.</p>
       </div>
       <div class="oc-opt" data-for="C">
         <span class="am-label">Background</span>
         <div class="am-seg" id="shadeSeg"><button class="am-btn" data-shade="1">Escape time</button><button class="am-btn" data-shade="0">Plain</button></div>
       </div>
       <div class="oc-opt" data-for="Z">
-        <span class="am-label">Escape bound: |x| &gt; 10^k</span>
+        <span class="am-label">Escape bound: $|x| > 10^k$</span>
         <input class="am-input" id="zEsc" inputmode="numeric" value="40">
         <p>An orbit that grows past this bound is reported as escaping. All its values are exact integers.</p>
       </div>
       <div class="oc-opt" data-for="Z Q">
         <span class="am-label">Escaping orbits</span>
         <div class="am-seg" id="escSeg"><button class="am-btn" data-esc="auto">Auto</button><button class="am-btn" data-esc="draw">Draw</button><button class="am-btn" data-esc="hide">Collapse</button></div>
-        <p>Auto collapses them into the single node ∞ when they would crowd out the cycles.</p>
+        <p>Auto collapses them into the single node $\infty$ when they would crowd out the cycles.</p>
       </div>
       <div class="oc-opt" data-for="Z Q">
         <span class="am-label">Max steps per orbit</span>
         <input class="am-input" id="stepCap" inputmode="numeric" value="20000">
       </div>
       <div class="oc-opt" data-for="Q">
-        <span class="am-label">Starting window |x| ≤</span>
+        <span class="am-label">Starting window $|x| \le$</span>
         <input class="am-input" id="qW" inputmode="decimal" value="2">
       </div>
       <div class="oc-opt" data-for="Q">
-        <span class="am-label">Escape bound: height &gt; 10^k</span>
+        <span class="am-label">Escape bound: height $> 10^k$</span>
         <input class="am-input" id="qEsc" inputmode="numeric" value="30">
-        <p>The height of p/q is max(|p|, q). Orbits whose height passes the bound are reported as escaping.</p>
+        <p>The height of $p/q$ is $\max(|p|, q)$. Orbits whose height passes the bound are reported as escaping.</p>
       </div>
       <div class="oc-opt" data-for="ZN">
-        <p>Every point of ℤ/n is eventually periodic, so the census here is complete: every cycle is found, of every length. Trees are drawn when n ≤ 4000.</p>
+        <p>Every point of $\mathbb{Z}/n$ is eventually periodic, so the census here is complete: every cycle is found, of every length. Trees are drawn when $n \le 4000$.</p>
       </div>
     </aside>
     <aside class="am-about" id="am-about" aria-hidden="true">
       <button class="am-btn am-close">Close</button>
       <h2>Orbit Explorer</h2>
-      <p>This applet finds all the cycles of a map. Pick a space <i>X</i> (ℝ, an interval [<i>a</i>, <i>b</i>], ℤ, ℤ/<i>n</i>, ℚ or ℂ) and type a map <i>f</i> : <i>X</i> → <i>X</i>. Draw an arrow from every point <i>x</i> to <i>f</i>(<i>x</i>). Following the arrows from any starting point, you either close up into a <em>cycle</em> or run on forever. A point on a cycle of length <i>n</i> is a <em>periodic point</em> of least period <i>n</i>, and a cycle of length 1 is a fixed point. The applet lists every cycle up to the length you set with <b>periods ≤</b>, and the panel counts them by period. Click a row of its table to highlight those cycles.</p>
-      <p>The fastest way in is the menu of examples in the top bar: try the logistic map's period-3 window, the Collatz map on ℤ, or the Douady rabbit on ℂ.</p>
+      <p>This applet finds all the cycles of a map. Pick a space $X$ ($\mathbb{R}$, an interval $[a, b]$, $\mathbb{Z}$, $\mathbb{Z}/n$, $\mathbb{Q}$ or $\mathbb{C}$) and type a map $f\colon X \to X$. Draw an arrow from every point $x$ to $f(x)$. Following the arrows from any starting point, you either close up into a <em>cycle</em> or run on forever. A point on a cycle of length $n$ is a <em>periodic point</em> of least period $n$, and a cycle of length 1 is a fixed point. The applet lists every cycle up to the length you set with <b>periods</b> $\le$, and the panel counts them by period. Click a row of its table to highlight those cycles.</p>
+      <p>The fastest way in is the menu of examples in the top bar: try the logistic map's period-3 window, the Collatz map on $\mathbb{Z}$, or the Douady rabbit on $\mathbb{C}$.</p>
 
       <h3>Reading the picture</h3>
-      <p>Except on ℂ, the picture is the arrow diagram itself, never the graph of <i>f</i>, and it is laid out for legibility: where a point sits on the screen means nothing, and only the arrows carry information. Cycles are drawn as rings, colored by length. Points that land on a cycle after finitely many steps hang off it as trees, and orbits that never close up are drawn as chains, ending at ∞ when they escape. On ℝ and on intervals there are far too many points to draw, so the picture shows the cycles, a few levels of their preimages (set in Options), and a handful of sample orbits.</p>
+      <p>Except on $\mathbb{C}$, the picture is the arrow diagram itself, never the graph of $f$, and it is laid out for legibility: where a point sits on the screen means nothing, and only the arrows carry information. Cycles are drawn as rings, colored by length. Points that land on a cycle after finitely many steps hang off it as trees, and orbits that never close up are drawn as chains, ending at $\infty$ when they escape. On $\mathbb{R}$ and on intervals there are far too many points to draw, so the picture shows the cycles, a few levels of their preimages (set in Options), and a handful of sample orbits.</p>
       <ul>
-        <li>On ℝ, intervals and ℂ, a filled cycle point is <em>attracting</em> (its multiplier λ = <i>f</i>′(<i>x</i><sub>0</sub>)⋯<i>f</i>′(<i>x</i><sub>n−1</sub>) has |λ| &lt; 1), a hollow one is <em>repelling</em> (|λ| &gt; 1), and a half-filled one is <em>neutral</em> (|λ| = 1).</li>
-        <li>On ℤ, ℤ/<i>n</i> and ℚ there is no derivative, so cycle points are simply filled. On ℤ/<i>n</i>, a hollow leaf is a point with no preimage.</li>
-        <li>No point is drawn twice: a sample orbit stops with a solid arrow at the first point that is already in the picture. A dashed arrow into a ring means “converges to this cycle”; a dashed arrow out of a ring is a bi-infinite path emerging from a repelling cycle; on ℤ, a dashed arrow labeled <span class="m">+k</span> skips steps spent outside the window.</li>
+        <li>On $\mathbb{R}$, intervals and $\mathbb{C}$, a filled cycle point is <em>attracting</em> (its multiplier $\lambda = f'(x_0)\cdots f'(x_{n-1})$ has $|\lambda| \lt 1$), a hollow one is <em>repelling</em> ($|\lambda| \gt 1$), and a half-filled one is <em>neutral</em> ($|\lambda| = 1$).</li>
+        <li>On $\mathbb{Z}$, $\mathbb{Z}/n$ and $\mathbb{Q}$ there is no derivative, so cycle points are simply filled. On $\mathbb{Z}/n$, a hollow leaf is a point with no preimage.</li>
+        <li>No point is drawn twice: a sample orbit stops with a solid arrow at the first point that is already in the picture. A dashed arrow into a ring means “converges to this cycle”; a dashed arrow out of a ring is a bi-infinite path emerging from a repelling cycle; on $\mathbb{Z}$, a dashed arrow labeled $+k$ skips steps spent outside the window.</li>
       </ul>
-      <p>On ℂ the picture is the plane itself, shaded by escape time, with the periodic points plotted where they are. Click a point or an orbit to highlight it. Drag to pan, scroll or pinch to zoom; labels appear as you zoom in.</p>
+      <p>On $\mathbb{C}$ the picture is the plane itself, shaded by escape time, with the periodic points plotted where they are. Click a point or an orbit to highlight it. Drag to pan, scroll or pinch to zoom; labels appear as you zoom in.</p>
 
-      <h3>On ℝ and on an interval</h3>
-      <p><b>Cycles.</b> Points of period <i>n</i> are roots of <i>f</i><sup>n</sup>(<i>x</i>) − <i>x</i>. The applet evaluates this on a fine grid over [<i>a</i>, <i>b</i>], brackets each sign change, polishes it by bisection, and also hunts tangential roots where <i>f</i><sup>n</sup> only touches the diagonal. It sorts roots by their <em>least</em> period and merges points of the same cycle. On ℝ, [<i>a</i>, <i>b</i>] is only the search window and orbits may leave it; on an interval it is the space <i>X</i>, and cycles that leave it are discarded. For a polynomial of degree <i>d</i> ≥ 2 the table also shows the most cycles a period can have (see ℂ below), so you can see when the line has all of them, as for the logistic map at <i>r</i> = 4.</p>
-      <p><b>Pre-periodic points.</b> Hanging off each cycle point <i>c</i> are its other preimages, the solutions of <i>f</i>(<i>y</i>) = <i>c</i> in the window, then their preimages, to the depth set in Options. These points land exactly on the cycle after finitely many steps.</p>
-      <p><b>Typical forward paths.</b> The applet follows a few hundred orbits from starting points spread over the window and reports their fate: converging to an attracting (or neutral) cycle, tending to ±∞, leaving the interval, or never settling. A few of each are drawn step by step, x<sub>0</sub> → x<sub>1</sub> → …, until they are visually indistinguishable from their limit. A dashed arrow into a ring means “converges to this cycle”, aimed at the point that the orbit's next step approaches. An attracting cycle of period higher than the bound can turn up this way too; it is listed under “found by following orbits”.</p>
-      <p><b>Bi-infinite paths.</b> Start a hair away from a repelling cycle and iterate: the orbit moves away from the cycle and eventually meets its fate. Going backwards, the local inverse branch near the cycle contracts, so the backward orbit converges to the cycle. The result is a path infinite in both directions, from a repelling cycle (a dashed arrow leaves the cycle point) to an attractor, to ∞, or to nowhere in particular. For the logistic map in the period-3 window, such paths run from the repelling fixed points into the attracting 3-cycle.</p>
-      <p><b>Rounding.</b> For maps like 2<i>x</i> mod 1, the tent map or the period-5 example, every floating-point orbit eventually lands exactly on a repelling cycle, because each step shifts out one bit of the binary expansion. That is an artifact, not dynamics, so such orbits are counted as never settling, and their drawn paths stop well before it happens.</p>
+      <h3>On $\mathbb{R}$ and on an interval</h3>
+      <p><b>Cycles.</b> Points of period $n$ are roots of $f^n(x) - x$. The applet evaluates this on a fine grid over $[a, b]$, brackets each sign change, polishes it by bisection, and also hunts tangential roots where $f^n$ only touches the diagonal. It sorts roots by their <em>least</em> period and merges points of the same cycle. On $\mathbb{R}$, $[a, b]$ is only the search window and orbits may leave it; on an interval it is the space $X$, and cycles that leave it are discarded. For a polynomial of degree $d \ge 2$ the table also shows the most cycles a period can have (see $\mathbb{C}$ below), so you can see when the line has all of them, as for the logistic map at $r = 4$.</p>
+      <p><b>Pre-periodic points.</b> Hanging off each cycle point $c$ are its other preimages, the solutions of $f(y) = c$ in the window, then their preimages, to the depth set in Options. These points land exactly on the cycle after finitely many steps.</p>
+      <p><b>Typical forward paths.</b> The applet follows a few hundred orbits from starting points spread over the window and reports their fate: converging to an attracting (or neutral) cycle, tending to $\pm\infty$, leaving the interval, or never settling. A few of each are drawn step by step, $x_0 \to x_1 \to \cdots$, until they are visually indistinguishable from their limit. A dashed arrow into a ring means “converges to this cycle”, aimed at the point that the orbit's next step approaches. An attracting cycle of period higher than the bound can turn up this way too; it is listed under “found by following orbits”.</p>
+      <p><b>Bi-infinite paths.</b> Start a hair away from a repelling cycle and iterate: the orbit moves away from the cycle and eventually meets its fate. Going backwards, the local inverse branch near the cycle contracts, so the backward orbit converges to the cycle. The result is a path infinite in both directions, from a repelling cycle (a dashed arrow leaves the cycle point) to an attractor, to $\infty$, or to nowhere in particular. For the logistic map in the period-3 window, such paths run from the repelling fixed points into the attracting 3-cycle.</p>
+      <p><b>Rounding.</b> For maps like $2x \bmod 1$, the tent map or the period-5 example, every floating-point orbit eventually lands exactly on a repelling cycle, because each step shifts out one bit of the binary expansion. That is an artifact, not dynamics, so such orbits are counted as never settling, and their drawn paths stop well before it happens.</p>
 
       <h3>Sharkovsky's theorem</h3>
       <p>Order the positive integers like this:</p>
-      <div class="ord">3 ▷ 5 ▷ 7 ▷ 9 ▷ … ▷ 2·3 ▷ 2·5 ▷ … ▷ 4·3 ▷ 4·5 ▷ … ▷ 2<sup>k</sup>·3 ▷ … ▷ 2<sup>3</sup> ▷ 2<sup>2</sup> ▷ 2 ▷ 1</div>
-      <p>Odd numbers first, then twice the odds, then four times the odds, and so on, with the powers of 2 last, in decreasing order. <em>Sharkovsky's theorem</em> (1964): if a continuous map of an interval into ℝ has a point of least period <i>m</i>, it has points of least period <i>n</i> for every <i>n</i> with <i>m</i> ▷ <i>n</i>. In particular, period 3 forces every period (Li and Yorke rediscovered this in 1975 under the title <i>Period three implies chaos</i>). The theorem is sharp: for every <i>m</i> there is a continuous map whose set of periods is exactly {<i>n</i> : <i>m</i> ⊵ <i>n</i>}. The example <span class="m">pl(x, 1,3, 2,5, 3,4, 4,2, 5,1)</span> is the classic one with period 5 and no period 3.</p>
-      <p>The proof only looks at the intervals between consecutive points of the given orbit and how <i>f</i> stretches them over each other. So it is enough that <i>f</i> is continuous on the smallest interval containing that orbit, and the forced orbits live inside that interval too. The applet uses exactly this: it takes the Sharkovsky-strongest period it found, checks numerically that <i>f</i> has no jumps or poles on the span of a witnessing orbit, and lights up every period that orbit forces, including periods beyond your search bound. Forced periods that the numerical search did not find are not errors in the theorem; they exist, usually in very thin windows.</p>
-      <p>A corollary worth knowing: if a continuous map has only finitely many periods, they are 1, 2, 4, …, 2<sup>k</sup>. The logistic map at <i>r</i> = 3.5 is an example.</p>
+      <div class="ord">$$3 \triangleright 5 \triangleright 7 \triangleright 9 \triangleright \cdots \triangleright 2\cdot 3 \triangleright 2\cdot 5 \triangleright \cdots \triangleright 4\cdot 3 \triangleright 4\cdot 5 \triangleright \cdots \triangleright 2^k\cdot 3 \triangleright \cdots \triangleright 2^3 \triangleright 2^2 \triangleright 2 \triangleright 1$$</div>
+      <p>Odd numbers first, then twice the odds, then four times the odds, and so on, with the powers of 2 last, in decreasing order. <em>Sharkovsky's theorem</em> (1964): if a continuous map of an interval into $\mathbb{R}$ has a point of least period $m$, it has points of least period $n$ for every $n$ with $m \triangleright n$. In particular, period 3 forces every period (Li and Yorke rediscovered this in 1975 under the title <i>Period three implies chaos</i>). The theorem is sharp: for every $m$ there is a continuous map whose set of periods is exactly $\{n : m \trianglerighteq n\}$. The example <span class="m">pl(x, 1,3, 2,5, 3,4, 4,2, 5,1)</span> is the classic one with period 5 and no period 3.</p>
+      <p>The proof only looks at the intervals between consecutive points of the given orbit and how $f$ stretches them over each other. So it is enough that $f$ is continuous on the smallest interval containing that orbit, and the forced orbits live inside that interval too. The applet uses exactly this: it takes the Sharkovsky-strongest period it found, checks numerically that $f$ has no jumps or poles on the span of a witnessing orbit, and lights up every period that orbit forces, including periods beyond your search bound. Forced periods that the numerical search did not find are not errors in the theorem; they exist, usually in very thin windows.</p>
+      <p>A corollary worth knowing: if a continuous map has only finitely many periods, they are $1, 2, 4, \ldots, 2^k$. The logistic map at $r = 3.5$ is an example.</p>
 
       <h3>Exact values</h3>
-      <p>When <i>f</i> is a polynomial with rational coefficients (a parameter counts as the number you typed, so 3.83 is 383/100), the applet also names points on ℝ exactly. Each periodic and pre-periodic point is refined to about 115 digits by Newton's method. A continued fraction then proposes a rational value, and a small lattice reduction (LLL) proposes a quadratic equation <i>a</i> + <i>bx</i> + <i>cx</i><sup>2</sup> = 0. The candidate is then checked in exact arithmetic, in ℚ or in ℚ(√<i>D</i>): <i>f</i><sup>n</sup>(<i>x</i>) = <i>x</i> for a point of period <i>n</i>, and <i>f</i>(<i>y</i>) = the exact point it lands on for a pre-periodic <i>y</i>. Only what passes gets a label such as 5/3 or (1+√5)/2. Colors and filled or hollow dots mean the same as everywhere else. Click a cycle point or a pre-periodic point for a card with its minimal polynomial over ℚ, an interval with rational endpoints that separates it from its conjugate, and 40 digits. <b>Exact values</b> in Options turns this off.</p>
-      <p>All points of a cycle generate the same field, so a cycle is all rational, all quadratic, or all of higher degree. Going up a tree the degree can only grow, since a preimage has at least the degree of its image: for <i>x</i><sup>2</sup> − 2 the chain 2 ← −2 ← 0 ← √2 ← √(2+√2) is rational, rational, rational, quadratic, quartic. Points of degree 3 or more are shown as decimals: the search rules out quadratics with small coefficients, but proving the degree would need factoring <i>f</i><sup>n</sup>(<i>x</i>) − <i>x</i> over ℚ, which this page does not do. For example, 2cos(2π/7), on a 3-cycle of <i>x</i><sup>2</sup> − 2, is cubic. The example <i>x</i><sup>2</sup> − 29/16 has a rational 3-cycle, −1/4 → −7/4 → 5/4, next to the fixed points (2 ± √33)/4 and the 2-cycle (−2 ± √17)/4.</p>
+      <p>When $f$ is a polynomial with rational coefficients (a parameter counts as the number you typed, so $3.83$ is $383/100$), the applet also names points on $\mathbb{R}$ exactly. Each periodic and pre-periodic point is refined to about 115 digits by Newton's method. A continued fraction then proposes a rational value, and a small lattice reduction (LLL) proposes a quadratic equation $a + bx + cx^2 = 0$. The candidate is then checked in exact arithmetic, in $\mathbb{Q}$ or in $\mathbb{Q}(\sqrt{D})$: $f^n(x) = x$ for a point of period $n$, and $f(y) =$ the exact point it lands on for a pre-periodic $y$. Only what passes gets a label such as $5/3$ or $(1+\sqrt{5})/2$. Colors and filled or hollow dots mean the same as everywhere else. Click a cycle point or a pre-periodic point for a card with its minimal polynomial over $\mathbb{Q}$, an interval with rational endpoints that separates it from its conjugate, and 40 digits. <b>Exact values</b> in Options turns this off.</p>
+      <p>All points of a cycle generate the same field, so a cycle is all rational, all quadratic, or all of higher degree. Going up a tree the degree can only grow, since a preimage has at least the degree of its image: for $x^2 - 2$ the chain $2 \leftarrow -2 \leftarrow 0 \leftarrow \sqrt{2} \leftarrow \sqrt{2+\sqrt{2}}$ is rational, rational, rational, quadratic, quartic. Points of degree 3 or more are shown as decimals: the search rules out quadratics with small coefficients, but proving the degree would need factoring $f^n(x) - x$ over $\mathbb{Q}$, which this page does not do. For example, $2\cos(2\pi/7)$, on a 3-cycle of $x^2 - 2$, is cubic. The example $x^2 - 29/16$ has a rational 3-cycle, $-1/4 \to -7/4 \to 5/4$, next to the fixed points $(2 \pm \sqrt{33})/4$ and the 2-cycle $(-2 \pm \sqrt{17})/4$.</p>
 
-      <h3>On ℤ, ℤ/n and ℚ</h3>
+      <h3>On $\mathbb{Z}$, $\mathbb{Z}/n$ and $\mathbb{Q}$</h3>
       <p>Here arithmetic is exact (big integers and fractions), and the picture is the functional graph itself: cycles as rings, trees of preimages hanging off them.</p>
-      <p><b>ℤ/n.</b> The formula is evaluated as an exact rational at <i>x</i> = 0, 1, …, <i>n</i> − 1 and reduced mod <i>n</i> (a denominator must be invertible mod <i>n</i>). Since <i>X</i> is finite, every orbit ends in a cycle and the census is complete. The panel also reports the size of the image <i>f</i>(<i>X</i>) and the number of points with no preimage.</p>
-      <p><b>ℤ.</b> Every orbit starting in the window |<i>x</i>| ≤ <i>M</i> is followed exactly until it closes a cycle, joins an orbit already seen, or passes the escape bound. Every cycle that meets the window is therefore found. Points outside the window are not drawn; a dashed arrow labeled <span class="m">+k</span> means the orbit spent <i>k</i> − 1 steps outside before coming back. Orbits that pass the escape bound all flow into one node, ∞. For a polynomial that is honest: ∞ is a fixed point of the map extended to the projective line. When escaping orbits would crowd out the picture, only a few typical ones are drawn step by step and the rest are counted. The <b>basin</b> column counts the starting points that end up in each cycle. The Collatz map has exactly five known cycles on ℤ, of lengths 1, 2, 3, 5 and 18, and the conjecture is that there are no others.</p>
-      <p><b>ℚ.</b> The starting points are the fractions <i>p</i>/<i>q</i> with <i>q</i> up to the bound and |<i>p</i>/<i>q</i>| ≤ the window. For a polynomial with rational coefficients, Northcott's theorem says the rational periodic points have bounded height, so an orbit whose height blows up is genuinely wandering. For <i>x</i><sup>2</sup> + <i>c</i> one can have rational cycles of length 1, 2 and 3 (try <i>c</i> = −29/16). Poonen conjectured that no other lengths occur; lengths 4 and 5 are proven impossible, and length 6 is impossible under standard conjectures.</p>
+      <p><b>$\mathbb{Z}/n$.</b> The formula is evaluated as an exact rational at $x = 0, 1, \ldots, n-1$ and reduced mod $n$ (a denominator must be invertible mod $n$). Since $X$ is finite, every orbit ends in a cycle and the census is complete. The panel also reports the size of the image $f(X)$ and the number of points with no preimage.</p>
+      <p><b>$\mathbb{Z}$.</b> Every orbit starting in the window $|x| \le M$ is followed exactly until it closes a cycle, joins an orbit already seen, or passes the escape bound. Every cycle that meets the window is therefore found. Points outside the window are not drawn; a dashed arrow labeled $+k$ means the orbit spent $k-1$ steps outside before coming back. Orbits that pass the escape bound all flow into one node, $\infty$. For a polynomial that is honest: $\infty$ is a fixed point of the map extended to the projective line. When escaping orbits would crowd out the picture, only a few typical ones are drawn step by step and the rest are counted. The <b>basin</b> column counts the starting points that end up in each cycle. The Collatz map has exactly five known cycles on $\mathbb{Z}$, of lengths 1, 2, 3, 5 and 18, and the conjecture is that there are no others.</p>
+      <p><b>$\mathbb{Q}$.</b> The starting points are the fractions $p/q$ with $q$ up to the bound and $|p/q| \le$ the window. For a polynomial with rational coefficients, Northcott's theorem says the rational periodic points have bounded height, so an orbit whose height blows up is genuinely wandering. For $x^2 + c$ one can have rational cycles of length 1, 2 and 3 (try $c = -29/16$). Poonen conjectured that no other lengths occur; lengths 4 and 5 are proven impossible, and length 6 is impossible under standard conjectures.</p>
 
-      <h3>On ℂ</h3>
-      <p>Periodic points are found with Newton's method applied to <i>f</i><sup>n</sup>(<i>z</i>) − <i>z</i>, started from a grid filling the visible window. For a polynomial of degree <i>d</i> ≥ 2, <i>f</i><sup>n</sup>(<i>z</i>) = <i>z</i> has <i>d</i><sup>n</sup> solutions with multiplicity, and Möbius inversion gives the number with least period exactly <i>n</i>:</p>
-      <div class="ord">ν(n) = Σ<sub>k | n</sub> μ(n/k) d<sup>k</sup>, so for d = 2: 2, 2, 6, 12, 30, 54, 126, 240, …</div>
-      <p>The table shows found / expected cycles (ν(n)/<i>n</i>), so you can see whether the hunt was complete. The background shades the escape time; the dark set is where orbits stay bounded (the filled Julia set, for a polynomial). Sharkovsky's theorem is a fact about the line and has no analogue here: <i>z</i> ↦ ω<i>z</i> with ω a primitive cube root of unity has the fixed point 0 and every other point has period 3, with no period 2 anywhere.</p>
+      <h3>On $\mathbb{C}$</h3>
+      <p>Periodic points are found with Newton's method applied to $f^n(z) - z$, started from a grid filling the visible window. For a polynomial of degree $d \ge 2$, $f^n(z) = z$ has $d^n$ solutions with multiplicity, and Möbius inversion gives the number with least period exactly $n$:</p>
+      <div class="ord">$$\nu(n) = \sum_{k \mid n} \mu(n/k)\, d^k, \quad\text{so for } d = 2\colon\ 2, 2, 6, 12, 30, 54, 126, 240, \ldots$$</div>
+      <p>The table shows found / expected cycles ($\nu(n)/n$), so you can see whether the hunt was complete. The background shades the escape time; the dark set is where orbits stay bounded (the filled Julia set, for a polynomial). Sharkovsky's theorem is a fact about the line and has no analogue here: $z \mapsto \omega z$ with $\omega$ a primitive cube root of unity has the fixed point $0$ and every other point has period 3, with no period 2 anywhere.</p>
 
-      <h3>Writing f</h3>
-      <p>Use <span class="m">x</span> (or <span class="m">z</span>), numbers, <span class="m">+ − * / ^</span>, implicit multiplication (<span class="m">3x</span>, <span class="m">r x(1-x)</span>), constants <span class="m">pi</span>, <span class="m">e</span>, <span class="m">i</span>. Functions: <span class="m">sin cos tan exp log sqrt abs floor ceil round sign frac min max mod gcd</span>, and the hyperbolic and inverse trig functions. <span class="m">a % b</span> is the remainder in [0, b). Comparisons <span class="m">&lt; &lt;= == != &gt;= &gt;</span> give 1 or 0, and <span class="m">if(cond, a, b)</span> picks a branch. <span class="m">pl(x, x1,y1, x2,y2, …)</span> is the piecewise-linear map through the given points. Single letters such as <span class="m">r</span>, <span class="m">c</span>, <span class="m">a</span>, <span class="m">k</span> become parameters with sliders; their boxes accept fractions like <span class="m">-29/16</span>, which stay exact over ℤ and ℚ.</p>
+      <h3>Writing $f$</h3>
+      <p>Use <span class="m">x</span> (or <span class="m">z</span>), numbers, <span class="m">+ − * / ^</span>, implicit multiplication (<span class="m">3x</span>, <span class="m">r x(1-x)</span>), constants <span class="m">pi</span>, <span class="m">e</span>, <span class="m">i</span>. Functions: <span class="m">sin cos tan exp log sqrt abs floor ceil round sign frac min max mod gcd</span>, and the hyperbolic and inverse trig functions. <span class="m">a % b</span> is the remainder in $[0, b)$. Comparisons <span class="m">&lt; &lt;= == != &gt;= &gt;</span> give 1 or 0, and <span class="m">if(cond, a, b)</span> picks a branch. <span class="m">pl(x, x1,y1, x2,y2, …)</span> is the piecewise-linear map through the given points. Single letters such as <span class="m">r</span>, <span class="m">c</span>, <span class="m">a</span>, <span class="m">k</span> become parameters with sliders; their boxes accept fractions like <span class="m">-29/16</span>, which stay exact over $\mathbb{Z}$ and $\mathbb{Q}$. The box takes plain text; the panel shows the formula as it was understood, typeset, so you can check the parse.</p>
 
       <h3>Fine print</h3>
-      <p>On ℝ and ℂ everything is floating point. Roots are verified by their residual, discontinuities are detected numerically, and two cycles closer than about 10<sup>−8</sup> are merged. Convergence of a sample orbit is declared when it comes within 10<sup>−10</sup> of an attracting cycle, or when it repeats itself to 10<sup>−9</sup> with some period up to max(N, 64); neutral cycles get a looser test, since orbits creep toward them. On ℤ and ℚ only the explicitly listed operations are exact; a formula with <span class="m">sqrt</span> or <span class="m">sin</span> over ℤ falls back to floating point and must land on integers.</p>
+      <p>On $\mathbb{R}$ and $\mathbb{C}$ everything is floating point. Roots are verified by their residual, discontinuities are detected numerically, and two cycles closer than about $10^{-8}$ are merged. Convergence of a sample orbit is declared when it comes within $10^{-10}$ of an attracting cycle, or when it repeats itself to $10^{-9}$ with some period up to $\max(N, 64)$; neutral cycles get a looser test, since orbits creep toward them. On $\mathbb{Z}$ and $\mathbb{Q}$ only the explicitly listed operations are exact; a formula with <span class="m">sqrt</span> or <span class="m">sin</span> over $\mathbb{Z}$ falls back to floating point and must land on integers.</p>
     </aside>
   </div>
 </div>
@@ -369,6 +413,19 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
   if (location.hash === '#about') set(true);
 })();
 /* am-kit v1 END */
+</script>
+<script>
+/* KaTeX: the site's own copy (as on the Quora pages), else the same version from cdnjs; the applet re-typesets on katex-ready */
+(function () {
+  function load(src, fallback) {
+    var sc = document.createElement('script');
+    sc.src = src;
+    sc.onload = function () { window.dispatchEvent(new Event('katex-ready')); };
+    if (fallback) sc.onerror = function () { load(fallback, null); };
+    document.head.appendChild(sc);
+  }
+  load('quora/katex/katex.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js');
+})();
 </script>
 <script>
 /* Orbit Explorer engine: parsing, evaluation in R / C / exact Q, cycle finding, Sharkovsky. No DOM. */
@@ -415,7 +472,7 @@ function tokenize(src) {
         while (p < id.length) {
           let hit = null;
           for (const a of ATOMS) if (id.startsWith(a, p)) { hit = a; break; }
-          if (!hit) throw new DynErr('parse', 'Unknown name “' + id + '”. Variable is x (or z); parameters are single letters like r, c, a.');
+          if (!hit) throw new DynErr('parse', 'Unknown name “' + id + '”. Variable is $x$ (or $z$); parameters are single letters like $r$, $c$, $a$.');
           raw.push({ t: 'atom', s: hit, pos: i + p });
           p += hit.length;
         }
@@ -425,7 +482,7 @@ function tokenize(src) {
     const two = s.substr(i, 2);
     if (['<=', '>=', '==', '!='].includes(two)) { raw.push({ t: 'op', s: two, pos: i }); i += 2; continue; }
     if ('+-*/%^(),<>|'.includes(c)) { raw.push({ t: 'op', s: c, pos: i }); i++; continue; }
-    throw new DynErr('parse', 'Unexpected character “' + c + '” at position ' + (i + 1));
+    throw new DynErr('parse', 'Unexpected character “' + (c === '$' ? '\\$' : c) + '” at position ' + (i + 1));
   }
   // classify | as open/close, insert implicit multiplication
   const out = [];
@@ -614,7 +671,7 @@ function genReal(n) {
       if (n.s === 'x' || n.s === 'z') return 'x';
       if (n.s === 'pi') return '3.141592653589793';
       if (n.s === 'e') return '2.718281828459045';
-      if (n.s === 'i') throw new DynErr('unsupported', 'The imaginary unit i only makes sense over ℂ.');
+      if (n.s === 'i') throw new DynErr('unsupported', 'The imaginary unit $i$ only makes sense over $\\mathbb{C}$.');
       return 'P.' + n.s;
     case 'neg': return '(-' + genReal(n.a) + ')';
     case 'bin': {
@@ -680,7 +737,7 @@ const HC = {
 };
 function compileComplex(ast, P) {
   const bad = holomorphicCheck(ast);
-  if (bad) throw new DynErr('unsupported', 'Over ℂ the map must be holomorphic, so ' + bad + ' is not allowed here.');
+  if (bad) throw new DynErr('unsupported', 'Over $\\mathbb{C}$ the map must be holomorphic, so ' + bad + ' is not allowed here.');
   const lines = []; let k = 0;
   const tmp = () => { const r = 'r' + k, s = 's' + k; k++; return [r, s]; };
   function g(n) {
@@ -906,13 +963,13 @@ function sharkDescribe(m) {
     return 'periods ' + pw.join(', ') + (k === 0 ? ' (only that)' : '');
   }
   if (k === 0) {
-    if (o === 3) return 'every period n ≥ 1';
+    if (o === 3) return 'every period $n \\ge 1$';
     const odd = []; for (let q = 3; q < o; q += 2) odd.push(q);
     const ex = odd.length <= 4 ? (odd.length === 1 ? '' + odd[0] : odd.slice(0, -1).join(', ') + ' and ' + odd[odd.length - 1]) : '3, 5, …, ' + (o - 2);
     return 'every period except ' + ex;
   }
   const tk = 1 << k, tk1 = 1 << (k + 1);
-  return 'every power of 2, every multiple of ' + tk1 + ', and ' + tk + '·q for odd q ≥ ' + o;
+  return 'every power of 2, every multiple of ' + tk1 + ', and $' + tk + 'q$ for odd $q \\ge ' + o + '$';
 }
 
 /* ===================== continuity on an interval (numerical) ===================== */
@@ -1063,7 +1120,7 @@ async function findRealCycles(f, opt) {
     }
     if (tiny > Math.max(50, G * 0.01)) {
       per(n).continuum = true;
-      notes.push('f^' + n + '(x) = x on whole intervals (period-' + n + ' points form a continuum); skipped');
+      notes.push('$f^{' + n + '}(x) = x$ on whole intervals (period-' + n + ' points form a continuum); skipped');
       continue;
     }
     let found = 0;
@@ -1223,7 +1280,7 @@ async function findComplexCycles(fc, opt) {
     await tick('period ' + n);
     let expected = null;
     if (deg && deg >= 2) {
-      if (Math.pow(deg, n) > 30000) { notes.push('period ' + n + ' and up skipped: ' + deg + '^' + n + ' is too many points to hunt'); break; }
+      if (Math.pow(deg, n) > 30000) { notes.push('period ' + n + ' and up skipped: $' + deg + '^{' + n + '}$ is too many points to hunt'); break; }
       expected = exactPeriodCount(deg, n);
     }
     const ex0 = x0 - 0.1 * (x1 - x0), ex1 = x1 + 0.1 * (x1 - x0), ey0 = y0 - 0.1 * (y1 - y0), ey1 = y1 + 0.1 * (y1 - y0);
@@ -1279,7 +1336,7 @@ function makeZMap(ast, Pq, Pf) {
         if (r.d !== 1n) throw new DynErr('notinX', 'f(' + x + ') = ' + Q.str(r) + ' is not an integer, so f does not map ℤ to ℤ.', { x });
         return r.n;
       } catch (e) {
-        if (e.kind === 'undef') throw new DynErr('undef', 'f(' + x + ') is undefined (' + e.message + ').', { x });
+        if (e.kind === 'undef') throw new DynErr('undef', '$f(' + x + ')$ is undefined (' + e.message + ').', { x });
         if (e.kind !== 'nonexact') throw e;
       }
     }
@@ -1287,7 +1344,7 @@ function makeZMap(ast, Pq, Pf) {
     if (x > LIM || x < -LIM) throw new DynErr('overflow', 'beyond floating-point range');
     usedFloat = true;
     const y = fr(Number(x));
-    if (!isFinite(y)) throw new DynErr('undef', 'f(' + x + ') is undefined.', { x });
+    if (!isFinite(y)) throw new DynErr('undef', '$f(' + x + ')$ is undefined.', { x });
     const k = Math.round(y);
     if (Math.abs(y - k) > 1e-9 * Math.max(1, Math.abs(y))) throw new DynErr('notinX', 'f(' + x + ') ≈ ' + y.toPrecision(8) + ' is not an integer, so f does not map ℤ to ℤ.', { x });
     if (Math.abs(k) > 9007199254740991) throw new DynErr('overflow', 'beyond floating-point range');
@@ -1308,18 +1365,18 @@ function makeZnMap(ast, Pq, Pf, n) {
         const a = ((r.n % N) + N) % N;
         if (r.d === 1n) return a;
         const inv = modinv(r.d, N);
-        if (inv === null) throw new DynErr('undef', 'f(' + x + ') = ' + Q.str(r) + ', and ' + r.d + ' is not invertible mod ' + n + '.', { x });
+        if (inv === null) throw new DynErr('undef', '$f(' + x + ') = ' + Q.str(r) + '$, and ' + r.d + ' is not invertible mod ' + n + '.', { x });
         return (a * inv) % N;
       } catch (e) {
         if (e.kind === 'undef' && e.data) throw e;
-        if (e.kind === 'undef') throw new DynErr('undef', 'f(' + x + ') is undefined (' + e.message + ').', { x });
+        if (e.kind === 'undef') throw new DynErr('undef', '$f(' + x + ')$ is undefined (' + e.message + ').', { x });
         if (e.kind !== 'nonexact') throw e;
       }
     }
     if (!fr) throw new DynErr('notinX', 'cannot evaluate f(' + x + ').');
     usedFloat = true;
     const y = fr(Number(x));
-    if (!isFinite(y)) throw new DynErr('undef', 'f(' + x + ') is undefined.', { x });
+    if (!isFinite(y)) throw new DynErr('undef', '$f(' + x + ')$ is undefined.', { x });
     const k = Math.round(y);
     if (Math.abs(y - k) > 1e-9 * Math.max(1, Math.abs(y)) || Math.abs(k) > 9007199254740991) throw new DynErr('notinX', 'f(' + x + ') ≈ ' + y.toPrecision(8) + ' is not an integer, so it has no value mod ' + n + '.', { x });
     return ((BigInt(k) % N) + N) % N;
@@ -1339,7 +1396,7 @@ function makeQMap(ast, Pq) {
     try { return fe(x); }
     catch (e) {
       if (e.kind === 'nonexact') throw new DynErr('notinX', 'f(' + Q.str(x) + ') is not rational, so f does not map ℚ to ℚ.', { x });
-      if (e.kind === 'undef') throw new DynErr('undef', 'f(' + Q.str(x) + ') is undefined (' + e.message + ').', { x });
+      if (e.kind === 'undef') throw new DynErr('undef', '$f(' + Q.str(x) + ')$ is undefined (' + e.message + ').', { x });
       throw e;
     }
   };
@@ -2223,8 +2280,25 @@ function exLabel(o) {
   if (L !== 1n) t = (P === 0n ? t : '(' + t + ')') + '/' + L.toString();
   return t;
 }
+/* the same as TeX: slash form for running text, \frac for display */
+function exLabelTex(o, frac) {
+  if (!o) return null;
+  const T = n => n.toString();
+  if (o.deg === 1) {
+    const q = o.q, neg = q.n < 0n, a = babs(q.n);
+    if (q.d === 1n) return T(q.n);
+    return (neg ? '-' : '') + (frac ? '\\frac{' + a + '}{' + q.d + '}' : a + '/' + q.d);
+  }
+  if (o.deg !== 2) return null;
+  const { P, S, D, L } = exQuadParts(o);
+  const sq = (babs(S) === 1n ? '' : T(babs(S))) + '\\sqrt{' + D + '}';
+  if (L === 1n) return P === 0n ? (S < 0n ? '-' : '') + sq : T(P) + (S < 0n ? '-' : '+') + sq;
+  if (P === 0n) return (S < 0n ? '-' : '') + (frac ? '\\frac{' + sq + '}{' + L + '}' : sq + '/' + L);
+  const num = T(P) + (S < 0n ? '-' : '+') + sq;
+  return frac ? '\\frac{' + num + '}{' + L + '}' : '(' + num + ')/' + L;
+}
 /* minimal polynomial with coprime integer coefficients, as text in x */
-function exMinPoly(o) {
+function exMinPoly(o, tex) {
   const cs = o.deg === 1 ? [Q.neg(o.q), Q.ONE] : [o.C, o.B, Q.ONE];
   const L = cs.reduce((m, q) => blcm(m, q.d), 1n);
   let ints = cs.map(q => q.n * (L / q.d));
@@ -2233,9 +2307,10 @@ function exMinPoly(o) {
   let t = '';
   for (let k = ints.length - 1; k >= 0; k--) {
     const a = ints[k]; if (a === 0n) continue;
-    const mon = k === 0 ? '' : k === 1 ? 'x' : 'x²';
+    const mon = k === 0 ? '' : k === 1 ? 'x' : tex ? 'x^2' : 'x²';
     const mag = (babs(a) === 1n && k > 0) ? '' : babs(a).toString();
-    t += (t ? (a < 0n ? ' − ' : ' + ') : (a < 0n ? '−' : '')) + mag + mon;
+    const mi = tex ? '-' : '−';
+    t += (t ? (a < 0n ? ' ' + mi + ' ' : ' + ') : (a < 0n ? mi : '')) + mag + mon;
   }
   return t;
 }
@@ -2259,7 +2334,7 @@ function exIsolate(o) {
 }
 
 G.DynEngine = {
-  polyQ, makeExact, exLabel, exQuadParts, exMinPoly, exIsolate, fxDec, fxToNum,
+  polyQ, makeExact, exLabel, exLabelTex, exQuadParts, exMinPoly, exIsolate, fxDec, fxToNum,
   makePreimageFinder, analyzeRealOrbits, buildRealGraph,
   DynErr, parse, tokenize, structurallyContinuous, holomorphicCheck, polyDegree,
   compileReal, compileComplex, compileExact, HC, Q, parseParamValue,
@@ -2295,31 +2370,31 @@ function hexRGB(h) { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16)
 const EXAMPLES = [
   { g: 'Real line & intervals', items: [
     { label: 'Logistic map, period-3 window', src: 'r x (1 - x)', space: 'I', lo: '0', hi: '1', params: { r: ['3.83', 2.8, 4] }, N: 10 },
-    { label: 'Logistic map, r = 3.5', src: 'r x (1 - x)', space: 'I', lo: '0', hi: '1', params: { r: ['3.5', 2.8, 4] }, N: 10 },
-    { label: 'Logistic map, r = 4', src: 'r x (1 - x)', space: 'I', lo: '0', hi: '1', params: { r: ['4', 2.8, 4] }, N: 8 },
+    { label: 'Logistic map, $r = 3.5$', src: 'r x (1 - x)', space: 'I', lo: '0', hi: '1', params: { r: ['3.5', 2.8, 4] }, N: 10 },
+    { label: 'Logistic map, $r = 4$', src: 'r x (1 - x)', space: 'I', lo: '0', hi: '1', params: { r: ['4', 2.8, 4] }, N: 8 },
     { label: 'Tent map', src: 'min(2x, 2 - 2x)', space: 'I', lo: '0', hi: '1', N: 8 },
     { label: 'Period 5, no period 3', src: 'pl(x, 1,3, 2,5, 3,4, 4,2, 5,1)', space: 'I', lo: '1', hi: '5', N: 10 },
-    { label: 'x² + c on ℝ', src: 'x^2 + c', space: 'R', lo: '-2.2', hi: '2.2', params: { c: ['-1.76', -2, 0.25] }, N: 8 },
-    { label: 'x² − 29/16 on ℝ, exact values', src: 'x^2 + c', space: 'R', lo: '-2.5', hi: '2.5', params: { c: ['-29/16', -2, 0.25] }, N: 4 },
-    { label: 'cos x on ℝ', src: 'cos(x)', space: 'R', lo: '-4', hi: '4', N: 6 },
-    { label: 'Logistic map on all of ℝ', src: 'r x (1 - x)', space: 'R', lo: '-0.5', hi: '1.5', params: { r: ['3.83', 2.8, 4] }, N: 6 },
+    { label: '$x^2 + c$ on $\\mathbb{R}$', src: 'x^2 + c', space: 'R', lo: '-2.2', hi: '2.2', params: { c: ['-1.76', -2, 0.25] }, N: 8 },
+    { label: '$x^2 - 29/16$ on $\\mathbb{R}$, exact values', src: 'x^2 + c', space: 'R', lo: '-2.5', hi: '2.5', params: { c: ['-29/16', -2, 0.25] }, N: 4 },
+    { label: '$\\cos x$ on $\\mathbb{R}$', src: 'cos(x)', space: 'R', lo: '-4', hi: '4', N: 6 },
+    { label: 'Logistic map on all of $\\mathbb{R}$', src: 'r x (1 - x)', space: 'R', lo: '-0.5', hi: '1.5', params: { r: ['3.83', 2.8, 4] }, N: 6 },
     { label: 'Doubling map (has a jump)', src: '2x % 1', space: 'I', lo: '0', hi: '1', N: 6 }
   ] },
   { g: 'Integers', items: [
-    { label: 'Collatz map on ℤ', src: 'if(x % 2 == 0, x/2, 3x + 1)', space: 'Z', zM: '200', N: 12 },
-    { label: 'x² − 1 on ℤ', src: 'x^2 - 1', space: 'Z', zM: '40', N: 6 },
-    { label: 'x² + 1 mod 211', src: 'x^2 + 1', space: 'ZN', mod: '211', N: 8 },
-    { label: 'x² mod 1001', src: 'x^2', space: 'ZN', mod: '1001', N: 8 },
-    { label: '2x mod 97 (a permutation)', src: '2x', space: 'ZN', mod: '97', N: 8 }
+    { label: 'Collatz map on $\\mathbb{Z}$', src: 'if(x % 2 == 0, x/2, 3x + 1)', space: 'Z', zM: '200', N: 12 },
+    { label: '$x^2 - 1$ on $\\mathbb{Z}$', src: 'x^2 - 1', space: 'Z', zM: '40', N: 6 },
+    { label: '$x^2 + 1 \\bmod 211$', src: 'x^2 + 1', space: 'ZN', mod: '211', N: 8 },
+    { label: '$x^2 \\bmod 1001$', src: 'x^2', space: 'ZN', mod: '1001', N: 8 },
+    { label: '$2x \\bmod 97$ (a permutation)', src: '2x', space: 'ZN', mod: '97', N: 8 }
   ] },
   { g: 'Rationals', items: [
-    { label: 'x² − 29/16: a rational 3-cycle', src: 'x^2 + c', space: 'Q', qDen: '16', qW: '2', params: { c: ['-29/16', -2, 0.25] }, N: 6 },
-    { label: 'x² − 21/16', src: 'x^2 - 21/16', space: 'Q', qDen: '16', qW: '2', N: 6 }
+    { label: '$x^2 - 29/16$: a rational 3-cycle', src: 'x^2 + c', space: 'Q', qDen: '16', qW: '2', params: { c: ['-29/16', -2, 0.25] }, N: 6 },
+    { label: '$x^2 - 21/16$', src: 'x^2 - 21/16', space: 'Q', qDen: '16', qW: '2', N: 6 }
   ] },
   { g: 'Complex plane', items: [
     { label: 'Douady rabbit', src: 'z^2 + (-0.1226 + 0.7449i)', space: 'C', view: { cx: 0, cy: 0, span: 3.2 }, N: 6 },
-    { label: 'Basilica z² − 1', src: 'z^2 - 1', space: 'C', view: { cx: 0, cy: 0, span: 3.6 }, N: 7 },
-    { label: 'Newton’s method for z³ − 1', src: 'z - (z^3 - 1)/(3 z^2)', space: 'C', view: { cx: 0, cy: 0, span: 3.6 }, N: 4 }
+    { label: 'Basilica $z^2 - 1$', src: 'z^2 - 1', space: 'C', view: { cx: 0, cy: 0, span: 3.6 }, N: 7 },
+    { label: 'Newton’s method for $z^3 - 1$', src: 'z - (z^3 - 1)/(3 z^2)', space: 'C', view: { cx: 0, cy: 0, span: 3.6 }, N: 4 }
   ] }
 ];
 const DEFAULT_RANGES = { r: [0, 4], c: [-2, 0.5] };
@@ -2342,6 +2417,7 @@ function fmtR(x, d) {
   const a = Math.abs(x);
   if (a >= 1e6 || a < 1e-4) return x.toExponential(Math.max(1, d - 3)).replace('e', '·10^').replace('+', '');
   let s = x.toPrecision(d);
+  if (s.includes('e')) { const [mm, ee] = s.split('e'); return (mm.includes('.') ? mm.replace(/0+$/, '').replace(/\.$/, '') : mm).replace('-', '−') + '·10^' + (+ee); }
   if (s.includes('.')) s = s.replace(/0+$/, '').replace(/\.$/, '');
   return s.replace('-', '−');
 }
@@ -2368,23 +2444,197 @@ function fmtVal(v) {
   }
   return String(v);
 }
-const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const numStr = n => n.toLocaleString('en-US');
 
+/* ---------------- math typesetting ----------------
+   Every formula on the page goes through KaTeX. m(tex) is the HTML for one formula (memoized);
+   mt(tex) wraps it in a .tex span that is re-typeset when KaTeX arrives; tx(text) is escaped
+   prose with $…$ (inline) and $$…$$ (display) math. Before KaTeX loads, a light italic-serif fallback. */
+const BB = { R: 'ℝ', Z: 'ℤ', Q: 'ℚ', C: 'ℂ', N: 'ℕ' };
+const TEXSYM = { '\\to': '→', '\\mapsto': '↦', '\\leftarrow': '←', '\\le': '≤', '\\ge': '≥', '\\lt': '<', '\\gt': '>', '\\ne': '≠', '\\approx': '≈',
+  '\\pm': '±', '\\infty': '∞', '\\ldots': '…', '\\dots': '…', '\\cdots': '⋯', '\\cdot': '·', '\\times': '×', '\\lambda': 'λ', '\\nu': 'ν',
+  '\\mu': 'μ', '\\omega': 'ω', '\\pi': 'π', '\\colon': ':', '\\mid': '|', '\\triangleright': '▷', '\\trianglerighteq': '⊵', '\\sum': 'Σ',
+  '\\bmod': ' mod ', '\\lfloor': '⌊', '\\rfloor': '⌋', '\\lceil': '⌈', '\\rceil': '⌉', '\\circlearrowleft': '↺', '\\quad': '  ' };
+function texFallback(t) {
+  let s = esc(t)
+    .replace(/\\mathbb\{?([A-Z])\}?/g, (_, c) => BB[c] || c)
+    .replace(/\\(?:text|operatorname|mathrm)\{([^{}]*)\}/g, '<span class="up">$1</span>')
+    .replace(/\\[td]?frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2')
+    .replace(/\\sqrt(?:\[3\])?\{([^{}]*)\}/g, '√$1')
+    .replace(/\\(?:left|right)/g, '')
+    .replace(/\^\{([^{}]*)\}/g, '<sup>$1</sup>').replace(/\^([^\s{\\&])/g, '<sup>$1</sup>')
+    .replace(/_\{([^{}]*)\}/g, '<sub>$1</sub>').replace(/_([^\s{\\&])/g, '<sub>$1</sub>')
+    .replace(/\\[a-zA-Z]+ ?|\\[,;:!{}$%| ]/g, w => { const k = w.trim(); return TEXSYM[k] != null ? TEXSYM[k] : /^\\[a-z]/i.test(k) ? k.slice(1) : k.length > 1 ? k.slice(1) : ' '; })
+    .replace(/[{}]/g, '');
+  return '<span class="mv">' + s + '</span>';
+}
+const MC = new Map();
+function m(tex, display) {
+  if (!window.katex) return texFallback(tex);
+  const key = (display ? 'D' : 'I') + tex;
+  let h = MC.get(key);
+  if (h == null) {
+    try { h = katex.renderToString(tex, { throwOnError: false, displayMode: !!display }); } catch (e) { h = texFallback(tex); }
+    if (MC.size > 5000) MC.clear();
+    MC.set(key, h);
+  }
+  return h;
+}
+const mt = (tex, display) => '<span class="tex' + (display ? ' tex-block' : '') + '" data-tex="' + esc(tex) + '">' + m(tex, display) + '</span>';
+const MATH_SPLIT = /(\$\$[^$]+\$\$|\$[^$]+\$)/;
+function tx(s) {
+  const parts = String(s).replace(/\\\$/g, '\u0001').split(MATH_SPLIT);
+  let h = '';
+  for (let i = 0; i < parts.length; i++) {
+    let p = parts[i];
+    if (i % 2 === 0) { h += esc(p.replace(/\u0001/g, '$')); continue; }
+    const d = p.startsWith('$$');
+    const t = mt(p.slice(d ? 2 : 1, d ? -2 : -1).replace(/\u0001/g, '\\$'), d);
+    // keep punctuation that follows a formula on its line
+    const punct = !d && i + 1 < parts.length ? /^[.,;:!?)’”]+/.exec(parts[i + 1]) : null;
+    if (punct) { h += '<span class="nb">' + t + esc(punct[0]) + '</span>'; parts[i + 1] = parts[i + 1].slice(punct[0].length); }
+    else h += t;
+  }
+  return h;
+}
+/* static markup: turn $…$ in text nodes into .tex spans */
+function texify(rootEl) {
+  const w = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (w.nextNode()) if (w.currentNode.nodeValue.includes('$')) nodes.push(w.currentNode);
+  for (const n of nodes) {
+    if (n.parentNode.closest('script, style, .m, code')) continue;
+    if (n.nodeValue.split(MATH_SPLIT).length < 2) continue;
+    const box = document.createElement('span');
+    box.innerHTML = tx(n.nodeValue);
+    n.replaceWith(...box.childNodes);
+  }
+}
+function retypeset() {
+  document.querySelectorAll('.tex').forEach(el => { el.innerHTML = m(el.dataset.tex, el.classList.contains('tex-block')); });
+}
+/* our own number strings (fmtR, fmtVal, exLabel) as TeX */
+const tn = s => String(s).replace(/−/g, '-').replace(/·10\^(-?\d+)/g, '\\cdot 10^{$1}').replace(/ \((\d+) digits\)/g, '\\ (\\text{$1 digits})')
+  .replace(/…/g, '\\ldots ').replace(/√(\d+)/g, '\\sqrt{$1}').replace(/∞/g, '\\infty ');
+/* on the canvas: exponents as superscripts */
+const SUPC = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻', '−': '⁻' };
+const canvasNum = s => String(s).replace(/\^([−-]?\d+)/g, (_, e) => e.split('').map(c => SUPC[c]).join(''));
+
+/* the parsed formula as TeX */
+const FN_TEX = { sin: '\\sin', cos: '\\cos', tan: '\\tan', asin: '\\arcsin', acos: '\\arccos', atan: '\\arctan', sinh: '\\sinh', cosh: '\\cosh',
+  tanh: '\\tanh', exp: '\\exp', log: '\\log', gcd: '\\gcd', min: '\\min', max: '\\max', sign: '\\operatorname{sgn}', round: '\\operatorname{round}',
+  frac: '\\operatorname{frac}', pl: '\\operatorname{pl}' };
+const CMP_TEX = { '<': '<', '>': '>', '<=': '\\le ', '>=': '\\ge ', '==': '=', '!=': '\\ne ' };
+function numTex(s) {
+  const q = /^(\d*\.?\d*)[eE]([+-]?\d+)$/.exec(s);
+  return q ? (q[1] === '1' ? '' : q[1] + '\\cdot ') + '10^{' + (+q[2]) + '}' : s;
+}
+/* returns [tex, precedence]: 0 comparison, 1 sum (or leading minus), 2 product, 4 power, 5 atomic */
+function texOf(n) {
+  const par = t => /\\frac|cases|\\sqrt|\\left/.test(t) ? '\\left(' + t + '\\right)' : '(' + t + ')';   // tall contents get tall parens
+  const P = (e, need) => { const [t, p] = texOf(e); return p < need ? par(t) : t; };
+  const T = e => texOf(e)[0];
+  switch (n.t) {
+    case 'num': return [numTex(n.s), 5];
+    case 'atom': return [n.s === 'pi' ? '\\pi ' : n.s, 5];
+    case 'neg': return ['-' + P(n.a, 2), 1];
+    case 'cmp': return [P(n.a, 1) + CMP_TEX[n.op] + P(n.b, 1), 0];
+    case 'bin': {
+      const { op, a, b } = n;
+      if (op === '+') { const r = P(b, 1); return [P(a, 1) + (r[0] === '-' ? r : '+' + r), 1]; }
+      if (op === '-') return [P(a, 1) + '-' + P(b, 2), 1];
+      if (op === '/') return ['\\frac{' + T(a) + '}{' + T(b) + '}', 5];
+      if (op === '%') return [P(a, 2) + '\\bmod ' + P(b, 4), 2];
+      if (op === '^') {
+        const [bt, bp] = texOf(a);
+        const base = bp < 5 || (a.t === 'bin' && a.op === '/') || a.t === 'call' && !FN_TEX[a.f] ? par(bt) : bt;
+        return [base + '^{' + T(b) + '}', 4];
+      }
+      // product: juxtapose, except before a number
+      const l = P(a, 2), r = P(b, 2);
+      const dot = /^[\d.]/.test(r) || (/\\frac/.test(l) && /^\\frac/.test(r));
+      return [l + (dot ? '\\cdot ' : /[a-zA-Z]$/.test(l) && /^[a-zA-Z]/.test(r) ? ' ' : '') + r, 2];
+    }
+    case 'call': {
+      const A = n.args;
+      switch (n.f) {
+        case 'abs': return ['\\left|' + T(A[0]) + '\\right|', 5];
+        case 'floor': return ['\\left\\lfloor ' + T(A[0]) + '\\right\\rfloor ', 5];
+        case 'ceil': return ['\\left\\lceil ' + T(A[0]) + '\\right\\rceil ', 5];
+        case 'sqrt': return ['\\sqrt{' + T(A[0]) + '}', 5];
+        case 'cbrt': return ['\\sqrt[3]{' + T(A[0]) + '}', 5];
+        case 'exp': return ['e^{' + T(A[0]) + '}', 5];
+        case 'mod': return [P(A[0], 2) + '\\bmod ' + P(A[1], 4), 2];
+        case 'if': return ['\\begin{cases}' + T(A[1]) + ' & \\text{if } ' + T(A[0]) + '\\\\ ' + T(A[2]) + ' & \\text{otherwise}\\end{cases}', 5];
+      }
+      const fn = FN_TEX[n.f] || '\\operatorname{' + n.f + '}';
+      if (A.length === 1 && (A[0].t === 'atom' || A[0].t === 'num') && !['frac', 'round', 'sgn'].includes(n.f) && n.f !== 'sign') return [fn + ' ' + T(A[0]), 3];
+      return [fn + par(A.map(T).join(', ')), 5];
+    }
+  }
+  return ['?', 5];
+}
+function fTex(v) {
+  const x = v || (S.space === 'C' ? 'z' : 'x');
+  let t;
+  try { t = texOf(S.parsed ? S.parsed.ast : E.parse(S.src).ast)[0]; } catch (e) { t = '\\text{?}'; }
+  return 'f(' + x + ') = ' + t;
+}
+
 /* ---------------- bar ---------------- */
-const fxIn = $('#fx'), Nin = $('#N'), Nval = $('#Nval'), ctxEl = $('#ctx'), parEl = $('#params'), exSel = $('#examples');
+const fxIn = $('#fx'), Nin = $('#N'), Nval = $('#Nval'), ctxEl = $('#ctx'), parEl = $('#params');
 let recomputeTimer = null;
 function schedule(ms) { clearTimeout(recomputeTimer); recomputeTimer = setTimeout(recompute, ms == null ? 350 : ms); }
 
+/* examples menu: a button and a list, so the entries can be typeset (a <select> cannot) */
+const exBtn = $('#examples'), exMenu = $('#exMenu');
+const exSel = {
+  v: '',
+  get value() { return this.v; },
+  set value(x) {
+    this.v = x;
+    const it = x ? EXAMPLES[+x.split(':')[0]].items[+x.split(':')[1]] : null;
+    exBtn.innerHTML = it ? tx(it.label) : 'Examples…';
+    exBtn.title = it ? it.label.replace(/\$/g, '').replace(/\\(mathbb\{|bmod|cos)/g, '').replace(/[{}]/g, '') : 'examples';
+    exMenu.querySelectorAll('[data-ex]').forEach(b => b.setAttribute('aria-checked', b.dataset.ex === x ? 'true' : 'false'));
+  }
+};
 function buildExamples() {
-  let h = '<option value="">Examples…</option>';
+  let h = '';
   EXAMPLES.forEach((g, gi) => {
-    h += '<optgroup label="' + esc(g.g) + '">';
-    g.items.forEach((it, ii) => { h += '<option value="' + gi + ':' + ii + '">' + esc(it.label) + '</option>'; });
-    h += '</optgroup>';
+    h += '<div class="grp">' + tx(g.g) + '</div>';
+    g.items.forEach((it, ii) => { h += '<button role="menuitemradio" aria-checked="false" data-ex="' + gi + ':' + ii + '">' + tx(it.label) + '</button>'; });
   });
-  exSel.innerHTML = h;
+  exMenu.innerHTML = h;
 }
+function setExMenu(open) {
+  exMenu.hidden = !open;
+  exBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open) {
+    exMenu.style.left = '0px';
+    const r = exMenu.getBoundingClientRect(), br = exBtn.getBoundingClientRect();
+    if (r.right > innerWidth - 8) exMenu.style.left = Math.min(0, innerWidth - 8 - r.right) + 'px';
+    if (exMenu.getBoundingClientRect().left < 8) exMenu.style.left = (8 - br.left) + 'px';
+    exMenu.style.maxHeight = Math.max(160, innerHeight - br.bottom - 14) + 'px';
+    const cur = exMenu.querySelector('[aria-checked="true"]') || exMenu.querySelector('[data-ex]');
+    if (cur) cur.focus();
+  }
+}
+exBtn.addEventListener('click', () => setExMenu(exMenu.hidden));
+exMenu.addEventListener('click', e => {
+  const b = e.target.closest('[data-ex]'); if (!b) return;
+  setExMenu(false); exBtn.focus();
+  exSel.value = b.dataset.ex;
+  const [gi, ii] = b.dataset.ex.split(':').map(Number);
+  applyExample(EXAMPLES[gi].items[ii]);
+});
+exMenu.addEventListener('keydown', e => {
+  const items = [...exMenu.querySelectorAll('[data-ex]')], k = items.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(k + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+  else if (e.key === 'Escape') { e.stopPropagation(); setExMenu(false); exBtn.focus(); }
+});
+document.addEventListener('pointerdown', e => { if (!exMenu.hidden && !e.target.closest('.oc-ex')) setExMenu(false); });
 function applyExample(ex) {
   S.src = ex.src; fxIn.value = ex.src;
   S.space = ex.space;
@@ -2404,16 +2654,16 @@ function applyExample(ex) {
 }
 function syncBar() {
   $$('#space .am-btn').forEach(b => b.setAttribute('aria-pressed', b.dataset.space === S.space ? 'true' : 'false'));
-  $('#fxLabel').textContent = S.space === 'C' ? 'f(z) =' : 'f(x) =';
+  $('#fxLabel').innerHTML = mt(S.space === 'C' ? 'f(z) =' : 'f(x) =');
   const maxN = S.space === 'C' ? 12 : 16;
   Nin.max = maxN;
   if (S.N > maxN) S.N = maxN;
   Nin.value = S.N; Nval.textContent = S.N;
   let h = '';
-  if (S.space === 'I' || S.space === 'R') h = '<span class="am-label">' + (S.space === 'R' ? 'search' : 'on') + '</span><span class="sep">[</span><input class="am-input" id="lo" value="' + esc(S.lo) + '" aria-label="left end"><span class="sep">,</span><input class="am-input" id="hi" value="' + esc(S.hi) + '" aria-label="right end"><span class="sep">]</span>';
-  else if (S.space === 'ZN') h = '<span class="am-label">n =</span><input class="am-input" id="mod" inputmode="numeric" value="' + esc(S.mod) + '" aria-label="modulus">';
-  else if (S.space === 'Z') h = '<span class="am-label">start |x| ≤</span><input class="am-input" id="zM" inputmode="numeric" value="' + esc(S.zM) + '" aria-label="search window">';
-  else if (S.space === 'Q') h = '<span class="am-label">denominators ≤</span><input class="am-input" id="qDen" inputmode="numeric" value="' + esc(S.qDen) + '" aria-label="max denominator">';
+  if (S.space === 'I' || S.space === 'R') h = '<span class="am-label">' + (S.space === 'R' ? 'search' : 'on') + '</span><span class="sep">' + mt('[') + '</span><input class="am-input" id="lo" value="' + esc(S.lo) + '" aria-label="left end"><span class="sep">' + mt(',') + '</span><input class="am-input" id="hi" value="' + esc(S.hi) + '" aria-label="right end"><span class="sep">' + mt(']') + '</span>';
+  else if (S.space === 'ZN') h = '<span class="oc-mlab">' + mt('n =') + '</span><input class="am-input" id="mod" inputmode="numeric" value="' + esc(S.mod) + '" aria-label="modulus">';
+  else if (S.space === 'Z') h = '<span class="am-label">start</span><span class="oc-mlab">' + mt('|x| \\le') + '</span><input class="am-input" id="zM" inputmode="numeric" value="' + esc(S.zM) + '" aria-label="search window">';
+  else if (S.space === 'Q') h = '<span class="am-label">denominators</span><span class="oc-mlab">' + mt('q \\le') + '</span><input class="am-input" id="qDen" inputmode="numeric" value="' + esc(S.qDen) + '" aria-label="max denominator">';
   ctxEl.innerHTML = h;
   ['lo', 'hi', 'mod', 'zM', 'qDen'].forEach(id => {
     const el = document.getElementById(id);
@@ -2443,7 +2693,7 @@ function syncParams() {
   if (cur === names.join(',')) { names.forEach(n => updateParamWidgets(n, true)); return; }
   parEl.innerHTML = names.map(n => {
     const P = S.params[n];
-    return '<span class="oc-par" data-p="' + n + '"><span class="am-label">' + n + ' =</span><input class="am-input" data-pt="' + n + '" value="' + esc(P.text) + '" aria-label="parameter ' + n + '">' +
+    return '<span class="oc-par" data-p="' + n + '"><span class="oc-mlab">' + mt(n + ' =') + '</span><input class="am-input" data-pt="' + n + '" value="' + esc(P.text) + '" aria-label="parameter ' + n + '">' +
       '<input type="range" data-pr="' + n + '" min="' + P.min + '" max="' + P.max + '" step="' + ((P.max - P.min) / 1000) + '" aria-label="slider for ' + n + '"></span>';
   }).join('');
   names.forEach(n => updateParamWidgets(n, true));
@@ -2477,7 +2727,7 @@ function paramValues() {
   const Pf = {}, Pq = {};
   for (const n of (S.parsed ? S.parsed.params : [])) {
     const pv = E.parseParamValue(S.params[n] ? S.params[n].text : '');
-    if (!pv) throw new E.DynErr('parse', 'Parameter ' + n + ' needs a number (decimals or a fraction like -29/16).');
+    if (!pv) throw new E.DynErr('parse', 'Parameter $' + n + '$ needs a number (decimals or a fraction like $-29/16$).');
     Pf[n] = pv.v; Pq[n] = pv.q;
   }
   return { Pf, Pq };
@@ -2511,6 +2761,20 @@ function contView() {
 }
 function numOr(t, d) { const pv = E.parseParamValue(t); return pv ? pv.v : d; }
 
+/* canvas math: KaTeX's fonts (KaTeX_Main upright, KaTeX_Math italic), so labels match the typeset panel */
+const MATHRM = '"KaTeX_Main", "Times New Roman", serif', MATHIT = '"KaTeX_Math", "Times New Roman", serif';
+const rmFont = px => px + 'px ' + MATHRM, itFont = px => 'italic ' + px + 'px ' + MATHIT;
+/* draw [text, 'rm' | 'it' | 'mono'] pieces in a row; align 'left' | 'right' | 'center' */
+function richText(parts, x, y, px, align) {
+  const font = k => k === 'it' ? itFont(px) : k === 'mono' ? px * 0.9 + 'px "JetBrains Mono", ui-monospace, monospace' : rmFont(px);
+  const ws = parts.map(([t, k]) => { ctx.font = font(k); return ctx.measureText(t).width; });
+  const tot = ws.reduce((a, b) => a + b, 0);
+  let cx = align === 'right' ? x - tot : align === 'center' ? x - tot / 2 : x;
+  const prev = ctx.textAlign; ctx.textAlign = 'left';
+  parts.forEach(([t, k], i) => { ctx.font = font(k); ctx.fillText(t, cx, y); cx += ws[i]; });
+  ctx.textAlign = prev;
+  return tot;
+}
 function drawAxes(T, complex) {
   const { X, Y, x0, x1, y0, y1 } = T;
   const step = niceStep((x1 - x0) / Math.max(3, W / 110));
@@ -2528,7 +2792,7 @@ function drawAxes(T, complex) {
   if (x0 < 0 && x1 > 0) { const px = Math.round(X(0)) + 0.5; ctx.moveTo(px, 0); ctx.lineTo(px, H); }
   ctx.stroke();
   ctx.fillStyle = C.faint;
-  ctx.font = '10px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = rmFont(11.5);
   const ay = Math.min(H - 6, Math.max(12, Y(0) + 13));
   let ax = X(0) - 4, yAlign = 'right';
   if (ax < 40) { ax = Math.max(4, X(0) + 4); yAlign = 'left'; }
@@ -2542,7 +2806,9 @@ function drawAxes(T, complex) {
   ctx.textAlign = yAlign;
   for (let y = Math.ceil(y0 / step) * step; y <= y1; y += step) {
     if (Math.abs(y) < step / 2) continue;
-    ctx.fillText(y.toFixed(dec).replace('-', '−') + (complex ? 'i' : ''), ax, Y(y) + 3.5);
+    const t = y.toFixed(dec).replace('-', '−');
+    if (complex) richText([[t === '1' ? '' : t === '−1' ? '−' : t, 'rm'], ['i', 'it']], ax, Y(y) + 3.5, 11.5, yAlign);
+    else ctx.fillText(t, ax, Y(y) + 3.5);
   }
 }
 
@@ -2679,8 +2945,7 @@ function drawGraph() {
   const s = v.s;
   const nr = Math.max(1.6, Math.min(5.5, 3.6 * s));
   const showArrows = s > 0.3;
-  const mono = px => px + 'px "JetBrains Mono", ui-monospace, monospace';
-  const baseFont = mono(Math.round(Math.min(12, Math.max(9, 8 * s))));
+  const baseFont = rmFont(Math.round(Math.min(13.5, Math.max(10, 9 * s))));
   const inView = id => { const x = X(L.X[id]), y = Y(L.Y[id]); return x > -60 && x < W + 60 && y > -60 && y < H + 60; };
   const pseudoR = () => Math.max(nr + 4, 8 * s);
   // edges (everything except the rings themselves), then the arrows out of repelling cycles
@@ -2710,7 +2975,7 @@ function drawGraph() {
     ctx.setLineDash([]);
     if (showArrows) arrowHead(ex, ey, Math.atan2(uy, ux), Math.min(7, 2.4 + 3 * s), col);
     if (skip && s > 0.9) {
-      ctx.fillStyle = C.faint; ctx.font = mono(9.5); ctx.textAlign = 'center';
+      ctx.fillStyle = C.faint; ctx.font = rmFont(11); ctx.textAlign = 'center';
       ctx.fillText('+' + g.steps[u], (ax + ex) / 2 + uy * 7, (ay + ey) / 2 - ux * 7 + 3);
     }
   }
@@ -2761,14 +3026,14 @@ function drawGraph() {
       ctx.lineWidth = 1.2; ctx.strokeStyle = esc ? C.accent : C.faint; ctx.stroke();
       ctx.fillStyle = esc ? C.deep : C.soft; ctx.textAlign = 'center';
       const fs = Math.max(9, Math.min(15, rr * 1.2));
-      ctx.font = mono(fs);
+      ctx.font = rmFont(fs * 1.15);
       ctx.fillText(PSEUDO_GLYPH[nd.pseudo] || '?', px, py + fs * 0.35);
-      ctx.font = mono(11); ctx.textAlign = 'left'; ctx.fillStyle = esc ? C.deep : C.soft;
-      let note = '';
-      if (nd.collapsed) note = numStr(nd.collapsed) + ' starts escape' + (g.escShown ? '; ' + g.escShown + ' shown' : '');
-      else if (nd.pseudo === 'leaves') note = 'leaves [' + fmtR(R.lo, 4) + ', ' + fmtR(R.hi, 4) + ']';
-      else if (nd.pseudo === 'undef') note = 'f undefined';
-      if (note && s > 0.35) ctx.fillText(note, px + rr + 6, py + 4);
+      ctx.textAlign = 'left'; ctx.fillStyle = esc ? C.deep : C.soft;
+      let note = null;
+      if (nd.collapsed) note = [[numStr(nd.collapsed) + ' starts escape' + (g.escShown ? '; ' + g.escShown + ' shown' : ''), 'mono']];
+      else if (nd.pseudo === 'leaves') note = [['leaves ', 'mono'], ['[' + fmtR(R.lo, 4) + ', ' + fmtR(R.hi, 4) + ']', 'rm']];
+      else if (nd.pseudo === 'undef') note = [['f', 'it'], [' undefined', 'mono']];
+      if (note && s > 0.35) richText(note, px + rr + 6, py + 4, 12.5, 'left');
       ctx.font = baseFont;
       continue;
     }
@@ -2915,7 +3180,7 @@ async function computeReal(Pf, tick, Pq) {
   const a = E.parseParamValue(S.lo), b = E.parseParamValue(S.hi);
   if (!a || !b) throw new E.DynErr('input', 'The interval endpoints need to be numbers.');
   const lo = a.v, hi = b.v;
-  if (!(hi > lo)) throw new E.DynErr('input', 'The interval [a, b] needs a < b.');
+  if (!(hi > lo)) throw new E.DynErr('input', 'The interval $[a, b]$ needs $a < b$.');
   const domain = S.space === 'I' ? [lo, hi] : null;
   const r = await E.findRealCycles(f, { lo, hi, N: S.N, G: S.grid, domain, tick });
   // checks on the interval
@@ -2968,7 +3233,7 @@ async function computeReal(Pf, tick, Pq) {
     }
   }
   const res = { kind: 'real', f, A, periods, notes: r.notes, leftDomain: r.leftDomain, lo, hi, cont, structCont, undef, invariant, shark, deg, G: r.G, EX,
-    label: nd => { const L = nd.ex && exLab(nd.ex); return L && L.length <= 18 ? L : fmtR(nd.v, 4); } };
+    label: nd => { const L = nd.ex && exLab(nd.ex); return L && L.length <= 18 ? L : canvasNum(fmtR(nd.v, 4)); } };
   buildRealPicture(res, S.extraP);
   return res;
 }
@@ -3033,18 +3298,18 @@ async function computeDiscrete(Pf, Pq, tick) {
     starts = [0n]; for (let k = 1; k <= M; k++) { starts.push(BigInt(k)); starts.push(BigInt(-k)); }
     keyOf = v => v.toString(); tooBig = v => v > B || v < -B;
     label = nd => fmtVal(nd.v);
-    header = { sig: 'f : ℤ → ℤ', scope: 'Starting points: every integer with |x| ≤ ' + numStr(M) + ' (' + numStr(starts.length) + ' of them). Escape: |x| > 10^' + ek + '.' };
+    header = { sig: 'f\\colon \\mathbb{Z} \\to \\mathbb{Z}', scope: 'Starting points: every integer with $|x| \\le ' + M + '$ (' + numStr(starts.length) + ' of them). Escape: $|x| > 10^{' + ek + '}$.' };
   } else if (sp === 'ZN') {
-    const n = intIn(S.mod, 'n', 1, 200000);
+    const n = intIn(S.mod, '$n$', 1, 200000);
     F = E.makeZnMap(ast, Pq, Pf, n);
     starts = []; for (let k = 0; k < n; k++) starts.push(BigInt(k));
     keyOf = v => v.toString(); tooBig = () => false;
     label = nd => nd.v.toString();
-    header = { sig: 'f : ℤ/' + n + ' → ℤ/' + n, scope: '' };
+    header = { sig: 'f\\colon \\mathbb{Z}/' + n + ' \\to \\mathbb{Z}/' + n, scope: '' };
   } else {
     const D = intIn(S.qDen, 'The denominator bound', 1, 400);
     const Wq = E.parseParamValue(S.qW);
-    if (!Wq || !(Wq.v > 0)) throw new E.DynErr('input', 'The starting window |x| ≤ w needs a positive number.');
+    if (!Wq || !(Wq.v > 0)) throw new E.DynErr('input', 'The starting window $|x| \\le w$ needs a positive number.');
     const ek = intIn(S.qEsc, 'The height exponent', 2, 2000);
     const B = 10n ** BigInt(ek);
     F = E.makeQMap(ast, Pq);
@@ -3053,7 +3318,7 @@ async function computeDiscrete(Pf, Pq, tick) {
     keyOf = v => v.n + '/' + v.d;
     tooBig = v => v.d > B || v.n > B || v.n < -B;
     label = nd => fmtVal(nd.v);
-    header = { sig: 'f : ℚ → ℚ', scope: 'Starting points: fractions p/q with q ≤ ' + D + ' and |p/q| ≤ ' + esc(S.qW) + ' (' + numStr(starts.length) + ' of them). Escape: height > 10^' + ek + '.' };
+    header = { sig: 'f\\colon \\mathbb{Q} \\to \\mathbb{Q}', scope: 'Starting points: fractions $p/q$ with $q \\le ' + D + '$ and $|p/q| \\le ' + tn(String(S.qW).trim()) + '$ (' + numStr(starts.length) + ' of them). Escape: height $> 10^{' + ek + '}$.' };
   }
   const res = await E.analyzeDiscrete(F, starts, keyOf, tooBig, { tick, stepCap, totalCap: 4000000 });
   if (res.error) throw new E.DynErr('notinX', res.error.message);
@@ -3119,7 +3384,7 @@ function chip(p, kind) {
 function renderPanel() {
   const R = S.res;
   if (!R) { panel.innerHTML = ''; return; }
-  if (R.kind === 'error') { panel.innerHTML = '<section><div class="oc-sig">Hmm.</div><p class="oc-err">' + esc(R.msg) + '</p></section>'; return; }
+  if (R.kind === 'error') { panel.innerHTML = '<section><div class="oc-sig">Hmm.</div><p class="oc-err">' + tx(R.msg) + '</p></section>'; return; }
   if (R.kind === 'real') panel.innerHTML = panelReal(R);
   else if (R.kind === 'complex') panel.innerHTML = panelComplex(R);
   else panel.innerHTML = panelDiscrete(R);
@@ -3142,8 +3407,8 @@ function periodsTableReal(R) {
       : undrawn ? '<span class="dim">click to draw</span>' : '') : (forced ? 'forced, hiding' : '');
     const maxc = R.deg >= 2 && !P.longer ? E.exactPeriodCount(R.deg, n) / n : null;
     h += '<tr class="' + (cnt ? 'row' : '') + (sel ? ' sel' : '') + '" data-p="' + n + '"><td>' + (cnt ? chip(n) : '<span class="chip" style="background:transparent"></span>') + n + '</td>' +
-      '<td class="' + (cnt ? '' : 'dim') + '">' + (P.continuum ? '∞' : cnt + (P.full ? '+' : '')) + '</td>' +
-      (R.deg >= 2 ? '<td class="dim">' + (maxc == null ? '' : maxc > 1e6 ? maxc.toExponential(1) : numStr(maxc)) + '</td>' : '') +
+      '<td class="' + (cnt ? '' : 'dim') + '">' + (P.continuum ? mt('\\infty') : cnt + (P.full ? '+' : '')) + '</td>' +
+      (R.deg >= 2 ? '<td class="dim">' + (maxc == null ? '' : maxc > 1e6 ? mt(maxc.toExponential(1).replace(/e\+?(-?\d+)/, '\\cdot 10^{$1}')) : numStr(maxc)) + '</td>' : '') +
       '<td class="tag">' + tag + '</td></tr>';
   }
   return h + '</tbody></table>';
@@ -3158,7 +3423,9 @@ function sharkSVG(found, best, N) {
   let s = '<svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Sharkovsky ordering">';
   rows.forEach((r, ri) => {
     const y = 1 + ri * (ch + gap);
-    s += '<text x="0" y="' + (y + 15) + '" font-family="JetBrains Mono, monospace" font-size="9.5" fill="' + C.faint + '">' + (r.label === '2^k' ? '2ᵏ' : r.label) + '</text>';
+    const lab = r.label === '2^k' ? '2<tspan font-family="KaTeX_Math, serif" font-style="italic" font-size="9" dy="-5">k</tspan>'
+      : r.label === 'odd' ? 'odd' : r.label.replace('·odd', '<tspan dx="1">·</tspan><tspan dx="1">odd</tspan>');
+    s += '<text x="0" y="' + (y + 15) + '" font-family="KaTeX_Main, serif" font-size="12.5" fill="' + C.faint + '">' + lab + '</text>';
     const x0 = lw + (r.tail ? 0 : ew);
     r.vals.forEach((n, i) => {
       const x = x0 + i * (cw + gap);
@@ -3170,39 +3437,43 @@ function sharkSVG(found, best, N) {
       s += '<rect x="' + x + '" y="' + y + '" width="' + cw + '" height="' + ch + '" rx="2.5" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"' + dash + '/>';
       if (forced) s += '<rect x="' + (x + 0.9) + '" y="' + (y + 0.9) + '" width="' + (cw - 1.8) + '" height="' + (ch - 1.8) + '" rx="2" fill="none" stroke="' + C.accent + '" stroke-width="1.8"/>';
       if (n === best) s += '<circle cx="' + (x + cw - 5) + '" cy="' + (y + 5) + '" r="2.4" fill="' + C.accent + '"/>';
-      s += '<text x="' + (x + cw / 2) + '" y="' + (y + 15.5) + '" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="' + text + '"' + (searched || isF || forced ? '' : ' opacity=".7"') + '>' + n + '</text>';
+      s += '<text x="' + (x + cw / 2) + '" y="' + (y + 15.5) + '" text-anchor="middle" font-family="KaTeX_Main, serif" font-size="13" fill="' + text + '"' + (searched || isF || forced ? '' : ' opacity=".7"') + '>' + n + '</text>';
     });
     const ex = r.tail ? x0 + 6 * (cw + gap) + 2 : lw + 2;
-    s += '<text x="' + ex + '" y="' + (y + 15) + '" font-family="JetBrains Mono, monospace" font-size="11" fill="' + C.faint + '">…</text>';
+    s += '<text x="' + ex + '" y="' + (y + 15) + '" font-family="KaTeX_Main, serif" font-size="13" fill="' + C.faint + '">…</text>';
   });
   return s + '</svg>';
 }
-function orbitText(pts, fmt, max) {
+/* an orbit as TeX: fmt gives each point as TeX */
+function orbitTex(pts, fmt, max) {
   max = max || 6;
   const show = pts.length <= max ? pts : pts.slice(0, max - 1);
-  return show.map(fmt).join(' → ') + (pts.length > max ? ' → … (' + pts.length + ')' : ' → ↺');
+  return show.map(fmt).join(' \\to ') + (pts.length > max ? ' \\to \\cdots\\ (' + pts.length + ')' : ' \\to \\circlearrowleft');
 }
+const rT = (x, d) => tn(fmtR(x, d));                      // a real number as TeX
+const ivTex = (a, b, d) => '[' + rT(a, d) + ', ' + rT(b, d) + ']';
 function panelReal(R) {
   const isI = S.space === 'I';
-  const iv = '[' + fmtR(R.lo, 5) + ', ' + fmtR(R.hi, 5) + ']';
-  let h = '<section><div class="oc-sig">' + (isI ? 'f : ' + iv + ' → ' + iv : 'f : ℝ → ℝ') + '<span class="fx">f(x) = ' + esc(S.src) + '</span></div>';
+  const iv = ivTex(R.lo, R.hi, 5);
+  let h = '<section><div class="oc-sig">' + mt(isI ? 'f\\colon ' + iv + ' \\to ' + iv : 'f\\colon \\mathbb{R} \\to \\mathbb{R}') + '<span class="fx">' + mt(fTex('x')) + '</span></div>';
+  const note = (t, warn) => '<p class="oc-note' + (warn ? ' warn' : '') + '">' + tx(t) + '</p>';
   if (isI) {
-    if (R.invariant && R.invariant.ok) h += '<p class="oc-note">f maps ' + iv + ' into itself.</p>';
-    else if (R.undef != null) h += '<p class="oc-note warn">f is undefined near x ≈ ' + fmtR(R.undef) + ', inside the interval.</p>';
-    else if (R.invariant) h += '<p class="oc-note warn">f does not map the interval into itself: f(' + fmtR(R.invariant.x) + ') ≈ ' + fmtR(R.invariant.y) + '. Cycles that leave ' + iv + ' are ignored' + (R.leftDomain ? ' (' + R.leftDomain + ' so far)' : '') + '.</p>';
+    if (R.invariant && R.invariant.ok) h += note('$f$ maps $' + iv + '$ into itself.');
+    else if (R.undef != null) h += note('$f$ is undefined near $x \\approx ' + rT(R.undef) + '$, inside the interval.', true);
+    else if (R.invariant) h += note('$f$ does not map the interval into itself: $f(' + rT(R.invariant.x) + ') \\approx ' + rT(R.invariant.y) + '$. Cycles that leave $' + iv + '$ are ignored' + (R.leftDomain ? ' (' + R.leftDomain + ' so far)' : '') + '.', true);
   } else {
-    h += '<p class="oc-note">Cycles and preimages are searched for in ' + iv + '; orbits are free to leave it.</p>';
-    if (R.undef != null) h += '<p class="oc-note warn">f is undefined at some points of the window (near x ≈ ' + fmtR(R.undef) + ').</p>';
+    h += note('Cycles and preimages are searched for in $' + iv + '$; orbits are free to leave it.');
+    if (R.undef != null) h += note('$f$ is undefined at some points of the window (near $x \\approx ' + rT(R.undef) + '$).', true);
   }
-  if (R.cont.ok) h += '<p class="oc-note">f is continuous on ' + (isI ? 'the interval' : 'the window') + (R.structCont ? '' : ' (checked numerically)') + '.</p>';
-  else if (R.cont.why !== 'undefined') h += '<p class="oc-note warn">f has a ' + (R.cont.why === 'pole' ? 'pole' : 'jump') + ' near x ≈ ' + fmtR(R.cont.at) + '.</p>';
-  if (R.deg >= 2) h += '<p class="oc-note">f is a polynomial of degree ' + R.deg + ', so period n has at most ν(n)/n cycles (column “max”).</p>';
+  if (R.cont.ok) h += note('$f$ is continuous on ' + (isI ? 'the interval' : 'the window') + (R.structCont ? '' : ' (checked numerically)') + '.');
+  else if (R.cont.why !== 'undefined') h += note('$f$ has a ' + (R.cont.why === 'pole' ? 'pole' : 'jump') + ' near $x \\approx ' + rT(R.cont.at) + '$.', true);
+  if (R.deg >= 2) h += note('$f$ is a polynomial of degree ' + R.deg + ', so period $n$ has at most $\\nu(n)/n$ cycles (column “max”).');
   if (R.EX) {
     let r1 = 0, r2 = 0;
     R.A.cyc.forEach(c => { if (c.ex) c.ex.forEach(o => { if (o && o.deg === 1) r1++; else if (o && o.deg === 2) r2++; }); });
-    h += '<p class="oc-note">f has rational coefficients, so points are named exactly where an exact check succeeds' + (r1 + r2 ? ': ' + [r1 ? r1 + ' rational' : '', r2 ? r2 + ' quadratic' : ''].filter(Boolean).join(' and ') + ' periodic point' + (r1 + r2 === 1 ? '' : 's') : '; no rational or quadratic periodic points') + '. Click a point for its minimal polynomial.</p>';
+    h += note('$f$ has rational coefficients, so points are named exactly where an exact check succeeds' + (r1 + r2 ? ': ' + [r1 ? r1 + ' rational' : '', r2 ? r2 + ' quadratic' : ''].filter(Boolean).join(' and ') + ' periodic point' + (r1 + r2 === 1 ? '' : 's') : '; no rational or quadratic periodic points') + '. Click a point for its minimal polynomial.');
   }
-  R.notes.forEach(t => { h += '<p class="oc-note warn">' + esc(t) + '</p>'; });
+  R.notes.forEach(t => { h += note(t, true); });
   h += '</section>';
   h += '<section><h4>Cycles by period</h4>' + periodsTableReal(R);
   if (R.graph.omitted.length) h += '<p class="oc-note" style="margin-top:8px">Periods ' + R.graph.omitted.join(', ') + ' are not drawn (too many points); click a row to draw one.</p>';
@@ -3216,46 +3487,49 @@ function panelReal(R) {
   const unusableP = R.periods.filter(P => P.orbits.length && sh.best != null && E.sharkCmp(P.p, sh.best) < 0).map(P => P.p);
   if (unusableP.length) {
     const r0 = sh.rejected.find(r => E.sharkCmp(r.p, sh.best) < 0);
-    h += '<p class="oc-note warn">Periods ' + unusableP.join(', ') + ' were found, but every such cycle has ' + (r0 && r0.why.why === 'jump' ? 'a jump of f' : r0 && r0.why.why === 'undefined' ? 'a point where f blows up or is undefined' : 'a pole of f') + ' between its points' + (r0 ? ' (for instance near x ≈ ' + fmtR(r0.why.at, 4) + ')' : '') + '. Sharkovsky’s theorem needs f continuous on the span of the orbit, so it says nothing about these periods' + (sh.best === 1 ? ', or about which others exist.' : '.') + '</p>';
+    h += note('Periods ' + unusableP.join(', ') + ' were found, but every such cycle has ' + (r0 && r0.why.why === 'jump' ? 'a jump of $f$' : r0 && r0.why.why === 'undefined' ? 'a point where $f$ blows up or is undefined' : 'a pole of $f$') + ' between its points' + (r0 ? ' (for instance near $x \\approx ' + rT(r0.why.at, 4) + '$)' : '') + '. Sharkovsky’s theorem needs $f$ continuous on the span of the orbit, so it says nothing about these periods' + (sh.best === 1 ? ', or about which others exist.' : '.'), true);
   }
   if (sh.best != null) {
     const w = sh.witness;
-    h += '<p class="oc-note">Strongest ' + (unusableP.length ? 'usable ' : '') + 'period found: <b>' + sh.best + '</b>' + (w.pts.length > 1 ? ', on the cycle ' + orbitText(w.pts, x => fmtR(x, 4), 5) : '') + '. ';
-    if (w.pts.length > 1) h += 'Since f is continuous on [' + fmtR(w.min, 4) + ', ' + fmtR(w.max, 4) + '], ';
-    if (sh.best === 1) h += 'A fixed point by itself forces nothing further.</p>';
-    else h += 'Sharkovsky guarantees ' + E.sharkDescribe(sh.best) + ', all inside that interval.</p>';
-    if (sh.best === 3) h += '<p class="oc-note">Period three implies chaos (Li–Yorke).</p>';
+    let t = 'Strongest ' + (unusableP.length ? 'usable ' : '') + 'period found: **' + (w.pts.length > 1 ? ', on the cycle $' + orbitTex(w.pts, x => rT(x, 4), 5) + '$' : '') + '. ';
+    if (w.pts.length > 1) t += 'Since $f$ is continuous on $' + ivTex(w.min, w.max, 4) + '$, ';
+    if (sh.best === 1) t += 'A fixed point by itself forces nothing further.';
+    else t += 'Sharkovsky guarantees ' + E.sharkDescribe(sh.best) + ', all inside that interval.';
+    h += '<p class="oc-note">' + tx(t).replace('**', '<b>' + sh.best + '</b>') + '</p>';
+    if (sh.best === 3) h += note('Period three implies chaos (Li–Yorke).');
     const hiding = R.periods.filter(P => !P.orbits.length && !P.continuum && E.sharkForces(sh.best, P.p)).map(P => P.p);
-    if (hiding.length) h += '<p class="oc-note warn">Forced but not found by the search: ' + hiding.join(', ') + '. They exist; they are packed too tightly for this grid' + (S.grid < 160000 ? ' (try 160k in Options)' : '') + '.</p>';
+    if (hiding.length) h += note('Forced but not found by the search: ' + hiding.join(', ') + '. They exist; they are packed too tightly for this grid' + (S.grid < 160000 ? ' (try 160k in Options)' : '') + '.', true);
     const [k, o] = E.v2(sh.best);
     if (o === 1) {
       const extra = R.periods.filter(P => P.orbits.length && !E.sharkForces(sh.best, P.p)).length;
-      if (!extra && !unusableP.length) h += '<p class="oc-note">Only powers of 2 so far. A continuous map with finitely many periods always looks like this.</p>';
+      if (!extra && !unusableP.length) h += note('Only powers of 2 so far. A continuous map with finitely many periods always looks like this.');
     }
   } else if (found.size) {
-    h += '<p class="oc-note">No usable orbit: f is not continuous on the span of any cycle found.</p>';
-  } else h += '<p class="oc-note">No periodic points found in the ' + (isI ? 'interval' : 'window') + '.</p>';
+    h += note('No usable orbit: $f$ is not continuous on the span of any cycle found.');
+  } else h += note('No periodic points found in the ' + (isI ? 'interval' : 'window') + '.');
   h += '</section>';
   const exMap = new Map();
-  if (R.EX) R.A.cyc.forEach(c => { if (c.ex) c.pts.forEach((x, i) => { const L = exLab(c.ex[i]); if (L) exMap.set(x, L); }); });
-  h += orbitList(R, x => exMap.get(x) || fmtR(x, 5), o => 'λ = ' + fmtR(o.lambda, 4) + ' · ' + o.kind + (o.approx ? ' · tangential' : '') + (o.src === 'orbit' ? ' · found by following orbits' : ''));
+  if (R.EX) R.A.cyc.forEach(c => { if (c.ex) c.pts.forEach((x, i) => { const L = E.exLabelTex(c.ex[i]); if (L) exMap.set(x, L); }); });
+  h += orbitList(R, x => exMap.get(x) || rT(x, 5), o => mt('\\lambda = ' + rT(o.lambda, 4)) + ' · ' + o.kind + (o.approx ? ' · tangential' : '') + (o.src === 'orbit' ? ' · found by following orbits' : ''));
   return h;
 }
+/* a cycle in words, as text with $…$ math */
 function cycleName(c, short) {
-  const nm = c.p === 1 ? 'fixed point ' + ((c.ex && exLab(c.ex[0])) || fmtR(c.pts[0], 4)) : c.p + '-cycle';
+  const L = c.ex && E.exLabelTex(c.ex[0]);
+  const nm = c.p === 1 ? 'fixed point $' + (L || rT(c.pts[0], 4)) + '$' : c.p + '-cycle';
   return (short ? '' : 'the ') + c.kind + ' ' + nm;
 }
 function typicalOrbits(R) {
-  const A = R.A, iv = '[' + fmtR(R.lo, 4) + ', ' + fmtR(R.hi, 4) + ']';
-  let h = '<section><h4>Typical orbits</h4><p class="oc-note">Following ' + A.S + ' starting points spread over ' + iv + ':</p><dl class="oc-stats">';
+  const A = R.A, iv = '$' + ivTex(R.lo, R.hi, 4) + '$';
+  let h = '<section><h4>Typical orbits</h4><p class="oc-note">' + tx('Following ' + A.S + ' starting points spread over ' + iv + ':') + '</p><dl class="oc-stats">';
   const rows = [...A.counts.entries()].sort((a, b) => b[1] - a[1]);
   for (const [k, n] of rows) {
     let name;
     if (k[0] === 'c') {
       const c = A.cyc[+k.slice(1)];
       name = 'converge to ' + cycleName(c, true) + (c.kind === 'neutral' ? ' (slowly)' : '');
-    } else name = { esc: 'tend to ±∞', wander: 'never settle', leaves: 'leave ' + iv, undef: 'reach a point where f is undefined' }[k];
-    h += '<dt>' + esc(name) + '</dt><dd>' + numStr(n) + '</dd>';
+    } else name = { esc: 'tend to $\\pm\\infty$', wander: 'never settle', leaves: 'leave ' + iv, undef: 'reach a point where $f$ is undefined' }[k];
+    h += '<dt>' + tx(name) + '</dt><dd>' + numStr(n) + '</dd>';
   }
   h += '</dl>';
   if (A.rounding) h += '<p class="oc-note">In floating point, ' + numStr(A.rounding) + ' of these eventually land exactly on a repelling cycle. That is rounding, not dynamics: binary arithmetic loses one bit per step. They are counted as never settling, and the drawn paths stop before it happens.</p>';
@@ -3263,12 +3537,12 @@ function typicalOrbits(R) {
     h += '<p class="oc-note"><b>Bi-infinite paths.</b> Each starts with a dashed arrow out of a repelling cycle: it emerges from that cycle, which its backward orbit converges to.</p><ul class="oc-orbits">';
     A.bi.forEach(b => {
       const src = A.cyc[b.srcCi], r = b.res;
-      const to = r.kind === 'cycle' ? 'converges to ' + cycleName(A.cyc[r.ci]) : { esc: 'tends to ±∞', wander: 'never settles', leaves: 'leaves ' + iv, undef: 'reaches a point where f is undefined' }[r.kind];
-      h += '<li data-p="' + src.p + '" data-i="' + src.i + '">' + chip(src.p, 'repelling') + 'from ' + esc(cycleName(src)) + '<span class="meta">… → ' + fmtR(r.path[0], 4) + ' → ' + fmtR(r.path[1], 4) + ' → … ' + esc(to) + '</span></li>';
+      const to = r.kind === 'cycle' ? 'converges to ' + cycleName(A.cyc[r.ci]) : { esc: 'tends to $\\pm\\infty$', wander: 'never settles', leaves: 'leaves ' + iv, undef: 'reaches a point where $f$ is undefined' }[r.kind];
+      h += '<li data-p="' + src.p + '" data-i="' + src.i + '">' + chip(src.p, 'repelling') + tx('from ' + cycleName(src)) + '<span class="meta">' + mt('\\cdots \\to ' + rT(r.path[0], 4) + ' \\to ' + rT(r.path[1], 4) + ' \\to \\cdots') + ' ' + tx(to) + '</span></li>';
     });
     h += '</ul>';
   }
-  h += '<p class="oc-note" style="margin-top:6px">Solid arrows are exact steps x → f(x). A dashed arrow into a ring means “converges to this cycle”; ∞ means the orbit tends to infinity; … means it keeps going without settling. Rings carry their exact preimages (pre-periodic points) up to depth ' + S.depth + '.</p>';
+  h += '<p class="oc-note" style="margin-top:6px">' + tx('Solid arrows are exact steps $x \\mapsto f(x)$. A dashed arrow into a ring means “converges to this cycle”; $\\infty$ means the orbit tends to infinity; $\\ldots$ means it keeps going without settling. Rings carry their exact preimages (pre-periodic points) up to depth ' + S.depth + '.') + '</p>';
   return h + '</section>';
 }
 function orbitList(R, fmt, meta) {
@@ -3281,7 +3555,7 @@ function orbitList(R, fmt, meta) {
     for (let i = 0; i < lim; i++) {
       const o = P.orbits[i];
       const sel = S.hl && S.hl.p === P.p && S.hl.i === i;
-      h += '<li class="' + (sel ? 'sel' : '') + '" data-p="' + P.p + '" data-i="' + i + '">' + chip(P.p, o.kind) + orbitText(o.pts, fmt) + '<span class="meta">' + meta(o) + '</span></li>';
+      h += '<li class="' + (sel ? 'sel' : '') + '" data-p="' + P.p + '" data-i="' + i + '">' + chip(P.p, o.kind) + mt(orbitTex(o.pts, fmt)) + '<span class="meta">' + meta(o) + '</span></li>';
       if (++shown > 400) break;
     }
     if (P.orbits.length > lim) h += '<li class="grp">… and ' + (P.orbits.length - lim) + ' more</li>';
@@ -3291,11 +3565,11 @@ function orbitList(R, fmt, meta) {
 }
 function panelComplex(R) {
   const T = R.rect;
-  let h = '<section><div class="oc-sig">f : ℂ → ℂ<span class="fx">f(z) = ' + esc(S.src) + '</span></div>';
-  h += '<p class="oc-note">Newton’s method started across the visible window [' + fmtR(T[0], 4) + ', ' + fmtR(T[1], 4) + '] × [' + fmtR(T[2], 4) + ', ' + fmtR(T[3], 4) + ']i. Drag or zoom to search elsewhere.</p>';
-  if (R.deg >= 2) h += '<p class="oc-note">f is a polynomial of degree ' + R.deg + ': the column “of” is the exact number of cycles of that period in all of ℂ (counted with multiplicity).</p>';
-  else h += '<p class="oc-note">f is not a polynomial, so there is no exact count to compare against.</p>';
-  R.notes.forEach(t => { h += '<p class="oc-note warn">' + esc(t) + '</p>'; });
+  let h = '<section><div class="oc-sig">' + mt('f\\colon \\mathbb{C} \\to \\mathbb{C}') + '<span class="fx">' + mt(fTex('z')) + '</span></div>';
+  h += '<p class="oc-note">' + tx('Newton’s method started across the visible window $' + ivTex(T[0], T[1], 4) + ' \\times ' + ivTex(T[2], T[3], 4) + 'i$. Drag or zoom to search elsewhere.') + '</p>';
+  if (R.deg >= 2) h += '<p class="oc-note">' + tx('$f$ is a polynomial of degree ' + R.deg + ': the column “of” is the exact number of cycles of that period in all of $\\mathbb{C}$ (counted with multiplicity).') + '</p>';
+  else h += '<p class="oc-note">' + tx('$f$ is not a polynomial, so there is no exact count to compare against.') + '</p>';
+  R.notes.forEach(t => { h += '<p class="oc-note warn">' + tx(t) + '</p>'; });
   h += '</section><section><h4>Cycles by period</h4><table class="oc-pt"><thead><tr><th>period</th><th>found</th>' + (R.deg >= 2 ? '<th>of</th>' : '') + '<th>attracting</th></tr></thead><tbody>';
   for (const P of R.periods) {
     const cnt = P.orbits.length, sel = S.hl && S.hl.p === P.p && S.hl.i == null;
@@ -3311,26 +3585,26 @@ function panelComplex(R) {
     else h += '<p class="oc-note" style="margin-top:8px">Missing a few at period ' + short.map(P => P.p).join(', ') + ' (outside the window, coincident, or just elusive). More effort in Options.</p>';
   }
   h += '</section>';
-  h += orbitList(R, ([a, b]) => fmtC(a, b, 4), o => '|λ| = ' + fmtR(o.absLambda, 4) + ' · ' + o.kind);
+  h += orbitList(R, ([a, b]) => tn(fmtC(a, b, 4)), o => mt('|\\lambda| = ' + rT(o.absLambda, 4)) + ' · ' + o.kind);
   return h;
 }
 function panelDiscrete(R) {
   const res = R.res, sp = R.space;
-  let h = '<section><div class="oc-sig">' + R.header.sig + '<span class="fx">f(x) = ' + esc(S.src) + '</span></div>';
-  if (R.header.scope) h += '<p class="oc-note">' + R.header.scope + '</p>';
+  let h = '<section><div class="oc-sig">' + mt(R.header.sig) + '<span class="fx">' + mt(fTex('x')) + '</span></div>';
+  if (R.header.scope) h += '<p class="oc-note">' + tx(R.header.scope) + '</p>';
   if (sp === 'ZN') {
     const st = R.stats;
-    h += '<p class="oc-note">Every point is eventually periodic, so this census is complete.' + (st.perm ? ' f is a bijection: the whole graph is cycles.' : '') + '</p>';
-    h += '<dl class="oc-stats"><dt>cycles</dt><dd>' + numStr(st.cycles) + '</dd><dt>periodic points</dt><dd>' + numStr(st.onCyc) + '</dd><dt>image size |f(X)|</dt><dd>' + numStr(st.image) + '</dd><dt>no preimage</dt><dd>' + numStr(st.eden) + '</dd><dt>longest tail</dt><dd>' + numStr(st.maxTail) + '</dd></dl>';
+    h += '<p class="oc-note">' + tx('Every point is eventually periodic, so this census is complete.' + (st.perm ? ' $f$ is a bijection: the whole graph is cycles.' : '')) + '</p>';
+    h += '<dl class="oc-stats"><dt>cycles</dt><dd>' + numStr(st.cycles) + '</dd><dt>periodic points</dt><dd>' + numStr(st.onCyc) + '</dd><dt>' + tx('image size $|f(X)|$') + '</dt><dd>' + numStr(st.image) + '</dd><dt>no preimage</dt><dd>' + numStr(st.eden) + '</dd><dt>longest tail</dt><dd>' + numStr(st.maxTail) + '</dd></dl>';
   } else {
     const c = res.counts;
     h += '<dl class="oc-stats"><dt>periodic</dt><dd>' + numStr(c.periodic) + '</dd><dt>pre-periodic</dt><dd>' + numStr(c.pre) + '</dd><dt>escaping</dt><dd>' + numStr(c.esc) + '</dd>' + (c.unres ? '<dt>undecided</dt><dd>' + numStr(c.unres) + '</dd>' : '') + '</dl>';
     if (sp === 'Z') h += '<p class="oc-note">Every cycle that meets the window is found (values below the escape bound).</p>';
     if (c.unres) h += '<p class="oc-note warn">' + c.unres + ' starting points neither cycled nor escaped within the step limit.</p>';
   }
-  if (R.usedFloat) h += '<p class="oc-note warn">Some values were computed in floating point (the formula is not exact over ℤ) and checked to be integers.</p>';
+  if (R.usedFloat) h += '<p class="oc-note warn">' + tx('Some values were computed in floating point (the formula is not exact over $\\mathbb{Z}$) and checked to be integers.') + '</p>';
   if (R.tooMany) h += '<p class="oc-note">Too many points to draw trees; the picture shows the cycles only.</p>';
-  else if (R.hideEsc && R.res.counts.esc) h += '<p class="oc-note">Of the ' + numStr(R.res.counts.esc) + ' escaping orbits, ' + (R.graph.escShown || 0) + ' are drawn step by step into the node ∞; the rest are only counted (Options to draw them all).</p>';
+  else if (R.hideEsc && R.res.counts.esc) h += '<p class="oc-note">' + tx('Of the ' + numStr(R.res.counts.esc) + ' escaping orbits, ' + (R.graph.escShown || 0) + ' are drawn step by step into the node $\\infty$; the rest are only counted (Options to draw them all).') + '</p>';
   h += '</section>';
   // table
   h += '<section><h4>Cycles by length</h4><table class="oc-pt"><thead><tr><th>length</th><th>cycles</th><th>points</th><th>basin</th></tr></thead><tbody>';
@@ -3350,7 +3624,7 @@ function panelDiscrete(R) {
     P.orbits.slice(0, 30).forEach((c, k) => {
       const ci = P.cis[k];
       const sel = S.hl && S.hl.p === P.p && S.hl.ci === ci;
-      h += '<li class="' + (sel ? 'sel' : '') + '" data-p="' + P.p + '" data-ci="' + ci + '">' + chip(P.p, 'attracting') + orbitText(c.vals, fmtVal, 7) + '<span class="meta">' + (sp === 'ZN' ? 'basin: ' : 'reached from ') + numStr(c.basin) + (sp === 'ZN' ? ' point' : ' start') + (c.basin === 1 ? '' : 's') + '</span></li>';
+      h += '<li class="' + (sel ? 'sel' : '') + '" data-p="' + P.p + '" data-ci="' + ci + '">' + chip(P.p, 'attracting') + mt(orbitTex(c.vals, v => tn(fmtVal(v)), 7)) + '<span class="meta">' + (sp === 'ZN' ? 'basin: ' : 'reached from ') + numStr(c.basin) + (sp === 'ZN' ? ' point' : ' start') + (c.basin === 1 ? '' : 's') + '</span></li>';
       shown++;
     });
     if (P.orbits.length > 30) h += '<li class="grp">… and ' + (P.orbits.length - 30) + ' more</li>';
@@ -3476,24 +3750,25 @@ function nearestNode(x, y) {
   return best < 0 ? null : best;
 }
 const aCycle = p => (/^8|^1[18]$|^1[18]\d\d$/.test(String(p)) ? 'an ' : 'a ') + p + '-cycle';
+/* hover/click readouts: text with $…$ math, rendered by tx() */
 function realNodeInfo(R, nd) {
-  const A = R.A, iv = '[' + fmtR(R.lo, 4) + ', ' + fmtR(R.hi, 4) + ']';
-  if (nd.pseudo === 'esc') return '∞: these orbits tend to infinity';
-  if (nd.pseudo === 'wander') return '…: the orbit keeps going without settling on any cycle (a forward-infinite path)';
-  if (nd.pseudo === 'leaves') return 'the orbit leaves ' + iv + (nd.outVal != null ? ' (lands on ' + fmtR(nd.outVal, 6) + ')' : '');
-  if (nd.pseudo === 'undef') return 'the orbit reaches a point where f is undefined';
+  const A = R.A, iv = '$' + ivTex(R.lo, R.hi, 4) + '$';
+  if (nd.pseudo === 'esc') return '$\\infty$: these orbits tend to infinity';
+  if (nd.pseudo === 'wander') return '$\\ldots$: the orbit keeps going without settling on any cycle (a forward-infinite path)';
+  if (nd.pseudo === 'leaves') return 'the orbit leaves ' + iv + (nd.outVal != null ? ' (lands on $' + rT(nd.outVal, 6) + '$)' : '');
+  if (nd.pseudo === 'undef') return 'the orbit reaches a point where $f$ is undefined';
   const fx = R.f(nd.v);
-  const xl = exLab(exNode(R, nd.id));
-  let t = 'x = ' + (xl ? xl + ' ≈ ' : '') + fmtR(nd.v, 9) + '   f(x) = ' + fmtR(fx, 7);
+  const ex = exNode(R, nd.id), xl = ex && E.exLabelTex(ex);
+  let t = '$x = ' + (xl ? xl + ' \\approx ' : '') + rT(nd.v, 9) + '$   $f(x) = ' + rT(fx, 7) + '$';
   if (nd.cyc >= 0) {
     const m = R.graph.cycMeta[nd.cyc];
     const c = A.cyc[m.aci];
     const em = (R.graph.extra || []).some(x => x.from === nd.id) ? '; a bi-infinite path emerges from it' : '';
-    return t + '   period ' + c.p + ', λ = ' + fmtR(c.lambda, 5) + ' (' + c.kind + ')' + em;
+    return t + '   period ' + c.p + ', $\\lambda = ' + rT(c.lambda, 5) + '$ (' + c.kind + ')' + em;
   }
   if (nd.role === 'pre') return t + '   pre-periodic: lands on ' + aCycle(A.cyc[nd.landsOn].p) + ' after ' + nd.depth + ' step' + (nd.depth === 1 ? '' : 's');
   if (nd.role === 'path') {
-    const to = nd.dest === 'cycle' ? 'converges to ' + cycleName(A.cyc[nd.destCi]) : { esc: 'tends to ±∞', wander: 'never settles', leaves: 'leaves ' + iv, undef: 'hits a point where f is undefined' }[nd.dest];
+    const to = nd.dest === 'cycle' ? 'converges to ' + cycleName(A.cyc[nd.destCi]) : { esc: 'tends to $\\pm\\infty$', wander: 'never settles', leaves: 'leaves ' + iv, undef: 'hits a point where $f$ is undefined' }[nd.dest];
     return t + '   ' + (nd.start ? 'start of a sample orbit; ' : nd.bi ? 'on a bi-infinite path; ' : 'step ' + nd.step + ' of a sample orbit; ') + to;
   }
   return t;
@@ -3501,11 +3776,12 @@ function realNodeInfo(R, nd) {
 function nodeInfo(id) {
   const R = S.res, nd = R.graph.nodes[id];
   if (R.kind === 'real') return realNodeInfo(R, nd);
-  if (nd.pseudo === 'esc') return nd.collapsed ? numStr(nd.collapsed) + ' starting points escape; their orbits are hidden (see Options)' : '∞: where escaping orbits go (they pass the escape bound)';
+  if (nd.pseudo === 'esc') return nd.collapsed ? numStr(nd.collapsed) + ' starting points escape; their orbits are hidden (see Options)' : '$\\infty$: where escaping orbits go (they pass the escape bound)';
   if (nd.pseudo) return 'orbits undecided within the step limit';
   const raw = R.res.nodes.get(nd.key);
-  let t = 'x = ' + R.label(nd);
-  if (raw && raw.next != null && R.res.nodes.get(raw.next)) t += '   f(x) = ' + R.label({ v: R.res.nodes.get(raw.next).v });
+  const lt = v => tn(fmtVal(v));
+  let t = '$x = ' + lt(nd.v) + '$';
+  if (raw && raw.next != null && R.res.nodes.get(raw.next)) t += '   $f(x) = ' + lt(R.res.nodes.get(raw.next).v) + '$';
   if (!raw) return t;
   if (raw.term === 'cyc') {
     const c = R.res.cycles[raw.cyc];
@@ -3515,8 +3791,6 @@ function nodeInfo(id) {
   return t;
 }
 const card = $('#card');
-const SUP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
-const sup = n => String(n).split('').map(ch => SUP[ch]).join('');
 function hideCard() { if (!card.hidden) { card.hidden = true; card.innerHTML = ''; } }
 function showCard(R, id) {
   const nd = R.graph.nodes[id], A = R.A;
@@ -3524,22 +3798,22 @@ function showCard(R, id) {
   const deg = o ? o.deg : 0;
   const c = nd.cyc >= 0 ? A.cyc[nd.ci] : null;
   const kind = deg === 1 ? 'rational' : deg === 2 ? 'quadratic irrational' : 'degree not determined';
-  const lab = exLab(o);
+  const lab = deg ? E.exLabelTex(o, true) : null;
   let h = '<button class="am-btn am-close" data-card-close>Close</button><div class="kind">' + (c ? chip(c.p, c.kind) : '') + kind + '</div>';
-  h += '<div class="val">' + (lab ? esc(lab) : '≈ ' + (o && o.X != null ? E.fxDec(o.X, 12) : fmtR(nd.v, 12))) + '</div><dl>';
-  if (deg) h += '<dt>min. poly.</dt><dd>' + esc(E.exMinPoly(o)) + '</dd>';
-  if (deg === 2) { const iv = E.exIsolate(o); if (iv) h += '<dt>isolated in</dt><dd>(' + iv[0] + ', ' + iv[1] + ')</dd>'; }
-  h += '<dt>decimal</dt><dd>' + (o && o.X != null ? E.fxDec(o.X, 40) + '…' : fmtR(nd.v, 15)) + '</dd>';
-  if (c) h += '<dt>orbit</dt><dd>' + (c.p === 1 ? 'fixed point' : 'period ' + c.p) + ', λ = ' + fmtR(c.lambda, 5) + ' (' + c.kind + ')</dd>';
+  h += '<div class="val">' + mt(lab || '\\approx ' + (o && o.X != null ? E.fxDec(o.X, 12) : rT(nd.v, 12)).replace(/−/g, '-')) + '</div><dl>';
+  if (deg) h += '<dt>min. poly.</dt><dd>' + mt(E.exMinPoly(o, true)) + '</dd>';
+  if (deg === 2) { const iv = E.exIsolate(o); if (iv) h += '<dt>isolated in</dt><dd>' + mt('(' + tn(iv[0]) + ', ' + tn(iv[1]) + ')') + '</dd>'; }
+  h += '<dt>decimal</dt><dd class="dec">' + (o && o.X != null ? E.fxDec(o.X, 40) + '…' : fmtR(nd.v, 15)) + '</dd>';
+  if (c) h += '<dt>orbit</dt><dd>' + tx((c.p === 1 ? 'fixed point' : 'period ' + c.p) + ', $\\lambda = ' + rT(c.lambda, 5) + '$ (' + c.kind + ')') + '</dd>';
   else h += '<dt>orbit</dt><dd>lands on ' + aCycle(A.cyc[nd.landsOn].p) + ' after ' + nd.depth + ' step' + (nd.depth === 1 ? '' : 's') + '</dd>';
   if (deg) {
-    const field = deg === 1 ? 'ℚ' : 'ℚ(√' + E.exQuadParts(o).D + ')';
+    const field = deg === 1 ? '\\mathbb{Q}' : '\\mathbb{Q}(\\sqrt{' + E.exQuadParts(o).D + '})';
     let chk;
-    if (c) chk = 'f' + (c.p === 1 ? '' : sup(c.p)) + '(x) = x, computed in ' + field;
-    else { const p = exNode(R, R.graph.next[id]); chk = 'f(x) = ' + (exLab(p) || 'its image') + ', computed in ' + field; }
-    h += '<dt>checked</dt><dd>' + esc(chk) + '</dd></dl>';
+    if (c) chk = '$f' + (c.p === 1 ? '' : '^{' + c.p + '}') + '(x) = x$, computed in $' + field + '$';
+    else { const p = exNode(R, R.graph.next[id]), pl = p && E.exLabelTex(p); chk = pl ? '$f(x) = ' + pl + '$, computed in $' + field + '$' : '$f(x) =$ its image, computed in $' + field + '$'; }
+    h += '<dt>checked</dt><dd>' + tx(chk) + '</dd></dl>';
   } else {
-    h += '</dl><p>' + (o && o.X != null ? 'No rational or quadratic value fits: no equation a + bx + cx² = 0 with integer coefficients up to about 10¹⁵ holds to 70 digits, so the degree is most likely 3 or more. Proving it would take factoring over ℚ, which this page does not do.' : 'Newton’s method did not converge to high precision here (a multiple root?), so no exact value was attempted.') + '</p>';
+    h += '</dl><p>' + tx(o && o.X != null ? 'No rational or quadratic value fits: no equation $a + bx + cx^2 = 0$ with integer coefficients up to about $10^{15}$ holds to 70 digits, so the degree is most likely 3 or more. Proving it would take factoring over $\\mathbb{Q}$, which this page does not do.' : 'Newton’s method did not converge to high precision here (a multiple root?), so no exact value was attempted.') + '</p>';
   }
   card.innerHTML = h;
   card.hidden = false;
@@ -3553,11 +3827,11 @@ function hover(x, y) {
   if (R.kind === 'complex') {
     const T = contView(); const [a, b] = T.inv(x, y);
     const hit = nearestOrbitPoint(x, y);
-    if (hit) readout.textContent = 'period ' + hit.P.p + ': z = ' + fmtC(hit.pt[0], hit.pt[1], 7) + '   |λ| = ' + fmtR(hit.o.absLambda, 4) + ' (' + hit.o.kind + ')';
-    else { R.fc(a, b); readout.textContent = 'z = ' + fmtC(a, b, 5) + '   f(z) = ' + fmtC(E.HC.R, E.HC.I, 5); }
+    if (hit) readout.innerHTML = tx('period ' + hit.P.p + ': $z = ' + tn(fmtC(hit.pt[0], hit.pt[1], 7)) + '$   $|\\lambda| = ' + rT(hit.o.absLambda, 4) + '$ (' + hit.o.kind + ')');
+    else { R.fc(a, b); readout.innerHTML = tx('$z = ' + tn(fmtC(a, b, 5)) + '$   $f(z) = ' + tn(fmtC(E.HC.R, E.HC.I, 5)) + '$'); }
   } else if (R.graph) {
     const id = nearestNode(x, y);
-    readout.textContent = id == null ? '' : nodeInfo(id);
+    readout.innerHTML = id == null ? '' : tx(nodeInfo(id));
   }
 }
 function click(x, y) {
@@ -3571,7 +3845,7 @@ function click(x, y) {
     else h = { comp: R.layout.compOf[id] };
     const same = S.hl && JSON.stringify(S.hl) === JSON.stringify(h);
     setHL(same ? null : h);
-    readout.textContent = nodeInfo(id);
+    readout.innerHTML = tx(nodeInfo(id));
     if (R.EX && (nd.cyc >= 0 || nd.role === 'pre')) showCard(R, id); else hideCard();
   } else if (R.kind === 'complex') {
     const hit = nearestOrbitPoint(x, y);
@@ -3585,7 +3859,7 @@ function click(x, y) {
       const c = R.res.cycles[raw.cyc];
       setHL(S.hl && S.hl.ci === raw.cyc ? null : { p: c.len, ci: raw.cyc });
     } else if (S.hl) setHL(null);
-    readout.textContent = nodeInfo(id);
+    readout.innerHTML = tx(nodeInfo(id));
   }
 }
 $('#fit').addEventListener('click', () => {
@@ -3603,11 +3877,6 @@ $$('#space .am-btn').forEach(b => b.addEventListener('click', () => {
   S.space = b.dataset.space; S.hl = null; S.views.G = null; exSel.value = '';
   syncBar(); recompute();
 }));
-exSel.addEventListener('change', () => {
-  if (!exSel.value) return;
-  const [gi, ii] = exSel.value.split(':').map(Number);
-  applyExample(EXAMPLES[gi].items[ii]);
-});
 $$('#gridSeg .am-btn').forEach(b => b.addEventListener('click', () => { S.grid = +b.dataset.grid; syncBar(); recompute(); }));
 $$('#depthSeg .am-btn').forEach(b => b.addEventListener('click', () => { S.depth = +b.dataset.depth; syncBar(); if (S.res && S.res.kind === 'real') { buildRealPicture(S.res, S.extraP); fitGraph(); updateHlComps(); renderPanel(); draw(); } }));
 $$('#pathSeg .am-btn').forEach(b => b.addEventListener('click', () => { S.perDest = +b.dataset.paths; S.views.G = null; syncBar(); recompute(); }));
@@ -3632,6 +3901,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') setOpts(false); });
 
 /* ---------------- start ---------------- */
 function start() {
+  texify(document.querySelector('.am-app'));
   readColors();
   resize();
   buildExamples();
@@ -3639,7 +3909,16 @@ function start() {
   exSel.value = '0:0';
 }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => draw());
+/* KaTeX arrived: typeset everything, then redraw once its fonts (used on the canvas too) are in */
+function onKatex() {
+  MC.clear();
+  retypeset();
+  if (!exMenu.hidden) setExMenu(true);
+  if (document.fonts && document.fonts.load) Promise.all([document.fonts.load(rmFont(12)), document.fonts.load(itFont(12))]).then(() => draw(), () => {});
+}
+addEventListener('katex-ready', onKatex);
 start();
+if (window.katex) onKatex();
 })();
 
 </script>
