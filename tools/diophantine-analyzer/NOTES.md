@@ -85,6 +85,12 @@ an API key behind a small server.
 - Timeout fallback: greedy (Fibonacci–Sylvester) expansion padded by 1/x = 1/(x+1) + 1/(x(x+1)). The other one-expansion methods (Golomb, binary remainder, Bleicher/Erdős) don't fix the number of terms, so they add nothing for completeness.
 - `permGroup(P)`: the subgroup of S_n preserving the system (all n! permutations for n ≤ 7); `blocks` = classes of the transpositions it contains. Searches and box enumeration keep only tuples sorted within each block (apart from the solved variable); the page expands orbits back (when ≤ 30,000 points) and lists one representative per orbit with "k orderings".
 
+## Polynomial identities (2026-12-03)
+- `IDENTITIES` in engine.js: trivial cube family, Mahler (1936), Lehmer's degree-10 family (1956), Werebrusow (1908), Ryley-type rational family (any right-hand side d, over Q), Ramanujan and Euler–Binet for x³+y³+z³=w³, Euler's degree-7 family for a⁴+b⁴=c⁴+d⁴, a 4.3.3 quartic identity, Gaussian cubes for x²+y²=z³, a⁴+b⁴+(a+b)⁴=2(a²+ab+b²)², and scaled cubes for x³+y³=z². All were checked with sympy before entry.
+- `matchIdentities(P)` matches up to renaming, sign changes of odd-degree variables, a constant factor, and scaling x → μx for homogeneous left sides (μ integer over Z). Each family is proved on the page: deg+1 values of the parameter (a (deg+1)² grid for two), with `deg` a bound on the degree of the substituted polynomial (recorded in the catalog).
+- Brudno's sixth-power results are not polynomial identities (they come from elliptic curves), so they stay in the equal-sums card.
+- To add an identity: append to `IDENTITIES` with a safe `deg`, verify it with sympy, add a case to tests/identity_test.js.
+
 ## Roadmap (agreed 2026-12-02)
 
 1. Rational points on quadrics: Legendre / Hasse–Minkowski, find a point, parametrize (conics and higher).

@@ -957,6 +957,104 @@ function matchFamous(P) {
   }
   return out;
 }
+/* ================= Polynomial identities: parametric families from the literature =================
+   Each family is proved on the spot: substituting it gives a polynomial in the parameters of degree at most `deg`,
+   and it vanishes at (deg + 1) values of each parameter, so it vanishes identically.                              */
+const IDENTITIES = [
+  { id: 'trivcube', name: 'The trivial family', eq: 'x^3 + y^3 + z^3 = 1', params: ['t'], deg: 3, fam: { x: '1', y: 't', z: '-t' }, trivial: true, refs: [],
+    text: 't³ + (−t)³ = 0, so one cube can carry the whole sum.' },
+  { id: 'mahler', name: "Mahler's identity (1936)", eq: 'x^3 + y^3 + z^3 = 1', params: ['t'], deg: 12, fam: { x: '9t^4', y: '3t - 9t^4', z: '1 - 9t^3' }, refs: ['mahler36', 'rowland05'],
+    text: 'The first nontrivial polynomial family of solutions of x³ + y³ + z³ = 1. By scaling it also solves x³ + y³ + z³ = m³.' },
+  { id: 'lehmer', name: "Lehmer's next family (1956)", eq: 'x^3 + y^3 + z^3 = 1', params: ['t'], deg: 30, fam: { x: '3888t^10 - 135t^4', y: '-3888t^10 - 1296t^7 - 81t^4 + 3t', z: '3888t^9 + 648t^6 - 9t^3 + 1' }, refs: ['lehmer56', 'rowland05'],
+    text: "Lehmer's recursion (with a = 2(216t⁶ − 1), xₖ₊₁ = a xₖ − xₖ₋₁ − 108t⁴, the same for y, and zₖ₊₁ = a zₖ − zₖ₋₁ + 216t⁴ + 4) produces infinitely many polynomial families from Mahler's; this is the next one, of degree 10. They still do not give every solution." },
+  { id: 'werebrusow', name: "Werebrusow's identity (1908)", eq: 'x^3 + y^3 + z^3 = 2', params: ['t'], deg: 9, fam: { x: '1 + 6t^3', y: '1 - 6t^3', z: '-6t^2' }, refs: ['rowland05', 'mathpages071'],
+    text: 'A polynomial family for x³ + y³ + z³ = 2; by scaling it also solves x³ + y³ + z³ = 2m³. Rowland’s search over n ≤ 1000 found no polynomial families for other non-cubes besides 2 and 128 = 2·4³.' },
+  { id: 'ryley', name: "Ryley's theorem (1825): every rational is a sum of three rational cubes", eq: 'x^3 + y^3 + z^3 = 0', anyConst: true, domain: 'Q', params: ['k'], deg: 27,
+    fam: { x: '((9k^6 - 30d^2k^3 + d^4)(3k^3 + d^2) + 72d^4k^3)/(6kd(3k^3 + d^2)^2)', y: '(30d^2k^3 - 9k^6 - d^4)/(6kd(3k^3 + d^2))', z: '(18dk^5 - 6d^3k^2)/(3k^3 + d^2)^2' }, refs: ['richmond30', 'rowland05'],
+    text: 'Here d is the right-hand side. Ryley (1825) first parametrized rational solutions for every d; Richmond (1930) discusses the known formulas. The form shown is a one-parameter family in k.' },
+  { id: 'ramanujan3', name: "Ramanujan's identity", eq: 'x^3 + y^3 + z^3 = w^3', params: ['a', 'b'], deg: 6, fam: { x: '3a^2 + 5ab - 5b^2', y: '4a^2 - 4ab + 6b^2', z: '5a^2 - 5ab - 3b^2', w: '6a^2 - 4ab + 4b^2' }, refs: ['mathpages071'],
+    text: 'A two-parameter family; with a = 1, b = 0 it gives 3³ + 4³ + 5³ = 6³. Moving terms across gives families for a³ + b³ = c³ + d³ as well.' },
+  { id: 'eulerbinet', name: 'The Euler–Binet parametrization', eq: 'x^3 + y^3 + z^3 = w^3', params: ['a', 'b'], deg: 12, fam: { x: '1 - (a - 3b)(a^2 + 3b^2)', y: '(a + 3b)(a^2 + 3b^2) - 1', z: '(a^2 + 3b^2)^2 - (a + 3b)', w: '(a^2 + 3b^2)^2 - (a - 3b)' }, refs: ['mathpages071'],
+    text: 'Euler and Binet found the complete rational solution of x³ + y³ + z³ = w³; up to a common factor it takes this two-parameter form (as given by MathPages).' },
+  { id: 'euler4', name: "Euler's family (1772), degree 7", eq: 'a^4 + b^4 = c^4 + d^4', params: ['t'], deg: 28,
+    fam: { a: '2t(t^6 + 10t^4 + t^2 + 4) + (t^2 + 1)(18t^2 - t^4 - 1)', b: 't(t^2 + 1)(18t^2 - t^4 - 1) - 2(4t^6 + t^4 + 10t^2 + 1)', c: 't(t^2 + 1)(18t^2 - t^4 - 1) + 2(4t^6 + t^4 + 10t^2 + 1)', d: '2t(t^6 + 10t^4 + t^2 + 4) - (t^2 + 1)(18t^2 - t^4 - 1)' }, refs: ['euler1772', 'piezas1510'],
+    text: 'Euler solved a⁴ + b⁴ = c⁴ + d⁴ in 1772, with parametric solutions of degrees 7 and 13; t = 3 gives, after removing a common factor, 158⁴ + 59⁴ = 133⁴ + 134⁴.' },
+  { id: 'quartic433', name: 'A two-parameter identity for three fourth powers', eq: 'a^4 + b^4 + c^4 = d^4 + e^4 + f^4', params: ['x', 'y'], deg: 4, fam: { a: '17x - 63y', b: '23x + 57y', c: '40x - 6y', d: '17x + 63y', e: '23x - 57y', f: '40x + 6y' }, refs: ['simul2206'],
+    text: 'Here a + b = c and d + e = f; a classical family (quoted in the reference).' },
+  { id: 'gaussian', name: 'Cubes of Gaussian integers', eq: 'x^2 + y^2 = z^3', params: ['a', 'b'], deg: 6, fam: { x: 'a(a^2 - 3b^2)', y: 'b(3a^2 - b^2)', z: 'a^2 + b^2' }, refs: [],
+    text: '(a + bi)³ = a(a² − 3b²) + b(3a² − b²)i; taking norms gives x² + y² = (a² + b²)³.' },
+  { id: 'quart2', name: 'The identity a⁴ + b⁴ + (a + b)⁴ = 2(a² + ab + b²)²', eq: 'x^4 + y^4 + z^4 = 2w^2', params: ['a', 'b'], deg: 4, fam: { x: 'a', y: 'b', z: 'a + b', w: 'a^2 + ab + b^2' }, refs: [],
+    text: 'A classical identity: both sides equal 2(a⁴ + 2a³b + 3a²b² + 2ab³ + b⁴).' },
+  { id: 'cubesq', name: 'Scaling a sum of two cubes', eq: 'x^3 + y^3 = z^2', params: ['a', 'b'], deg: 12, fam: { x: 'a(a^3 + b^3)', y: 'b(a^3 + b^3)', z: '(a^3 + b^3)^2' }, refs: [],
+    text: 'With s = a³ + b³: (as)³ + (bs)³ = s⁴ = (s²)².' }
+];
+function exprEval(src, env) { // + - * / ^ ( ), numbers, one-letter names, implicit products; exact rationals
+  const tk = src.replace(/\s+/g, '').match(/\d+|[a-z]|[-+*/^()]/gi) || []; let i = 0;
+  const peek = () => tk[i], next = () => tk[i++];
+  function atom() { const s = next(); if (s === '(') { const v = expr(); next(); return v; } if (/^\d+$/.test(s)) return R(BigInt(s)); if (s in env) return env[s]; throw new Error('unknown ' + s); }
+  function power() { let v = atom(); if (peek() === '^') { next(); const e = +next(); v = rpow(v, e); } return v; }
+  function unary() { if (peek() === '-') { next(); return rneg(unary()); } if (peek() === '+') { next(); return unary(); } return power(); }
+  function term() { let v = unary(); for (;;) { const s = peek(); if (s === '*') { next(); v = rmul(v, unary()); } else if (s === '/') { next(); v = rdiv(v, unary()); } else if (s !== undefined && (s === '(' || /^[a-z0-9]/i.test(s))) v = rmul(v, unary()); else return v; } }
+  function expr() { let v = term(); for (;;) { const s = peek(); if (s === '+') { next(); v = radd(v, term()); } else if (s === '-') { next(); v = rsub(v, term()); } else return v; } }
+  return expr();
+}
+const identityProblems = (() => { let c = null; return () => c || (c = IDENTITIES.map(f => ({ f, P: buildProblem([f.eq], { domain: 'Z' }) }))); })();
+function rationalRoot(q, d) { const s = q.n < 0n ? -1n : 1n; if (s < 0n && d % 2 === 0) return null; const a = exactRoot(s * q.n, d), b = exactRoot(q.d, d); return a === null || b === null ? null : R(s * a, b); }
+function matchIdentities(P, opts = {}) {
+  if (!P.ok || P.eqs.length !== 1) return [];
+  const out = []; const n = P.vars.length; const ue = P.eqs[0];
+  const uConst = ue.terms.find(t => t.e.every(x => !x)); const cu = uConst ? uConst.c : 0n; const uNon = ue.terms.filter(t => t !== uConst);
+  const odd = [...Array(n).keys()].filter(i => uNon.some(t => t.e[i] % 2 === 1));
+  for (const { f, P: F } of identityProblems()) {
+    if (f.domain && f.domain !== P.domain) continue;
+    if (!F.ok || F.vars.length !== n) continue;
+    const fe = F.eqs[0]; const fConst = fe.terms.find(t => t.e.every(x => !x)); const cc = fConst ? fConst.c : 0n; const fNon = fe.terms.filter(t => t !== fConst);
+    if (fNon.length !== uNon.length || fe.deg !== ue.deg) continue;
+    const fMap = new Map(fNon.map(t => [t.e.join('.'), t.c]));
+    const homDeg = fNon.every(t => tdeg(t) === fe.deg) ? fe.deg : 0;
+    let hit = null;
+    search: for (let mask = 0; mask < (1 << odd.length); mask++) for (const perm of perms(n)) { // catalog var i <-> user var perm[i]
+      let lam = null; let ok = true;
+      for (const t of uNon) { const e = perm.map(ui => t.e[ui]); let c = t.c; odd.forEach((ui, b) => { if ((mask >> b & 1) && t.e[ui] % 2) c = -c; });
+        const fc = fMap.get(e.join('.')); if (fc === undefined) { ok = false; break; }
+        const l = R(c, fc); if (!lam) lam = l; else if (l.n !== lam.n || l.d !== lam.d) { ok = false; break; } }
+      if (!ok) continue;
+      // constants: user G_u + cu = 0 with G_u = lam·G_c(perm, signs); catalog G_c + cc = 0 (or G_c = d for anyConst)
+      let mu = R(1n), dval = null;
+      if (f.anyConst) { if (cu === 0n) continue; dval = rdiv(R(-cu), lam); }
+      else if (cc === 0n) { if (cu !== 0n) continue; }
+      else { const ratio = rdiv(R(cu), rmul(lam, R(cc))); if (ratio.n === ratio.d) mu = R(1n); else { if (!homDeg) continue; const m = rationalRoot(ratio, homDeg); if (!m) continue; if (P.domain === 'Z' && m.d !== 1n) continue; mu = m; } }
+      const sgn = new Array(n).fill(1n); odd.forEach((ui, b) => { if (mask >> b & 1) sgn[perm.indexOf(ui)] = -1n; });
+      hit = { perm, sgn, mu, dval }; break search;
+    }
+    if (!hit) continue;
+    const catVars = F.vars;
+    const at = vals => { const env = {}; f.params.forEach((p, i) => { env[p] = R(BigInt(vals[i])); }); if (hit.dval) env.d = hit.dval; const u = new Array(n);
+      catVars.forEach((v, i) => { const x = exprEval(f.fam[v], env); u[hit.perm[i]] = rmul(R(hit.sgn[i]), rmul(hit.mu, x)); }); return u; };
+    // proof: deg+1 values per parameter (a grid for two parameters)
+    const pts = []; const N = f.deg + 1;
+    if (f.params.length === 1) for (let t = 1; pts.length < N && t < 4 * N + 10; t++) pts.push([t]);
+    else for (let a = 1; a <= N; a++) for (let b = 1; b <= N; b++) pts.push([a, b]);
+    let proved = true, used = 0;
+    for (const v of pts) { let u; try { u = at(v); } catch (e) { continue; } // a pole
+      used++; if (!verify(P, u).ok) { proved = false; break; } }
+    if (!proved || (f.params.length === 1 && used < N)) continue;
+    const mem = []; const seen = new Set(); const cand = f.params.length === 1 ? [[1], [2], [-1], [3], [-2], [4], [5], [-3]] : [[1, 0], [1, 1], [2, 1], [1, 2], [3, 1], [1, -1], [3, 2], [2, -1], [1, 3]];
+    for (const v of cand) { let u; try { u = at(v); } catch (e) { continue; } const k = u.map(rstr).join(','); if (seen.has(k) || !verify(P, u).ok) continue; seen.add(k); mem.push(u.map(rstr)); }
+    // display: each user variable as ± mu · (expression)
+    const texOf = s => s.replace(/\*/g, '').replace(/\^(\d+)/g, '^{$1}').replace(/\//g, ' / ');
+    const coords = new Array(n); catVars.forEach((v, i) => { let s = texOf(f.fam[v]); let m = rmul(hit.mu, R(hit.sgn[i]));
+      if (s.startsWith('-') && /^-[a-z0-9^{}]+$/i.test(s)) { s = s.slice(1); m = rneg(m); }
+      const one = m.n === m.d, mone = m.n === -m.d, ms = rstr(m.n < 0n ? rneg(m) : m), neg = m.n < 0n;
+      if (/^\d+$/.test(s)) s = rstr(rmul(m, R(BigInt(s))));
+      else { const simple = /^[a-z0-9^{}]+$/i.test(s); const body = simple ? s : `(${s})`;
+        s = one ? s : mone ? '-' + body : (neg ? '-' : '') + ms + (/^\d/.test(body) ? '\\cdot ' : '') + body; }
+      coords[hit.perm[i]] = s; });
+    out.push({ id: f.id, name: f.name, text: f.text, refs: f.refs, trivial: !!f.trivial, params: f.params, deg: f.deg, mu: rstr(hit.mu), dval: hit.dval ? rstr(hit.dval) : null, coordsTex: coords, members: mem, checked: used });
+  }
+  return out;
+}
+
 /* ================= Binary quadratic equations: complete solution (after Lagrange, Gauss, Matthews, Alpern) =================
    a x^2 + b xy + c y^2 + d x + e y + f = 0 over Z, D = b^2 - 4ac >= 0.
    With u = 2ax + by + d, v = Dy + g, g = bd - 2ae, K = d^2 - 4af:  4aF = u^2 - (Dy^2 + 2gy + K),
@@ -1717,7 +1815,7 @@ return {
   // analysis
   classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, verify, parseAssignment, checkConstraints,
   solveLinearZ, pellFundamental, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
-  KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve,
+  KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval,
 };
 }
 if (typeof module !== 'undefined') module.exports = makeEngine;

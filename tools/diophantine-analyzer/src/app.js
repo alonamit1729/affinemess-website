@@ -22,7 +22,7 @@ function rich(s) {
 }
 function proseHtml(t) { return linkNames(esc(t)).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>'); }
 /* author names in prose become links to the cited work */
-const NAME_LINKS = [['Elsholtz–Tao', 'elsholtztao'], ['Stewart (1954)', 'stewart54'], ['Salez (2014)', 'salez14'], ['Mihnea–Dumitru (2025)', 'mihneadumitru25'], ['A002966', 'oeisA002966'], ['A002967', 'oeisA002967'], ['Bennett–Ghadermarzi', 'bennettghad'], ['Booker–Sutherland', 'boosuth'], ['Booker & Sutherland', 'boosuth'], ['Conrad I', 'conrad1'], ['Lander–Parkin–Selfridge', 'lps'], ['Brudno (1970, 1976)', 'brudno70'], ['Bremner (1981)', 'bremner81'], ['Amit (2026)', 'amit2610'], ['OEIS A359314', 'oeis359314'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ['Elsenhans & Jahnel', 'elsenhans'], ['Huisman', 'huisman'], ['Bruin–Stoll', 'bruinstoll'], ['Epoch AI', 'epoch114'], ['Bremner–Macleod', 'bmcorr'], ['Grechuk–Ratcliffe', 'shortestcubic'], ['SymPy', 'sympydio'], ['PARI', 'pari'], ['LMFDB', 'lmfdb'], ['Selmer (1951)', 'selmer51'], ['Lectures on Elliptic Curves §18', 'cassels'], ["Selmer's example", 'selmerconrad'], ['MathOverflow discussion', 'mo2779'], ['Reichardt 1942', 'reichardt'], ['Elkies (1988)', 'elkies88'], ['Lander and Parkin, 1966', 'lp66'], ["Tunnell's theorem", 'tunnell'], ["Robertson's LMM algorithm", 'robertson'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ["Mihăilescu's theorem", 'metsankyla'], ['Darmon–Granville', 'darmongranville'], ['Gebel–Pethő–Zimmer', 'gpz'], ['Tzanakis–de Weger', 'tzanakisdeweger']];
+const NAME_LINKS = [['Rowland (2005)', 'rowland05'], ['Richmond (1930)', 'richmond30'], ['Elsholtz–Tao', 'elsholtztao'], ['Stewart (1954)', 'stewart54'], ['Salez (2014)', 'salez14'], ['Mihnea–Dumitru (2025)', 'mihneadumitru25'], ['A002966', 'oeisA002966'], ['A002967', 'oeisA002967'], ['Bennett–Ghadermarzi', 'bennettghad'], ['Booker–Sutherland', 'boosuth'], ['Booker & Sutherland', 'boosuth'], ['Conrad I', 'conrad1'], ['Lander–Parkin–Selfridge', 'lps'], ['Brudno (1970, 1976)', 'brudno70'], ['Bremner (1981)', 'bremner81'], ['Amit (2026)', 'amit2610'], ['OEIS A359314', 'oeis359314'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ['Elsenhans & Jahnel', 'elsenhans'], ['Huisman', 'huisman'], ['Bruin–Stoll', 'bruinstoll'], ['Epoch AI', 'epoch114'], ['Bremner–Macleod', 'bmcorr'], ['Grechuk–Ratcliffe', 'shortestcubic'], ['SymPy', 'sympydio'], ['PARI', 'pari'], ['LMFDB', 'lmfdb'], ['Selmer (1951)', 'selmer51'], ['Lectures on Elliptic Curves §18', 'cassels'], ["Selmer's example", 'selmerconrad'], ['MathOverflow discussion', 'mo2779'], ['Reichardt 1942', 'reichardt'], ['Elkies (1988)', 'elkies88'], ['Lander and Parkin, 1966', 'lp66'], ["Tunnell's theorem", 'tunnell'], ["Robertson's LMM algorithm", 'robertson'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ["Mihăilescu's theorem", 'metsankyla'], ['Darmon–Granville', 'darmongranville'], ['Gebel–Pethő–Zimmer', 'gpz'], ['Tzanakis–de Weger', 'tzanakisdeweger']];
 function linkNames(html) {
   for (const [name, id] of NAME_LINKS) { const r = REFS[id]; if (!r || !/^https:\/\//.test(r.u || '')) continue; const e = esc(name); if (html.includes(e)) html = html.split(e).join(`<a href="${esc(r.u)}" target="_blank" rel="noopener">${e}</a>`); }
   return html;
@@ -59,6 +59,14 @@ const REFS = {
   mihneadumitru25: { c: 'S. Mihnea and B. C. Dumitru, Further verification and empirical evidence for the Erdős–Straus conjecture (2025): checked to 10¹⁸.', u: 'https://arxiv.org/abs/2509.00128' },
   oeisA002967: { c: 'OEIS A002967: the same count with every ordering counted (1, 1, 10, 215, 12231, 2025462, …).', u: 'https://oeis.org/A002967' },
   oeisA002966: { c: 'OEIS A002966: number of solutions of 1 = 1/x₁ + … + 1/xₙ with x₁ ≤ … ≤ xₙ (1, 1, 3, 14, 147, 3462, 294314, …).', u: 'https://oeis.org/A002966' },
+  mahler36: { c: 'K. Mahler, Note on hypothesis K of Hardy and Littlewood, J. London Math. Soc. 11 (1936) 136–138.', u: 'https://carmamaths.org/mahler/collected.html' },
+  lehmer56: { c: 'D. H. Lehmer, On the Diophantine equation x³ + y³ + z³ = 1, J. London Math. Soc. 31 (1956) 275–280.', u: 'https://ericrowland.github.io/papers/Known_families_of_integer_solutions_of_x^3+y^3+z^3=n.pdf' },
+  rowland05: { c: 'E. Rowland, Known families of integer solutions of x³ + y³ + z³ = n (2005): survey of the polynomial families and a search for new ones.', u: 'https://ericrowland.github.io/papers/Known_families_of_integer_solutions_of_x^3+y^3+z^3=n.pdf' },
+  mathpages071: { c: 'K. S. Brown, Sums of three cubes (MathPages): Werebrusow, Ramanujan and the Euler–Binet parametrization.', u: 'https://www.mathpages.com/home/kmath071.htm' },
+  richmond30: { c: 'H. W. Richmond, On rational solutions of x³ + y³ + z³ = R, Proc. Edinburgh Math. Soc. 2 (1930) 92–100 (on Ryley’s 1825 formula).', u: 'https://www.cambridge.org/core/journals/proceedings-of-the-edinburgh-mathematical-society/article/on-rational-solutions-of-x3-y3-z3-r/83C2B18408E842400B434976CE827B32' },
+  euler1772: { c: 'L. Euler, Observationes circa bina biquadrata (1772), E428; English translation by J. Bell.', u: 'https://arxiv.org/abs/math/0505629' },
+  piezas1510: { c: 'Notes on the Diophantine equation A⁴ + aB⁴ = C⁴ + aD⁴ (arXiv 1510.03422): Euler’s first solution in explicit form.', u: 'https://arxiv.org/abs/1510.03422' },
+  simul2206: { c: 'Simultaneous Diophantine equations (arXiv 2206.07049), quoting the two-parameter identity for three fourth powers.', u: 'https://arxiv.org/abs/2206.07049' },
   robertson: { c: 'J. P. Robertson, Solving the generalized Pell equation x² − Dy² = N (2004): the LMM algorithm via PQa.', u: 'http://www.jpr2718.org/pell.pdf' },
   conradpell2: { c: 'K. Conrad, Pell\'s equation II (solving the generalized Pell equation x² − dy² = n).', u: 'https://kconrad.math.uconn.edu/blurbs/ugradnumthy/pelleqn2.pdf' },
   alpern: { c: 'D. Alpern, Generic two integer variable equation solver (step-by-step quadratic solutions).', u: 'https://www.alpertron.com.ar/QUAD.HTM' },
@@ -128,6 +136,8 @@ function matchRef(r) { // Claude reference -> curated id or null
 const EXAMPLES = [
   { l: 'Your example: 6x³ − 8x²y = 4', e: ['6x^3 - 8x^2y = 4'] },
   { l: 'Mordell: y² = x³ − 5 (Conrad)', e: ['y^2 = x^3 - 5'] },
+  { l: 'Mahler: X³ + Y³ + Z³ = 10³ (polynomial families)', e: ['X^3 + Y^3 + Z^3 = 1000'] },
+  { l: 'Ryley: x³ + y³ + z³ = 7 over ℚ', e: ['x^3 + y^3 + z^3 = 7'], d: 'Q' },
   { l: 'Egyptian fractions: 4/199 as four unit fractions', e: ['1/a + 1/b + 1/c + 1/d = 4/199'], c: { positive: true } },
   { l: 'Erdős–Straus: 4/13 as three unit fractions', e: ['1/x + 1/y + 1/z = 4/13'], c: { positive: true } },
   { l: '1 as six unit fractions (3462 up to order)', e: ['1/a + 1/b + 1/c + 1/d + 1/e + 1/f = 1'], c: { positive: true } },
@@ -275,8 +285,9 @@ function run() {
     S.P = P2; S.cls = DE.classify(P2);
   }
   const Pn = S.P; S.code = DE.codeFor(Pn, S.cls); S.famous = DE.matchFamous(Pn); S.split = Pn.eqs.length > 1 ? DE.splitBranches(Pn) : null; if (S.split) S.split.branches.forEach(b => { b.cls = DE.classify(b.sub); });
-  S.bqPending = null; S.qdPending = false; S.qsPending = false; S.pg = DE.permGroup(Pn); S.egPending = Pn.domain === 'Z' && !!DE.unitFractionForm(Pn); S.res.bqTimeout = null;
+  S.bqPending = null; S.qdPending = false; S.qsPending = false; S.pg = DE.permGroup(Pn); try { S.idents = DE.matchIdentities(Pn); } catch (e) { S.idents = []; console.warn('identities', e); } S.egPending = Pn.domain === 'Z' && !!DE.unitFractionForm(Pn); S.res.bqTimeout = null;
   try { quickSolvers(); } catch (e) { console.warn('quick solver', e); }
+  try { identityVerdict(); } catch (e) { console.warn('identity verdict', e); }
   S.res.known = knownData();
   renderAll(); plotSetup(); loadCachedReport();
   const id = S.runId;
@@ -341,6 +352,22 @@ function branchMordell(b) { // complete integer solutions of a split branch via 
   return { k: mo.data.k, r, meth, pts, tex: mordellTexFor(b.sub, mo) };
 }
 // complete solution of a x^2 + b xy + c y^2 + d x + e y + f = 0 with D >= 0 (engine: solveBinQuad)
+// parametric identities: infinitely many solutions, with explicit families (not all of them)
+function identityVerdict() {
+  const P = S.P, ids = S.idents || []; if (!ids.length) return;
+  const C = S.res.complete || (S.res.complete = {}); if (C.final || C.verdict) return;
+  if (S.cls.fam.some(f => f.id === 'eslp' && f.data && f.data.infinite)) return; // the equal-sums card already settles these
+  const main = ids.find(m => !m.trivial) || ids[0]; const dom = P.domain === 'Q' ? 'rational' : 'integer';
+  Object.assign(C, { verdict: 'infinite', familyOnly: true, order: 'sample', solutions: [], vtext: `Infinitely many ${dom} solutions: ${main.name.replace(/ \(\d{4}\).*$/, '')} gives a ${main.params.length === 1 ? 'one' : 'two'}-parameter family (see Certificates & checks; not all solutions).`, cert: 'The identity card below gives the family and its proof.' });
+}
+function identityCard() {
+  const ids = S.idents || []; if (!ids.length) return '';
+  const V = S.P.vars.map(DE.varTex);
+  const one = m => { const ps = m.params.join(', '); const dom = S.P.domain === 'Q' ? '\\mathbb{Q}' : '\\mathbb{Z}';
+    const check = m.params.length === 1 ? `Proof: substituting gives a polynomial identity in ${m.params[0]} of degree at most ${m.deg}${m.dval ? ' (after clearing denominators)' : ''}; it was checked at ${m.checked} values of ${m.params[0]}, so it holds for all ${m.params[0]}.` : `Proof: substituting gives a polynomial in ${ps} of degree at most ${m.deg} in each; it was checked on a ${m.deg + 1} × ${m.deg + 1} grid, so it holds identically.`;
+    return `<li><b>${esc(m.name)}</b>${m.mu !== '1' ? ` (scaled by ${esc(m.mu)})` : ''}<div class="idcoords">${m.coordsTex.map((c, i) => `<div>${tex(V[i] + ' = ' + c)}</div>`).join('')}</div>${m.dval ? `<p class="note">with ${tex('d = ' + m.dval)}, for every ${tex(ps + ' \\in ' + dom)} away from the poles.</p>` : `<p class="note">for every ${tex(ps + ' \\in ' + dom)}.</p>`}<p>${linkNames(esc(m.text))}</p><p class="note">${esc(check)}</p>${m.refs.length ? `<ul class="refs">${m.refs.map(id => `<li>${esc(REFS[id].c)} ${httpsLink(REFS[id].u)}</li>`).join('')}</ul>` : ''}</li>`; };
+  return `<div class="card"><h4>Polynomial identities ${badge('complete', ids.length === 1 ? '1 family' : ids.length + ' families')}</h4><p>Known parametric families of solutions, matched to this equation (up to renaming, signs${ids.some(m => m.mu !== '1') ? ' and scaling' : ''}):</p><ul class="idents">${ids.map(one).join('')}</ul></div>`;
+}
 // unit fractions: complete list in positive integers, or an infinite family with signs
 function egyptSolver(P, C, r) {
   const V = P.vars.map(DE.varTex), n = P.vars.length; const show = (k, word) => `${k} ${word}${k === 1 ? '' : 's'}`;
@@ -616,6 +643,7 @@ function ecSample(G, T) { // a handful of points: small combinations of the gene
 }
 function knownData() {
   const P = S.P, cls = S.cls, out = { sols: [], notes: [] };
+  for (const m of S.idents || []) m.members.forEach(v => out.sols.push({ vals: v, by: m.name.replace(/ \(\d{4}\).*$/, '') }));
   for (const m of S.famous || []) (m.f.sols || []).forEach((v, i) => { try { const u = m.toUser(v); if (DE.verify(P, rationalTuple(u)).ok) out.sols.push({ vals: u, by: (m.f.solBy && m.f.solBy[i]) || m.f.name, ref: m.f.refs[0] }); } catch (e) { /* skip */ } });
   const g1 = cls.fam.find(f => f.id === 'genus1');
   if (g1 && g1.data.fx.length === 4) { const f = g1.data.fx.map(c => c * g1.data.alpha); if (f[0] === 0n && f[2] === 0n && f[3] === 1n && f[1] < 0n && DE.isSquare(-f[1])) { const nn = DE.isqrt(-f[1]); out.notes.push({ html: `This is the congruent number curve for n = ${nn}: ${nn} is a congruent number (the area of a right triangle with rational sides) exactly when the curve has a rational point with y ≠ 0, i.e. positive rank. Tunnell's theorem gives a criterion that decides it, one direction assuming the Birch–Swinnerton-Dyer conjecture.`, refs: ['tunnell'] }); } }
@@ -808,6 +836,7 @@ function renderChecks() {
   const C = r.complete;
   const knownSol = (() => { const sols = allSolutions().filter(s => !s.vals.every(v => v === '0')); if (!sols.length) return null; const v = sols.slice().sort((p, q) => p.vals.join('').length - q.vals.join('').length)[0].vals; return v.length === 1 ? `${DE.varTex(P.vars[0])} = ${v[0].includes('/') ? `\\tfrac{${v[0].split('/')[0]}}{${v[0].split('/')[1]}}` : v[0]}` : `(${v.map(x => x.includes('/') ? `\\tfrac{${x.split('/')[0]}}{${x.split('/')[1]}}` : x).join(', ')})`; })();
   const solvedElse = !!((C && (C.final || C.verdict === 'infinite')) || (r.box && r.box.res) || certFor(P) || (S.famous || []).some(m => m.f.verdict && m.f.verdict[P.domain]));
+  { const ic = identityCard(); if (ic) items.push(ic); }
   if (r.bqTimeout) items.push(`<div class="card"><h4>Exact solver: out of time ${badge('partial', S.searchSec + ' s')}</h4><p>This equation has a complete method, but it stopped after ${S.searchSec} seconds while computing ${esc(r.bqTimeout)}. ${S.searchSec < 60 ? '<button class="am-btn" id="bqMore">Try again with 60 s</button> or choose a longer time limit above.' : 'Larger time limits are not offered; the search below still looks for solutions.'}</p></div>`);
   if (C && C.param) items.push(`<div class="card"><h4>General solution</h4>${(Array.isArray(C.param) ? C.param.map(paramLine) : [`<div class="bigeq param">${tex(C.param, true)}</div>`]).join('')}${C.cert ? `<p class="note">${rich(C.cert)}</p>` : ''}</div>`);
   if (r.local) {
@@ -947,6 +976,7 @@ function engineSummary() {
   const C = r.complete; if (C) lines.push(`Complete solver: verdict=${C.verdict}${C.cert ? '; ' + C.cert : ''}`);
   if (r.box && r.box.res) lines.push('Bounded region enumerated completely.');
   if (r.search) lines.push(`Search: radius ${r.search.radius} completed (solved for ${r.search.solvedFor}); ${r.search.solutions.length} solutions.`);
+  if ((S.idents || []).length) lines.push('Polynomial identity families matched and proved by the page: ' + S.idents.map(m => `${m.name}: (${S.P.vars.join(', ')}) = (${m.coordsTex.join('; ')})${m.dval ? ' with d = ' + m.dval : ''}`).join(' | '));
   const sols = allSolutions(); if (sols.length) lines.push('Verified solutions so far: ' + sols.slice(0, 40).map(s => '(' + s.vals.join(', ') + ')' + (s.by ? ' [' + s.by + ']' : '')).join(' '));
   if (r.known && r.known.notes.length) lines.push('Known: ' + r.known.notes.map(n => n.html).join(' '));
   const key = DE.eqKey(P); const kb = S.kb.filter(k => k.eqKey === key);
