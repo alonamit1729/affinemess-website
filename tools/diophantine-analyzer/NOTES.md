@@ -67,6 +67,18 @@ Publishing: build, then publish `build/index.html` to the artifact slug above (C
 - Congruences card collapses when the equation was solved another way.
 - Claude must use page tools for anything checkable; never "as I recall".
 
+## Launch on affinemess.com: plan for Sage (agreed 2026-12-02)
+
+Outside claude.ai the page is not sandboxed, so it can embed a SageMathCell cell (official
+`embedded_sagecell.js`) and read the cell's output from the page, removing the copy-paste step. Use it only on a
+user's click ("Run in Sage"), one curve or equation at a time: elliptic curves beyond the table (and the unsettled
+k), cubic Thue equations, quartic genus 1, wherever `codeFor` already writes Sage code. Verify every returned point
+as with paste-back, and save results to the log so later visitors get them without Sage. Never auto-run per
+analysis or in bulk: SageMathCell is a free best-effort service; its raw `/service` and `/kernel` endpoints are not
+for third-party scripts (403/CORS reports on the sage-cell list). The page must still give its own answer if Sage
+is slow or down. "Ask Claude" needs a different route there (the `sample` capability exists only in claude.ai):
+an API key behind a small server.
+
 ## Roadmap (agreed 2026-12-02)
 
 1. Rational points on quadrics: Legendre / Hasse–Minkowski, find a point, parametrize (conics and higher).
