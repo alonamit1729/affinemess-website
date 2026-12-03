@@ -49,6 +49,9 @@ Claude Projects push here; these rules keep them from overwriting each other.
 - A lesson gets a tile in the Applets panel (label "Lesson") that opens `teaching/<slug>/index.html` in the viewer.
   With many lessons, give them their own tab. Commit a lesson's audio once; don't re-encode and re-commit it
   (see Large files). Sources (recordings, Whisper output, rendered MP4s) stay on Alon's iMac, `~/Claude/lessons/`, not here.
+- A lesson's page sources (`src/` parts, `build.py`, final audio, `SOURCES.md`) live in the private repo `alonamit1729/affinemess-lessons`,
+  folder `<slug>/`; this repo gets only the built `teaching/<slug>/index.html` and `narration.mp4`. Always rebuild from that repo's
+  latest `src/`, never from an older page.
 - A lesson page is assembled from the shared kit (head, `lesson-kit`, `ink3d`, `cast3d`) plus the lesson's scene and
   narration data; the scene source for "A simple question leads to depth" is `~/Claude/lessons/simple-question/lesson/`.
 
