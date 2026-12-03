@@ -18,6 +18,11 @@ if mt:
         d[k] = [v['r'], v['t'], v['m'], flat] + ([v['g'], v['T']] if 'g' in v else [])
     a = a.replace('/*__MORDELL__*/null', json.dumps({'N': mt['N'], 'd': d}, separators=(',', ':')))
     print('mordell table', len(d), 'entries, fails', len(mt['fails']))
+bm = os.path.join(data, 'bremner200.json')
+if os.path.exists(bm):
+    rows = load(bm); keep = ['N', 'a2', 'a4', 'rank', 'proved', 'gens', 'torsion', 'torsion_order', 'smallest']
+    a = a.replace('/*__BREMNER__*/null', json.dumps([{k: r[k] for k in keep if k in r} for r in rows], separators=(',', ':')))
+    print('bremner table', len(rows), 'curves')
 out = t.replace('/*__ENGINE__*/', e).replace('/*__APP__*/', a)
 dst = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, '..', 'build', 'index.html')
 os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)

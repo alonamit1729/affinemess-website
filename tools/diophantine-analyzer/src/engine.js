@@ -802,7 +802,7 @@ function classify(P) {
       if ((ka - k21) % ka === 0n) {
         const N = (ka - k21) / ka; let ok = true; const keys = new Set([...Q0.keys(), ...Rr.keys(), ...Pm.keys()]);
         for (const k of keys) { const want = ka * ((Q0.get(k) || 0n) - N * (Rr.get(k) || 0n)); if ((Pm.get(k) || 0n) !== want) { ok = false; break; } }
-        if (ok) add({ id: 'bremnermacleod', title: `Bremner–Macleod: a/(b+c) + b/(c+a) + c/(a+b) = ${N}`, status: 'infinite', data: { N }, refs: ['bremnermacleod', 'bmcorr', 'bremnerguy', 'amitquora'], text: `The cubic is an elliptic curve (the point (1, −1, 0) is on it). Positive solutions exist iff the real locus has a bounded "egg" component that contains rational points; the smallest positive solutions can be enormous (N = 4: 80-digit numbers). Bremner–Macleod tabulate N ≤ 200 (Table 2 corrected in 2025).` });
+        if (ok) add({ id: 'bremnermacleod', title: `Bremner–Macleod: a/(b+c) + b/(c+a) + c/(a+b) = ${N}`, status: 'partial', data: { N, vars: [a, b, c] }, refs: ['bremnermacleod', 'bmcorr', 'bremnerguy', 'amitquora'], text: `The cubic is an elliptic curve (the point (1, −1, 0) is on it). Positive solutions exist iff the real locus has a bounded "egg" component that contains rational points; the smallest positive solutions can be enormous (N = 4: 80-digit numbers). Bremner–Macleod tabulate N ≤ 200 (Table 2 corrected in 2025).` });
       }
     }
   }
@@ -973,6 +973,55 @@ function matchFamous(P) {
   }
   return out;
 }
+/* ================= Bremner–Macleod: a/(b+c) + b/(c+a) + c/(a+b) = N via E_N: y^2 = x^3 + (4N^2+12N-3)x^2 + 32(N+3)x =================
+   Exact arithmetic in Jacobian coordinates on the integral short model v^2 = u^3 + A u + B (u = 9x + 3a2, v = 27y), so huge
+   multiples never need a gcd until the end. Points: [X, Y, Z] with u = X/Z^2, v = Y/Z^3; Z = 0 is the point at infinity.       */
+function bmCurve(N) { N = BigInt(N); const a2 = 4n * N * N + 12n * N - 3n, a4 = 32n * (N + 3n); return { N, a2, a4, A: 81n * a4 - 27n * a2 * a2, B: 54n * a2 ** 3n - 243n * a2 * a4 }; }
+function bmPoint(cv, x, y) { // rational affine (x, y) on y^2 = x^3 + a2 x^2 + a4 x -> Jacobian on the short model
+  if (x == null) return [1n, 1n, 0n];
+  const X = rParse(String(x)), Y = rParse(String(y)); const e = isqrt(X.d); if (e * e !== X.d || e ** 3n !== Y.d) throw new Error('not an integral-model point');
+  return [9n * X.n + 3n * cv.a2 * e * e, 27n * Y.n, e];
+}
+function jDbl(cv, P) { const [X, Y, Z] = P; if (Z === 0n || Y === 0n) return [1n, 1n, 0n]; const YY = Y * Y, S = 4n * X * YY, Z2 = Z * Z, M = 3n * X * X + cv.A * Z2 * Z2, X3 = M * M - 2n * S; return [X3, M * (S - X3) - 8n * YY * YY, 2n * Y * Z]; }
+function jAdd(cv, P, Q) {
+  if (P[2] === 0n) return Q; if (Q[2] === 0n) return P;
+  const Z1s = P[2] * P[2], Z2s = Q[2] * Q[2], U1 = P[0] * Z2s, U2 = Q[0] * Z1s, S1 = P[1] * Z2s * Q[2], S2 = Q[1] * Z1s * P[2];
+  if (U1 === U2) return S1 === S2 ? jDbl(cv, P) : [1n, 1n, 0n];
+  const H = U2 - U1, R = S2 - S1, H2 = H * H, H3 = H2 * H, X3 = R * R - H3 - 2n * U1 * H2;
+  return [X3, R * (U1 * H2 - X3) - S1 * H3, H * P[2] * Q[2]];
+}
+function jNeg(P) { return [P[0], -P[1], P[2]]; }
+function jMul(cv, P, k) { k = BigInt(k); if (k < 0n) { P = jNeg(P); k = -k; } let R = [1n, 1n, 0n]; for (const bit of k.toString(2)) { R = jDbl(cv, R); if (bit === '1') R = jAdd(cv, R, P); } return R; }
+function bmTriple(cv, P) { // point -> primitive (a, b, c), or null at the poles (O and x = 4)
+  const [X, Y, Z] = P; if (Z === 0n) return null; const Z2 = Z * Z, Z3 = Z2 * Z, K = cv.N + 3n, W = X - 3n * cv.a2 * Z2; // 9 Z^2 x = W, 27 Z^3 y = Y
+  if (W === 36n * Z2) return null;
+  let a = 216n * K * Z3 - 3n * Z * W + Y, b = 216n * K * Z3 - 3n * Z * W - Y, c = -216n * K * Z3 - 6n * (cv.N + 2n) * Z * W;
+  const g = bgcd(bgcd(a, b), c) || 1n; a /= g; b /= g; c /= g; if (a < 0n || (a === 0n && (b < 0n || (b === 0n && c < 0n)))) { a = -a; b = -b; c = -c; }
+  return [a, b, c];
+}
+// affine arithmetic with reduced rationals on y^2 = x^3 + a2 x^2 + a4 x: exact, fine up to a few thousand digits
+function eaAdd(cv, P, Q) {
+  if (!P) return Q; if (!Q) return P; const a2 = R(cv.a2), a4 = R(cv.a4); let lam;
+  if (P.x.n === Q.x.n && P.x.d === Q.x.d) { if (P.y.n !== Q.y.n || P.y.n === 0n) return null; lam = rdiv(radd(radd(rmul(R(3n), rmul(P.x, P.x)), rmul(R(2n), rmul(a2, P.x))), a4), rmul(R(2n), P.y)); }
+  else lam = rdiv(rsub(Q.y, P.y), rsub(Q.x, P.x));
+  const x = rsub(rsub(rsub(rmul(lam, lam), a2), P.x), Q.x); return { x, y: rneg(radd(rmul(lam, rsub(x, P.x)), P.y)) };
+}
+function eaMul(cv, P, k) { k = BigInt(k); if (k < 0n) { P = { x: P.x, y: rneg(P.y) }; k = -k; } let Rr = null; for (const bit of k.toString(2)) { Rr = eaAdd(cv, Rr, Rr); if (bit === '1') Rr = eaAdd(cv, Rr, P); } return Rr; }
+function bmTripleA(cv, Q) { if (!Q) return null; const K = R(cv.N + 3n), four = R(4n); if (Q.x.n === 4n * Q.x.d) return null;
+  const a = rdiv(radd(rsub(rmul(R(8n), K), Q.x), Q.y), R(2n)), b = rdiv(rsub(rsub(rmul(R(8n), K), Q.x), Q.y), R(2n)), c = rsub(rneg(rmul(R(4n), K)), rmul(R(cv.N + 2n), Q.x)); // all times (4 - x)(N + 3)
+  const L = [a, b, c].reduce((l, t) => l / bgcd(l, t.d) * t.d, 1n); let v = [a, b, c].map(t => t.n * (L / t.d)); const g = v.reduce((g, t) => bgcd(g, t), 0n) || 1n; v = v.map(t => t / g);
+  if (v[0] < 0n || (v[0] === 0n && v[1] < 0n)) v = v.map(t => -t); return v; }
+function bmEvalA(N, row, ks, T) { const cv = bmCurve(N); let Q = T ? { x: rParse(String(T[0])), y: rParse(String(T[1])) } : null;
+  ks.forEach((k, i) => { if (k) Q = eaAdd(cv, Q, eaMul(cv, { x: rParse(String(row.gens[i][0])), y: rParse(String(row.gens[i][1])) }, k)); }); return bmTripleA(cv, Q); }
+function bmOnEgg(x) { return rParse(String(x)).n < 0n; } // the bounded real component of E_N is exactly x < 0 (a2, a4 > 0)
+// the point sum k_i P_i + T from table data, and its triple
+function bmEval(N, row, ks, T) { const cv = bmCurve(N); let Q = T ? bmPoint(cv, T[0], T[1]) : [1n, 1n, 0n]; ks.forEach((k, i) => { if (k) Q = jAdd(cv, Q, jMul(cv, bmPoint(cv, row.gens[i][0], row.gens[i][1]), k)); }); return bmTriple(cv, Q); }
+function bmTorsion(N, row) { // all torsion points, from the generators
+  const cv = bmCurve(N); let pts = [[1n, 1n, 0n]]; const key = P => { if (P[2] === 0n) return 'O'; const Z2 = P[2] * P[2]; const g1 = bgcd(P[0], Z2), g2 = bgcd(P[1], Z2 * P[2]); return `${P[0] / g1}/${Z2 / g1},${P[1] / g2}/${Z2 * P[2] / g2}`; };
+  for (const t of row.torsion || []) { const G = bmPoint(cv, t[0], t[1]); const seen = new Map(pts.map(p => [key(p), p])); for (const p of [...seen.values()]) { let q = p; for (let i = 0; i < 16; i++) { q = jAdd(cv, q, G); if (seen.has(key(q))) break; seen.set(key(q), q); } } pts = [...seen.values()]; }
+  return { cv, pts };
+}
+
 /* ================= Elimination of variables that occur only linearly =================
    If every term containing a variable of L is (constant)·(that variable), the system reads A·ℓ = b(f) with A constant.
    Smith form U A V = diag(d_1, …, d_r): with ℓ = V w, d_i w_i = (U b)_i for i ≤ r, w_i free for i > r, and (U b)_i = 0 for i > r.
@@ -1894,7 +1943,7 @@ return {
   // analysis
   classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, verify, parseAssignment, checkConstraints,
   solveLinearZ, pellFundamental, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
-  KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm,
+  KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,
 };
 }
 if (typeof module !== 'undefined') module.exports = makeEngine;

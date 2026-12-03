@@ -1,5 +1,6 @@
 {
 const DE = makeEngine();
+const BREMNER = /*__BREMNER__*/null; // Mordell-Weil data for the Bremner-Macleod curves E_N, N <= 200 (sage/bremner_table.py)
 const MT = /*__MORDELL__*/null; // proven integral points on y^2 = x^3 + k, 0 < |k| <= MT.N (Sage)
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -246,6 +247,7 @@ if(op==='local')out=DE.localCheck(P,opts);
 else if(op==='box'){const b=DE.boundedBox(P);out=b?{box:{lo:b.lo.map(String),hi:b.hi.map(String),reason:b.reason},res:DE.enumerateBox(P,b,opts)}:null;}
 else if(op==='search')out=DE.search(P,opts);
 else if(op==='eslp')out=DE.eslpSearch(P,DE.eslpData(P),opts);
+else if(op==='bmsmall'){out=DE.bmEvalA(opts.N,opts.row,opts.k,opts.T);out=out&&out.map(String);}
 else if(op==='egypt'){const r=DE.egyptianSolve(P,{deadline:Date.now()+opts.timeMs});out=r;}
 else if(op==='qsurf')out=DE.quadricSurfaceFamily(P,{deadline:Date.now()+opts.timeMs});
 else if(op==='quadric')out=DE.quadricSolve(P,{deadline:Date.now()+opts.timeMs});
@@ -304,7 +306,7 @@ function run() {
     S.P = P2; S.cls = DE.classify(P2);
   }
   const Pn = S.P; S.code = DE.codeFor(Pn, S.cls); S.famous = DE.matchFamous(Pn); S.split = Pn.eqs.length > 1 ? DE.splitBranches(Pn) : null; if (S.split) S.split.branches.forEach(b => { b.cls = DE.classify(b.sub); });
-  S.bqPending = null; S.sub = null; S.qdPending = false; S.qsPending = false; S.pg = DE.permGroup(Pn); try { S.idents = DE.matchIdentities(Pn); } catch (e) { S.idents = []; console.warn('identities', e); } S.egPending = Pn.domain === 'Z' && !!DE.unitFractionForm(Pn); S.res.bqTimeout = null;
+  S.bqPending = null; S.sub = null; S.bm = null; S.bmJob = null; S.qdPending = false; S.qsPending = false; S.pg = DE.permGroup(Pn); try { S.idents = DE.matchIdentities(Pn); } catch (e) { S.idents = []; console.warn('identities', e); } S.egPending = Pn.domain === 'Z' && !!DE.unitFractionForm(Pn); S.res.bqTimeout = null;
   try { quickSolvers(); } catch (e) { console.warn('quick solver', e); }
   try { identityVerdict(); } catch (e) { console.warn('identity verdict', e); }
   S.res.known = knownData();
@@ -314,6 +316,14 @@ function run() {
     try {
       const P = S.P;
       S.res.local = await jobs.run('local', P, { timeMs: 2500 }); if (id !== S.runId) return; renderAll(); plotDraw();
+      if (S.bmJob && S.bm) { // the smallest positive solution of a/(b+c) + b/(c+a) + c/(a+b) = N, computed exactly
+        S.res.solving = true; renderAll(); const sm = S.bmJob;
+        const tr = await jobs.run('bmsmall', P, { N: S.bm.N, row: { gens: S.bm.row.gens }, k: sm.k, T: sm.T, timeMs: 120000 }); if (id !== S.runId) return;
+        S.res.solving = false; const C = S.res.complete || (S.res.complete = {});
+        if (Array.isArray(tr)) { const v = new Array(P.vars.length).fill('0'); S.bm.used.forEach((i, j) => { v[i] = tr[j]; });
+          let ok = false; try { ok = DE.verify(P, rationalTuple(v)).ok; } catch (e) { /* no */ } if (ok) { C.solutions = [v]; S.bm.exact = tr; } }
+        renderAll(); plotFit();
+      }
       if (S.egPending) { // unit fractions: exhaustive in positive integers
         S.res.solving = true; renderAll();
         const out = await jobs.run('egypt', P, { timeMs: S.searchSec * 1000 }); if (id !== S.runId) return;
@@ -405,6 +415,49 @@ function theoremSolver(P, C) {
   Object.assign(C, { final: true, noSearch: true, verdict: sols.length ? 'complete' : 'none', src: 'complete', solutions: sols,
     vtext: sols.length ? `Exactly ${sols.length} solution${sols.length === 1 ? '' : 's'}${definite ? '' : `, by ${who}`}.` : `No solutions: by ${who}, every solution has a zero coordinate, and the constraints rule those out.`, cert: sols.length ? cert : '' });
 }
+// a/(b+c) + b/(c+a) + c/(a+b) = N: the elliptic curve E_N settles it (Mordell-Weil data precomputed with Sage for N <= 200)
+const subDigits = n => String(n).replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[d]);
+function bmRow(N) { return BREMNER && BREMNER.find(r => r.N === Number(N)); }
+function bremnerSolver(P, C) {
+  const f = S.cls.fam.find(x => x.id === 'bremnermacleod'); if (!f || P.domain !== 'Z') return;
+  const N = Number(f.data.N), row = bmRow(N); if (!row || row.gens.length < row.rank) return; // no generator known yet: leave it open
+  const cons = S.cons, onlyPos = cons.positive && !cons.nonneg && !cons.distinct && !cons.primitive && !cons.nonzero;
+  if (Object.values(cons).some(Boolean) && !onlyPos) return;
+  f.status = 'theorem'; f.settles = true;
+  const used = f.data.vars || [0, 1, 2];
+  const toVals = tr => { const v = new Array(P.vars.length).fill('0'); used.forEach((i, j) => { v[i] = String(tr[j]); }); return v; };
+  const okV = v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } };
+  const { cv, pts } = DE.bmTorsion(N, row);
+  const torsTriples = pts.map(p => DE.bmTriple(cv, p)).filter(Boolean);
+  const egg = row.gens.some(g => DE.bmOnEgg(g[0])) || (row.torsion || []).some(t => DE.bmOnEgg(t[0]));
+  const E = `E_{${N}}: y^2 = x^3 + ${row.a2}x^2 + ${row.a4}x`;
+  const rankWhy = row.proved === true ? 'proved by 2-descent with mwrank' : 'proved: ' + String(row.proved);
+  S.bm = { N, row, E, egg, rankWhy, used };
+  if (!cons.positive) { // all integers (the equation is homogeneous: solutions are multiples of primitive ones)
+    if (row.rank === 0) { const sols = torsTriples.map(toVals).filter(okV);
+      Object.assign(C, { final: true, noSearch: true, verdict: sols.length ? 'infinite' : 'none', order: 'sample', src: 'complete', solutions: sols,
+        param: sols.length ? [`P:$E_{${N}}$ has rank 0, so its only rational points are the ${row.torsion_order} torsion points. The integer solutions are the multiples $t\\cdot(a, b, c)$, $t \\ne 0$, of`, ...sols.map(v => '(' + v.join(', ') + ')')] : undefined,
+        vtext: sols.length ? `Infinitely many solutions, all multiples of ${sols.length} primitive one${sols.length === 1 ? '' : 's'}: the curve has rank 0.` : 'No solutions: the curve has rank 0 and no torsion point gives one.', cert: `$${E}$ has rank 0 (${rankWhy}).` });
+      return; }
+    Object.assign(C, { verdict: 'infinite', order: 'sample', familyOnly: true, vtext: `Infinitely many solutions: the elliptic curve E${subDigits(N)} has rank ${row.rank}, and every rational point away from the poles gives one.`, cert: '' });
+    return;
+  }
+  if (row.rank === 0 || !egg) {
+    Object.assign(C, { final: true, noSearch: true, verdict: 'none', solutions: [],
+      vtext: `No positive solutions: ${row.rank === 0 ? `the elliptic curve E${subDigits(N)} has rank 0, and none of its ${row.torsion_order} torsion points gives one` : `no rational point of the elliptic curve E${subDigits(N)} lies on its bounded real component (the "egg"), where the positive solutions live`}.`,
+      cert: row.rank === 0 ? `$${E}$ has rank 0 (${rankWhy}); its torsion points were checked.` : `$${E}$ has rank ${row.rank} (${rankWhy}). The egg is the part with $x < 0$; lying on it is a homomorphism $E(\\mathbb{Q}) \\to \\mathbb{Z}/2$, and no generator or torsion point lies on it.` });
+    return;
+  }
+  const sm = row.smallest; if (!sm || !sm.k) return;
+  const kTex = (sm.k.length === 1 ? `${sm.k[0] === 1 ? '' : sm.k[0]}P` : sm.k.map((k, i) => `${k === 1 ? '' : k === -1 ? '-' : k}P_{${i + 1}}`).join(' + ').replace(/\+ -/g, '- ')) + (sm.T ? ' + T' : '');
+  const exactD = Array.isArray(sm.digits) ? Math.max(...sm.digits) : typeof sm.digits === 'number' ? sm.digits : null;
+  const digits = exactD || Math.round(sm.hhat * 0.6512), about = exactD ? '' : 'about ';
+  S.bm.kTex = kTex; S.bm.digits = digits; S.bm.sm = sm;
+  Object.assign(C, { final: true, noSearch: true, verdict: 'infinite', order: 'sample', familyOnly: true, solutions: [],
+    vtext: `Infinitely many positive solutions. The smallest has ${about}${digits.toLocaleString('en-US')} digits; it comes from ${kTex.replace(/_\{(\d+)\}/g, (m, d) => subDigits(d))} on the elliptic curve E${subDigits(N)}.`, cert: '' });
+  S.bm.about = about;
+  if (digits <= 6000) S.bmJob = sm;
+}
 // after eliminating linear unknowns, one equation in two unknowns may be left: hand it to the binary quadratic solver, then lift back
 function setupReduction(P, L, C) {
   if (P.domain !== 'Z' || !L.d.every(x => x === 1n) || L.kern || L.residual.length !== 1 || Object.values(S.cons).some(Boolean)) return;
@@ -476,6 +529,20 @@ function identityVerdict() {
   if (S.cls.fam.some(f => f.id === 'eslp' && f.data && f.data.infinite)) return; // the equal-sums card already settles these
   const main = ids.find(m => !m.trivial) || ids[0]; const dom = P.domain === 'Q' ? 'rational' : 'integer';
   Object.assign(C, { verdict: 'infinite', familyOnly: true, order: 'sample', solutions: [], vtext: `Infinitely many ${dom} solutions: ${main.name.replace(/ \(\d{4}\).*$/, '')} gives a ${main.params.length === 1 ? 'one' : 'two'}-parameter family (see Certificates & checks; not all solutions).`, cert: 'The identity card below gives the family and its proof.' });
+}
+function bmCard() {
+  const b = S.bm; if (!b) return ''; const r = b.row;
+  const pt = (p, i) => { const [x, y] = p; const short = s => s.length > 40 ? s.slice(0, 18) + '…' + s.slice(-12) + ` (${s.length} chars)` : s; return `$P${r.gens.length > 1 ? `_{${i + 1}}` : ''} = (${short(x)},\\ ${short(y)})$`; };
+  const lines = [`<p>Clearing denominators gives a cubic curve; the substitution of Bremner–Macleod turns it into $${b.E}$, with the inverse map $a : b : c = \\bigl(8(N+3) - x + y\\bigr) : \\bigl(8(N+3) - x - y\\bigr) : \\bigl(-8(N+3) - 2(N+2)x\\bigr)$.</p>`,
+    `<p>Rank ${r.rank} (${esc(b.rankWhy)}); torsion of order ${r.torsion_order}${r.rank ? `; generator${r.gens.length > 1 ? 's' : ''} ${r.gens.map(pt).join(', ')}` : ''}.</p>`];
+  if (r.rank) lines.push(`<p>The real points form two components; the positive solutions lie on the bounded one (the "egg", $x < 0$). ${b.egg ? 'Some rational point lies on it, so rational points are dense in it and there are infinitely many positive solutions.' : 'No rational point lies on it, so there are no positive solutions.'}</p>`);
+  if (b.sm && b.kTex) {
+    const sm = b.sm; let tail = '';
+    if (b.exact) tail = `<p>The Analyzer computed $${b.kTex}$ exactly and checked the resulting triple by substitution (${b.exact.map(s => s.length).join(', ')} digits).</p>`;
+    else if (sm.head) tail = `<p>Its coordinates, computed exactly with Sage when the table was built: ${sm.head.map((h, i) => `$${h}\\ldots${sm.tail[i]}$ (${sm.digits[i].toLocaleString('en-US')} digits)`).join(', ')}.</p>`;
+    lines.push(`<p>Every rational point is $${r.rank === 1 ? 'kP' : 'k_1P_1 + k_2P_2'} + T$ with $T$ torsion, and the canonical height is ${r.rank === 1 ? '$\\hat h(kP + T) = k^2\\hat h(P)$' : 'a positive definite quadratic form in $(k_1, k_2)$'}. Scanning points in order of height, the first one that gives a positive triple is $${b.kTex}$${sm.T ? ` with $T = (${sm.T[0]}, ${sm.T[1]})$` : ''} (height ${sm.hhat.toFixed(1)}): the smallest positive solution, with ${b.about || ''}${b.digits.toLocaleString('en-US')} digits.</p>`); if (tail) lines.push(tail);
+  }
+  return `<div class="card rich"><h4>The elliptic curve ${badge('complete', 'settled')}</h4>${lines.map(l => rich(l.replace(/^<p>|<\/p>$/g, ''))).join('')}<ul class="refs"><li>${esc(REFS.bremnermacleod.c)} ${httpsLink(REFS.bremnermacleod.u)}</li><li>${esc(REFS.bmcorr.c)} ${httpsLink(REFS.bmcorr.u)}</li></ul></div>`;
 }
 function identityCard() {
   const ids = S.idents || []; if (!ids.length) return '';
@@ -685,6 +752,7 @@ function quickSolvers() {
     }
   }
   if (!C.final && !C.verdict) { try { theoremSolver(P, C); } catch (e) { console.warn('theorem', e); } }
+  if (!C.final && !C.verdict) { try { bremnerSolver(P, C); } catch (e) { console.warn('bremner', e); } }
   if (!C.final && !C.verdict) { try { linElimSolver(P, C); } catch (e) { console.warn('linear elimination', e); } }
   const bq = fam('binquad');
   if (!C.final && bq && P.domain === 'Z') {
@@ -956,6 +1024,7 @@ function renderChecks() {
   const C = r.complete;
   const knownSol = (() => { const sols = allSolutions().filter(s => !s.vals.every(v => v === '0')); if (!sols.length) return null; const v = sols.slice().sort((p, q) => p.vals.join('').length - q.vals.join('').length)[0].vals; return v.length === 1 ? `${DE.varTex(P.vars[0])} = ${v[0].includes('/') ? `\\tfrac{${v[0].split('/')[0]}}{${v[0].split('/')[1]}}` : v[0]}` : `(${v.map(x => x.includes('/') ? `\\tfrac{${x.split('/')[0]}}{${x.split('/')[1]}}` : x).join(', ')})`; })();
   const solvedElse = !!((C && (C.final || C.verdict === 'infinite')) || (r.box && r.box.res) || certFor(P) || (S.famous || []).some(m => m.f.verdict && m.f.verdict[P.domain]));
+  { const bc = bmCard(); if (bc) items.push(bc); }
   { const ic = identityCard(); if (ic) items.push(ic); }
   if (r.bqTimeout) items.push(`<div class="card"><h4>Exact solver: out of time ${badge('partial', S.searchSec + ' s')}</h4><p>This equation has a complete method, but it stopped after ${S.searchSec} seconds while computing ${esc(r.bqTimeout)}. ${S.searchSec < 60 ? '<button class="am-btn" id="bqMore">Try again with 60 s</button> or choose a longer time limit above.' : 'Larger time limits are not offered; the search below still looks for solutions.'}</p></div>`);
   if (C && C.param) items.push(`<div class="card"><h4>General solution</h4>${(Array.isArray(C.param) ? C.param.map(paramLine) : [`<div class="bigeq param">${tex(C.param, true)}</div>`]).join('')}${C.cert ? `<p class="note">${rich(C.cert)}</p>` : ''}</div>`);
@@ -984,6 +1053,7 @@ function groupChip(g, sym) {
     return `<span class="sol${srcs.includes('literature') ? ' lit' : ''}">${tex(eslpTex(g, ed.k))}<small>${esc(srcs.join(' + '))}${extra} · verified</small></span>`;
   }
   const srcs = [...g.src]; const lit = g.by ? ` · ${g.by}` : '';
+  if (g.rep.some(v => v.length > 30)) return `<span class="sol longsol"><span class="longnums">(${g.rep.map(v => esc(v)).join(', ')})</span><small>${esc(srcs.join(' + ') + lit)}${g.pc > 1 ? ` · ${g.pc} orderings` : ''} · ${g.rep.map(v => v.replace('-', '').length).join(', ')} digits · verified</small></span>`;
   return `<span class="sol${srcs.includes('literature') ? ' lit' : ''}">${tex(groupTex(g, sym))}<small>${esc(srcs.join(' + ') + lit)}${g.pc > 1 ? ` · ${g.pc} orderings` : ''} · verified</small></span>`;
 }
 function renderSolutions() {
@@ -997,7 +1067,7 @@ function renderSolutions() {
   const pm = G.sym && G.groups.length < G.total ? ' Each ± stands for both signs.' : '';
   const ed = eslpFam(); let sqNote = '';
   if (ed && ed.k >= 4 && ed.k % 2 === 0 && ed.L.length === ed.R.length && G.groups.length) { const sq = arr => arr.reduce((t, x) => { const q = DE.rParse(x); return t + q.n * q.n; }, 0n); const agree = G.groups.filter(g => sq(g.ek.a) === sq(g.ek.b)).length; sqNote = ` In ${agree} of these ${G.groups.length} the sums of squares agree as well.`; }
-  const lead = !sols.length ? '' : ed && ed.infinite && r.search && r.search.kind === 'eslp' ? (r.search.radius == null ? `Infinitely many solutions are known. Here are some, not necessarily the smallest.` : (() => { const R = BigInt(r.search.radius); const mx = g => g.rep.reduce((m, x) => { const v = DE.rParse(x); const t = v.n < 0n ? -v.n : v.n; return t > m ? t : m; }, 0n); const within = G.groups.filter(g => mx(g) <= R).length, beyond = G.groups.length - within; return beyond ? `Infinitely many solutions are known. ${within ? `All ${within} with every value at most ${r.search.radius} are listed first` : `None has every value at most ${r.search.radius}`}; the ${beyond === 1 ? 'one' : beyond} beyond that ${beyond === 1 ? 'comes' : 'come'} from the literature.` : `Infinitely many solutions are known. Here are all ${G.groups.length} with every value at most ${r.search.radius}, smallest first.`; })()) + sqNote : inf ? (C.order === 'ordered' ? `Infinitely many solutions. Here are the first ${G.groups.length}${G.sym ? ' up to sign' : ''}, by ${C.orderKey === 'max' ? 'the largest coordinate' : 'the size of $' + DE.varTex(P.vars[C.orderKey]) + '$'}; ${C && C.familyOnly ? 'the family under Certificates & checks gives infinitely many more.' : 'the general solution under Certificates & checks produces them all.'}` : `Infinitely many solutions. Here are a few, not necessarily the smallest; ${C && C.familyOnly ? 'the family under Certificates & checks gives infinitely many more.' : 'the general solution under Certificates & checks produces them all.'}`) + pm : countText(G) + '.' + pm + sqNote;
+  const lead = !sols.length ? '' : S.bm && S.bm.exact && S.cons.positive ? `The smallest positive solution, from $${S.bm.kTex}$ (every reordering is also a solution):` : ed && ed.infinite && r.search && r.search.kind === 'eslp' ? (r.search.radius == null ? `Infinitely many solutions are known. Here are some, not necessarily the smallest.` : (() => { const R = BigInt(r.search.radius); const mx = g => g.rep.reduce((m, x) => { const v = DE.rParse(x); const t = v.n < 0n ? -v.n : v.n; return t > m ? t : m; }, 0n); const within = G.groups.filter(g => mx(g) <= R).length, beyond = G.groups.length - within; return beyond ? `Infinitely many solutions are known. ${within ? `All ${within} with every value at most ${r.search.radius} are listed first` : `None has every value at most ${r.search.radius}`}; the ${beyond === 1 ? 'one' : beyond} beyond that ${beyond === 1 ? 'comes' : 'come'} from the literature.` : `Infinitely many solutions are known. Here are all ${G.groups.length} with every value at most ${r.search.radius}, smallest first.`; })()) + sqNote : inf ? (C.order === 'ordered' ? `Infinitely many solutions. Here are the first ${G.groups.length}${G.sym ? ' up to sign' : ''}, by ${C.orderKey === 'max' ? 'the largest coordinate' : 'the size of $' + DE.varTex(P.vars[C.orderKey]) + '$'}; ${C && C.familyOnly ? 'the family under Certificates & checks gives infinitely many more.' : 'the general solution under Certificates & checks produces them all.'}` : `Infinitely many solutions. Here are a few, not necessarily the smallest; ${C && C.familyOnly ? 'the family under Certificates & checks gives infinitely many more.' : 'the general solution under Certificates & checks produces them all.'}`) + pm : countText(G) + '.' + pm + sqNote;
   let body = sols.length ? `<div class="note rich">${rich(lead)}</div><div class="sols">${G.groups.slice(0, 160).map(g => groupChip(g, G.sym)).join('')}</div>` + (G.groups.length > 160 ? `<p class="note">…and ${G.groups.length - 160} more.</p>` : '') : `<p class="empty">${r.searching ? 'Searching…' : (r.complete && r.complete.final && r.complete.verdict === 'none') || (verdict() || {}).b === 'none' ? 'None: the equation has no solutions.' : 'None found yet.'}</p>`;
   if (eslpFam()) body += S.trivialCount || S.showTrivial ? `<p class="note">${S.showTrivial ? 'Trivial solutions are shown.' : `${S.trivialCount} trivial solution${S.trivialCount === 1 ? '' : 's'} hidden (the two sides are the same numbers rearranged).`} <button class="am-btn" id="toggleTrivial">${S.showTrivial ? 'Hide trivial' : 'Show them'}</button></p>` : `<p class="note">Trivial solutions, where the two sides are the same numbers rearranged, are left out.</p>`;
   if (proj && S.domain === 'Z' && !eslpFam()) body += `<p class="note">Homogeneous equation: listed up to sign are the primitive solutions (gcd 1); every solution is an integer multiple of one of these, and (0, …, 0) is trivial.</p>`;

@@ -102,6 +102,12 @@ an API key behind a small server.
 - Classification families may carry `settles: true` (status 'theorem', badge "settled"); `theoremSolver` in app.js turns them into a final verdict, constraints included, with no search, no congruence card, and no generic "homogeneous" card. First user: Fermat's equation (three pure powers, coefficients ±1): the trivial families from the sign pattern and parity of n; ≠0/positive → none, gcd = 1 → finite list, ≥ 0 / distinct restrict the families. `fermatTheorem(n)` credits the smallest case n reduces to: 3 Euler, 4 Fermat's descent, 5 Dirichlet–Legendre, 7 Lamé, odd primes < 37 Kummer, otherwise Wiles. Definite even sums → only 0.
 - Candidates for the same treatment: Catalan/Mihăilescu (x^a − y^b = 1), Beal-type cases with known theorems (Darmon–Merel x^n + y^n = 2z^n, x^n + y^n = z^2 and z^3), Markov-type equations already handled.
 
+## Bremner–Macleod, N ≤ 200 (2026-12-03)
+- `data/bremner200.json` (46 KB): for each N ≤ 200, E_N: y² = x³ + (4N²+12N−3)x² + 32(N+3)x with proven rank (mwrank, or analytic rank 0 for N = 84, 122), generators, torsion, and the smallest positive point in canonical height (`k`, `T`, `hhat`), with exact digit counts and first/last 15 digits where Sage computed it. Built by `sage/bremner_table.py` → `bremner_smallest.py` (elliptic logs; scan in height order) → `bremner_exact.py`.
+- Ranks: 95 × 0, 95 × 1, 10 × 2. Positive solutions exist for 44 N; the rest have rank 0 or no rational point on the egg (x < 0). Checked: N = 4 → 9P (81 digits); N = 24 → 107P + T (33,644 digits), matching Alon's HackMD note; N = 178 → 2945P (≈173 million digits).
+- Open: N = 156 and 198 have rank 1 (proved) but no generator yet (PARI ellrank to effort 16 and Heegner points failed so far); the Analyzer leaves them unsettled.
+- The browser computes the smallest solution exactly up to ~6,000 digits (reduced rational arithmetic; Jacobian coordinates blow up without gcds).
+
 ## Roadmap (agreed 2026-12-02)
 
 1. Rational points on quadrics: Legendre / Hasse–Minkowski, find a point, parametrize (conics and higher).
