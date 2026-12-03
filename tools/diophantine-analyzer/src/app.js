@@ -4,9 +4,21 @@ const MT = /*__MORDELL__*/null; // proven integral points on y^2 = x^3 + k, 0 < 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+// Chrome's MathML ignores mathvariant other than "normal": write blackboard, fraktur and script letters as Unicode characters
+const MATH_ALPHA = {
+  'double-struck': { up: 0x1D538, lo: 0x1D552, dg: 0x1D7D8, ex: { C: 0x2102, H: 0x210D, N: 0x2115, P: 0x2119, Q: 0x211A, R: 0x211D, Z: 0x2124 } },
+  'fraktur': { up: 0x1D504, lo: 0x1D51E, ex: { C: 0x212D, H: 0x210C, I: 0x2111, R: 0x211C, Z: 0x2128 } },
+  'script': { up: 0x1D49C, lo: 0x1D4B6, ex: { B: 0x212C, E: 0x2130, F: 0x2131, H: 0x210B, I: 0x2110, L: 0x2112, M: 0x2133, R: 0x211B, e: 0x212F, g: 0x210A, o: 0x2134 } }
+};
+function mathAlpha(html) {
+  return html.replace(/<mi mathvariant="(double-struck|fraktur|script)">([A-Za-z0-9]+)<\/mi>/g, (m, v, txt) => {
+    const t = MATH_ALPHA[v]; const out = [...txt].map(ch => { if (t.ex[ch]) return String.fromCodePoint(t.ex[ch]); const c = ch.charCodeAt(0);
+      if (c >= 65 && c <= 90) return String.fromCodePoint(t.up + c - 65); if (c >= 97 && c <= 122) return String.fromCodePoint(t.lo + c - 97); if (c >= 48 && c <= 57 && t.dg) return String.fromCodePoint(t.dg + c - 48); return ch; }).join('');
+    return `<mi mathvariant="normal">${out}</mi>`; });
+}
 function tex(s, display) {
-  if (window.katex) { try { return katex.renderToString(String(s), { output: 'mathml', throwOnError: false, displayMode: !!display }); } catch (e) { /* fall through */ } }
-  const plain = String(s).replace(/\\left|\\right|\\[,; ]|\\ /g, '').replace(/\\tfrac\{([^}]*)\}\{([^}]*)\}/g, '$1/$2').replace(/\\cdot/g, '·').replace(/\\mathbb\{(.)\}/g, '$1').replace(/[{}]/g, '').replace(/\\/g, '');
+  if (window.katex) { try { return mathAlpha(katex.renderToString(String(s), { output: 'mathml', throwOnError: false, displayMode: !!display })); } catch (e) { /* fall through */ } }
+  const plain = String(s).replace(/\\left|\\right|\\[,; ]|\\ /g, '').replace(/\\tfrac\{([^}]*)\}\{([^}]*)\}/g, '$1/$2').replace(/\\cdot/g, '·').replace(/\\mathbb\{([A-Za-z])\}/g, (m, c) => mathAlpha(`<mi mathvariant="double-struck">${c}</mi>`).replace(/<[^>]+>/g, '')).replace(/[{}]/g, '').replace(/\\/g, '');
   return '<span class="mv">' + esc(plain) + '</span>';
 }
 function renderStaticTex() { document.querySelectorAll('.tex[data-tex]').forEach(el => { el.innerHTML = tex(el.dataset.tex); }); }
