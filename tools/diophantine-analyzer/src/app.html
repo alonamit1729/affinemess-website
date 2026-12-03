@@ -259,7 +259,7 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
     <aside class="am-about" id="logpane" aria-hidden="true">
       <button class="am-btn am-close" id="logClose">Close</button>
       <h2>What we've learned</h2>
-      <p class="note">A dated log of solutions, references and corrections: yours, Claude's, and anything the engine verified. Solutions are checked by exact substitution before they are stored.</p>
+      <p class="note">A dated log of solutions, references and corrections: yours, Claude's, and anything the Analyzer verified. Solutions are checked by exact substitution before they are stored.</p>
       <div class="form">
         <textarea class="am-input" id="noteText" placeholder="Something worth remembering, e.g. a representation of 142 as a sum of three cubes, a paper, a trick"></textarea>
         <input class="am-input wide" id="noteSrc" placeholder="Source (link or citation)">
@@ -274,7 +274,7 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
       <h2>Diophantine Analyzer</h2>
       <p>Type a polynomial equation (or a system) and choose whether you want <em>integer</em> or <em>rational</em> solutions. The Analyzer normalizes the equation, classifies it, looks for local obstructions, runs exact searches and, where a complete algorithm exists, solves it outright. Then you can ask Claude to go further.</p>
       <h3>What counts as an answer</h3>
-      <p>Every solution the Analyzer shows has been substituted back into the equations with exact integer arithmetic, whoever proposed it: the search, a published table, Claude, or you. A "no solutions" verdict comes with a certificate: a modulus with no solutions, an empty real locus, or a finite region enumerated completely. When the engine only searched, it says how far.</p>
+      <p>Every solution the Analyzer shows has been substituted back into the equations with exact integer arithmetic, whoever proposed it: the search, a published table, Claude, or you. A "no solutions" verdict comes with a certificate: a modulus with no solutions, an empty real locus, or a finite region enumerated completely. When the Analyzer only searched, it says how far.</p>
       <h3>Scope</h3>
       <p>Pure polynomial Diophantine equations: exponents are fixed numbers, no factorials, no variables restricted to primes. Fractions are allowed; the Analyzer clears denominators and remembers which values are excluded.</p>
       <h3>Typing</h3>
@@ -286,7 +286,7 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
       <h3>The time limit</h3>
       <p>The <em>Time limit</em> setting (5, 15 or 60 seconds) applies to everything the Analyzer runs on its own: the exact solvers (for example the binary quadratic solver, whose slow steps are the continued fraction of √D, factoring, and finding which powers of the unit give integers), the enumeration of bounded regions, and the search. Everything runs in your browser, in the background, so a longer limit costs nothing but waiting. If an exact solver runs out of time, the Analyzer says which step it was on and offers to try again with more time.</p>
       <h3>How Claude helps</h3>
-      <p>Claude reads the engine's findings and can call the Analyzer's own tools: exact verification of a proposed solution, a deeper search, a congruence check modulo any m, an identity checker for algebraic rewrites, the Mordell-curve table, and the engine itself for a reduced equation (plus SymPy, once Python is loaded). The families Claude reports are checked by the Analyzer: listed members verified, parametrizations expanded. Claude's references are compared with the curated bibliography below; anything outside it is marked unverified. Calls run on your own Claude account.</p>
+      <p>Claude reads the Analyzer's findings and can call its tools: exact verification of a proposed solution, a deeper search, a congruence check modulo any m, an identity checker for algebraic rewrites, the Mordell-curve table, and the Analyzer itself on a reduced equation (plus SymPy, once Python is loaded). The families Claude reports are checked by the Analyzer: listed members verified, parametrizations expanded. Claude's references are compared with the curated bibliography below; anything outside it is marked unverified. Calls run on your own Claude account.</p>
       <h3>Computing elsewhere</h3>
       <p>Sage and Magma cannot run inside the Analyzer, so each report offers ready-made code: open it in SageMathCell with one click, or paste it into the free Magma calculator. SymPy runs here, in your browser, after a one-time download of about 15 MB.</p>
       <h3>Curated bibliography</h3>

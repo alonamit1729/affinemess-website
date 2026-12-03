@@ -656,6 +656,18 @@ function sumTwoSquares(n, cap = 2000000n) { if (n < 0n) return []; const out = [
 const REF = {
   grechuk: 'B. Grechuk, Polynomial Diophantine Equations: A Systematic Approach (Springer, 2024)',
 };
+// who proved Fermat's Last Theorem for exponent n, by the smallest case it reduces to
+function fermatTheorem(n) {
+  const red = b => n === b ? '' : ` Since ${n} is a multiple of ${b}, a solution with exponent ${n} would give one with exponent ${b} (raise each variable to the power ${n / b}).`;
+  const end = ' So every solution has a zero coordinate. (Wiles, with Taylor–Wiles, proved the theorem for every exponent in 1995.)';
+  if (n % 3 === 0) return { who: n === 3 ? "Euler's theorem" : "Euler's theorem for exponent 3", refs: ['irelandrosen', 'ribenboim13'], text: `Euler (1770) showed that x³ + y³ = z³ has no solutions with xyz ≠ 0; his argument had a gap, which the arithmetic of ℤ[ω] (ω a primitive cube root of unity) repairs.${red(3)}${end}` };
+  if (n % 4 === 0) return { who: "Fermat's descent", refs: ['irelandrosen', 'ribenboim13'], text: `Fermat's infinite descent shows that x⁴ + y⁴ = z² has no solutions with xyz ≠ 0, which settles exponent 4.${red(4)}${end}` };
+  if (n % 5 === 0) return { who: 'Dirichlet and Legendre (1825)', refs: ['ribenboim13'], text: `Dirichlet and Legendre settled exponent 5 in 1825.${red(5)}${end}` };
+  if (n % 7 === 0) return { who: 'Lamé (1839)', refs: ['ribenboim13'], text: `Lamé settled exponent 7 in 1839.${red(7)}${end}` };
+  let p = 0; for (let q = 3; q <= n; q += 2) { if (n % q) continue; let pr = true; for (let k = 3; k * k <= q; k += 2) if (q % k === 0) { pr = false; break; } if (pr) { p = q; break; } }
+  if (p && p < 37) return { who: `Kummer's theorem for regular primes (exponent ${p})`, refs: ['edwardsflt', 'ribenboim13'], text: `Kummer (1847) proved the theorem for regular primes, which include every prime below 37, so in particular for ${p}.${red(p)}${end}` };
+  return { who: "Wiles's theorem (with Taylor–Wiles)", refs: ['wiles', 'ribenboim13'], text: `Fermat's Last Theorem, proved by Wiles (with Taylor–Wiles) in 1995: no solutions with xyz ≠ 0 for any exponent n ≥ 3. So every solution has a zero coordinate.` };
+}
 function classify(P) {
   const fam = []; const facts = [];
   const vars = P.vars, n = vars.length, E = P.eqs; const one = E.length === 1 ? E[0] : null;
@@ -681,7 +693,11 @@ function classify(P) {
   const pure = eq.terms.every(t => t.e.filter(k => k).length <= 1);
   if (pure && nv === 3 && eq.terms.length === 3 && eq.terms.every(t => tdeg(t) > 0)) {
     const ex = eq.terms.map(tdeg); const chi = ex.reduce((s, p) => s + 1 / p, 0);
-    if (ex.every(p => p === ex[0]) && ex[0] >= 3 && eq.terms.every(t => babs(t.c) === 1n)) add({ id: 'fermat', title: `Fermat equation of exponent ${ex[0]}`, status: 'complete', refs: ['wiles'], text: `Only trivial solutions (some variable zero): Fermat's Last Theorem, proved by Wiles (with Taylor–Wiles) in 1995. Elementary proofs exist for n = 3 (Euler) and n = 4 (Fermat's descent).` });
+    if (ex.every(p => p === ex[0]) && ex[0] >= 3 && eq.terms.every(t => babs(t.c) === 1n)) {
+      const n = ex[0], c = new Array(nv).fill(0n); for (const t of eq.terms) c[t.e.findIndex(k => k)] = t.c;
+      if (n % 2 === 0 && c.every(x => x === c[0])) add({ id: 'fermat', title: `A definite sum of ${n}th powers`, status: 'theorem', settles: true, data: { n, c, definite: true }, refs: [], text: `All three terms are even powers with the same sign, so they vanish together only at (0, 0, 0).` });
+      else { const ft = fermatTheorem(n); add({ id: 'fermat', title: `Fermat's equation, exponent ${n}`, status: 'theorem', settles: true, data: { n, c, who: ft.who }, refs: ft.refs, text: ft.text }); }
+    }
     else if (ex.every(p => p >= 2)) {
       const sig = `(${ex.join(', ')})`;
       const kind = chi > 1 + 1e-12 ? 'spherical' : Math.abs(chi - 1) < 1e-12 ? 'Euclidean' : 'hyperbolic';
@@ -1086,7 +1102,7 @@ function matchIdentities(P, opts = {}) {
       let mu = R(1n), dval = null;
       if (f.anyConst) { if (cu === 0n) continue; dval = rdiv(R(-cu), lam); }
       else if (cc === 0n) { if (cu !== 0n) continue; }
-      else { const ratio = rdiv(R(cu), rmul(lam, R(cc))); if (ratio.n === ratio.d) mu = R(1n); else { if (!homDeg) continue; const m = rationalRoot(ratio, homDeg); if (!m) continue; if (P.domain === 'Z' && m.d !== 1n) continue; mu = m; } }
+      else { if (cu === 0n) continue; const ratio = rdiv(R(cu), rmul(lam, R(cc))); if (ratio.n === ratio.d) mu = R(1n); else { if (!homDeg) continue; const m = rationalRoot(ratio, homDeg); if (!m) continue; if (P.domain === 'Z' && m.d !== 1n) continue; mu = m; } }
       const sgn = new Array(n).fill(1n); odd.forEach((ui, b) => { if (mask >> b & 1) sgn[perm.indexOf(ui)] = -1n; });
       hit = { perm, sgn, mu, dval }; break search;
     }

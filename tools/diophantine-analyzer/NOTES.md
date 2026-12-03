@@ -98,6 +98,10 @@ an API key behind a small server.
 ## Claude's report (2026-12-03)
 - One card: summary, argument, steps checked by expansion, families, proposed solutions, references, then methods/next steps folded. Families ask for members (verified), an optional polynomial `param` (checked by expansion) and an optional `map` (applied twice to members); the status line says what was checked, with no disclaimer. LaTeX fields are stripped of $ delimiters; long formulas split at the top-level "=".
 
+## Settled by a theorem (2026-12-03)
+- Classification families may carry `settles: true` (status 'theorem', badge "settled"); `theoremSolver` in app.js turns them into a final verdict, constraints included, with no search, no congruence card, and no generic "homogeneous" card. First user: Fermat's equation (three pure powers, coefficients ±1): the trivial families from the sign pattern and parity of n; ≠0/positive → none, gcd = 1 → finite list, ≥ 0 / distinct restrict the families. `fermatTheorem(n)` credits the smallest case n reduces to: 3 Euler, 4 Fermat's descent, 5 Dirichlet–Legendre, 7 Lamé, odd primes < 37 Kummer, otherwise Wiles. Definite even sums → only 0.
+- Candidates for the same treatment: Catalan/Mihăilescu (x^a − y^b = 1), Beal-type cases with known theorems (Darmon–Merel x^n + y^n = 2z^n, x^n + y^n = z^2 and z^3), Markov-type equations already handled.
+
 ## Roadmap (agreed 2026-12-02)
 
 1. Rational points on quadrics: Legendre / Hasse–Minkowski, find a point, parametrize (conics and higher).

@@ -79,6 +79,9 @@ const REFS = {
   mordellbook: { c: 'L. J. Mordell, Diophantine Equations, Academic Press, 1969.' },
   niven: { c: 'I. Niven, H. S. Zuckerman and H. L. Montgomery, An Introduction to the Theory of Numbers, 5th ed., Wiley.' },
   legendre: { c: 'K. Ireland and M. Rosen, A Classical Introduction to Modern Number Theory, GTM 84, ch. 17 (Legendre\'s theorem on ax² + by² + cz² = 0).' },
+  irelandrosen: { c: 'K. Ireland and M. Rosen, A Classical Introduction to Modern Number Theory, 2nd ed., GTM 84, Springer (1990), Ch. 17 (Fermat’s Last Theorem).', u: 'https://doi.org/10.1007/978-1-4757-2103-4' },
+  ribenboim13: { c: 'P. Ribenboim, 13 Lectures on Fermat’s Last Theorem, Springer (1979): the history case by case (Euler, Dirichlet, Legendre, Lamé, Kummer).', u: 'https://doi.org/10.1007/978-1-4684-9342-9' },
+  edwardsflt: { c: 'H. M. Edwards, Fermat’s Last Theorem: A Genetic Introduction to Algebraic Number Theory, GTM 50, Springer (1977): Kummer’s theory, which proves the theorem for all prime exponents below 37.', u: 'https://link.springer.com/book/9780387950020' },
   wiles: { c: 'A. Wiles, Modular elliptic curves and Fermat\'s Last Theorem, Ann. of Math. 141 (1995) 443–551.', u: 'https://doi.org/10.2307/2118559' },
   darmongranville: { c: 'H. Darmon and A. Granville, On the equations z^m = F(x, y) and Ax^p + By^q = Cz^r, Bull. LMS 27 (1995) 513–543.', u: 'https://doi.org/10.1112/blms/27.6.513' },
   bennettfermat: { c: 'M. A. Bennett, I. Chen, S. R. Dahmen and S. Yazdani, Generalized Fermat equations: a miscellany, Int. J. Number Theory 11 (2015).' },
@@ -361,6 +364,35 @@ function branchMordell(b) { // complete integer solutions of a split branch via 
   return { k: mo.data.k, r, meth, pts, tex: mordellTexFor(b.sub, mo) };
 }
 // complete solution of a x^2 + b xy + c y^2 + d x + e y + f = 0 with D >= 0 (engine: solveBinQuad)
+// an equation settled by a theorem (Fermat's Last Theorem and relatives): state the complete answer, constraints included
+function theoremSolver(P, C) {
+  const f = S.cls.fam.find(x => x.id === 'fermat' && x.settles); if (!f || P.eqs.length !== 1) return;
+  const { n, c, definite } = f.data; const V = P.vars.map(DE.varTex); const Q = P.domain === 'Q';
+  const fams = [];
+  if (!definite) for (const [i, j, k] of [[0, 1, 2], [0, 2, 1], [1, 2, 0]]) { const s = -c[i] * c[j]; // x_i^n = s x_j^n, x_k = 0
+    if (s === 1n) { fams.push({ i, j, k, sig: 1n }); if (n % 2 === 0) fams.push({ i, j, k, sig: -1n }); } else if (n % 2 === 1) fams.push({ i, j, k, sig: -1n }); }
+  const vec = (fm, t) => { const v = [0n, 0n, 0n]; v[fm.i] = fm.sig * t; v[fm.j] = t; return v; };
+  const ok = v => { try { return DE.verify(P, v.map(x => DE.R(x))).ok; } catch (e) { return false; } };
+  const inf = []; const pts = new Map(); const add = v => { if (ok(v)) pts.set(v.join(), v.map(String)); };
+  add([0n, 0n, 0n]);
+  for (const fm of fams) { const pos = ok(vec(fm, 2n)), neg = ok(vec(fm, -2n)), zero = ok([0n, 0n, 0n]);
+    if (pos || neg) inf.push(Object.assign(fm, { pos, neg, zero })); for (const t of [1n, -1n]) add(vec(fm, t)); }
+  const who = definite ? '' : f.data.who; const dom = Q ? '\\mathbb{Q}' : '\\mathbb{Z}';
+  const cert = definite ? f.text : `Every solution has a zero coordinate, by ${who}; see the classification card for the history and references.`;
+  if (inf.length) {
+    const lines = inf.map(fm => { const flip = fm.pos && fm.neg && fm.sig === -1n && fm.i < fm.j; const coord = [0, 1, 2].map(q => q === fm.k ? '0' : q === fm.i ? (flip ? 't' : fm.sig < 0n ? '-t' : 't') : (flip ? '-t' : 't'));
+      const range = fm.pos && fm.neg ? (fm.zero ? `t \\in ${dom}` : `t \\in ${dom},\\ t \\ne 0`) : fm.pos ? (fm.zero ? `t \\ge 0` : `t > 0`) : (fm.zero ? `t \\le 0` : `t < 0`);
+      return `(${V.join(', ')}) = (${coord.join(', ')}),\\quad ${range}`; });
+    const sample = []; for (const fm of inf) for (const t of [1n, 2n, -1n, 3n]) { const v = vec(fm, t); if (ok(v) && !sample.some(w => w.join() === v.join())) sample.push(v); }
+    Object.assign(C, { final: true, noSearch: true, verdict: 'infinite', order: 'sample', src: 'complete', solutions: sample.map(v => v.map(String)),
+      param: [`P:Every solution has a zero coordinate (${who}), so the solutions are exactly`, ...lines],
+      vtext: `Infinitely many solutions, all with a zero coordinate, by ${who}.`, cert: '' });
+    return;
+  }
+  const sols = [...pts.values()];
+  Object.assign(C, { final: true, noSearch: true, verdict: sols.length ? 'complete' : 'none', src: 'complete', solutions: sols,
+    vtext: sols.length ? `Exactly ${sols.length} solution${sols.length === 1 ? '' : 's'}${definite ? '' : `, by ${who}`}.` : `No solutions: by ${who}, every solution has a zero coordinate, and the constraints rule those out.`, cert: sols.length ? cert : '' });
+}
 // after eliminating linear unknowns, one equation in two unknowns may be left: hand it to the binary quadratic solver, then lift back
 function setupReduction(P, L, C) {
   if (P.domain !== 'Z' || !L.d.every(x => x === 1n) || L.kern || L.residual.length !== 1 || Object.values(S.cons).some(Boolean)) return;
@@ -640,6 +672,7 @@ function quickSolvers() {
       Object.assign(C, { final: !anyCons, order: 'sample', verdict: L.basis.length ? (anyCons ? 'param' : 'infinite') : 'complete', solutions: L.basis.length ? lsample : [L.particular.map(String)], param: `\\begin{aligned}${rows.join('\\\\')}\\end{aligned}`, cert: L.basis.length ? `All integer solutions, with ${params.map(p => '$' + p + '$').join(', ')} ranging over the integers (unimodular column reduction).` + (anyCons ? ' The constraints cut this lattice down; the search below lists what survives.' : '') : 'Unique integer solution.' });
     }
   }
+  if (!C.final && !C.verdict) { try { theoremSolver(P, C); } catch (e) { console.warn('theorem', e); } }
   if (!C.final && !C.verdict) { try { linElimSolver(P, C); } catch (e) { console.warn('linear elimination', e); } }
   const bq = fam('binquad');
   if (!C.final && bq && P.domain === 'Z') {
@@ -902,7 +935,8 @@ function renderClasses() {
   const fam = S.cls.fam;
   const splitCard = S.split ? `<div class="card"><h4>Splits into cases ${badge('complete', 'reduction')}</h4><p>Equation ${S.split.eqIndex + 1} is a product of linear factors in ${tex(DE.varTex(S.split.vars[0]))} and ${tex(DE.varTex(S.split.vars[1]))}, so each solution satisfies one of:</p><ul class="steps">${S.split.branches.map(b => { const mo = b.cls.fam.find(f => f.id === 'mordell'); return `<li>${tex(b.rel)}: ${mo ? tex(mordellTexFor(b.sub, mo)) + ', a Mordell equation' : tex(b.sub.eqs.map(e => DE.eqTex(e, b.sub.vars)).join(',\\ ')) + (b.cls.fam[0] ? ' (' + esc(b.cls.fam[0].title.split('  ')[0]) + ')' : '')}</li>`; }).join('')}</ul></div>` : '';
   const famCards = splitCard + (S.famous || []).map(m => `<div class="card"><h4>${esc(m.f.name)} ${badge('complete', 'famous equation')}</h4><p>${linkNames(esc(m.f.text))}</p>${m.f.param ? m.f.param.map(paramLine).join('') : ''}<ul class="refs">${m.f.refs.map(refItem).join('')}</ul></div>`).join('');
-  el.innerHTML = `<div class="sec"><span class="am-label">Classification &amp; methods</span></div>` + famCards + (fam.length ? fam.map(f => `<div class="card"><h4>${esc(f.title)} ${badge(f.status === 'complete' ? 'complete' : f.status === 'none' ? 'none' : f.status === 'open' ? 'open' : f.status === 'finite' ? 'finite' : f.status === 'infinite' ? 'infinite' : 'partial', { complete: 'algorithm exists', none: 'no solutions', open: 'no general method', finite: 'finitely many', infinite: 'infinitely many', partial: 'partial theory' }[f.status] || f.status)}</h4><p>${linkNames(esc(f.text))}</p>${(f.refs || []).length ? `<ul class="refs">${f.refs.map(refItem).join('')}</ul>` : ''}</div>`).join('') : '<p class="empty">No special structure recognized.</p>');
+  const famShown = fam.some(f => f.settles) ? fam.filter(f => f.id !== 'homog') : fam;
+  el.innerHTML = `<div class="sec"><span class="am-label">Classification &amp; methods</span></div>` + famCards + (famShown.length ? famShown.map(f => `<div class="card"><h4>${esc(f.title)} ${badge(f.status === 'complete' || f.status === 'theorem' ? 'complete' : f.status === 'none' ? 'none' : f.status === 'open' ? 'open' : f.status === 'finite' ? 'finite' : f.status === 'infinite' ? 'infinite' : 'partial', { complete: 'algorithm exists', theorem: 'settled', none: 'no solutions', open: 'no general method', finite: 'finitely many', infinite: 'infinitely many', partial: 'partial theory' }[f.status] || f.status)}</h4><p>${linkNames(esc(f.text))}</p>${(f.refs || []).length ? `<ul class="refs">${f.refs.map(refItem).join('')}</ul>` : ''}</div>`).join('') : '<p class="empty">No special structure recognized.</p>');
 }
 function renderChecks() {
   const P = S.P, el = $('#checks'); if (!P || !P.ok) { el.innerHTML = ''; return; }
@@ -913,12 +947,13 @@ function renderChecks() {
   { const ic = identityCard(); if (ic) items.push(ic); }
   if (r.bqTimeout) items.push(`<div class="card"><h4>Exact solver: out of time ${badge('partial', S.searchSec + ' s')}</h4><p>This equation has a complete method, but it stopped after ${S.searchSec} seconds while computing ${esc(r.bqTimeout)}. ${S.searchSec < 60 ? '<button class="am-btn" id="bqMore">Try again with 60 s</button> or choose a longer time limit above.' : 'Larger time limits are not offered; the search below still looks for solutions.'}</p></div>`);
   if (C && C.param) items.push(`<div class="card"><h4>General solution</h4>${(Array.isArray(C.param) ? C.param.map(paramLine) : [`<div class="bigeq param">${tex(C.param, true)}</div>`]).join('')}${C.cert ? `<p class="note">${rich(C.cert)}</p>` : ''}</div>`);
-  if (r.local) {
+  const settled = !!(C && C.final && S.cls.fam.some(f => f.settles)); // a theorem settles it: congruences add nothing
+  if (r.local && !(settled && !r.local.obstruction)) {
     if (r.local.obstruction) { const o = r.local.obstruction; items.push(`<div class="card"><h4>Local obstruction ${badge('none', 'certificate')}</h4><p>No ${o.primitive ? 'primitive ' : ''}solution modulo ${o.m}${o.homogenized ? ' (for the homogenized equation, which captures rational solutions)' : ''}. Every ${S.domain === 'Z' ? 'integer' : 'rational'} solution would give one, so there are none.</p></div>`); }
     else if (knownSol) items.push(`<div class="card"><h4>Congruences</h4><p class="note">Not needed: ${tex(knownSol)} is a solution, so the ${P.eqs.length > 1 ? 'system' : 'equation'} is solvable modulo every <i>m</i>.</p></div>`);
     else if (solvedElse) items.push(`<details class="card fold"><summary><h4>Congruences</h4><span class="note">not needed here; expand for the local checks</span></summary><p>Solvable modulo ${r.local.checked.join(', ')}${r.local.primitive ? ' (primitive solutions)' : ''}. No obstruction from these moduli.</p></details>`);
     else items.push(`<div class="card"><h4>Congruences</h4><p>Solvable modulo ${r.local.checked.join(', ')}${r.local.primitive ? ' (primitive solutions)' : ''}. No obstruction from these moduli${r.local.skipped.length ? `; ${r.local.skipped.length} larger moduli skipped for time` : ''}.</p><p class="note">${(S.famous || []).some(m => m.f.id === 'selmer' || m.f.id.startsWith('lind')) ? 'This is exactly the famous case where solvability modulo every m (and over the reals) does not give a global solution.' : "Local solvability everywhere does not imply a global solution (e.g. Selmer's 3x³ + 4y³ + 5z³ = 0)."}</p></div>`);
-  } else if (knownSol) items.push(`<div class="card"><h4>Congruences</h4><p class="note">Not needed: ${tex(knownSol)} is a solution, so the ${P.eqs.length > 1 ? 'system' : 'equation'} is solvable modulo every <i>m</i>.</p></div>`);
+  } else if (knownSol && !settled) items.push(`<div class="card"><h4>Congruences</h4><p class="note">Not needed: ${tex(knownSol)} is a solution, so the ${P.eqs.length > 1 ? 'system' : 'equation'} is solvable modulo every <i>m</i>.</p></div>`);
   else if (!solvedElse) items.push(`<div class="card"><h4>Congruences</h4><p class="note">Checking small moduli…</p></div>`);
   if (r.known && r.known.notes.length) items.push(...r.known.notes.map(nt => `<div class="card"><h4>From the literature ${nt.status ? badge(nt.status) : ''}</h4><p>${linkNames(esc(nt.html))}</p>${(nt.refs || []).length ? `<ul class="refs">${nt.refs.map(refItem).join('')}</ul>` : ''}</div>`));
   if (r.jobError) items.push(`<div class="card"><p class="msg bad">${esc(r.jobError)}</p></div>`);
@@ -951,7 +986,7 @@ function renderSolutions() {
   const ed = eslpFam(); let sqNote = '';
   if (ed && ed.k >= 4 && ed.k % 2 === 0 && ed.L.length === ed.R.length && G.groups.length) { const sq = arr => arr.reduce((t, x) => { const q = DE.rParse(x); return t + q.n * q.n; }, 0n); const agree = G.groups.filter(g => sq(g.ek.a) === sq(g.ek.b)).length; sqNote = ` In ${agree} of these ${G.groups.length} the sums of squares agree as well.`; }
   const lead = !sols.length ? '' : ed && ed.infinite && r.search && r.search.kind === 'eslp' ? (r.search.radius == null ? `Infinitely many solutions are known. Here are some, not necessarily the smallest.` : (() => { const R = BigInt(r.search.radius); const mx = g => g.rep.reduce((m, x) => { const v = DE.rParse(x); const t = v.n < 0n ? -v.n : v.n; return t > m ? t : m; }, 0n); const within = G.groups.filter(g => mx(g) <= R).length, beyond = G.groups.length - within; return beyond ? `Infinitely many solutions are known. ${within ? `All ${within} with every value at most ${r.search.radius} are listed first` : `None has every value at most ${r.search.radius}`}; the ${beyond === 1 ? 'one' : beyond} beyond that ${beyond === 1 ? 'comes' : 'come'} from the literature.` : `Infinitely many solutions are known. Here are all ${G.groups.length} with every value at most ${r.search.radius}, smallest first.`; })()) + sqNote : inf ? (C.order === 'ordered' ? `Infinitely many solutions. Here are the first ${G.groups.length}${G.sym ? ' up to sign' : ''}, by ${C.orderKey === 'max' ? 'the largest coordinate' : 'the size of $' + DE.varTex(P.vars[C.orderKey]) + '$'}; ${C && C.familyOnly ? 'the family under Certificates & checks gives infinitely many more.' : 'the general solution under Certificates & checks produces them all.'}` : `Infinitely many solutions. Here are a few, not necessarily the smallest; ${C && C.familyOnly ? 'the family under Certificates & checks gives infinitely many more.' : 'the general solution under Certificates & checks produces them all.'}`) + pm : countText(G) + '.' + pm + sqNote;
-  let body = sols.length ? `<div class="note rich">${rich(lead)}</div><div class="sols">${G.groups.slice(0, 160).map(g => groupChip(g, G.sym)).join('')}</div>` + (G.groups.length > 160 ? `<p class="note">…and ${G.groups.length - 160} more.</p>` : '') : `<p class="empty">${r.searching ? 'Searching…' : 'None found yet.'}</p>`;
+  let body = sols.length ? `<div class="note rich">${rich(lead)}</div><div class="sols">${G.groups.slice(0, 160).map(g => groupChip(g, G.sym)).join('')}</div>` + (G.groups.length > 160 ? `<p class="note">…and ${G.groups.length - 160} more.</p>` : '') : `<p class="empty">${r.searching ? 'Searching…' : (r.complete && r.complete.final && r.complete.verdict === 'none') || (verdict() || {}).b === 'none' ? 'None: the equation has no solutions.' : 'None found yet.'}</p>`;
   if (eslpFam()) body += S.trivialCount || S.showTrivial ? `<p class="note">${S.showTrivial ? 'Trivial solutions are shown.' : `${S.trivialCount} trivial solution${S.trivialCount === 1 ? '' : 's'} hidden (the two sides are the same numbers rearranged).`} <button class="am-btn" id="toggleTrivial">${S.showTrivial ? 'Hide trivial' : 'Show them'}</button></p>` : `<p class="note">Trivial solutions, where the two sides are the same numbers rearranged, are left out.</p>`;
   if (proj && S.domain === 'Z' && !eslpFam()) body += `<p class="note">Homogeneous equation: listed up to sign are the primitive solutions (gcd 1); every solution is an integer multiple of one of these, and (0, …, 0) is trivial.</p>`;
   if (s && s.rational) body += `<p class="note">Rational points are found by searching integer points on the homogenized equation; a point is listed once, in lowest terms.</p>`;
@@ -1022,10 +1057,10 @@ function renderClaudePanel() {
   const el = $('#claude'); const P = S.P; if (!P || !P.ok) { el.innerHTML = ''; return; }
   const head = `<div class="sec"><span class="am-label">Ask Claude</span></div>`;
   const v = verdict() || {}; const settled = v.b === 'complete' || v.b === 'none';
-  const why = settled ? 'The engine has settled this equation. Claude can add what the engine cannot: why the method works, a proof you can follow, the history and literature, and related equations worth trying.' : 'The engine has not settled this equation. Claude can look for a transformation or a proof, search for more solutions with the Analyzer\'s exact tools, connect it to the literature, and say honestly what is known.';
+  const why = settled ? 'The Analyzer has settled this equation. Claude can add what it cannot: why the method works, a proof you can follow, the history and literature, and related equations worth trying.' : 'The Analyzer has not settled this equation. Claude can look for a transformation or a proof, search for more solutions with the Analyzer\'s exact tools, connect it to the literature, and say honestly what is known.';
   const state = S.claudeBusy ? '' : S.claude ? `<p class="note">Claude's report for this equation is below (${esc(TIERS.find(t => t[0] === S.claude.tier)?.[1] || S.claude.tier)}${S.claude.fromCache ? ', saved' : ''}).</p>` : `<p class="note">Not run yet for this equation. It runs only when you click, on your own Claude usage.</p>`;
   const tierHelp = `<p class="note">Quick: a short take in seconds. Standard: about a minute. Deep: the most capable model, a few minutes, best for unsettled equations.</p>`;
-  if (!sample) { el.innerHTML = head + `<div class="card"><p class="note">${hasClaude ? 'Connecting to Claude…' : 'Open the Analyzer inside Claude to let Claude analyze the equation with the engine\'s tools.'}</p></div>` + (S.claude ? claudeReportHtml(S.claude) : ''); return; }
+  if (!sample) { el.innerHTML = head + `<div class="card"><p class="note">${hasClaude ? 'Connecting to Claude…' : 'Open the Analyzer inside Claude to let Claude analyze the equation with the Analyzer\'s tools.'}</p></div>` + (S.claude ? claudeReportHtml(S.claude) : ''); return; }
   const cached = S.cachedReport && !S.claude ? `<p class="note">A saved report from ${esc(S.cachedReport.created)} (${esc(S.cachedReport.tier)}) exists for this equation. <button class="am-btn" id="showCached">Show it</button></p>` : '';
   const tiers = `<span class="am-seg">${TIERS.map(([k, l]) => `<button class="am-btn${S.tier === k ? ' is-on' : ''}" data-tier="${k}" aria-pressed="${S.tier === k}">${l}</button>`).join('')}</span>`;
   const pyNote = PY.state === 'ready' ? '<span class="note">SymPy available to Claude.</span>' : '';
@@ -1111,7 +1146,7 @@ function claudeTools() {
         if (!e) return { k, in_table: false, note: `Outside the Analyzer's table (0 < |k| <= ${MT ? MT.N : 0}). Complete integral-point lists exist for all 0 < |k| <= 10^7 (Bennett–Ghadermarzi, ref id bennettghad) but are not loaded here; say so rather than giving a list from memory.` };
         const [r, t, meth, flat, gens] = e; const pts = []; for (let q = 0; q < flat.length; q += 2) pts.push([flat[q], flat[q + 1]]);
         return { k, in_table: true, rank: r, torsion_order: t, generators: gens, integral_points_with_y_ge_0: pts, count_with_signs: pts.reduce((s, p) => s + (String(p[1]) === '0' ? 1 : 2), 0), complete: true, method: methodText(meth) + ", then Sage integral_points (elliptic logarithms), computed for the Analyzer", cite: ['gpz (|k| <= 10^4)', 'bennettghad (|k| <= 10^7)'] }; } },
-    { name: 'analyze_equations', description: 'Run the Analyzer\'s engine on a different (e.g. reduced) equation or system: returns its classification (families such as mordell with k, pell, thue, genus1, ...), any famous-equation match, and any complete answer the engine has (e.g. from the Mordell table). Same domain as the current problem.', inputSchema: { type: 'object', properties: { equations: { type: 'array', items: { type: 'string' } } }, required: ['equations'] },
+    { name: 'analyze_equations', description: 'Run the Analyzer\'s engine on a different (e.g. reduced) equation or system: returns its classification (families such as mordell with k, pell, thue, genus1, ...), any famous-equation match, and any complete answer the Analyzer has (e.g. from the Mordell table). Same domain as the current problem.', inputSchema: { type: 'object', properties: { equations: { type: 'array', items: { type: 'string' } } }, required: ['equations'] },
       execute: (inp) => { const lines = (inp.equations || []).map(String).slice(0, 6); const Q = DE.buildProblem(lines, { domain: S.domain }); activity.push(`analyze ${lines.join(' ; ').slice(0, 60)}`); renderClaudePanel();
         if (!Q.ok) return { ok: false, error: Q.error }; const cl = DE.classify(Q); const out = { ok: true, variables: Q.vars, normal_form: DE.problemText(Q), families: cl.fam.map(f => ({ id: f.id, title: f.title, status: f.status, k: f.data && f.data.k != null ? String(f.data.k) : undefined, refs: f.refs })), famous: DE.matchFamous(Q).map(m => m.f.name) };
         const mo = cl.fam.find(f => f.id === 'mordell'); if (mo && MT && MT.d[String(mo.data.k)]) out.mordell_table = `k = ${mo.data.k} is in the table: call lookup_mordell for the complete answer.`;
