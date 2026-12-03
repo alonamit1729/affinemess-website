@@ -93,7 +93,10 @@ an API key behind a small server.
 
 ## Linear elimination (2026-12-03)
 - `linearElim(P)`: variables that occur only as (constant)·(variable) form L; the system is A·ℓ = b(f). `smithForm(A)` gives U A V = diag(d); with ℓ = V w, d_i w_i = (U b)_i(f). When the leftover rows (U b)_i, i > r, vanish identically, the solutions are all f satisfying d_i | (U b)_i(f) (checked over every residue class mod lcm d_i, at most 200,000) times free kernel parameters, each solution once. tests/linelim_test.js compares with brute force.
-- Not yet: leftover equations in the free variables (rank of A below the number of equations); general genus-0 curves (integral points via a rational parametrization, as in Poulakis–Voskresenskaya) beyond the "graph of polynomials" case covered here.
+- Leftover equations (rank of A below the number of equations), unimodular case: one equation in one unknown → integer roots, other unknowns free; one equation in two unknowns → binary quadratic solver on the reduced equation (`S.sub`), solutions lifted back. Not yet: other leftover shapes, non-unimodular A with leftovers; general genus-0 curves (integral points via a rational parametrization, as in Poulakis–Voskresenskaya) beyond the "graph of polynomials" case covered here.
+
+## Claude's report (2026-12-03)
+- One card: summary, argument, steps checked by expansion, families, proposed solutions, references, then methods/next steps folded. Families ask for members (verified), an optional polynomial `param` (checked by expansion) and an optional `map` (applied twice to members); the status line says what was checked, with no disclaimer. LaTeX fields are stripped of $ delimiters; long formulas split at the top-level "=".
 
 ## Roadmap (agreed 2026-12-02)
 

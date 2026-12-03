@@ -139,6 +139,7 @@ const EXAMPLES = [
   { l: 'Mordell: y² = x³ − 5 (Conrad)', e: ['y^2 = x^3 - 5'] },
   { l: 'Eliminate linear unknowns: x² + y − z = 0, 2x + 5y − 4z = 0', e: ['x^2 + y - z = 0', '2x + 5y - 4z = 0'] },
   { l: 'Congruence classes: 3z = x² + y² + 1', e: ['3z = x^2 + y^2 + 1'] },
+  { l: 'Eliminate, then Pell: x² + y − z = 0, 2x + 5y² − 4z = 10', e: ['x^2 + y - z = 0', '2x + 5y^2 - 4z = 10'] },
   { l: 'Mahler: X³ + Y³ + Z³ = 10³ (polynomial families)', e: ['X^3 + Y^3 + Z^3 = 1000'] },
   { l: 'Ryley: x³ + y³ + z³ = 7 over ℚ', e: ['x^3 + y^3 + z^3 = 7'], d: 'Q' },
   { l: 'Egyptian fractions: 4/199 as four unit fractions', e: ['1/a + 1/b + 1/c + 1/d = 4/199'], c: { positive: true } },
@@ -288,7 +289,7 @@ function run() {
     S.P = P2; S.cls = DE.classify(P2);
   }
   const Pn = S.P; S.code = DE.codeFor(Pn, S.cls); S.famous = DE.matchFamous(Pn); S.split = Pn.eqs.length > 1 ? DE.splitBranches(Pn) : null; if (S.split) S.split.branches.forEach(b => { b.cls = DE.classify(b.sub); });
-  S.bqPending = null; S.qdPending = false; S.qsPending = false; S.pg = DE.permGroup(Pn); try { S.idents = DE.matchIdentities(Pn); } catch (e) { S.idents = []; console.warn('identities', e); } S.egPending = Pn.domain === 'Z' && !!DE.unitFractionForm(Pn); S.res.bqTimeout = null;
+  S.bqPending = null; S.sub = null; S.qdPending = false; S.qsPending = false; S.pg = DE.permGroup(Pn); try { S.idents = DE.matchIdentities(Pn); } catch (e) { S.idents = []; console.warn('identities', e); } S.egPending = Pn.domain === 'Z' && !!DE.unitFractionForm(Pn); S.res.bqTimeout = null;
   try { quickSolvers(); } catch (e) { console.warn('quick solver', e); }
   try { identityVerdict(); } catch (e) { console.warn('identity verdict', e); }
   S.res.known = knownData();
@@ -320,12 +321,17 @@ function run() {
         renderAll(); plotFit();
       }
       if (S.bqPending && !(S.res.local && S.res.local.obstruction)) { // exact solver for binary quadratics, in the worker, within the time limit
-        const d = S.bqPending; S.res.solving = true; renderAll();
-        const out = await jobs.run('binquad', P, { dat: d, X: DE.varTex(P.vars[d.i]), Y: DE.varTex(P.vars[d.j]), timeMs: S.searchSec * 1000, cap: 800000 * S.searchSec }); if (id !== S.runId) return;
-        S.res.solving = false; const C = S.res.complete || (S.res.complete = {});
+        const d = S.bqPending; S.res.solving = true; renderAll(); const sub = S.sub, PQ = sub ? sub.P : P;
+        const out = await jobs.run('binquad', PQ, { dat: d, X: DE.varTex(PQ.vars[d.i]), Y: DE.varTex(PQ.vars[d.j]), timeMs: S.searchSec * 1000, cap: 800000 * S.searchSec }); if (id !== S.runId) return;
+        S.res.solving = false; const C0 = S.res.complete || (S.res.complete = {}); const C = sub ? {} : C0;
         if (out && 'elliptic' in out) { const el = out.elliptic; if (!el) S.res.bqTimeout = 'the bounded enumeration of the ellipse'; else Object.assign(C, { final: true, verdict: el.solutions.length ? 'complete' : 'none', solutions: el.solutions, cert: el.empty ? 'The real locus is empty (negative definite discriminant with no real points).' : `Negative discriminant: the curve is a bounded ellipse, so ${DE.varTex(P.vars[d.i])} lies in [${el.range[0]}, ${el.range[1]}]; every value was checked exactly.` }); }
         else if (out && out.timeout) S.res.bqTimeout = out.timeout;
-        else if (out) binQuadSolver(P, d, C, out);
+        else if (out) binQuadSolver(PQ, d, C, out);
+        if (sub && (C.verdict || C.final)) { // lift the solved two-variable equation back to the whole system
+          const sols = (C.solutions || []).map(sub.lift).filter(v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } });
+          const par = Array.isArray(C.param) ? C.param : C.param ? [C.param] : [];
+          Object.assign(C0, C, { solutions: sols, param: [`P:${sub.pre}`, sub.reducedTex, ...par, `P:In every case $${sub.elimTex}$.`], cert: `${sub.pre.replace(/:$/, '.')} ${C.cert || ''}`.trim() });
+        }
         renderAll(); plotFit();
       }
       if (S.res.complete && S.res.complete.final && S.res.complete.egypt) { renderAll(); plotFit(); return; }
@@ -355,9 +361,40 @@ function branchMordell(b) { // complete integer solutions of a split branch via 
   return { k: mo.data.k, r, meth, pts, tex: mordellTexFor(b.sub, mo) };
 }
 // complete solution of a x^2 + b xy + c y^2 + d x + e y + f = 0 with D >= 0 (engine: solveBinQuad)
+// after eliminating linear unknowns, one equation in two unknowns may be left: hand it to the binary quadratic solver, then lift back
+function setupReduction(P, L, C) {
+  if (P.domain !== 'Z' || !L.d.every(x => x === 1n) || L.kern || L.residual.length !== 1 || Object.values(S.cons).some(Boolean)) return;
+  const V0 = P.vars.map(DE.varTex); const usedR = L.free.filter(i => L.residual[0].some(t => t.e[i]));
+  if (usedR.length === 1) { // the leftover equation involves one unknown: its integer roots, the other free unknowns arbitrary
+    const i = usedR[0], c = []; for (const t of L.residual[0]) c[t.e[i]] = (c[t.e[i]] || 0n) + t.c; for (let k = 0; k < c.length; k++) c[k] = c[k] || 0n;
+    const rr = DE.uRatRoots(c); if (!rr) return; const roots = rr.filter(r => r.d === 1n).map(r => r.n);
+    const others = L.free.filter(j => j !== i);
+    const elimTex = L.pure.map((p, j) => `${V0[p]} = ${L.ell[j].num.length ? DE.termsTex(L.ell[j].num, P.vars) : '0'}`).join(',\\ ');
+    const pre = `$${L.pure.map(p => V0[p]).join(', ')}$ occur${L.pure.length === 1 ? 's' : ''} only linearly: $${elimTex}$. Substituting leaves $${DE.termsTex(L.residual[0], P.vars)} = 0$, which involves only $${V0[i]}$`;
+    if (!roots.length) { Object.assign(C, { final: true, noSearch: true, verdict: 'none', cert: `${pre}, and it has no integer root.` }); return; }
+    const sols = []; for (const r0 of roots) for (const t of [0n, 1n, -1n, 2n, -2n]) { const fv = L.free.map(j => j === i ? r0 : others.length ? t : 0n); const v = L.at(fv, []).map(DE.rstr); if (!sols.some(w => w.join() === v.join())) sols.push(v); }
+    const fam = roots.map(r0 => { const x = P.vars.map(() => 0n); const sub = L.pure.map((p, j) => { const ts = L.ell[j].num.map(t => { const e = t.e.slice(); let c2 = t.c; if (e[i]) { c2 *= r0 ** BigInt(e[i]); e[i] = 0; } return { c: c2, e }; }); const M = new Map(); for (const t of ts) { const k = t.e.join('.'); M.set(k, (M.get(k) || 0n) + t.c); } const tt = [...M].filter(([, v]) => v).map(([k, v]) => ({ c: v, e: k.split('.').map(Number) })); return `${V0[p]} = ${tt.length ? DE.termsTex(tt, P.vars) : '0'}`; });
+      return `${V0[i]} = ${r0},\\ ${sub.join(',\\ ')}`; });
+    Object.assign(C, { final: true, noSearch: true, verdict: others.length ? 'infinite' : 'complete', order: 'sample', src: 'complete', solutions: sols.filter(v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } }),
+      param: [`P:${pre}, with integer root${roots.length === 1 ? '' : 's'} ${roots.map(r0 => '$' + r0 + '$').join(' and ')}. ${others.length ? `So the solutions are, for every $${others.map(j => V0[j]).join(', ')} \\in \\mathbb{Z}$:` : 'So the solutions are:'}`, ...fam],
+      vtext: others.length ? `Infinitely many solutions, in ${roots.length} famil${roots.length === 1 ? 'y' : 'ies'}; the general solution is below.` : undefined,
+      cert: `${pre}; its integer roots are ${roots.join(', ')} (rational root theorem). Every solution arises exactly once.` });
+    return;
+  }
+  if (usedR.length !== 2 || L.free.length !== 2) return;
+  const eqText = DE.termsText(L.residual[0], P.vars).replace(/\*\*/g, '^') + ' = 0';
+  const P2 = DE.buildProblem([eqText], { domain: 'Z' }); if (!P2.ok) return;
+  const bq = DE.classify(P2).fam.find(f => f.id === 'binquad'); if (!bq) return;
+  const V = P.vars.map(DE.varTex);
+  const lift = v2 => { const fv = L.free.map(i => BigInt(v2[P2.vars.indexOf(P.vars[i])])); return L.at(fv, []).map(DE.rstr); };
+  const elimTex = L.pure.map((i, j) => { const e = L.ell[j]; return `${V[i]} = ${e.num.length ? DE.termsTex(e.num, P.vars) : '0'}`; }).join(',\\ ');
+  S.sub = { P: P2, lift, elimTex, pre: `$${L.pure.map(i => V[i]).join(', ')}$ occur${L.pure.length === 1 ? 's' : ''} only linearly${L.pure.length === 1 ? '' : ', with a unimodular coefficient matrix'}: $${elimTex}$. Substituting leaves one equation in $${L.free.map(i => V[i]).join(', ')}$:`, reducedTex: DE.eqTex(P2.eqs[0], P2.vars) };
+  S.bqPending = bq.data;
+}
 // variables that occur only linearly (with constant coefficients) are eliminated exactly: a complete parametrization
 function linElimSolver(P, C) {
-  const L = DE.linearElim(P); if (!L || L.reduced || L.tooMany) return;
+  const L = DE.linearElim(P); if (!L || L.tooMany) return;
+  if (L.reduced) { setupReduction(P, L, C); return; }
   const V = P.vars.map(DE.varTex), F = L.free.map(i => V[i]), Lv = L.pure.map(i => V[i]);
   const list = xs => xs.length === 1 ? '$' + xs[0] + '$' : xs.slice(0, -1).map(x => '$' + x + '$').join(', ') + ' and $' + xs[xs.length - 1] + '$';
   const anyCons = Object.values(S.cons).some(Boolean);
@@ -988,7 +1025,7 @@ function renderClaudePanel() {
   const why = settled ? 'The engine has settled this equation. Claude can add what the engine cannot: why the method works, a proof you can follow, the history and literature, and related equations worth trying.' : 'The engine has not settled this equation. Claude can look for a transformation or a proof, search for more solutions with the page\'s exact tools, connect it to the literature, and say honestly what is known.';
   const state = S.claudeBusy ? '' : S.claude ? `<p class="note">Claude's report for this equation is below (${esc(TIERS.find(t => t[0] === S.claude.tier)?.[1] || S.claude.tier)}${S.claude.fromCache ? ', saved' : ''}).</p>` : `<p class="note">Not run yet for this equation. It runs only when you click, on your own Claude usage.</p>`;
   const tierHelp = `<p class="note">Quick: a short take in seconds. Standard: about a minute. Deep: the most capable model, a few minutes, best for unsettled equations.</p>`;
-  if (!sample) { el.innerHTML = head + `<div class="card"><p class="note">${hasClaude ? 'Connecting to Claude…' : 'Open this page inside Claude to let Claude analyze the equation with the engine\'s tools.'}</p></div>`; return; }
+  if (!sample) { el.innerHTML = head + `<div class="card"><p class="note">${hasClaude ? 'Connecting to Claude…' : 'Open this page inside Claude to let Claude analyze the equation with the engine\'s tools.'}</p></div>` + (S.claude ? claudeReportHtml(S.claude) : ''); return; }
   const cached = S.cachedReport && !S.claude ? `<p class="note">A saved report from ${esc(S.cachedReport.created)} (${esc(S.cachedReport.tier)}) exists for this equation. <button class="am-btn" id="showCached">Show it</button></p>` : '';
   const tiers = `<span class="am-seg">${TIERS.map(([k, l]) => `<button class="am-btn${S.tier === k ? ' is-on' : ''}" data-tier="${k}" aria-pressed="${S.tier === k}">${l}</button>`).join('')}</span>`;
   const pyNote = PY.state === 'ready' ? '<span class="note">SymPy available to Claude.</span>' : '';
@@ -1056,7 +1093,7 @@ ${PY.state === 'ready' ? '- run_sympy: run Python with SymPy loaded (print resul
 6. When you reduce the problem to a standard family, check the reduced equation with analyze_equations, and for a Mordell equation call lookup_mordell: its result is a complete, proven answer, so report the solutions (verified) and status complete, citing the table and the bibliography ids it names. Never write "as I recall" about anything a tool here can check; if no tool covers it, cite a bibliography id or say plainly that it is not verified here.
 
 FINAL MESSAGE: only this JSON object (no other text):
-{"summary": "2-4 sentences", "classification": "one line", "status": "complete|infinite|none|partial|open|unknown", "status_note": "what exactly is proved and how", "transformations": [{"description": "...", "lhs": "expression", "rhs": "expression"}], "methods": [{"name": "...", "how": "..."}], "argument": "the proof or proof sketch, or the best partial argument", "solutions": [{"values": {"${P.vars[0]}": "..."}, "note": "..."}], "families": [{"description": "...", "latex": "..."}], "references": [{"id": "curated id or null", "cite": "full citation", "why": "..."}], "sage": "Sage code worth running, or empty", "magma": "Magma code worth running, or empty", "next_steps": ["..."]}`;
+{"summary": "2-4 sentences", "classification": "one line", "status": "complete|infinite|none|partial|open|unknown", "status_note": "what exactly is proved and how", "transformations": [{"description": "...", "lhs": "expression", "rhs": "expression"}], "methods": [{"name": "...", "how": "..."}], "argument": "the proof or proof sketch, or the best partial argument", "solutions": [{"values": {"${P.vars[0]}": "..."}, "note": "..."}], "families": [{"description": "... ($...$ allowed)", "latex": "bare LaTeX, no $ delimiters", "members": [{"${P.vars[0]}": "..."}, "at least 4 explicit members, which the page verifies"], "param": {"${P.vars[0]}": "polynomial in t"}, "map": {"${P.vars[0]}": "expression in the unknowns"}}], "references": [{"id": "curated id or null", "cite": "full citation", "why": "..."}], "sage": "Sage code worth running, or empty", "magma": "Magma code worth running, or empty", "next_steps": ["..."]}`;
 }
 function claudeTools() {
   const P = S.P; const tools = [
@@ -1108,21 +1145,58 @@ function processClaude(o, fromCache) {
   const sols = (Array.isArray(o.solutions) ? o.solutions : []).slice(0, 60).map(s => { try { const vals = DE.parseAssignment(P, s.values || s); const v = DE.verify(P, vals); return { vals: vals.map(DE.rstr), ok: v.ok, why: v.why, note: s.note || '' }; } catch (err) { return { bad: String(err.message), raw: JSON.stringify(s.values || s), ok: false, note: s.note || '' }; } });
   const refs = (Array.isArray(o.references) ? o.references : []).slice(0, 20).map(r => ({ r, id: matchRef(r) }));
   const trans = (Array.isArray(o.transformations) ? o.transformations : []).slice(0, 12).map(t => { let ok = null; try { if (t.lhs && t.rhs) ok = DE.identityCheck(t.lhs, t.rhs).identical; } catch (_) { ok = null; } return { t, ok }; });
-  return { o, sols, refs, trans, fromCache, tier: S.tier };
+  const fams = (Array.isArray(o.families) ? o.families : []).slice(0, 8).map(f => checkFamily(P, f));
+  return { o, sols, refs, trans, fams, fromCache, tier: S.tier };
+}
+// a family from Claude: verify its listed members, its parametrization (by expansion) and its map (applied to the members)
+function checkFamily(P, f) {
+  const out = { f, members: 0, membersOk: 0, param: null, map: null };
+  const okV = vals => { try { return DE.verify(P, vals).ok; } catch (e) { return false; } };
+  const mem = []; for (const m of (Array.isArray(f.members) ? f.members : []).filter(m => m && typeof m === 'object').slice(0, 20)) { out.members++; try { const v = DE.parseAssignment(P, m); if (okV(v)) { out.membersOk++; mem.push(v); } } catch (e) { /* unreadable */ } }
+  const one = P.vars.every(v => /^[a-z]$/i.test(v));
+  if (f.param && typeof f.param === 'object' && P.vars.every(v => f.param[v] != null)) {
+    try { const sub = s => s.replace(/\*\*/g, '^').replace(/\b([A-Za-z_]\w*)\b/g, (w) => P.vars.includes(w) ? `(${f.param[w]})` : w);
+      out.param = P.eqs.every(e => DE.identityCheck(sub(DE.termsText(e.terms, P.vars)), '0').identical); } catch (e) { out.param = null; }
+  }
+  if (f.map && typeof f.map === 'object' && one && mem.length && P.vars.every(v => f.map[v] != null)) {
+    try { let ok = 0, tried = 0; for (const v0 of mem.slice(0, 4)) { let v = v0; for (let k = 0; k < 2; k++) { const env = {}; P.vars.forEach((n, i) => { env[n] = v[i]; }); v = P.vars.map(n => DE.exprEval(String(f.map[n]), env)); tried++; if (okV(v)) ok++; } }
+      out.map = { ok, tried }; } catch (e) { out.map = null; }
+  }
+  return out;
+}
+// a long formula: break after a top-level '=' (MathML cannot line-break), one line each side
+function longTex(s) {
+  if (s.length < 48) return tex(s, true);
+  let depth = 0, cut = -1; for (let i = 0; i < s.length; i++) { const ch = s[i]; if (ch === '{' || ch === '(' || ch === '[') depth++; else if (ch === '}' || ch === ')' || ch === ']') depth--; else if (ch === '=' && depth === 0 && s[i - 1] !== '\\') { cut = i; break; } }
+  if (cut < 0) return tex(s, true);
+  return `<div>${tex(s.slice(0, cut).trim() + ' \\;=', true)}</div><div style="padding-left:1.2em">${tex(s.slice(cut + 1).trim(), true)}</div>`;
+}
+const bareTex = s => String(s || '').trim().replace(/^\$\$?|\$\$?$/g, '').replace(/^\\\[|\\\]$/g, '').trim();
+function familyStatus(c) {
+  const bits = [];
+  if (c.members) bits.push(c.membersOk === c.members ? `${c.members} listed member${c.members === 1 ? '' : 's'} verified` : `${c.membersOk} of ${c.members} listed members verified`);
+  if (c.param === true) bits.push('the parametrization satisfies the equations identically (checked by expansion)'); else if (c.param === false) bits.push('the parametrization does not satisfy the equations identically');
+  if (c.map) bits.push(c.map.ok === c.map.tried ? `the map sends members to solutions (${c.map.tried} checks)` : `the map failed ${c.map.tried - c.map.ok} of ${c.map.tried} checks`);
+  const good = (c.members ? c.membersOk === c.members : true) && c.param !== false && (!c.map || c.map.ok === c.map.tried) && (c.members || c.param);
+  if (!bits.length) return `<p class="note">${badge('open', 'not checked')} No explicit members or parametrization were given, so the page could not check this family.</p>`;
+  return `<p class="note">${badge(good ? 'ok' : 'bad', good ? 'checked' : 'problem')} Checked by the page: ${bits.join('; ')}.</p>`;
 }
 function claudeReportHtml(c) {
   const o = c.o; const st = { complete: 'complete', infinite: 'complete', none: 'none', partial: 'partial', open: 'open' }[o.status] || 'partial';
-  const parts = [];
-  parts.push(`<div class="card rich"><h4>Claude's report ${badge(st, o.status || 'unknown')} ${c.fromCache ? '<span class="badge">saved</span>' : ''}</h4>${o.classification ? `<p><i>${esc(o.classification)}</i></p>` : ''}${rich(o.summary)}${o.status_note ? `<p class="note">${rich(o.status_note)}</p>` : ''}</div>`);
-  if (c.trans.length) parts.push(`<div class="card"><h4>Transformations</h4>${c.trans.map(({ t, ok }) => `<div class="rich">${rich(t.description || '')}${t.lhs && t.rhs && !(ok === true && trivialIdentity(t.lhs, t.rhs)) ? `<div class="bigeq" style="font-size:18px">${safeExprTex(t.lhs)} ${tex('=')} ${safeExprTex(t.rhs)} ${ok === true ? '<span class="badge ok" title="The page expanded both sides with exact arithmetic and found them equal, so this step is not taken on Claude\'s word.">checked by expansion</span>' : ok === false ? badge('bad', 'not an identity') : badge('open', 'not checkable')}</div>` : ''}</div>`).join('')}</div>`);
-  if (Array.isArray(o.methods) && o.methods.length) parts.push(`<div class="card rich"><h4>Methods</h4>${o.methods.map(m => `<p><b>${esc(m.name || '')}</b>: ${rich(m.how || '').replace(/^<p>|<\/p>$/g, '')}</p>`).join('')}</div>`);
-  if (o.argument) parts.push(`<div class="card rich"><h4>Argument</h4>${rich(o.argument)}</div>`);
-  if (c.sols.length) parts.push(`<div class="card"><h4>Solutions Claude proposed</h4><div class="sols">${c.sols.map(s => s.vals ? `<span class="sol">${tex(DE.solTex(s.vals))}<small>${s.ok ? 'verified' : 'FAILS: ' + esc(s.why.join('; '))}</small></span>` : `<span class="sol"><small>unreadable: ${esc(s.raw)}</small></span>`).join('')}</div></div>`);
-  if (Array.isArray(o.families) && o.families.length) parts.push(`<div class="card rich"><h4>Families</h4>${o.families.map(f => `${rich(f.description || '')}${f.latex ? `<div class="bigeq">${tex(f.latex, true)}</div>` : ''}`).join('')}<p class="note">Parametric families are Claude's claims; spot-check members with the disagree form below.</p></div>`);
-  if (c.refs.length) parts.push(`<div class="card"><h4>References</h4><ul class="refs">${c.refs.map(({ r, id }) => `<li>${id ? `${esc(REFS[id].c)} ${httpsLink(REFS[id].u)} ${badge('ok', 'in library')}` : `${esc(r.cite || '')} ${badge('open', 'unverified — check before citing')}`}${r.why ? `<br><span class="note">${esc(r.why)}</span>` : ''}</li>`).join('')}</ul></div>`);
+  const parts = []; const sec = (t, body) => body ? `<h5 class="sub">${t}</h5>${body}` : '';
+  const steps = c.trans.filter(({ t, ok }) => t.lhs && t.rhs && !(ok === true && trivialIdentity(t.lhs, t.rhs)) || (t.description && !(t.lhs && t.rhs)));
+  const body = [
+    `<h4>Claude's analysis ${badge(st, o.status || 'unknown')} ${c.fromCache ? '<span class="badge">saved</span>' : ''}</h4>${o.classification ? `<p><i>${esc(o.classification)}</i></p>` : ''}${rich(o.summary)}${o.status_note ? `<p class="note">${rich(o.status_note)}</p>` : ''}`,
+    sec('Argument', o.argument ? rich(o.argument) : ''),
+    sec('Steps checked by the page', steps.map(({ t, ok }) => `<div class="step">${rich(t.description || '')}${t.lhs && t.rhs ? `<div class="bigeq" style="font-size:18px">${safeExprTex(t.lhs)} ${tex('=')} ${safeExprTex(t.rhs)} ${ok === true ? '<span class="badge ok" title="The page expanded both sides with exact arithmetic and found them equal.">checked by expansion</span>' : ok === false ? badge('bad', 'not an identity') : badge('open', 'not checkable')}</div>` : ''}</div>`).join('')),
+    sec('Families', (c.fams || []).map(fc => `<div class="step">${rich(fc.f.description || '')}${fc.f.latex ? `<div class="bigeq fam">${longTex(bareTex(fc.f.latex))}</div>` : ''}${familyStatus(fc)}</div>`).join('')),
+    sec('Solutions Claude proposed', c.sols.length ? `<div class="sols">${c.sols.map(s => s.vals ? `<span class="sol">${tex(DE.solTex(s.vals))}<small>${s.ok ? 'verified' : 'FAILS: ' + esc(s.why.join('; '))}</small></span>` : `<span class="sol"><small>unreadable: ${esc(s.raw)}</small></span>`).join('')}</div>` : ''),
+    sec('References', c.refs.length ? `<ul class="refs">${c.refs.map(({ r, id }) => `<li>${id ? `${esc(REFS[id].c)} ${httpsLink(REFS[id].u)} ${badge('ok', 'in library')}` : `${esc(r.cite || '')} ${badge('open', 'not in the library: check before citing')}`}${r.why ? `<br><span class="note">${esc(r.why)}</span>` : ''}</li>`).join('')}</ul>` : ''),
+    (Array.isArray(o.methods) && o.methods.length) || (Array.isArray(o.next_steps) && o.next_steps.length) ? `<details class="sub"><summary>Methods${Array.isArray(o.next_steps) && o.next_steps.length ? ' and next steps' : ''}</summary>${(o.methods || []).map(m => `<p><b>${esc(m.name || '')}</b>: ${rich(m.how || '').replace(/^<p>|<\/p>$/g, '')}</p>`).join('')}${Array.isArray(o.next_steps) && o.next_steps.length ? `<ul class="refs">${o.next_steps.map(s => `<li>${rich(s).replace(/^<p>|<\/p>$/g, '')}</li>`).join('')}</ul>` : ''}</details>` : ''
+  ];
+  parts.push(`<div class="card rich claude">${body.join('')}</div>`);
   const code = [o.sage ? codeBlock('cSage', 'Sage (from Claude)', String(o.sage), `<a class="am-btn" href="${esc(sagecellUrl(String(o.sage)))}" target="_blank" rel="noopener">Open in SageMathCell</a>`) : '', o.magma ? codeBlock('cMagma', 'Magma (from Claude)', String(o.magma)) : ''].join('');
   if (code) parts.push(`<div class="card">${code}</div>`);
-  if (Array.isArray(o.next_steps) && o.next_steps.length) parts.push(`<div class="card rich"><h4>Next steps</h4><ul class="refs">${o.next_steps.map(s => `<li>${rich(s).replace(/^<p>|<\/p>$/g, '')}</li>`).join('')}</ul></div>`);
   return parts.join('');
 }
 function safeExprTex(s) { const p = DE.parseEquation(String(s)); if (p.ok) return tex(p.latex.replace(/ = 0$/, '')); return `<code>${esc(s)}</code>`; }
@@ -1389,7 +1463,7 @@ function fmt(v) {
 /* ---------------- 3D view: one equation in three unknowns (or homogeneous in four, chart w = 1) ---------------- */
 const V3 = { on: false, chart: -1, B: 1, mode: '', key: '', rotX: -0.42, rotY: 0.75, dist: 6.9, auto: true, raf: 0, dirty: true, pts: [], hoverI: -1 };
 window.__V3 = V3; // for tests
-window.__dio = { load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !S.res || !S.res.local, timeout: S.res && S.res.bqTimeout }; } }; // for the benchmark
+window.__dio = { load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !S.res || !S.res.local, timeout: S.res && S.res.bqTimeout }; } }; // for the benchmark
 const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 function loadThree() {
   if (window.THREE) return Promise.resolve(window.THREE);

@@ -1,0 +1,1035 @@
+{
+ "when": "2026-12-03 01:40",
+ "sec": 5,
+ "rows": [
+  {
+   "r": 1,
+   "eq": "x^3 - 6x^2 + 11x - 6 = 0",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 3 solutions.",
+   "n": 3,
+   "sec": 0.6
+  },
+  {
+   "r": 1,
+   "eq": "2x^3 - 3x^2 - 11x + 6 = 0",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions.",
+   "n": 2,
+   "sec": 0.6
+  },
+  {
+   "r": 1,
+   "eq": "2x^3 - 3x^2 - 11x + 6 = 0",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 3 solutions.",
+   "n": 3,
+   "sec": 0.6
+  },
+  {
+   "r": 1,
+   "eq": "x^5 - x - 1 = 0",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 1,
+   "eq": "x^4 - 10x^2 + 1 = 0",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 1,
+   "eq": "6x^2 - 5x + 1 = 0",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 1,
+   "eq": "6x^2 - 5x + 1 = 0",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions.",
+   "n": 2,
+   "sec": 0.6
+  },
+  {
+   "r": 1,
+   "eq": "x^10 = 1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions (1 up to the sign of x).",
+   "n": 2,
+   "sec": 4.3
+  },
+  {
+   "r": 1,
+   "eq": "x^7 = 128",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 1 solution.",
+   "n": 1,
+   "sec": 0.6
+  },
+  {
+   "r": 2,
+   "eq": "6x + 10y + 15z = 1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions; the general solution is below.",
+   "n": 7,
+   "sec": 0.6
+  },
+  {
+   "r": 2,
+   "eq": "3x + 6y = 5",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 2,
+   "eq": "x + y + z = 6 ; x - y = 2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions; the general solution is below.",
+   "n": 5,
+   "sec": 0.6
+  },
+  {
+   "r": 2,
+   "eq": "x + y = 5 ; x - y = 1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 1 solution.",
+   "n": 1,
+   "sec": 0.6
+  },
+  {
+   "r": 2,
+   "eq": "x + y = 5 ; x - y = 2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 2,
+   "eq": "x + y = 5 ; x - y = 2",
+   "d": "Q",
+   "cons": [],
+   "res": "FOUND",
+   "why": "1 found, not proven complete",
+   "verdict": "1 solution found; completeness not established.",
+   "n": 1,
+   "sec": 5.1
+  },
+  {
+   "r": 2,
+   "eq": "2x + 3y = 1",
+   "d": "Q",
+   "cons": [],
+   "res": "FOUND",
+   "why": "150 found",
+   "verdict": "150 solutions found; completeness not established.",
+   "n": 150,
+   "sec": 0.6
+  },
+  {
+   "r": 2,
+   "eq": "3x + 5y = 7",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "MISS",
+   "why": "not proven",
+   "verdict": "Complete: 0 solutions.",
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 2,
+   "eq": "3x + 5y = 22",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 1 solution.",
+   "n": 1,
+   "sec": 0.6
+  },
+  {
+   "r": 2,
+   "eq": "6x + 9y + 20z = 43",
+   "d": "Z",
+   "cons": [
+    "nonneg"
+   ],
+   "res": "MISS",
+   "why": "not proven",
+   "verdict": "No solutions found (search reached height 3085).",
+   "n": 0,
+   "sec": 5.1
+  },
+  {
+   "r": 3,
+   "eq": "x^2 - 61y^2 = 1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions; the general solution is below.",
+   "n": 22,
+   "sec": 5.5
+  },
+  {
+   "r": 3,
+   "eq": "3x^2 - xy - y^2 = 36",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions, in 6 families; the general solution is below.",
+   "n": 14,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 + xy + y^2 = 49",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 18 solutions (5 up to a joint sign change of (x, y) and order).",
+   "n": 18,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 - y^2 = 36",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 6 solutions (2 up to the signs of x and y).",
+   "n": 6,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 - 2xy + y^2 = y",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions, in 1 family; the general solution is below.",
+   "n": 14,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "xy = 2x + 3y + 7",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 4 solutions.",
+   "n": 4,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 - 3y^2 = 2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "n": 0,
+   "sec": 5.1
+  },
+  {
+   "r": 3,
+   "eq": "x^2 + y^2 = 2025",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 12 solutions (2 up to the signs of x and y and order).",
+   "n": 12,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 + 3y^2 = 84",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 12 solutions (3 up to the signs of x and y).",
+   "n": 12,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 - 5y^2 = -1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions; the general solution is below.",
+   "n": 24,
+   "sec": 5.1
+  },
+  {
+   "r": 3,
+   "eq": "x^2 - 34y^2 = -1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 - 6y^2 = 3",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions, in 2 families; the general solution is below.",
+   "n": 16,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "3x^2 + 2y^2 = 7",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 - 1000003y^2 = 1000007000013",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions, in 32 families; the general solution is below.",
+   "n": 16,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 + y^2 = 3",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 + y^2 = 21",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 + y^2 = 2",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many rational solutions; the general solution is below.",
+   "n": 20,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 - 2y^2 = 7",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many rational solutions; the general solution is below.",
+   "n": 16,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "3x^2 + 5y^2 = 7",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 4,
+   "eq": "x^2 + y^2 + z^2 = 100",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 30 solutions (2 up to the signs of x, y and z and order).",
+   "n": 30,
+   "sec": 0.6
+  },
+  {
+   "r": 4,
+   "eq": "x^2 + y^2 + z^2 = 7",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 4,
+   "eq": "x^2 + y^2 = z^2 + 1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many integer solutions; an explicit infinite family is below (not all solutions",
+   "n": 152,
+   "sec": 0.6
+  },
+  {
+   "r": 4,
+   "eq": "x^2 + y^2 = z^2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many primitive integer solutions; the general solution is below.",
+   "n": 12,
+   "sec": 0.6
+  },
+  {
+   "r": 4,
+   "eq": "xy = z^2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many primitive integer solutions; the general solution is below.",
+   "n": 17,
+   "sec": 0.6
+  },
+  {
+   "r": 4,
+   "eq": "x^2 + y^2 = 3z^2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Only the trivial solution (0, 0, 0).",
+   "n": 1,
+   "sec": 0.6
+  },
+  {
+   "r": 4,
+   "eq": "x^2 + y^2 + z^2 = 7",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 4,
+   "eq": "x^2 + y^2 + z^2 = 3",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many rational solutions; the general solution is below.",
+   "n": 29,
+   "sec": 0.6
+  },
+  {
+   "r": 4,
+   "eq": "x^2 + y^2 - z^2 = 5",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many integer solutions; an explicit infinite family is below (not all solutions",
+   "n": 170,
+   "sec": 0.6
+  },
+  {
+   "r": 4,
+   "eq": "x^2 + 2y^2 + 3z^2 = 0",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Only the trivial solution (0, 0, 0).",
+   "n": 1,
+   "sec": 0.6
+  },
+  {
+   "r": 5,
+   "eq": "x^2 + y^2 + z^2 + w^2 = 30",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 576 solutions (2 up to the signs of w, x, y and z and order).",
+   "n": 576,
+   "sec": 0.6
+  },
+  {
+   "r": 5,
+   "eq": "x^2 + y^2 + z^2 = w^2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many primitive integer solutions; the general solution is below.",
+   "n": 9,
+   "sec": 0.6
+  },
+  {
+   "r": 5,
+   "eq": "x^2 + y^2 = z^2 + w^2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many primitive integer solutions; the general solution is below.",
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 5,
+   "eq": "a^2 + b^2 + c^2 + d^2 + e^2 = 1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 10 solutions (1 up to the signs of a, b, c, d and e and order).",
+   "n": 10,
+   "sec": 0.6
+  },
+  {
+   "r": 5,
+   "eq": "x^2 + y^2 + z^2 + w^2 = 7",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many rational solutions; the general solution is below.",
+   "n": 44,
+   "sec": 0.6
+  },
+  {
+   "r": 6,
+   "eq": "y^2 = x^3 + 17",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 16 solutions (8 up to the sign of y).",
+   "n": 16,
+   "sec": 0.6
+  },
+  {
+   "r": 6,
+   "eq": "y^2 = x^3 - 2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions (1 up to the sign of y).",
+   "n": 2,
+   "sec": 0.6
+  },
+  {
+   "r": 6,
+   "eq": "y^2 = x^3 + 7",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 6,
+   "eq": "y^2 = x^3 + 1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 5 solutions (3 up to the sign of y).",
+   "n": 5,
+   "sec": 0.6
+  },
+  {
+   "r": 6,
+   "eq": "y^2 = x^3 + 1",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 5 solutions (3 up to the sign of y).",
+   "n": 5,
+   "sec": 0.6
+  },
+  {
+   "r": 6,
+   "eq": "y^2 = x^3 - x",
+   "d": "Q",
+   "cons": [],
+   "res": "FOUND",
+   "why": "3 found, not proven complete",
+   "verdict": "3 solutions found; completeness not established.",
+   "n": 3,
+   "sec": 5.5
+  },
+  {
+   "r": 6,
+   "eq": "y^2 = x^3 + 2",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many rational solutions: the Mordell\u2013Weil rank is 1.",
+   "n": 6,
+   "sec": 5.5
+  },
+  {
+   "r": 6,
+   "eq": "y^2 = x^3 + 4000",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions (1 up to the sign of y).",
+   "n": 2,
+   "sec": 0.6
+  },
+  {
+   "r": 6,
+   "eq": "y^2 = x^3 - 10000",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions (1 up to the sign of y).",
+   "n": 2,
+   "sec": 0.6
+  },
+  {
+   "r": 6,
+   "eq": "y^2 = x^3 + 8569",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 8 solutions (4 up to the sign of y).",
+   "n": 8,
+   "sec": 0.6
+  },
+  {
+   "r": 6,
+   "eq": "x^3 - 2y^3 = 1",
+   "d": "Z",
+   "cons": [],
+   "res": "FOUND",
+   "why": "2 found, not proven complete",
+   "verdict": "2 solutions found; completeness not established.",
+   "n": 2,
+   "sec": 5.5
+  },
+  {
+   "r": 6,
+   "eq": "x^3 + y^3 = 1729",
+   "d": "Z",
+   "cons": [],
+   "res": "FOUND",
+   "why": "4 found, not proven complete",
+   "verdict": "4 solutions (2 up to order) found; completeness not established.",
+   "n": 4,
+   "sec": 5.5
+  },
+  {
+   "r": 6,
+   "eq": "y^2 = x^3 - 3x + 5",
+   "d": "Z",
+   "cons": [],
+   "res": "MISS",
+   "why": "none found",
+   "verdict": "No solutions found (search reached height 2940671).",
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 6,
+   "eq": "3x^3 + 4y^3 + 5z^3 = 0",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Only the trivial solution (0, 0, 0).",
+   "n": 1,
+   "sec": 5.5
+  },
+  {
+   "r": 7,
+   "eq": "y^2 = x^4 + 1",
+   "d": "Z",
+   "cons": [],
+   "res": "FOUND",
+   "why": "2 found, not proven complete",
+   "verdict": "2 solutions (1 up to the signs of x and y) found; completeness not established.",
+   "n": 2,
+   "sec": 5.1
+  },
+  {
+   "r": 7,
+   "eq": "2y^2 = x^4 - 17",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 7,
+   "eq": "y^2 = x^4 - 2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "n": 0,
+   "sec": 5.1
+  },
+  {
+   "r": 7,
+   "eq": "x^2 + y^2 = z^2 ; x^2 - y^2 = w^2",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "MISS",
+   "why": "not proven",
+   "verdict": "No solutions found (search reached height 185).",
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 8,
+   "eq": "x^3 + y^3 + z^3 = 4",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "n": 0,
+   "sec": 5.1
+  },
+  {
+   "r": 8,
+   "eq": "x^3 + y^3 + z^3 = 3",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "10 solutions (3 up to order) found; completeness not established.",
+   "n": 10,
+   "sec": 5.1
+  },
+  {
+   "r": 8,
+   "eq": "x^3 + y^3 + z^3 = 42",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "6 solutions (1 up to order) found; completeness not established.",
+   "n": 6,
+   "sec": 5.1
+  },
+  {
+   "r": 8,
+   "eq": "x^2 + y^2 + z^2 = 3xyz",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions; the general solution is below.",
+   "n": 178,
+   "sec": 5.1
+  },
+  {
+   "r": 8,
+   "eq": "a^3 + b^3 + c^3 = d^3",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many nontrivial solutions are known; 101 are listed below.",
+   "n": 101,
+   "sec": 1.4
+  },
+  {
+   "r": 8,
+   "eq": "a^3 + b^3 = c^3 + d^3",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many nontrivial solutions are known; 200 are listed below.",
+   "n": 200,
+   "sec": 1.9
+  },
+  {
+   "r": 9,
+   "eq": "a^4 + b^4 = c^4 + d^4",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many nontrivial solutions are known; 8 are listed below.",
+   "n": 8,
+   "sec": 1.8
+  },
+  {
+   "r": 9,
+   "eq": "a^4 + b^4 + c^4 = d^4",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many nontrivial solutions are known; 2 are listed below.",
+   "n": 2,
+   "sec": 1.4
+  },
+  {
+   "r": 9,
+   "eq": "x^4 + y^4 = z^4 + 1",
+   "d": "Z",
+   "cons": [],
+   "res": "FOUND",
+   "why": "156 found",
+   "verdict": "156 solutions (11 up to the signs of x, y and z and swapping x and y) found; completeness ",
+   "n": 156,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "3x^3 + 4y^3 + 5z^3 = 0",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Only the trivial solution (0, 0, 0).",
+   "n": 1,
+   "sec": 5.5
+  },
+  {
+   "r": 10,
+   "eq": "n(n+1)(2n+1)/6 = m^2",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions.",
+   "n": 2,
+   "sec": 5.5
+  },
+  {
+   "r": 10,
+   "eq": "(x^5 - 1)/(x - 1) = y^2",
+   "d": "Z",
+   "cons": [],
+   "res": "FOUND",
+   "why": "6 found, not proven complete",
+   "verdict": "6 solutions (3 up to the sign of y) found; completeness not established.",
+   "n": 6,
+   "sec": 5.5
+  },
+  {
+   "r": 10,
+   "eq": "x^3 + y^3 = z^3",
+   "d": "Z",
+   "cons": [
+    "nonzero"
+   ],
+   "res": "MISS",
+   "why": "not proven",
+   "verdict": "No solutions found (search reached height 698).",
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 10,
+   "eq": "a^5 + b^5 + c^5 + d^5 = e^5",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "FOUND",
+   "why": "1 found",
+   "verdict": "1 nontrivial primitive solution, up to order and swapping sides found; completeness not es",
+   "n": 1,
+   "sec": 1.4
+  },
+  {
+   "r": 10,
+   "eq": "x^6 + y^6 + z^6 = a^6 + b^6 + c^6",
+   "d": "Z",
+   "cons": [
+    "nonzero"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many nontrivial solutions are known; 8 are listed below.",
+   "n": 8,
+   "sec": 2.2
+  },
+  {
+   "r": 10,
+   "eq": "a^2 + b^2 = d^2 ; a^2 + c^2 = e^2 ; b^2 + c^2 = f^2",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many: Saunderson's parametric family alone gives infinitely many primitive Eule",
+   "n": 6,
+   "sec": 5.1
+  },
+  {
+   "r": 10,
+   "eq": "yz = x^3 + 17 ; y^2 = z^2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 16 solutions.",
+   "n": 16,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "a/(b+c) + b/(c+a) + c/(a+b) = 4",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "MISS",
+   "why": "none found",
+   "verdict": "No solutions found (search reached height 1435).",
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 10,
+   "eq": "x^4 + y^4 = z^2",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "MISS",
+   "why": "not proven",
+   "verdict": "No solutions with x and y both nonzero; the rest are (0, t, \u00b1t\u00b2) and (t, 0, \u00b1t\u00b2).",
+   "n": 0,
+   "sec": 5.5
+  }
+ ],
+ "total": {
+  "SOLVED": 74,
+  "FOUND": 9,
+  "MISS": 7,
+  "WRONG": 0
+ },
+ "errors": []
+}

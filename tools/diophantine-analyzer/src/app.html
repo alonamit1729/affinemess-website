@@ -132,6 +132,12 @@ details.fold > summary h4 { margin:0; }
 details.fold > summary h4::before { content:'▸ '; color:var(--ink-faint); font-style:normal; }
 details.fold[open] > summary h4::before { content:'▾ '; }
 details.fold > p { margin-top:10px; }
+.card h5.sub { font-family:var(--mono); font-weight:400; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); margin:22px 0 8px; padding-top:14px; border-top:1px solid var(--line-soft); }
+.card .step { margin:0 0 12px; }
+.card .step .note { margin:2px 0 0; }
+details.sub { margin-top:18px; padding-top:12px; border-top:1px solid var(--line-soft); }
+details.sub > summary { cursor:pointer; font-family:var(--mono); font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); }
+details.sub[open] > summary { margin-bottom:8px; }
 .plotwrap.noplot { flex:0 0 auto; height:120px; min-height:0; }
 .plotwrap.is3d #plot { display:none; }
 #plot3d { position:absolute; inset:0; width:100%; height:100%; cursor:grab; touch-action:none; display:block; }
@@ -152,6 +158,7 @@ math mtable[columnalign="left"] mtd { text-align:left; } /* Chrome ignores colum
 math mo[fence="true"], math mo[stretchy="true"] { font-family:'STIX Two Math', 'Cambria Math', 'Latin Modern Math', math; }
 .bigeq { font-size:clamp(20px, 2.6vw, 28px); overflow-x:auto; overflow-y:hidden; padding:2px 0 6px; }
 .bigeq.param { font-size:20px; padding:2px 0; }
+.bigeq.fam { font-size:clamp(17px, 2.2vw, 22px); scrollbar-width:thin; } .bigeq.fam > div { overflow-x:auto; }
 .paramtext p { font-size:18px; line-height:1.5; margin:4px 0 6px; }
 ul.idents { padding-left:18px; margin:6px 0 0; } ul.idents > li { margin:0 0 14px; } .idcoords { font-size:17px; line-height:1.6; margin:6px 0 2px; } .idcoords > div { overflow-wrap:anywhere; }
 @media (max-width:600px) { .bigeq.param { font-size:16px; } .paramtext p { font-size:16.5px; } }

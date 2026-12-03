@@ -994,12 +994,12 @@ function linearElim(P, opts = {}) {
   const b = P.eqs.map(e => { const M = new Map(); for (const t of e.terms) if (!pure.some(i => t.e[i])) M.set(key(t.e), (M.get(key(t.e)) || 0n) - t.c); return M; }); // A ℓ = b(f)
   const { U, V, d, r } = smithForm(A);
   const c = U.map(row => { const M = new Map(); row.forEach((u, j) => { if (!u) return; for (const [k, v] of b[j]) M.set(k, (M.get(k) || 0n) + u * v); }); for (const [k, v] of M) if (!v) M.delete(k); return M; });
-  for (let i = r; i < m; i++) if (c[i].size) return { reduced: true, pure, free }; // leftover equations in the free variables alone: not handled yet
   const toTerms = M => [...M].map(([k, v]) => ({ c: v, e: k.split('.').map(Number) }));
   const cT = c.map(toTerms);
+  const residual = []; for (let i = r; i < m; i++) if (c[i].size) residual.push(cT[i]); // equations left in the free variables alone
   const Dl = d.reduce((L, x) => x === 1n ? L : L / bgcd(L, x) * x, 1n);
   let good = null, classes = 1;
-  if (P.domain === 'Z' && Dl > 1n) {
+  if (P.domain === 'Z' && Dl > 1n && !residual.length) {
     const k = free.length; const total = Number(Dl) ** k; if (!(total <= (opts.maxClasses || 200000))) return { tooMany: true, pure, free, D: Dl };
     classes = total; good = [];
     const f = new Array(k).fill(0n); const x = new Array(n).fill(0n);
@@ -1017,7 +1017,7 @@ function linearElim(P, opts = {}) {
     return { num: toTerms(M), den, t: [...Array(kern).keys()].map(k => V[j][r + k]) }; });
   const at = (fv, tv) => { const x = new Array(n).fill(0n); free.forEach((i, j) => { x[i] = fv[j]; }); const out = x.map(v => R(v));
     pure.forEach((i, j) => { let v = R(evalTermsInt(ell[j].num, x), ell[j].den); ell[j].t.forEach((s, k) => { v = radd(v, R(s * tv[k])); }); out[i] = v; }); return out; };
-  return { pure, free, A, d, r, D: Dl, good, classes, kern, ell, at, none: !!(good && !good.length) };
+  return { pure, free, A, d, r, D: Dl, good, classes, kern, ell, at, residual, reduced: residual.length > 0, none: !!(good && !good.length) };
 }
 
 /* ================= Polynomial identities: parametric families from the literature =================
