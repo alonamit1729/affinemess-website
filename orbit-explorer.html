@@ -308,14 +308,14 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
       <ul>
         <li>On ℝ, intervals and ℂ, a filled cycle point is <em>attracting</em> (its multiplier λ = <i>f</i>′(<i>x</i><sub>0</sub>)⋯<i>f</i>′(<i>x</i><sub>n−1</sub>) has |λ| &lt; 1), a hollow one is <em>repelling</em> (|λ| &gt; 1), and a half-filled one is <em>neutral</em> (|λ| = 1).</li>
         <li>On ℤ, ℤ/<i>n</i> and ℚ there is no derivative, so cycle points are simply filled. On ℤ/<i>n</i>, a hollow leaf is a point with no preimage.</li>
-        <li>No point is drawn twice: a sample orbit stops with a solid arrow at the first point that is already in the picture. A ringed point is the start <i>x</i><sub>0</sub> of a sample orbit (if that start already lies on a cycle or a tree, the point there is ringed). A dashed arrow into a ring means “converges to this cycle”; a dashed arrow out of a ring is a bi-infinite path emerging from a repelling cycle; on ℤ, a dashed arrow labeled <span class="m">+k</span> skips steps spent outside the window.</li>
+        <li>No point is drawn twice: a sample orbit stops with a solid arrow at the first point that is already in the picture. A dashed arrow into a ring means “converges to this cycle”; a dashed arrow out of a ring is a bi-infinite path emerging from a repelling cycle; on ℤ, a dashed arrow labeled <span class="m">+k</span> skips steps spent outside the window.</li>
       </ul>
       <p>On ℂ the picture is the plane itself, shaded by escape time, with the periodic points plotted where they are. Click a point or an orbit to highlight it. Drag to pan, scroll or pinch to zoom; labels appear as you zoom in.</p>
 
       <h3>On ℝ and on an interval</h3>
       <p><b>Cycles.</b> Points of period <i>n</i> are roots of <i>f</i><sup>n</sup>(<i>x</i>) − <i>x</i>. The applet evaluates this on a fine grid over [<i>a</i>, <i>b</i>], brackets each sign change, polishes it by bisection, and also hunts tangential roots where <i>f</i><sup>n</sup> only touches the diagonal. It sorts roots by their <em>least</em> period and merges points of the same cycle. On ℝ, [<i>a</i>, <i>b</i>] is only the search window and orbits may leave it; on an interval it is the space <i>X</i>, and cycles that leave it are discarded. For a polynomial of degree <i>d</i> ≥ 2 the table also shows the most cycles a period can have (see ℂ below), so you can see when the line has all of them, as for the logistic map at <i>r</i> = 4.</p>
       <p><b>Pre-periodic points.</b> Hanging off each cycle point <i>c</i> are its other preimages, the solutions of <i>f</i>(<i>y</i>) = <i>c</i> in the window, then their preimages, to the depth set in Options. These points land exactly on the cycle after finitely many steps.</p>
-      <p><b>Typical forward paths.</b> The applet follows a few hundred orbits from starting points spread over the window and reports their fate: converging to an attracting (or neutral) cycle, tending to ±∞, leaving the interval, or never settling. A few of each are drawn step by step, x<sub>0</sub> (ringed) → x<sub>1</sub> → …, until they are visually indistinguishable from their limit. A dashed arrow into a ring means “converges to this cycle”, aimed at the point that the orbit's next step approaches. An attracting cycle of period higher than the bound can turn up this way too; it is listed under “found by following orbits”.</p>
+      <p><b>Typical forward paths.</b> The applet follows a few hundred orbits from starting points spread over the window and reports their fate: converging to an attracting (or neutral) cycle, tending to ±∞, leaving the interval, or never settling. A few of each are drawn step by step, x<sub>0</sub> → x<sub>1</sub> → …, until they are visually indistinguishable from their limit. A dashed arrow into a ring means “converges to this cycle”, aimed at the point that the orbit's next step approaches. An attracting cycle of period higher than the bound can turn up this way too; it is listed under “found by following orbits”.</p>
       <p><b>Bi-infinite paths.</b> Start a hair away from a repelling cycle and iterate: the orbit moves away from the cycle and eventually meets its fate. Going backwards, the local inverse branch near the cycle contracts, so the backward orbit converges to the cycle. The result is a path infinite in both directions, from a repelling cycle (a dashed arrow leaves the cycle point) to an attractor, to ∞, or to nowhere in particular. For the logistic map in the period-3 window, such paths run from the repelling fixed points into the attracting 3-cycle.</p>
       <p><b>Rounding.</b> For maps like 2<i>x</i> mod 1, the tent map or the period-5 example, every floating-point orbit eventually lands exactly on a repelling cycle, because each step shifts out one bit of the binary expansion. That is an artifact, not dynamics, so such orbits are counted as never settling, and their drawn paths stop well before it happens.</p>
 
@@ -1923,7 +1923,6 @@ function buildRealGraph(A, opt) {
     const cut = shown.findIndex(x => find(x) >= 0);
     if (cut >= 0) {
       target = find(shown[cut]); shown = shown.slice(0, cut); ek = 'exact';
-      if (!cut && !P.bi) G.nodes[target].sampleStart = true;
     }
     let prev = target;
     for (let t = shown.length - 1; t >= 0; t--) {
@@ -2779,21 +2778,19 @@ function drawGraph() {
       else { ctx.beginPath(); ctx.arc(px, py, nr + 1, 0, 2 * Math.PI); ctx.fillStyle = col; ctx.fill(); }
     } else if (nd.role === 'path') {
       ctx.beginPath(); ctx.arc(px, py, nr * 0.85, 0, 2 * Math.PI); ctx.fillStyle = C.soft; ctx.fill();
-      if (nd.start) { ctx.beginPath(); ctx.arc(px, py, nr * 0.85 + 2.6, 0, 2 * Math.PI); ctx.lineWidth = 1.1; ctx.strokeStyle = C.soft; ctx.stroke(); }
     } else {
       ctx.beginPath(); ctx.arc(px, py, nr * 0.8, 0, 2 * Math.PI);
       const leaf = R.leafHollow && L.children[id].length === 0;
       if (leaf) { ctx.fillStyle = C.card; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = C.soft; ctx.stroke(); }
       else { ctx.fillStyle = nd.role === 'pre' ? C.faint : C.soft; ctx.fill(); }
     }
-    if (nd.sampleStart) { ctx.beginPath(); ctx.arc(px, py, (nd.cyc >= 0 ? nr + 1 : nr * 0.8) + 2.6, 0, 2 * Math.PI); ctx.lineWidth = 1.1; ctx.strokeStyle = C.soft; ctx.stroke(); }
     const isCyc = nd.cyc >= 0;
     let want;
     if (isCyc) {
       const len = g.cycles[nd.cyc].length, geo = L.cycGeom[nd.cyc];
       const room = len === 1 ? Infinity : 2 * Math.PI * geo[2] * s / len;
       want = showCycLabels && (nCycPts <= 60 || room >= 26 || s >= 1.6);
-    } else want = (nd.role === 'path' || nd.sample || nd.sampleStart) ? showPathLabels : showLabelsAll;
+    } else want = (nd.role === 'path' || nd.sample) ? showPathLabels : showLabelsAll;
     if (want) {
       const lab = R.label(nd);
       const a = L.ANG[id];
@@ -2818,7 +2815,7 @@ function drawGraph() {
         ctx.textAlign = qx > 0.3 ? 'left' : 'center';
         if (ctx.textAlign === 'center') ly += qy > 0 ? 7 : -4;
       }
-      const prio = isCyc ? 0 : nd.sampleStart ? 2 : nd.role === 'path' ? (nd.start ? 2 : 3 + nd.step) : nd.sample ? 3 : 20;
+      const prio = isCyc ? 0 : nd.role === 'path' ? (nd.start ? 2 : 3 + nd.step) : nd.sample ? 3 : 20;
       labels.push({ lab, lx, ly, align: ctx.textAlign, color: ctx.fillStyle, alpha: ctx.globalAlpha, prio, id });
     }
   }
@@ -3488,14 +3485,13 @@ function realNodeInfo(R, nd) {
   const fx = R.f(nd.v);
   const xl = exLab(exNode(R, nd.id));
   let t = 'x = ' + (xl ? xl + ' ≈ ' : '') + fmtR(nd.v, 9) + '   f(x) = ' + fmtR(fx, 7);
-  const st = nd.sampleStart ? '; also the start of a sample orbit' : '';
   if (nd.cyc >= 0) {
     const m = R.graph.cycMeta[nd.cyc];
     const c = A.cyc[m.aci];
     const em = (R.graph.extra || []).some(x => x.from === nd.id) ? '; a bi-infinite path emerges from it' : '';
-    return t + '   period ' + c.p + ', λ = ' + fmtR(c.lambda, 5) + ' (' + c.kind + ')' + em + st;
+    return t + '   period ' + c.p + ', λ = ' + fmtR(c.lambda, 5) + ' (' + c.kind + ')' + em;
   }
-  if (nd.role === 'pre') return t + '   pre-periodic: lands on ' + aCycle(A.cyc[nd.landsOn].p) + ' after ' + nd.depth + ' step' + (nd.depth === 1 ? '' : 's') + st;
+  if (nd.role === 'pre') return t + '   pre-periodic: lands on ' + aCycle(A.cyc[nd.landsOn].p) + ' after ' + nd.depth + ' step' + (nd.depth === 1 ? '' : 's');
   if (nd.role === 'path') {
     const to = nd.dest === 'cycle' ? 'converges to ' + cycleName(A.cyc[nd.destCi]) : { esc: 'tends to ±∞', wander: 'never settles', leaves: 'leaves ' + iv, undef: 'hits a point where f is undefined' }[nd.dest];
     return t + '   ' + (nd.start ? 'start of a sample orbit; ' : nd.bi ? 'on a bi-infinite path; ' : 'step ' + nd.step + ' of a sample orbit; ') + to;
