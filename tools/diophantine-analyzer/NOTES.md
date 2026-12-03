@@ -105,7 +105,8 @@ an API key behind a small server.
 ## Bremner–Macleod, N ≤ 200 (2026-12-03)
 - `data/bremner200.json` (46 KB): for each N ≤ 200, E_N: y² = x³ + (4N²+12N−3)x² + 32(N+3)x with proven rank (mwrank, or analytic rank 0 for N = 84, 122), generators, torsion, and the smallest positive point in canonical height (`k`, `T`, `hhat`), with exact digit counts and first/last 15 digits where Sage computed it. Built by `sage/bremner_table.py` → `bremner_smallest.py` (elliptic logs; scan in height order) → `bremner_exact.py`.
 - Ranks: 95 × 0, 95 × 1, 10 × 2. Positive solutions exist for 44 N; the rest have rank 0 or no rational point on the egg (x < 0). Checked: N = 4 → 9P (81 digits); N = 24 → 107P + T (33,644 digits), matching Alon's HackMD note; N = 178 → 2945P (≈173 million digits).
-- Open: N = 156 and 198 have rank 1 (proved) but no generator yet (PARI ellrank to effort 16 and Heegner points failed so far); the Analyzer leaves them unsettled.
+- N = 156 and 198: PARI found no point on E_N, but a 2-isogenous curve has a small one; mapping it back and saturating gives the generator (`sage/bremner_isogeny.py`, the trick Bremner–Macleod used). Smallest: 353P + T (5,231,784 digits) and 121P + T (726,373 digits).
+- Cross-check: all 38 rows of the corrected Table 2 (Bremner–Macleod corrigendum, 2025) agree with ours in the multiple and the digit count. Our table adds the rank-2 N with positive solutions (34, 94, 98, 114, 144, 152, 160, 166), which Table 2 does not list. N = 178's size (173,112,152 digits) is taken from the corrigendum.
 - The browser computes the smallest solution exactly up to ~6,000 digits (reduced rational arithmetic; Jacobian coordinates blow up without gcds).
 
 ## Roadmap (agreed 2026-12-02)

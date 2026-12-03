@@ -450,7 +450,7 @@ function bremnerSolver(P, C) {
   }
   const sm = row.smallest; if (!sm || !sm.k) return;
   const kTex = (sm.k.length === 1 ? `${sm.k[0] === 1 ? '' : sm.k[0]}P` : sm.k.map((k, i) => `${k === 1 ? '' : k === -1 ? '-' : k}P_{${i + 1}}`).join(' + ').replace(/\+ -/g, '- ')) + (sm.T ? ' + T' : '');
-  const exactD = Array.isArray(sm.digits) ? Math.max(...sm.digits) : typeof sm.digits === 'number' ? sm.digits : null;
+  const exactD = Array.isArray(sm.digits) ? Math.max(...sm.digits) : typeof sm.digits === 'number' ? sm.digits : sm.digitsLit || null;
   const digits = exactD || Math.round(sm.hhat * 0.6512), about = exactD ? '' : 'about ';
   S.bm.kTex = kTex; S.bm.digits = digits; S.bm.sm = sm;
   Object.assign(C, { final: true, noSearch: true, verdict: 'infinite', order: 'sample', familyOnly: true, solutions: [],
@@ -539,6 +539,7 @@ function bmCard() {
   if (b.sm && b.kTex) {
     const sm = b.sm; let tail = '';
     if (b.exact) tail = `<p>The Analyzer computed $${b.kTex}$ exactly and checked the resulting triple by substitution (${b.exact.map(s => s.length).join(', ')} digits).</p>`;
+    else if (sm.digitsLit) tail = `<p>The size is from the corrected Table 2 of Bremner–Macleod (2025); the point is too large to write out here.</p>`;
     else if (sm.head) tail = `<p>Its coordinates, computed exactly with Sage when the table was built: ${sm.head.map((h, i) => `$${h}\\ldots${sm.tail[i]}$ (${sm.digits[i].toLocaleString('en-US')} digits)`).join(', ')}.</p>`;
     lines.push(`<p>Every rational point is $${r.rank === 1 ? 'kP' : 'k_1P_1 + k_2P_2'} + T$ with $T$ torsion, and the canonical height is ${r.rank === 1 ? '$\\hat h(kP + T) = k^2\\hat h(P)$' : 'a positive definite quadratic form in $(k_1, k_2)$'}. Scanning points in order of height, the first one that gives a positive triple is $${b.kTex}$${sm.T ? ` with $T = (${sm.T[0]}, ${sm.T[1]})$` : ''} (height ${sm.hhat.toFixed(1)}): the smallest positive solution, with ${b.about || ''}${b.digits.toLocaleString('en-US')} digits.</p>`); if (tail) lines.push(tail);
   }
