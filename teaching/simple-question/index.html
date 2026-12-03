@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A simple question leads to depth · affine·mess</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..500,0..100&family=JetBrains+Mono:wght@400;500&family=Fredoka:wght@400..600&family=Patrick+Hand&family=Baloo+2:wght@400..700&family=Chakra+Petch:wght@400;500;600&display=swap">
+<script type="importmap">{"imports":{"three":"https://cdnjs.cloudflare.com/ajax/libs/three.js/0.180.0/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<style>
+/*
+  VOICE   Alon's narration is the clock; the picture follows his words
+  IDEA    squares and cubes -> y² = x³ -> a cusp -> smooth cubics -> geometry vs arithmetic
+  PICTURE a 16:9 frame (1600 x 900 virtual pixels), letterboxed in the stage, so the page and the video export match
+  COLOUR  --obj ink for curves, --act ochre for what is singled out, --track blue for integer points and answers
+*/
+/* am-kit v1 BEGIN */
+:root{
+  --paper:#F2EBD9; --paper-card:#FBF6E8; --paper-hover:#FFFAEC;
+  --ink:#1E1810; --ink-soft:#5C5142; --ink-faint:#8A7D66;
+  --accent:#B85820; --accent-deep:#8A3F12;
+  --grid:#D8CCAE; --line:#B8AB8A; --line-soft:#D4C9AC;
+  --serif:'Fraunces', Georgia, 'Times New Roman', serif;
+  --mono:'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+html, body { margin:0; height:100%; }
+body {
+  background:var(--paper); color:var(--ink);
+  font-family:var(--serif); font-weight:380; line-height:1.5;
+  font-variation-settings:"opsz" 14, "SOFT" 50;
+  -webkit-font-smoothing:antialiased;
+}
+*, *::before, *::after { box-sizing:border-box; }
+.am-app { height:100%; display:flex; flex-direction:column; overflow:hidden; }
+.am-bar {
+  display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; flex-shrink:0;
+  padding:10px 14px; background:var(--paper-card); border-bottom:1px solid var(--line);
+}
+.am-spacer { flex:1 1 auto; }
+.am-hint { font-size:14px; color:var(--ink-soft); line-height:1.3; }
+.am-hint b { font-weight:500; font-style:italic; color:var(--ink); }
+.am-label { font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); }
+.am-stage { position:relative; flex:1 1 auto; min-height:0; }
+.am-dots {
+  background-color:var(--paper-card);
+  background-image:radial-gradient(circle, var(--grid) 1px, transparent 1.4px);
+  background-size:32px 32px;
+}
+.am-home {
+  display:none; white-space:nowrap; text-decoration:none; color:var(--ink);
+  font-family:var(--serif); font-weight:500; font-size:17px;
+  font-variation-settings:"opsz" 144, "SOFT" 30;
+  padding-right:12px; border-right:1px solid var(--line-soft);
+}
+.am-home .sep { color:var(--accent); font-style:italic; font-weight:400; margin:0 .12em; }
+.am-home:hover { color:var(--accent-deep); }
+html.am-standalone .am-home { display:inline-block; }
+.am-btn {
+  font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--ink-soft); background:transparent; border:1px solid var(--line); border-radius:3px;
+  padding:8px 11px; cursor:pointer; white-space:nowrap; touch-action:manipulation;
+  transition:color .2s, border-color .2s, background .2s;
+}
+.am-btn:hover, .am-btn:focus-visible { color:var(--accent); border-color:var(--accent); background:var(--paper-hover); outline:none; }
+.am-btn:disabled { opacity:.4; cursor:default; color:var(--ink-soft); border-color:var(--line); background:transparent; }
+.am-btn[aria-pressed="true"], .am-btn.is-on { color:var(--paper-card); background:var(--ink); border-color:var(--ink); }
+.am-seg { display:inline-flex; border:1px solid var(--line); border-radius:3px; overflow:hidden; }
+.am-seg .am-btn { border:0; border-radius:0; border-right:1px solid var(--line); }
+.am-seg .am-btn:last-child { border-right:0; }
+.am-input { font-family:var(--mono); font-size:13px; color:var(--ink); background:var(--paper-card); border:1px solid var(--line); border-radius:3px; padding:7px 9px; }
+.am-input:focus { outline:none; border-color:var(--accent); }
+input[type=range] { accent-color:var(--accent); }
+.am-about {
+  position:absolute; top:0; right:0; bottom:0; z-index:20;
+  width:min(440px, 100%); overflow-y:auto;
+  background:var(--paper-card); border-left:1px solid var(--line);
+  box-shadow:-14px 0 30px -20px rgba(30,24,16,.45);
+  padding:20px 24px 28px;
+  transform:translateX(104%); visibility:hidden;
+  transition:transform .35s cubic-bezier(.16,1,.3,1), visibility 0s linear .35s;
+}
+.am-about.open { transform:none; visibility:visible; transition:transform .35s cubic-bezier(.16,1,.3,1); }
+.am-about h2 { font-family:var(--serif); font-style:italic; font-weight:400; font-size:26px; line-height:1.1; font-variation-settings:"opsz" 144, "SOFT" 80; letter-spacing:-.01em; margin:4px 0 14px; }
+.am-about h3 { font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); font-weight:400; margin:22px 0 8px; }
+.am-about p, .am-about li { font-size:15.5px; line-height:1.6; }
+.am-about p { margin:0 0 12px; }
+.am-about em { color:var(--accent-deep); }
+.am-about a { color:var(--accent-deep); }
+.am-about .am-close { float:right; margin:0 0 8px 12px; }
+@media (max-width:600px) {
+  .am-bar { padding:8px 10px; }
+  .am-hint { font-size:12.5px; flex:1 1 100%; order:5; }
+  .am-about { width:100%; border-left:0; padding:16px 18px 24px; }
+}
+/* am-kit v1 END */
+/* lesson-kit v1 BEGIN — shared by all animated lessons.
+   A style = one token block below + one render profile in lesson-kit JS.
+   Scene code never names a colour; it asks for a role (--obj, --act, --track ...). */
+:root{
+  --series-1:#35598F; --tint:#EFE4C8;
+  /* roles in the picture */
+  --scene-bg:var(--paper-card); --obj:var(--ink); --act:var(--accent); --act-deep:var(--accent-deep); --track:var(--series-1);
+  --guide:var(--line); --guide-soft:var(--line-soft); --dots:var(--grid); --halo:var(--paper-card); --shadow:#1E1810;
+  --label:var(--ink-faint); --label-strong:var(--ink); --act-label:var(--accent-deep); --track-label:var(--series-1);
+  /* 3D surfaces */
+  --surf-a:var(--paper-card); --surf-b:var(--tint); --surf-line:var(--ink-faint); --inside:#D9C9A4; --gamma:var(--ink);
+  --floor:var(--paper-card); --floor-mark:var(--grid);
+  --stage-tex:none;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .13 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --blotch:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .02' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .2 0 0 0 0 .1 0 0 0 .22 -.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.lx-stage{ background-color:var(--scene-bg); background-image:var(--stage-tex); overflow:hidden; }
+.lx-canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+.lx-labels{ position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:2; }
+.lx-lab{ position:absolute; left:0; top:0; white-space:nowrap; font-family:var(--mono); font-size:10.5px; color:var(--label); line-height:1; }
+.lx-lab.serif{ font-family:var(--serif); font-style:italic; font-size:17px; color:var(--label-strong); font-variation-settings:"opsz" 24, "SOFT" 60; }
+.lx-lab.accent{ color:var(--act-label); }
+.lx-lab.blue{ color:var(--track-label); }
+.lx-caption{
+  position:absolute; left:16px; bottom:16px; z-index:5; width:min(580px, calc(100% - 32px));
+  background:color-mix(in srgb, var(--paper-card) 93%, transparent);
+  border:1px solid var(--line); border-radius:3px; padding:11px 16px 13px;
+  box-shadow:0 12px 30px -24px rgba(30,24,16,.55);
+  transition:opacity .16s ease, transform .16s ease;
+}
+.lx-caption.swap{ opacity:0; transform:translateY(5px); }
+.lx-step{ font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--accent-deep); margin-bottom:5px; }
+.lx-text{ font-size:18px; line-height:1.42; font-variation-settings:"opsz" 24, "SOFT" 50; text-wrap:pretty; }
+.lx-text i{ font-style:italic; white-space:nowrap; }
+.lx-text sup{ font-size:.68em; line-height:0; }
+.lx-chip{
+  position:absolute; left:16px; top:14px; z-index:4; pointer-events:none;
+  font-family:var(--mono); font-size:11.5px; color:var(--ink-faint); line-height:1.75;
+  background:var(--paper-card); border:1px solid var(--line-soft); border-radius:3px; padding:6px 11px;
+  transition:opacity .35s ease;
+}
+.lx-chip .k{ display:inline-block; min-width:6.6em; letter-spacing:.1em; text-transform:uppercase; font-size:10px; }
+.lx-chip b{ color:var(--ink); font-weight:500; }
+.lx-chip .hot b{ color:var(--accent-deep); }
+.am-btn.lx-primary{ color:var(--paper-card); background:var(--ink); border-color:var(--ink); min-width:74px; }
+.am-btn.lx-primary:hover, .am-btn.lx-primary:focus-visible{ background:var(--accent-deep); border-color:var(--accent-deep); color:var(--paper-card); }
+.lx-scrub{ flex:1 1 200px; min-width:120px; margin:0; }
+.lx-time{ font-family:var(--mono); font-size:11px; color:var(--ink-faint); min-width:84px; text-align:right; font-variant-numeric:tabular-nums; }
+.lx-style{ font-family:var(--mono); font-size:11px; padding:6px 8px; max-width:180px; cursor:pointer; }
+.lx-fail[hidden]{ display:none; }
+.lx-fail{ position:absolute; inset:0; display:grid; place-items:center; font-family:var(--mono); font-size:12px; color:var(--ink-faint); text-align:center; padding:24px; }
+@media (max-width:600px){
+  .lx-caption{ left:8px; bottom:8px; width:calc(100% - 16px); padding:9px 12px 11px; }
+  .lx-text{ font-size:15.5px; }
+  .lx-scrub{ order:6; flex:1 1 100px; }
+  .lx-style{ order:7; max-width:112px; }
+  .am-bar .am-spacer{ display:none; }
+  .am-bar [data-am-about]{ order:8; }
+  .lx-time{ display:none; }
+  .lx-chip{ left:8px; top:8px; font-size:10.5px; padding:5px 9px; }
+  .am-bar{ gap:8px 8px; }
+  .am-bar .am-btn{ padding:8px 9px; }
+  .am-btn.lx-primary{ min-width:60px; }
+}
+
+/* ===== style: construction paper ===== */
+html[data-style=construction]{
+  --paper:#E6DCC3; --paper-card:#F4ECD7; --paper-hover:#FBF6E8;
+  --ink:#2B2219; --ink-soft:#5B4B3B; --ink-faint:#8A7660;
+  --accent:#D9481C; --accent-deep:#A8320F; --grid:#CDBF9E; --line:#B5A27E; --line-soft:#D5C7A5;
+  --serif:'Fredoka', 'Trebuchet MS', sans-serif; --mono:'Fredoka', 'Trebuchet MS', sans-serif;
+  --scene-bg:#2D5E86; --obj:#F7C548; --act:#F0663A; --act-deep:#FFFFFF; --track:#8CD35B;
+  --guide:#A9C3DB; --guide-soft:#4D7BA3; --dots:#4A7AA2; --halo:#2D5E86; --shadow:#0B1D2E;
+  --label:#C3D7EA; --label-strong:#FFFFFF; --act-label:#FFD8C6; --track-label:#CDF2B0;
+  --surf-a:#F7C548; --surf-b:#F0663A; --surf-line:#2B2219; --inside:#B8452A; --gamma:#1D3557;
+  --floor:#2D5E86; --floor-mark:#3B6C95;
+  --stage-tex:var(--grain);
+}
+html[data-style=construction] .lx-caption{ border:0; border-radius:2px; transform:rotate(-.5deg); box-shadow:3px 4px 0 rgba(11,29,46,.5); background:var(--paper-card); background-image:var(--grain); }
+html[data-style=construction] .lx-caption.swap{ transform:rotate(-.5deg) translateY(5px); }
+html[data-style=construction] .lx-chip{ border:0; box-shadow:2px 3px 0 rgba(11,29,46,.5); transform:rotate(.7deg); background-image:var(--grain); }
+html[data-style=construction] .lx-text{ font-weight:420; }
+html[data-style=construction] .lx-text i, html[data-style=construction] .lx-lab.serif{ font-style:normal; font-weight:560; }
+html[data-style=construction] .am-btn{ font-weight:500; letter-spacing:.06em; }
+html[data-style=construction] .lx-step{ letter-spacing:.08em; font-weight:500; }
+html[data-style=construction] .am-bar{ background-image:var(--grain); }
+
+/* ===== style: neon ===== */
+html[data-style=neon]{
+  --paper:#06070D; --paper-card:#0C0E1A; --paper-hover:#151935;
+  --ink:#E9EDFF; --ink-soft:#AEB5DB; --ink-faint:#6F78A8;
+  --accent:#FF3CAC; --accent-deep:#FF7BC8; --grid:#1A1F3B; --line:#2C3466; --line-soft:#1E2448;
+  --serif:'Chakra Petch', system-ui, sans-serif; --mono:'JetBrains Mono', ui-monospace, monospace;
+  --scene-bg:#06070D; --obj:#2DE2E6; --act:#FF3CAC; --act-deep:#FFFFFF; --track:#F9F871;
+  --guide:#3A4584; --guide-soft:#1F2650; --dots:#1C2246; --halo:#06070D; --shadow:#000000;
+  --label:#7C86C4; --label-strong:#E9EDFF; --act-label:#FF8ACF; --track-label:#F9F871;
+  --surf-a:#0A0D1C; --surf-b:#10163A; --surf-line:#2DE2E6; --inside:#04050A; --gamma:#E9EDFF;
+  --floor:#06070D; --floor-mark:#17255A;
+  color-scheme:dark;
+}
+html[data-style=neon] .lx-lab{ text-shadow:0 0 7px currentColor; }
+html[data-style=neon] .lx-caption{ background:rgba(12,14,26,.8); border-color:#2C3466; box-shadow:0 0 0 1px rgba(255,60,172,.12), 0 0 26px -6px rgba(45,226,230,.35); backdrop-filter:blur(4px); }
+html[data-style=neon] .lx-step{ color:#2DE2E6; text-shadow:0 0 8px rgba(45,226,230,.7); }
+html[data-style=neon] .am-btn.lx-primary{ background:#FF3CAC; border-color:#FF3CAC; color:#06070D; box-shadow:0 0 14px rgba(255,60,172,.55); }
+html[data-style=neon] .am-about h2{ text-shadow:0 0 14px rgba(255,60,172,.5); }
+html[data-style=neon] .lx-chip .hot b{ text-shadow:0 0 8px currentColor; }
+
+/* ===== style: xkcd ===== */
+html[data-style=xkcd]{
+  --paper:#FFFFFF; --paper-card:#FFFFFF; --paper-hover:#F4F4F4;
+  --ink:#111111; --ink-soft:#333333; --ink-faint:#666666;
+  --accent:#D62728; --accent-deep:#B01E1F; --grid:#E5E5E5; --line:#111111; --line-soft:#999999;
+  --serif:'Patrick Hand', 'Comic Sans MS', cursive; --mono:'Patrick Hand', 'Comic Sans MS', cursive;
+  --scene-bg:#FFFFFF; --obj:#111111; --act:#D62728; --act-deep:#D62728; --track:#1F5FAD;
+  --guide:#111111; --guide-soft:#BBBBBB; --dots:#FFFFFF; --halo:#FFFFFF; --shadow:#000000;
+  --label:#555555; --label-strong:#111111; --act-label:#D62728; --track-label:#1F5FAD;
+  --surf-a:#FFFFFF; --surf-b:#EDEDED; --surf-line:#111111; --inside:#E2E2E2; --gamma:#111111;
+  --floor:#FFFFFF; --floor-mark:#FFFFFF;
+}
+html[data-style=xkcd] .am-btn, html[data-style=xkcd] .lx-caption, html[data-style=xkcd] .lx-chip, html[data-style=xkcd] .am-input{ border:2px solid #111; border-radius:255px 15px 225px 15px/15px 225px 15px 255px; }
+html[data-style=xkcd] .am-btn{ font-size:15px; letter-spacing:.02em; text-transform:none; padding:5px 12px; }
+html[data-style=xkcd] .lx-step, html[data-style=xkcd] .lx-chip .k, html[data-style=xkcd] .am-about h3{ letter-spacing:.03em; font-size:14px; }
+html[data-style=xkcd] .lx-text{ font-size:21px; line-height:1.3; }
+html[data-style=xkcd] .lx-lab{ font-size:15px; }
+html[data-style=xkcd] .lx-lab.serif{ font-size:20px; font-style:normal; }
+html[data-style=xkcd] .lx-text i{ font-style:normal; }
+html[data-style=xkcd] .lx-chip{ font-size:15px; }
+html[data-style=xkcd] .lx-style{ font-size:15px; }
+html[data-style=xkcd] .am-bar{ border-bottom:2px solid #111; }
+
+/* ===== style: clay ===== */
+html[data-style=clay]{
+  --paper:#E9DCC8; --paper-card:#F3E9D8; --paper-hover:#FAF3E7;
+  --ink:#3B2A20; --ink-soft:#6B5444; --ink-faint:#93796A;
+  --accent:#E07A2F; --accent-deep:#B5561B; --grid:#D5C3A8; --line:#BDA685; --line-soft:#D9C8AD;
+  --serif:'Baloo 2', 'Trebuchet MS', sans-serif; --mono:'Baloo 2', 'Trebuchet MS', sans-serif;
+  --scene-bg:#DCCBB1; --obj:#D2553D; --act:#F2B134; --act-deep:#7B3FA0; --track:#2E8C80;
+  --guide:#A68D6E; --guide-soft:#C6B193; --dots:#CDB99B; --halo:#DCCBB1; --shadow:#4A3320;
+  --label:#86705A; --label-strong:#3B2A20; --act-label:#7B3FA0; --track-label:#1F6E64;
+  --surf-a:#E07A5F; --surf-b:#F2CC8F; --surf-line:#8A4B36; --inside:#B4553F; --gamma:#3D405B;
+  --floor:#D9C7AC; --floor-mark:#CDB99B;
+  --stage-tex:var(--blotch);
+}
+html[data-style=clay] .am-btn, html[data-style=clay] .am-input{ border-radius:14px; border-width:2px; letter-spacing:.04em; font-weight:600; font-size:12px; }
+html[data-style=clay] .lx-caption{ border:0; border-radius:22px; background:var(--paper-card); box-shadow:inset -3px -4px 0 rgba(74,51,32,.12), inset 3px 3px 0 rgba(255,255,255,.6), 0 9px 18px -8px rgba(74,51,32,.5); }
+html[data-style=clay] .lx-chip{ border:0; border-radius:14px; box-shadow:inset -2px -3px 0 rgba(74,51,32,.12), inset 2px 2px 0 rgba(255,255,255,.6), 0 6px 12px -6px rgba(74,51,32,.5); }
+html[data-style=clay] .lx-text{ font-size:19px; line-height:1.35; font-weight:500; }
+html[data-style=clay] .lx-text i{ font-style:normal; font-weight:700; }
+html[data-style=clay] .lx-lab.serif{ font-style:normal; font-weight:700; font-size:18px; }
+html[data-style=clay] .lx-step{ letter-spacing:.08em; font-weight:700; }
+/* lesson-kit v1 END */
+/* ---- this lesson ---- */
+.lx-style{ display:none; }
+.frame{ position:absolute; overflow:hidden; }
+.frame canvas{ position:absolute; left:0; top:0; width:100%; height:100%; display:block; }
+#cvF{ z-index:3; pointer-events:none; }
+.vl, .vs{ position:absolute; left:0; top:0; width:1600px; height:900px; transform-origin:0 0; pointer-events:none; }
+.vl{ z-index:2; } .vs{ z-index:4; }
+.tx{ position:absolute; left:0; top:0; white-space:nowrap; font-family:var(--serif); color:var(--ink); line-height:1.15;
+     font-variation-settings:"opsz" 72, "SOFT" 50; font-variant-numeric:lining-nums; will-change:opacity, transform; }
+.tx.wrap{ white-space:normal; text-align:center; }
+.tx .w{ display:inline-block; opacity:0; white-space:pre; }
+.tx i, .tx .m{ font-style:italic; }
+.tx sup{ font-size:.6em; line-height:0; }
+.tx .hl, .tx.hl{ color:var(--accent-deep); }
+.tx .tr, .tx.tr{ color:var(--track); }
+.tx .em, .tx.em{ font-style:italic; }
+.tx.back{ background:color-mix(in srgb, var(--paper-card) 90%, transparent); border-radius:6px; padding:2px 18px 6px; }
+.mono{ font-family:var(--mono); letter-spacing:.06em; color:var(--ink-soft); }
+.lab{ font-family:var(--mono); font-size:20px; letter-spacing:.04em; color:var(--ink-soft); }
+.tag{ font-family:var(--serif); font-style:italic; font-size:34px; color:var(--accent-deep); border:2px solid var(--accent); border-radius:6px; padding:2px 14px 4px; background:var(--paper-card); }
+.tag.blue{ color:var(--track); border-color:var(--track); }
+.card{ display:flex; align-items:center; gap:22px; background:var(--paper-card); border:1px solid var(--line); border-radius:6px; padding:16px 26px 16px 18px;
+       box-shadow:0 14px 30px -22px rgba(30,24,16,.55); white-space:normal; width:760px; }
+.card .mono-badge{ flex:none; width:74px; height:74px; border-radius:50%; border:2px solid var(--ink); display:grid; place-items:center;
+       font-family:var(--serif); font-style:italic; font-size:34px; font-variation-settings:"opsz" 144, "SOFT" 80; }
+.card .nm{ font-family:var(--mono); font-size:17px; letter-spacing:.14em; text-transform:uppercase; color:var(--accent-deep); }
+.card .st{ font-size:27px; line-height:1.3; margin-top:4px; }
+.sub{ position:absolute; left:800px; top:852px; transform:translate(-50%,-50%); max-width:1400px; text-align:center; white-space:nowrap;
+      font-family:var(--serif); font-size:31px; line-height:1.25; color:var(--ink); background:rgba(251,246,232,.92); border-radius:5px; padding:3px 16px 5px; }
+.sub:empty, .sub[hidden]{ display:none; }
+#cc[aria-pressed="true"]{ color:var(--paper-card); background:var(--ink); border-color:var(--ink); }
+.lx-stage{ background:var(--paper); }
+.frame{ background:var(--scene-bg); box-shadow:0 0 0 1px var(--line-soft); }
+</style></head>
+<body>
+<div class="am-app">
+  <header class="am-bar">
+    <a class="am-home" href="https://affinemess.com/" target="_top">affine<span class="sep">·</span>mess</a>
+    <button class="am-btn lx-primary" data-lx-play>Play</button>
+    <span class="am-seg"><button class="am-btn" data-lx-prev aria-label="Previous section">Back</button><button class="am-btn" data-lx-next aria-label="Next section">Next</button></span>
+    <input class="lx-scrub" type="range" min="0" max="1000" value="0" data-lx-scrub aria-label="Lesson timeline">
+    <span class="lx-time" data-lx-time>0:00 / 0:00</span>
+    <button class="am-btn" id="cc" aria-pressed="false" title="Subtitles">CC</button>
+    <span class="am-spacer"></span>
+    <button class="am-btn" data-am-about aria-expanded="false" aria-controls="am-about">About</button>
+  </header>
+  <div class="am-stage lx-stage" id="stage">
+    <div class="frame" id="frame">
+      <canvas id="cv" aria-label="Animated pictures for the narration"></canvas>
+      <div class="vl" id="vl"></div>
+      <canvas id="cvF" aria-hidden="true"></canvas>
+      <div class="vs" id="vs"><div class="sub" id="sub" hidden></div></div>
+    </div>
+    <div class="lx-fail" id="fail" hidden>Couldn’t load three.js from cdnjs.cloudflare.com.</div>
+    <aside class="am-about" id="am-about" aria-hidden="true">
+      <button class="am-btn am-close">Close</button>
+      <h2>A simple question leads to depth</h2>
+      <p>Is 64 the only number that is both a square and a cube? No: every sixth power is, so <i>y² = x³</i> has infinitely many solutions in integers, <i>(x, y) = (n², n³)</i>. Its graph has a cusp at the origin. Nudge the equation to <i>y² = x³ + k</i> with <i>k ≠ 0</i> and the graph becomes smooth, and the number of integer solutions becomes finite.</p>
+      <h3>The two facts</h3>
+      <p><em>Singular cubics are easy.</em> Take <i>y² = x³ + ax² + bx + c</i> with integer coefficients and a singular point. Then the cubic on the right has a repeated root <i>r</i>, which is rational (it is a root of the gcd of the cubic and its derivative) and so an integer. Writing the cubic as <i>(x − r)²(x − s)</i>, every integer <i>t</i> gives an integer point <i>x = s + t², y = t(t² + s − r)</i>. For <i>y² = x³</i> this is <i>(t², t³)</i>; for <i>y² = (x − 1)²(x + 2)</i> it is <i>(t² − 2, t(t² − 3))</i>.</p>
+      <p><em>Smooth cubics are hard.</em> A smooth cubic curve (an elliptic curve) has only finitely many integer points: Siegel proved this in 1929 for every curve of genus at least one. His proof gives no way to find them. Baker’s work on linear forms in logarithms (1966–68) gave explicit bounds, first for <i>y² = x³ + k</i> and then for general cubics, so the integer points can in principle all be found; doing it in practice is still real work.</p>
+      <h3>The examples on screen</h3>
+      <p><i>y² = x³ + 1</i> has exactly the integer points (−1, 0), (0, ±1), (2, ±3); <i>y² = x³ + 2</i> has only (−1, ±1); <i>y² = x³ − 3</i> has none. The four curves <i>y² = x³ − 3x + c</i>, <i>c = 1, 2, 3, 4</i>, look alike, but only <i>c = 2</i> is singular: <i>x³ − 3x + 2 = (x − 1)²(x + 2)</i>, a node at (1, 0). For <i>c = 3</i> the points shown are the ones a search finds; proving there are no others is exactly the hard part.</p>
+      <h3>How many is “a thousand”?</h3>
+      <p>As many as you like. Rescaling <i>x → d²x, y → d³y</i> turns rational points into integer points on another curve with integer coefficients, so a smooth cubic can have any number of integer points, but always finitely many.</p>
+      <h3>Controls</h3>
+      <p>Play starts the narration; Back and Next jump between sections; the slider scrubs. CC shows subtitles. Space plays and pauses; the arrow keys step.</p>
+      <h3>Credits</h3>
+      <p>Narration by Alon Amit. Animation built with three.js for affine·mess.</p>
+    </aside>
+  </div>
+</div>
+<audio id="narr" src="narration.mp4" preload="auto"></audio>
+<script>
+/* am-kit v1 BEGIN */
+(function () {
+  try { if (window.top === window) document.documentElement.classList.add('am-standalone'); }
+  catch (_) { /* cross-origin parent: we are framed */ }
+  var btn = document.querySelector('[data-am-about]');
+  var pane = document.getElementById('am-about');
+  if (!btn || !pane) return;
+  function set(open) {
+    pane.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    pane.setAttribute('aria-hidden', open ? 'false' : 'true');
+  }
+  btn.addEventListener('click', function () { set(!pane.classList.contains('open')); });
+  var close = pane.querySelector('.am-close');
+  if (close) close.addEventListener('click', function () { set(false); });
+  addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
+  if (location.hash === '#about') set(true);
+})();
+/* am-kit v1 END */
+</script>
+<script>
+/* lesson-kit v1.2 BEGIN — timeline, captions, controls, label overlay, styles; v1.2: optional audio clock (opt.audio) and no caption card */
+var LX = (function () {
+  var clamp = function (x, a, b) { a = a == null ? 0 : a; b = b == null ? 1 : b; return Math.min(b, Math.max(a, x)); };
+  var smooth = function (x) { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); };
+  var lerp = function (a, b, t) { return a + (b - a) * t; };
+  function kf(t, keys) {           // keyframes [[time, value], ...], eased between neighbours, held outside
+    if (t <= keys[0][0]) return keys[0][1];
+    for (var i = 1; i < keys.length; i++) if (t <= keys[i][0]) {
+      var a = keys[i - 1], b = keys[i];
+      return lerp(a[1], b[1], smooth((t - a[0]) / (b[0] - a[0])));
+    }
+    return keys[keys.length - 1][1];
+  }
+  // the "something just appeared here" motif: progress 0..1 of a pulse that starts at t0, or -1
+  var PULSE = 1.15;
+  function pulse(t, t0, dur) { var k = (t - t0) / (dur || PULSE); return k >= 0 && k < 1 ? k : -1; }
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function starts(beats) { var s = [], T = 0; beats.forEach(function (b) { s.push(T); T += b.dur; }); s.push(T); return s; }
+  function fmt(t) { t = Math.max(0, t); var m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + (s < 10 ? '0' : '') + s; }
+
+  // ---- styles: CSS tokens (in lesson-kit CSS) + a render profile for the parts CSS cannot reach ----
+  var STYLES = [['paper', 'affine·mess'], ['construction', 'Construction paper'], ['neon', 'Neon'], ['xkcd', 'xkcd'], ['clay', 'Clay']];
+  var PROFILES = {
+    paper:        { fps: 0,  d2: { widthMul: 1 },
+                    d3: { mat: 'lambert', lines: { alpha: .55, width: 3 }, floor: 'dots', shadow: .10, shadowRadius: 9, hemi: 1.75, hemiGround: '#d8c7a0', sun: 1.15, curve: 'lambert', curveR: 1 } },
+    construction: { fps: 0,  d2: { widthMul: 1.8, shadow: { dx: 2.5, dy: -3.5, alpha: .5 }, transparent: true },
+                    d3: { mat: 'lambert', flat: true, res: [48, 12], lines: null, grain: true, floor: 'paper', shadow: .4, shadowRadius: 1.5, hemi: 2.1, hemiGround: '#8aa0b8', sun: .95, curve: 'basic', curveR: 1.5 } },
+    neon:         { fps: 0,  d2: { widthMul: 1.1, glow: { n: 2, spread: 5, alpha: .1 }, fill: .07, bloom: { strength: 1.1, radius: .3, threshold: .2 } },
+                    d3: { mat: 'neon', lines: { alpha: 1, width: 3 }, floor: 'tron', shadow: 0, hemi: .9, hemiGround: '#101530', sun: .5, curve: 'glow', curveR: .9, bloom: { strength: .75, radius: .3, threshold: .35 } } },
+    xkcd:         { fps: 0,  d2: { widthMul: 1.15, wobble: 1.9, noDots: true },
+                    d3: { mat: 'toon', lines: { alpha: 1, width: 6 }, outline: .03, floor: 'plain', shadow: .13, shadowRadius: 3, hemi: 1.6, hemiGround: '#cfcfcf', sun: 1.3, curve: 'basic', curveR: 1.2 } },
+    clay:         { fps: 12, d2: { widthMul: 2.6, shadow: { dx: 3, dy: -4, alpha: .32, soft: 3 }, emboss: { alpha: .5 }, transparent: true },
+                    d3: { mat: 'clay', lines: null, soft: true, floor: 'board', shadow: .34, shadowRadius: 7, hemi: 1.15, hemiGround: '#c9a98a', sun: 2.1, curve: 'clay', curveR: 2.3 } },
+  };
+  var styleName = 'paper', styleCbs = [];
+  function hashStyle() { var h = location.hash.slice(1); return PROFILES[h] ? h : null; }
+  function setStyle(n, quiet) {
+    if (!PROFILES[n]) n = 'paper';
+    styleName = n; document.documentElement.setAttribute('data-style', n);
+    var sel = document.querySelector('[data-lx-style]'); if (sel) sel.value = n;
+    if (!quiet) { try { history.replaceState(null, '', n === 'paper' ? location.pathname + location.search : '#' + n); } catch (_) { } }
+    styleCbs.forEach(function (f) { f(n, PROFILES[n]); });
+  }
+  function onStyle(f) { styleCbs.push(f); f(styleName, PROFILES[styleName]); }
+  (function initStyle() {
+    var sel = document.querySelector('[data-lx-style]');
+    if (sel) {
+      sel.innerHTML = STYLES.map(function (s) { return '<option value="' + s[0] + '">' + s[1] + '</option>'; }).join('');
+      sel.addEventListener('change', function () { setStyle(sel.value); sel.blur(); });
+    }
+    var h = hashStyle(); setStyle(h || 'paper', true);
+    addEventListener('hashchange', function () { var h = hashStyle(); if (h && h !== styleName) setStyle(h, true); });
+  })();
+  function quant(t) { var f = PROFILES[styleName].fps; return f ? Math.floor(t * f + 1e-6) / f : t; }   // stop-motion styles
+
+  // ---- labels: DOM text positioned over the canvas (crisp type, real fonts) ----
+  function Labels(el) { this.el = el; this.m = new Map(); }
+  Labels.prototype.begin = function () { this.m.forEach(function (o) { o.used = false; }); };
+  Labels.prototype.put = function (id, html, x, y, cls, ax, ay, alpha) {
+    var o = this.m.get(id);
+    if (!o) { var d = document.createElement('div'); this.el.appendChild(d); o = { d: d, html: null, cls: null }; this.m.set(id, o); }
+    o.used = true;
+    cls = 'lx-lab ' + (cls || '');
+    if (o.cls !== cls) { o.d.className = cls; o.cls = cls; }
+    if (o.html !== html) { o.d.innerHTML = html; o.html = html; }
+    ax = ax == null ? .5 : ax; ay = ay == null ? .5 : ay;
+    o.d.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) translate(' + (-ax * 100) + '%,' + (-ay * 100) + '%)';
+    o.d.style.opacity = alpha == null ? 1 : alpha;
+    o.d.style.display = (alpha === 0) ? 'none' : '';
+  };
+  Labels.prototype.end = function () { this.m.forEach(function (o) { if (!o.used) o.d.style.display = 'none'; }); };
+
+  // ---- lesson: beats [{label, dur, text}], render(t) called every frame ----
+  function lesson(opt) {
+    var beats, S, T, renderFn, loop = false;
+    var q = function (s) { return document.querySelector(s); };
+    var playBtn = q('[data-lx-play]'), prevBtn = q('[data-lx-prev]'), nextBtn = q('[data-lx-next]');
+    var scrub = q('[data-lx-scrub]'), timeEl = q('[data-lx-time]');
+    var cap = q('.lx-caption'), capStep = q('.lx-step'), capText = q('.lx-text');
+    var t = 0, playing = false, last = null, cur = -1, timer = 0, audio = opt.audio || null;
+    var api = {};
+    function setContent(o) { beats = o.beats; S = starts(beats); T = S[beats.length]; renderFn = o.render; loop = !!o.loop; api.T = T; api.S = S; api.beats = beats; }
+    setContent(opt);
+    function beatAt(x) { var i = 0; while (i < beats.length - 1 && x >= S[i + 1]) i++; return i; }
+    function caption(i, instant) {
+      if (i === cur) return; cur = i;
+      if (api.onBeat) api.onBeat(i);
+      if (!cap) return;
+      var fill = function () { capStep.textContent = (i + 1) + ' / ' + beats.length + ' · ' + beats[i].label; capText.innerHTML = beats[i].text; cap.classList.remove('swap'); };
+      clearTimeout(timer);
+      if (instant) fill(); else { cap.classList.add('swap'); timer = setTimeout(fill, 170); }
+    }
+    function sync(instant) {
+      caption(beatAt(t), instant);
+      scrub.value = Math.round(t / T * 1000);
+      timeEl.textContent = fmt(t) + ' / ' + fmt(T);
+      playBtn.textContent = playing ? 'Pause' : (t >= T - 1e-6 ? 'Replay' : 'Play');
+    }
+    function seek(nt, keep) {
+      t = clamp(nt, 0, T); if (!keep) playing = false;
+      if (audio) { try { audio.currentTime = t; } catch (_) { } if (!playing) audio.pause(); }
+      if (api.onSeek) api.onSeek(); sync(!keep);
+    }
+    function play() {
+      if (t >= T - 1e-6) t = 0; playing = true;
+      if (audio) { try { audio.currentTime = t; } catch (_) { } var pr = audio.play(); if (pr && pr.catch) pr.catch(function () { playing = false; sync(); }); }
+      if (api.onSeek) api.onSeek(); sync();
+    }
+    function pause() { playing = false; if (audio) audio.pause(); sync(); }
+    if (audio) audio.addEventListener('ended', function () { playing = false; t = T; sync(); });
+    playBtn.addEventListener('click', function () { playing ? pause() : play(); });
+    prevBtn.addEventListener('click', function () { var i = beatAt(t); seek((t - S[i] > 0.8 || i === 0) ? S[i] : S[i - 1], playing); });
+    nextBtn.addEventListener('click', function () { var i = beatAt(t); seek(i < beats.length - 1 ? S[i + 1] : T, playing); });
+    scrub.addEventListener('input', function () { seek(scrub.value / 1000 * T); });
+    addEventListener('keydown', function (e) {
+      if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target !== scrub) return;
+      if (e.key === ' ') { e.preventDefault(); playing ? pause() : play(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); nextBtn.click(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); prevBtn.click(); }
+    });
+    function frame(now) {
+      var dt = last == null ? 0 : Math.min(0.1, (now - last) / 1000); last = now;
+      if (playing) {
+        if (audio) { t = Math.min(T, audio.currentTime); }          // the narration is the clock
+        else { t += dt; if (t >= T) { if (loop) t -= T; else { t = T; playing = false; } } }
+        sync();
+      }
+      renderFn(quant(t), dt);
+      requestAnimationFrame(frame);
+    }
+    api.seek = seek; api.play = play; api.pause = pause; api.beatAt = beatAt;
+    Object.defineProperty(api, 't', { get: function () { return t; } });
+    Object.defineProperty(api, 'playing', { get: function () { return playing; } });
+    // deterministic hook for frame-by-frame capture: lesson.renderAt(t)
+    api.renderAt = function (x) { t = clamp(x, 0, T); playing = false; sync(true); renderFn(quant(t), 0); };
+    // reserve the caption height of the longest beat, so the picture never jumps between beats
+    function fitCaption() {
+      if (!cap) return;
+      var ghost = cap.cloneNode(true); ghost.classList.remove('swap');
+      ghost.style.visibility = 'hidden'; ghost.style.pointerEvents = 'none'; ghost.style.transition = 'none';
+      cap.parentNode.appendChild(ghost);
+      var gt = ghost.querySelector('.lx-text'), h = 0;
+      gt.style.minHeight = '0';
+      beats.forEach(function (b) { gt.innerHTML = b.text; h = Math.max(h, gt.offsetHeight); });
+      ghost.remove(); capText.style.minHeight = h + 'px';
+    }
+    fitCaption();
+    if (cap) new ResizeObserver(fitCaption).observe(cap.parentNode);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitCaption);
+    onStyle(function () { requestAnimationFrame(fitCaption); setTimeout(fitCaption, 900); });
+    // swap in another scene (beats + render) on the same page, starting from 0
+    api.load = function (o) { setContent(o); t = 0; playing = false; cur = -1; fitCaption(); if (api.onSeek) api.onSeek(); sync(true); };
+    sync(true);
+    requestAnimationFrame(frame);
+    var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!audio && !reduce && !/[?&]paused/.test(location.search)) setTimeout(function () { if (t === 0 && !playing) play(); }, 800);
+    return api;
+  }
+  return { clamp: clamp, smooth: smooth, lerp: lerp, kf: kf, pulse: pulse, css: css, starts: starts, Labels: Labels, lesson: lesson,
+           onStyle: onStyle, setStyle: setStyle, profiles: PROFILES, get style() { return styleName; } };
+})();
+/* lesson-kit v1.2 END */
+setTimeout(function(){ if(!window.__lxStarted) document.getElementById('fail').hidden=false; }, 8000);
+</script>
+<script type="module">
+import * as THREE from 'three';
+window.__lxStarted = true;
+{
+const COL = { shadow: '#000000' };
+const tmpC = new THREE.Color();
+const lighten = (hex, k) => '#' + tmpC.set(hex).lerp(new THREE.Color('#ffffff'), k).getHexString();
+
+// value noise, for hand-drawn wobble that is fixed in space (static lines don't shimmer)
+const hash = (i, j) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295 * 2 - 1; };
+function noise(x, y) { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  return LX.lerp(LX.lerp(hash(i, j), hash(i + 1, j), u), LX.lerp(hash(i, j + 1), hash(i + 1, j + 1), u), v); }
+
+// Immediate-mode painter. Shapes are rebuilt each frame into one mesh per (colour, alpha, layer, blend).
+// The style profile decides how each shape is "inked": drop shadow, glow, clay highlight, wobble.
+class Painter {
+  constructor(scene) { this.scene = scene; this.pool = []; this.b = new Map(); this.n = 0; this.ox = 0; this.oy = 0; this.wAdd = 0; this.wMul = 1; this.cur = null; this.setProfile({}); }
+  setProfile(p) { this.prof = p; this.wob = p.wobble || 0; this.Wm = p.widthMul || 1; this.Rm = 1 + (this.Wm - 1) * .45; }
+  batch(color, alpha, z, add) { const k = color + '|' + alpha.toFixed(3) + '|' + z + '|' + (add ? 1 : 0); let b = this.b.get(k); if (!b) { b = { color, alpha, z, add, o: this.n++, a: [] }; this.b.set(k, b); } this.cur = b.a; }
+  V(x, y) { if (this.wob) { const nx = noise(x * .027, y * .027), ny = noise(x * .027 + 31.7, y * .027 - 12.3); x += this.wob * nx; y += this.wob * ny; } this.cur.push(x + this.ox, y + this.oy, 0); }
+  tri(a, b, c, d, e, f) { this.V(a, b); this.V(c, d); this.V(e, f); }
+  quad(a, b, c, d, e, f, g, h) { this.tri(a, b, c, d, e, f); this.tri(a, b, e, f, g, h); }
+  w(w) { return w * this.Wm * this.wMul + this.wAdd; }
+  r(r) { return r * this.Rm * this.wMul + this.wAdd / 2; }
+  // raw shapes (sizes already final)
+  _disc(x, y, r) { if (r <= 0) return; const n = Math.max(14, Math.min(60, Math.round(r * 3))); for (let i = 0; i < n; i++) { const a0 = i / n * 2 * Math.PI, a1 = (i + 1) / n * 2 * Math.PI; this.tri(x, y, x + r * Math.cos(a0), y + r * Math.sin(a0), x + r * Math.cos(a1), y + r * Math.sin(a1)); } }
+  _ring(x, y, r, w) { const n = Math.max(24, Math.round(r * 3)), r0 = Math.max(0, r - w / 2), r1 = r + w / 2;
+    for (let i = 0; i < n; i++) { const a0 = i / n * 2 * Math.PI, a1 = (i + 1) / n * 2 * Math.PI, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1); this.quad(x + r0 * c0, y + r0 * s0, x + r1 * c0, y + r1 * s0, x + r1 * c1, y + r1 * s1, x + r0 * c1, y + r0 * s1); } }
+  _seg(x0, y0, x1, y1, w) {
+    if (this.wob) { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(L / 9)), P = []; for (let i = 0; i <= n; i++) P.push([x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n]); this._poly(P, w, false); return; }
+    const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L * w / 2, ny = dx / L * w / 2;
+    this.quad(x0 + nx, y0 + ny, x1 + nx, y1 + ny, x1 - nx, y1 - ny, x0 - nx, y0 - ny);
+  }
+  _poly(P, w, caps) {           // mitred polyline
+    const Q = []; for (const q of P) { const l = Q[Q.length - 1]; if (!l || Math.hypot(q[0] - l[0], q[1] - l[1]) > .05) Q.push(q); }
+    const n = Q.length; if (n < 2) return; const L = [], R = [];
+    for (let i = 0; i < n; i++) {
+      let tx, ty, m = w / 2;
+      if (i === 0) { tx = Q[1][0] - Q[0][0]; ty = Q[1][1] - Q[0][1]; }
+      else if (i === n - 1) { tx = Q[n - 1][0] - Q[n - 2][0]; ty = Q[n - 1][1] - Q[n - 2][1]; }
+      else {
+        const ax = Q[i][0] - Q[i - 1][0], ay = Q[i][1] - Q[i - 1][1], la = Math.hypot(ax, ay), bx = Q[i + 1][0] - Q[i][0], by = Q[i + 1][1] - Q[i][1], lb = Math.hypot(bx, by);
+        tx = ax / la + bx / lb; ty = ay / la + by / lb;
+        const lt = Math.hypot(tx, ty) || 1; m = w / 2 / Math.max(.4, (-ty / lt) * (-ay / la) + (tx / lt) * (ax / la));
+      }
+      const lt = Math.hypot(tx, ty) || 1; tx /= lt; ty /= lt;
+      L.push([Q[i][0] - ty * m, Q[i][1] + tx * m]); R.push([Q[i][0] + ty * m, Q[i][1] - tx * m]);
+    }
+    for (let i = 0; i < n - 1; i++) this.quad(L[i][0], L[i][1], L[i + 1][0], L[i + 1][1], R[i + 1][0], R[i + 1][1], R[i][0], R[i][1]);
+    if (caps) { this._disc(Q[0][0], Q[0][1], w / 2); this._disc(Q[n - 1][0], Q[n - 1][1], w / 2); }
+  }
+  // one shape, inked in layers according to the style
+  ink(color, alpha, z, fx, fn) {
+    if (alpha < .004) return;
+    const pr = this.prof;
+    if (fx && pr.shadow) { const s = pr.shadow, n = s.soft || 1;
+      for (let k = 0; k < n; k++) { this.ox = s.dx; this.oy = s.dy; this.wAdd = k * 2.4; this.batch(COL.shadow, s.alpha * alpha / n * (n > 1 ? 1.5 : 1), z - .5); fn(); }
+      this.ox = this.oy = 0; this.wAdd = 0; }
+    if (fx && pr.glow) { const g = pr.glow; for (let k = g.n; k >= 1; k--) { this.wAdd = k * g.spread; this.batch(color, g.alpha * alpha, z - .3, true); fn(); } this.wAdd = 0; }
+    this.batch(color, alpha, z); fn();
+    if (fx && pr.emboss) { this.wMul = .36; this.ox = -.8 * this.Wm; this.oy = .8 * this.Wm; this.batch(lighten(color, .55), pr.emboss.alpha * alpha, z + .2); fn(); this.wMul = 1; this.ox = this.oy = 0; }
+  }
+  stroke(P, w, color, alpha = 1, z = 0, fx = true) { this.ink(color, alpha, z, fx, () => this._poly(P, this.w(w), alpha >= .999)); }
+  line(x0, y0, x1, y1, w, color, alpha = 1, z = 0, fx = true) { this.ink(color, alpha, z, fx, () => this._seg(x0, y0, x1, y1, this.w(w))); }
+  dash(x0, y0, x1, y1, w, on, off, color, alpha = 1, z = 0, fx = false) {
+    const L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return; const sc = this.Wm > 1.5 ? 1.6 : 1;
+    this.ink(color, alpha, z, fx, () => { for (let s = 0; s < L; s += (on + off) * sc) { const e = Math.min(L, s + on * sc); this._seg(x0 + (x1 - x0) * s / L, y0 + (y1 - y0) * s / L, x0 + (x1 - x0) * e / L, y0 + (y1 - y0) * e / L, this.w(w)); } });
+  }
+  disc(x, y, r, color, alpha = 1, z = 0, fx = true) { this.ink(color, alpha, z, fx, () => this._disc(x, y, this.r(r))); }
+  ring(x, y, r, w, color, alpha = 1, z = 0, fx = true) { this.ink(color, alpha, z, fx, () => this._ring(x, y, r, this.w(w))); }
+  rect(x0, y0, x1, y1, color, alpha = 1, z = 0) { this.ink(color, alpha, z, false, () => this.quad(x0, y0, x1, y0, x1, y1, x0, y1)); }
+  flush() {
+    const list = [...this.b.values()].sort((u, v) => u.z - v.z || u.o - v.o);
+    list.forEach((b, i) => {
+      let m = this.pool[i];
+      if (!m) {
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 3000), 3));
+        m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+        m.frustumCulled = false; this.scene.add(m); this.pool[i] = m;
+      }
+      let attr = m.geometry.getAttribute('position');
+      if (attr.array.length < b.a.length) { m.geometry.dispose(); attr = new THREE.BufferAttribute(new Float32Array(Math.ceil(b.a.length * 1.5 / 9) * 9), 3); m.geometry.setAttribute('position', attr); }
+      attr.array.set(b.a); attr.needsUpdate = true; m.geometry.setDrawRange(0, b.a.length / 3);
+      m.material.color.set(b.color); m.material.opacity = b.alpha; m.material.blending = b.add ? THREE.AdditiveBlending : THREE.NormalBlending;
+      m.renderOrder = i; m.visible = true;
+    });
+    for (let i = list.length; i < this.pool.length; i++) this.pool[i].visible = false;
+    this.b.clear(); this.n = 0;
+  }
+}
+// ===== ink3d v0: living line-sketch characters in three.js =====
+// Every character is a handful of ink strokes (unlit tubes) rebuilt each frame, plus dot eyes.
+// Round things (heads, bodies) are drawn as their silhouettes, which face the camera; details that sit
+// on them (eyes, mouth, stripes) live in 3D, so a turn reads as a turn.
+const INK3 = (() => {
+  const TAU = Math.PI * 2;
+  const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+  const lerp = (a, b, k) => a + (b - a) * k;
+  // smooth 1-D noise in [-1, 1]
+  function n1(t, seed = 0) { const i = Math.floor(t), f = t - i, u = f * f * (3 - 2 * f); const h = k => { const x = Math.sin((k + seed * 17.13) * 127.1 + seed) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; }; return h(i) * (1 - u) + h(i + 1) * u; }
+  // keyframes with a little overshoot when the value changes (a turn that settles, like a living thing)
+  const backOut = x => { const c1 = 1.25, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+  function kfb(t, keys) {
+    if (t <= keys[0][0]) return keys[0][1];
+    for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) { const [t0, v0] = keys[i - 1], [t1, v1] = keys[i]; const x = clamp((t - t0) / (t1 - t0), 0, 1); return v0 === v1 ? v0 : lerp(v0, v1, backOut(x)); }
+    return keys[keys.length - 1][1];
+  }
+  const ramp = (t, a, b, c, d) => smooth((t - a) / (b - a)) * (1 - smooth((t - c) / (d - c)));
+
+  let LW = 1;                                      // line-weight multiplier: small guides get proportionally bolder lines
+  const setLineWeight = v => { LW = v; };
+  const mats = {};
+  function mat(color) { return mats[color] || (mats[color] = new THREE.MeshBasicMaterial({ color: new THREE.Color(color), transparent: true })); }
+  // fade every ink material at once (used to draw the faint copies of a motion smear)
+  function setInkOpacity(o) { for (const k in mats) mats[k].opacity = o; }
+  const sphereGeo = new THREE.SphereGeometry(1, 18, 12);
+
+  // a stroke: a tube through n points, round caps, re-shaped every frame
+  const RS = 8;
+  class Stroke {
+    constructor(parent, n, { closed = false, r = .026, color = '#1E1810' } = {}) {
+      this.n = n; this.closed = closed; this.r = r;
+      const g = new THREE.BufferGeometry(), pos = new Float32Array(n * RS * 3), idx = [], segs = closed ? n : n - 1;
+      for (let i = 0; i < segs; i++) { const j = (i + 1) % n; for (let k = 0; k < RS; k++) { const a = i * RS + k, b = i * RS + (k + 1) % RS, c = j * RS + k, d = j * RS + (k + 1) % RS; idx.push(a, c, b, b, c, d); } }
+      g.setIndex(idx); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      this.pos = pos; this.mesh = new THREE.Mesh(g, mat(color)); this.mesh.frustumCulled = false; parent.add(this.mesh);
+      this.caps = closed ? [] : [0, 1].map(() => { const m = new THREE.Mesh(sphereGeo, mat(color)); parent.add(m); return m; });
+      this._t = V3(); this._n = V3(); this._b = V3(); this._a = V3();
+    }
+    set(P, r = this.r) {
+      const n = this.n, T = this._t, N = this._n, B = this._b, A = this._a;
+      for (let i = 0; i < n; i++) {
+        const p0 = P[this.closed ? (i - 1 + n) % n : Math.max(0, i - 1)], p1 = P[this.closed ? (i + 1) % n : Math.min(n - 1, i + 1)];
+        T.subVectors(p1, p0); if (T.lengthSq() < 1e-12) T.set(0, 1, 0); T.normalize();
+        if (i === 0) { A.set(0, 0, 1); if (Math.abs(T.z) > .9) A.set(1, 0, 0); N.crossVectors(A, T).normalize(); }
+        else { N.addScaledVector(T, -N.dot(T)); if (N.lengthSq() < 1e-10) { A.set(0, 0, 1); if (Math.abs(T.z) > .9) A.set(1, 0, 0); N.crossVectors(A, T); } N.normalize(); }
+        B.crossVectors(T, N);
+        const rr = (typeof r === 'function' ? r(i / (n - 1)) : r) * LW;
+        for (let k = 0; k < RS; k++) { const a = k / RS * TAU, c = Math.cos(a) * rr, s = Math.sin(a) * rr, j = 3 * (i * RS + k); this.pos[j] = P[i].x + c * N.x + s * B.x; this.pos[j + 1] = P[i].y + c * N.y + s * B.y; this.pos[j + 2] = P[i].z + c * N.z + s * B.z; }
+      }
+      this.mesh.geometry.attributes.position.needsUpdate = true; this.mesh.visible = true;
+      if (this.caps.length) { const r0 = (typeof r === 'function' ? r(0) : r) * LW, r1 = (typeof r === 'function' ? r(1) : r) * LW; this.caps[0].position.copy(P[0]); this.caps[0].scale.setScalar(r0); this.caps[1].position.copy(P[n - 1]); this.caps[1].scale.setScalar(r1); this.caps.forEach(c => c.visible = true); }
+    }
+    hide() { this.mesh.visible = false; this.caps.forEach(c => c.visible = false); }
+  }
+  // sample a smooth curve through control points (Catmull-Rom) into exactly n points
+  function curve(ctrl, n, closed = false) { const c = new THREE.CatmullRomCurve3(ctrl, closed, 'centripetal'); const out = []; for (let i = 0; i < n; i++) out.push(c.getPoint(closed ? i / n : i / (n - 1))); return out; }
+
+  // the camera's right/up/toward vectors, for silhouettes
+  const camR = V3(), camU = V3(), camF = V3();
+  function camBasis(cam) { cam.updateMatrixWorld(); camR.setFromMatrixColumn(cam.matrixWorld, 0).normalize(); camU.setFromMatrixColumn(cam.matrixWorld, 1).normalize(); camF.setFromMatrixColumn(cam.matrixWorld, 2).normalize(); }
+  // outline of a sphere (or a sphere squashed along the camera's up): a circle facing the camera
+  function disc(c, rx, ry, n, start = 0, sweep = TAU) { const out = []; for (let i = 0; i < n; i++) { const a = start + sweep * (sweep === TAU ? i / n : i / (n - 1)); out.push(c.clone().addScaledVector(camR, Math.cos(a) * rx).addScaledVector(camU, Math.sin(a) * ry)); } return out; }
+  // the two side lines of a cylinder or cone between points a (radius ra) and b (radius rb)
+  function sides(a, b, ra, rb, cam) {
+    const ax = b.clone().sub(a).normalize(), mid = a.clone().add(b).multiplyScalar(.5), view = cam.position.clone().sub(mid).normalize();
+    const side = ax.clone().cross(view); if (side.lengthSq() < 1e-6) side.copy(camR); side.normalize();
+    return [[a.clone().addScaledVector(side, ra), b.clone().addScaledVector(side, rb)], [a.clone().addScaledVector(side, -ra), b.clone().addScaledVector(side, -rb)], side];
+  }
+  // a circle in 3D (a ring around an axis): shows as an ellipse
+  function ring(c, axis, r, n) { const a = axis.clone().normalize(), u = V3(1, 0, 0); if (Math.abs(a.x) > .9) u.set(0, 0, 1); const e1 = u.clone().cross(a).normalize(), e2 = a.clone().cross(e1); const out = []; for (let i = 0; i < n; i++) { const t = i / n * TAU; out.push(c.clone().addScaledVector(e1, Math.cos(t) * r).addScaledVector(e2, Math.sin(t) * r)); } return out; }
+
+  // eyes: ink dots with a paper glint, on the surface of a head sphere; they blink and hide when facing away
+  class Eyes {
+    constructor(parent, { r = .045, color = '#1E1810' } = {}) {
+      this.r = r; this.d = [0, 1].map(() => new THREE.Mesh(sphereGeo, mat(color))); this.g = [0, 1].map(() => new THREE.Mesh(sphereGeo, mat('#FFFDF6')));
+      this.d.concat(this.g).forEach(m => parent.add(m));
+      this.mouth = new Stroke(parent, 9, { r: .016, color });
+    }
+    // head centre c, radius R, head rotation q; look: small offset of the pupils; mood: 0 normal, 1 happy squint
+    set(c, R, q, cam, { blink = 0, happy = 0, spread = .36, height = .1, mouth = true, smile = 1, open = 0, scale = 1, minVis = .08 } = {}) {
+      const toCam = cam.position.clone().sub(c).normalize();
+      [-1, 1].forEach((s, i) => {
+        const dir = V3(s * spread, height, .93).normalize().applyQuaternion(q), vis = dir.dot(toCam);
+        const p = c.clone().addScaledVector(dir, R * .98);
+        const dot = this.d[i], gl = this.g[i], r = this.r * scale;
+        dot.visible = gl.visible = vis > minVis;
+        dot.position.copy(p); dot.quaternion.copy(q);
+        const sq = Math.max(.12, 1 - blink) * (1 - .45 * happy);
+        dot.scale.set(r, r * sq * 1.15, r);
+        gl.position.copy(p).addScaledVector(toCam, r * .7).addScaledVector(camU, r * .35).addScaledVector(camR, -r * .3); gl.scale.setScalar(r * .32 * (sq > .5 ? 1 : 0));
+      });
+      if (!mouth) { this.mouth.hide(); return; }
+      const fwd = V3(0, 0, 1).applyQuaternion(q);
+      if (fwd.dot(toCam) < .15) { this.mouth.hide(); return; }
+      const P = []; for (let i = 0; i < 9; i++) { const u = (i / 8 - .5) * .62, bend = (.07 + .07 * happy) * smile * (1 - Math.pow(u / .31, 2)); P.push(c.clone().addScaledVector(V3(u, -.3 - bend + open * .0, .9).normalize().applyQuaternion(q), R * .99)); }
+      this.mouth.set(P);
+    }
+  }
+
+  // soft glow (firefly, wand), as a camera-facing sprite
+  let glowTex = null;
+  function glow(parent, color = '#F2C35A') {
+    if (!glowTex) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,236,170,1)'); g.addColorStop(.35, 'rgba(242,195,90,.55)'); g.addColorStop(1, 'rgba(242,195,90,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); glowTex = new THREE.CanvasTexture(c); glowTex.colorSpace = THREE.SRGBColorSpace; }
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false })); parent.add(s); return s;
+  }
+  // hidden lines: invisible surfaces that write depth only, drawn first, so strokes behind them vanish
+  const occMat = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 6 });
+  const occs = [];
+  function occluder(parent, geo) { const m = new THREE.Mesh(geo || new THREE.BufferGeometry(), occMat); m.renderOrder = -1; m.frustumCulled = false; parent.add(m); occs.push(m); return m; }
+  // the faint copies of a motion smear skip hidden-line removal (no depth work, very cheap)
+  function setOccluders(on) { occMat.depthWrite = on; occMat.depthTest = on; fillMat.visible = on; }
+  // opaque guides: a paper-coloured fill painted under a character's own strokes (no depth, so it never cuts a line);
+  // P is a closed outline in the world, triangulated in the camera's plane every frame
+  const fillMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#FBF6E8'), depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+  const setFillColor = c => fillMat.color.set(c);
+  class Fill {
+    constructor(parent, maxPts = 128) {
+      this.g = new THREE.BufferGeometry(); this.pos = new Float32Array(maxPts * 3); this.g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
+      this.idx = new THREE.BufferAttribute(new Uint16Array(maxPts * 3), 1); this.g.setIndex(this.idx);
+      this.mesh = new THREE.Mesh(this.g, fillMat); this.mesh.renderOrder = -2; this.mesh.frustumCulled = false; parent.add(this.mesh);
+    }
+    set(P) {
+      const c = V3(); P.forEach(p => c.add(p)); c.divideScalar(P.length);
+      const v2 = P.map(p => { const d = p.clone().sub(c); return new THREE.Vector2(d.dot(camR), d.dot(camU)); });
+      if (THREE.ShapeUtils.isClockWise(v2)) { v2.reverse(); P = P.slice().reverse(); }
+      const tris = THREE.ShapeUtils.triangulateShape(v2, []), ia = this.idx.array;
+      tris.forEach((t, k) => { ia[3 * k] = t[0]; ia[3 * k + 1] = t[1]; ia[3 * k + 2] = t[2]; });
+      P.forEach((p, i) => { this.pos[3 * i] = p.x; this.pos[3 * i + 1] = p.y; this.pos[3 * i + 2] = p.z; });
+      this.idx.needsUpdate = true; this.g.attributes.position.needsUpdate = true; this.g.setDrawRange(0, tris.length * 3); this.mesh.visible = true;
+    }
+  }
+  const circleGeo = new THREE.CircleGeometry(1, 40);
+  // a filled disc facing the camera (inside a head)
+  // occluders sit a little behind the strokes that outline them, so they never eat into those strokes
+  const PUSH = .035;
+  function discOcc(parent) { const m = occluder(parent, circleGeo); return { set(c, rx, ry, cam) { m.position.copy(c).addScaledVector(camF, -PUSH); m.quaternion.copy(cam.quaternion); m.scale.set(rx, ry, 1); m.visible = true; } }; }
+  // a planar loop given in its own 2-D coordinates, filled; map(u, v) places each vertex in the world every frame
+  function loopOcc(parent, pts2) {
+    const geo = new THREE.ShapeGeometry(new THREE.Shape(pts2.map(p => new THREE.Vector2(p[0], p[1]))), 1), m = occluder(parent, geo);
+    const uv = []; const a = geo.attributes.position; for (let i = 0; i < a.count; i++) uv.push([a.getX(i), a.getY(i)]);
+    return { set(map) { for (let i = 0; i < uv.length; i++) { const w = map(uv[i][0], uv[i][1]).addScaledVector(camF, -PUSH); a.setXYZ(i, w.x, w.y, w.z); } a.needsUpdate = true; } };
+  }
+  // hand-drawn line: overshoots its ends a little, tapers, and "boils" (redrawn a few times a second)
+  function sketch(P, { over = .05, boil = 0, step = 0, seed = 0 } = {}) {
+    const n = P.length, a = P[0], b = P[n - 1], d0 = P[1].clone().sub(a), d1 = b.clone().sub(P[n - 2]), L = a.distanceTo(b);
+    const out = P.map((p, i) => p.clone());
+    out[0].addScaledVector(d0.normalize(), -over * L); out[n - 1].addScaledVector(d1.normalize(), over * L);
+    if (boil) out.forEach((p, i) => { const k = seed * 13.7 + i * 3.1 + step * 7.3; p.x += boil * Math.sin(k * 1.7); p.y += boil * Math.sin(k * 2.3 + 1); p.z += boil * Math.sin(k * 1.1 + 2); });
+    return out;
+  }
+  const taper = (r, lo = .3) => u => r * (lo + (1 - lo) * Math.sin(Math.PI * clamp(u * 1.1 - .05, 0, 1)));
+  return { Fill, setFillColor, getLineWeight: () => LW, setOccluders, setInkOpacity, setLineWeight, occluder, discOcc, loopOcc, sketch, taper, TAU, V3, clamp, smooth, lerp, n1, kfb, ramp, Stroke, curve, camBasis, camR, camU, camF, disc, sides, ring, Eyes, glow, mat, sphereGeo };
+})();
+// ===== cast3d v1: four guides as living line sketches =====
+// Each guide: build(group) -> { update(pose, cam) }. pose = { t, pos, yaw, yawPrev, s, g, target, talk, wave, happy, blink, dip, seed }.
+// Motion is periodic in the 12 s script (frequencies are multiples of 2π/12), so the loop is seamless.
+const CAST3 = (() => {
+  const { Fill, getLineWeight, sphereGeo, TAU, V3, clamp, lerp, Stroke, curve, camBasis, camR, camU, camF, disc, sides, Eyes, mat, discOcc, loopOcc, occluder, sketch, taper } = INK3;
+  const INK = '#1E1810', SHADE = '#8A7D66';
+  const W12 = TAU / 12;
+  const eTmp = new THREE.Euler();
+
+  // the body: bob, breathe, sway; helpers map local points to the world
+  function rig(p, o = {}) {
+    const t = p.t, sd = p.seed || 0, bob = o.bob ?? .05, k = o.k ?? 3;
+    let y = bob * (Math.sin(t * W12 * k + sd) + .3 * Math.sin(t * W12 * 7 + 1 + sd));
+    y -= .06 * (p.dip || 0);
+    y += .12 * Math.abs(Math.sin(t * W12 * 18)) * (p.happy || 0) * (o.hop ?? 1);
+    const vv0 = p.velLag || p.vel, vx = vv0 ? vv0.x : 0, vy = vv0 ? vv0.y : 0;
+    const roll = (o.roll ?? .05) * Math.sin(t * W12 * 2 + 2 + sd) + .07 * (p.yaw - p.yawPrev) * (o.swing ?? 1) + (o.gRoll ?? 0) * (p.g || 0) - clamp(vx * (o.leanV ?? .2), -.5, .5);
+    const pitch = (o.lean ?? 0) + .035 * Math.sin(t * W12 * 4 + sd) + .12 * Math.abs(Math.sin(t * W12 * 30)) * (p.talk || 0) + (o.gLean ?? .12) * (p.g || 0);
+    const pos = p.pos.clone(); pos.y += y * p.s;
+    const q = new THREE.Quaternion().setFromEuler(eTmp.set(pitch, p.yaw, roll, 'YXZ'));
+    const qi = q.clone().invert(), s = p.s, breath = 1 + (o.breath ?? .025) * Math.sin(t * W12 * 5 + sd);
+    const W = (x, y, z) => V3(x * breath, y / breath, z * breath).multiplyScalar(s).applyQuaternion(q).add(pos);
+    const L = w => w.clone().sub(pos).applyQuaternion(qi).divideScalar(s);
+    return { pos, q, s, W, L, breath, sway: p.yaw - p.yawPrev, es: Math.pow(s, .8), vx, vy, speed: Math.hypot(vx, vy) };
+  }
+  // tilt toward the target while gesturing (for guides without arms)
+  function leanToward(p, R, amount) {
+    if (!p.target || !(p.g > .01)) return R;
+    const d = R.L(p.target); d.y = 0; if (d.lengthSq() < 1e-6) return R;
+    const ax = V3(0, 1, 0).cross(d.normalize()).normalize(), qq = new THREE.Quaternion().setFromAxisAngle(ax, amount * p.g);
+    const q = R.q.clone().multiply(qq), qi = q.clone().invert(), pos = R.pos, s = R.s, br = R.breath;
+    return { ...R, q, W: (x, y, z) => V3(x * br, y / br, z * br).multiplyScalar(s).applyQuaternion(q).add(pos), L: w => w.clone().sub(pos).applyQuaternion(qi).divideScalar(s) };
+  }
+
+  // ---------- Blot: a drop of ink, flat, wobbly, breathing ----------
+  function blot(group) {
+    const body = new THREE.Mesh(new THREE.BufferGeometry(), mat(INK)), arm = new THREE.Mesh(new THREE.BufferGeometry(), mat(INK));
+    body.frustumCulled = arm.frustumCulled = false; group.add(body, arm);
+    const whites = [0, 1].map(() => new THREE.Mesh(new THREE.CircleGeometry(1, 28), mat('#FFFDF6'))), pupils = [0, 1].map(() => new THREE.Mesh(new THREE.CircleGeometry(1, 20), mat(INK)));
+    whites.concat(pupils).forEach(m => group.add(m));
+    const mouth = new Stroke(group, 11, { r: .02, color: '#FFFDF6' });
+    const toPlane = (c, u, v, d = 0) => c.clone().addScaledVector(camR, u).addScaledVector(camU, v).addScaledVector(camF, d);
+    return { update(p, cam) {
+      camBasis(cam);
+      const t = p.t, s = p.s, sd = p.seed || 0;
+      const bob = .05 * (Math.sin(t * W12 * 3 + sd) + .3 * Math.sin(t * W12 * 7 + 1)) + .12 * Math.abs(Math.sin(t * W12 * 18)) * (p.happy || 0) - .06 * (p.dip || 0);
+      const c = p.pos.clone().addScaledVector(camU, bob * s);
+      const vel = Math.cos(t * W12 * 3 + sd), br = Math.sin(t * W12 * 5 + sd), turn = Math.sin(p.yaw);
+      const sx = (1 + .035 * br - .03 * vel) * (1 - .14 * Math.abs(turn)), sy = 1 - .035 * br + .04 * vel - .08 * (p.dip || 0);
+      const vL = p.velLag || p.vel, vu = vL ? vL.dot(camR) : 0, vv = vL ? vL.dot(camU) : 0, sp = Math.hypot(vu, vv), lean = -clamp(vu * .2, -.45, .45), st = clamp(sp * .05, 0, .14), ta = clamp(sp * .06, 0, .34) * .5;
+      const du = sp > 1e-4 ? vu / sp : 0, dv = sp > 1e-4 ? vv / sp : 0, cl = Math.cos(lean), sl = Math.sin(lean);
+      const warp = (x, y) => { const d = x * du + y * dv; x += du * d * st; y += dv * d * st; const f = Math.pow(clamp((y + .36) / .72, 0, 1.4), 2); x -= du * ta * f; y -= dv * ta * f; return [x * cl - y * sl, x * sl + y * cl]; };
+      const pts = [];
+      for (let i = 0; i < 64; i++) {
+        const th = i / 64 * TAU, si = Math.sin(th);
+        let x = Math.cos(th), y = si;
+        if (si > 0) { y += .78 * Math.pow(si, 5); x *= 1 - .5 * Math.pow(si, 3); }
+        const w = 1 + .035 * Math.sin(3 * th + t * W12 * 2) + .022 * Math.sin(5 * th - t * W12 * 3) + .015 * Math.sin(7 * th + t * W12 * 5);
+        const [wx, wy] = warp(x * .36 * w * sx, (y * .36 * w - .02) * sy); pts.push(new THREE.Vector2(wx * s, wy * s));
+      }
+      body.geometry.dispose(); body.geometry = new THREE.ShapeGeometry(new THREE.Shape(pts), 1);
+      body.position.copy(c); body.quaternion.copy(cam.quaternion);
+      const tg = p.target ? p.target.clone().sub(c) : V3(), tu = tg.dot(camR) / s, tv = tg.dot(camU) / s;
+      let armPts = null;
+      const g = p.g || 0, wv = p.wave || 0;
+      if (g > .01 || wv > .01) {
+        let ux, uy, len;
+        if (g >= wv) { const d = Math.hypot(tu, tv) || 1; ux = tu / d; uy = tv / d; len = clamp(d - .4, .15, .8) * g; }
+        else { const a = 1.0 + .45 * Math.sin(t * W12 * 30); ux = Math.cos(a) * Math.sign(turn || 1); uy = Math.sin(a); len = .38 * wv; }
+        const bx = ux * .26, by = uy * .26 - .02, nx = -uy, ny = ux, ex = bx + ux * len, ey = by + uy * len, cx = (bx + ex) / 2 + nx * .06, cy = (by + ey) / 2 + ny * .06;
+        const L = [], R = [], N = 12;
+        for (let i = 0; i <= N; i++) { const u = i / N, mx = (1 - u) * (1 - u) * bx + 2 * u * (1 - u) * cx + u * u * ex, my = (1 - u) * (1 - u) * by + 2 * u * (1 - u) * cy + u * u * ey, w = lerp(.085, .035, u); L.push([mx + nx * w, my + ny * w]); R.push([mx - nx * w, my - ny * w]); }
+        const tip = []; for (let i = 1; i < 10; i++) { const a = Math.atan2(ny, nx) - i / 10 * Math.PI; tip.push([ex + Math.cos(a) * .035, ey + Math.sin(a) * .035]); }
+        armPts = [...L, ...tip, ...R.reverse()].map(([x, y]) => new THREE.Vector2(x * s, y * s));
+      }
+      arm.visible = !!armPts;
+      if (armPts) { arm.geometry.dispose(); arm.geometry = new THREE.ShapeGeometry(new THREE.Shape(armPts), 1); arm.position.copy(c); arm.quaternion.copy(cam.quaternion); }
+      const look = p.target && g > .05 ? [clamp(tu, -1, 1) * .5, clamp(tv, -1, 1) * .5] : [turn * .6, 0];
+      const happy = p.happy || 0, bl = Math.max(.1, 1 - (p.blink || 0)) * (1 - .55 * happy);
+      [-1, 1].forEach((side, i) => {
+        const ex = (side * .125 * (1 - .25 * Math.abs(turn)) + turn * .11) * sx, ey = .03;
+        { const [a, b] = warp(ex, ey); whites[i].position.copy(toPlane(c, a * s, b * s, .002 * s)); } whites[i].quaternion.copy(cam.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(V3(0, 0, 1), lean)); whites[i].scale.set(.075 * s, .085 * s * bl, 1);
+        { const [a, b] = warp(ex + look[0] * .035, ey + look[1] * .035 - .005); pupils[i].position.copy(toPlane(c, a * s, b * s, .004 * s)); } pupils[i].quaternion.copy(cam.quaternion); pupils[i].scale.set(.045 * s, .05 * s * bl, 1);
+      });
+      // a simple white smile, like Otto's in reverse
+      const mp = []; for (let i = 0; i < 11; i++) { const u = i / 10 - .5, x = (u * .2 + turn * .1) * sx, y = -.1 - (.035 + .025 * happy) * (1 - 4 * u * u); const [a, b] = warp(x, y); mp.push(toPlane(c, a * s, b * s, .04)); }
+      mouth.set(mp, .015);
+    } };
+  }
+
+  // ---------- Otto: just the head ----------
+  function otto(group) {
+    const head = new Stroke(group, 48, { closed: true }), fill = new Fill(group), occ = discOcc(group), eyes = new Eyes(group, { r: .05 });
+    return { update(p, cam) {
+      camBasis(cam);
+      const pt = { ...p, yaw: p.yaw * .62, yawPrev: p.yawPrev * .62 };      // a gentler turn keeps the face on the egg
+      let R = rig(pt, { bob: .06, roll: .07, k: 3, gLean: 0, breath: .035 }); R = leanToward(pt, R, .22);
+      const t = p.t, hc = R.W(0, 0, 0), hr = .34 * R.s;
+      const squash = .04 * Math.cos(t * W12 * 3 + (p.seed || 0)) + .07 * (p.dip || 0) - clamp(R.speed * .05, 0, .12);   // stretch when rising or flying, squash when landing
+      const rx = hr * R.breath * (1 + squash) * .92, ry = hr * 1.1 / R.breath * (1 - squash);
+      // an egg: narrower and taller at the top
+      // jelly drag: the top trails behind the (slightly earlier) motion
+      const vL = p.velLag || V3(), vu = vL.dot(camR), vv = vL.dot(camU), spd = Math.hypot(vu, vv), ja = clamp(spd * .06, 0, .34) * 1.7 * hr;
+      const du = spd > 1e-4 ? -vu / spd * ja : 0, dv = spd > 1e-4 ? -vv / spd * ja : 0, jel = sn => Math.pow((sn + 1) / 2, 2);
+      const pts = []; for (let i = 0; i < 48; i++) { const a = i / 48 * TAU, sn = Math.sin(a), f = jel(sn); pts.push(hc.clone().addScaledVector(camR, Math.cos(a) * rx * (1 - .1 * sn) + du * f).addScaledVector(camU, sn * ry * (sn > 0 ? 1.1 : .95) + dv * f)); }
+      head.set(pts); fill.set(pts);
+      occ.set(hc.clone().addScaledVector(camU, .02 * ry).addScaledVector(camR, du * .3).addScaledVector(camU, dv * .3), rx * .95, ry * 1.02, cam);
+      const ec = hc.clone().addScaledVector(camR, du * jel(.1)).addScaledVector(camU, dv * jel(.1));
+      eyes.set(ec, hr * .78, R.q, cam, { blink: p.blink || 0, happy: p.happy || 0, spread: .34, height: .05, scale: R.es, minVis: .35 });
+    } };
+  }
+
+  // ---------- Flutter: a butterfly in a few lines, back lines hidden ----------
+  function butterfly(group) {
+    const UP = [[.02, .08], [.1, .34], [.32, .58], [.6, .64], [.74, .48], [.66, .26], [.4, .12]], LO = [[.02, -.02], [.24, -.03], [.44, -.18], [.44, -.42], [.27, -.52], [.1, -.38], [.04, -.16]];
+    const loop2 = sh => curve(sh.map(([u, v]) => V3(u, v, 0)), 36, true).map(q => [q.x, q.y]);
+    const shapes = [loop2(UP), loop2(LO)];
+    const body = new Stroke(group, 10), head = new Stroke(group, 30, { closed: true }), headFill = new Fill(group), eyes = new Eyes(group, { r: .034 });
+    const headOcc = occluder(group, sphereGeo);           // a solid head (just inside its outline): nothing shows through it
+    const wings = [0, 1, 2, 3].map(() => new Stroke(group, 36, { closed: true })), wingOcc = [0, 1, 2, 3].map(k => loopOcc(group, shapes[k % 2]));
+    const wingFill = [0, 1, 2, 3].map(() => new Fill(group));
+    return { update(p, cam) {
+      camBasis(cam); const g = p.g || 0, wv = p.wave || 0, t = p.t;
+      const pp = { ...p };
+      if (p.target && g > .01) { const d = p.target.clone().sub(p.pos); pp.pos = p.pos.clone().addScaledVector(d, .12 * g); }
+      const R = rig(pp, { bob: .08, roll: .08, k: 3, gLean: .22, hop: .6, leanV: .25 });
+      const fast = Math.max(g, wv, clamp(R.speed / 1.6, 0, 1)), flap = ph => (.2 + .1 * fast) + (.75 - .15 * fast) * (.5 + .5 * Math.sin(t * W12 * (14 + 22 * fast) + ph));
+      // the two sides drift a little out of step (loop-safe wobbles), and the lower wings trail the upper ones
+      const drift = sg => sg * (.28 * Math.sin(t * W12 * 2 + .7) + .16 * Math.sin(t * W12 * 5 + 2.1)) + .12 * Math.sin(t * W12 * 3 + 1.3 * sg);
+      // drag: the farther a point is from the centre, the more it trails behind the (slightly earlier) motion
+      const vl = (p.velLag || V3()).clone().applyQuaternion(R.q.clone().invert()), sp = vl.length(), a = clamp(sp * .05, 0, .28);
+      const dd = sp > 1e-4 ? vl.multiplyScalar(-a / sp) : V3();
+      const D = (x, y, z) => { const r2 = (x * x + y * y + z * z) / .4; return R.W(x + dd.x * r2, y + dd.y * r2, z + dd.z * r2); };
+      // the wings drag more than the body: their tips stretch back along the motion
+      const aw = clamp(sp * .095, 0, .42), dw = sp > 1e-4 ? dd.clone().multiplyScalar(aw / a) : V3();
+      const Dw = (x, y, z) => { const r2 = (x * x + y * y + z * z) / .4, r3 = Math.pow(r2, 1.25); return R.W(x + dw.x * r3, y + dw.y * r3, z + dw.z * r3); };
+      body.set(curve([D(.03, -.5, 0), D(-.01, -.4, .01), D(0, -.12, .02), D(0, .22, 0)], 10), u => .026 + .014 * Math.sin(Math.PI * u));
+      const hc = D(0, .34, .02), hr = .11 * R.s;
+      const hp = disc(hc, hr, hr, 30); head.set(hp); headFill.set(hp);
+      headOcc.position.copy(hc); headOcc.scale.setScalar(Math.max(hr * .5, hr - .026 * getLineWeight() * 1.3));
+      eyes.set(hc, hr, R.q, cam, { blink: p.blink || 0, happy: p.happy || 0, spread: .38, height: .08, scale: R.es });
+      [-1, 1].forEach((sg, k) => [0, 1].forEach(j => {
+        const f = flap(drift(sg) - (j ? .35 : 0)) * (j ? .92 : 1), map = (u, v) => Dw(sg * u * Math.cos(f), v, -u * Math.sin(f));
+        const wp = shapes[j].map(([u, v]) => map(u, v));
+        wings[k * 2 + j].set(wp); wingFill[k * 2 + j].set(wp);
+        wingOcc[k * 2 + j].set(map);
+      }));
+    } };
+  }
+
+  // ---------- Penny: a sketchy, hand-drawn pencil ----------
+  function pencil(group) {
+    const S = (n = 6, o = {}) => new Stroke(group, n, o);
+    const sideL = S(12), sideR = S(12), facets = [S(10), S(10)], hatch = Array.from({ length: 4 }, () => S(4)), coneL = S(8), coneR = S(8);
+    const scallop = S(24), lead = S(10), leadHatch = [S(3), S(3)], bands = [S(16), S(16), S(16)], cap = S(18), shadow = Array.from({ length: 6 }, () => S(3, { color: SHADE }));
+    const eyes = new Eyes(group, { r: .036 }), fill = new Fill(group);
+    const barrelOcc = occluder(group, new THREE.CylinderGeometry(1, 1, 1, 24, 1, true)), coneOcc = occluder(group, new THREE.ConeGeometry(1, 1, 24, 1, true));
+    const rad = .16, Y = { tip: -.64, cone: -.3, top: .36, b1: .42, b2: .5, cap: .52 };
+    return { update(p, cam) {
+      camBasis(cam); const R = rig(p, { bob: .05, roll: .05, gLean: 0, breath: .01 }), t = p.t, g = p.g || 0;
+      const step = Math.floor(t * 6), boil = .0022;                       // the drawing gently "boils", 6 times a second
+      // orientation: leaning like a pencil on paper; aims its tip when gesturing
+      const idle = new THREE.Quaternion().setFromAxisAngle(V3(0, 0, 1), .42 + .05 * Math.sin(t * W12 * 3));
+      let qa = idle.clone();
+      if (p.target && g > .01) { const d = R.L(p.target).normalize(); qa.slerp(new THREE.Quaternion().setFromUnitVectors(V3(0, -1, 0), d), g * .8); }
+      // rubber-pencil bend: the ends drag behind when she moves (a bow), and lag when she turns (an S)
+      const P0 = (x, y, z) => { const v = V3(x, y, z).applyQuaternion(qa); return R.W(v.x, v.y, v.z); };
+      // the motion in the pencil's own frame: bend sideways (x) and in depth (z), so the bow always trails the motion
+      const vloc = (p.vel || V3()).clone().applyQuaternion(R.q.clone().multiply(qa).invert());
+      const turnRate = ((p.g || 0) - (p.gPrev || 0)) / .08 * (p.side || 1);
+      const bowX = clamp(-vloc.x * .06, -.22, .22) + .02 * Math.sin(t * W12 * 4 + 1), bowZ = clamp(-vloc.z * .06, -.22, .22), ess = clamp(-turnRate * .05, -.1, .1);
+      const bend = y => { const u = y / .64; return [bowX * u * u + ess * u * Math.abs(u), bowZ * u * u]; };
+      const P = (x, y, z) => { const [bx, bz] = bend(y); return P0(x + bx, y, z + bz); };
+      const ax = P(0, 1, 0).sub(P(0, 0, 0)).normalize(), mid = P(0, 0, 0);
+      const view = cam.position.clone().sub(mid).normalize(), front = view.clone().addScaledVector(ax, -view.dot(ax)).normalize(), side = ax.clone().cross(front).normalize();
+      const light = V3(-.6, .7, .4).normalize();                          // light from the upper left: shade on the other side
+      const shadeSide = side.dot(light) > 0 ? -1 : 1;
+      const onSurf = (y, ang, r = rad) => { const c = P(0, y, 0); return c.addScaledVector(front, Math.cos(ang) * r * R.s).addScaledVector(side, Math.sin(ang) * r * R.s); };
+      const line = (st, a, b, n, opt, rr) => { const pts = []; for (let i = 0; i < n; i++) pts.push(a.clone().lerp(b, i / (n - 1))); st.set(sketch(pts, opt), rr); };
+      const arc = (st, y, r, n, wav = 0, opt = {}) => { const pts = []; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + i / (n - 1) * Math.PI; const q = onSurf(y + wav * Math.sin(a * 6 + 1), a, r); pts.push(q); } st.set(sketch(pts, { ...opt, over: .02 }), opt.r); };
+      const sk = k => ({ boil: boil * R.s, step, seed: k });
+      // barrel outline, facets and hatching
+      { const n = 12, a = []; for (let i = 0; i < n; i++) a.push(onSurf(lerp(Y.cone, Y.top, i / (n - 1)), -Math.PI / 2)); sideL.set(sketch(a, sk(1)), taper(.028)); }
+      { const n = 12, a = []; for (let i = 0; i < n; i++) a.push(onSurf(lerp(Y.cone, Y.top, i / (n - 1)), Math.PI / 2)); sideR.set(sketch(a, sk(2)), taper(.028)); }
+      [-.72, .72].forEach((a, k) => { const n = 10, q = []; for (let i = 0; i < n; i++) q.push(onSurf(lerp(Y.cone + .02, Y.top - .01, i / (n - 1)), a)); facets[k].set(sketch(q, { ...sk(3 + k), over: .01 }), taper(.016, .2)); });
+      hatch.forEach((h, k) => { const a = shadeSide * (1.0 + .12 * k), y0 = Y.cone + .04 + .03 * ((k * 37) % 5), y1 = Y.top - .05 - .03 * ((k * 53) % 4); const q = []; for (let i = 0; i < 4; i++) q.push(onSurf(lerp(y0, y1, i / 3), a)); h.set(sketch(q, { ...sk(10 + k), over: 0 }), taper(.011, .1)); });
+      // wood cone with a scalloped edge, graphite tip
+      const tip = P(0, Y.tip, 0);
+      { const q = []; for (let i = 0; i < 8; i++) { const y = lerp(Y.cone, Y.tip, i / 7); q.push(onSurf(y, -Math.PI / 2, rad * (1 - i / 7))); } coneL.set(sketch(q, sk(20)), taper(.026)); }
+      { const q = []; for (let i = 0; i < 8; i++) { const y = lerp(Y.cone, Y.tip, i / 7); q.push(onSurf(y, Math.PI / 2, rad * (1 - i / 7))); } coneR.set(sketch(q, sk(21)), taper(.026)); }
+      { const pts = []; for (let i = 0; i < 24; i++) { const a = -Math.PI / 2 + i / 23 * Math.PI; pts.push(onSurf(Y.cone - .035 * Math.abs(Math.sin(a * 3 + .5)), a)); } scallop.set(sketch(pts, { ...sk(22), over: .02 }), taper(.018, .4)); }
+      { const yl = Y.tip + .12, rl = rad * (Y.tip - yl) / (Y.tip - Y.cone); arc(lead, yl, rl, 10, 0, { ...sk(23), r: .016 }); }
+      leadHatch.forEach((h, k) => { const a = shadeSide * (.5 + .4 * k), yl = Y.tip + .1, rl = rad * .3; line(h, onSurf(yl, a, rl), P(0, Y.tip + .015, 0), 3, { ...sk(24 + k), over: 0 }, taper(.012, .2)); });
+      // ferrule bands (a little wavy) and the rounded eraser
+      [Y.top, Y.b1, Y.b2].forEach((y, k) => arc(bands[k], y, rad * 1.02, 16, k === 1 ? .006 : 0, { ...sk(30 + k), r: .02 }));
+      { const pts = [], top = P(0, Y.cap, 0); for (let i = 0; i < 18; i++) { const a = i / 17 * Math.PI; pts.push(top.clone().addScaledVector(side, Math.cos(a) * rad * R.s).addScaledVector(ax, Math.sin(a) * .13 * R.s)); } cap.set(sketch(pts, { ...sk(40), over: .02 }), taper(.026, .5)); }
+      // a hatched shadow on the "paper" below the tip
+      const ground = R.pos.y - .75 * R.s;
+      shadow.forEach((h, k) => { const x0 = tip.x - (.62 - .085 * k) * R.s, y0 = ground + .01 * k * R.s, z = tip.z; line(h, V3(x0, y0, z), V3(x0 + .1 * R.s, y0 + .07 * R.s, z), 3, { ...sk(50 + k), over: 0 }, taper(.013, .25)); });
+      // opaque: the pencil's whole silhouette, filled with paper
+      { const o = [];
+        for (let i = 0; i <= 7; i++) { const y = lerp(Y.tip, Y.cone, i / 7); o.push(onSurf(y, -Math.PI / 2, rad * (i / 7))); }
+        for (let i = 1; i <= 10; i++) o.push(onSurf(lerp(Y.cone, Y.cap, i / 10), -Math.PI / 2, rad * (i > 7 ? 1.02 : 1)));
+        const top = P(0, Y.cap, 0); for (let i = 1; i < 17; i++) { const a = Math.PI - i / 17 * Math.PI; o.push(top.clone().addScaledVector(side, Math.cos(a) * rad * R.s).addScaledVector(ax, Math.sin(a) * .13 * R.s)); }
+        for (let i = 10; i >= 1; i--) o.push(onSurf(lerp(Y.cone, Y.cap, i / 10), Math.PI / 2, rad * (i > 7 ? 1.02 : 1)));
+        for (let i = 7; i >= 1; i--) { const y = lerp(Y.tip, Y.cone, i / 7); o.push(onSurf(y, Math.PI / 2, rad * (i / 7))); }
+        fill.set(o); }
+      // the face on the barrel
+      eyes.set(P(0, .02, 0), rad * R.s, R.q.clone().multiply(qa), cam, { blink: p.blink || 0, happy: p.happy || 0, spread: .3, height: .25, scale: R.es });
+      // hidden lines: a solid barrel and cone
+      const lb = Y.top - Y.cone; barrelOcc.position.copy(P(0, (Y.top + Y.cone) / 2, 0)); barrelOcc.quaternion.copy(R.q).multiply(qa); barrelOcc.scale.set(rad * R.s * .62, lb * R.s * .92, rad * R.s * .62);
+      const lc = Y.cone - Y.tip; coneOcc.position.copy(P(0, (Y.cone + Y.tip) / 2, 0)); coneOcc.quaternion.copy(R.q).multiply(qa).multiply(new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), Math.PI)); coneOcc.scale.set(rad * R.s * .62, lc * R.s * .85, rad * R.s * .62);
+    } };
+  }
+
+  const LIST = [
+    { key: 'blot', name: 'Blot', tagline: 'the ink drop', build: blot, seed: 0 },
+    { key: 'otto', name: 'Otto', tagline: 'the egg', build: otto, seed: 2.1, lw: .5 },
+    { key: 'penny', name: 'Penny', tagline: 'the pencil', build: pencil, seed: 3.7, lw: .42 },
+    { key: 'flutter', name: 'Flutter', tagline: 'the butterfly', build: butterfly, seed: 5.2, lw: .42 },
+  ];
+  return { LIST };
+})();
+// ===== "A simple question leads to depth": the scene, timed to Alon's narration =====
+// One scene, two layouts: landscape 16:9 (1600 x 900 virtual px) and portrait 9:16 (900 x 1600), chosen by window.SQ_PORTRAIT.
+// narration data (take 2, v3), from the Whisper transcript of the cleaned audio: [word, time in s] in the v1 word numbering; null = word not spoken; 719+ = the new ending
+const WORDS = [["Sometimes",1.74],["very",2.1],["naive",2.42],["questions",3.0],["can",3.72],["lead",3.96],["to",4.12],["truly",4.48],["interesting",5.06],["mathematics.",5.58],["A",6.3],["question",6.62],["was",6.8],["asked,",7.1],["is",7.9],["64",8.36],["the",8.58],["only",8.78],["number",9.16],["that",9.42],["is",9.58],["both",9.86],["a",10.1],["square",10.46],["and",10.88],["a",10.98],["cube?",11.36],["You",12.02],["can",12.2],["see",12.4],["how",12.56],["a",12.72],["young",12.88],["student",13.2],["can",13.44],["ask",13.74],["this",13.96],["question,",14.38],["being",14.62],["familiar",15.06],["with",15.3],["just",15.54],["a",15.7],["few",15.92],["small",16.2],["squares",16.58],["and",16.78],["cubes.",17.12],["Of",17.86],["course,",18.0],["64",18.38],["is",18.58],["not",18.74],["the",18.92],["only",19.14],["one.",19.4],["Zero",20.1],["squared",20.42],["is",20.64],["zero",20.84],["cubed,",21.22],["and",21.42],["one",21.62],["squared",21.88],["is",22.16],["one",22.36],["cubed.",22.72],["But",23.3],["even",23.44],["if",23.6],["you",23.7],["ignore",24.1],["these",24.4],["silly,",24.84],["uninteresting",25.36],["examples,",26.08],["we",27.2],["see",27.34],["that",27.5],["every",27.88],["sixth",28.22],["power,",28.68],["is",29.16],["both",29.44],["a",29.64],["square",29.92],["and",30.14],["a",30.22],["cube.",30.48],["Seven",31.34],["to",31.56],["the",31.66],["sixth",31.9],["power",32.26],["is",32.62],["seven",33.02],["cubed,",33.42],["squared,",33.98],["but",34.56],["also",34.92],["seven",35.58],["squared,",35.98],["cubed.",36.7],["So",38.29],["there",38.45],["are",38.63],["infinitely",39.01],["many",39.31],["sixth",39.65],["powers,",40.03],["and",40.45],["therefore",40.79],["there",41.27],["are",41.41],["infinitely",41.75],["many",42.05],["numbers",42.55],["that",42.99],["are",43.09],null,null,null,null,["both",43.31],["a",43.51],["square",43.87],["and",44.35],["a",44.47],["cube.",44.69],["Look",45.75],["at",45.83],["what",45.93],["we",46.05],["found.",46.41],["We",47.01],["found",47.27],["that",47.39],["the",47.47],["equation",47.89],["y",48.23],["squared",48.55],["equals",49.01],["x",49.39],["cubed",49.73],["has",50.31],["infinitely",50.77],["many",51.03],["solutions",51.49],["in",51.69],["integers.",52.03],["And",52.59],["again,",52.73],["this",52.97],["wasn't",53.21],["hard.",53.71],["Once",54.39],["we",54.53],["found",54.83],["the",54.99],["right",55.13],["perspective,",55.63],["it",56.15],["was",56.31],["obvious.",56.65],["The",58.29],["equation",58.69],["y",58.95],["squared",59.25],["equals",59.55],["x",59.93],["cubed",60.23],["can",60.47],["also",60.83],["be",61.01],["thought",61.23],["of",61.51],["as",62.07],["an",62.15],["equation",62.49],["in",62.69],["real",62.93],["numbers.",63.37],["As",64.23],["such,",64.51],["we",64.83],["can",65.07],["graph",65.45],["it",65.63],["as",65.85],["we",65.95],["do.",66.11],["It",66.73],["looks",66.89],["like",67.05],["this,",67.39],["and",68.23],["it",68.37],["has",68.73],["a",69.01],["little",69.33],["pointy",70.05],["end.",70.71],["And",71.14],["what",71.57],["I",71.67],["want",71.81],["to",71.93],["tell",72.17],["you",72.43],["or",72.69],["discuss",73.03],["here",73.33],["is",73.61],["that",73.81],["this",74.11],["pointy",74.47],["end",74.93],["is,",75.35],["in",75.61],["some",75.93],["sense,",76.35],["the",76.89],["reason",77.31],["that",77.57],["there",77.73],["are",77.91],["infinitely",78.33],["many",78.67],["integer",79.23],["solutions",79.85],["to",80.59],["that",80.77],["equation.",81.27],["Now,",81.71],["that",81.91],["sounds",82.17],["crazy.",82.61],["This",83.37],["little",83.63],["cusp,",84.01],["this",84.79],["little",84.97],["corner",85.47],["in",85.67],["the",85.77],["graph",86.13],["is",86.81],["a",86.91],["single",87.17],["point",87.57],["at",87.77],["(0,",88.09],["0).",88.37],["Why",89.39],["does",89.55],["it",89.65],["have",89.83],["anything",90.05],["to",90.23],["do",90.41],["with",90.69],["the",90.81],["infinitely",91.25],["many",91.53],["integer",91.99],["points",92.53],["on",93.05],["that",93.31],["same",93.63],["graph?",94.09],["Well,",95.83],["here's",95.99],["what",96.19],["happens.",96.55],["If",97.21],["you",97.31],["take",97.51],["this",97.75],null,null,["very",98.03],["same",98.25],["equation,",98.73],["y",99.39],["squared",99.67],["equals",100.17],["x",100.57],["cubed,",100.93],["and",101.97],["we",102.09],["change",102.35],["it",102.49],["ever",102.79],["so",102.97],["slightly",103.39],["to",103.67],["be",103.91],["y",104.23],["squared",104.49],["equals",104.89],["x",105.23],["cubed",105.41],["plus",105.77],["1,",106.17],["or",106.67],["y",106.87],["squared",107.15],["equals",107.55],["x",107.87],["cubed",108.05],["plus",108.33],["2,",108.59],["or",108.93],["minus",109.31],["3,",109.65],["or",109.87],["what",110.03],["have",110.25],["you.",110.41],["All",111.25],["of",111.36],["those",111.53],["equations,",112.0],["if",112.5],["you",112.62],["plot",112.92],["them",113.19],["out,",113.56],["you'll",114.33],["see",114.56],["that",114.7],["they",114.81],["are",114.92],["smooth.",115.39],["The",116.75],["graphs",117.03],["are",117.19],["very",117.39],["nice,",117.67],["and",117.81],["they",117.92],["don't",118.05],["have",118.44],["this",118.69],["little",118.98],["sharp",119.67],["corner.",120.06],["That's",120.69],["one",121.0],["thing",121.31],["that",121.59],["sets",121.89],["them",122.06],["apart",122.42],["from",122.86],["y",123.56],["squared",123.89],["equals",124.33],["x",124.67],["cubed",124.89],["without",125.2],["the",125.53],["plus",125.77],["anything.",126.09],["Another",127.37],["thing",127.66],["that",127.87],["sets",128.12],["them",128.28],["apart",128.6],["is",128.82],["that",129.0],["each",129.31],["and",129.43],["every",129.62],["one",129.81],["of",129.94],["those",130.21],["equations,",130.78],["y",131.55],["squared",131.94],["equals",132.38],["x",132.81],["cubed",133.21],["plus",133.62],["1",134.03],["or",134.31],["plus",134.65],["2",134.93],["or",135.15],["minus",135.44],["3,",135.87],["each",136.62],["and",136.72],["every",136.88],["one",136.97],["of",137.12],["those",137.47],["equations",138.0],["only",138.5],["has",138.81],["finitely",139.26],["many",139.78],["solutions",140.34],["in",140.81],["integers.",141.41],["Not",142.69],["only",142.93],["is",143.2],["this",143.43],["true,",143.82],["this",144.59],["is",144.7],["also",144.99],["much,",145.47],["much",145.76],["harder",146.15],["to",146.37],["prove",146.78],["than",147.32],["the",147.47],["little",147.65],["exercise",148.11],["we",148.47],["did",148.72],["with",149.26],["sixth",149.91],["powers.",150.44],["So",152.22],["there are",152.5],["two",152.78],["families",153.24],["of",153.4],["examples",153.84],["here.",154.16],["One",154.76],["example",155.16],["had",155.4],["a",155.52],["pointy",155.86],["graph",156.34],["and",156.94],["infinitely",157.44],["many",157.68],["solutions",158.12],["and",158.44],["it",158.56],["was",158.68],["easy.",159.08],["And",160.08],["the",160.18],["other",160.36],["family",160.76],["had",161.1],["smooth",161.6],["graphs,",162.18],["and",162.72],["it",162.82],["only",163.06],["had",163.3],["finitely",163.72],["many",164.22],["solutions",164.7],["in",164.94],["integers,",165.38],["and",166.04],["it",166.2],["was",166.4],["hard.",166.8],["And",167.38],["that is",167.68],["not",167.98],["a",168.12],["coincidence.",168.68],["Those",169.86],["equations",170.22],["are",170.44],["called",170.72],["cubic",171.04],["curves.",171.54],["And",172.24],["cubic",172.52],["curves",172.94],["can",173.14],["be",173.3],["singular",173.8],["or",174.6],["non-singular.",174.86],["They",175.68],["can",175.84],["be",176.04],["smooth",176.52],["or",177.1],["pointy.",177.78],["Here",179.44],["are",179.58],["some",179.78],["examples",180.26],["of",180.46],["curves",180.86],["that",181.14],["all",181.36],["look",181.58],["very",181.9],["similar.",182.34],["y",183.06],["squared",183.46],["equals",183.9],["x",184.34],["cubed",184.58],["plus",184.92],["something",185.32],["x",185.7],["squared",186.02],["plus",186.4],["something",186.72],["x",187.1],["plus",187.42],["another",187.92],["thing.",188.16],["Many",188.82],["of",188.94],["them",189.08],["are",189.26],["smooth,",189.76],["some",190.52],["of",190.62],["them",190.72],["are",190.82],["not.",191.12],["Here",191.71],["is",191.83],["one",192.01],["which",192.19],["is",192.33],["not",192.57],["smooth,",192.89],["and",193.13],["here",193.49],["is",193.63],["one",193.83],["which",194.05],["is.",194.27],["And",195.63],["once",195.83],["again,",196.03],["the",196.23],["one",196.43],["which",196.63],["is",196.79],["not",197.05],["smooth,",197.47],["the",198.13],["one",198.29],["that",198.43],["has",198.71],["this",198.95],["single",199.41],["point",199.71],["where",199.91],["things",200.17],["look",200.37],["different,",200.79],["this",201.27],["singularity,",201.79],["this",202.75],["one",202.95],["has",203.17],["infinitely",203.65],["many",203.95],["solutions",204.37],["in",204.57],["integers,",205.01],["and",205.79],["it",206.03],["is",206.25],["very",206.55],null,["Easy",206.91],["to",207.07],["show",207.31],["that.",207.59],["Those",208.35],["other",208.65],["ones",208.95],["that",209.11],["are",209.25],["smooth",209.63],["always",210.13],["only",210.63],["have",211.51],["finitely",211.91],["many",212.27],["solutions,",212.75],["sometimes",214.03],["not",214.41],["at",214.57],["all,",214.79],["sometimes",215.25],["one,",215.53],["sometimes",215.99],["two,",216.27],["sometimes",216.73],["a",216.91],["thousand,",217.19],["but",217.47],["only",217.89],["finitely",218.25],["many.",218.75],["And",219.49],["for",219.67],["each",219.95],["and",220.07],["every",220.27],["one",220.43],["of",220.57],["those,",221.13],["proving",221.75],["that,",222.15],["finding",223.01],["those",223.31],["solutions",223.81],["and",224.23],["proving",224.59],["that",224.79],["there",224.95],["are",225.09],["no",225.29],["others",225.75],["is",226.45],["not",226.79],["a",227.03],["trivial",227.39],["task",227.79],["at",227.97],["all.",228.17],["We",228.75],["will",228.89],["talk",229.11],["about",229.33],["some",229.55],["of",229.67],["those",229.83],["examples",230.23],["in",230.47],["other",230.67],["videos.",231.11],["But",232.33],["for",232.45],["now,",232.67],["I",233.12],["just",233.34],["wanted",233.61],["to",233.77],["draw",234.03],["your",234.17],["attention",234.53],["to",234.81],["this",235.01],["beautiful",235.45],["connection",235.91],["between",236.47],["the",236.73],["geometry",237.33],["of",237.67],["an",237.77],["equation",238.15],["and",238.71],["its",239.01],["arithmetic.",239.61],["The",240.31],["geometry",240.79],["reveals",241.27],["itself",241.56],["when",242.05],["we",242.19],["look",242.41],["at",242.53],["the",242.65],["variables",243.21],["x",243.55],["and",243.73],["y",243.99],["as",244.33],["real",244.67],["numbers,",245.15],["and",245.69],["we",245.83],["just",246.11],["plot",246.56],["them",246.83],["on",247.37],["the",247.5],["Cartesian",247.73],["plane",248.41],["as",248.79],["we",248.91],["do.",249.05],["The",249.71],["arithmetic",250.23],["reveals",250.99],["itself",251.33],["when",251.55],["we",251.69],["ask:",252.05],["Does",252.61],["this",252.81],["equation",253.23],["have",253.47],["solutions",253.89],["in",254.12],["integers?",254.61],["That",255.65],["is",255.81],["often",256.06],["a",256.23],["much",256.5],["harder",256.82],["question.",257.35],["Number",258.19],["theory",258.49],["deals",258.85],["with",259.0],["those",259.21],["questions,",259.61],["and",259.81],["it's",259.93],["amazing",260.37],["how",260.61],["number",260.94],["theory",261.38],["intertwines",261.85],["with",263.21],["geometry,",263.82],["differential",264.91],["geometry,",265.55],["algebraic",266.09],["geometry,",266.69],["and",267.12],["the",267.53],["concept",267.85],["of",268.09],["smoothness.",268.43]];
+const CUES = [[1.44,3.42,"Sometimes very naive questions"],[3.42,6.0,"can lead to truly interesting mathematics."],[6.0,7.55,"A question was asked,"],[7.6,11.06,"is 64 the only number that is both a square and a"],[11.06,14.08,"cube? You can see how a young student can ask this"],[14.08,16.28,"question being familiar with just a few small"],[16.28,17.56,"squares and cubes."],[17.56,19.8,"Of course, 64 is not the only one."],[19.8,22.42,"Zero squared is zero cubed and one squared is one"],[22.42,25.06,"cubed. But even if you ignore these silly,"],[25.06,26.53,"uninteresting examples,"],[26.9,29.84,"we see that every sixth power is both a square."],[29.84,30.93,"And a cube."],[31.04,34.26,"Seven to the sixth power is seven cubed squared,"],[34.26,36.4,"but also seven squared"],[36.4,40.15,"cubed. So there are infinitely many sixth powers,"],[40.15,42.69,"and therefore, there are infinitely many numbers"],[42.69,45.14,"that are both a square and a cube."],[45.45,46.71,"Look at what we found."],[46.71,50.01,"We found that the equation y squared equals x cubed"],[50.01,52.29,"has infinitely many solutions in integers."],[52.29,54.09,"And again, this wasn't hard."],[54.09,55.85,"Once we found the right perspective,"],[55.85,57.1,"it was obvious."],[57.99,60.93,"The equation y squared equals x cubed can also be"],[60.93,63.82,"thought of as an equation in real numbers."],[63.93,66.43,"As such, we can graph it as we do."],[66.43,67.84,"It looks like this."],[67.93,69.75,"And it has a little"],[69.75,71.16,"pointy end."],[71.27,74.17,"What I want to tell you or discuss here is that this"],[74.17,76.59,"pointy end is, in some sense,"],[76.59,79.55,"the reason that there are infinitely many integer"],[79.55,81.41,"solutions to that equation."],[81.41,83.06,"Now, that sounds crazy."],[83.07,84.46,"This little cusp,"],[84.49,86.51,"this little corner in the graph,"],[86.51,88.82,"is a single point at (0, 0)."],[89.09,91.23,"Why does it have anything to do with the infinitely"],[91.23,94.54,"many integer points on that same graph?"],[95.53,96.91,"Well, here's what happens."],[96.91,99.09,"If you take this very same equation,"],[99.09,101.38,"y squared equals x cubed,"],[101.67,104.59,"and we change it ever so slightly to be y squared"],[104.59,108.03,"equals x cubed plus 1, or y squared equals x cubed"],[108.03,110.86,"plus 2, or minus 3, or what have you."],[110.95,114.01,"All of those equations, if you plot them out,"],[114.03,115.84,"you'll see that they are smooth."],[116.45,118.68,"The graphs are very nice, and they don't have this"],[118.68,120.39,"little sharp corner."],[120.39,123.26,"That's one thing that sets them apart from"],[123.26,126.54,"y squared equals x cubed without the plus anything."],[127.07,129.32,"Another thing that sets them apart is that each and"],[129.32,131.23,"every one of those equations,"],[131.25,135.57,"y squared equals x cubed plus one or plus 2 or minus"],[135.57,138.96,"3, each and every one of those equations only has"],[138.96,141.86,"finitely many solutions in integers."],[142.39,144.27,"Not only is this true,"],[144.29,147.35,"this is also much, much harder to prove than the"],[147.35,150.89,"little exercise we did with sixth powers."],[151.92,154.46,"So there are two families of examples here."],[154.46,157.82,"One example had a pointy graph and infinitely many"],[157.82,159.53,"solutions and it was easy."],[159.78,163.0,"And the other family had smooth graphs and it only"],[163.0,166.5,"had finitely many solutions in integers and it was"],[166.5,169.13,"hard. And that is not a coincidence."],[169.56,171.94,"Those equations are called cubic curves."],[171.94,174.25,"And cubic curves can be singular"],[174.3,175.31,"or non-singular."],[175.38,178.23,"They can be smooth or pointy."],[179.14,182.04,"Here are some examples of curves that all look very"],[182.04,185.72,"similar. y squared equals x cubed plus something x"],[185.72,188.52,"squared plus something x plus another thing."],[188.52,190.21,"Many of them are smooth."],[190.22,191.41,"Some of them are not."],[191.41,192.83,"Here is one which is not smooth,"],[192.83,194.72,"and here is one which is."],[195.33,197.83,"And once again, the one which is not smooth,"],[197.83,200.49,"the one that has this single point where things look"],[200.49,202.24,"different, this singularity,"],[202.45,205.46,"this one has infinitely many solutions in integers,"],[205.49,208.04,"and it is very easy to show that."],[208.05,210.08,"Those other ones that are smooth"],[210.33,213.2,"only have finitely many solutions."],[213.73,215.69,"Sometimes not at all, sometimes one,"],[215.69,217.17,"sometimes two, sometimes a thousand,"],[217.17,219.19,"but only finitely many."],[219.19,221.45,"And for each and every one of those,"],[221.45,223.93,"proving that, finding those solutions,"],[223.93,226.15,"and proving that there are no others,"],[226.15,228.45,"is not a trivial task at all."],[228.45,230.81,"We will talk about some of those examples in other"],[230.81,234.23,"videos. But for now, I just wanted to draw your"],[234.23,237.03,"attention to this beautiful connection between the"],[237.03,240.01,"geometry of an equation and its arithmetic."],[240.01,242.91,"The geometry reveals itself when we look at the"],[242.91,245.39,"variables x and y as real numbers,"],[245.39,248.49,"and we just plot them on the Cartesian plane,"],[248.49,249.41,"as we do."],[249.41,252.31,"The arithmetic reveals itself when we ask,"],[252.31,255.06,"does this equation have solutions in integers?"],[255.35,257.8,"That is often a much harder question."],[257.89,259.51,"Number theory deals with those questions,"],[259.51,262.3,"and it's amazing how number theory intertwines"],[262.91,265.79,"with geometry, differential geometry,"],[265.79,268.88,"algebraic geometry, and the concept of smoothness."]];
+const TOTAL = 273.0;
+const AUDIO_VERSION = "v3";
+const { clamp, smooth, lerp, kf } = LX;
+const PT = window.SQ_PORTRAIT === true, FW = PT ? 900 : 1600, FH = PT ? 1600 : 900, CX = FW / 2;
+const L = (land, port) => PT ? port : land;                                           // pick a layout value
+// time of word i in the cleaned narration (a hair early, so the picture arrives with the word)
+const AT = i => { for (let k = i; k < WORDS.length; k++) if (WORDS[k]) return WORDS[k][1] - .12; return TOTAL; };
+const up = (t, a, d = .35) => smooth((t - a) / d);                                   // 0 -> 1 from a
+const out = (t, a, d = .4) => 1 - smooth((t - a) / d);                               // 1 -> 0 from a
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = { ink: css('--obj') || '#1E1810', act: css('--act') || '#B85820', deep: css('--act-deep') || '#8A3F12', track: css('--track') || '#35598F',
+            guide: css('--guide') || '#B8AB8A', soft: css('--guide-soft') || '#D4C9AC', dots: css('--dots') || '#D8CCAE', bg: css('--scene-bg') || '#FBF6E8', faint: css('--ink-faint') || '#8A7D66' };
+
+// ---------- the frame, letterboxed in the stage ----------
+const stage = document.getElementById('stage'), frameEl = document.getElementById('frame'), vl = document.getElementById('vl'), vs = document.getElementById('vs');
+const cv = document.getElementById('cv'), cvF = document.getElementById('cvF'), subEl = document.getElementById('sub');
+[vl, vs].forEach(e => { e.style.width = FW + 'px'; e.style.height = FH + 'px'; });
+// subtitles sit on the frame's bottom edge and grow upward; max-content width so they wrap only at maxWidth (not at the frame's half-width)
+Object.assign(subEl.style, { left: CX + 'px', top: 'auto', bottom: L(28, 30) + 'px', transform: 'translateX(-50%)', width: 'max-content', maxWidth: L(1400, 840) + 'px', whiteSpace: PT ? 'normal' : 'nowrap', fontSize: L(31, 36) + 'px' });
+const DPR = Math.min(devicePixelRatio || 1, 2);
+const r2 = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); r2.setPixelRatio(DPR); r2.setClearColor(new THREE.Color(C.bg), 1);
+const scene2 = new THREE.Scene(), cam2 = new THREE.OrthographicCamera(0, FW, 0, FH, -10, 10);       // y down, like the page
+const P = new Painter(scene2);
+const rF = new THREE.WebGLRenderer({ canvas: cvF, antialias: true, alpha: true }); rF.setPixelRatio(DPR); rF.setClearColor(0x000000, 0); rF.autoClear = false;
+let K = 1;
+function layout() {
+  const W = stage.clientWidth, H = stage.clientHeight; K = Math.min(W / FW, H / FH);
+  const fw = Math.round(FW * K), fh = Math.round(FH * K);
+  Object.assign(frameEl.style, { left: Math.round((W - fw) / 2) + 'px', top: Math.round((H - fh) / 2) + 'px', width: fw + 'px', height: fh + 'px' });
+  vl.style.transform = vs.style.transform = `scale(${K})`;
+  r2.setSize(fw, fh, false); rF.setSize(fw, fh, false);
+}
+new ResizeObserver(layout).observe(stage); layout();
+
+// ---------- text on the picture (DOM, so it is crisp and uses the real fonts) ----------
+function tx(html, x, y, o = {}) {
+  const d = document.createElement('div'); d.className = 'tx ' + (o.cls || ''); d.innerHTML = html; d.style.display = 'none';
+  if (o.size) d.style.fontSize = o.size + 'px';
+  if (o.width) { d.style.width = o.width + 'px'; d.classList.add('wrap'); }
+  vl.appendChild(d); return { d, x, y, ax: o.ax ?? .5, ay: o.ay ?? .5, last: '' };
+}
+let FADE = 1;                                                     // the ending fades out everything that isn't part of it
+function place(e, a, dx = 0, dy = 0, sc = 1, rot = 0) {
+  if (!e.keep) a *= FADE;
+  if (a <= .002) { if (e.last !== 'none') { e.d.style.display = 'none'; e.last = 'none'; } return; }
+  const s = `${a.toFixed(3)}|${(e.x + dx).toFixed(1)}|${(e.y + dy).toFixed(1)}|${sc.toFixed(3)}|${rot}`;
+  if (s === e.last) return; e.last = s;
+  e.d.style.display = ''; e.d.style.opacity = a;
+  e.d.style.transform = `translate(${(e.x + dx).toFixed(1)}px,${(e.y + dy).toFixed(1)}px) translate(${-e.ax * 100}%,${-e.ay * 100}%) scale(${sc.toFixed(3)}) rotate(${rot}deg)`;
+}
+function setHTML(e, h) { if (e.html !== h) { e.d.innerHTML = h; e.html = h; e.last = ''; } }
+// a sentence that builds word by word as it is spoken: tokens [[html, time], ...]
+function sent(tokens, x, y, o = {}) {
+  const e = tx('', x, y, o);
+  e.toks = tokens.map(([h, tt]) => { const s = document.createElement('span'); s.className = 'w'; s.innerHTML = h; return { s, t: tt, p: -1 }; });
+  e.toks.forEach((k, i) => { if (i) e.d.appendChild(document.createTextNode(o.sep || ' ')); e.d.appendChild(k.s); });
+  return e;
+}
+function build(e, t) {
+  for (const k of e.toks) {
+    const p = smooth((t - k.t) / .32); if (Math.abs(p - k.p) < .004) continue; k.p = p;
+    k.s.style.opacity = p; k.s.style.transform = p >= 1 ? 'none' : `translateY(${((1 - p) * .3).toFixed(3)}em)`;
+  }
+}
+// spoken words i0..i1 as tokens; over[i] replaces a word's html ('' drops it)
+function words(i0, i1, over = {}) {
+  const r = [];
+  for (let i = i0; i <= i1; i++) { if (!WORDS[i] && !(i in over)) continue; const h = i in over ? over[i] : WORDS[i][0]; if (h === '') continue; r.push([h, AT(i)]); }
+  return r;
+}
+// centre of token k of a sentence, in frame pixels (needs the sentence on screen)
+function tokAt(e, k) {
+  const s = e.toks[k].s, w = e.d.offsetWidth, h = e.d.offsetHeight;
+  return [e.x - e.ax * w + s.offsetLeft + s.offsetWidth / 2, e.y - e.ay * h + s.offsetTop + s.offsetHeight / 2];
+}
+const em = h => `<span class="em">${h}</span>`, hl = h => `<span class="hl">${h}</span>`, tr = h => `<span class="tr">${h}</span>`;
+const EQ0 = '<i>y</i><sup>2</sup> = <i>x</i><sup>3</sup>';
+const KEYW = L(1360, 830), KEYY = L(108, 190), KEYS = L(40, 46);        // where key sentences go
+const num = v => (v < -.005 ? '−' : '') + Math.abs(v).toFixed(2);
+
+// ---------- plotting ----------
+const X = (v, x) => v.ox + v.sx * x, Y = (v, y) => v.oy - v.sy * y;
+function viewFor(R, x0, x1, y0, y1) { const sx = (R[2] - R[0]) / (x1 - x0), sy = (R[3] - R[1]) / (y1 - y0); return { ox: R[0] - x0 * sx, oy: R[1] + y1 * sy, sx, sy }; }
+function mixView(a, b, u) { return { ox: lerp(a.ox, b.ox, u), oy: lerp(a.oy, b.oy, u), sx: Math.exp(lerp(Math.log(a.sx), Math.log(b.sx), u)), sy: Math.exp(lerp(Math.log(a.sy), Math.log(b.sy), u)) }; }
+function viewKeys(t, keys) {
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) return mixView(keys[i - 1][1], keys[i][1], smooth((t - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0])));
+  return keys[keys.length - 1][1];
+}
+const f3 = (a, b, c, x) => ((x + a) * x + b) * x + c;
+const rootCache = new Map();
+function roots(a, b, c) {
+  const key = a.toFixed(4) + ',' + b.toFixed(4) + ',' + c.toFixed(4); if (rootCache.has(key)) return rootCache.get(key);
+  const r = []; let px = -30, pv = f3(a, b, c, px);
+  for (let i = 1; i <= 6000; i++) {
+    const x = -30 + i * .01, v = f3(a, b, c, x);
+    if ((pv < 0 && v >= 0) || (pv > 0 && v <= 0)) { let lo = px, hi = x; const slo = f3(a, b, c, lo) < 0; for (let k = 0; k < 48; k++) { const m = (lo + hi) / 2; if ((f3(a, b, c, m) < 0) === slo) lo = m; else hi = m; } r.push((lo + hi) / 2); }
+    px = x; pv = v;
+  }
+  if (rootCache.size > 400) rootCache.clear(); rootCache.set(key, r); return r;
+}
+// y^2 = x^3 + a x^2 + b x + c as polylines in math coordinates (an oval and/or an open branch)
+function cubicPolys(a, b, c, xmax, N = 260) {
+  const rs = roots(a, b, c), res = [], yv = x => Math.sqrt(Math.max(0, f3(a, b, c, x)));
+  const branch = r => { if (xmax <= r) return; const U = []; for (let i = 0; i <= N; i++) { const u = i / N, x = r + (xmax - r) * u * u; U.push([x, yv(x)]); } res.push(U.slice().reverse().map(([x, y]) => [x, -y]).concat(U.slice(1))); };
+  if (rs.length >= 3) { const [r1, r2] = rs; const U = []; for (let i = 0; i <= 120; i++) { const u = i / 120, x = r1 + (r2 - r1) * (1 - Math.cos(Math.PI * u)) / 2; U.push([x, yv(x)]); } res.push(U.concat(U.slice(0, -1).reverse().map(([x, y]) => [x, -y]))); }
+  if (rs.length === 2) branch(f3(a, b, c, (rs[0] + rs[1]) / 2) >= 0 ? rs[0] : rs[1]);   // a double root (a node, or an isolated point)
+  else if (rs.length) branch(rs[rs.length - 1]);
+  return res;
+}
+function clipRuns(pts, R) {
+  const runs = []; let cur = [];
+  for (const p of pts) { const ins = p[0] >= R[0] - 1 && p[0] <= R[2] + 1 && p[1] >= R[1] - 1 && p[1] <= R[3] + 1; if (ins) cur.push(p); else { if (cur.length > 1) runs.push(cur); cur = []; } }
+  if (cur.length > 1) runs.push(cur); return runs;
+}
+function drawCubic(v, R, a, b, c, col, alpha, w = 4.2, reveal = 1) {
+  if (alpha < .005) return;
+  const xmax = (R[2] - v.ox) / v.sx + .5;
+  for (const poly of cubicPolys(a, b, c, xmax)) {
+    let pts = poly;
+    if (reveal < 1) { const lim = reveal * ((R[3] - R[1]) / v.sy); pts = poly.filter(([x, y]) => Math.hypot(x, y * v.sy / v.sx) <= lim * 1.15); }
+    for (const run of clipRuns(pts.map(([x, y]) => [X(v, x), Y(v, y)]), R)) P.stroke(run, w, col, alpha, 2);
+  }
+}
+// the visible part of the open branch as one pixel polyline (for a point that glides along the curve)
+function branchPx(v, R, a, b, c) {
+  const xmax = (R[2] - v.ox) / v.sx + .5, polys = cubicPolys(a, b, c, xmax, 600), br = polys[polys.length - 1];
+  const runs = clipRuns(br.map(([x, y]) => [X(v, x), Y(v, y), x, y]), R); return runs.sort((p, q) => q.length - p.length)[0] || [];
+}
+function alongPx(run, f) {
+  if (run.length < 2) return null;
+  const Ls = [0]; for (let i = 1; i < run.length; i++) Ls.push(Ls[i - 1] + Math.hypot(run[i][0] - run[i - 1][0], run[i][1] - run[i - 1][1]));
+  const tgt = clamp(f) * Ls[Ls.length - 1]; let i = 1; while (i < run.length - 1 && Ls[i] < tgt) i++;
+  const k = (tgt - Ls[i - 1]) / Math.max(1e-6, Ls[i] - Ls[i - 1]), A = run[i - 1], B = run[i];
+  return { px: lerp(A[0], B[0], k), py: lerp(A[1], B[1], k), x: lerp(A[2], B[2], k), y: lerp(A[3], B[3], k), ang: Math.atan2(B[1] - A[1], B[0] - A[0]) };
+}
+function axes(v, R, alpha, ticks = true) {
+  if (alpha < .005) return;
+  const y0 = Y(v, 0), x0 = X(v, 0);
+  if (y0 > R[1] && y0 < R[3]) P.line(R[0], y0, R[2], y0, 1.6, C.guide, alpha, 0, false);
+  if (x0 > R[0] && x0 < R[2]) P.line(x0, R[1], x0, R[3], 1.6, C.guide, alpha, 0, false);
+  if (!ticks) return;
+  const st = s => s >= 38 ? 1 : s >= 7 ? 5 : 10;
+  const sx = st(v.sx), sy = st(v.sy);
+  for (let x = Math.ceil((R[0] - v.ox) / v.sx / sx) * sx; X(v, x) <= R[2]; x += sx) if (x) P.line(X(v, x), y0 - 6, X(v, x), y0 + 6, 1.4, C.guide, alpha, 0, false);
+  for (let y = Math.ceil((v.oy - R[3]) / v.sy / sy) * sy; Y(v, y) >= R[1]; y += sy) if (y) P.line(x0 - 6, Y(v, y), x0 + 6, Y(v, y), 1.4, C.guide, alpha, 0, false);
+}
+function grid(v, R, alpha) {
+  if (alpha < .005) return;
+  for (let x = Math.ceil((R[0] - v.ox) / v.sx); X(v, x) <= R[2]; x++) P.line(X(v, x), R[1], X(v, x), R[3], 1, C.soft, alpha, -1, false);
+  for (let y = Math.ceil((v.oy - R[3]) / v.sy); Y(v, y) >= R[1]; y++) P.line(R[0], Y(v, y), R[2], Y(v, y), 1, C.soft, alpha, -1, false);
+}
+function lattice(v, R, alpha) {
+  if (alpha < .005) return;
+  for (let x = Math.ceil((R[0] - v.ox) / v.sx); X(v, x) <= R[2]; x++) for (let y = Math.ceil((v.oy - R[3]) / v.sy); Y(v, y) >= R[1]; y++) P.disc(X(v, x), Y(v, y), 3.2, C.guide, alpha, 1, false);
+}
+function box(R, col, alpha, w = 1.5) { if (alpha < .005) return; P.line(R[0], R[1], R[2], R[1], w, col, alpha, 0, false); P.line(R[2], R[1], R[2], R[3], w, col, alpha, 0, false); P.line(R[2], R[3], R[0], R[3], w, col, alpha, 0, false); P.line(R[0], R[3], R[0], R[1], w, col, alpha, 0, false); }
+function ripple(t, t0, x, y, col, r0 = 10) {
+  const k = LX.pulse(t, t0); if (k < 0) return;
+  P.disc(x, y, r0 + 10 * k, col, .14 * (1 - k), 1, false);
+  P.ring(x, y, r0 + 46 * k, 2.4, col, .75 * (1 - k), 1, false);
+  if (k > .18) { const k2 = (k - .18) / .82; P.ring(x, y, r0 + 30 * k2, 1.8, col, .5 * (1 - k2), 1, false); }
+}
+function ipoints(t, v, R, pts, born, alpha, r = 8) {
+  pts.forEach((q, j) => {
+    const b = born(j), a = alpha * up(t, b, .25); if (a < .005) return;
+    const x = X(v, q[0]), y = Y(v, q[1]); if (x < R[0] - 4 || x > R[2] + 4 || y < R[1] - 4 || y > R[3] + 4) return;
+    P.disc(x, y, r + 3, C.bg, a, 3, false); P.disc(x, y, r, C.track, a, 3); ripple(t, b, x, y, C.track, r);
+  });
+}
+// a point riding the curve, with dashed drops to the axes and a coordinate readout
+function rider(v, p, alpha, lab) {
+  if (!p || alpha < .005) { place(lab, 0); return; }
+  const x0 = X(v, 0), y0 = Y(v, 0);
+  P.dash(p.px, p.py, p.px, y0, 1.8, 6, 6, C.act, .8 * alpha, 2.5); P.dash(p.px, p.py, x0, p.py, 1.8, 6, 6, C.act, .8 * alpha, 2.5);
+  P.disc(p.px, p.py, 13, C.bg, alpha, 3.4, false); P.disc(p.px, p.py, 9.5, C.act, alpha, 3.5);
+  setHTML(lab, `<i>x</i> = ${num(p.x)},&ensp;<i>y</i> = ${num(p.y)}`);
+  lab.x = p.px + 26; lab.y = p.py - (p.y >= 0 ? 34 : -34);
+  if (p.px > FW * .56) lab.x = p.px - 26 - lab.d.offsetWidth;
+  place(lab, alpha);
+}
+// a little feather (paper-filled, ink outline) whose tip rests at (x, y), pointing along angle a
+function feather(x, y, a, len, alpha, z0 = 0) {
+  if (alpha < .005) return;
+  const ca = Math.cos(a), sa = Math.sin(a), nx = -sa, ny = ca;
+  const at = (s, w) => [x - ca * s * len + nx * w * len, y - sa * s * len + ny * w * len];
+  const bend = s => .05 * s * s;                      // the shaft curves a little
+  const prof = s => s < .12 ? 0 : .17 * Math.pow(Math.sin(Math.PI * (s - .12) / .86), .75);
+  const left = [], right = [], shaft = [];
+  for (let i = 0; i <= 22; i++) { const s = i / 22 * .98; left.push(at(s, bend(s) + prof(s))); right.push(at(s, bend(s) - prof(s) * .8)); }
+  for (let i = 0; i <= 24; i++) { const s = i / 24 * 1.12; shaft.push(at(s, bend(s))); }
+  const poly = left.concat(right.slice().reverse());
+  P.ink(C.bg, alpha, 3.6 + z0, false, () => { const c = at(.55, bend(.55)); for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length]; P.tri(c[0], c[1], p[0], p[1], q[0], q[1]); } });
+  P.stroke(poly.concat([poly[0]]), 2, C.ink, alpha, 3.7 + z0, false);
+  P.stroke(shaft, 2.2, C.ink, alpha, 3.8 + z0, false);
+  for (const s of [.26, .36, .46, .56, .66, .76, .86]) { const p = at(s, bend(s)), q = at(s - .1, bend(s) + prof(s) * .95); P.line(p[0], p[1], q[0], q[1], 1.3, C.ink, .7 * alpha, 3.8 + z0, false); }
+  for (const s of [.3, .42, .54, .66, .78]) { const p = at(s, bend(s)), q = at(s - .1, bend(s) - prof(s) * .75); P.line(p[0], p[1], q[0], q[1], 1.3, C.ink, .7 * alpha, 3.8 + z0, false); }
+}
+
+// ================= layout of every section (landscape | portrait) =================
+// ---------- 1 · naive questions ----------
+const s1 = sent(words(0, 9, { 2: hl(em('naive')), 8: em('interesting'), 9: em('mathematics.') }), CX, L(420, 700), { size: L(64, 70), width: L(1250, 800) });
+// ---------- 2 · is 64 the only one? ----------
+const q2 = sent(words(10, 26, { 15: hl('64'), 23: em('square'), 26: em('cube') + '?' }), CX, L(118, 210), { size: L(42, 50), width: L(1500, 820) });
+const DOTC = [CX, L(470, 760)];
+const lab8 = tx('8 × 8 = 8<sup>2</sup> = 64', CX, L(668, 1010), { size: L(38, 44) }), lab4 = tx('4 × 4 × 4 = 4<sup>3</sup> = 64', CX, L(668, 1010), { size: L(38, 44) });
+const SQ = [0, 1, 4, 9, 16, 25, 36, 49, 64, 81, 100], CU = [0, 1, 8, 27, 64, 125];
+// landscape: two rows, value v at x = 290 + 112·√v (so equal values line up); portrait: two columns, the same idea downwards
+const rowPos = (v, cube) => PT ? [cube ? 610 : 290, 440 + 92 * Math.sqrt(v)] : [290 + 112 * Math.sqrt(v), cube ? 600 : 420];
+const sqT = SQ.map(v => tx(String(v), ...rowPos(v, false), { size: L(42, 44) })), cuT = CU.map(v => tx(String(v), ...rowPos(v, true), { size: L(42, 44) }));
+const rowS = tx('squares', ...L([150, 420], [290, 370]), { cls: 'lab', ax: L(0, .5) }), rowC = tx('cubes', ...L([150, 600], [610, 370]), { cls: 'lab', ax: L(0, .5) });
+const silly = tx('silly examples', ...L([346, 676], [790, 485]), { size: 30, cls: 'em' }); silly.d.style.color = C.faint;
+// ---------- 3 · sixth powers ----------
+const f1 = sent([['<i>n</i><sup>6</sup>', AT(80)], ['= (<i>n</i><sup>3</sup>)<sup>2</sup>', AT(85)], ['= (<i>n</i><sup>2</sup>)<sup>3</sup>', AT(88)]], CX, L(250, 380), { size: L(72, 68) });
+const f2 = sent([['7<sup>6</sup>', AT(89)], ['= 117 649', AT(93)], ['= 343<sup>2</sup>', AT(96)], ['= 49<sup>3</sup>', AT(100)]], CX, L(462, 680), { size: L(60, 52) });
+const n343 = tx('343 = 7<sup>3</sup>', 0, 0, { size: 28 }), n49 = tx('49 = 7<sup>2</sup>', 0, 0, { size: 28 }); n343.d.style.color = n49.d.style.color = C.faint;
+const listH = tx('both a square and a cube', CX, L(640, 960), { cls: 'lab' });
+const list = sent([['64', AT(106)], ['729', AT(107)], ['4 096', AT(108)], ['15 625', AT(109)], ['46 656', AT(111)], ['117 649', AT(114)], ['…', AT(115)]].map(([h, tt]) => [tr(h), tt]), CX, L(700, 1070), { size: L(44, 48), sep: ' ', width: L(1500, 760) });
+// ---------- 4 · y² = x³ ----------
+const k4 = sent(words(134, 149, { 139: EQ0, 140: '', 141: '', 142: '', 143: '', 145: em('infinitely'), 146: em('many') }), CX, L(250, 330), { size: L(48, 54), width: L(1300, 820) });
+const pairs = sent(['(1, 1)', '(4, 8)', '(9, 27)', '(16, 64)', '(25, 125)', '…'].map((h, j) => [h, AT(145) + .26 * j]), CX, L(445, 700), { size: L(46, 48), sep: ' ', width: L(1500, 740) });
+const gen = tx('(<i>x</i>, <i>y</i>) = (<i>n</i><sup>2</sup>, <i>n</i><sup>3</sup>)', CX, L(565, 920), { size: L(52, 56), cls: 'hl' });
+const easy4 = tx('easy', ...L([1130, 668], [640, 1060]), { cls: 'tag' });
+// ---------- 5–6 · the graph, the cusp, a small change ----------
+const RA = L([90, 180, 1510, 810], [40, 420, 860, 1330]);             // the first plot's rectangle
+const V1 = L({ ox: 640, oy: 570, sx: 150, sy: 150 }, { ox: 330, oy: 860, sx: 150, sy: 150 });
+const V2 = L({ ox: 520, oy: 530, sx: 52, sy: 8.6 }, { ox: 150, oy: 870, sx: 38, sy: 12.5 });
+const V3 = L({ ox: 780, oy: 520, sx: 130, sy: 130 }, { ox: 470, oy: 860, sx: 120, sy: 120 });
+const eqMain = tx(EQ0, ...L([1250, 252], [CX, 1420]), { size: L(52, 54), cls: 'plate' });
+const k5 = sent(words(214, 232, { 215: em('pointy'), 216: em('end'), 226: em('infinitely'), 227: em('many'), 228: em('integer') }), CX, KEYY, { size: KEYS, width: KEYW });
+const lab00 = tx('(0, 0)', 0, 0, { size: 30, cls: 'plate' });
+const lab48 = tx('(4, 8)', 0, 0, { size: 26, cls: 'tr plate' }), lab927 = tx('(9, 27)', 0, 0, { size: 26, cls: 'tr plate' });
+const ride1 = tx('', 0, 0, { size: 28, ax: 0, cls: 'plate' });
+// ---------- 7 · finitely many ----------
+const k7 = sent(words(392, 405, { 401: em('finitely'), 402: em('many') }), CX, KEYY, { size: KEYS, width: KEYW });
+const PAN3 = [1, 2, -3].map((k, i) => {
+  const R = PT ? [150, 400 + 360 * i, 750, 400 + 360 * i + 300] : [80 + 500 * i, 315, 520 + 500 * i, 645];
+  const cx = (R[0] + R[2]) / 2, v = viewFor(R, -2.4, 3.3, -4.3, 4.3);
+  const lab = tx(EQ0 + hl(k > 0 ? ` + ${k}` : ` − ${-k}`), ...(PT ? [R[0] + 14, R[1] + 30] : [cx, 278]), { size: L(38, 32), ax: L(.5, 0), cls: PT ? 'plate' : '' });
+  return { k, R, cx, v, lab };
+});
+const PTS3 = [[[-1, 0], [0, 1], [0, -1], [2, 3], [2, -3]], [[-1, 1], [-1, -1]], []];
+const CNT3 = ['5 integer points', '2 integer points', 'no integer points'].map((s, i) => { const p = PAN3[i]; return tx(s, ...(PT ? [p.R[2] - 12, p.R[3] - 22] : [p.cx, 680]), { cls: 'lab' + (PT ? ' plate' : ''), ax: L(.5, 1) }); });
+function card(badge, name, text) { return tx(`<div class="card" style="width:${L(760, 800)}px"><div class="mono-badge">${badge}</div><div><div class="nm">${name}</div><div class="st">${text}</div></div></div>`, CX, L(770, 1490)); }
+const siegel = card('S', 'Carl Ludwig Siegel · 1929', 'A smooth cubic curve has only finitely many integer points.');
+const baker = card('B', 'Alan Baker · 1968', 'Explicit bounds: the integer points can, in principle, all be found.'); if (PT) baker.y = 290;
+// ---------- 8 · two families ----------
+const RL = L([150, 280, 710, 660], [110, 400, 790, 770]), RR = L([890, 280, 1450, 660], [110, 960, 790, 1330]);
+const vL = viewFor(RL, -1.6, 3.4, -3.2, 3.2), vR = viewFor(RR, -1.6, 3.4, -3.2, 3.2);
+const k8 = sent(words(469, 473, { 471: em('not'), 473: em('coincidence.') }), CX, KEYY, { size: L(48, 50), width: KEYW });
+const k9 = sent(words(474, 479, { 478: em('cubic'), 479: em('curves.') }), CX, KEYY, { size: L(48, 50), width: KEYW });
+const mid = R => (R[0] + R[2]) / 2;
+const infL = tx('infinitely many', ...L([mid(RL), 708], [330, RL[3] + 48]), { size: 36, cls: 'tr' }), finR = tx('finitely many', ...L([mid(RR), 708], [330, RR[3] + 48]), { size: 36, cls: 'tr' });
+const easyL = tx('easy', ...L([mid(RL), 772], [640, RL[3] + 48]), { cls: 'tag' }), hardR = tx('hard', ...L([mid(RR), 772], [640, RR[3] + 48]), { cls: 'tag' });
+const ttlL = tx('singular', ...L([mid(RL), 218], [CX, RL[1] - 62]), { size: 40 }), ttlR = tx('non-singular', ...L([mid(RR), 218], [CX, RR[1] - 62]), { size: 40 });
+const subL = tx('pointy', ...L([mid(RL), 256], [CX, RL[1] - 24]), { size: 26, cls: 'em' }), subR = tx('smooth', ...L([mid(RR), 256], [CX, RR[1] - 24]), { size: 26, cls: 'em' }); subL.d.style.color = subR.d.style.color = C.faint;
+const ellR = tx('elliptic curves', RR[2] - 14, RR[1] + 22, { cls: 'lab plate', ax: 1 });
+const eqL = tx(EQ0, RL[0] + 20, RL[1] + 30, { size: 30, ax: 0, cls: 'plate' }), eqR = tx(EQ0 + ' + 1', RR[0] + 20, RR[1] + 30, { size: 30, ax: 0, cls: 'plate' });
+// ---------- 9 · cubic curves ----------
+const PAN4 = [1, 2, 3, 4].map((c, i) => {
+  const R = PT ? [70 + 400 * (i % 2), 420 + 420 * Math.floor(i / 2), 70 + 400 * (i % 2) + 360, 420 + 420 * Math.floor(i / 2) + 330] : [80 + 370 * i, 320, 420 + 370 * i, 620];
+  const cx = (R[0] + R[2]) / 2;
+  return { c, cx, R, v: viewFor(R, -2.7, 2.9, -3.7, 3.7), lab: tx(`<i>c</i> = ${c}`, cx, R[3] + 30, { size: 32 }) };
+});
+const f9 = sent([[EQ0, AT(505)], ['+ <i>a</i><i>x</i><sup>2</sup>', AT(510)], ['+ <i>b</i><i>x</i>', AT(514)], ['+ <i>c</i>', AT(517)]], CX, L(150, 230), { size: L(52, 50) });
+const f9n = tx('here: <i>y</i><sup>2</sup> = <i>x</i><sup>3</sup> − 3<i>x</i> + <i>c</i>', CX, L(718, 1300), { size: 30 }); f9n.d.style.color = C.faint;
+const RM = L([90, 180, 1510, 810], [40, 400, 860, 1330]);              // the main plot's rectangle
+const V5 = L({ ox: 700, oy: 480, sx: 112, sy: 112 }, { ox: 450, oy: 860, sx: 104, sy: 104 });
+const V6 = L({ ox: 540, oy: 480, sx: 54, sy: 5.4 }, { ox: 230, oy: 865, sx: 34, sy: 7.8 });
+const V7 = L({ ox: 760, oy: 480, sx: 118, sy: 118 }, { ox: 470, oy: 860, sx: 112, sy: 112 });
+const EQB = L([1250, 252], [CX, 1395]);
+const eqB2 = tx(EQ0 + ' − 3<i>x</i> + 2', ...EQB, { size: 46, cls: 'plate' }), eqB2f = tx('= (<i>x</i> − 1)<sup>2</sup>(<i>x</i> + 2)', EQB[0], EQB[1] + 54, { size: 34, cls: 'plate' });
+const eqB3 = tx(EQ0 + ' − 3<i>x</i> + 3', ...EQB, { size: 46, cls: 'plate' });
+const singLab = tx('singular point', 0, 0, { cls: 'lab plate' });
+const param = tx('<i>x</i> = <i>t</i><sup>2</sup> − 2,&ensp; <i>y</i> = <i>t</i>(<i>t</i><sup>2</sup> − 3)', ...L([1170, 742], [CX, 1520]), { size: 38, cls: 'plate' });
+const easy9 = tx('easy', ...L([1170, 672], [745, 1290]), { cls: 'tag' });
+const NODEPTS = []; [0, 1, 2, 3, 4].forEach(s => { const x = s * s - 2, y = s * (s * s - 3); NODEPTS.push([x, y]); if (y) NODEPTS.push([x, -y]); });
+const NODEBORN = [0, 1, 1, 2, 2, 3, 3, 4, 4];
+// ---------- 10 · the smooth ones ----------
+const SM3 = [[-2, 1], [-2, -1], [1, 1], [1, -1]];
+const found = tx('integer points found: 4', ...L([1250, 334], [CX, 1452]), { cls: 'lab plate' }), others = tx('any others?', ...L([1250, 380], [CX, 1500]), { size: 34, cls: 'hl em plate' });
+const k10 = sent(words(594, 608, { 604: em('thousand,'), 607: em('finitely'), 608: em('many.') }), CX, KEYY, { size: KEYS, width: L(1400, 830) });
+// ---------- 11 · geometry and arithmetic ----------
+const k11 = sent([[em('geometry'), AT(663)], ['↔', AT(667)], [em('arithmetic'), AT(669)]], CX, L(112, 250), { size: L(66, 62), sep: ' ' });
+const realLab = tx('<i>x</i>, <i>y</i> real', ...L([1250, 330], [280, 1440]), { size: 34, cls: 'plate' }), intLab = tx('<i>x</i>, <i>y</i> integers', ...L([1250, 380], [620, 1440]), { size: 34, cls: 'tr plate' });
+const q11 = sent(words(705, 711, { 709: em('solutions'), 710: em('in'), 711: em('integers?') }), CX, L(768, 1530), { size: L(46, 44), cls: 'back', width: L(1300, 820) });
+const ride2 = tx('', 0, 0, { size: 28, ax: 0, cls: 'plate' });
+// ---------- 12 · a last word: number theory and geometry, intertwined ----------
+// strands run along s (x in landscape, y in portrait) and wave across it; sgn 1 = geometry (ink), -1 = number theory (ochre)
+const ST = L({ s0: 140, s1: 1440, c: 520, A: 85, lam: 520 }, { s0: 440, s1: 1160, c: 450, A: 95, lam: 360 });
+const across = (sv, sgn) => ST.c - sgn * ST.A * Math.sin(2 * Math.PI * (sv - ST.s0) / ST.lam);
+const spt = (sv, sgn) => PT ? [across(sv, sgn), sv] : [sv, across(sv, sgn)];
+const strandPts = (sgn, s1) => { const r = []; for (let sv = ST.s0; sv <= s1 + .1; sv += 5) r.push(spt(sv, sgn)); return r; };
+const crossS = k => ST.s0 + k * ST.lam / 2;
+const keep = e => (e.keep = true, e);
+const k12 = keep(sent(words(719, 731, { 719: em('Number'), 720: em('theory'), 729: em('number'), 730: em('theory'), 731: hl(em('intertwines')) }), CX, KEYY, { size: L(42, 46), width: KEYW }));
+const q1 = PT ? ST.s0 + 18 : ST.s0 + ST.lam / 4;
+const geoLab = keep(tx('geometry', ...(PT ? [ST.c - ST.A - 95, q1] : [q1, ST.c - ST.A - 40]), { size: L(34, 32), cls: 'em plate' }));
+const ntLab = keep(tx('number theory', ...(PT ? [ST.c + ST.A + 130, q1] : [q1, ST.c + ST.A + 42]), { size: L(34, 32), cls: 'hl em plate' }));
+const XL = [[2, 'differential geometry', AT(734), -1], [3, 'algebraic geometry', AT(736), 1], [4, 'smoothness', AT(742) - .05, -1]]
+  .map(([k, h, t0, side]) => { if (PT) k = k - 1; const sv = crossS(k);
+    return { k, t0, side, e: keep(tx(h, ...(PT ? [ST.c + side * 235, sv] : [sv, ST.c + side * 128]), { size: L(36, 32), cls: 'em plate' })) }; });
+const endCard = keep(tx('affine<span class="hl em">·</span>mess', CX, L(770, 1345), { size: L(80, 76) }));
+const cardUrl = keep(tx('affinemess.com', CX, L(836, 1412), { cls: 'lab' }));
+const strandAt = u => spt(lerp(ST.s0, ST.s1, clamp(u)), 1);
+const REST = L([CX - 330, 760], [CX - 250, 1335]);
+
+// ---------- Flutter, only when there is something to point at ----------
+const sceneF = new THREE.Scene(), camF = new THREE.PerspectiveCamera(30, FW / FH, .1, 100);
+camF.position.set(0, 0, (FH / 200) / Math.tan(15 * Math.PI / 180)); camF.lookAt(0, 0, 0); camF.updateMatrixWorld();
+INK3.setFillColor(C.bg);
+const fg = new THREE.Group(); sceneF.add(fg);
+const flutter = CAST3.LIST.find(c => c.key === 'flutter').build(fg);
+const W3 = (p, z = 0) => new THREE.Vector3((p[0] - CX) / 100, (FH / 2 - p[1]) / 100, z);
+const SF = .82, LWF = .58;
+const add = (p, d) => [p[0] + d[0], p[1] + d[1]];
+let curT = 0;
+const cuspPx = () => { const v = mainView(curT); return [X(v, 0), Y(v, 0)]; };
+const nodePx = () => { const p = PAN4[1]; return [X(p.v, 1), Y(p.v, 0)]; };
+const OFF_R = L(1760, 1060), OFF_L = -170;
+// the "smooth" scan: Flutter glides along y² = x³ − 3 while a feather brushes the curve just behind her
+const SCAN0 = AT(333) - .25, SCAN1 = AT(338) + .65;
+const scanRun = () => branchPx(mainView(curT), RA, 0, 0, -3);
+const scanF = u => .06 + .88 * u;                                           // the stretch of the branch she scans (bottom to top)
+const scanAt = u => { const r = scanRun(), p = alongPx(r, scanF(u)); return p ? [p.px, p.py] : [CX, FH / 2]; };
+const flyOff = () => L([-74, -86], [-70, -84]);
+const endOff = () => L([-74, -86], [-96, -24]);
+// each visit: legs (fly from -> to between t0 and t1; fast legs are darts; path legs follow a curve) and gestures (point at a target)
+const VISITS = [
+  { legs: [{ t0: AT(89) - 1.15, t1: AT(89) + .1, from: () => [OFF_R, L(300, 520)], to: () => add(tokAt(f2, 0), [52, -98]) },
+           { t0: AT(95) - .05, t1: AT(95) + .42, fast: true, from: () => add(tokAt(f2, 0), [52, -98]), to: () => add(tokAt(f2, 2), [58, -98]) },
+           { t0: AT(99) - .1, t1: AT(99) + .33, fast: true, from: () => add(tokAt(f2, 2), [58, -98]), to: () => add(tokAt(f2, 3), [58, -98]) },
+           { t0: AT(103) + .4, t1: AT(103) + 1.7, from: () => add(tokAt(f2, 3), [58, -98]), to: () => [OFF_R, L(130, 300)] }],
+    gest: [{ a: AT(89) + .15, b: AT(89) + .55, c: AT(95) - .25, d: AT(95) - .05, at: () => tokAt(f2, 0) },
+           { a: AT(95) + .45, b: AT(95) + .8, c: AT(99) - .3, d: AT(99) - .1, at: () => tokAt(f2, 2) },
+           { a: AT(99) + .38, b: AT(99) + .72, c: AT(103) + .1, d: AT(103) + .4, at: () => tokAt(f2, 3) }] },
+  // the cusp: she arrives once the gliding point has passed through it
+  { legs: [{ t0: AT(200) - .55, t1: AT(201) + .1, from: () => [OFF_L, L(780, 1250)], to: () => add(cuspPx(), [-118, 108]) },
+           { t0: AT(213) + .3, t1: AT(213) + 1.6, from: () => add(cuspPx(), [-118, 108]), to: () => [OFF_L, L(830, 1300)] }],
+    gest: [{ a: AT(201) + .12, b: AT(201) + .5, c: AT(213) - .2, d: AT(213) + .25, at: cuspPx }] },
+  // "they are smooth": a scan along one of the smooth curves
+  { legs: [{ t0: SCAN0 - 1.15, t1: SCAN0, from: () => [OFF_R, L(820, 1300)], to: () => add(scanAt(0), flyOff()) },
+           { t0: SCAN0, t1: SCAN1, path: u => add(scanAt(u), flyOff()) },
+           { t0: SCAN1 + .1, t1: SCAN1 + 1.3, from: () => add(scanAt(1), flyOff()), to: () => [OFF_R, L(120, 380)] }],
+    gest: [] },
+  // the ending: she glides along the geometry strand on "the concept of smoothness", then waves by the end card
+  { legs: [{ t0: AT(738) - 1.1, t1: AT(738) - .05, from: () => [OFF_L, L(300, 380)], to: () => add(strandAt(0), endOff()) },
+           { t0: AT(738) - .05, t1: AT(742) + .6, path: u => add(strandAt(u), endOff()) },
+           { t0: AT(742) + .75, t1: AT(742) + 1.9, from: () => add(strandAt(1), endOff()), to: () => REST },
+           { t0: TOTAL - .3, t1: TOTAL + .5, from: () => REST, to: () => REST }],
+    gest: [], wave: [AT(742) + 1.95, AT(742) + 2.35, TOTAL + 1, TOTAL + 2] },
+  { legs: [{ t0: AT(530) - 1.25, t1: AT(530) + .02, from: () => [L(1150, 700), -160], to: () => [nodePx()[0] + 66, PAN4[1].R[1] - 58] },
+           { t0: AT(537) - .05, t1: AT(537) + .38, fast: true, from: () => [nodePx()[0] + 66, PAN4[1].R[1] - 58], to: () => [PAN4[2].cx + 66, PAN4[2].R[1] - 58] },
+           { t0: AT(543) + .05, t1: AT(543) + 1.25, from: () => [PAN4[2].cx + 66, PAN4[2].R[1] - 58], to: () => [L(1420, 1000), -170] }],
+    gest: [{ a: AT(530) + .08, b: AT(530) + .45, c: AT(537) - .3, d: AT(537) - .08, at: nodePx },
+           { a: AT(537) + .4, b: AT(537) + .75, c: AT(543) - .2, d: AT(543) + .05, at: () => [PAN4[2].cx, PAN4[2].R[1] + 60] }] },
+];
+const backOut = x => { const c1 = 1.6, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const sm = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+function rampBack(t, a, b, c, d) { if (t <= a || t >= d) return 0; const u = t < b ? backOut((t - a) / (b - a)) : 1; return u * (1 - sm((t - c) / (d - c))); }
+const ramp = (t, a, b, c, d) => sm((t - a) / (b - a)) * (1 - sm((t - c) / (d - c)));
+function inOutBack(u) { const c2 = 1.15 * 1.525; return u < .5 ? (Math.pow(2 * u, 2) * ((c2 + 1) * 2 * u - c2)) / 2 : (Math.pow(2 * u - 2, 2) * ((c2 + 1) * (u * 2 - 2) + c2) + 2) / 2; }
+const visitAt = t => VISITS.find(v => t >= v.legs[0].t0 - .02 && t <= v.legs[v.legs.length - 1].t1 + .02);
+// legs that only hold a position (from === to) are fine: placeF lerps a point onto itself
+const legEnd = L => L.path ? L.path(1) : L.to(), legStart = L => L.path ? L.path(0) : L.from();
+function placeF(vis, t) {
+  let at = W3(legStart(vis.legs[0]));
+  for (const L of vis.legs) {
+    if (t >= L.t1) { at = W3(legEnd(L)); continue; }
+    if (t > L.t0) {
+      const u = (t - L.t0) / (L.t1 - L.t0);
+      if (L.path) return W3(L.path(sm(u)));
+      const A = W3(L.from()), B = W3(L.to()), p = A.clone().lerp(B, inOutBack(u)); p.y += Math.sin(Math.PI * clamp(u)) * Math.min(L.fast ? .25 : .55, A.distanceTo(B) * (L.fast ? .1 : .2)); return p;
+    }
+    break;
+  }
+  return at;
+}
+function yawF(vis, t) {
+  let y = 0;
+  for (const L of vis.legs) { const dir = Math.sign(legEnd(L)[0] - legStart(L)[0]) || 1; y += (L.path ? .55 : .8) * dir * ramp(t, L.t0 - .1, L.t0 + .15, L.t1 - .12, L.t1 + .3); }
+  for (const g of vis.gest) { const p = placeF(vis, t), tg = W3(g.at()); y += .45 * Math.sign(tg.x - p.x) * ramp(t, g.a, g.b, g.c, g.d); }
+  return clamp(y, -1, 1);
+}
+function poseF(t) {
+  const vis = visitAt(t); if (!vis) return null;
+  const h = 1 / 60, pos = placeF(vis, t), vAt = x => placeF(vis, x + h).sub(placeF(vis, x - h)).divideScalar(2 * h);
+  let g = 0, gp = 0, target = null;
+  for (const G of vis.gest) { const v = rampBack(t, G.a, G.b, G.c, G.d); if (v > g) { g = v; target = W3(G.at(), .3); } gp = Math.max(gp, rampBack(t - .08, G.a, G.b, G.c, G.d)); }
+  let dip = 0; for (const L of vis.legs) if (!L.path) dip += ramp(t, L.t0 - .3, L.t0 - .12, L.t0 - .05, L.t0 + .1);
+  const bl = (t * .31 + .4) % 1, blink = bl < .035 ? 1 - Math.abs(bl - .0175) / .0175 : 0;
+  const fast = vis.legs.some(L => L.fast && t > L.t0 - .05 && t < L.t1 + .1);
+  const wave = vis.wave ? ramp(t, ...vis.wave) : 0;
+  return { t, pos, vel: vAt(t), velLag: vAt(t - .07), yaw: yawF(vis, t), yawPrev: yawF(vis, t - .14), g, gPrev: gp, side: 1, target, blink, happy: wave, wave, dip, s: SF, seed: 5.2, fast };
+}
+let fWasOn = true;
+function renderF(t) {
+  const p = poseF(t);
+  if (!p) { if (fWasOn) { rF.setRenderTarget(null); rF.clear(); fWasOn = false; } return; }
+  fWasOn = true; rF.setRenderTarget(null); rF.clear();
+  INK3.setLineWeight(LWF);
+  const speed = p.vel.length(), blurK = p.fast ? clamp((speed - 5) / 6) : 0;
+  if (blurK > 0) {
+    INK3.setOccluders(false);
+    const Kn = 6; for (let k = Kn; k >= 1; k--) { const q = poseF(t - .07 * k / Kn); if (!q) continue; flutter.update(q, camF); INK3.setInkOpacity(blurK * .26 * Math.pow(1 - (k - 1) / Kn, 1.6)); rF.render(sceneF, camF); }
+    INK3.setInkOpacity(1); INK3.setOccluders(true); rF.clearDepth();
+  }
+  flutter.update(p, camF); rF.render(sceneF, camF);
+}
+
+// ---------- the main plot's view ----------
+function mainView(t) {
+  if (t < AT(474)) return viewKeys(t, [[AT(253) - .1, V1], [AT(258), V2], [AT(270) + .2, V2], [AT(276), V3]]);
+  const u = up(t, AT(543) + .2, 1.0), base = mixView(PAN4[1].v, V5, u);
+  return viewKeys(t, [[AT(566) - .45, base], [AT(567) + .1, V6], [AT(582) - .1, V6], [AT(582) + 1.1, V7]]);
+}
+
+// ---------- the timeline sections (Back / Next) ----------
+const SECTIONS = [[0, 'Naive questions'], [AT(10) - .4, 'Is 64 the only one?'], [AT(76) - .4, 'Sixth powers'], [AT(129) - .4, 'y² = x³'], [AT(164) - .3, 'The graph'],
+  [AT(270) - .4, 'A small change'], [AT(364) - .4, 'Finitely many'], [AT(428) - .4, 'Two families'], [AT(474) - .4, 'Cubic curves'], [AT(582) - .4, 'The smooth ones'], [AT(647) - .4, 'Geometry and arithmetic'], [AT(719) - .4, 'A last word']];
+const beats = SECTIONS.map((s, i) => ({ label: s[1], text: s[1], dur: (i + 1 < SECTIONS.length ? SECTIONS[i + 1][0] : TOTAL) - s[0] }));
+
+// ---------- subtitles ----------
+const ccBtn = document.getElementById('cc'); let ccOn = /[?&]cc/.test(location.search), cueNow = -2;
+ccBtn.setAttribute('aria-pressed', ccOn); ccBtn.addEventListener('click', () => { ccOn = !ccOn; ccBtn.setAttribute('aria-pressed', ccOn); cueNow = -2; });
+function subs(t) {
+  let i = -1; if (ccOn) { let lo = 0, hi = CUES.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (CUES[m][0] <= t) { i = m; lo = m + 1; } else hi = m - 1; } if (i >= 0 && t > CUES[i][1]) i = -1; }
+  if (i === cueNow) return; cueNow = i;
+  if (i < 0) { subEl.hidden = true; return; }
+  subEl.textContent = CUES[i][2]; subEl.hidden = false;
+}
+
+// ---------- render(t) ----------
+function render(t) {
+  curT = t;
+  // 1 · naive questions
+  { const a = out(t, AT(10) - .6, .45); place(s1, a, 0, -26 * (1 - a)); build(s1, t); }
+  // 2 · the question; 64 dots fold from a square into a cube; squares and cubes line up
+  { const qa = up(t, AT(10) - .3) * out(t, AT(76) - .5); place(q2, qa); build(q2, t);
+    const da = out(t, AT(41), .6);
+    if (t > AT(15) - .2 && da > .005) {
+      const th = .62 + .32 * Math.sin(.4 * Math.max(0, t - AT(26))), ph = .42, D = [];
+      for (let i = 0; i < 64; i++) {
+        const r = Math.floor(i / 8), c = i % 8, pop = up(t, AT(15) - .1 + i * .008, .25);
+        const gx = DOTC[0] + (c - 3.5) * 38, gy = DOTC[1] + (r - 3.5) * 38;
+        const k = (r >= 4 ? 2 : 0) + (c >= 4 ? 1 : 0), m = up(t, AT(26) - .1 + k * .16, 1.1);
+        const x = (c % 4 - 1.5) * 46, y = (r % 4 - 1.5) * 46, z = (k - 1.5) * 46;
+        const x1 = x * Math.cos(th) + z * Math.sin(th), z1 = -x * Math.sin(th) + z * Math.cos(th), y1 = y * Math.cos(ph) - z1 * Math.sin(ph), z2 = y * Math.sin(ph) + z1 * Math.cos(ph);
+        const s = 900 / (900 + z2), cx = DOTC[0] + x1 * s, cy = DOTC[1] + y1 * s;
+        D.push({ x: lerp(gx, cx, m), y: lerp(gy, cy, m) - 70 * Math.sin(Math.PI * m) * (k / 3), r: 8.5 * lerp(1, s, m) * pop, z: lerp(0, z2, m), sh: lerp(1, .5 + .5 * clamp((80 - z2) / 160), m) });
+      }
+      D.sort((p, q) => q.z - p.z).forEach(p => { const sh = Math.round(p.sh * 5) / 5; P.disc(p.x, p.y, p.r, C.ink, da * sh, 2); });
+    }
+    place(lab8, up(t, AT(23) - .1) * out(t, AT(26) + .2, .3)); place(lab4, up(t, AT(26) + .9) * out(t, AT(41), .5));
+    const ra = out(t, AT(76) - .5);
+    place(rowS, up(t, AT(45) - .3) * ra); place(rowC, up(t, AT(47) - .3) * ra);
+    SQ.forEach((v, i) => { const a = up(t, AT(45) - .2 + i * .06, .3) * ra; place(sqT[i], a, 0, 10 * (1 - a)); });
+    CU.forEach((v, i) => { const a = up(t, AT(47) - .2 + i * .1, .3) * ra; place(cuT[i], a, 0, 10 * (1 - a)); });
+    const link = (v, col, a) => {
+      if (a < .005) return; const [sx, sy] = rowPos(v, false), [cx2, cy2] = rowPos(v, true);
+      P.ring(sx, sy, 33, 2.6, col, a, 1, false); P.ring(cx2, cy2, 33, 2.6, col, a, 1, false);
+      if (PT) P.dash(sx + 38, sy, cx2 - 38, cy2, 2.4, 9, 7, col, a, 1); else P.dash(sx, sy + 38, cx2, cy2 - 38, 2.4, 9, 7, col, a, 1);
+    };
+    const sillyK = up(t, AT(73) - .1, .5);
+    link(64, C.act, up(t, AT(50) - .1) * ra); ripple(t, AT(50) - .1, ...rowPos(64, false), C.act, 33);
+    link(0, C.track, up(t, AT(56) - .1) * ra * (1 - sillyK)); link(1, C.track, up(t, AT(62) - .1) * ra * (1 - sillyK));
+    link(0, C.guide, up(t, AT(56) - .1) * ra * sillyK); link(1, C.guide, up(t, AT(62) - .1) * ra * sillyK);
+    ripple(t, AT(56) - .1, ...rowPos(0, true), C.track, 33); ripple(t, AT(62) - .1, ...rowPos(1, true), C.track, 33);
+    place(silly, sillyK * ra);
+  }
+  // 3 · sixth powers
+  { const a = up(t, AT(76) - .2) * out(t, AT(129) - .5);
+    place(f1, a); build(f1, t); place(f2, a); build(f2, t);
+    if (a > .005) { const p2 = tokAt(f2, 2), p3 = tokAt(f2, 3); n343.x = p2[0]; n343.y = p2[1] + 70; n49.x = p3[0]; n49.y = p3[1] + 70; }
+    place(n343, up(t, AT(96) + .35) * a); place(n49, up(t, AT(100) + .35) * a);
+    place(listH, up(t, AT(106) - .4) * a); place(list, a); build(list, t);
+  }
+  // 4 · y² = x³ has infinitely many integer solutions
+  { const a = up(t, AT(134) - .2) * out(t, AT(164) - .5);
+    place(k4, a); build(k4, t); place(pairs, a); build(pairs, t);
+    place(gen, up(t, AT(149) - .05) * a);
+    const e = up(t, AT(154) - .15, .22); place(easy4, e * a, 0, 0, lerp(1.35, 1, e), -6);
+  }
+  // 5–6 · the graph of y² = x³; a point rides it; its cusp; integer points; then y² = x³ + k and its relatives
+  { const a = up(t, AT(164) + .1, .5) * out(t, AT(364) - .2, .6);
+    let rp = null; const v = mainView(t), R = RA;
+    if (a > .005) {
+      axes(v, R, a * up(t, AT(178) - .1, .6));
+      const k = kf(t, [[AT(302) - .35, 0], [AT(302) + .5, 1], [AT(310) - .25, 1], [AT(310) + .5, 2], [AT(313) - .25, 2], [AT(313) + .6, -3]]);
+      const ghost = a * .26 * up(t, AT(283) - .2, .6);
+      if (t > AT(283) - .3) drawCubic(v, R, 0, 0, 0, C.guide, ghost, 3);
+      // "if you plot them out": the relatives y² = x³ + k, faint
+      const fam = a * .62 * up(t, AT(325) - .25, .7) * out(t, AT(363) + .4, .7);
+      if (fam > .005) [3, 2, 1, -1, -2].forEach((kk, j) => drawCubic(v, R, 0, 0, kk, C.guide, fam * up(t, AT(325) - .25 + .12 * j, .5), 2.6));
+      drawCubic(v, R, 0, 0, k, C.ink, a, 4.4, t < AT(283) ? up(t, AT(186) - .2, 1.8) : 1);
+      // "… from y² = x³ without the plus anything": the original curve flashes in ochre (when Alon refers to something on screen, light it up)
+      const fl = a * up(t, AT(355) - .15, .3) * out(t, AT(363) + .25, .6);
+      if (fl > .005) { drawCubic(v, R, 0, 0, 0, C.act, fl, 5); }
+      const cx = X(v, 0), cy = Y(v, 0);
+      [AT(200), AT(239), AT(242)].forEach(t0 => ripple(t, t0, cx, cy, C.act, 8));
+      ripple(t, AT(345), cx, cy, C.act, 8); ripple(t, AT(355) - .1, cx, cy, C.act, 8);
+      lab00.x = cx + 52; lab00.y = cy + 36;
+      ipoints(t, v, R, [[0, 0], [1, 1], [1, -1], [4, 8], [4, -8], [9, 27], [9, -27]], j => AT(264) + .26 * Math.ceil(j / 2), a * out(t, AT(272), .5));
+      lab48.x = X(v, 4) + 50; lab48.y = Y(v, 8) - 12; lab927.x = X(v, 9) + 58; lab927.y = Y(v, 27);
+      // a point glides along y² = x³ as (s², s³), passing through the cusp as Alon says "pointy"
+      const g0 = AT(186) + 1.8, gm = AT(200), g1 = gm + (gm - g0);
+      const ga = a * up(t, g0 - .2, .3) * out(t, g1, .4);
+      if (ga > .005) { const u = clamp((t - g0) / (g1 - g0)), s = (1 - 2 * smooth(u)) * (u < .5 ? 1.3 : 1.08); rp = { x: s * s, y: s * s * s }; rp.px = X(v, rp.x); rp.py = Y(v, rp.y); }
+      rider(v, rp, ga, ride1);
+      // "they are smooth": a feather brushes the curve just behind Flutter
+      const fa = a * up(t, SCAN0 - .1, .3) * out(t, SCAN1 + .05, .3);
+      if (fa > .005) { const u = clamp((t - SCAN0) / (SCAN1 - SCAN0)), uf = sm(u) - .07, run = branchPx(v, R, 0, 0, -3), p = alongPx(run, scanF(clamp(uf)));
+        if (p) feather(p.px, p.py, p.ang + Math.PI + .1 * Math.sin(t * 9), L(118, 110), fa * up(t, SCAN0 + .15, .3)); }
+    } else place(ride1, 0);
+    place(lab00, a * up(t, AT(251) - .1) * out(t, AT(258), .4));
+    place(lab48, a * up(t, AT(264) + .6) * out(t, AT(272), .5)); place(lab927, a * up(t, AT(264) + .85) * out(t, AT(272), .5));
+    place(k5, a * up(t, AT(214) - .2) * out(t, AT(270) - .4)); build(k5, t);
+    const kk = t < AT(302) - .05 ? 0 : t < AT(310) - .05 ? 1 : t < AT(313) - .05 ? 2 : -3;
+    setHTML(eqMain, EQ0 + (kk ? hl(kk > 0 ? ` + ${kk}` : ` − ${-kk}`) : ''));
+    const pk = Math.max(LX.pulse(t, AT(302) - .05), LX.pulse(t, AT(310) - .05), LX.pulse(t, AT(313) - .05));
+    place(eqMain, a * up(t, AT(166) - .2), 0, 0, pk >= 0 ? 1 + .06 * Math.sin(Math.PI * pk) : 1);
+  }
+  // 7 · y² = x³ + 1, + 2, − 3: only finitely many integer points (Siegel)
+  { const a = out(t, AT(428) - .4);
+    PAN3.forEach((p, i) => {
+      const pa = up(t, [AT(385), AT(388), AT(391)][i] - .35, .45) * a;
+      if (pa > .005) { box(p.R, C.soft, pa); axes(p.v, p.R, pa, false); drawCubic(p.v, p.R, 0, 0, p.k, C.ink, pa, 3.6); ipoints(t, p.v, p.R, PTS3[i], j => AT(401) + .5 * i + .1 * j, pa, 7); }
+      place(p.lab, pa); place(CNT3[i], up(t, AT(403) + .4 * i) * a);
+    });
+    place(k7, up(t, AT(392) - .2) * out(t, AT(406), .4) * a); build(k7, t);
+    const sa = up(t, AT(414) - .3, .5) * out(t, AT(428) - .2, .4); place(siegel, sa, 0, 30 * (1 - sa));
+  }
+  // 8 · two families; 9 · cubic curves: singular or not
+  { const a = out(t, AT(494) - .2, .5);
+    const la = up(t, AT(435) - .3, .5) * a, rr = up(t, AT(449) - .3, .5) * a;
+    if (la > .005) { box(RL, C.soft, la); axes(vL, RL, la, false); drawCubic(vL, RL, 0, 0, 0, C.ink, la, 4); ripple(t, AT(439), X(vL, 0), Y(vL, 0), C.act, 8); }
+    if (rr > .005) { box(RR, C.soft, rr); axes(vR, RR, rr, false); drawCubic(vR, RR, 0, 0, 1, C.ink, rr, 4); }
+    place(eqL, la); place(eqR, rr);
+    place(infL, up(t, AT(442) - .2) * a); place(finR, up(t, AT(460) - .2) * a);
+    const e1 = up(t, AT(448) - .15, .22), e2 = up(t, AT(468) - .15, .22);
+    place(easyL, e1 * a, 0, 0, lerp(1.35, 1, e1), -5); place(hardR, e2 * a, 0, 0, lerp(1.35, 1, e2), 4);
+    place(ellR, up(t, AT(454) - .1, .5) * rr);
+    place(k8, up(t, AT(469) - .2) * out(t, AT(474) - .4, .3)); build(k8, t);
+    place(k9, up(t, AT(474) - .2) * out(t, AT(494) - .4)); build(k9, t);
+    place(ttlL, up(t, AT(485) - .15) * a); place(ttlR, up(t, AT(487) - .15) * a);
+    place(subR, up(t, AT(491) - .15) * a); place(subL, up(t, AT(493) - .15) * a);
+  }
+  // 9 · four curves that look alike, y² = x³ − 3x + c; the singular one becomes the main plot; 10 · the smooth ones; 11 · geometry and arithmetic
+  { const a = up(t, AT(494) - .05, .5), u = up(t, AT(543) + .2, 1.0), fadeOthers = 1 - u;
+    place(f9, a * out(t, AT(543) + .1, .4)); build(f9, t); place(f9n, up(t, AT(520) - .2) * out(t, AT(543) + .1, .4));
+    PAN4.forEach((p, i) => {
+      const pa = up(t, AT(497) - .1 + i * .18, .4) * a;
+      if (i === 1) return place(p.lab, pa * fadeOthers);
+      if (pa * fadeOthers > .005) { box(p.R, C.soft, pa * fadeOthers); axes(p.v, p.R, pa * fadeOthers, false); drawCubic(p.v, p.R, 0, -3, p.c, C.ink, pa * fadeOthers, 3.4); }
+      place(p.lab, pa * fadeOthers);
+    });
+    box(PAN4[2].R, C.track, up(t, AT(538) - .1) * fadeOthers * a, 3);
+    const p2 = PAN4[1], pa2 = up(t, AT(497) + .08, .4) * a;
+    let rp = null, ga = 0, vB = null;
+    if (pa2 > .005) {
+      const v = t < AT(543) ? p2.v : mainView(t), R = t < AT(543) ? p2.R : p2.R.map((q, j) => lerp(q, RM[j], u)); vB = v;
+      if (u < 1) box(R, C.act, pa2 * up(t, AT(531) - .1) * (1 - u), 3);
+      if (u < 1) box(R, C.soft, pa2 * (1 - up(t, AT(531) - .1)) * (1 - u));
+      const c = kf(t, [[AT(582) - .2, 2], [AT(582) + 1.2, 3]]);
+      axes(v, R, pa2, u > .5);
+      grid(v, R, .55 * up(t, AT(693) - .2, .8));
+      lattice(v, R, up(t, AT(699) - .1, .9));
+      drawCubic(v, R, 0, -3, c, C.ink, pa2, lerp(3.4, 4.4, u));
+      const nx = X(v, 1), ny = Y(v, 0);
+      ripple(t, AT(536), nx, ny, C.act, 8); ripple(t, AT(558), nx, ny, C.act, 8); ripple(t, AT(564), nx, ny, C.act, 8);
+      singLab.x = nx + 26; singLab.y = ny + 34;
+      ipoints(t, v, R, NODEPTS, j => AT(568) + .3 * NODEBORN[j], out(t, AT(582) - .1, .5));
+      const smA = out(t, AT(647), .5) + up(t, AT(708), .5);
+      ipoints(t, v, R, SM3, j => (t < AT(700) ? AT(591) : AT(709)) + .18 * j, Math.min(1, smA));
+      // 11 · a point glides along the smooth curve while Alon talks about real numbers and the plane
+      const h0 = AT(674) - .1, h1 = AT(697) + .3;
+      ga = up(t, h0 - .2, .4) * out(t, h1, .5);
+      if (ga > .005) { const run = branchPx(v, RM, 0, -3, 3), pp = alongPx(run, .04 + .92 * smooth(clamp((t - h0) / (h1 - h0)))); if (pp) rp = pp; }
+    }
+    if (vB) rider(vB, rp, ga, ride2); else place(ride2, 0);
+    place(singLab, up(t, AT(564) - .1) * out(t, AT(567), .4));
+    place(eqB2, u * out(t, AT(582), .5)); place(eqB2f, u * out(t, AT(582), .5) * up(t, AT(549), .5));
+    place(eqB3, up(t, AT(582) + .4, .5));
+    place(param, up(t, AT(578) - .1) * out(t, AT(582) + .2)); const e = up(t, AT(578) - .2, .22); place(easy9, e * out(t, AT(582) + .2), 0, 0, lerp(1.35, 1, e), -5);
+    place(found, up(t, AT(593)) * out(t, AT(647), .5)); place(others, up(t, AT(627) - .1) * out(t, AT(647), .5));
+    place(k10, up(t, AT(594) - .2) * out(t, AT(609) + .3)); build(k10, t);
+    const ba = up(t, AT(619) - .3, .5) * out(t, AT(646) - .2, .4); place(baker, ba, 0, 30 * (1 - ba));
+    place(k11, up(t, AT(663) - .3)); build(k11, t);
+    place(realLab, up(t, AT(684) - .1)); place(intLab, up(t, AT(705) - .1));
+    place(q11, up(t, AT(705) - .2)); build(q11, t);
+  }
+  // 12 · a last word: the picture so far fades behind paper; two strands weave across the frame
+  FADE = out(t, AT(719) - .5, .9);
+  if (FADE < 1) {
+    P.rect(0, 0, FW, FH, C.bg, 1 - FADE, 5);
+    place(k12, up(t, AT(719) - .25)); build(k12, t);
+    const p = up(t, AT(729) - .15, 2.4), se = lerp(ST.s0, ST.s1, p);
+    if (p > 0) {
+      const G = strandPts(1, se), N = strandPts(-1, se);
+      P.stroke(N, 4.4, C.act, 1, 6, false);                                       // number theory (ochre)
+      P.stroke(G, 13, C.bg, 1, 6.2, false); P.stroke(G, 4.4, C.ink, 1, 6.3, false);   // geometry (ink), over at even crossings
+      for (let k = 1; crossS(k) < se - 1; k += 2) {                                // ... and under at odd ones
+        const seg = []; for (let sv = crossS(k) - 34; sv <= Math.min(se, crossS(k) + 34); sv += 4) seg.push(spt(sv, -1));
+        P.stroke(seg, 13, C.bg, 1, 6.4, false); P.stroke(seg, 4.4, C.act, 1, 6.5, false);
+      }
+    }
+    place(ntLab, up(t, AT(729) - .1)); place(geoLab, up(t, AT(733) - .15));
+    XL.forEach(o => { place(o.e, up(t, o.t0 - .1, .3), 0, 10 * (1 - up(t, o.t0 - .1, .3))); ripple(t, o.t0 - .05, ...spt(crossS(o.k), 1), C.act, 9); });
+    // the feather brushes the geometry strand behind Flutter
+    const fu = clamp((t - AT(738) + .05) / (AT(742) + .65 - AT(738))), fa = up(t, AT(738) + .1, .3) * out(t, AT(742) + .6, .3);
+    if (fa > .005) { const u = sm(fu) - .07, q0 = strandAt(u), q1p = strandAt(u + .004), ang = Math.atan2(q1p[1] - q0[1], q1p[0] - q0[0]);
+      feather(q0[0], q0[1], ang + Math.PI + .1 * Math.sin(t * 9), L(118, 104), fa, 4); }
+    const ca = up(t, AT(742) + .9, .6); place(endCard, ca, 0, 14 * (1 - ca)); place(cardUrl, up(t, AT(742) + 1.3, .5));
+  } else { [k12, ntLab, geoLab, endCard, cardUrl].forEach(e => place(e, 0)); XL.forEach(o => place(o.e, 0)); }
+  P.flush(); r2.render(scene2, cam2);
+  renderF(t);
+  subs(t);
+}
+const audio = document.getElementById('narr');
+window.lesson = LX.lesson({ beats, render, audio });
+}
+</script>
+</body></html>

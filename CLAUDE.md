@@ -42,6 +42,16 @@ Claude Projects push here; these rules keep them from overwriting each other.
 - Commit only the paths you meant to change: `git add <slug>.html` (and the
   applet's own folder), never `git add -A` or `git add .`.
 
+## Teaching: animated lessons
+
+- Each narrated animated lesson lives in its own folder `teaching/<slug>/`: `index.html` (the lesson page, three.js from
+  the CDN, narration is the clock) plus its audio `narration.mp4` (AAC, about 2 MB). Subtitles are built into the page.
+- A lesson gets a tile in the Applets panel (label "Lesson") that opens `teaching/<slug>/index.html` in the viewer.
+  With many lessons, give them their own tab. Commit a lesson's audio once; don't re-encode and re-commit it
+  (see Large files). Sources (recordings, Whisper output, rendered MP4s) stay on Alon's iMac, `~/Claude/lessons/`, not here.
+- A lesson page is assembled from the shared kit (head, `lesson-kit`, `ink3d`, `cast3d`) plus the lesson's scene and
+  narration data; the scene source for "A simple question leads to depth" is `~/Claude/lessons/simple-question/lesson/`.
+
 ## Large files
 
 GitHub Pages publishes everything on `main`, and every committed version of a file stays in history for every
