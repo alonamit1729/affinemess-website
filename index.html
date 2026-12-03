@@ -18,7 +18,10 @@
 </head>
 <body>
 <!-- =========================================================
-  VERSION 2026-12-03b
+  VERSION 2026-12-03c
+    c: Orbit Census is now Orbit Explorer at orbit-explorer.html (#applets/orbit-explorer); a hidden orbit-census
+       entry keeps old #applets/orbit-census links opening, and orbit-census.html forwards to the new page
+    b: Orbit Census card renamed Orbit Explorer
     a: Lesson card (Applets, last): A Simple Question Leads to Depth, the first animated narrated lesson; lessons live in teaching/<slug>/
   PREVIOUS 2026-12-02a
     a: Papers: Splitting Stones and Binary Expansions in Complex Bases (Hexagon 2612.00192), with Claude Opus 5.5
@@ -855,7 +858,7 @@
   }
 </style>
 
-<div class="am-root" data-version="2026-12-03b">
+<div class="am-root" data-version="2026-12-03c">
   <div class="am-container">
 
     <header class="site-head">
@@ -1048,7 +1051,7 @@
             <div class="open">open <span>&rarr;</span></div>
             </div>
           </a>
-          <a class="tile" data-slug="orbit-census" href="orbit-census.html" target="_blank" rel="noopener">
+          <a class="tile" data-slug="orbit-explorer" href="orbit-explorer.html" target="_blank" rel="noopener">
             <div class="media"><svg class="glyph" viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round">
               <path d="M8 56 L56 8" stroke="#8A7D66" stroke-width="1.4" stroke-dasharray="3 3"/>
               <path d="M8 56 Q32 -36 56 56" stroke="#1E1810" stroke-width="1.8"/>
@@ -1096,6 +1099,8 @@
                links come from the Construction Tool and the catalog). Not .tile, so they are not drawn or counted. -->
           <a data-slug="distance-hunt" data-name="Construction Tool" href="distance-hunt.html" hidden tabindex="-1" aria-hidden="true"></a>
           <a data-slug="card-viewer" data-name="Card Viewer" href="card-viewer.html" hidden tabindex="-1" aria-hidden="true"></a>
+          <!-- Orbit Census is now Orbit Explorer: keeps old #applets/orbit-census links opening (orbit-census.html forwards). -->
+          <a data-slug="orbit-census" data-name="Orbit Explorer" href="orbit-explorer.html" hidden tabindex="-1" aria-hidden="true"></a>
           <a class="tile" data-slug="brudno-sextic-explorer" href="brudno-sextic-explorer.html" target="_blank" rel="noopener">
             <div class="media"><svg class="glyph" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
               <path d="M 10 50 Q 22 10 34 50 T 58 50 T 82 50 Q 92 74 94 60"/>
