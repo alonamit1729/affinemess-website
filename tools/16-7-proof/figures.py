@@ -153,6 +153,25 @@ def figure(panels, columns=None, legend_entries=None, legend_title=None, gap=10)
                f'style="max-width:100%;height:auto;background:{SURFACE}" role="img">{"".join(body)}</svg>')
 
 
+def grouped_figure(groups, columns, gap=10, label_height=20):
+    """Like `figure`, but in groups: each group is (label, panels), starts on a new row and has its
+    label above it."""
+    box = groups[0][1][0][1]
+    width = columns * box + (columns - 1) * gap
+    body, y = [], 0
+    for label, panels in groups:
+        body.append(f'<text x="4" y="{y + 14}" font-size="12.5" fill="{MUTED}" {FONT}>{escape(label)}</text>')
+        y += label_height
+        for k, (frag, _) in enumerate(panels):
+            r, c = divmod(k, columns)
+            body.append(f'<g transform="translate({c * (box + gap)},{y + r * (box + gap)})">{frag}</g>')
+        rows = -(-len(panels) // columns)
+        y += rows * box + (rows - 1) * gap + 2 * gap
+    height = y - 2 * gap
+    return SVG(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" '
+               f'style="max-width:100%;height:auto;background:{SURFACE}" role="img">{"".join(body)}</svg>')
+
+
 def polygon_xy(n, start=None):
     """n points evenly spaced on a circle: positions for drawing an abstract pattern."""
     start = 90 + 180 / n if start is None else start
