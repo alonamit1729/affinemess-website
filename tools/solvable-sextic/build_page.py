@@ -40,7 +40,7 @@ Someone on Quora asked whether there is an exact solution of
 
 $$z^{N} + z^{N-1} + r_1 z^{N-2} + \dots + r_{N-2}\,z + r_{N-1} = 0,$$
 
-where every $r_i$ is $+1$ or $-1$. Let's call these polynomials *PM1*, for "plus or minus 1". This page grew out of my answer.
+where every $r_i$ is $+1$ or $-1$. Let's call these polynomials *PM1*, for "plus or minus 1". This page grew out of [my answer](https://www.quora.com/Is-there-an-exact-solution-of-the-polynomial-having-the-form-z-N-z-N-1-r-1-Z-N-2-r-N-1-z-0-0-The-integer-N-takes-a-value-from-1-2-3-and-r-1-r-N-1-take-a-value-only-of-either-one-or-minus-one?topAns=1477743814163947).
 
 "Exact solution" isn't quite the right term: every polynomial has exact solutions. What the question means is nice, explicit expressions for the roots, and the usual reading of that is *solutions in radicals*.
 
@@ -345,7 +345,7 @@ ABOUT = r"""
       <h2>A Solvable Sextic, Solved</h2>
       <p>A walk through Galois theory in <a href="https://www.sagemath.org" target="_blank" rel="noopener">SageMath</a>: take a sextic whose Galois group is solvable, find its splitting field, its Galois group and the fields fixed by the normal subgroups, then climb that tower of fields to write a root in radicals.</p>
       <h3>Where it comes from</h3>
-      <p>The text is my 2024 Quora answer to a question about polynomials with coefficients <span class="tex" data-tex="\pm 1">±1</span>, lightly edited. The Sage code and its outputs are from my 2024 notebook and the answer's screenshots; Sage isn't run when you open this page. Every output was checked again independently with <a href="https://pari.math.u-bordeaux.fr" target="_blank" rel="noopener">PARI/GP</a> in December 2026.</p>
+      <p>The text is <a href="https://www.quora.com/Is-there-an-exact-solution-of-the-polynomial-having-the-form-z-N-z-N-1-r-1-Z-N-2-r-N-1-z-0-0-The-integer-N-takes-a-value-from-1-2-3-and-r-1-r-N-1-take-a-value-only-of-either-one-or-minus-one?topAns=1477743814163947" target="_blank" rel="noopener">my 2024 Quora answer</a> to a question about polynomials with coefficients <span class="tex" data-tex="\pm 1">±1</span>, lightly edited. The Sage code and its outputs are from my 2024 notebook and the answer's screenshots; Sage isn't run when you open this page. Every output was checked again independently with <a href="https://pari.math.u-bordeaux.fr" target="_blank" rel="noopener">PARI/GP</a> in December 2026.</p>
       <p>The postscript (which PM1 sextics are solvable, and the shortcut through <span class="tex" data-tex="w = z - 1/z">w = z − 1/z</span>) was added in December 2026 and computed with PARI/GP.</p>
       <h3>Run it yourself</h3>
       <p><em>Notebook</em> downloads the Sage notebook with all the cells on this page. It needs SageMath (installed locally, or on <a href="https://cocalc.com" target="_blank" rel="noopener">CoCalc</a>). A few cells were lightly edited for this page (variable names) after the original run.</p>
