@@ -59,8 +59,10 @@ This repo is the website. It shows research; it is not where research lives.
 - Link to a paper's PDF and code where they live (the research repo, or Hexagon/arXiv once posted),
   not to a copy on affinemess.com. A finished paper listed on the Papers tab may also have its PDF in
   `papers/`.
-- Older research computations already in `tools/fixed-distances` stay where they are for now; don't
-  add new ones there.
+- `tools/fixed-distances` is the exception: its computations (`g7count/`, `g7fin/`, `cells/`, the
+  certifiers, the methods report) are what make the Fixed Distances table, so they are that applet's own
+  tools and stay here, and new computations for the table go there too. If a paper about the table is
+  ever written, Alon will decide then how to reorganize.
 
 ## Teaching: animated lessons
 
