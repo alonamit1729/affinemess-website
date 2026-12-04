@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Solvable Sextic, Solved · affine·mess</title>
+<meta name="description" content="Galois theory carried out in Sage: solving a sextic with coefficients ±1 in radicals, through its splitting field, Galois group and a tower of fields.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..500,0..100&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="quora/katex/katex.min.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css'">
+<style>
+/* am-kit v1 BEGIN */
+:root{
+  --paper:#F2EBD9; --paper-card:#FBF6E8; --paper-hover:#FFFAEC;
+  --ink:#1E1810; --ink-soft:#5C5142; --ink-faint:#8A7D66;
+  --accent:#B85820; --accent-deep:#8A3F12;
+  --grid:#D8CCAE; --line:#B8AB8A; --line-soft:#D4C9AC;
+  --serif:'Fraunces', Georgia, 'Times New Roman', serif;
+  --mono:'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+html, body { margin:0; height:100%; }
+body {
+  background:var(--paper); color:var(--ink);
+  font-family:var(--serif); font-weight:380; line-height:1.5;
+  font-variation-settings:"opsz" 14, "SOFT" 50;
+  -webkit-font-smoothing:antialiased;
+}
+*, *::before, *::after { box-sizing:border-box; }
+.am-app { height:100%; display:flex; flex-direction:column; overflow:hidden; }
+.am-bar {
+  display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; flex-shrink:0;
+  padding:10px 14px; background:var(--paper-card); border-bottom:1px solid var(--line);
+}
+.am-spacer { flex:1 1 auto; }
+.am-hint { font-size:14px; color:var(--ink-soft); line-height:1.3; }
+.am-hint b { font-weight:500; font-style:italic; color:var(--ink); }
+.am-label { font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); }
+.am-stage { position:relative; flex:1 1 auto; min-height:0; }
+.am-dots {
+  background-color:var(--paper-card);
+  background-image:radial-gradient(circle, var(--grid) 1px, transparent 1.4px);
+  background-size:32px 32px;
+}
+.am-home {
+  display:none; white-space:nowrap; text-decoration:none; color:var(--ink);
+  font-family:var(--serif); font-weight:500; font-size:17px;
+  font-variation-settings:"opsz" 144, "SOFT" 30;
+  padding-right:12px; border-right:1px solid var(--line-soft);
+}
+.am-home .sep { color:var(--accent); font-style:italic; font-weight:400; margin:0 .12em; }
+.am-home:hover { color:var(--accent-deep); }
+html.am-standalone .am-home { display:inline-block; }
+.am-btn {
+  font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--ink-soft); background:transparent; border:1px solid var(--line); border-radius:3px;
+  padding:8px 11px; cursor:pointer; white-space:nowrap; touch-action:manipulation;
+  transition:color .2s, border-color .2s, background .2s;
+}
+.am-btn:hover, .am-btn:focus-visible { color:var(--accent); border-color:var(--accent); background:var(--paper-hover); outline:none; }
+.am-btn:disabled { opacity:.4; cursor:default; color:var(--ink-soft); border-color:var(--line); background:transparent; }
+.am-btn[aria-pressed="true"], .am-btn.is-on { color:var(--paper-card); background:var(--ink); border-color:var(--ink); }
+.am-seg { display:inline-flex; border:1px solid var(--line); border-radius:3px; overflow:hidden; }
+.am-seg .am-btn { border:0; border-radius:0; border-right:1px solid var(--line); }
+.am-seg .am-btn:last-child { border-right:0; }
+.am-input { font-family:var(--mono); font-size:13px; color:var(--ink); background:var(--paper-card); border:1px solid var(--line); border-radius:3px; padding:7px 9px; }
+.am-input:focus { outline:none; border-color:var(--accent); }
+input[type=range] { accent-color:var(--accent); }
+.am-about {
+  position:absolute; top:0; right:0; bottom:0; z-index:20;
+  width:min(440px, 100%); overflow-y:auto;
+  background:var(--paper-card); border-left:1px solid var(--line);
+  box-shadow:-14px 0 30px -20px rgba(30,24,16,.45);
+  padding:20px 24px 28px;
+  transform:translateX(104%); visibility:hidden;
+  transition:transform .35s cubic-bezier(.16,1,.3,1), visibility 0s linear .35s;
+}
+.am-about.open { transform:none; visibility:visible; transition:transform .35s cubic-bezier(.16,1,.3,1); }
+.am-about h2 { font-family:var(--serif); font-style:italic; font-weight:400; font-size:26px; line-height:1.1; font-variation-settings:"opsz" 144, "SOFT" 80; letter-spacing:-.01em; margin:4px 0 14px; }
+.am-about h3 { font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); font-weight:400; margin:22px 0 8px; }
+.am-about p, .am-about li { font-size:15.5px; line-height:1.6; }
+.am-about p { margin:0 0 12px; }
+.am-about em { color:var(--accent-deep); }
+.am-about a { color:var(--accent-deep); }
+.am-about .am-close { float:right; margin:0 0 8px 12px; }
+@media (max-width:600px) {
+  .am-bar { padding:8px 10px; }
+  .am-hint { font-size:12.5px; flex:1 1 100%; order:5; }
+  .am-about { width:100%; border-left:0; padding:16px 18px 24px; }
+}
+/* am-kit v1 END */
+/* ---- this applet: a notebook as a scrolling document ---- */
+:root { --code-key:#8A3F12; --code-str:#35598F; }
+a.am-btn { text-decoration:none; display:inline-block; }
+#jump { max-width:min(300px, 52vw); font-size:12px; }
+.am-about { width:min(520px, 100%); }
+.am-about code { font-family:var(--mono); font-size:.86em; }
+.doc { position:absolute; inset:0; overflow-y:auto; overflow-x:hidden; outline:none; }
+.page { max-width:800px; margin:0 auto; padding:26px 22px 96px; font-size:17px; line-height:1.62; }
+.page h1 { font-style:italic; font-weight:400; font-size:44px; line-height:1.05; letter-spacing:-.015em;
+  font-variation-settings:"opsz" 144, "SOFT" 80; margin:6px 0 6px; }
+.page h1 + h3 { font-family:var(--serif); text-transform:none; letter-spacing:0; font-size:19px; font-weight:380;
+  color:var(--ink-soft); margin:0 0 22px; }
+.page h2 { font-style:italic; font-weight:400; font-size:30px; line-height:1.15; letter-spacing:-.01em;
+  font-variation-settings:"opsz" 144, "SOFT" 80; margin:54px 0 12px; padding-top:14px; border-top:1px solid var(--line-soft); }
+.page p { margin:0 0 14px; }
+.page strong { font-weight:560; }
+.page em { color:var(--accent-deep); }
+.page a { color:var(--accent-deep); }
+.page ol, .page ul { margin:0 0 14px; padding-left:24px; }
+.page li { margin:0 0 6px; }
+.page code { font-family:var(--mono); font-size:.8em; background:var(--paper-card); border:1px solid var(--line-soft);
+  border-radius:3px; padding:1px 5px; }
+.page table { border-collapse:collapse; margin:16px 0 20px; font-size:15px; line-height:1.4; display:block; max-width:100%; overflow-x:auto; }
+.page th { font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; font-weight:500;
+  color:var(--ink-faint); text-align:left; }
+.page th, .page td { padding:7px 12px; border-bottom:1px solid var(--line-soft); vertical-align:top; white-space:nowrap; }
+.cell { margin:16px 0 20px; }
+pre { margin:0; font-family:var(--mono); font-size:clamp(11px, calc((100vw - 100px) / 57.8), 12.4px); line-height:1.55; overflow-x:auto;
+  font-variant-ligatures:none; font-feature-settings:"liga" 0, "calt" 0; }
+pre.code { background:var(--paper-card); border:1px solid var(--line-soft); border-left:3px solid var(--line); border-radius:3px;
+  padding:11px 14px; color:var(--ink); }
+pre.out { padding:8px 14px 2px; color:var(--ink-soft); white-space:pre-wrap; overflow-wrap:anywhere; }
+.doc.no-code pre.code { display:none; }
+.doc.no-code pre.out { padding-left:0; }
+.code .k { color:var(--code-key); font-weight:500; }
+.code .s { color:var(--code-str); }
+.cap { font-size:14.5px; line-height:1.5; color:var(--ink-soft); font-style:italic; margin:-4px 0 20px; }
+.cap p { margin:0; }
+.cap em { color:inherit; }
+.tex.formula { display:block; margin:12px 0 16px; overflow-x:auto; overflow-y:hidden; text-align:center; padding:2px 0; }
+.cell .tex.formula { text-align:left; padding-left:14px; color:var(--ink-soft); margin-top:8px; }
+.cell .katex-display { text-align:left; margin:0; }
+.cell .katex-display > .katex { text-align:left; }
+.katex { font-size:1.04em; }
+.tower { position:relative; width:min(520px, 100%); aspect-ratio:520 / 330; margin:22px auto 14px; }
+.tower svg { position:absolute; inset:0; width:100%; height:100%; }
+.tower .node { position:absolute; transform:translate(-50%, -50%); text-align:center; background:var(--paper);
+  padding:2px 8px; line-height:1.2; white-space:nowrap; }
+.tower .node > .tex { font-size:19px; }
+.tower .grp { display:block; font-family:var(--mono); font-size:10px; letter-spacing:.06em; color:var(--ink-faint); }
+.tower .grp .katex { font-size:1.15em; }
+@media (max-width:600px) {
+  .page { padding:18px 14px 80px; font-size:16px; }
+  .page h1 { font-size:34px; }
+  .page h2 { font-size:25px; margin-top:42px; }
+  pre { font-size:11.5px; }
+  .tower .node > .tex { font-size:16px; }
+  .tower .grp { font-size:9px; }
+}
+</style></head>
+<body>
+<!-- generated by tools/solvable-sextic/build_page.py; edit that, not this file -->
+<div class="am-app">
+  <header class="am-bar">
+    <a class="am-home" href="https://affinemess.com/#applets/solvable-sextic" target="_top">affine<span class="sep">·</span>mess</a>
+    <select class="am-input" id="jump" aria-label="Jump to a section"><option value="top">Top</option><option value="s1">1. The polynomial</option><option value="s2">2. The splitting field</option><option value="s3">3. The Galois group</option><option value="s4">4. Normal subgroups and their fields</option><option value="s5">5. Climbing the tower</option><option value="s6">6. The roots in radicals</option><option value="s7">Postscript: which PM1 sextics are solvable, and why</option></select>
+    <button class="am-btn" id="codeBtn" aria-pressed="true" title="Show or hide the code cells">Code</button>
+    <span class="am-spacer"></span>
+    <a class="am-btn" href="tools/solvable-sextic/solvable-sextic.ipynb" download title="Download the Sage notebook">Notebook</a>
+    <button class="am-btn" data-am-about aria-expanded="false" aria-controls="am-about">About</button>
+  </header>
+  <div class="am-stage">
+    <main class="doc" id="doc" tabindex="0"><div class="page">
+<h1>A Solvable Sextic, Solved</h1>
+<h3>Galois theory, carried out in Sage, on a polynomial whose coefficients are all ±1</h3>
+<p>Someone on Quora asked whether there is an exact solution of</p>
+<div class="tex formula" data-tex="z^{N} + z^{N-1} + r_1 z^{N-2} + \dots + r_{N-2}\,z + r_{N-1} = 0,">z^{N} + z^{N-1} + r_1 z^{N-2} + \dots + r_{N-2}\,z + r_{N-1} = 0,</div>
+<p>where every <span class="tex" data-tex="r_i">r_i</span> is <span class="tex" data-tex="+1">+1</span> or <span class="tex" data-tex="-1">-1</span>. Let's call these polynomials <em>PM1</em>, for "plus or minus 1". This page grew out of my answer.</p>
+<p>"Exact solution" isn't quite the right term: every polynomial has exact solutions. What the question means is nice, explicit expressions for the roots, and the usual reading of that is <em>solutions in radicals</em>.</p>
+<p>So, can PM1 polynomials be solved with radicals? Usually, no. But rarely, yes, for essentially two different reasons.</p>
+<p>One reason is that PM1 polynomials are sometimes reducible:</p>
+<div class="tex formula" data-tex="z^6 + z^5 - z^4 - z^3 - z^2 - z - 1 = (z^3 - z - 1)(z^3 + z^2 + 1).">z^6 + z^5 - z^4 - z^3 - z^2 - z - 1 = (z^3 - z - 1)(z^3 + z^2 + 1).</div>
+<p>Solving the polynomial on the left is the same as solving the smaller ones on the right, and since cubics are always solvable by radicals, we're good.</p>
+<p>Very often, though, the PM1 polynomial itself is irreducible. When can an irreducible polynomial be solved in radicals? This is what Galois theory is about. Every polynomial with rational coefficients has a <em>Galois group</em>, and its roots have radical expressions precisely when that group is <em>solvable</em>: when it can be pieced together from very simple parts (cyclic groups).</p>
+<p>In degree <span class="tex" data-tex="5">5</span>, every PM1 polynomial is either reducible (so solvable by radicals) or has the full symmetric group <span class="tex" data-tex="S_5">S_5</span> as its Galois group. Of the sixteen, ten are reducible and six have group <span class="tex" data-tex="S_5">S_5</span>. That group is not solvable, so those six have no radical expressions for their roots. There are other ways to write the roots (Bring radicals, theta functions), but not simple radical expressions.</p>
+<p>In degree <span class="tex" data-tex="6">6</span> things are more fun. Again some PM1 polynomials are reducible and many irreducible ones have the unsolvable group <span class="tex" data-tex="S_6">S_6</span>, but a few have much smaller Galois groups: smaller and solvable.</p>
+<p>A personal confession: I had long wanted to use Sage to apply Galois theory to a solvable polynomial of high degree, and this question finally coaxed me into doing just that. Here is how it goes.</p>
+<h2 id="s1">1. The polynomial</h2>
+<p>Construct the ring of polynomials with integer coefficients, <span class="tex" data-tex="R = \mathbb{Z}[x]">R = \mathbb{Z}[x]</span>, and define</p>
+<div class="tex formula" data-tex="p(x) = x^6 + x^5 + x^4 - x^3 - x^2 + x - 1.">p(x) = x^6 + x^5 + x^4 - x^3 - x^2 + x - 1.</div>
+<p>It is one of the few solvable PM1 sextics; the postscript lists all of them.</p>
+<div class="cell"><pre class="code">R.&lt;x&gt; = ZZ[<span class="s">"x"</span>]
+p = x^6+x^5+x^4-x^3-x^2+x-1</pre></div>
+<h2 id="s2">2. The splitting field</h2>
+<p>The <em>splitting field</em> <span class="tex" data-tex="L">L</span> of <span class="tex" data-tex="p">p</span> is the smallest field containing all its roots. Sage constructs it and finds a primitive element for it, which we call <span class="tex" data-tex="a">a</span>.</p>
+<div class="cell"><pre class="code">L.&lt;a&gt; = p.splitting_field()
+L</pre><div class="tex formula" data-tex="\begin{aligned}&amp;\text{Number Field in } a \text{ with defining polynomial}\\ &amp;\quad\begin{aligned}&amp;x^{24} + 12x^{22} + 70x^{20} + 339x^{18} + 1139x^{16} + 3843x^{14} + 5572x^{12}\\&amp;\quad + 12399x^{10} + 47696x^{8} + 113322x^{6} + 113893x^{4} + 55521x^{2} + 39601\end{aligned}\end{aligned}">\begin{aligned}&amp;\text{Number Field in } a \text{ with defining polynomial}\\ &amp;\quad\begin{aligned}&amp;x^{24} + 12x^{22} + 70x^{20} + 339x^{18} + 1139x^{16} + 3843x^{14} + 5572x^{12}\\&amp;\quad + 12399x^{10} + 47696x^{8} + 113322x^{6} + 113893x^{4} + 55521x^{2} + 39601\end{aligned}\end{aligned}</div></div>
+<p>Don't worry about the complicated polynomial of degree <span class="tex" data-tex="24">24</span>: it's the minimal polynomial of <span class="tex" data-tex="a">a</span>, and we won't need it. What matters is that <span class="tex" data-tex="L">L</span> has degree <span class="tex" data-tex="24">24</span> over <span class="tex" data-tex="\mathbb{Q}">\mathbb{Q}</span>. That is great news. Most polynomials of degree <span class="tex" data-tex="6">6</span> split in fields of much larger degree, typically <span class="tex" data-tex="6! = 720">6! = 720</span>. A degree of <span class="tex" data-tex="24 &lt; 60">24 &lt; 60</span> already tells us the polynomial is solvable, since every group of order less than <span class="tex" data-tex="60">60</span> is solvable.</p>
+<h2 id="s3">3. The Galois group</h2>
+<p>Once we have the field, we can ask Sage for its Galois group <span class="tex" data-tex="G">G</span>, the group of automorphisms of <span class="tex" data-tex="L">L</span>.</p>
+<div class="cell"><pre class="code">G = L.galois_group()
+G.is_solvable()</pre><pre class="out">True</pre></div>
+<p>There was no real need to check: <span class="tex" data-tex="G">G</span> has order <span class="tex" data-tex="24">24</span>, and groups of order less than <span class="tex" data-tex="60">60</span> are solvable. But it's nice to verify. In fact <span class="tex" data-tex="G">G</span> is the symmetric group <span class="tex" data-tex="S_4">S_4</span>, acting on the six roots of <span class="tex" data-tex="p">p</span>.</p>
+<h2 id="s4">4. Normal subgroups and their fields</h2>
+<p>To construct the roots, which is the same as constructing the field <span class="tex" data-tex="L">L</span>, we look for nice intermediate fields between <span class="tex" data-tex="\mathbb{Q}">\mathbb{Q}</span> and <span class="tex" data-tex="L">L</span>. The nicest are themselves Galois extensions of <span class="tex" data-tex="\mathbb{Q}">\mathbb{Q}</span>, and they correspond to the normal subgroups of <span class="tex" data-tex="G">G</span>. So let's find those.</p>
+<div class="cell"><pre class="code">normals = [h <span class="k">for</span> h <span class="k">in</span> G.subgroups() <span class="k">if</span> h.is_normal() <span class="k">and</span> <span class="k">not</span> (h.order()==1 <span class="k">or</span> h.order()==24)]
+[h.order() <span class="k">for</span> h <span class="k">in</span> normals]</pre><pre class="out">[4, 12]</pre></div>
+<p>Our Galois group has two proper normal subgroups, of orders <span class="tex" data-tex="4">4</span> and <span class="tex" data-tex="12">12</span> (in <span class="tex" data-tex="S_4">S_4</span> these are the Klein four-group <span class="tex" data-tex="V_4">V_4</span> and the alternating group <span class="tex" data-tex="A_4">A_4</span>). The elements of <span class="tex" data-tex="L">L</span> fixed by each subgroup form a subfield, and the field gets smaller as the subgroup gets larger.</p>
+<p>The subgroup of order <span class="tex" data-tex="12">12</span> corresponds to a field of degree <span class="tex" data-tex="2">2</span> over <span class="tex" data-tex="\mathbb{Q}">\mathbb{Q}</span>, which is less exciting. The other one corresponds to an extension of degree <span class="tex" data-tex="6">6</span>: if we can make that leap, we've made a lot of progress. Sage finds minimal polynomials for generators of both fields.</p>
+<div class="cell"><pre class="code">fixed_fields = [h.fixed_field()[0] <span class="k">for</span> h <span class="k">in</span> normals]
+[f.defining_polynomial() <span class="k">for</span> f <span class="k">in</span> fixed_fields]</pre><div class="tex formula" data-tex="\left[x^{6} + 22x^{4} + 121x^{2} + 199,\ \ x^{2} - x + 50\right]">\left[x^{6} + 22x^{4} + 121x^{2} + 199,\ \ x^{2} - x + 50\right]</div></div>
+<p>The first polynomial,</p>
+<div class="tex formula" data-tex="q_2(z) = z^6 + 22z^4 + 121z^2 + 199,">q_2(z) = z^6 + 22z^4 + 121z^2 + 199,</div>
+<p>belongs to the degree-<span class="tex" data-tex="6">6</span> field, and the second to the field of degree <span class="tex" data-tex="2">2</span>, which is <span class="tex" data-tex="\mathbb{Q}(\sqrt{-199})">\mathbb{Q}(\sqrt{-199})</span>. Great news: at a glance we can solve <span class="tex" data-tex="q_2">q_2</span>. It has degree <span class="tex" data-tex="6">6</span>, sure, but it's a fake degree <span class="tex" data-tex="6">6</span>, a cubic in disguise:</p>
+<div class="tex formula" data-tex="q_1(z) = z^3 + 22z^2 + 121z + 199, \qquad q_2(z) = q_1(z^2).">q_1(z) = z^3 + 22z^2 + 121z + 199, \qquad q_2(z) = q_1(z^2).</div>
+<div class="fig tower" role="img" aria-label="Field diagram: Q at the bottom; Q(sqrt(-199)) of degree 2 and Q(u) of degree 3 above it; Q(v) of degree 6 above both; L of degree 24 at the top. The fixing subgroups are S4, A4, a subgroup of order 8, V4 and the trivial group.">
+<svg viewBox="0 0 520 330" preserveAspectRatio="none" aria-hidden="true">
+  <g stroke="var(--line)" stroke-width="1.4" fill="none">
+    <line x1="260" y1="62" x2="260" y2="112"/>
+    <line x1="250" y1="142" x2="138" y2="196"/>
+    <line x1="270" y1="142" x2="382" y2="196"/>
+    <line x1="138" y1="226" x2="250" y2="280"/>
+    <line x1="382" y1="226" x2="270" y2="280"/>
+  </g>
+  <g font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="12" fill="var(--accent-deep)" text-anchor="middle">
+    <text x="276" y="92">4</text>
+    <text x="182" y="162">2</text><text x="338" y="162">3</text>
+    <text x="182" y="268">3</text><text x="338" y="268">2</text>
+  </g>
+</svg>
+<span class="node" style="left:50%;top:10%"><span class="tex" data-tex="L">L</span><span class="grp">degree 24 · fixed by <span class="tex" data-tex="\{1\}">{1}</span></span></span>
+<span class="node" style="left:50%;top:38.5%"><span class="tex" data-tex="\mathbb{Q}(v)">Q(v)</span><span class="grp">degree 6 · <span class="tex" data-tex="V_4">V4</span></span></span>
+<span class="node" style="left:26.5%;top:63.5%"><span class="tex" data-tex="\mathbb{Q}(u)">Q(u)</span><span class="grp">degree 3 · order 8</span></span>
+<span class="node" style="left:73.5%;top:63.5%"><span class="tex" data-tex="\mathbb{Q}(\sqrt{-199})">Q(√−199)</span><span class="grp">degree 2 · <span class="tex" data-tex="A_4">A4</span></span></span>
+<span class="node" style="left:50%;top:90%"><span class="tex" data-tex="\mathbb{Q}">Q</span><span class="grp">degree 1 · <span class="tex" data-tex="S_4">S4</span></span></span>
+</div>
+<div class="cap"><p>The fields used below and the subgroups of <span class="tex" data-tex="G \cong S_4">G \cong S_4</span> that fix them. Each line is labelled with the degree of the extension. <span class="tex" data-tex="\mathbb{Q}(u)">\mathbb{Q}(u)</span> is fixed by a subgroup of order <span class="tex" data-tex="8">8</span> that is not normal, which is why it didn't show up in the list above.</p></div>
+<h2 id="s5">5. Climbing the tower</h2>
+<p>To solve the original sextic <span class="tex" data-tex="p(z)">p(z)</span>, we proceed like so:</p>
+<ol><li>Start with <span class="tex" data-tex="\mathbb{Q}">\mathbb{Q}</span>, the rational numbers.</li><li>Introduce <span class="tex" data-tex="u">u</span>, a root of <span class="tex" data-tex="q_1(z)">q_1(z)</span>.</li><li>Introduce <span class="tex" data-tex="v">v</span>, a square root of <span class="tex" data-tex="u">u</span>. It is a root of <span class="tex" data-tex="q_2(z)">q_2(z)</span>.</li><li>Factor <span class="tex" data-tex="p">p</span> over the resulting field <span class="tex" data-tex="\mathbb{Q}(v)">\mathbb{Q}(v)</span>. It has to factor.</li><li>We'll be left with simple quadratic equations. Solve them, and we're done.</li></ol>
+<p>Let's do this.</p>
+<div class="cell"><pre class="code">F1.&lt;u&gt; = NumberField(x^3+22*x^2+121*x+199)
+F2.&lt;v&gt; = F1.extension(x^2-u)
+S.&lt;y&gt; = F2[]
+<span class="k">show</span>((y^6+y^5+y^4-y^3-y^2+y-1).factor())</pre><div class="tex formula" data-tex="\begin{aligned}&amp;\left(y^{2} + \left(-\tfrac{3}{7}u^{2} - \tfrac{55}{7}u - \tfrac{159}{7}\right)y - 1\right)\\ \cdot\,&amp;\left(y^{2} + \left(-\tfrac{1}{2}v + \tfrac{3}{14}u^{2} + \tfrac{55}{14}u + \tfrac{83}{7}\right)y - 1\right)\\ \cdot\,&amp;\left(y^{2} + \left(\tfrac{1}{2}v + \tfrac{3}{14}u^{2} + \tfrac{55}{14}u + \tfrac{83}{7}\right)y - 1\right)\end{aligned}">\begin{aligned}&amp;\left(y^{2} + \left(-\tfrac{3}{7}u^{2} - \tfrac{55}{7}u - \tfrac{159}{7}\right)y - 1\right)\\ \cdot\,&amp;\left(y^{2} + \left(-\tfrac{1}{2}v + \tfrac{3}{14}u^{2} + \tfrac{55}{14}u + \tfrac{83}{7}\right)y - 1\right)\\ \cdot\,&amp;\left(y^{2} + \left(\tfrac{1}{2}v + \tfrac{3}{14}u^{2} + \tfrac{55}{14}u + \tfrac{83}{7}\right)y - 1\right)\end{aligned}</div></div>
+<p>We're faced with three quadratics, each of the form <span class="tex" data-tex="y^2 + by - 1">y^2 + by - 1</span>, and each can be solved with the usual quadratic formula.</p>
+<h2 id="s6">6. The roots in radicals</h2>
+<p>If you really, really want to, you can write explicit expressions for everything here. For starters, <span class="tex" data-tex="u">u</span> is a root of a cubic, and we know how to solve cubics in radicals. Sage has no trouble:</p>
+<div class="cell"><pre class="code">t = var(<span class="s">'t'</span>)
+q1 = t^3+22*t^2+121*t+199
+<span class="k">show</span>(q1.roots()[0][0])</pre><div class="tex formula" data-tex="-\frac{1}{6}\left(\frac{1}{2}\right)^{1/3}\left(21\sqrt{199}\sqrt{3}-2711\right)^{1/3}\left(i\sqrt{3}+1\right)-\frac{121\left(\frac{1}{2}\right)^{2/3}\left(-i\sqrt{3}+1\right)}{3\left(21\sqrt{199}\sqrt{3}-2711\right)^{1/3}}-\frac{22}{3}">-\frac{1}{6}\left(\frac{1}{2}\right)^{1/3}\left(21\sqrt{199}\sqrt{3}-2711\right)^{1/3}\left(i\sqrt{3}+1\right)-\frac{121\left(\frac{1}{2}\right)^{2/3}\left(-i\sqrt{3}+1\right)}{3\left(21\sqrt{199}\sqrt{3}-2711\right)^{1/3}}-\frac{22}{3}</div></div>
+<p>This is just one of the three roots; the others look quite similar. So we may define</p>
+<div class="tex formula" data-tex="u = -\frac{1}{6}\left(\frac{1}{2}\right)^{1/3}\left(21\sqrt{199}\sqrt{3}-2711\right)^{1/3}\left(i\sqrt{3}+1\right)-\frac{121\left(\frac{1}{2}\right)^{2/3}\left(-i\sqrt{3}+1\right)}{3\left(21\sqrt{199}\sqrt{3}-2711\right)^{1/3}}-\frac{22}{3},">u = -\frac{1}{6}\left(\frac{1}{2}\right)^{1/3}\left(21\sqrt{199}\sqrt{3}-2711\right)^{1/3}\left(i\sqrt{3}+1\right)-\frac{121\left(\frac{1}{2}\right)^{2/3}\left(-i\sqrt{3}+1\right)}{3\left(21\sqrt{199}\sqrt{3}-2711\right)^{1/3}}-\frac{22}{3},</div>
+<p>and then</p>
+<div class="tex formula" data-tex="v = \sqrt{u}, \qquad b = -\frac{3}{7}u^2 - \frac{55}{7}u - \frac{159}{7}, \qquad \Delta = b^2 + 4,">v = \sqrt{u}, \qquad b = -\frac{3}{7}u^2 - \frac{55}{7}u - \frac{159}{7}, \qquad \Delta = b^2 + 4,</div>
+<p>and then, solving the first quadratic,</p>
+<div class="tex formula" data-tex="\alpha_1 = \frac{-b + \sqrt{\Delta}}{2}.">\alpha_1 = \frac{-b + \sqrt{\Delta}}{2}.</div>
+<p>That <span class="tex" data-tex="\alpha_1">\alpha_1</span> is one of the six roots of <span class="tex" data-tex="p(z)">p(z)</span>. With principal branches of every root, <span class="tex" data-tex="u \approx -3.6592 + 0.4058i">u \approx -3.6592 + 0.4058i</span>, <span class="tex" data-tex="b \approx 0.3686 - 1.9158i">b \approx 0.3686 - 1.9158i</span> and <span class="tex" data-tex="\alpha_1 \approx 0.30973 + 0.60054i">\alpha_1 \approx 0.30973 + 0.60054i</span>, and <span class="tex" data-tex="p(\alpha_1)">p(\alpha_1)</span> vanishes to within <span class="tex" data-tex="10^{-13}">10^{-13}</span>. The other roots come from solving the other quadratics in the same way.</p>
+<p>See? Solving Solvable Sextics with Sage is Easy.</p>
+<h2 id="s7">Postscript: which PM1 sextics are solvable, and why</h2>
+<div class="cap"><p>Added in December 2026, computed with PARI/GP.</p></div>
+<p>Of the <span class="tex" data-tex="32">32</span> PM1 sextics, <span class="tex" data-tex="8">8</span> are reducible, <span class="tex" data-tex="18">18</span> have the unsolvable Galois group <span class="tex" data-tex="S_6">S_6</span>, and six are irreducible with a solvable group:</p>
+<table><thead><tr><th>polynomial</th><th>Galois group</th><th>order</th><th>symmetry</th></tr></thead><tbody><tr><td><span class="tex" data-tex="z^6+z^5+z^4+z^3+z^2+z+1">z^6+z^5+z^4+z^3+z^2+z+1</span></td><td><span class="tex" data-tex="C_6">C_6</span></td><td><span class="tex" data-tex="6">6</span></td><td>palindromic</td></tr><tr><td><span class="tex" data-tex="z^6+z^5+z^4-z^3+z^2+z+1">z^6+z^5+z^4-z^3+z^2+z+1</span></td><td><span class="tex" data-tex="C_2 \wr S_3">C_2 \wr S_3</span></td><td><span class="tex" data-tex="48">48</span></td><td>palindromic</td></tr><tr><td><span class="tex" data-tex="z^6+z^5-z^4+z^3+z^2+z-1">z^6+z^5-z^4+z^3+z^2+z-1</span></td><td><span class="tex" data-tex="C_2 \wr S_3">C_2 \wr S_3</span></td><td><span class="tex" data-tex="48">48</span></td><td><span class="tex" data-tex="z \mapsto -1/z">z \mapsto -1/z</span></td></tr><tr><td><span class="tex" data-tex="z^6+z^5+z^4-z^3-z^2+z-1">z^6+z^5+z^4-z^3-z^2+z-1</span></td><td><span class="tex" data-tex="S_4">S_4</span></td><td><span class="tex" data-tex="24">24</span></td><td><span class="tex" data-tex="z \mapsto -1/z">z \mapsto -1/z</span></td></tr><tr><td><span class="tex" data-tex="z^6+z^5-z^4+z^3-z^2+z+1">z^6+z^5-z^4+z^3-z^2+z+1</span></td><td><span class="tex" data-tex="S_4">S_4</span></td><td><span class="tex" data-tex="24">24</span></td><td>palindromic</td></tr><tr><td><span class="tex" data-tex="z^6+z^5-z^4-z^3-z^2+z+1">z^6+z^5-z^4-z^3-z^2+z+1</span></td><td><span class="tex" data-tex="S_4">S_4</span></td><td><span class="tex" data-tex="24">24</span></td><td>palindromic</td></tr></tbody></table>
+<p>The first is <span class="tex" data-tex="(z^7-1)/(z-1)">(z^7-1)/(z-1)</span>, whose roots are the seventh roots of unity. Ours is the fourth row.</p>
+<p>Every one of the six has a symmetry. Three are <em>palindromic</em>: the coefficients read the same backwards, so <span class="tex" data-tex="z^6 p(1/z) = p(z)">z^6 p(1/z) = p(z)</span> and the roots come in pairs <span class="tex" data-tex="\alpha, 1/\alpha">\alpha, 1/\alpha</span>. The other three, ours included, satisfy <span class="tex" data-tex="z^6 p(-1/z) = -p(z)">z^6 p(-1/z) = -p(z)</span>, so the roots come in pairs <span class="tex" data-tex="\alpha, -1/\alpha">\alpha, -1/\alpha</span>. A sextic with such a symmetry is always solvable, and that explains all six: its Galois group sits inside <span class="tex" data-tex="C_2 \wr S_3">C_2 \wr S_3</span>, of order <span class="tex" data-tex="48">48</span>.</p>
+<p>For our <span class="tex" data-tex="p">p</span> the symmetry gives the solution directly. Put <span class="tex" data-tex="w = z - 1/z">w = z - 1/z</span>; then</p>
+<div class="tex formula" data-tex="p(z) = z^3\, g\!\left(z - \tfrac{1}{z}\right), \qquad g(w) = w^3 + w^2 + 4w + 1.">p(z) = z^3\, g\!\left(z - \tfrac{1}{z}\right), \qquad g(w) = w^3 + w^2 + 4w + 1.</div>
+<p>So <span class="tex" data-tex="w">w</span> solves a cubic, and <span class="tex" data-tex="z">z</span> solves <span class="tex" data-tex="z^2 - wz - 1 = 0">z^2 - wz - 1 = 0</span>. These are exactly the three quadratics Sage found, with <span class="tex" data-tex="b = -w">b = -w</span>; the field <span class="tex" data-tex="\mathbb{Q}(u)">\mathbb{Q}(u)</span> is the same as <span class="tex" data-tex="\mathbb{Q}(w)">\mathbb{Q}(w)</span>. The discriminant of <span class="tex" data-tex="g">g</span> is <span class="tex" data-tex="-199">-199</span>, the same <span class="tex" data-tex="-199">-199</span> as in the quadratic subfield <span class="tex" data-tex="\mathbb{Q}(\sqrt{-199})">\mathbb{Q}(\sqrt{-199})</span>.</p>
+<p>This route also gives tidy formulas for the two real roots. The real root of <span class="tex" data-tex="g">g</span> is</p>
+<div class="tex formula" data-tex="w = \frac{1}{3}\left(c - 1 - \frac{11}{c}\right), \qquad c = \sqrt[3]{\frac{7 + 3\sqrt{597}}{2}}, \qquad w \approx -0.26272,">w = \frac{1}{3}\left(c - 1 - \frac{11}{c}\right), \qquad c = \sqrt[3]{\frac{7 + 3\sqrt{597}}{2}}, \qquad w \approx -0.26272,</div>
+<p>and the real roots of <span class="tex" data-tex="p">p</span> are</p>
+<div class="tex formula" data-tex="z = \frac{w \pm \sqrt{w^2 + 4}}{2} \approx 0.87723 \ \text{ and } \ -1.13995.">z = \frac{w \pm \sqrt{w^2 + 4}}{2} \approx 0.87723 \ \text{ and } \ -1.13995.</div>
+<p>The Galois machinery didn't need to know about the symmetry; it found the same tower on its own. That is rather the point of it.</p>
+    </div></main>
+    <aside class="am-about" id="am-about" aria-hidden="true">
+      <button class="am-btn am-close">Close</button>
+      <h2>A Solvable Sextic, Solved</h2>
+      <p>A walk through Galois theory in <a href="https://www.sagemath.org" target="_blank" rel="noopener">SageMath</a>: take a sextic whose Galois group is solvable, find its splitting field, its Galois group and the fields fixed by the normal subgroups, then climb that tower of fields to write a root in radicals.</p>
+      <h3>Where it comes from</h3>
+      <p>The text is my 2024 Quora answer to a question about polynomials with coefficients <span class="tex" data-tex="\pm 1">±1</span>, lightly edited. The Sage code and its outputs are from my 2024 notebook and the answer's screenshots; Sage isn't run when you open this page. Every output was checked again independently with <a href="https://pari.math.u-bordeaux.fr" target="_blank" rel="noopener">PARI/GP</a> in December 2026.</p>
+      <p>The postscript (which PM1 sextics are solvable, and the shortcut through <span class="tex" data-tex="w = z - 1/z">w = z − 1/z</span>) was added in December 2026 and computed with PARI/GP.</p>
+      <h3>Run it yourself</h3>
+      <p><em>Notebook</em> downloads the Sage notebook with all the cells on this page. It needs SageMath (installed locally, or on <a href="https://cocalc.com" target="_blank" rel="noopener">CoCalc</a>). A few cells were lightly edited for this page (variable names) after the original run.</p>
+      <h3>Hide the code</h3>
+      <p>The <em>Code</em> button hides the code cells and leaves the text and the outputs.</p>
+    </aside>
+  </div>
+</div>
+<script>
+/* am-kit v1 BEGIN */
+(function () {
+  try { if (window.top === window) document.documentElement.classList.add('am-standalone'); }
+  catch (_) { /* cross-origin parent: we are framed */ }
+  var btn = document.querySelector('[data-am-about]');
+  var pane = document.getElementById('am-about');
+  if (!btn || !pane) return;
+  function set(open) {
+    pane.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    pane.setAttribute('aria-hidden', open ? 'false' : 'true');
+  }
+  btn.addEventListener('click', function () { set(!pane.classList.contains('open')); });
+  var close = pane.querySelector('.am-close');
+  if (close) close.addEventListener('click', function () { set(false); });
+  addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
+  if (location.hash === '#about') set(true);
+})();
+/* am-kit v1 END */
+</script>
+<script>
+(function () {
+  var doc = document.getElementById('doc'), jump = document.getElementById('jump'), codeBtn = document.getElementById('codeBtn');
+  var heads = Array.prototype.slice.call(doc.querySelectorAll('h2[id]'));
+  jump.addEventListener('change', function () {
+    var el = jump.value === 'top' ? null : document.getElementById(jump.value);
+    doc.scrollTop = el ? el.offsetTop - 6 : 0;
+    doc.focus({ preventScroll: true });
+  });
+  var ticking = false;
+  doc.addEventListener('scroll', function () {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      var here = 'top', y = doc.scrollTop + 40;
+      for (var i = 0; i < heads.length; i++) if (heads[i].offsetTop <= y) here = heads[i].id;
+      if (jump.value !== here) jump.value = here;
+    });
+  }, { passive: true });
+  codeBtn.addEventListener('click', function () {
+    var on = codeBtn.getAttribute('aria-pressed') !== 'true';
+    var y = doc.scrollTop + 40, anchor = null;
+    var marks = doc.querySelectorAll('.page > h1, .page > h2, .page > p, .fig');
+    for (var i = 0; i < marks.length; i++) { if (marks[i].offsetTop <= y) anchor = marks[i]; else break; }
+    var before = anchor ? anchor.getBoundingClientRect().top : 0;
+    codeBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    doc.classList.toggle('no-code', !on);
+    if (anchor) doc.scrollTop += anchor.getBoundingClientRect().top - before;
+  });
+  function typeset() {
+    if (!window.katex) return;
+    Array.prototype.forEach.call(document.querySelectorAll('.tex'), function (el) {
+      try { katex.render(el.dataset.tex, el, { throwOnError: false, displayMode: el.classList.contains('formula') }); } catch (e) {}
+    });
+  }
+  function load(srcs) {
+    if (!srcs.length) return;
+    var s = document.createElement('script');
+    s.src = srcs[0]; s.onload = typeset; s.onerror = function () { load(srcs.slice(1)); };
+    document.head.appendChild(s);
+  }
+  load(['quora/katex/katex.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js']);
+})();
+</script>
+</body></html>
