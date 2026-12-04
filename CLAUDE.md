@@ -42,6 +42,26 @@ Claude Projects push here; these rules keep them from overwriting each other.
 - Commit only the paths you meant to change: `git add <slug>.html` (and the
   applet's own folder), never `git add -A` or `git add .`.
 
+## Research code and papers do not go here
+
+This repo is the website. It shows research; it is not where research lives.
+
+- **Paper sources and the code that checks a paper** (LaTeX, programs, data, certificates, logs,
+  replays) live in a research repository, never under `tools/`. For planar few-distance sets
+  (g(7), g(8), later g(d) papers and their side notes) that is `alonamit1729/planar-distance-sets`,
+  one folder per paper; read its `CLAUDE.md` before adding to it. For a new line of research, ask Alon
+  for a new repository rather than starting a folder here.
+- `tools/<slug>/` holds only what builds or feeds an applet or page: builders, the applet's own data,
+  downloads the page offers. A builder that needs research files reads them from a checkout of the
+  research repo next to this one (`../planar-distance-sets`, or `$PLANAR_DISTANCE_SETS`), as
+  `tools/16-7-proof/build_page.py` and `tools/fixed-distances/reverify_published.py` do; it does not
+  copy them in.
+- Link to a paper's PDF and code where they live (the research repo, or Hexagon/arXiv once posted),
+  not to a copy on affinemess.com. A finished paper listed on the Papers tab may also have its PDF in
+  `papers/`.
+- Older research computations already in `tools/fixed-distances` stay where they are for now; don't
+  add new ones there.
+
 ## Teaching: animated lessons
 
 - Each narrated animated lesson lives in its own folder `teaching/<slug>/`: `index.html` (the lesson page, three.js from

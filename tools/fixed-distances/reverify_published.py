@@ -1,7 +1,8 @@
 """Re-verify the published cells of the table by exact computation and compare with the catalog.
 
 (6,3), (7,3), (7,4), (8,4), (9,4): every pattern with exactly d colours in the certified candidate list
-L_n of the (16, 7) proof (../16-7-proof/certificates/L{n}.json) is solved with fewdist.solve_lengths
+L_n of the (16, 7) proof (seven-distances/certificates/L{n}.json in a checkout of
+alonamit1729/planar-distance-sets next to this repository's, or wherever $PLANAR_DISTANCE_SETS points) is solved with fewdist.solve_lengths
 (SymPy Groebner basis of the Gram minors with the Rabinowitsch equation, real roots in exact number
 fields); a flexible pattern would raise ValueError.  The real Euclidean realisations are counted up to
 similarity (fewdist.shape_key).
@@ -18,7 +19,11 @@ that the invariant separates the sets within each list.  Writes data/reverify_pu
 import json, os, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PROOF = os.path.join(HERE, '..', '16-7-proof')
+# the (16, 7) code lives in alonamit1729/planar-distance-sets, checked out next to affinemess-applets
+PROOF = os.path.join(os.environ.get('PLANAR_DISTANCE_SETS', os.path.join(HERE, '..', '..', '..', 'planar-distance-sets')),
+                     'seven-distances')
+if not os.path.isdir(PROOF):
+    sys.exit(f'needs the seven-distance code at {PROOF}: clone alonamit1729/planar-distance-sets next to affinemess-applets')
 sys.path.insert(0, PROOF); sys.path.insert(0, HERE)
 import fewdist as fd
 import datautil
