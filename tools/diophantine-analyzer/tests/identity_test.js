@@ -21,4 +21,18 @@ for (const [s, d, want] of cases) {
 // parameters are renamed when they clash with the user's variables
 { const P = E.buildProblem(['s^3+t^3=u^3+v^3'], { domain: 'Z' }); const m = E.matchIdentities(P);
   ok(m.length === 2 && m.every(x => x.renamed && x.params.every(p => !P.vars.includes(p))), `parameters renamed: ${m.map(x => x.params.join(',') + ' ' + x.coordsTex[0]).join(' | ')}`); }
+// Dot (2026-12-05): a family counts toward "infinitely many" under constraints only if infinitely many members meet them
+for (const [s, d, cons, want] of [
+  ['x^3+y^3+z^3+w^3=0', 'Z', { positive: true }, {}], // matches Ramanujan's identity up to signs; no positive member at all
+  ['x^3+y^3+z^3+w^3=0', 'Z', {}, { ramanujan3: true, eulerbinet: true }],
+  ['x^3+y^3+z^3=w^3', 'Z', { positive: true }, { ramanujan3: true }], // (3s^2+5st-5t^2, ...) at (s, t) = (T, 1), T large
+  ['x^3+y^3+z^3=w^3', 'Z', { distinct: true, nonzero: true }, { ramanujan3: true, eulerbinet: true }],
+  ['x^3+y^3+z^3=1', 'Z', { positive: true }, { trivcube: false, mahler: false, lehmer: false }], // (1, t, -t) and its kin are never all positive
+  ['x^3+y^3+z^3=1', 'Z', { nonzero: true }, { trivcube: true, mahler: true, lehmer: true }],
+  ['x^3+y^3+z^3=2', 'Z', { positive: true }, { werebrusow: false }],
+  ['x^2+y^2=z^3', 'Z', { positive: true }, { gaussian: true }]]) {
+  const P = E.buildProblem([s], { domain: d, constraints: cons }); const m = E.matchIdentities(P); const got = Object.fromEntries(m.map(x => [x.id, x.consInf]));
+  const good = Object.entries(want).every(([k, v]) => got[k] === v) && (Object.keys(want).length || m.every(x => !x.consInf));
+  ok(good, `${s} ${JSON.stringify(cons)}: ${JSON.stringify(got)} ${m.filter(x => x.consInf && x.consWhy).map(x => x.consWhy).join(' | ').slice(0, 160)}`);
+}
 console.log(bad ? bad + ' FAILURES' : 'ALL OK');

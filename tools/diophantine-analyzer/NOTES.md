@@ -177,3 +177,18 @@ an API key behind a small server.
   same fields as the page's Approve, then `update` `pending/<uid>` with that item's status set, using `ifVersion`.
   References, arguments and notes print NEEDS JUDGMENT: check the source; when unsure, ask Alon.
 - Tests: `tests/pending_test.py` (mock `window.claude` with these rules, visitor and owner pages).
+
+## Constraints and families; variables only in a denominator (2026-12-05, Dot's reports)
+
+- A parametric identity counts toward "infinitely many" under constraints only if the engine proves that infinitely
+  many members meet them (`consInfinite` in engine.js: along a ray of the parameters each coordinate is a polynomial
+  in T; Newton differences give its leading term, hence its sign for large T). Otherwise the identity card says the
+  family does not settle the question, and the search goes on.
+- Sign obstruction: with Positive (or Nonnegative and a nonzero constant), an equation whose coefficients all have
+  the same sign has no solutions.
+- A variable that occurs in no equation, only in a denominator, is "free". `liftFree` (app.js) turns a complete
+  list for the other variables into the exact answer (each listed tuple, with any value of the free variables that
+  keeps the denominators nonzero and meets the constraints). Wired in for the cubic slices and the bounded/finite
+  binary quadratic solvers. Any other complete or "none" verdict is withheld (`verdict()` wrapper) unless the
+  solver set `freeOK`, and the search runs (`freeDemote`).
+- Tests: tests/dot_regress_test.py (site build), tests/identity_test.js (consInf cases).

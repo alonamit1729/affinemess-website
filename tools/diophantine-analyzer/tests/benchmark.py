@@ -36,7 +36,7 @@ async def main():
         ctx = await br.new_context(viewport={'width': 1280, 'height': 900})
         if os.path.exists(KATEX): await ctx.route('https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js', lambda r: r.fulfill(path=KATEX, content_type='text/javascript'))
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-        await pg.goto('http://localhost:8765/build/index.html'); await pg.wait_for_timeout(1200)
+        await pg.goto(os.environ.get('BENCH_URL', 'http://localhost:8765/build/index.html')); await pg.wait_for_timeout(1200)
         await pg.click(f'[data-sec="{SEC}"]')
         rows = []
         for c in B['cases']:

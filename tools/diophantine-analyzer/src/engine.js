@@ -909,16 +909,16 @@ function ellipticQuadratic(P, dat, cap = 4000000) {
   if (A2 >= 0n) return null;
   const nA2 = Number(A2), nA1 = Number(A1), nA0 = Number(A0);
   const disc = nA1 * nA1 - 4 * nA2 * nA0;
-  if (disc < 0) return { complete: true, solutions: [], empty: true, range: null };
+  if (disc < 0) return { complete: true, solutions: [], raw: [], empty: true, range: null };
   const s = Math.sqrt(disc); let r1 = (-nA1 + s) / (2 * nA2), r2 = (-nA1 - s) / (2 * nA2); if (r1 > r2) [r1, r2] = [r2, r1];
   const lo = BigInt(Math.floor(r1)) - 2n, hi = BigInt(Math.ceil(r2)) + 2n;
   if (hi - lo > BigInt(cap)) return null;
-  const sols = [];
+  const sols = [], raw = []; // raw: every integer point of the conic, before the constraints and denominators
   for (let x = lo; x <= hi; x++) {
     const D = A2 * x * x + A1 * x + A0; if (D < 0n) continue; const r = isqrt(D); if (r * r !== D) continue;
-    for (const sg of r ? [r, -r] : [0n]) { const num = -(b * x + e) + sg; if (num % (2n * c) !== 0n) continue; const y = num / (2n * c); const val = new Array(n).fill(R(0n)); val[i] = R(x); val[j] = R(y); if (verify(P, val).ok) sols.push(val.map(rstr)); }
+    for (const sg of r ? [r, -r] : [0n]) { const num = -(b * x + e) + sg; if (num % (2n * c) !== 0n) continue; const y = num / (2n * c); const val = new Array(n).fill(R(0n)); val[i] = R(x); val[j] = R(y); raw.push(val.map(rstr)); if (verify(P, val).ok) sols.push(val.map(rstr)); }
   }
-  return { complete: true, solutions: sols, range: [lo.toString(), hi.toString()] };
+  return { complete: true, solutions: sols, raw, range: [lo.toString(), hi.toString()] };
 }
 function eqKey(P) { return P.vars.join(',') + '|' + P.eqs.map(e => e.terms.map(t => t.c + ':' + t.e.join('.')).sort().join(';')).sort().join('#'); }
 function hashKey(s) { let h1 = 0xdeadbeef ^ s.length, h2 = 0x41c6ce57 ^ s.length; for (let i = 0; i < s.length; i++) { const ch = s.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (h2 >>> 0).toString(36) + (h1 >>> 0).toString(36); }
@@ -1142,6 +1142,45 @@ function exprEval(src, env) { // + - * / ^ ( ), numbers, one-letter names, impli
 }
 const identityProblems = (() => { let c = null; return () => c || (c = IDENTITIES.map(f => ({ f, P: buildProblem([f.eq], { domain: 'Z' }) }))); })();
 function rationalRoot(q, d) { const s = q.n < 0n ? -1n : 1n; if (s < 0n && d % 2 === 0) return null; const a = exactRoot(s * q.n, d), b = exactRoot(q.d, d); return a === null || b === null ? null : R(s * a, b); }
+/* Do infinitely many members of a parametric family meet the problem's constraints (positive, nonneg, nonzero,
+   distinct, primitive)? Proved along a ray of the parameters, where every coordinate is a polynomial in one integer T:
+   Newton differences at T = 0..N give each coordinate exactly (one extra point confirms the degree), and the top
+   nonzero difference gives the sign of its leading term, hence the sign for all large T in that direction. */
+function consInfinite(P, f, at, homZ, names) {
+  const C = P.constraints, n = P.vars.length;
+  if (!(C.positive || C.nonneg || C.nonzero || C.distinct || C.primitive)) return { ok: true, why: '' };
+  if (C.primitive && P.domain === 'Z' && !homZ) return { ok: false, why: '' }; // gcd conditions along a ray: not attempted
+  const rays = f.params.length === 1 ? [[[1, 0]]] : [[[1, 0], [0, 1]], [[0, 1], [1, 0]], [[1, 0], [0, -1]], [[0, 1], [-1, 0]], [[1, 0], [1, 1]], [[1, 0], [1, -1]], [[1, 0], [0, 2]], [[0, 1], [2, 0]]];
+  const N = f.deg + 2;
+  for (const ray of rays) {
+    const par = T => ray.map(([a, b]) => a * T + b); // parameter j = a_j T + b_j
+    let vals; try { vals = []; for (let T = 0; T <= N; T++) vals.push(at(par(T))); } catch (e) { continue; } // a pole on the ray
+    if (P.domain === 'Z' && !homZ && !vals.every(u => u.every(x => x.d === 1n))) continue; // integer-valued at N+1 consecutive T: integer for all T
+    const polys = []; let bad = false; // for each coordinate (and each difference), its top Newton difference
+    const lead = col => { let d = col, top = null, k = -1; // top nonzero Newton difference
+      for (let j = 0; d.length && d.some(x => x.n !== 0n); j++) { top = d[0]; k = j; const p = d; d = p.slice(1).map((x, i) => rsub(x, p[i])); }
+      if (k >= N) bad = true; // not a polynomial of degree < N along this ray
+      return top === null ? { zero: true } : { zero: false, k, s: top.n > 0n ? 1 : -1, cst: k === 0 }; };
+    for (let i = 0; i < n; i++) polys.push(lead(vals.map(u => u[i])));
+    const diffs = []; if (C.distinct) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) diffs.push(lead(vals.map(u => rsub(u[i], u[j]))));
+    if (bad) continue;
+    if (polys.every(q => q.zero || q.cst)) continue; // constant along the ray: one member only
+    if (C.primitive || homZ) { // proportional tuples give the same primitive solution: need a non-constant ratio
+      const ref = vals.find(u => u.some(x => x.n !== 0n)); let varies = false; // some 2x2 minor against a reference tuple is not identically zero
+      if (ref) for (const u of vals) for (let i = 0; i < n && !varies; i++) for (let j = i + 1; j < n && !varies; j++) if (rsub(rmul(u[i], ref[j]), rmul(u[j], ref[i])).n !== 0n) varies = true;
+      if (!varies) continue; }
+    for (const dir of [1, -1]) {
+      const sg = q => q.zero ? 0 : q.s * (dir < 0 && q.k % 2 ? -1 : 1);
+      if (C.positive && !polys.every(q => sg(q) > 0)) continue;
+      if (C.nonneg && !polys.every(q => sg(q) >= 0)) continue;
+      if (C.nonzero && polys.some(q => q.zero)) continue;
+      if (C.distinct && diffs.some(q => q.zero)) continue;
+      const pv = f.params.length === 1 ? `${names[0]} \\to ${dir > 0 ? '+' : '-'}\\infty` : `(${names.join(', ')}) = (${par(0).map((b, j) => { const a = ray[j][0] * dir; return a === 0 ? String(b) : `${a === 1 ? '' : a === -1 ? '-' : a}T${b ? (b > 0 ? ' + ' + b : ' - ' + -b) : ''}`; }).join(', ')})$ with $T \\to +\\infty`;
+      return { ok: true, why: `along $${pv}$, every coordinate is a polynomial in the parameter, and the leading terms show that all but finitely many of these members meet the constraints` };
+    }
+  }
+  return { ok: false, why: '' };
+}
 function matchIdentities(P, opts = {}) {
   if (!P.ok || P.eqs.length !== 1) return [];
   const out = []; const n = P.vars.length; const ue = P.eqs[0];
@@ -1194,6 +1233,7 @@ function matchIdentities(P, opts = {}) {
     // display: each user variable as ± mu · (expression)
     const fresh = ['s', 't', 'u', 'v', 'm', 'n', 'k', 'p', 'q'].filter(c => !P.vars.includes(c) && c !== 'd'); // parameters must not look like the user's variables
     const pmap = {}; f.params.forEach(p => { pmap[p] = P.vars.includes(p) ? fresh.find(c => !f.params.includes(c) && !Object.values(pmap).includes(c)) : p; });
+    const cinf = consInfinite(P, f, at, homZ, f.params.map(p => pmap[p]));
     const texOf = s => s.replace(/[a-z]/g, c => pmap[c] || c).replace(/\*/g, '').replace(/\^(\d+)/g, '^{$1}').replace(/\//g, ' / ');
     const coords = new Array(n); catVars.forEach((v, i) => { let s = texOf(f.fam[v]); let m = rmul(hit.mu, R(hit.sgn[i]));
       if (s.startsWith('-') && /^-[a-z0-9^{}]+$/i.test(s)) { s = s.slice(1); m = rneg(m); }
@@ -1202,7 +1242,7 @@ function matchIdentities(P, opts = {}) {
       else { const simple = /^[a-z0-9^{}]+$/i.test(s); const body = simple ? s : `(${s})`;
         s = one ? s : mone ? '-' + body : (neg ? '-' : '') + ms + (/^\d/.test(body) ? '\\cdot ' : '') + body; }
       coords[hit.perm[i]] = s; });
-    out.push({ id: f.id, name: f.name, text: f.text, refs: f.refs, trivial: !!f.trivial, params: f.params.map(p => pmap[p]), renamed: f.params.some(p => pmap[p] !== p) ? f.params.slice() : null, deg: f.deg, mu: rstr(hit.mu), dval: hit.dval ? rstr(hit.dval) : null, coordsTex: coords, members: mem, memberParams: memPar, checked: used });
+    out.push({ id: f.id, name: f.name, text: f.text, refs: f.refs, trivial: !!f.trivial, params: f.params.map(p => pmap[p]), renamed: f.params.some(p => pmap[p] !== p) ? f.params.slice() : null, deg: f.deg, mu: rstr(hit.mu), dval: hit.dval ? rstr(hit.dval) : null, coordsTex: coords, members: mem, memberParams: memPar, checked: used, consInf: cinf.ok, consWhy: cinf.why });
   }
   return out;
 }

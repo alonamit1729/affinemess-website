@@ -348,6 +348,7 @@ function run() {
   S.bqPending = null; S.sub = null; S.bm = null; S.bmJob = null; S.qdPending = false; S.qsPending = false; S.pg = DE.permGroup(Pn); try { S.idents = DE.matchIdentities(Pn); } catch (e) { S.idents = []; console.warn('identities', e); } S.egPending = Pn.domain === 'Z' && !!DE.unitFractionForm(Pn); S.cubicPending = cubicEligible(Pn); S.res.bqTimeout = null;
   try { quickSolvers(); } catch (e) { console.warn('quick solver', e); }
   try { identityVerdict(); } catch (e) { console.warn('identity verdict', e); }
+  freeDemote();
   S.res.known = knownData();
   renderAll(); plotSetup(); loadCachedReport();
   const id = S.runId;
@@ -392,7 +393,7 @@ function run() {
         const d = S.bqPending; S.res.solving = true; renderAll(); const sub = S.sub, PQ = sub ? sub.P : P;
         const out = await jobs.run('binquad', PQ, { dat: d, X: DE.varTex(PQ.vars[d.i]), Y: DE.varTex(PQ.vars[d.j]), timeMs: S.searchSec * 1000, cap: 800000 * S.searchSec }); if (id !== S.runId) return;
         S.res.solving = false; const C0 = S.res.complete || (S.res.complete = {}); const C = sub ? {} : C0;
-        if (out && 'elliptic' in out) { const el = out.elliptic; if (!el) S.res.bqTimeout = 'the bounded enumeration of the ellipse'; else Object.assign(C, { final: true, verdict: el.solutions.length ? 'complete' : 'none', solutions: el.solutions, cert: el.empty ? 'The real locus is empty (negative definite discriminant with no real points).' : `Negative discriminant: the curve is a bounded ellipse, so ${DE.varTex(P.vars[d.i])} lies in [${el.range[0]}, ${el.range[1]}]; every value was checked exactly.` }); }
+        if (out && 'elliptic' in out) { const el = out.elliptic; let lfE = null; if (!el) S.res.bqTimeout = 'the bounded enumeration of the ellipse'; else if ((lfE = el.raw && liftFree(PQ, el.raw)) && lfE.free.length) Object.assign(C, lfE.C, { cert: `${lfE.C.cert} The values of ${lfE.usedList} come from the conic, a bounded ellipse: every integer point in the range of ${DE.varTex(PQ.vars[d.i])} was checked exactly.` }); else Object.assign(C, { final: true, verdict: el.solutions.length ? 'complete' : 'none', solutions: el.solutions, cert: el.empty ? 'The real locus is empty (negative definite discriminant with no real points).' : `Negative discriminant: the curve is a bounded ellipse, so ${DE.varTex(P.vars[d.i])} lies in [${el.range[0]}, ${el.range[1]}]; every value was checked exactly.` }); }
         else if (out && out.timeout) S.res.bqTimeout = out.timeout;
         else if (out) binQuadSolver(PQ, d, C, out);
         if (sub && (C.verdict || C.final)) { // lift the solved two-variable equation back to the whole system
@@ -402,6 +403,7 @@ function run() {
         }
         renderAll(); plotFit();
       }
+      freeDemote();
       if (S.res.complete && S.res.complete.final && S.res.complete.egypt) { renderAll(); plotFit(); return; }
       const box = await jobs.run('box', P, { timeMs: Math.max(4000, S.searchSec * 1000), blocks: symBlocks() }); if (id !== S.runId) return;
       if (box && box.res) { S.res.box = box; renderAll(); plotFit(); return; }
@@ -574,8 +576,11 @@ function identityVerdict() {
   const P = S.P, ids = S.idents || []; if (!ids.length) return;
   const C = S.res.complete || (S.res.complete = {}); if (C.final || C.verdict) return;
   if (S.cls.fam.some(f => f.id === 'eslp' && f.data && f.data.infinite)) return; // the equal-sums card already settles these
-  const main = ids.find(m => !m.trivial) || ids[0]; const dom = P.domain === 'Q' ? 'rational' : 'integer';
-  Object.assign(C, { verdict: 'infinite', familyOnly: true, order: 'sample', solutions: [], vtext: `Infinitely many ${dom} solutions: ${main.name.replace(/ \(\d{4}\).*$/, '')} gives a ${main.params.length === 1 ? 'one' : 'two'}-parameter family (see Certificates & checks; not all solutions).`, cert: 'The identity card below gives the family and its proof.' });
+  // under constraints a family counts only if infinitely many of its members meet them (proved in the engine, along a ray)
+  const ok = ids.filter(m => m.consInf !== false); if (!ok.length) return;
+  const main = ok.find(m => !m.trivial) || ok[0]; const dom = P.domain === 'Q' ? 'rational' : 'integer';
+  const anyCons = Object.values(S.cons).some(Boolean);
+  Object.assign(C, { verdict: 'infinite', familyOnly: true, order: 'sample', solutions: [], vtext: `Infinitely many ${dom} solutions${anyCons ? ' meeting the constraints' : ''}: ${main.name.replace(/ \(\d{4}\).*$/, '')} gives a ${main.params.length === 1 ? 'one' : 'two'}-parameter family (see Certificates & checks; not all solutions).`, cert: 'The identity card below gives the family and its proof.' + (anyCons && main.consWhy ? ` Under the constraints: ${main.consWhy}.` : '') });
 }
 function bmCard() {
   const b = S.bm; if (!b) return ''; const r = b.row;
@@ -604,12 +609,17 @@ function instances(m) { // a few members of a family, each with its parameter va
   const cons = Object.keys(S.cons).filter(k => S.cons[k]); const hom = S.P.domain === 'Z' && ed;
   return `<p class="note">Instances${cons.length ? ' meeting the constraints' : ''}${hom ? ' (divided by the gcd of the values)' : ''}, each checked by exact substitution:</p><ul class="steps">${m.members.slice(0, 6).map((v, i) => `<li>${tex(show(v))}${m.memberParams && m.memberParams[i] ? ` <span class="note">at ${tex(par(m.memberParams[i], i))}</span>` : ''}</li>`).join('')}</ul>`;
 }
+function consNote(m) { // does the family say anything under the chosen constraints?
+  if (!Object.values(S.cons).some(Boolean)) return '';
+  if (m.consInf) return m.consWhy ? `<p class="note">${rich('With the constraints: ' + m.consWhy + '.')}</p>` : '';
+  return `<p class="note">With the constraints, the Analyzer could not show that infinitely many members of this family qualify${m.members.length ? '' : ' (no member it tried does)'}, so the family does not settle the question here.</p>`;
+}
 function identityCard() {
   const ids = S.idents || []; if (!ids.length) return '';
   const V = S.P.vars.map(DE.varTex);
   const one = m => { const ps = m.params.join(', '); const dom = S.P.domain === 'Q' ? '\\mathbb{Q}' : '\\mathbb{Z}';
     const check = m.params.length === 1 ? `Proof: substituting gives a polynomial identity in ${m.params[0]} of degree at most ${m.deg}${m.dval ? ' (after clearing denominators)' : ''}; it was checked at ${m.checked} values of ${m.params[0]}, so it holds for all ${m.params[0]}.` : `Proof: substituting gives a polynomial in ${ps} of degree at most ${m.deg} in each; it was checked on a ${m.deg + 1} × ${m.deg + 1} grid, so it holds identically.`;
-    return `<li><b>${esc(m.name)}</b>${m.mu !== '1' ? ` (scaled by ${esc(m.mu)})` : ''}<div class="idcoords">${m.coordsTex.map((c, i) => `<div>${tex(V[i] + ' = ' + c)}</div>`).join('')}</div>${m.dval ? `<p class="note">with ${tex('d = ' + m.dval)}, for every ${tex(ps + ' \\in ' + dom)} away from the poles.</p>` : `<p class="note">for every ${tex(ps + ' \\in ' + dom)}${m.renamed ? ` (the parameters ${m.renamed.join(', ')} of the source are called ${m.params.join(', ')} here, to keep them apart from the unknowns)` : ''}.</p>`}<p>${linkNames(esc(m.text))}</p>${instances(m)}<p class="note">${esc(check)}</p>${m.refs.length ? `<ul class="refs">${m.refs.map(id => `<li>${esc(REFS[id].c)} ${httpsLink(REFS[id].u)}</li>`).join('')}</ul>` : ''}</li>`; };
+    return `<li><b>${esc(m.name)}</b>${m.mu !== '1' ? ` (scaled by ${esc(m.mu)})` : ''}<div class="idcoords">${m.coordsTex.map((c, i) => `<div>${tex(V[i] + ' = ' + c)}</div>`).join('')}</div>${m.dval ? `<p class="note">with ${tex('d = ' + m.dval)}, for every ${tex(ps + ' \\in ' + dom)} away from the poles.</p>` : `<p class="note">for every ${tex(ps + ' \\in ' + dom)}${m.renamed ? ` (the parameters ${m.renamed.join(', ')} of the source are called ${m.params.join(', ')} here, to keep them apart from the unknowns)` : ''}.</p>`}<p>${linkNames(esc(m.text))}</p>${consNote(m)}${instances(m)}<p class="note">${esc(check)}</p>${m.refs.length ? `<ul class="refs">${m.refs.map(id => `<li>${esc(REFS[id].c)} ${httpsLink(REFS[id].u)}</li>`).join('')}</ul>` : ''}</li>`; };
   return `<div class="card"><h4>Polynomial identities ${badge('complete', ids.length === 1 ? '1 family' : ids.length + ' families')}</h4><p>Known parametric families of solutions, matched to this equation (up to renaming, signs${ids.some(m => m.mu !== '1') ? ' and scaling' : ''}):</p><ul class="idents">${ids.map(one).join('')}</ul></div>`;
 }
 // unit fractions: complete list in positive integers, or an infinite family with signs
@@ -697,6 +707,7 @@ function binQuadSolver(P, d, C, r) {
   const refs = r.kind === 'pell' ? "Lagrange; Matthews; Robertson's LMM algorithm; Conrad's Pell notes; Alpern's solver" : "Lagrange; Alpern's solver";
   const steps = shortNums(r.steps.join(' ')); if (r.how) r.how = shortNums(r.how);
   if (!r.infinite) {
+    const lf = liftFree(P, r.points.map(toV)); if (lf && lf.free.length) { Object.assign(C, lf.C, { cert: `${lf.C.cert} The values of ${lf.usedList} come from the binary quadratic: ${steps} Then ${r.how}; this gives every integer solution.` }); return; }
     const sols = r.points.filter(ok).map(toV);
     Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, src: 'complete', cert: `${steps} Then ${r.how}; this gives every integer solution${signCons || otherCons ? ', and the constraints are applied to that list' : ''}. (${refs}.)` });
     return;
@@ -754,11 +765,57 @@ function binQuadSolver(P, d, C, r) {
     vtext: `Infinitely many solutions, in ${r.families.length} famil${r.families.length === 1 ? 'y' : 'ies'}; the general solution is below.`,
     cert: `${steps} Then ${r.how}.${note} (${refs}.)` });
 }
+const cubicCert = cs => `The cubic has one real point at infinity, so put $m = ${cs.lineTex}$: each line $m = \\text{const}$ is parallel to the asymptote, and on it the equation becomes a quadratic in the remaining coordinate, with discriminant $\\Delta(m) = ${cs.discTex}$. Its leading coefficient is negative and all its real roots satisfy $|m| \\le ${cs.M}$ (Fujiwara's bound), so real points need $\\Delta(m) \\ge 0$, which happens only for ${cs.lo === null ? 'no integer $m$' : `$${cs.lo} \\le m \\le ${cs.hi}$`}. Each of these lines was solved exactly.`;
+/* Variables that occur in no equation, only in denominators ("free"): a solution of the equations in the other
+   variables extends exactly when some value of the free ones keeps every denominator nonzero and meets the
+   constraints, and then infinitely many values do (a nonzero polynomial has finitely many zeros). raw: tuples
+   whose free coordinates are ignored. Returns null when there is nothing free, or it is too much to decide. */
+function freeVarsOf(P) { const u = new Set(); P.eqs.forEach(e => DE.usedVars(e).forEach(i => u.add(i))); return P.vars.map((_, i) => i).filter(i => !u.has(i)); }
+function freeDemote() { const C = S.res.complete; if (C && (C.final || C.noSearch) && !C.freeOK && S.P && freeVarsOf(S.P).length) { C.final = false; C.noSearch = false; } } // a verdict that ignores a denominator-only variable: keep searching
+function liftFree(P, raw) {
+  const free = freeVarsOf(P); if (!free.length) return { free };
+  if (free.length > 2 || P.vars.length === free.length) return null;
+  const V = P.vars.map(DE.varTex), F = free.map(i => V[i]), U = P.vars.map((_, i) => i).filter(i => !free.includes(i));
+  const dom = P.domain === 'Q' ? '\\mathbb{Q}' : '\\mathbb{Z}';
+  const tries = [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8, 9, -9, 10, -10, 11, -11, 12, -12, 13, -13];
+  const grid = free.length === 1 ? tries.map(a => [a]) : tries.slice(0, 14).flatMap(a => tries.slice(0, 14).map(b => [a, b]));
+  const good = [], samples = [];
+  for (const v of raw) { const ok = []; for (const g of grid) { const w = v.slice(); free.forEach((i, j) => { w[i] = String(g[j]); }); try { if (DE.verify(P, rationalTuple(w)).ok) ok.push(w); } catch (e) { /* skip */ } if (ok.length >= 3) break; }
+    if (ok.length) { good.push(v); samples.push(...ok); } }
+  // a tuple with no good value among 26 (or 196) tries: each denominator is a polynomial of low degree in the free
+  // variables, so if none of them is identically 0 at this tuple some try would succeed unless constraints rule out every value
+  const exF = P.exclusions.filter(ex => ex.some(t => free.some(i => t.e[i])));
+  const maxDeg = Math.max(0, ...P.exclusions.flatMap(ex => ex.map(t => free.reduce((a, i) => a + t.e[i], 0))));
+  const room = free.length === 1 ? 13 : 7; // tries of each sign per free variable
+  if (maxDeg + P.vars.length >= room || (!good.length && S.cons.primitive)) return null; // otherwise a miss above proves no value works
+  const usedList = U.length === 1 ? `$${V[U[0]]}$` : `$(${U.map(i => V[i]).join(', ')})$`;
+  const freeList = F.length === 1 ? `$${F[0]}$` : `$${F.join('$ and $')}$`;
+  const implied = ex => (S.cons.positive || S.cons.nonzero) && ex.length === 1 && ex[0].e.filter(Boolean).length === 1 && free.some(i => ex[0].e[i]); // z ≠ 0 already follows
+  const exS = exF.filter(ex => !implied(ex)); const conds = exS.map(ex => `$${DE.termsTex(ex, P.vars)} \\ne 0$`);
+  const plainF = free.map(i => P.vars[i]).join(' and '), plainU = U.length === 1 ? P.vars[U[0]] : `(${U.map(i => P.vars[i]).join(', ')})`;
+  const adj = ['positive', 'nonneg', 'nonzero'].filter(k => S.cons[k]).map(k => ({ positive: 'positive', nonneg: 'nonnegative', nonzero: 'nonzero' })[k]);
+  const plainAny = `${plainF} can be any ${adj.join(' ')}${adj.length ? ' ' : ''}${P.domain === 'Q' ? 'rational' : 'integer'}${free.length > 1 ? 's' : ''}${exS.length ? ' with ' + exS.map(ex => DE.termsText(ex, P.vars) + ' ≠ 0').join(' and ') : ''}${S.cons.distinct || S.cons.primitive ? ' (meeting the other constraints)' : ''}`;
+  const consW = Object.keys(S.cons).filter(k => S.cons[k] && !(P.domain === 'Q' && k === 'primitive')).map(k => ({ positive: 'positive', nonneg: 'nonnegative', nonzero: 'nonzero', distinct: 'distinct from the other values', primitive: 'keeping the gcd 1' })[k]);
+  const anyVal = `${F.length === 1 ? 'any value of' : 'any values of'} ${freeList} in $${dom}$${consW.length ? ' (' + consW.join(', ') + ')' : ''}${conds.length ? ' with ' + conds.join(' and ') : ''}`;
+  const show = good.map(v => U.map(i => v[i])); const list = show.map(t => `$${t.length === 1 ? t[0] : '(' + t.join(', ') + ')'}$`);
+  const C = good.length ? { final: true, freeOK: true, verdict: 'infinite', noSearch: true, order: 'sample', solutions: samples,
+      vtext: `Infinitely many solutions: ${plainU} = ${show.map(t => t.length === 1 ? t[0] : '(' + t.join(', ') + ')').join(' or ')}, and ${plainAny}.`,
+      param: [`P:${usedList} ${good.length === 1 ? 'is' : 'is one of'} ${list.join(', ')}, and ${anyVal}. Every solution has this form.`],
+      cert: `${freeList} ${F.length === 1 ? 'occurs' : 'occur'} only in a denominator, so ${F.length === 1 ? 'it' : 'they'} can take any value that keeps the denominators nonzero and meets the constraints; for each listed value of ${usedList} such values were found, and then all but finitely many values of the same kind work.` }
+    : { final: true, freeOK: true, verdict: 'none', vtext: 'No solutions.', cert: `${freeList} ${F.length === 1 ? 'occurs' : 'occur'} only in a denominator; no solution of the equation in ${usedList} extends to one meeting the denominators and constraints.` };
+  return { free, C, usedList };
+}
 function quickSolvers() {
   const P = S.P, cls = S.cls, fam = id => cls.fam.find(f => f.id === id); const C = {};
   const eq = P.eqs[0];
   if (fam('contradiction')) { Object.assign(C, { final: true, verdict: 'none', text: 'No solutions: the equation simplifies to a nonzero constant.' }); }
   if (P.eqs.length === 1 && eq && DE.noRealSolutions(eq)) Object.assign(C, { final: true, verdict: 'none', cert: 'No real solutions: a sum of even powers with the same sign as the constant term cannot vanish.' });
+  if (C.final) C.freeOK = true; // these hold whatever the other variables are
+  if (!C.final && (S.cons.positive || S.cons.nonneg)) { // sign obstruction: every term has the same sign on positive (nonnegative) values
+    const k = P.eqs.findIndex(e => { const nc = e.terms.filter(t => DE.tdeg(t) > 0), c = e.terms.find(t => DE.tdeg(t) === 0); if (!nc.length) return false;
+      const sg = nc[0].c > 0n ? 1n : -1n; if (!nc.every(t => t.c * sg > 0n)) return false; return S.cons.positive ? !c || c.c * sg > 0n : !!c && c.c * sg > 0n; });
+    if (k >= 0) Object.assign(C, { final: true, verdict: 'none', freeOK: true, vtext: `No ${S.cons.positive ? 'positive' : 'nonnegative'} solutions.`, cert: `In ${P.eqs.length > 1 ? 'equation ' + (k + 1) : 'the equation'}, written as $${DE.termsTex(P.eqs[k].terms, P.vars)} = 0$, every coefficient has the same sign${P.eqs[k].terms.some(t => DE.tdeg(t) === 0) ? ', the constant term included' : ''}. With all variables ${S.cons.positive ? 'positive' : 'nonnegative'}, every term ${S.cons.positive ? 'is nonzero and has that sign' : 'has that sign or is 0, and the constant term is not 0'}, so the left side cannot be 0.` });
+  }
   const used = eq ? DE.usedVars(eq) : [];
   const mo = fam('mordell'); const anyCons = Object.values(S.cons).some(Boolean);
   if (!C.final && mo && MT && MT.d[String(mo.data.k)] && P.eqs.length === 1) {
@@ -812,9 +869,10 @@ function quickSolvers() {
     }
   }
   if (!C.final && !C.verdict && P.domain === 'Z' && P.eqs.length === 1 && eq.deg === 3) { try { // cubic with one real point at infinity: slice along the asymptote
-    const cs = DE.cubicSlices(P); if (cs && cs.solutions) { const sols = cs.solutions.filter(v => DE.verify(P, rationalTuple(v)).ok);
-      Object.assign(C, { final: true, slices: true, verdict: sols.length ? 'complete' : 'none', solutions: sols,
-        cert: `Proven complete. The cubic has one real point at infinity, so put $m = ${cs.lineTex}$: each line $m = \\text{const}$ is parallel to the asymptote, and on it the equation becomes a quadratic in the remaining coordinate, with discriminant $\\Delta(m) = ${cs.discTex}$. Its leading coefficient is negative and all its real roots satisfy $|m| \\le ${cs.M}$ (Fujiwara's bound), so real points need $\\Delta(m) \\ge 0$, which happens only for ${cs.lo === null ? 'no integer $m$' : `$${cs.lo} \\le m \\le ${cs.hi}$`}. Each of these lines was solved exactly.` }); } } catch (e) { console.warn('slices', e); } }
+    const cs = DE.cubicSlices(P); const lf = cs && cs.solutions && liftFree(P, cs.solutions); if (lf && lf.free.length) Object.assign(C, lf.C, { cert: `${lf.C.cert} The values of ${lf.usedList} come from the cubic: ${cubicCert(cs)}` });
+    else if (cs && cs.solutions) { const sols = cs.solutions.filter(v => DE.verify(P, rationalTuple(v)).ok);
+      Object.assign(C, { final: true, slices: true, freeOK: true, verdict: sols.length ? 'complete' : 'none', solutions: sols,
+        cert: `Proven complete. ${cubicCert(cs)}` }); } } catch (e) { console.warn('slices', e); } }
   if (!C.final && !C.verdict) { try { theoremSolver(P, C); } catch (e) { console.warn('theorem', e); } }
   if (!C.final && !C.verdict) { try { bremnerSolver(P, C); } catch (e) { console.warn('bremner', e); } }
   if (!C.final && !C.verdict) { try { linElimSolver(P, C); } catch (e) { console.warn('linear elimination', e); } }
@@ -1010,7 +1068,15 @@ function groupTex(g, sym) {
   return sym && sym.joint && sym.rest.some(i => v[i].n !== 0n) ? '\\pm' + inner : inner;
 }
 /* ---------------- verdict ---------------- */
-function verdict() {
+function verdict() { // a variable that occurs only in a denominator: only solvers that account for it may claim completeness
+  const v = verdict0(); if (!v || !S.P || !S.P.ok) return v;
+  const C = S.res.complete, free = freeVarsOf(S.P); if (!free.length || (C && C.freeOK) || !['complete', 'none'].includes(v.b)) return v;
+  if (v.b === 'none' && S.res.local && S.res.local.obstruction && !(C && C.final)) return v; // a congruence obstruction holds for any value of the free variables
+  const F = free.map(i => '$' + DE.varTex(S.P.vars[i]) + '$').join(' and ');
+  const n = allSolutions().length;
+  return { b: 'partial', t: n ? `${countText(groupInfo(allSolutions()))} found; completeness not established.` : 'No solutions found; completeness not established.', cert: `${F} ${free.length === 1 ? 'occurs' : 'occur'} only in a denominator, and the method used here does not account for ${free.length === 1 ? 'it' : 'them'}, so its verdict is withheld.` };
+}
+function verdict0() {
   const P = S.P, r = S.res, C = r.complete;
   if (!P || !P.ok) return null;
   const n = allSolutions().length;
@@ -1030,7 +1096,7 @@ function verdict() {
   if (C && C.verdict === 'infinite') return { b: 'complete', t: C.vtext || 'Infinitely many solutions; the general solution is below.', cert: C.param ? '' : C.cert };
   if (C && C.verdict === 'rank0') return n === C.expected ? { b: 'complete', t: `Complete: ${n} rational solution${n === 1 ? '' : 's'}.`, cert: C.cert } : { b: 'partial', t: `Exactly ${C.expected} rational solution${C.expected === 1 ? '' : 's'}; ${n} found so far.`, cert: C.cert };
   if (C && C.final) return { b: 'complete', t: `Complete: ${countText(groupInfo(allSolutions()))}.`, cert: C.cert };
-  if (r.box && r.box.res) return { b: 'complete', t: `Complete: ${countText(groupInfo(allSolutions()))}.`, cert: `The region is bounded (${r.box.box.reason}); every point was checked exactly.` };
+  if (r.box && r.box.res) return { b: n ? 'complete' : 'none', t: n ? `Complete: ${countText(groupInfo(allSolutions()))}.` : 'No solutions.', cert: `The region is bounded (${r.box.box.reason}); every point was checked exactly.` };
   if (known.notes.some(x => x.status === 'open') && !n) return { b: 'open', t: 'Open problem: no solution is known.', cert: '' };
   if (r.solving) return { b: '', t: 'Solving exactly…', cert: '' };
   if (r.searching) return { b: '', t: 'Searching…', cert: '' };
@@ -1189,7 +1255,7 @@ function renderSolutions() {
   const ed = eslpFam(); let sqNote = '';
   if (ed && ed.k >= 4 && ed.k % 2 === 0 && ed.L.length === ed.R.length && G.groups.length) { const sq = arr => arr.reduce((t, x) => { const q = DE.rParse(x); return t + q.n * q.n; }, 0n); const agree = G.groups.filter(g => sq(g.ek.a) === sq(g.ek.b)).length; sqNote = ` In ${agree} of these ${G.groups.length} the sums of squares agree as well.`; }
   const lead = !sols.length ? '' : S.bm && S.bm.exact && S.cons.positive ? `The smallest positive solution, from $${S.bm.kTex}$ (every reordering is also a solution):` : ed && ed.infinite && r.search && r.search.kind === 'eslp' ? (r.search.radius == null ? `Infinitely many solutions are known. Here are some, not necessarily the smallest.` : (() => { const R = BigInt(r.search.radius); const mx = g => g.rep.reduce((m, x) => { const v = DE.rParse(x); const t = v.n < 0n ? -v.n : v.n; return t > m ? t : m; }, 0n); const within = G.groups.filter(g => mx(g) <= R).length, beyond = G.groups.length - within; return beyond ? `Infinitely many solutions are known. ${within ? `All ${within} with every value at most ${r.search.radius} are listed first` : `None has every value at most ${r.search.radius}`}; the ${beyond === 1 ? 'one' : beyond} beyond that ${beyond === 1 ? 'comes' : 'come'} from the literature.` : `Infinitely many solutions are known. Here are all ${G.groups.length} with every value at most ${r.search.radius}, smallest first.`; })()) + sqNote : inf ? (C.order === 'ordered' ? `Infinitely many solutions. Here are the first ${G.groups.length}${G.sym ? ' up to sign' : ''}, by ${C.orderKey === 'max' ? 'the largest coordinate' : 'the size of $' + DE.varTex(P.vars[C.orderKey]) + '$'}; ${C && C.sampleNote ? C.sampleNote : C && C.familyOnly ? 'the family under Certificates & checks gives infinitely many more.' : 'the general solution under Certificates & checks produces them all.'}` : `Infinitely many solutions. Here are a few, not necessarily the smallest; ${C && C.sampleNote ? C.sampleNote : C && C.familyOnly ? 'the family under Certificates & checks gives infinitely many more.' : 'the general solution under Certificates & checks produces them all.'}`) + pm : countText(G) + '.' + pm + sqNote;
-  let body = sols.length ? `<div class="note rich">${rich(lead)}</div><div class="sols">${G.groups.slice(0, 160).map(g => groupChip(g, G.sym)).join('')}</div>` + (G.groups.length > 160 ? `<p class="note">…and ${G.groups.length - 160} more.</p>` : '') : `<p class="empty">${r.searching ? 'Searching…' : (r.complete && r.complete.final && r.complete.verdict === 'none') || (verdict() || {}).b === 'none' ? 'None: the equation has no solutions.' : 'None found yet.'}</p>`;
+  let body = sols.length ? `<div class="note rich">${rich(lead)}</div><div class="sols">${G.groups.slice(0, 160).map(g => groupChip(g, G.sym)).join('')}</div>` + (G.groups.length > 160 ? `<p class="note">…and ${G.groups.length - 160} more.</p>` : '') : `<p class="empty">${r.searching ? 'Searching…' : (verdict() || {}).b === 'none' ? 'None: the equation has no solutions.' : 'None found yet.'}</p>`;
   if (eslpFam()) body += S.trivialCount || S.showTrivial ? `<p class="note">${S.showTrivial ? 'Trivial solutions are shown.' : `${S.trivialCount} trivial solution${S.trivialCount === 1 ? '' : 's'} hidden (the two sides are the same numbers rearranged).`} <button class="am-btn" id="toggleTrivial">${S.showTrivial ? 'Hide trivial' : 'Show them'}</button></p>` : `<p class="note">Trivial solutions, where the two sides are the same numbers rearranged, are left out.</p>`;
   if (proj && S.domain === 'Z' && !eslpFam()) body += `<p class="note">Homogeneous equation: listed up to sign are the primitive solutions (gcd 1); every solution is an integer multiple of one of these, and (0, …, 0) is trivial.</p>`;
   if (s && s.rational) body += `<p class="note">Rational points are found by searching integer points on the homogenized equation; a point is listed once, in lowest terms.</p>`;
@@ -1504,7 +1570,10 @@ async function pendingWrite(mutate) { // read-modify-write of the visitor's own 
   if (!user) throw new Error('Sign in to Claude to send entries to the log.');
   const id = S.myId || await user.id(); S.myId = id; const ref = db.doc('pending/' + id);
   const snap = await ref.get(); const items = snap.exists && Array.isArray((snap.data() || {}).items) ? snap.data().items.slice() : [];
-  const out = mutate(items); await ref.set({ items: out }); S.myPending = out; return out;
+  const out = mutate(items);
+  try { await ref.set({ items: out }); } catch (e) { // people who can only view this page cannot write any data (a Claude rule, whatever the page allows)
+    throw new Error(/permission|denied|not.?found|forbidden|refus/i.test(String(e && (e.code || e.message))) ? 'only people the owner has added as contributors can send entries to the log.' : (e && e.message) || 'the log could not be reached.'); }
+  S.myPending = out; return out;
 }
 async function addKB(entry) {
   if (!db && IN_CLAUDE) throw new Error('The log is not available in this view.');
@@ -1541,7 +1610,7 @@ document.addEventListener('click', async e => {
 $('#noteAdd').addEventListener('click', async () => {
   const text = $('#noteText').value.trim(); if (!text) return; const msg = $('#noteMsg');
   try { const r = await addKB({ kind: 'note', text: `${today()}: ${text}`, source: $('#noteSrc').value.trim(), status: 'note' }); $('#noteText').value = ''; $('#noteSrc').value = ''; msg.textContent = r && r.pending ? 'Sent for approval.' : 'Added.'; msg.className = 'msg'; }
-  catch (err) { msg.textContent = err.message; msg.className = 'msg bad'; }
+  catch (err) { msg.textContent = 'Not saved: ' + err.message; msg.className = 'msg bad'; }
 });
 const eqLabel = P => P.src.join(',\\ ');
 function autoLog() { // store Claude's verified solutions that nothing else had found

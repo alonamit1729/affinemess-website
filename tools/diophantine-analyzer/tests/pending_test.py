@@ -9,9 +9,9 @@ MOCK = r"""
   const subs = []; const L = () => JSON.parse(localStorage.getItem('__store') || '{}'); const W = o => localStorage.setItem('__store', JSON.stringify(o));
   const store = new Proxy({}, { get: (_, k) => L()[k], has: (_, k) => k in L(), set: (_, k, v) => { const o = L(); o[k] = v; W(o); return true; }, deleteProperty: (_, k) => { const o = L(); delete o[k]; W(o); return true; }, ownKeys: () => Object.keys(L()), getOwnPropertyDescriptor: (_, k) => k in L() ? { enumerable: true, configurable: true, value: L()[k] } : undefined });
   addEventListener('storage', e => { if (e.key === '__store') subs.forEach(f => f()); }); window.__store = store;
-  const role = sessionStorage.getItem('role') || 'owner', me = role === 'owner' ? 'OWNER' : 'VIS1';
+  const role = sessionStorage.getItem('role') || 'owner', me = role === 'owner' ? 'OWNER' : role === 'viewer' ? 'VIEW1' : 'VIS1';
   const canRead = p => role === 'owner' || !p.startsWith('pending') || p === 'pending/' + me;
-  const canWrite = p => role === 'owner' || p === 'pending/' + me;
+  const canWrite = p => role === 'owner' || (role !== 'viewer' && p === 'pending/' + me); // a viewer can write nothing
   const deny = () => Object.assign(new Error('permission denied'), { code: 'permission-denied' });
   const fire = () => subs.forEach(f => f());
   const docsIn = c => Object.keys(store).filter(k => k.startsWith(c + '/') && k.split('/').length === c.split('/').length + 1).map(k => ({ id: k.split('/').pop(), data: () => JSON.parse(JSON.stringify(store[k])) }));
@@ -67,6 +67,13 @@ async def main():
         await own.select_option('#cKind', 'reference'); await own.fill('#cText', 'owner note'); await own.click('#cSubmit'); await own.wait_for_timeout(600)
         store = await own.evaluate('JSON.parse(localStorage.getItem("__store") || "{}")')
         ok(len([k for k in store if k.startswith('kb/')]) == 2, 'owner entry goes straight to kb: ' + await own.inner_text('#cMsg'))
+        # someone who can only view the page: the write is refused, and the message says why
+        vw = await ctx.new_page(); vw.on('pageerror', lambda e: errs.append(str(e)))
+        await vw.goto(URL); await vw.evaluate("sessionStorage.setItem('role','viewer')"); await vw.reload(); await vw.wait_for_timeout(1500)
+        await vw.fill('input.eq', 'x^2 + y^2 = 7^2 + 1'); await vw.press('input.eq', 'Enter'); await vw.wait_for_timeout(4000)
+        await vw.select_option('#cKind', 'solution'); await vw.fill('#cText', '(1, 7)')
+        await vw.click('#cSubmit'); await vw.wait_for_timeout(800); m = await vw.inner_text('#cMsg')
+        ok('contributors' in m and 'Verified' in m, 'viewer: ' + m)
         ok(not errs, 'no page errors ' + str(errs[:2]))
         await b.close()
 asyncio.run(main()); print('ALL OK' if not fails else f'{fails} FAILED'); sys.exit(1 if fails else 0)
