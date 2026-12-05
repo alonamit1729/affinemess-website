@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Three times around · affine·mess</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..500,0..100&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* am-kit v1 BEGIN */
+:root{
+  --paper:#F2EBD9; --paper-card:#FBF6E8; --paper-hover:#FFFAEC;
+  --ink:#1E1810; --ink-soft:#5C5142; --ink-faint:#8A7D66;
+  --accent:#B85820; --accent-deep:#8A3F12;
+  --grid:#D8CCAE; --line:#B8AB8A; --line-soft:#D4C9AC;
+  --serif:'Fraunces', Georgia, 'Times New Roman', serif;
+  --mono:'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+html, body { margin:0; height:100%; }
+body {
+  background:var(--paper); color:var(--ink);
+  font-family:var(--serif); font-weight:380; line-height:1.5;
+  font-variation-settings:"opsz" 14, "SOFT" 50;
+  -webkit-font-smoothing:antialiased;
+}
+*, *::before, *::after { box-sizing:border-box; }
+.am-app { height:100%; display:flex; flex-direction:column; overflow:hidden; }
+.am-bar {
+  display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; flex-shrink:0;
+  padding:10px 14px; background:var(--paper-card); border-bottom:1px solid var(--line);
+}
+.am-spacer { flex:1 1 auto; }
+.am-hint { font-size:14px; color:var(--ink-soft); line-height:1.3; }
+.am-hint b { font-weight:500; font-style:italic; color:var(--ink); }
+.am-label { font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); }
+.am-stage { position:relative; flex:1 1 auto; min-height:0; }
+.am-dots {
+  background-color:var(--paper-card);
+  background-image:radial-gradient(circle, var(--grid) 1px, transparent 1.4px);
+  background-size:32px 32px;
+}
+.am-home {
+  display:none; white-space:nowrap; text-decoration:none; color:var(--ink);
+  font-family:var(--serif); font-weight:500; font-size:17px;
+  font-variation-settings:"opsz" 144, "SOFT" 30;
+  padding-right:12px; border-right:1px solid var(--line-soft);
+}
+.am-home .sep { color:var(--accent); font-style:italic; font-weight:400; margin:0 .12em; }
+.am-home:hover { color:var(--accent-deep); }
+html.am-standalone .am-home { display:inline-block; }
+.am-btn {
+  font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--ink-soft); background:transparent; border:1px solid var(--line); border-radius:3px;
+  padding:8px 11px; cursor:pointer; white-space:nowrap; touch-action:manipulation;
+  transition:color .2s, border-color .2s, background .2s;
+}
+.am-btn:hover, .am-btn:focus-visible { color:var(--accent); border-color:var(--accent); background:var(--paper-hover); outline:none; }
+.am-btn:disabled { opacity:.4; cursor:default; color:var(--ink-soft); border-color:var(--line); background:transparent; }
+.am-btn[aria-pressed="true"], .am-btn.is-on { color:var(--paper-card); background:var(--ink); border-color:var(--ink); }
+.am-seg { display:inline-flex; border:1px solid var(--line); border-radius:3px; overflow:hidden; }
+.am-seg .am-btn { border:0; border-radius:0; border-right:1px solid var(--line); }
+.am-seg .am-btn:last-child { border-right:0; }
+.am-input { font-family:var(--mono); font-size:13px; color:var(--ink); background:var(--paper-card); border:1px solid var(--line); border-radius:3px; padding:7px 9px; }
+.am-input:focus { outline:none; border-color:var(--accent); }
+input[type=range] { accent-color:var(--accent); }
+.am-about {
+  position:absolute; top:0; right:0; bottom:0; z-index:20;
+  width:min(440px, 100%); overflow-y:auto;
+  background:var(--paper-card); border-left:1px solid var(--line);
+  box-shadow:-14px 0 30px -20px rgba(30,24,16,.45);
+  padding:20px 24px 28px;
+  transform:translateX(104%); visibility:hidden;
+  transition:transform .35s cubic-bezier(.16,1,.3,1), visibility 0s linear .35s;
+}
+.am-about.open { transform:none; visibility:visible; transition:transform .35s cubic-bezier(.16,1,.3,1); }
+.am-about h2 { font-family:var(--serif); font-style:italic; font-weight:400; font-size:26px; line-height:1.1; font-variation-settings:"opsz" 144, "SOFT" 80; letter-spacing:-.01em; margin:4px 0 14px; }
+.am-about h3 { font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); font-weight:400; margin:22px 0 8px; }
+.am-about p, .am-about li { font-size:15.5px; line-height:1.6; }
+.am-about p { margin:0 0 12px; }
+.am-about em { color:var(--accent-deep); }
+.am-about a { color:var(--accent-deep); }
+.am-about .am-close { float:right; margin:0 0 8px 12px; }
+@media (max-width:600px) {
+  .am-bar { padding:8px 10px; }
+  .am-hint { font-size:12.5px; flex:1 1 100%; order:5; }
+  .am-about { width:100%; border-left:0; padding:16px 18px 24px; }
+}
+/* am-kit v1 END */
+/* lesson-kit v1 BEGIN — shared by all animated lessons.
+   A style = one token block below + one render profile in lesson-kit JS.
+   Scene code never names a colour; it asks for a role (--obj, --act, --track ...). */
+:root{
+  --series-1:#35598F; --tint:#EFE4C8;
+  /* roles in the picture */
+  --scene-bg:var(--paper-card); --obj:var(--ink); --act:var(--accent); --act-deep:var(--accent-deep); --track:var(--series-1);
+  --guide:var(--line); --guide-soft:var(--line-soft); --dots:var(--grid); --halo:var(--paper-card); --shadow:#1E1810;
+  --label:var(--ink-faint); --label-strong:var(--ink); --act-label:var(--accent-deep); --track-label:var(--series-1);
+  /* 3D surfaces */
+  --surf-a:var(--paper-card); --surf-b:var(--tint); --surf-line:var(--ink-faint); --inside:#D9C9A4; --gamma:var(--ink);
+  --floor:var(--paper-card); --floor-mark:var(--grid);
+  --stage-tex:none;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .13 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --blotch:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .02' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .2 0 0 0 0 .1 0 0 0 .22 -.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.lx-stage{ background-color:var(--scene-bg); background-image:var(--stage-tex); overflow:hidden; }
+.lx-canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+.lx-labels{ position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:2; }
+.lx-lab{ position:absolute; left:0; top:0; white-space:nowrap; font-family:var(--mono); font-size:10.5px; color:var(--label); line-height:1; }
+.lx-lab.serif{ font-family:var(--serif); font-style:italic; font-size:17px; color:var(--label-strong); font-variation-settings:"opsz" 24, "SOFT" 60; }
+.lx-lab.accent{ color:var(--act-label); }
+.lx-lab.blue{ color:var(--track-label); }
+.lx-caption{
+  position:absolute; left:16px; bottom:16px; z-index:5; width:min(580px, calc(100% - 32px));
+  background:color-mix(in srgb, var(--paper-card) 93%, transparent);
+  border:1px solid var(--line); border-radius:3px; padding:11px 16px 13px;
+  box-shadow:0 12px 30px -24px rgba(30,24,16,.55);
+  transition:opacity .16s ease, transform .16s ease;
+}
+.lx-caption.swap{ opacity:0; transform:translateY(5px); }
+.lx-step{ font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--accent-deep); margin-bottom:5px; }
+.lx-text{ font-size:18px; line-height:1.42; font-variation-settings:"opsz" 24, "SOFT" 50; text-wrap:pretty; }
+.lx-text i{ font-style:italic; white-space:nowrap; }
+.lx-text sup{ font-size:.68em; line-height:0; }
+.lx-chip{
+  position:absolute; left:16px; top:14px; z-index:4; pointer-events:none;
+  font-family:var(--mono); font-size:11.5px; color:var(--ink-faint); line-height:1.75;
+  background:var(--paper-card); border:1px solid var(--line-soft); border-radius:3px; padding:6px 11px;
+  transition:opacity .35s ease;
+}
+.lx-chip .k{ display:inline-block; min-width:6.6em; letter-spacing:.1em; text-transform:uppercase; font-size:10px; }
+.lx-chip b{ color:var(--ink); font-weight:500; }
+.lx-chip .hot b{ color:var(--accent-deep); }
+.am-btn.lx-primary{ color:var(--paper-card); background:var(--ink); border-color:var(--ink); min-width:74px; }
+.am-btn.lx-primary:hover, .am-btn.lx-primary:focus-visible{ background:var(--accent-deep); border-color:var(--accent-deep); color:var(--paper-card); }
+.lx-scrub{ flex:1 1 200px; min-width:120px; margin:0; }
+.lx-time{ font-family:var(--mono); font-size:11px; color:var(--ink-faint); min-width:84px; text-align:right; font-variant-numeric:tabular-nums; }
+.lx-style{ font-family:var(--mono); font-size:11px; padding:6px 8px; max-width:180px; cursor:pointer; }
+.lx-fail[hidden]{ display:none; }
+.lx-fail{ position:absolute; inset:0; display:grid; place-items:center; font-family:var(--mono); font-size:12px; color:var(--ink-faint); text-align:center; padding:24px; }
+@media (max-width:600px){
+  .lx-caption{ left:8px; bottom:8px; width:calc(100% - 16px); padding:9px 12px 11px; }
+  .lx-text{ font-size:15.5px; }
+  .lx-scrub{ order:6; flex:1 1 100px; }
+  .lx-style{ order:7; max-width:112px; }
+  .am-bar .am-spacer{ display:none; }
+  .am-bar [data-am-about]{ order:8; }
+  .lx-time{ display:none; }
+  .lx-chip{ left:8px; top:8px; font-size:10.5px; padding:5px 9px; }
+  .am-bar{ gap:8px 8px; }
+  .am-bar .am-btn{ padding:8px 9px; }
+  .am-btn.lx-primary{ min-width:60px; }
+}
+
+/* ===== style: construction paper ===== */
+html[data-style=construction]{
+  --paper:#E6DCC3; --paper-card:#F4ECD7; --paper-hover:#FBF6E8;
+  --ink:#2B2219; --ink-soft:#5B4B3B; --ink-faint:#8A7660;
+  --accent:#D9481C; --accent-deep:#A8320F; --grid:#CDBF9E; --line:#B5A27E; --line-soft:#D5C7A5;
+  --serif:'Fredoka', 'Trebuchet MS', sans-serif; --mono:'Fredoka', 'Trebuchet MS', sans-serif;
+  --scene-bg:#2D5E86; --obj:#F7C548; --act:#F0663A; --act-deep:#FFFFFF; --track:#8CD35B;
+  --guide:#A9C3DB; --guide-soft:#4D7BA3; --dots:#4A7AA2; --halo:#2D5E86; --shadow:#0B1D2E;
+  --label:#C3D7EA; --label-strong:#FFFFFF; --act-label:#FFD8C6; --track-label:#CDF2B0;
+  --surf-a:#F7C548; --surf-b:#F0663A; --surf-line:#2B2219; --inside:#B8452A; --gamma:#1D3557;
+  --floor:#2D5E86; --floor-mark:#3B6C95;
+  --stage-tex:var(--grain);
+}
+html[data-style=construction] .lx-caption{ border:0; border-radius:2px; transform:rotate(-.5deg); box-shadow:3px 4px 0 rgba(11,29,46,.5); background:var(--paper-card); background-image:var(--grain); }
+html[data-style=construction] .lx-caption.swap{ transform:rotate(-.5deg) translateY(5px); }
+html[data-style=construction] .lx-chip{ border:0; box-shadow:2px 3px 0 rgba(11,29,46,.5); transform:rotate(.7deg); background-image:var(--grain); }
+html[data-style=construction] .lx-text{ font-weight:420; }
+html[data-style=construction] .lx-text i, html[data-style=construction] .lx-lab.serif{ font-style:normal; font-weight:560; }
+html[data-style=construction] .am-btn{ font-weight:500; letter-spacing:.06em; }
+html[data-style=construction] .lx-step{ letter-spacing:.08em; font-weight:500; }
+html[data-style=construction] .am-bar{ background-image:var(--grain); }
+
+/* ===== style: neon ===== */
+html[data-style=neon]{
+  --paper:#06070D; --paper-card:#0C0E1A; --paper-hover:#151935;
+  --ink:#E9EDFF; --ink-soft:#AEB5DB; --ink-faint:#6F78A8;
+  --accent:#FF3CAC; --accent-deep:#FF7BC8; --grid:#1A1F3B; --line:#2C3466; --line-soft:#1E2448;
+  --serif:'Chakra Petch', system-ui, sans-serif; --mono:'JetBrains Mono', ui-monospace, monospace;
+  --scene-bg:#06070D; --obj:#2DE2E6; --act:#FF3CAC; --act-deep:#FFFFFF; --track:#F9F871;
+  --guide:#3A4584; --guide-soft:#1F2650; --dots:#1C2246; --halo:#06070D; --shadow:#000000;
+  --label:#7C86C4; --label-strong:#E9EDFF; --act-label:#FF8ACF; --track-label:#F9F871;
+  --surf-a:#0A0D1C; --surf-b:#10163A; --surf-line:#2DE2E6; --inside:#04050A; --gamma:#E9EDFF;
+  --floor:#06070D; --floor-mark:#17255A;
+  color-scheme:dark;
+}
+html[data-style=neon] .lx-lab{ text-shadow:0 0 7px currentColor; }
+html[data-style=neon] .lx-caption{ background:rgba(12,14,26,.8); border-color:#2C3466; box-shadow:0 0 0 1px rgba(255,60,172,.12), 0 0 26px -6px rgba(45,226,230,.35); backdrop-filter:blur(4px); }
+html[data-style=neon] .lx-step{ color:#2DE2E6; text-shadow:0 0 8px rgba(45,226,230,.7); }
+html[data-style=neon] .am-btn.lx-primary{ background:#FF3CAC; border-color:#FF3CAC; color:#06070D; box-shadow:0 0 14px rgba(255,60,172,.55); }
+html[data-style=neon] .am-about h2{ text-shadow:0 0 14px rgba(255,60,172,.5); }
+html[data-style=neon] .lx-chip .hot b{ text-shadow:0 0 8px currentColor; }
+
+/* ===== style: xkcd ===== */
+html[data-style=xkcd]{
+  --paper:#FFFFFF; --paper-card:#FFFFFF; --paper-hover:#F4F4F4;
+  --ink:#111111; --ink-soft:#333333; --ink-faint:#666666;
+  --accent:#D62728; --accent-deep:#B01E1F; --grid:#E5E5E5; --line:#111111; --line-soft:#999999;
+  --serif:'Patrick Hand', 'Comic Sans MS', cursive; --mono:'Patrick Hand', 'Comic Sans MS', cursive;
+  --scene-bg:#FFFFFF; --obj:#111111; --act:#D62728; --act-deep:#D62728; --track:#1F5FAD;
+  --guide:#111111; --guide-soft:#BBBBBB; --dots:#FFFFFF; --halo:#FFFFFF; --shadow:#000000;
+  --label:#555555; --label-strong:#111111; --act-label:#D62728; --track-label:#1F5FAD;
+  --surf-a:#FFFFFF; --surf-b:#EDEDED; --surf-line:#111111; --inside:#E2E2E2; --gamma:#111111;
+  --floor:#FFFFFF; --floor-mark:#FFFFFF;
+}
+html[data-style=xkcd] .am-btn, html[data-style=xkcd] .lx-caption, html[data-style=xkcd] .lx-chip, html[data-style=xkcd] .am-input{ border:2px solid #111; border-radius:255px 15px 225px 15px/15px 225px 15px 255px; }
+html[data-style=xkcd] .am-btn{ font-size:15px; letter-spacing:.02em; text-transform:none; padding:5px 12px; }
+html[data-style=xkcd] .lx-step, html[data-style=xkcd] .lx-chip .k, html[data-style=xkcd] .am-about h3{ letter-spacing:.03em; font-size:14px; }
+html[data-style=xkcd] .lx-text{ font-size:21px; line-height:1.3; }
+html[data-style=xkcd] .lx-lab{ font-size:15px; }
+html[data-style=xkcd] .lx-lab.serif{ font-size:20px; font-style:normal; }
+html[data-style=xkcd] .lx-text i{ font-style:normal; }
+html[data-style=xkcd] .lx-chip{ font-size:15px; }
+html[data-style=xkcd] .lx-style{ font-size:15px; }
+html[data-style=xkcd] .am-bar{ border-bottom:2px solid #111; }
+
+/* ===== style: clay ===== */
+html[data-style=clay]{
+  --paper:#E9DCC8; --paper-card:#F3E9D8; --paper-hover:#FAF3E7;
+  --ink:#3B2A20; --ink-soft:#6B5444; --ink-faint:#93796A;
+  --accent:#E07A2F; --accent-deep:#B5561B; --grid:#D5C3A8; --line:#BDA685; --line-soft:#D9C8AD;
+  --serif:'Baloo 2', 'Trebuchet MS', sans-serif; --mono:'Baloo 2', 'Trebuchet MS', sans-serif;
+  --scene-bg:#DCCBB1; --obj:#D2553D; --act:#F2B134; --act-deep:#7B3FA0; --track:#2E8C80;
+  --guide:#A68D6E; --guide-soft:#C6B193; --dots:#CDB99B; --halo:#DCCBB1; --shadow:#4A3320;
+  --label:#86705A; --label-strong:#3B2A20; --act-label:#7B3FA0; --track-label:#1F6E64;
+  --surf-a:#E07A5F; --surf-b:#F2CC8F; --surf-line:#8A4B36; --inside:#B4553F; --gamma:#3D405B;
+  --floor:#D9C7AC; --floor-mark:#CDB99B;
+  --stage-tex:var(--blotch);
+}
+html[data-style=clay] .am-btn, html[data-style=clay] .am-input{ border-radius:14px; border-width:2px; letter-spacing:.04em; font-weight:600; font-size:12px; }
+html[data-style=clay] .lx-caption{ border:0; border-radius:22px; background:var(--paper-card); box-shadow:inset -3px -4px 0 rgba(74,51,32,.12), inset 3px 3px 0 rgba(255,255,255,.6), 0 9px 18px -8px rgba(74,51,32,.5); }
+html[data-style=clay] .lx-chip{ border:0; border-radius:14px; box-shadow:inset -2px -3px 0 rgba(74,51,32,.12), inset 2px 2px 0 rgba(255,255,255,.6), 0 6px 12px -6px rgba(74,51,32,.5); }
+html[data-style=clay] .lx-text{ font-size:19px; line-height:1.35; font-weight:500; }
+html[data-style=clay] .lx-text i{ font-style:normal; font-weight:700; }
+html[data-style=clay] .lx-lab.serif{ font-style:normal; font-weight:700; font-size:18px; }
+html[data-style=clay] .lx-step{ letter-spacing:.08em; font-weight:700; }
+/* lesson-kit v1 END */
+/* ---- this lesson ----
+  VOICE   a calm blackboard lesson, one idea per beat
+  IDEA    a paper strip with a printed grid, twisted, bent and glued on the page
+  PICTURE the band, large; its two ends (--gamma held, --act turned); the edge we follow (--track)
+  LAYOUT  one screen: slim bar, the picture fills the rest, caption bottom-left, readout top-left
+*/
+.lx-canvas{ cursor:grab; }
+.lx-canvas:active{ cursor:grabbing; }
+/* side gutters that also clear a phone's side system bar */
+.am-bar{ padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); }
+.lx-caption{ left:max(16px, env(safe-area-inset-left, 0px)); width:min(600px, calc(100% - 32px)); }
+.lx-chip{ left:max(16px, env(safe-area-inset-left, 0px)); }
+.am-about{ padding-right:max(24px, env(safe-area-inset-right, 0px)); }
+.lx-chip .k{ min-width:5.4em; }
+/* labels over the picture sit on a soft paper plate, so they never collide with the grid */
+.lx-lab.num, .lx-lab.tag{
+  background:var(--scene-bg); box-shadow:0 0 6px 4px var(--scene-bg); border-radius:9px; padding:2px 5px;
+}
+.lx-lab.num{ font-size:12.5px; font-weight:500; color:var(--label-strong); }
+.lx-lab.num.accent{ color:var(--act-label); }
+.lx-lab.tag{ font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-soft); }
+.lx-lab.tag.blue{ color:var(--track-label); }
+.lx-jump .am-btn{ padding-left:9px; padding-right:9px; }
+@media (max-width:960px){ .lx-time{ display:none; } }
+@media (max-width:600px){
+  .am-bar [data-am-about]{ order:1; margin-left:auto; }
+  .lx-jump{ order:4; }
+  .lx-jump .am-btn{ padding-left:8px; padding-right:8px; }
+}
+@media (max-height:520px){
+  .lx-caption{ padding:8px 12px 9px; }
+  .lx-text{ font-size:15px; line-height:1.36; }
+}
+/* ?still: the picture alone, for figures */
+html.still .am-bar, html.still .lx-caption, html.still .lx-chip{ display:none; }
+html.still .lx-lab.num{ font-size:16px; }
+</style>
+</head>
+<body>
+<div class="am-app">
+  <header class="am-bar">
+    <a class="am-home" href="https://affinemess.com/#applets/three-times-around" target="_top">affine<span class="sep">·</span>mess</a>
+    <button class="am-btn lx-primary" id="playBtn" data-lx-play>Play</button>
+    <span class="am-seg"><button class="am-btn" id="prevBtn" data-lx-prev aria-label="Previous step">Back</button><button class="am-btn" id="nextBtn" data-lx-next aria-label="Next step">Next</button></span>
+    <input class="lx-scrub" id="scrub" type="range" min="0" max="1000" value="0" data-lx-scrub aria-label="Lesson timeline">
+    <span class="lx-time" data-lx-time>0:00 / 0:00</span>
+    <span class="am-seg lx-jump" role="group" aria-label="Jump to a finished model"><button class="am-btn" id="jumpMobius" data-jump="m">Möbius</button><button class="am-btn" id="jumpY" data-jump="y">Y-band</button><button class="am-btn" id="jumpPrism" data-jump="p">Prism</button></span>
+    <span class="am-spacer"></span>
+    <button class="am-btn" id="aboutBtn" data-am-about aria-expanded="false" aria-controls="am-about">About</button>
+  </header>
+  <div class="am-stage lx-stage">
+    <canvas class="lx-canvas" aria-label="A paper strip with three fins is twisted a third of a turn, bent into a ring and glued; its single edge runs three times around"></canvas>
+    <div class="lx-labels"></div>
+    <div class="lx-chip" id="chip" style="opacity:0">
+      <div class="row" id="rowX"><span class="k">end-on</span> <b id="chipX">segment</b></div>
+      <div class="row" id="rowTw"><span class="k">twist</span> <b id="chipTw">0°</b></div>
+      <div class="row" id="rowE"><span class="k">edge</span> <b id="chipE">not followed yet</b></div>
+    </div>
+    <div class="lx-caption"><div class="lx-step">&nbsp;</div><div class="lx-text">&nbsp;</div></div>
+    <div class="lx-fail" id="fail" hidden>Couldn’t load three.js from cdnjs.cloudflare.com.</div>
+    <aside class="am-about" id="am-about" aria-hidden="true">
+      <button class="am-btn am-close">Close</button>
+      <h2>Three times around</h2>
+      <p>Glue the two ends of a strip after half a turn and you get a Möbius band. Its edge is a single closed curve, and that curve runs twice around the band before it closes. This page builds the same thing for 3, first from paper and then as a solid.</p>
+      <h3>The recipe</h3>
+      <p>Take a flat shape with a rotational symmetry, sweep it along a line, and glue the two ends after applying the symmetry. A segment has one symmetry besides doing nothing, the flip, which has order 2: that gives the Möbius band. A Y, three fins meeting at a point, can be turned a third of a turn, which has order 3: that gives the <em>Y-band</em>. A filled triangle with the same turn gives the <em>twisted prism</em>.</p>
+      <h3>Edge = 3 × core</h3>
+      <p>The Y-band can be squashed onto its spine, the circle where the three fins meet. So every loop in it can be slid onto the spine, where it makes a whole number of laps. Call one lap of the spine <i>c</i>. The edge <i>e</i> is one closed curve, and it slides onto three laps: <i>e</i> = 3<i>c</i>. In the Möbius band the same count gives <i>e</i> = 2<i>c</i>.</p>
+      <p>In the language of homology, <i>H</i><sub>1</sub>(band, edge) is ℤ/3 for the Y-band and ℤ/2 for the Möbius band. Said another way, the Y-band is the mapping cylinder of the map <i>z</i> ↦ <i>z</i><sup>3</sup> from the circle to itself, and the Möbius band is the mapping cylinder of <i>z</i> ↦ <i>z</i><sup>2</sup>.</p>
+      <h3>Closing it off</h3>
+      <p>Glue a disk to the edge of a Möbius band and you get the projective plane, where the loop <i>c</i> cannot be shrunk to a point but 2<i>c</i> can. Glue a disk to the edge of the Y-band and you get a space where <i>c</i> and 2<i>c</i> cannot be shrunk but 3<i>c</i> can. It is a triangle with its three sides glued to one another, all in the same direction, and its fundamental group is ℤ/3. It is called the pseudo-projective plane of order 3, or the Moore space <i>M</i>(ℤ/3, 1).</p>
+      <h3>The solid version</h3>
+      <p>The twisted prism is a solid torus. Its three faces join into one face and its three edges into one edge, a curve that goes three times around the ring while turning once around the bar. Attach a thickened disk along that edge, fill the hole that is left with a ball, and you get the lens space <i>L</i>(3, 1), a closed 3-dimensional manifold with <i>H</i><sub>1</sub> = ℤ/3. The same steps, starting from a bar with a two-cornered cross-section and half a twist, give real projective 3-space.</p>
+      <p>The prism also turns up with no gluing at all. The unordered triples of points on a circle form exactly this solid, with the triples {<i>z</i>, <i>z</i>, <i>z</i>} along its edge, and the unordered pairs form a Möbius band. This is a theorem of H. R. Morton, <a href="https://www.cambridge.org/core/journals/mathematical-proceedings-of-the-cambridge-philosophical-society/article/abs/symmetric-products-of-the-circle/5A1713AD57F0398EFBCDC904A4D00864" target="_blank" rel="noopener">Symmetric products of the circle</a> (1967).</p>
+      <h3>Why it can’t be a surface</h3>
+      <p>The Y-band is not a surface: along the spine, three sheets meet. No surface will do instead. A thin neighbourhood of a closed curve in a surface is either an ordinary band or a Möbius band, so 2 is the only number a surface can produce. In homology, the torsion of a closed surface is either nothing or ℤ/2, never ℤ/3.</p>
+      <h3>About the picture</h3>
+      <p>The printed grid is there so the twist is visible. The sheets have no thickness, and they stretch a little as they twist and bend, which real paper would not do. The finished shapes are what matter.</p>
+      <h3>Controls</h3>
+      <p>Play, Back and Next move through the lesson, and the slider scrubs it. Möbius, Y-band and Prism jump to the finished models. Drag the picture to look around, scroll or pinch to zoom, and double-click to reset the view. Space plays and pauses; the arrow keys step.</p>
+      <h3>Credits</h3>
+      <p>Built with three.js for affine·mess.</p>
+    </aside>
+  </div>
+</div>
+<script>
+/* am-kit v1 BEGIN */
+(function () {
+  try { if (window.top === window) document.documentElement.classList.add('am-standalone'); }
+  catch (_) { /* cross-origin parent: we are framed */ }
+  var btn = document.querySelector('[data-am-about]');
+  var pane = document.getElementById('am-about');
+  if (!btn || !pane) return;
+  function set(open) {
+    pane.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    pane.setAttribute('aria-hidden', open ? 'false' : 'true');
+  }
+  btn.addEventListener('click', function () { set(!pane.classList.contains('open')); });
+  var close = pane.querySelector('.am-close');
+  if (close) close.addEventListener('click', function () { set(false); });
+  addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
+  if (location.hash === '#about') set(true);
+})();
+/* am-kit v1 END */
+</script>
+<script>
+/* lesson-kit v1 BEGIN — timeline, captions, controls, label overlay, styles */
+var LX = (function () {
+  var clamp = function (x, a, b) { a = a == null ? 0 : a; b = b == null ? 1 : b; return Math.min(b, Math.max(a, x)); };
+  var smooth = function (x) { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); };
+  var lerp = function (a, b, t) { return a + (b - a) * t; };
+  function kf(t, keys) {           // keyframes [[time, value], ...], eased between neighbours, held outside
+    if (t <= keys[0][0]) return keys[0][1];
+    for (var i = 1; i < keys.length; i++) if (t <= keys[i][0]) {
+      var a = keys[i - 1], b = keys[i];
+      return lerp(a[1], b[1], smooth((t - a[0]) / (b[0] - a[0])));
+    }
+    return keys[keys.length - 1][1];
+  }
+  // the "something just appeared here" motif: progress 0..1 of a pulse that starts at t0, or -1
+  var PULSE = 1.15;
+  function pulse(t, t0, dur) { var k = (t - t0) / (dur || PULSE); return k >= 0 && k < 1 ? k : -1; }
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function starts(beats) { var s = [], T = 0; beats.forEach(function (b) { s.push(T); T += b.dur; }); s.push(T); return s; }
+  function fmt(t) { t = Math.max(0, t); var m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + (s < 10 ? '0' : '') + s; }
+
+  // ---- styles: CSS tokens (in lesson-kit CSS) + a render profile for the parts CSS cannot reach ----
+  var STYLES = [['paper', 'affine·mess'], ['construction', 'Construction paper'], ['neon', 'Neon'], ['xkcd', 'xkcd'], ['clay', 'Clay']];
+  var PROFILES = {
+    paper:        { fps: 0,  d2: { widthMul: 1 },
+                    d3: { mat: 'lambert', lines: { alpha: .55, width: 3 }, floor: 'dots', shadow: .10, shadowRadius: 9, hemi: 1.75, hemiGround: '#d8c7a0', sun: 1.15, curve: 'lambert', curveR: 1 } },
+    construction: { fps: 0,  d2: { widthMul: 1.8, shadow: { dx: 2.5, dy: -3.5, alpha: .5 }, transparent: true },
+                    d3: { mat: 'lambert', flat: true, res: [48, 12], lines: null, grain: true, floor: 'paper', shadow: .4, shadowRadius: 1.5, hemi: 2.1, hemiGround: '#8aa0b8', sun: .95, curve: 'basic', curveR: 1.5 } },
+    neon:         { fps: 0,  d2: { widthMul: 1.1, glow: { n: 2, spread: 5, alpha: .1 }, fill: .07, bloom: { strength: 1.1, radius: .3, threshold: .2 } },
+                    d3: { mat: 'neon', lines: { alpha: 1, width: 3 }, floor: 'tron', shadow: 0, hemi: .9, hemiGround: '#101530', sun: .5, curve: 'glow', curveR: .9, bloom: { strength: .75, radius: .3, threshold: .35 } } },
+    xkcd:         { fps: 0,  d2: { widthMul: 1.15, wobble: 1.9, noDots: true },
+                    d3: { mat: 'toon', lines: { alpha: 1, width: 6 }, outline: .03, floor: 'plain', shadow: .13, shadowRadius: 3, hemi: 1.6, hemiGround: '#cfcfcf', sun: 1.3, curve: 'basic', curveR: 1.2 } },
+    clay:         { fps: 12, d2: { widthMul: 2.6, shadow: { dx: 3, dy: -4, alpha: .32, soft: 3 }, emboss: { alpha: .5 }, transparent: true },
+                    d3: { mat: 'clay', lines: null, soft: true, floor: 'board', shadow: .34, shadowRadius: 7, hemi: 1.15, hemiGround: '#c9a98a', sun: 2.1, curve: 'clay', curveR: 2.3 } },
+  };
+  var styleName = 'paper', styleCbs = [];
+  function hashStyle() { var h = location.hash.slice(1); return PROFILES[h] ? h : null; }
+  function setStyle(n, quiet) {
+    if (!PROFILES[n]) n = 'paper';
+    styleName = n; document.documentElement.setAttribute('data-style', n);
+    var sel = document.querySelector('[data-lx-style]'); if (sel) sel.value = n;
+    if (!quiet) { try { history.replaceState(null, '', n === 'paper' ? location.pathname + location.search : '#' + n); } catch (_) { } }
+    styleCbs.forEach(function (f) { f(n, PROFILES[n]); });
+  }
+  function onStyle(f) { styleCbs.push(f); f(styleName, PROFILES[styleName]); }
+  (function initStyle() {
+    var sel = document.querySelector('[data-lx-style]');
+    if (sel) {
+      sel.innerHTML = STYLES.map(function (s) { return '<option value="' + s[0] + '">' + s[1] + '</option>'; }).join('');
+      sel.addEventListener('change', function () { setStyle(sel.value); sel.blur(); });
+    }
+    var h = hashStyle(); setStyle(h || 'paper', true);
+    addEventListener('hashchange', function () { var h = hashStyle(); if (h && h !== styleName) setStyle(h, true); });
+  })();
+  function quant(t) { var f = PROFILES[styleName].fps; return f ? Math.floor(t * f + 1e-6) / f : t; }   // stop-motion styles
+
+  // ---- labels: DOM text positioned over the canvas (crisp type, real fonts) ----
+  function Labels(el) { this.el = el; this.m = new Map(); }
+  Labels.prototype.begin = function () { this.m.forEach(function (o) { o.used = false; }); };
+  Labels.prototype.put = function (id, html, x, y, cls, ax, ay, alpha) {
+    var o = this.m.get(id);
+    if (!o) { var d = document.createElement('div'); this.el.appendChild(d); o = { d: d, html: null, cls: null }; this.m.set(id, o); }
+    o.used = true;
+    cls = 'lx-lab ' + (cls || '');
+    if (o.cls !== cls) { o.d.className = cls; o.cls = cls; }
+    if (o.html !== html) { o.d.innerHTML = html; o.html = html; }
+    ax = ax == null ? .5 : ax; ay = ay == null ? .5 : ay;
+    o.d.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) translate(' + (-ax * 100) + '%,' + (-ay * 100) + '%)';
+    o.d.style.opacity = alpha == null ? 1 : alpha;
+    o.d.style.display = (alpha === 0) ? 'none' : '';
+  };
+  Labels.prototype.end = function () { this.m.forEach(function (o) { if (!o.used) o.d.style.display = 'none'; }); };
+
+  // ---- lesson: beats [{label, dur, text}], render(t) called every frame ----
+  function lesson(opt) {
+    var beats = opt.beats, S = starts(beats), T = S[beats.length];
+    var q = function (s) { return document.querySelector(s); };
+    var playBtn = q('[data-lx-play]'), prevBtn = q('[data-lx-prev]'), nextBtn = q('[data-lx-next]');
+    var scrub = q('[data-lx-scrub]'), timeEl = q('[data-lx-time]');
+    var cap = q('.lx-caption'), capStep = q('.lx-step'), capText = q('.lx-text');
+    var t = 0, playing = false, last = null, cur = -1, timer = 0;
+    var api = { T: T, S: S, beats: beats };
+    function beatAt(x) { var i = 0; while (i < beats.length - 1 && x >= S[i + 1]) i++; return i; }
+    function caption(i, instant) {
+      if (i === cur) return; cur = i;
+      var fill = function () { capStep.textContent = (i + 1) + ' / ' + beats.length + ' · ' + beats[i].label; capText.innerHTML = beats[i].text; cap.classList.remove('swap'); };
+      clearTimeout(timer);
+      if (instant) fill(); else { cap.classList.add('swap'); timer = setTimeout(fill, 170); }
+    }
+    function sync(instant) {
+      caption(beatAt(t), instant);
+      scrub.value = Math.round(t / T * 1000);
+      timeEl.textContent = fmt(t) + ' / ' + fmt(T);
+      playBtn.textContent = playing ? 'Pause' : (t >= T - 1e-6 ? 'Replay' : 'Play');
+    }
+    function seek(nt, keep) { t = clamp(nt, 0, T); if (!keep) playing = false; if (api.onSeek) api.onSeek(); sync(!keep); }
+    function play() { if (t >= T - 1e-6) t = 0; playing = true; if (api.onSeek) api.onSeek(); sync(); }
+    function pause() { playing = false; sync(); }
+    playBtn.addEventListener('click', function () { playing ? pause() : play(); });
+    prevBtn.addEventListener('click', function () { var i = beatAt(t); seek((t - S[i] > 0.8 || i === 0) ? S[i] : S[i - 1], playing); });
+    nextBtn.addEventListener('click', function () { var i = beatAt(t); seek(i < beats.length - 1 ? S[i + 1] : T, playing); });
+    scrub.addEventListener('input', function () { seek(scrub.value / 1000 * T); });
+    addEventListener('keydown', function (e) {
+      if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target !== scrub) return;
+      if (e.key === ' ') { e.preventDefault(); playing ? pause() : play(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); nextBtn.click(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); prevBtn.click(); }
+    });
+    function frame(now) {
+      var dt = last == null ? 0 : Math.min(0.1, (now - last) / 1000); last = now;
+      if (playing) { t += dt; if (t >= T) { t = T; playing = false; } sync(); }
+      opt.render(quant(t), dt);
+      requestAnimationFrame(frame);
+    }
+    api.seek = seek; api.play = play; api.pause = pause; api.beatAt = beatAt;
+    Object.defineProperty(api, 't', { get: function () { return t; } });
+    Object.defineProperty(api, 'playing', { get: function () { return playing; } });
+    // deterministic hook for frame-by-frame capture: lesson.renderAt(t)
+    api.renderAt = function (x) { t = clamp(x, 0, T); playing = false; sync(true); opt.render(quant(t), 0); };
+    // reserve the caption height of the longest beat, so the picture never jumps between beats
+    function fitCaption() {
+      var ghost = cap.cloneNode(true); ghost.classList.remove('swap');
+      ghost.style.visibility = 'hidden'; ghost.style.pointerEvents = 'none'; ghost.style.transition = 'none';
+      cap.parentNode.appendChild(ghost);
+      var gt = ghost.querySelector('.lx-text'), h = 0;
+      gt.style.minHeight = '0';
+      beats.forEach(function (b) { gt.innerHTML = b.text; h = Math.max(h, gt.offsetHeight); });
+      ghost.remove(); capText.style.minHeight = h + 'px';
+    }
+    fitCaption();
+    new ResizeObserver(fitCaption).observe(cap.parentNode);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitCaption);
+    onStyle(function () { requestAnimationFrame(fitCaption); setTimeout(fitCaption, 900); });
+    sync(true);
+    requestAnimationFrame(frame);
+    var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce && !/[?&]paused/.test(location.search)) setTimeout(function () { if (t === 0 && !playing) play(); }, 800);
+    return api;
+  }
+  return { clamp: clamp, smooth: smooth, lerp: lerp, kf: kf, pulse: pulse, css: css, starts: starts, Labels: Labels, lesson: lesson,
+           onStyle: onStyle, setStyle: setStyle, profiles: PROFILES, get style() { return styleName; } };
+})();
+/* lesson-kit v1 END */
+setTimeout(function(){ if(!window.__lxStarted) document.getElementById('fail').hidden=false; }, 8000);
+</script>
+<script type="module">
+// three.js straight from cdnjs, pinned. (No add-ons are used here, so no import map is needed.)
+import * as THREE from 'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.180.0/three.module.min.js';
+window.__lxStarted = true;
+{
+const TAU = 2 * Math.PI, PI = Math.PI, kf = LX.kf, clamp = LX.clamp, lerp = LX.lerp;
+const STILL = /[?&]still/.test(location.search), PAUSED = /[?&]paused/.test(location.search);
+if (STILL) document.documentElement.classList.add('still');
+const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- the band ----------
+// A flat cross-section is swept along a centreline of fixed length LEN, turning as it goes.
+// The cross-section is up to three fins of length WID meeting at the centre.
+// state: y    0 = strip (two fins, opposite), 1 = Y (three fins, 120° apart)
+//        tw   how far the far end has been turned (radians); the near end is held
+//        bend 0 = straight, 1 = closed into a ring of radius R
+//        fill 0 = the Y, 1 = the Y filled in to a triangle
+// The ends match up when bend = 1 and tw = π (strip) or tw = 2π/3 (Y, triangle): fin j runs into fin j + 1.
+const R = 1.5, WID = 0.62, LEN = TAU * R;
+function newRow() { return { cx: 0, cz: 0, sn: 0, cs: 1, ta: [0, 0, 0], tb: [0, 0, 0] }; }
+function row(s, st, o) {                 // centreline point, frame and fin tips at s
+  const b = st.bend;
+  if (b < 1e-4) { o.cx = -LEN * (s - .5); o.cz = 0; o.sn = 0; o.cs = 1; }
+  else {
+    const rho = R / b, th = -TAU * b * (s - .5);        // s runs right to left, so at the seam the far end comes in from the left
+    o.sn = Math.sin(th); o.cs = Math.cos(th);
+    o.cx = rho * o.sn; o.cz = rho * (Math.sin(PI * b) / (PI * b) - o.cs);   // an arc, centroid kept at the origin
+  }
+  // tips in the cross-section plane: first coordinate along N = (sn, 0, -cs) (out of the ring), second along up
+  const ph = st.tw * s, a1 = lerp(1.5 * PI, 7 * PI / 6, st.y);
+  o.ta[0] = Math.cos(PI / 2 + ph); o.tb[0] = Math.sin(PI / 2 + ph);
+  o.ta[1] = Math.cos(a1 + ph); o.tb[1] = Math.sin(a1 + ph);
+  o.ta[2] = st.y * Math.cos(11 * PI / 6 + ph); o.tb[2] = st.y * Math.sin(11 * PI / 6 + ph);
+  return o;
+}
+function put(o, a, b, out) { out.x = o.cx + WID * a * o.sn; out.y = WID * b; out.z = o.cz - WID * a * o.cs; return out; }
+
+// ---------- the lesson script ----------
+const beats = [
+  { label: 'A strip',             dur: 6,    text: 'Take a strip of paper. Seen end-on, it is a segment.' },
+  { label: 'Half a turn',         dur: 7,    text: 'Hold the dark end still and give the ochre end half a turn. The segment lands back on itself, upside down.' },
+  { label: 'Glue',                dur: 7,    text: 'Bend the strip around and glue the two ends, 1 to 2 and 2 to 1. This is a Möbius band.' },
+  { label: 'Twice around',        dur: 10.5, text: 'It has just one edge. Follow it: after one lap you are across the band from where you started. The second lap brings you home.' },
+  { label: 'A third fin',         dur: 9,    text: 'A segment can only flip, and that is where the 2 comes from. To get 3, open the band up again and give the strip a third fin. End-on, it is now a Y.' },
+  { label: 'A third of a turn',   dur: 7,    text: 'Turn the ochre end a third of a turn. The Y lands back on itself, with every fin moved one place along.' },
+  { label: 'Glue',                dur: 7,    text: 'Bend and glue: fin 1 runs into fin 2, fin 2 into fin 3, and fin 3 into fin 1.' },
+  { label: 'Three times around',  dur: 13.5, text: 'Again there is just one edge. Follow it: one lap, two laps, and you are still not home. The third lap closes it.' },
+  { label: 'Fill it in',          dur: 9,    text: 'Fill in the Y to a triangle and you get a solid version: a triangular bar with a third of a twist, joined end to end. You can make this one from clay.' },
+  { label: 'One face, one edge',  dur: 11,   text: 'Its three faces are one face, its three edges are one edge, and each goes three times around. Drag to look from any side.' },
+];
+const S = LX.starts(beats), T_END = S[beats.length];
+const K = {
+  tw:    [[S[1] + .6, 0], [S[1] + 5.4, PI], [S[4] + 1.2, PI], [S[4] + 3.2, 0], [S[5] + .6, 0], [S[5] + 5.4, TAU / 3]],
+  bend:  [[S[2] + .5, 0], [S[2] + 5.2, 1], [S[4] + .3, 1], [S[4] + 2.6, 0], [S[6] + .5, 0], [S[6] + 5.2, 1]],
+  y:     [[S[4] + 3.6, 0], [S[4] + 6.6, 1]],
+  fill:  [[S[8] + 1, 0], [S[8] + 6.5, 1]],
+  rim:   [[.2, 0], [1.2, 1], [S[2] + 5.3, 1], [S[2] + 6.6, 0], [S[4] + .3, 0], [S[4] + 1.3, 1], [S[6] + 5.3, 1], [S[6] + 6.6, 0]],
+  num:   [[S[1] + .2, 0], [S[1] + 1, 1], [S[2] + 5.6, 1], [S[2] + 6.8, 0], [S[5] + .2, 0], [S[5] + 1, 1], [S[6] + 5.6, 1], [S[6] + 6.8, 0]],
+  spine: [[S[4] + 3.6, 0], [S[4] + 4.6, 1], [S[8] + 1, 1], [S[8] + 2, 0]],
+  trail: [[S[3] + 1, 0], [S[3] + 1.5, 1], [S[4] + .1, 1], [S[4] + .9, 0], [S[7] + 1, 0], [S[7] + 1.5, 1]],
+  start: [[S[3] + 1, 0], [S[3] + 1.5, 1], [S[3] + 3.2, 1], [S[3] + 4, 0], [S[7] + 1, 0], [S[7] + 1.5, 1], [S[7] + 3.2, 1], [S[7] + 4, 0]],
+  u2:    [[S[3] + 1.6, 0], [S[3] + 5, 1], [S[3] + 5.7, 1], [S[3] + 9.1, 2]],
+  u3:    [[S[7] + 1.6, 0], [S[7] + 4.9, 1], [S[7] + 5.4, 1], [S[7] + 8.7, 2], [S[7] + 9.2, 2], [S[7] + 12.5, 3]],
+  u3b:   [[S[9] + 1.2, 0], [S[9] + 10, 3]],
+  chip:  [[.6, 0], [1.6, 1]],
+  // camera: azimuth (π/2 = from the front, where the ends meet), elevation, zoom (× the distance that fits the band)
+  az:    [[0, 2.74], [S[0] + 5, 2.22], [S[1] + 6, 2.12], [S[2] + 5.4, PI / 2], [S[3] + 1.2, PI / 2], [S[3] + 9.6, .64], [S[4] + .2, .64], [S[4] + 3.4, 2.52],
+          [S[4] + 8, 2.64], [S[5] + 6, 2.16], [S[6] + 5.4, PI / 2], [S[7] + 1.2, PI / 2], [S[7] + 13, .14], [S[8] + 8.5, -.61], [S[9] + 10.5, -1.96]],
+  el:    [[0, .30], [S[0] + 5, .42], [S[2] + .4, .46], [S[2] + 5.4, .66], [S[4] + .2, .66], [S[4] + 3.4, .36], [S[5] + .4, .36], [S[5] + 6, .46], [S[6] + .4, .46], [S[6] + 5.4, .66], [S[8] + 1, .66], [S[8] + 8, .56]],
+  zoom:  [[0, 1], [S[3] + .5, 1], [S[3] + 2.5, .95], [S[4] + .2, .95], [S[4] + 2.6, 1], [S[7] + .5, 1], [S[7] + 2.5, .95]],
+};
+// when the rider crosses the seam: [time, laps done, arms, home?]
+const LAPS = [[S[3] + 5, 1, 2, false], [S[3] + 9.1, 2, 2, true], [S[7] + 4.9, 1, 3, false], [S[7] + 8.7, 2, 3, false], [S[7] + 12.5, 3, 3, true]];
+// "something just happened here": a halo swells and fades
+const HALO = { glue2: S[2] + 5.2, glue3: S[6] + 5.2, fin: S[4] + 3.7 };
+// the finished models: while the lesson rests in one of these windows, the rider keeps circling
+const WIN = { m: [S[3] + 9.1, S[4] + .1], y: [S[7] + 12.5, S[8] + 1], p: [S[9] + 10, T_END] };
+const JUMP = { m: S[3] + 9.6, y: S[7] + 13, p: T_END };
+
+// ---------- three.js ----------
+const stage = document.querySelector('.am-stage');
+const canvas = document.querySelector('.lx-canvas');
+const capEl = document.querySelector('.lx-caption');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: STILL });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xffffff, 9, 24);
+const cam = new THREE.PerspectiveCamera(34, 1, .1, 120);
+let W = 1, H = 1;
+function resize() { W = Math.max(1, stage.clientWidth); H = Math.max(1, stage.clientHeight); renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(stage); resize();
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+const hemi = new THREE.HemisphereLight(0xfffbf2, 0xd8c7a0, 1.75); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1.15);
+sun.position.set(-4, 7.5, 5); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0005;
+Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 24 });
+scene.add(sun);
+const FLOOR_Y = -WID - .42;
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial());
+floor.rotation.x = -PI / 2; floor.position.y = FLOOR_Y; scene.add(floor);
+const catcher = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: .1 }));
+catcher.rotation.x = -PI / 2; catcher.position.y = FLOOR_Y + .002; catcher.receiveShadow = true; scene.add(catcher);
+
+// ---------- canvas textures ----------
+const COL = {};
+const ROLES = ['scene-bg', 'obj', 'act', 'track', 'gamma', 'surf-a', 'surf-b', 'surf-line', 'floor', 'floor-mark', 'shadow'];
+function canvasTex(w, h, draw, opts = {}) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); draw(x, w, h);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = maxAniso;
+  if (opts.repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(opts.repeat, opts.repeat); }
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+// The printed grid: 24 squares along the band, 3 across one face of the triangle.
+// A fin carries half of it (its tip at one edge of the texture, the spine down the middle of the centre row),
+// so the pattern runs unbroken across the seam and across the spine.
+const CELLS_S = 24, CELLS_V = 3;
+function gridTexture(look) {
+  return canvasTex(4096, 512, (x, w, h) => {
+    const cw = w / CELLS_S, ch = h / CELLS_V;
+    for (let i = 0; i < CELLS_S; i++) for (let j = 0; j < CELLS_V; j++) { x.fillStyle = (i + j) % 2 ? COL['surf-b'] : COL['surf-a']; x.fillRect(i * cw, j * ch, cw + 1, ch + 1); }
+    if (look.lines) {
+      x.strokeStyle = COL['surf-line']; x.globalAlpha = look.lines.alpha; x.lineWidth = look.lines.width * 1.5; x.lineCap = 'butt';
+      for (let i = 0; i <= CELLS_S; i++) { x.beginPath(); x.moveTo(i * cw, 0); x.lineTo(i * cw, h); x.stroke(); }
+      for (let j = 1; j < CELLS_V; j++) { x.beginPath(); x.moveTo(0, j * ch); x.lineTo(w, j * ch); x.stroke(); }
+      x.globalAlpha = 1;
+    }
+  });
+}
+function floorTexture(look) {
+  const base = COL.floor, mark = COL['floor-mark'];
+  if (look.floor === 'dots') return canvasTex(128, 128, (x) => { x.fillStyle = base; x.fillRect(0, 0, 128, 128); x.fillStyle = mark; x.beginPath(); x.arc(64, 64, 4.5, 0, TAU); x.fill(); }, { repeat: 120 });
+  return canvasTex(4, 4, (x) => { x.fillStyle = base; x.fillRect(0, 0, 4, 4); });
+}
+
+// ---------- the sheets: geometry rebuilt in place every frame ----------
+// The surface is six ruled patches. Face j of the triangle runs from tip j to tip j + 1 through a middle line;
+// half h = 0 is tip j → middle, half h = 1 is middle → tip j + 1. With fill = 0 the middle line is the spine,
+// so the h = 0 halves are exactly the three fins (and the h = 1 halves would repeat them, so they are not drawn).
+const NS = 240, NR = 4, EPS = 1e-3;
+function makeSheets(h) {
+  const per = (NS + 1) * (NR + 1), n = per * 3;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), idx = [];
+  for (let p = 0; p < 3; p++) for (let i = 0; i <= NS; i++) for (let k = 0; k <= NR; k++) { const q = p * per + i * (NR + 1) + k; uv[2 * q] = i / NS; uv[2 * q + 1] = (h + k / NR) / 2; }
+  for (let p = 0; p < 3; p++) for (let i = 0; i < NS; i++) for (let k = 0; k < NR; k++) { const a = p * per + i * (NR + 1) + k, b = a + NR + 1, c = b + 1, d = a + 1; idx.push(a, b, d, b, c, d); }
+  const geo = new THREE.BufferGeometry(); geo.setIndex(idx);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  const mesh = new THREE.Mesh(geo); mesh.frustumCulled = false; mesh.castShadow = true; scene.add(mesh);
+  return { mesh, geo, pos, nor };
+}
+const sheets = [makeSheets(0), makeSheets(1)];
+const rows = [], rowsM = [], rowsP = [];
+for (let i = 0; i <= NS; i++) { rows.push(newRow()); rowsM.push(newRow()); rowsP.push(newRow()); }
+const E0 = {}, E1 = {}, E2 = {}, P0 = {}, P1 = {}, Q = {}, Qm = {}, Qp = {};
+function ends(o, j, h, fill, e) {        // the two ends of half-face (j, h) in the cross-section at row o
+  const j2 = (j + 1) % 3, ma = fill * .5 * (o.ta[j] + o.ta[j2]), mb = fill * .5 * (o.tb[j] + o.tb[j2]);
+  if (h === 0) { e.a0 = o.ta[j]; e.b0 = o.tb[j]; e.a1 = ma; e.b1 = mb; }
+  else { e.a0 = ma; e.b0 = mb; e.a1 = o.ta[j2]; e.b1 = o.tb[j2]; }
+  return e;
+}
+function updateSheets(st) {
+  for (let i = 0; i <= NS; i++) { const s = i / NS; row(s, st, rows[i]); row(s - EPS, st, rowsM[i]); row(s + EPS, st, rowsP[i]); }
+  for (let h = 0; h < 2; h++) {
+    const sh = sheets[h]; sh.mesh.visible = h === 0 || st.fill > 0; if (!sh.mesh.visible) continue;
+    const pos = sh.pos, nor = sh.nor; let q = 0;
+    for (let j = 0; j < 3; j++) for (let i = 0; i <= NS; i++) {
+      const o = rows[i], om = rowsM[i], op = rowsP[i];
+      const e = ends(o, j, h, st.fill, E0), em = ends(om, j, h, st.fill, E1), ep = ends(op, j, h, st.fill, E2);
+      put(o, e.a0, e.b0, P0); put(o, e.a1, e.b1, P1);
+      const rx = P1.x - P0.x, ry = P1.y - P0.y, rz = P1.z - P0.z;
+      for (let k = 0; k <= NR; k++, q += 3) {
+        const r = k / NR;
+        put(o, lerp(e.a0, e.a1, r), lerp(e.b0, e.b1, r), Q);
+        put(om, lerp(em.a0, em.a1, r), lerp(em.b0, em.b1, r), Qm); put(op, lerp(ep.a0, ep.a1, r), lerp(ep.b0, ep.b1, r), Qp);
+        const sx = Qp.x - Qm.x, sy = Qp.y - Qm.y, sz = Qp.z - Qm.z;
+        let nx = sy * rz - sz * ry, ny = sz * rx - sx * rz, nz = sx * ry - sy * rx; const l = Math.hypot(nx, ny, nz);
+        if (l > 1e-12) { nx /= l; ny /= l; nz /= l; } else { nx = 0; ny = 1; nz = 0; }
+        pos[q] = Q.x; pos[q + 1] = Q.y; pos[q + 2] = Q.z; nor[q] = nx; nor[q + 1] = ny; nor[q + 2] = nz;
+      }
+    }
+    sh.geo.attributes.position.needsUpdate = true; sh.geo.attributes.normal.needsUpdate = true;
+  }
+}
+
+// ---------- curves: tubes rebuilt per frame ----------
+const RS = 10;
+function makeTube(n) {
+  const g = new THREE.BufferGeometry(), pos = new Float32Array(n * RS * 3), nor = new Float32Array(n * RS * 3), idx = [];
+  for (let i = 0; i < n - 1; i++) for (let k = 0; k < RS; k++) { const a = i * RS + k, b = i * RS + (k + 1) % RS, c = a + RS, d = b + RS; idx.push(a, b, c, b, d, c); }   // wound so the outside is the front
+  g.setIndex(idx); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  const m = new THREE.Mesh(g); m.frustumCulled = false; m.visible = false; scene.add(m); return { m, n, pos, nor, P: [] };
+}
+const tv = new THREE.Vector3(), nv = new THREE.Vector3(), bv = new THREE.Vector3(), mv = new THREE.Vector3();
+function updateTube(T, at, rad, m) {     // at(i, o) writes the centre (px, py, pz) and any direction across the tube (nx, ny, nz)
+  m = m || T.n; const P = T.P;
+  for (let i = 0; i < m; i++) at(i, P[i] || (P[i] = {}));
+  for (let i = 0; i < m; i++) {
+    const a = P[Math.max(0, i - 1)], b = P[Math.min(m - 1, i + 1)];
+    tv.set(b.px - a.px, b.py - a.py, b.pz - a.pz); if (tv.lengthSq() < 1e-18) tv.set(1, 0, 0); tv.normalize();
+    nv.set(P[i].nx, P[i].ny, P[i].nz); bv.crossVectors(tv, nv);
+    if (bv.lengthSq() < 1e-10) { nv.set(0, 1, 0); bv.crossVectors(tv, nv); if (bv.lengthSq() < 1e-10) { nv.set(1, 0, 0); bv.crossVectors(tv, nv); } }
+    bv.normalize(); nv.crossVectors(bv, tv).normalize();
+    for (let k = 0; k < RS; k++) {
+      const ang = k / RS * TAU, ca = Math.cos(ang), sa = Math.sin(ang), j = 3 * (i * RS + k);
+      mv.set(ca * nv.x + sa * bv.x, ca * nv.y + sa * bv.y, ca * nv.z + sa * bv.z);
+      T.pos[j] = P[i].px + rad * mv.x; T.pos[j + 1] = P[i].py + rad * mv.y; T.pos[j + 2] = P[i].pz + rad * mv.z;
+      T.nor[j] = mv.x; T.nor[j + 1] = mv.y; T.nor[j + 2] = mv.z;
+    }
+  }
+  T.m.geometry.setDrawRange(0, (m - 1) * RS * 6);
+  T.m.geometry.attributes.position.needsUpdate = true; T.m.geometry.attributes.normal.needsUpdate = true;
+}
+const sc = newRow();
+function tipAt(j, s, st, o) {            // the tip of fin j at s: a point of the edge
+  row(s, st, sc); const a = sc.ta[j], b = sc.tb[j];
+  o.px = sc.cx + WID * a * sc.sn; o.py = WID * b; o.pz = sc.cz - WID * a * sc.cs;
+  o.nx = a * sc.sn; o.ny = b; o.nz = -a * sc.cs;
+  return o;
+}
+function edgeAt(u, n, st, o) { const j = Math.min(n - 1, Math.max(0, Math.floor(u))); return tipAt(j, u - j, st, o); }   // u in [0, n]: lap j, then s
+const EDGE_N = 241, TRAIL_N = 720, SPINE_N = 241;
+const edge = [makeTube(EDGE_N), makeTube(EDGE_N), makeTube(EDGE_N)];
+const trail = makeTube(TRAIL_N), spine = makeTube(SPINE_N);
+const rims = [[makeTube(2), makeTube(2), makeTube(2)], [makeTube(2), makeTube(2), makeTube(2)]];      // [end][fin]
+const rimHalo = [makeTube(2), makeTube(2), makeTube(2)], finHalo = makeTube(EDGE_N);
+const ballGeo = new THREE.SphereGeometry(1, 28, 18);
+const ball = () => { const m = new THREE.Mesh(ballGeo); m.visible = false; scene.add(m); return m; };
+const tipDots = [[ball(), ball(), ball()], [ball(), ball(), ball()]], hubDots = [ball(), ball()];
+const rider = ball(), home = ball(), riderHalo = ball();
+
+// ---------- the look (roles come from CSS; the kit's style profiles supply light and line weights) ----------
+let LOOK = null;
+const cGamma = new THREE.Color(), cAct = new THREE.Color(), cTrack = new THREE.Color(), cObj = new THREE.Color();
+const owned = [];
+const own = x => (owned.push(x), x);
+// curves keep their own colour (a little self-lit), so a thin tube reads as one ink line rather than a shaded pipe
+const curveMat = color => { const c = new THREE.Color(color); return own(new THREE.MeshLambertMaterial({ color: c.clone().multiplyScalar(.5), emissive: c, emissiveIntensity: .55, transparent: true })); };
+const haloMat = () => own(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
+LX.onStyle((name, profile) => {
+  LOOK = profile.d3;
+  for (const k of ROLES) COL[k] = LX.css('--' + k);
+  owned.splice(0).forEach(x => x.dispose());
+  const map = own(gridTexture(LOOK));
+  const paper = own(new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 2 }));
+  sheets[0].mesh.material = sheets[1].mesh.material = paper;
+  floor.material.map = own(floorTexture(LOOK)); floor.material.needsUpdate = true;
+  catcher.material.color.set(COL.shadow); catcher.material.opacity = LOOK.shadow; catcher.visible = LOOK.shadow > 0;
+  sun.castShadow = LOOK.shadow > 0; sun.shadow.radius = LOOK.shadowRadius ?? 9;
+  // thin sheets show both sides and every tilt, so they get more fill light than a solid would
+  hemi.intensity = LOOK.hemi * 1.3; hemi.groundColor.set(LOOK.hemiGround).lerp(new THREE.Color(0xffffff), .5); sun.intensity = LOOK.sun * .72;
+  scene.background = new THREE.Color(COL['scene-bg']); scene.fog.color.set(COL['scene-bg']);
+  cGamma.set(COL.gamma); cAct.set(COL.act); cTrack.set(COL.track); cObj.set(COL['surf-line']);
+  for (const e of edge) e.m.material = curveMat(COL['surf-line']);
+  spine.m.material = curveMat(COL.obj);
+  trail.m.material = curveMat(COL.track);
+  for (let e = 0; e < 2; e++) {
+    const c = e ? COL.act : COL.gamma;
+    for (let j = 0; j < 3; j++) { rims[e][j].m.material = curveMat(c); tipDots[e][j].material = curveMat(c); }
+    hubDots[e].material = curveMat(c);
+  }
+  rider.material = curveMat(COL.track); home.material = curveMat(COL.track);
+  for (const h of rimHalo) h.m.material = haloMat();
+  finHalo.m.material = haloMat(); riderHalo.material = haloMat();
+});
+
+const labels = new LX.Labels(document.querySelector('.lx-labels'));
+const chip = document.getElementById('chip'), chipX = document.getElementById('chipX'), chipTw = document.getElementById('chipTw'), chipE = document.getElementById('chipE');
+const rowTw = document.getElementById('rowTw'), rowE = document.getElementById('rowE'), rowX = document.getElementById('rowX');
+
+// ---------- looking around: drag adds to the scripted orbit, wheel and pinch zoom ----------
+let dAz = 0, dEl = 0, dZoom = 1;
+const ptrs = new Map(); let drag = null, pinch = null;
+canvas.addEventListener('pointerdown', e => {
+  ptrs.set(e.pointerId, [e.clientX, e.clientY]); try { canvas.setPointerCapture(e.pointerId); } catch (_) { }
+  if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY, az: dAz, el: dEl };
+  else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z: dZoom }; drag = null; }
+});
+canvas.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; dZoom = clamp(pinch.z * pinch.d / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1), .45, 2.2); }
+  else if (drag) { dAz = drag.az + (e.clientX - drag.x) * .008; dEl = drag.el + (e.clientY - drag.y) * .006; }
+});
+const endPtr = e => { ptrs.delete(e.pointerId); pinch = null; drag = null; if (ptrs.size === 1) { const p = [...ptrs.values()][0]; drag = { x: p[0], y: p[1], az: dAz, el: dEl }; } };
+canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
+canvas.addEventListener('wheel', e => { e.preventDefault(); dZoom = clamp(dZoom * Math.exp(e.deltaY * .0012), .45, 2.2); }, { passive: false });
+canvas.addEventListener('dblclick', () => { dAz = 0; dEl = 0; dZoom = 1; });
+
+let idle = 0;
+const lesson = LX.lesson({ beats, render });
+window.lesson = lesson;
+lesson.onSeek = () => { idle = 0; };
+lesson.setView = (az, el, zoom) => { dAz = az || 0; dEl = el || 0; dZoom = zoom || 1; };
+const jumpBtns = [...document.querySelectorAll('[data-jump]')];
+for (const b of jumpBtns) b.addEventListener('click', () => { lesson.seek(JUMP[b.dataset.jump]); b.blur(); });
+
+// ---------- one frame ----------
+const proj = new THREE.Vector3(), tmpP = {}, tmpQ = {};
+function toScreen(x, y, z) { proj.set(x, y, z).project(cam); return [(proj.x + 1) / 2 * W, (1 - proj.y) / 2 * H, proj.z]; }
+function place(m, p, r) { m.position.set(p.px, p.py, p.pz); m.scale.setScalar(r); }
+function fitDist(st, az, el, padB, padL) {   // the distance at which the whole band fits the part of the stage the caption leaves free
+  const ce = Math.cos(el), fx = ce * Math.cos(az), fy = Math.sin(el), fz = ce * Math.sin(az);
+  let rx = fz, rz = -fx; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
+  const ux = fy * rz, uz = -fy * rx;
+  const tanV = Math.tan(cam.fov * PI / 360), tanH = tanV * Math.max(120, W - padL) / H, tanU = tanV * Math.max(120, H - padB) / H, m = WID + .2;
+  let d = 0;
+  for (let i = 0; i <= 32; i++) {
+    row(i / 32, st, sc);
+    const a = Math.abs(sc.cx * rx + sc.cz * rz), b = Math.abs(sc.cx * ux + sc.cz * uz), c = sc.cx * fx + sc.cz * fz;
+    d = Math.max(d, (a + m) / tanH + c, (b + m + .14) / tanU + c);
+  }
+  return d;
+}
+let padB = null, padL = null;
+function render(t, dt) {
+  const st = { y: kf(t, K.y), tw: kf(t, K.tw), bend: kf(t, K.bend), fill: kf(t, K.fill) };
+  const rimA = kf(t, K.rim), numA = kf(t, K.num), spineA = kf(t, K.spine), trailA = kf(t, K.trail);
+  const lateY = t >= S[4] + .9, n = lateY ? 3 : 2;           // how many fins the edge visits
+
+  // camera: scripted orbit + the reader's drag; the view is lifted above the caption band
+  // the picture goes above the caption, or beside it when the stage is short and wide
+  const capH = capEl.offsetHeight + 26, capW = capEl.offsetWidth + 32;
+  const beside = Math.min((W - capW) / 1.5, H) > Math.min(W / 1.5, H - capH) * 1.08;
+  const wantB = STILL || beside ? 0 : capH, wantL = STILL || !beside ? 0 : capW, ease = dt ? .18 : 1;
+  padB = padB == null ? wantB : padB + (wantB - padB) * ease; padL = padL == null ? wantL : padL + (wantL - padL) * ease;
+  const portrait = W < H * .9;
+  const az = kf(t, K.az) + dAz, el = clamp(kf(t, K.el) + (portrait ? .1 : 0) + dEl, .06, 1.45);
+  const dist = Math.max(2.6, fitDist(st, az, el, padB, padL) * kf(t, K.zoom) * dZoom);
+  cam.position.set(dist * Math.cos(el) * Math.cos(az), dist * Math.sin(el), dist * Math.cos(el) * Math.sin(az));
+  cam.lookAt(0, 0, 0);
+  cam.setViewOffset(W, H, -padL / 2, padB / 2 - (STILL ? 0 : 4), W, H);
+  scene.fog.near = dist + 2; scene.fog.far = dist + 16;
+
+  updateSheets(st);
+
+  // the paper's long edges, the spine
+  for (let j = 0; j < 3; j++) {
+    const e = edge[j]; e.m.visible = j < 2 || st.y > .002;
+    if (e.m.visible) updateTube(e, (i, o) => tipAt(j, i / (EDGE_N - 1), st, o), .011);
+  }
+  spine.m.visible = spineA > .003; spine.m.material.opacity = spineA;
+  if (spine.m.visible) updateTube(spine, (i, o) => { row(i / (SPINE_N - 1), st, sc); o.px = sc.cx; o.py = 0; o.pz = sc.cz; o.nx = 0; o.ny = 1; o.nz = 0; return o; }, .014);
+  const kFin = LX.pulse(t, HALO.fin, 1.6);
+  finHalo.m.visible = kFin >= 0 && st.y > .01;
+  if (finHalo.m.visible) { const e = 1 - Math.pow(1 - kFin, 3); finHalo.m.material.opacity = .5 * (1 - kFin) * (1 - kFin); finHalo.m.material.color.copy(cAct); updateTube(finHalo, (i, o) => tipAt(2, i / (EDGE_N - 1), st, o), .011 * (1 + 4 * e)); }
+
+  // the two ends: the held one (s = 0) and the turned one (s = 1); they become the seam
+  const kGlue = LX.pulse(t, HALO.glue2) >= 0 ? LX.pulse(t, HALO.glue2) : LX.pulse(t, HALO.glue3);
+  for (let e = 0; e < 2; e++) {
+    row(e, st, sc); const cx = sc.cx, cz = sc.cz, sn = sc.sn, cs = sc.cs, ta = sc.ta.slice(), tb = sc.tb.slice();
+    const rad = e ? .022 : .018;
+    for (let j = 0; j < 3; j++) {
+      const len = Math.hypot(ta[j], tb[j]), on = rimA > .003 && len > .02, T = rims[e][j], d = tipDots[e][j];
+      T.m.visible = d.visible = on; if (!on) { if (e) rimHalo[j].m.visible = false; continue; }
+      const at = (i, o) => { o.px = cx + i * WID * ta[j] * sn; o.py = i * WID * tb[j]; o.pz = cz - i * WID * ta[j] * cs; o.nx = cs; o.ny = 0; o.nz = sn; return o; };
+      T.m.material.opacity = rimA; updateTube(T, at, rad);
+      d.material.opacity = rimA; place(d, at(1, tmpP), (e ? .05 : .044) * Math.min(1, len * 1.5));
+      if (e) {
+        const H2 = rimHalo[j]; H2.m.visible = kGlue >= 0;
+        if (H2.m.visible) { const g = 1 - Math.pow(1 - kGlue, 3); H2.m.material.opacity = .55 * (1 - kGlue) * (1 - kGlue); H2.m.material.color.copy(cAct); updateTube(H2, at, rad * (1 + 3 * g)); }
+      }
+    }
+    const hub = hubDots[e]; hub.visible = rimA > .003;
+    if (hub.visible) { hub.material.opacity = rimA; hub.position.set(cx, 0, cz); hub.scale.setScalar(rad * 1.25); }
+  }
+
+  // following the edge: the rider, the part already covered, the starting point
+  const resting = t >= WIN.m[0] && t <= WIN.m[1] || t >= WIN.y[0] && t <= WIN.y[1] || t >= WIN.p[0];
+  if (resting && !lesson.playing && !PAUSED && !REDUCE && !drag) idle += dt; else if (!resting || lesson.playing) idle = 0;
+  let uTrail, uRider;
+  if (!lateY) { uTrail = uRider = kf(t, K.u2); }
+  else if (t < S[9]) { uTrail = uRider = kf(t, K.u3); }
+  else { uTrail = 3; uRider = kf(t, K.u3b) % 3; }
+  if (resting && idle > 0) uRider = (idle * .2) % n;
+  const showTrail = trailA > .003;
+  trail.m.visible = showTrail && uTrail > .002; rider.visible = home.visible = showTrail;
+  if (trail.m.visible) {
+    const m = Math.max(2, Math.min(TRAIL_N, Math.ceil(uTrail * 240) + 1));
+    trail.m.material.opacity = trailA; updateTube(trail, (i, o) => edgeAt(uTrail * i / (m - 1), n, st, o), .021, m);
+  }
+  let rp = null;
+  if (showTrail) {
+    rp = edgeAt(uRider, n, st, tmpQ); rider.material.opacity = trailA; place(rider, rp, .07 * trailA);
+    place(home, edgeAt(0, n, st, tmpP), .042 * trailA);
+  }
+  let lap = null, kLap = -1;
+  for (const L of LAPS) { const k = LX.pulse(t, L[0]); if (k >= 0) { kLap = k; lap = L; } }
+  riderHalo.visible = kLap >= 0 && showTrail && !STILL;
+  if (riderHalo.visible) { const e = 1 - Math.pow(1 - kLap, 3); riderHalo.position.copy(rider.position); riderHalo.scale.setScalar(.07 * (1 + (lap[3] ? 3.2 : 2) * e)); riderHalo.material.opacity = .38 * (1 - kLap) * (1 - kLap); riderHalo.material.color.copy(cTrack); }
+
+  renderer.render(scene, cam);
+
+  // ---------- labels ----------
+  labels.begin();
+  if (numA > .01) for (let e = 0; e < 2; e++) {
+    row(e, st, sc);
+    for (let j = 0; j < 3; j++) {
+      const a = sc.ta[j], b = sc.tb[j], len = Math.hypot(a, b); if (len < .25) continue;
+      const out = (WID * len + .2) / len, along = e ? .2 : -.2;         // just past the tip, on its own side of the seam
+      const q = toScreen(sc.cx + out * a * sc.sn + along * sc.cs, out * b, sc.cz - out * a * sc.cs + along * sc.sn);
+      labels.put('n' + e + j, String(j + 1), q[0], q[1], e ? 'num accent' : 'num', .5, .5, numA * clamp((len - .25) / .5));
+    }
+  }
+  const startA = kf(t, K.start);
+  if (startA > .01 && showTrail) { const h = edgeAt(0, n, st, tmpP), q = toScreen(h.px, h.py + .2, h.pz); labels.put('start', 'start', q[0], q[1] - 6, 'tag blue', .5, 1, startA); }
+  for (const L of LAPS) {
+    const a = kf(t, [[L[0] - .1, 0], [L[0] + .25, 1], [L[0] + (L[3] ? 2.6 : 1.5), 1], [L[0] + (L[3] ? 3.4 : 2.1), 0]]);
+    if (a > .01 && rp && !STILL && !(resting && idle > 0)) { const q = toScreen(rp.px, rp.py + .2, rp.pz); labels.put('lap' + L[0], (L[1] === 1 ? '1 lap' : L[1] + ' laps') + (L[3] ? ': home' : ': not home'), q[0], q[1] - 8, L[3] ? 'tag blue' : 'tag', .5, 1, a); }
+  }
+  labels.end();
+
+  // ---------- readout ----------
+  chip.style.opacity = kf(t, K.chip);
+  chipX.textContent = st.fill > .5 ? 'triangle' : st.y > .5 ? 'Y' : 'segment';
+  chipTw.textContent = Math.round(st.tw * 180 / PI) + '°';
+  const done = Math.floor(uTrail + 1e-6);
+  chipE.textContent = !showTrail ? 'not followed yet' : uTrail >= n - 1e-6 ? 'closes after ' + n + ' laps' : 'lap ' + (done + 1) + ' of ' + n;
+  rowX.classList.toggle('hot', t >= S[4] + 3.6 && t < S[5] || t >= S[8] + 1 && t < S[9]);
+  rowTw.classList.toggle('hot', t >= S[1] && t < S[2] || t >= S[5] && t < S[6]);
+  rowE.classList.toggle('hot', showTrail && (t < S[4] || t >= S[7] && t < S[8] || t >= S[9]));
+  jumpBtns.forEach(b => { const w = WIN[b.dataset.jump]; b.classList.toggle('is-on', t >= w[0] && t <= w[1]); });
+}
+}
+</script>
+</body></html>
