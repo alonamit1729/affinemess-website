@@ -81,7 +81,10 @@ def note_for(n,s):
         'treated as the same when their distance ratios and the rows of their matrices of distance ranks agree, which can only '
         'lower the count. ')
     if F: t+='Families are counted one per pattern of equal pairs, with the dimension measured numerically at a generic point. '
-    if n==6: t+='Finiteness is not known to us, so higher-dimensional families cannot be excluded. '
+    if n==6: t+=('Finiteness is not known to us, so higher-dimensional families cannot be excluded. '
+                 'Estimate (not a bound): sampling 1,520 random distance patterns uniformly and solving each from 400 random starts '
+                 'gives on average 3.5 rigid sets per labelled pattern, which scaled to all 408,741,333 labelled patterns suggests '
+                 'about 2 million rigid six-point seven-distance sets in total, probably between 2 and 2.5 million; [the sampling script](https://github.com/alonamit1729/affinemess-applets/blob/main/tools/fixed-distances/d7/est6.py). ')
     return t
 def apply(cells,cats):
     summ=json.load(open(os.path.join(HERE,'summary.json')))
