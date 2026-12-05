@@ -6,7 +6,7 @@ repository: **<https://github.com/alonamit1729/planar-distance-sets>**, folder
 It moved there on 4 December 2026, from this folder at commit `7326a38`; earlier versions are still in
 this repository's history. The large certificate files are on the release
 [`g7-certificates-v1`](https://github.com/alonamit1729/planar-distance-sets/releases/tag/g7-certificates-v1)
-of `planar-distance-sets`; the old copy on this repository's release `certificates-v1` is kept only for old links.
+of `planar-distance-sets` (this repository's old release `certificates-v1` was deleted on 4 December 2026).
 
 What stays here is only what the website needs:
 
