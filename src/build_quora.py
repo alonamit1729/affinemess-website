@@ -63,7 +63,7 @@ html,body{height:auto}
 </article>
 <script src="katex/katex.min.js"></script>
 <script>
-document.querySelectorAll('.tex').forEach(function(e){try{katex.render(e.getAttribute('data-tex'),e,{throwOnError:false,displayMode:e.classList.contains('tex-block')||/\\\\tag/.test(e.getAttribute('data-tex'))});}catch(x){}});
+document.querySelectorAll('.tex').forEach(function(e){try{katex.render(e.getAttribute('data-tex'),e,{throwOnError:false,macros:{'\\\\Q':'\\\\mathbb{Q}','\\\\R':'\\\\mathbb{R}','\\\\C':'\\\\mathbb{C}','\\\\N':'\\\\mathbb{N}','\\\\Z':'\\\\mathbb{Z}','\\\\mbox':'\\\\text{#1}'},displayMode:e.classList.contains('tex-block')||/\\\\tag/.test(e.getAttribute('data-tex'))});}catch(x){}});
 if(window.top===window)document.documentElement.classList.add('am-standalone');
 </script></body></html>'''
 index=[]; used=set(); imgmap={}; missing=[]

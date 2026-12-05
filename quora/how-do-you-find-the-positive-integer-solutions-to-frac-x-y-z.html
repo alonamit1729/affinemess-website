@@ -137,6 +137,6 @@ c=437361267792869725786125260237139015281653755816161361862143799337842346777203
 </article>
 <script src="katex/katex.min.js"></script>
 <script>
-document.querySelectorAll('.tex').forEach(function(e){try{katex.render(e.getAttribute('data-tex'),e,{throwOnError:false,displayMode:e.classList.contains('tex-block')||/\\tag/.test(e.getAttribute('data-tex'))});}catch(x){}});
+document.querySelectorAll('.tex').forEach(function(e){try{katex.render(e.getAttribute('data-tex'),e,{throwOnError:false,macros:{'\\Q':'\\mathbb{Q}','\\R':'\\mathbb{R}','\\C':'\\mathbb{C}','\\N':'\\mathbb{N}','\\Z':'\\mathbb{Z}','\\mbox':'\\text{#1}'},displayMode:e.classList.contains('tex-block')||/\\tag/.test(e.getAttribute('data-tex'))});}catch(x){}});
 if(window.top===window)document.documentElement.classList.add('am-standalone');
 </script></body></html>

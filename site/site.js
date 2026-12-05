@@ -674,7 +674,7 @@
       let kx = null;
       function renderMath() {
         panel.querySelectorAll('.tex:not([data-done])').forEach(el => {
-          try { window.katex.render(el.getAttribute('data-tex'), el, { throwOnError: false }); el.setAttribute('data-done', '1'); } catch (_) {}
+          try { window.katex.render(el.getAttribute('data-tex'), el, { throwOnError: false, macros: { '\\Q': '\\mathbb{Q}', '\\R': '\\mathbb{R}', '\\C': '\\mathbb{C}', '\\N': '\\mathbb{N}', '\\Z': '\\mathbb{Z}', '\\mbox': '\\text{#1}' } }); el.setAttribute('data-done', '1'); } catch (_) {}
         });
       }
       function loadMath() {
