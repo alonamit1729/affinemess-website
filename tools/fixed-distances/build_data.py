@@ -112,6 +112,7 @@ SRC={
  'AC26b':'A. Amit and Claude (Anthropic), [Fourteen points, seven distances](https://github.com/alonamit1729/planar-distance-sets/blob/main/seven-distances/fourteen/fourteen-points.pdf) (November 2026)',
  'AC26':'A. Amit and Claude (Anthropic), [The largest planar seven-distance sets](https://hexagonmath.org/2610.00534v2), Hexagon 2610.00534v2 (2026), section 8 (Theorem 16)',
  'AC26t':'A. Amit and Claude (Anthropic), [The largest planar seven-distance sets](https://hexagonmath.org/2610.00534v2), Hexagon 2610.00534v2 (2026), Corollary 7 (the 257 ten-point sets with at most six distances: 19 with five, 238 with six); [notebook](https://affinemess.com/16-7-proof.html)',
+ 'AC26s':'A. Amit and Claude (Anthropic), [The largest planar seven-distance sets](https://hexagonmath.org/2610.00534v2), Hexagon 2610.00534v2 (2026), section 10 (Theorem 28)',
  'AA26':'A. Amit, GPT-6 Astra, The maximum cardinality of a planar seven-distance set, preprint, Hexagon 2610.00534v1 (October 2026)',
  'BBS':'E. Bannai, E. Bannai, D. Stanton, An upper bound for the cardinality of an s-distance subset in real Euclidean space II, Combinatorica 3 (1983); A. Blokhuis, Few-distance sets (1984)',
  'BY25':'L.-R. Bao, W.-H. Yu, Constructions of large m-distance sets on the triangular lattice, arXiv:2509.00880 (2025)',

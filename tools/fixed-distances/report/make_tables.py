@@ -11,7 +11,7 @@ WHERE = {   # where the completeness proof comes from (section of table-methods.
  '6,3': r'\cite{Sh04}; \S\ref{sec:published}', '7,3': r'\cite{EF,Sh04}; \S\ref{sec:published}',
  '7,4': r'\cite{LW}; \S\ref{sec:published}', '8,4': r'\cite{Sh08}; \S\ref{sec:published}', '9,4': r'\cite{EF}; \S\ref{sec:published}',
  '11,5': r'\cite{W11}; \S\ref{sec:published}', '12,5': r'\cite{EF,Sh08}; \S\ref{sec:published}',
- '13,6': r'\cite{W12,SO}; \S\ref{sec:published}', '11,6': r'\cite{AA}; \S\ref{sec:ten}',
+ '13,6': r'\cite{W12,SO}; \S\ref{sec:published}', '11,6': r'\S\ref{sec:ten}; \cite[Thm.~28]{AC}',
  '10,5': r'\S\ref{sec:ten}; \cite[Cor.~7]{AC}', '10,6': r'\S\ref{sec:ten}; \cite[Cor.~7]{AC}', '12,6': r'\S\ref{sec:ten}',
  '14,7': r'\cite{AC14}', '15,7': r'\cite[Thm.~16]{AC}', '16,7': r'\cite[Thm.~1]{AC}',
 }
