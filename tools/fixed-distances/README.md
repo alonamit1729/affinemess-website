@@ -41,6 +41,9 @@ inside this folder after copying `data/*` here (or symlink).
 - `exactify.py` — natural frames and exact coordinate strings for the catalog.
 - `lat16.py` — clique search in the triangular lattice for 16-point 7-distance pieces (`data/lattice_16_7.json`, the two
   Erdős–Fishburn examples); the same search with distance set {1,√3,2,√7,3} gives `data/lattice_11_5.json` (Wei's three).
+- `d7/` — the lower bounds of column d = 7 for n = 6 … 13: exhaustive subset search in exact lattice and root-of-unity point sets, a
+  certified random search for six points, rigidity and family tests; the full lists are `data/catalogs/d7/n<n>.txt.gz`
+  (see `d7/README.md`). `build_data2.py` calls `d7/apply.py` for the counts, notes and cards.
 - `data/eight4_shinohara.json` — the 15 eight-point four-distance sets assembled from Shinohara (2008), Theorem 1.2.
 - `LITERATURE.md` — what each paper establishes and how the cells cite it.
 

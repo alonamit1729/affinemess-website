@@ -619,6 +619,8 @@ def main():
         dd=cells[key]['d']
         for it in c['items']: assert it['d']==dd,(key,it['label'],it['d'])
         c['items'].sort(key=lambda it: it['dim'])   # stable: rigid first, then 1d, 2d, ... ; original order within a dimension
+    from d7.apply import apply as apply_d7   # d = 7, n = 6..13: lower bounds from the subset searches (d7/README.md)
+    apply_d7(cells,cats)
     meta={'rows':[str(k) for k in range(3,17)],'cols':list(range(1,8))}
     add_stratification(cells,cats)
     json.dump({'cells':cells,'cats':cats,'meta':meta},open('applet_data.json','w'))

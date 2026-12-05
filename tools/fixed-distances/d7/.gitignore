@@ -1,0 +1,6 @@
+out/
+verified/
+agg/
+enum7
+logs_*.txt
+batch*.sh

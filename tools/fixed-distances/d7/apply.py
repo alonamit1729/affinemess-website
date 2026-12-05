@@ -1,0 +1,113 @@
+"""Put the d = 7 lower bounds (cells n = 6..13) into the table data: counts, notes and catalogs, from
+d7/summary.json and the full lists data/catalogs/d7/n<n>.txt.gz written by export.py.
+Used by build_data2.py (apply(cells, cats) at the end), or standalone on data/applet_data.json:
+    python3 d7/apply.py      (from tools/fixed-distances)"""
+import json, gzip, os, sys, math, itertools
+HERE=os.path.dirname(os.path.abspath(__file__)); TOP=os.path.dirname(HERE)
+sys.path.insert(0,TOP)
+NS=range(6,14); SHOW_RIGID=2000; SHOW_FAM=300
+URL='https://affinemess.com/tools/fixed-distances/data/catalogs/d7/n{n}.txt.gz'
+S3=math.sqrt(3)
+def _frac(p,q):
+    g=math.gcd(p,q); p//=g; q//=g
+    return str(p) if q==1 else f'{p}/{q}'
+def _tri_exact(a,b):
+    x=_frac(2*a+b,2); y='0' if b==0 else (('√3/2' if b==1 else '−√3/2' if b==-1 else ('%s√3/2'%b if b%2 else ('√3' if b==2 else '−√3' if b==-2 else '%d√3'%(b//2)))))
+    return x.replace('-','−'),y.replace('-','−')
+def _trig(f,k,M):
+    g=math.gcd(k,M); k//=g; m=M//g
+    if k==0: return '1' if f=='cos' else '0'
+    return f'{f}(2π/{m})' if k==1 else f'{f}(2π·{k}/{m})'
+def _cyc_exact(ks,M):
+    if not ks: return ('0','0')
+    return (' + '.join(_trig('cos',k,M) for k in ks),' + '.join(_trig('sin',k,M) for k in ks))
+def parse(line):
+    kind,src,*toks=line.split()
+    if src=='tri':
+        ab=[tuple(map(int,t.split(','))) for t in toks]
+        return kind,src,[(a+b/2,b*S3/2) for a,b in ab],[_tri_exact(a,b) for a,b in ab]
+    if src=='sq':
+        ab=[tuple(map(int,t.split(','))) for t in toks]
+        return kind,src,[(float(a),float(b)) for a,b in ab],[(str(a).replace('-','−'),str(b).replace('-','−')) for a,b in ab]
+    if src.startswith('cyc'):
+        M=int(src[3:]); K=[[] if t=='o' else list(map(int,t.split('+'))) for t in toks]
+        P=[(sum(math.cos(2*math.pi*k/M) for k in ks),sum(math.sin(2*math.pi*k/M) for k in ks)) for ks in K]
+        return kind,src,P,[_cyc_exact(ks,M) for ks in K],K
+    return kind,src,[tuple(map(float,t.split(','))) for t in toks],None
+def label(rec):
+    kind,src=rec[0],rec[1]
+    if src=='tri': return 'piece of the triangular lattice'
+    if src=='sq': return 'piece of the square lattice'
+    if src.startswith('cyc'):
+        M=int(src[3:]); K=rec[4]; mx=max(len(k) for k in K)
+        if mx<=1:
+            vs=sorted(k[0] for k in K if k); c=any(not k for k in K)
+            return f'vertices {", ".join(map(str,vs))} of a regular {M}-gon'+(' and its centre' if c else '')
+        return f'sums of at most {["","one","two","three"][mx]} {M}th roots of unity'
+    if src=='num': return 'found by Newton’s method on a random distance pattern; certified rigid (Newton–Kantorovich)'
+    if src.startswith('fam:'):
+        s=src[4:]
+        where='the triangular lattice' if s=='tri' else 'the square lattice' if s=='sq' else f'the sums of {s[3:]}th roots of unity'
+        return f'family through a configuration in {where} (shown at a generic point)'
+    return ''
+FRAME={'tri':'triangular lattice, unit spacing','sq':'square lattice, unit spacing','num':'first point at the origin, second at (1, 0)'}
+def mkitem(rec):
+    import build_data as B
+    kind,src,P=rec[0],rec[1],rec[2]
+    dim=0 if kind=='R' else int(kind[1:])
+    draw,gh=B.norm_draw(P,()); vals=B.dvals(P); m=vals[0]
+    assert len(vals)==7,(src,P)
+    fr=FRAME.get(src) or (f'z = e^(2πi/{src[3:]}): unit circle, centre at the origin' if src.startswith('cyc') else 'generic point of the family, shortest distance about 1')
+    return {'label':label(rec),'kind':'rigid' if dim==0 else 'family','dim':dim,'n':len(P),'d':7,
+            'ratios':[round(v/m,4) for v in vals],'draw':draw,'ghost':gh,'cls':B.classes(P),'frame':fr,
+            'coords':[[('%.10g'%x) if abs(x)>5e-11 else '0',('%.10g'%y) if abs(y)>5e-11 else '0'] for x,y in P],
+            'exact':[list(e) for e in rec[3]] if rec[3] else None,'note':''}
+def pick(L,k):
+    if len(L)<=k: return L
+    step=len(L)/k; return [L[int(i*step)] for i in range(k)]
+def note_for(n,s):
+    R=s['rigid']; F=s['fam']; srcs=s['rigid_by_source']; num=srcs.get('num',0)
+    famtxt=', '.join(f'{v:,} {["","one","two","three"][int(k)]}-parameter famil{"y" if v==1 else "ies"}' for k,v in F.items())
+    parts=[f'{R:,} rigid configurations']+([x for x in famtxt.split(', ')] if F else [])
+    t=(f'Exact counts unknown; these are lower bounds: '+(parts[0] if len(parts)==1 else ', '.join(parts[:-1])+' and '+parts[-1])+'. '
+       f'The rigid sets are counted up to similarity; each has exactly seven distances and is certified isolated. '
+       f'They come from an exhaustive search of the {n}-point subsets of several exact point sets: pieces of the triangular '
+       f'lattice (diameter up to 12) and of the square lattice, regular polygons with their centres (up to 40 sides), and the '
+       f'sums of at most two or three m-th roots of unity for many m (all {n}-point subsets with seven distances of the '
+       f'twelvefold set R₁₂ + R₁₂, the 73 sums of two twelfth roots of unity, are included)')
+    if num: t+=f'; {num:,} more were found by Newton’s method on random distance patterns, each certified by the Newton–Kantorovich theorem (an exact configuration lies within 10⁻⁴⁰ of the computed one)'
+    t+=('. Distances in the exact point sets are compared in exact arithmetic. A set counts as rigid when the Jacobian of its '
+        f'equal-distance equations has rank 2n − 4 = {2*n-4}, which proves that it is isolated up to similarity. Two sets are '
+        'treated as the same when their distance ratios and the rows of their matrices of distance ranks agree, which can only '
+        'lower the count. ')
+    if F: t+='Families are counted one per pattern of equal pairs, with the dimension measured numerically at a generic point. '
+    if n==6: t+='Finiteness is not known to us, so higher-dimensional families cannot be excluded. '
+    return t
+def apply(cells,cats):
+    summ=json.load(open(os.path.join(HERE,'summary.json')))
+    for n in NS:
+        key=f'{n},7'; s=summ[str(n)]; c=cells[key]; cat=cats[key]
+        assert not cat.get('remote'), 'apply() needs the full catalog (run before build_html slims it)'
+        dims={'0':{'lo':s['rigid'],'hi':None}}
+        for k,v in s['fam'].items(): dims[k]={'lo':v,'hi':None}
+        old=cat['items'][:cat['d7old']] if 'd7old' in cat else list(cat['items'])   # the earlier catalog keeps its card numbers
+        nold_r=sum(1 for it in old if it['dim']==0); nold_f=len(old)-nold_r
+        lines=[l for l in gzip.open(os.path.join(TOP,'data','catalogs','d7',f'n{n}.txt.gz'),'rt') if not l.startswith('#')]
+        newR=[l for l in lines if l.startswith('R ') and ' table ' not in l]
+        newF=[l for l in lines if l.startswith('F') and ' table ' not in l]
+        items=list(old)
+        kR=len(newR) if len(newR)+nold_r<=SHOW_RIGID*5//4 else max(0,SHOW_RIGID-nold_r)
+        for l in pick(newF,max(0,SHOW_FAM-nold_f))+pick(newR,kR):
+            items.append(mkitem(parse(l)))
+        cat['d7old']=len(old)
+        c['dims']=dims; c['note']=note_for(n,s); c['status']='bounds'
+        cat['items']=items
+        nf=sum(s['fam'].values())
+        cat['note']=(f'Shown: {sum(1 for it in items if it["dim"]==0):,} of the {s["rigid"]:,} rigid sets'+(f' and {sum(1 for it in items if it["dim"]>0):,} of the {nf:,} families' if nf else '')+
+                     f'; all of them, with exact coordinates where the set is exact, are in [the complete list]({URL.format(n=n)}) (gzipped text, format described at its top).')
+def main():
+    fn=os.path.join(TOP,'data','applet_data.json'); D=json.load(open(fn))
+    apply(D['cells'],D['cats'])
+    json.dump(D,open(fn,'w'),ensure_ascii=False,separators=(',',':'))
+    for n in NS: print(n,D['cells'][f'{n},7']['dims'],len(D['cats'][f'{n},7']['items']))
+if __name__=='__main__': main()
