@@ -198,6 +198,19 @@ const S = { searchSec: 5, lines: ['6x^3 - 8x^2y = 4'], domain: 'Z', cons: { posi
   P: null, cls: null, code: null, res: {}, kb: [], claude: null, claudeBusy: false, idLog: [], runId: 0, claudeVerified: new Set(), dbChecked: false };
 try { const saved = JSON.parse(localStorage.getItem('dio-state') || 'null'); if (saved && Array.isArray(saved.lines) && saved.lines.length) { S.lines = saved.lines; S.domain = saved.domain === 'Q' ? 'Q' : 'Z'; Object.assign(S.cons, saved.cons || {}); S.searchSec = [5, 15, 60].includes(+saved.searchSec) ? +saved.searchSec : 5; } } catch (e) { /* no storage */ }
 const save = () => { try { localStorage.setItem('dio-state', JSON.stringify({ lines: S.lines, domain: S.domain, cons: S.cons, searchSec: S.searchSec })); } catch (e) { /* ignore */ } };
+// A problem travels in the URL as #q-<hex of UTF-8 JSON>: claude.ai passes only a plain #name (letters, digits,
+// hyphens) from the artifact's link to the page, so the site's "Open in Claude" link encodes the equation this way.
+const CLAUDE_URL = 'https://claude.ai/artifact/WzG9t4ZVeRQUVnFyGM7j9A';
+function problemHash(lines) { const j = JSON.stringify({ l: lines, d: S.domain, c: Object.keys(S.cons).filter(k => S.cons[k]) }); return 'q-' + Array.from(new TextEncoder().encode(j), b => b.toString(16).padStart(2, '0')).join(''); }
+(function loadFromHash() {
+  const m = /^#q-((?:[0-9a-f]{2}){1,4000})$/.exec(location.hash); if (!m) return;
+  try {
+    const o = JSON.parse(new TextDecoder().decode(new Uint8Array(m[1].match(/../g).map(x => parseInt(x, 16)))));
+    if (!Array.isArray(o.l) || !o.l.length) return;
+    S.lines = o.l.slice(0, 12).map(x => String(x).slice(0, 2000)); S.domain = o.d === 'Q' ? 'Q' : 'Z';
+    for (const k in S.cons) S.cons[k] = Array.isArray(o.c) && o.c.includes(k);
+  } catch (e) { /* not ours */ }
+})();
 
 /* ---------------- editor ---------------- */
 $('#examples').innerHTML += EXAMPLES.map((x, i) => `<option value="${i}">${esc(x.l)}</option>`).join('');
@@ -1140,9 +1153,16 @@ const TIERS = [['quick', 'Quick'], ['default', 'Standard'], ['complex', 'Deep']]
 S.tier = 'complex';
 let claudeCtl = null; const activity = [];
 function renderClaudePanel() {
-  const el = $('#claude'); const P = S.P; if (!P || !P.ok || !IN_CLAUDE) { el.innerHTML = ''; return; }
+  const el = $('#claude'); const P = S.P; if (!P || !P.ok) { el.innerHTML = ''; return; }
   const head = `<div class="sec"><span class="am-label">Ask Claude</span></div>`;
   const v = verdict() || {}; const settled = v.b === 'complete' || v.b === 'none';
+  if (!IN_CLAUDE) { // affinemess.com: Claude runs in the Claude version of the page, on the visitor's own account
+    const href = CLAUDE_URL + '#' + problemHash((S.ranLines || '').split('\n').filter(l => l.trim()));
+    el.innerHTML = head + `<div class="card"><p>${esc(settled ? 'Claude can add what the Analyzer cannot: why the method works, a proof you can follow, the history and literature, and related equations worth trying.' : 'Claude can look for a transformation or a proof, search for more solutions with the Analyzer\'s exact tools, connect it to the literature, and say honestly what is known.')}</p>
+      <div class="claude-actions"><a class="am-btn is-on" href="${esc(href)}" target="_blank" rel="noopener" style="text-decoration:none">${settled ? 'Ask Claude to explain' : 'Ask Claude to dig deeper'} &#8599;</a></div>
+      <p class="note">This opens the same Analyzer inside Claude, with this equation filled in. Ask Claude runs there, on your own Claude account, so you need to be signed in to Claude; you approve it the first time.</p></div>`;
+    return;
+  }
   const why = settled ? 'The Analyzer has settled this equation. Claude can add what it cannot: why the method works, a proof you can follow, the history and literature, and related equations worth trying.' : 'The Analyzer has not settled this equation. Claude can look for a transformation or a proof, search for more solutions with the Analyzer\'s exact tools, connect it to the literature, and say honestly what is known.';
   const state = S.claudeBusy ? '' : S.claude ? `<p class="note">Claude's report for this equation is below (${esc(TIERS.find(t => t[0] === S.claude.tier)?.[1] || S.claude.tier)}${S.claude.fromCache ? ', saved' : ''}).</p>` : `<p class="note">Not run yet for this equation. It runs only when you click, on your own Claude usage.</p>`;
   const tierHelp = `<p class="note">Quick: a short take in seconds. Standard: about a minute. Deep: the most capable model, a few minutes, best for unsettled equations.</p>`;

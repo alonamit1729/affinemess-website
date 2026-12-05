@@ -291,6 +291,8 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
       <p>When no complete algorithm applies, the Analyzer searches outward from 0. It picks one variable to solve for exactly (by integer root-finding) and runs through the others in growing boxes: first all values with absolute value 0, then 1, then 2, and so on, until the time limit runs out. The report states the box it finished. For example, "every solution with |x| ≤ 6726399" means every such x was tried and the matching y values were all found, however large. For rational solutions the box bounds the numerators and the common denominator. <em>Keep searching</em> continues from the edge of that box.</p>
       <h3>The time limit</h3>
       <p>The <em>Time limit</em> setting (5, 15 or 60 seconds) applies to everything the Analyzer runs on its own: the exact solvers (for example the binary quadratic solver, whose slow steps are the continued fraction of √D, factoring, and finding which powers of the unit give integers), the enumeration of bounded regions, and the search. Everything runs in your browser, in the background, so a longer limit costs nothing but waiting. If an exact solver runs out of time, the Analyzer says which step it was on and offers to try again with more time.</p>
+      <h3 data-site-only>Asking Claude</h3>
+      <p data-site-only>Every report has an <em>Ask Claude</em> button. It opens the same Analyzer inside Claude with the equation filled in, where Claude can read the findings and use the Analyzer's exact tools: verification, deeper searches, congruences, identities, the Mordell table. That runs on your own Claude account, so it needs a Claude sign-in.</p>
       <h3 data-claude-only>How Claude helps</h3>
       <p data-claude-only>Claude reads the Analyzer's findings and can call its tools: exact verification of a proposed solution, a deeper search, a congruence check modulo any m, an identity checker for algebraic rewrites, the Mordell-curve table, and the Analyzer itself on a reduced equation (plus SymPy, once Python is loaded). The families Claude reports are checked by the Analyzer: listed members verified, parametrizations expanded. Claude's references are compared with the curated bibliography below; anything outside it is marked unverified. Calls run on your own Claude account.</p>
       <h3>Computing elsewhere</h3>
@@ -2476,6 +2478,19 @@ const S = { searchSec: 5, lines: ['6x^3 - 8x^2y = 4'], domain: 'Z', cons: { posi
   P: null, cls: null, code: null, res: {}, kb: [], claude: null, claudeBusy: false, idLog: [], runId: 0, claudeVerified: new Set(), dbChecked: false };
 try { const saved = JSON.parse(localStorage.getItem('dio-state') || 'null'); if (saved && Array.isArray(saved.lines) && saved.lines.length) { S.lines = saved.lines; S.domain = saved.domain === 'Q' ? 'Q' : 'Z'; Object.assign(S.cons, saved.cons || {}); S.searchSec = [5, 15, 60].includes(+saved.searchSec) ? +saved.searchSec : 5; } } catch (e) { /* no storage */ }
 const save = () => { try { localStorage.setItem('dio-state', JSON.stringify({ lines: S.lines, domain: S.domain, cons: S.cons, searchSec: S.searchSec })); } catch (e) { /* ignore */ } };
+// A problem travels in the URL as #q-<hex of UTF-8 JSON>: claude.ai passes only a plain #name (letters, digits,
+// hyphens) from the artifact's link to the page, so the site's "Open in Claude" link encodes the equation this way.
+const CLAUDE_URL = 'https://claude.ai/artifact/WzG9t4ZVeRQUVnFyGM7j9A';
+function problemHash(lines) { const j = JSON.stringify({ l: lines, d: S.domain, c: Object.keys(S.cons).filter(k => S.cons[k]) }); return 'q-' + Array.from(new TextEncoder().encode(j), b => b.toString(16).padStart(2, '0')).join(''); }
+(function loadFromHash() {
+  const m = /^#q-((?:[0-9a-f]{2}){1,4000})$/.exec(location.hash); if (!m) return;
+  try {
+    const o = JSON.parse(new TextDecoder().decode(new Uint8Array(m[1].match(/../g).map(x => parseInt(x, 16)))));
+    if (!Array.isArray(o.l) || !o.l.length) return;
+    S.lines = o.l.slice(0, 12).map(x => String(x).slice(0, 2000)); S.domain = o.d === 'Q' ? 'Q' : 'Z';
+    for (const k in S.cons) S.cons[k] = Array.isArray(o.c) && o.c.includes(k);
+  } catch (e) { /* not ours */ }
+})();
 
 /* ---------------- editor ---------------- */
 $('#examples').innerHTML += EXAMPLES.map((x, i) => `<option value="${i}">${esc(x.l)}</option>`).join('');
@@ -3418,9 +3433,16 @@ const TIERS = [['quick', 'Quick'], ['default', 'Standard'], ['complex', 'Deep']]
 S.tier = 'complex';
 let claudeCtl = null; const activity = [];
 function renderClaudePanel() {
-  const el = $('#claude'); const P = S.P; if (!P || !P.ok || !IN_CLAUDE) { el.innerHTML = ''; return; }
+  const el = $('#claude'); const P = S.P; if (!P || !P.ok) { el.innerHTML = ''; return; }
   const head = `<div class="sec"><span class="am-label">Ask Claude</span></div>`;
   const v = verdict() || {}; const settled = v.b === 'complete' || v.b === 'none';
+  if (!IN_CLAUDE) { // affinemess.com: Claude runs in the Claude version of the page, on the visitor's own account
+    const href = CLAUDE_URL + '#' + problemHash((S.ranLines || '').split('\n').filter(l => l.trim()));
+    el.innerHTML = head + `<div class="card"><p>${esc(settled ? 'Claude can add what the Analyzer cannot: why the method works, a proof you can follow, the history and literature, and related equations worth trying.' : 'Claude can look for a transformation or a proof, search for more solutions with the Analyzer\'s exact tools, connect it to the literature, and say honestly what is known.')}</p>
+      <div class="claude-actions"><a class="am-btn is-on" href="${esc(href)}" target="_blank" rel="noopener" style="text-decoration:none">${settled ? 'Ask Claude to explain' : 'Ask Claude to dig deeper'} &#8599;</a></div>
+      <p class="note">This opens the same Analyzer inside Claude, with this equation filled in. Ask Claude runs there, on your own Claude account, so you need to be signed in to Claude; you approve it the first time.</p></div>`;
+    return;
+  }
   const why = settled ? 'The Analyzer has settled this equation. Claude can add what it cannot: why the method works, a proof you can follow, the history and literature, and related equations worth trying.' : 'The Analyzer has not settled this equation. Claude can look for a transformation or a proof, search for more solutions with the Analyzer\'s exact tools, connect it to the literature, and say honestly what is known.';
   const state = S.claudeBusy ? '' : S.claude ? `<p class="note">Claude's report for this equation is below (${esc(TIERS.find(t => t[0] === S.claude.tier)?.[1] || S.claude.tier)}${S.claude.fromCache ? ', saved' : ''}).</p>` : `<p class="note">Not run yet for this equation. It runs only when you click, on your own Claude usage.</p>`;
   const tierHelp = `<p class="note">Quick: a short take in seconds. Standard: about a minute. Deep: the most capable model, a few minutes, best for unsettled equations.</p>`;
