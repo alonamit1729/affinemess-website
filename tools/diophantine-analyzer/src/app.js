@@ -939,7 +939,7 @@ function allSolutions0() {
   if (S.res.search) S.res.search.solutions.forEach(v => add(v, 'search'));
   if (S.res.known) S.res.known.sols.forEach(s => add(s.vals, 'literature', { by: s.by, ref: s.ref }));
   const key = DE.eqKey(P);
-  for (const k of S.kb) if (k.eqKey === key && k.kind === 'solution' && k.status === 'verified' && Array.isArray(k.values)) { try { if (DE.verify(P, rationalTuple(k.values)).ok) add(k.values, 'log', { by: k.by }); } catch (e) { /* stale */ } }
+  for (const k of kbView()) if (k.eqKey === key && k.kind === 'solution' && k.status === 'verified' && Array.isArray(k.values)) { try { if (DE.verify(P, rationalTuple(k.values)).ok) add(k.values, 'log', { by: k.by }); } catch (e) { /* stale */ } }
   if (S.claude && S.claude.sols) S.claude.sols.filter(s => s.ok).forEach(s => add(s.vals, 'Claude'));
   const ed = eslpFam();
   if (ed) { const all = [...seen.values()]; const triv = all.filter(s => DE.eslpKey(ed, s.vals).trivial); S.trivialCount = triv.length; return S.showTrivial ? all : all.filter(s => !DE.eslpKey(ed, s.vals).trivial); }
@@ -952,7 +952,7 @@ function eslpFam() { const f = S.cls && S.cls.fam.find(f => f.id === 'eslp'); re
 
 function certFor(P) {
   if (!P || !P.ok || P.domain !== 'Z') return null; const key = DE.eqKey(P);
-  return (S.sessionCerts || []).find(c => c.eqKey === key) || S.kb.find(k => k.kind === 'certificate' && k.eqKey === key && Array.isArray(k.values)) || null;
+  return (S.sessionCerts || []).find(c => c.eqKey === key) || kbView().find(k => k.kind === 'certificate' && k.eqKey === key && Array.isArray(k.values)) || null;
 }
 /* ± symmetry: variables that occur only to even powers, and a joint sign flip of the rest */
 function symmetry() { if (!S.P || !S.P.ok || S.cons.positive || S.cons.nonneg) return null; const s = DE.signSymmetry(S.P); return (s.even.length || s.joint) ? s : null; }
@@ -1236,7 +1236,7 @@ async function certifyFromSage() {
   if (missing.length) { say(`The pasted list misses (${missing[0].vals.join(', ')}), which is a verified solution, so it cannot be the complete list for this equation.`, true); return; }
   const entry = { kind: 'certificate', eqKey: DE.eqKey(P), eqTex: P.src.join(',\\ '), domain: 'Z', values: tuples, status: 'verified', by: 'Sage', source: 'Sage (generated code, output pasted by you)', text: `${today()}: Sage certified the complete list of ${tuples.length} integer solution${tuples.length === 1 ? '' : 's'}; each re-verified by exact substitution.` };
   S.sessionCerts = (S.sessionCerts || []).concat([Object.assign({ created: today() }, entry)]);
-  try { if (db || !IN_CLAUDE) await addKB(entry); say(IN_CLAUDE ? 'Certified and logged.' : 'Certified for this visit.'); } catch (err) { say('Certified for this session; not logged: ' + err.message, true); }
+  try { const r = (db || !IN_CLAUDE) ? await addKB(entry) : null; say(IN_CLAUDE ? 'Certified and ' + savedWord(r) + '.' : 'Certified for this visit.'); } catch (err) { say('Certified for this session; not logged: ' + err.message, true); }
   renderAll(); plotFit();
   const done = $('#certDone'); if (done) done.scrollIntoView({ block: 'nearest' });
 }
@@ -1255,8 +1255,8 @@ let sample = null, db = null, user = null;
 const hasClaude = typeof window.claude === 'object' && window.claude && typeof window.claude.use === 'function';
 if (hasClaude) {
   claude.use('sample').then(s => { sample = s; renderClaudePanel(); }).catch(() => {});
-  claude.use('db').then(d => { db = d; S.dbChecked = true; if (db) { subscribeLog(); loadCachedReport(); } else renderLog(); }).catch(() => { S.dbChecked = true; renderLog(); });
-  claude.use('user').then(u => { user = u; }).catch(() => {});
+  claude.use('db').then(d => { db = d; S.dbChecked = true; if (db) { subscribeLog(); subscribePending(); loadCachedReport(); } else renderLog(); }).catch(() => { S.dbChecked = true; renderLog(); });
+  claude.use('user').then(u => { user = u; subscribePending(); }).catch(() => {});
 }
 const TIERS = [['quick', 'Quick'], ['default', 'Standard'], ['complex', 'Deep']];
 S.tier = 'complex';
@@ -1471,22 +1471,76 @@ function subscribeLog() {
 function renderLog() {
   const el = $('#logList'); if (!el) return;
   if (!db) { el.innerHTML = `<p class="empty">${hasClaude ? (S.dbChecked ? 'The log needs Claude\'s storage, which is not available in this view.' : 'Loading…') : 'Open the Analyzer inside Claude to keep a shared log.'}</p>`; return; }
-  if (!S.kb.length) { el.innerHTML = '<p class="empty">Nothing yet. Verified solutions, references and notes will appear here, dated.</p>'; return; }
-  el.innerHTML = S.kb.map(k => `<div class="logentry"><button class="am-btn x" data-kbdel="${esc(k.id)}" aria-label="Remove entry">Remove</button><span class="d">${esc(k.created || '')}</span> ${badge(k.status === 'verified' ? 'ok' : k.status === 'refuted' ? 'bad' : 'open', k.status || 'note')}<br>${esc(k.text || '')}${k.eqTex ? `<div style="font-size:16px">${tex(k.eqTex)}</div>` : ''}${k.source ? `<div class="note">Source: ${/^https:\/\//.test(k.source) ? httpsLink(k.source, k.source) : esc(k.source)}</div>` : ''}${k.assessment ? `<div class="note rich">${rich(k.assessment)}</div>` : ''}</div>`).join('');
+  const entryBody = k => `<span class="d">${esc(k.created || '')}</span> ${badge(k.proposedStatus === 'verified' || k.status === 'verified' ? 'ok' : 'open', k.proposedStatus || k.status || 'note')}<br>${esc(k.text || '')}${k.eqTex ? `<div style="font-size:16px">${tex(k.eqTex)}</div>` : ''}${k.source ? `<div class="note">Source: ${/^https:\/\//.test(k.source) ? httpsLink(k.source, k.source) : esc(k.source)}</div>` : ''}${k.assessment ? `<div class="note rich">${rich(k.assessment)}</div>` : ''}`;
+  const queue = S.isOwner ? S.pendingAll.filter(i => i.status === 'pending') : [];
+  const mine = S.isOwner ? [] : (S.myPending || []).slice().reverse();
+  const head = (queue.length ? `<h3>Waiting for approval (${queue.length})</h3>` + queue.map(i => `<div class="logentry"><span class="note">From visitor ${esc(String(i.uid).slice(0, 8))}, ${esc(i.submitted || '')}</span><br>${entryBody(i)}<div class="row"><button class="am-btn" data-pend="${esc(i.pid)}" data-uid="${esc(i.uid)}" data-ok="1">Approve</button><button class="am-btn" data-pend="${esc(i.pid)}" data-uid="${esc(i.uid)}" data-ok="0">Reject</button></div></div>`).join('') : '')
+    + (mine.length ? `<h3>Your submissions</h3>` + mine.map(i => `<div class="logentry">${badge(i.status === 'approved' ? 'complete' : i.status === 'rejected' ? 'none' : 'open', i.status)} ${entryBody(i)}</div>`).join('') : '')
+    + ((queue.length || mine.length) ? '<h3>Entries</h3>' : '');
+  if (!S.kb.length) { el.innerHTML = head + '<p class="empty">Nothing yet. Verified solutions, references and notes will appear here, dated.</p>'; return; }
+  el.innerHTML = head + S.kb.map(k => `<div class="logentry">${S.isOwner ? `<button class="am-btn x" data-kbdel="${esc(k.id)}" aria-label="Remove entry">Remove</button>` : ''}<span class="d">${esc(k.created || '')}</span> ${badge(k.status === 'verified' ? 'ok' : k.status === 'refuted' ? 'bad' : 'open', k.status || 'note')}<br>${esc(k.text || '')}${k.eqTex ? `<div style="font-size:16px">${tex(k.eqTex)}</div>` : ''}${k.source ? `<div class="note">Source: ${/^https:\/\//.test(k.source) ? httpsLink(k.source, k.source) : esc(k.source)}</div>` : ''}${k.assessment ? `<div class="note rich">${rich(k.assessment)}</div>` : ''}</div>`).join('');
+}
+/* Visitors' entries wait in pending/<their user id> (an array of items) until the owner, or Claude acting for the
+   owner through the db tools, approves them into kb. Rules: pending: read admin, write owner; pending/{self}: read
+   and write by its author. See NOTES.md, "Pending log entries". */
+S.myPending = []; S.pendingAll = []; S.isOwner = false;
+const kbView = () => S.kb.concat((S.myPending || []).filter(i => i.status === 'pending').map(i => Object.assign({}, i, { status: i.proposedStatus || 'note' })));
+let unsubPending = null, unsubMine = null;
+async function subscribePending() {
+  if (!db) return;
+  if (!unsubPending) try { // only the owner (or an Editor) can read the whole queue; anyone else gets an error and stays a visitor
+    unsubPending = db.collection('pending').onSnapshot(snap => {
+      S.isOwner = true; S.ownerChecked = true; S.pendingAll = [];
+      snap.docs.forEach(d => { const items = (d.data() || {}).items; if (Array.isArray(items)) items.forEach(i => S.pendingAll.push(Object.assign({ uid: d.id }, i))); });
+      renderLog();
+    }, () => { S.isOwner = false; S.ownerChecked = true; renderLog(); });
+  } catch (e) { /* visitor */ }
+  if (!user || unsubMine) return;
+  try { const id = await user.id(); if (!id) return; S.myId = id;
+    unsubMine = db.doc('pending/' + id).onSnapshot(d => { S.myPending = (d.exists && Array.isArray((d.data() || {}).items)) ? d.data().items : []; renderLog(); renderSolutions(); plotDraw(); }, () => {});
+  } catch (e) { /* signed out */ }
+}
+async function pendingWrite(mutate) { // read-modify-write of the visitor's own pending doc
+  if (!user) throw new Error('Sign in to Claude to send entries to the log.');
+  const id = S.myId || await user.id(); S.myId = id; const ref = db.doc('pending/' + id);
+  const snap = await ref.get(); const items = snap.exists && Array.isArray((snap.data() || {}).items) ? snap.data().items.slice() : [];
+  const out = mutate(items); await ref.set({ items: out }); S.myPending = out; return out;
 }
 async function addKB(entry) {
   if (!db && IN_CLAUDE) throw new Error('The log is not available in this view.');
-  if (entry.kind === 'solution' && S.kb.some(k => k.kind === 'solution' && k.eqKey === entry.eqKey && Array.isArray(k.values) && k.values.join(',') === entry.values.join(','))) return null;
+  if (entry.kind === 'solution' && kbView().some(k => k.kind === 'solution' && k.eqKey === entry.eqKey && Array.isArray(k.values) && k.values.join(',') === entry.values.join(','))) return null;
   const body = Object.assign({ created: today(), by: 'user', status: 'note' }, entry);
+  if (S.ran && body.eqKey && !body.lines) { body.lines = S.ran.l.slice(); body.cons = S.ran.c.slice(); } // lets a reviewer rebuild the problem
   if (!IN_CLAUDE) { S.kb = [Object.assign({ id: 'local' + S.kb.length }, body)].concat(S.kb); return null; }
-  return db.collection('kb').add(JSON.parse(JSON.stringify(body)));
+  const clean = JSON.parse(JSON.stringify(body));
+  if (S.isOwner) return db.collection('kb').add(clean);
+  if (!S.ownerChecked) { try { return await db.collection('kb').add(clean); } catch (e) { /* not the owner: queue it */ } }
+  const pid = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  await pendingWrite(items => items.concat([Object.assign({}, clean, { pid, proposedStatus: clean.status, status: 'pending', submitted: today() })]).slice(-200));
+  renderLog();
+  return { pending: true, update: f => pendingWrite(items => items.map(i => i.pid === pid ? Object.assign({}, i, f.status ? { proposedStatus: f.status } : {}, f.assessment ? { assessment: f.assessment } : {}) : i)) };
 }
+const savedWord = r => r && r.pending ? 'sent to the log for approval' : 'logged';
+async function decidePending(uid, pid, approve) { // owner only
+  const ref = db.doc('pending/' + uid); const snap = await ref.get(); if (!snap.exists) return;
+  const items = Array.isArray(snap.data().items) ? snap.data().items : []; const it = items.find(i => i.pid === pid); if (!it || it.status !== 'pending') return;
+  if (approve) {
+    const k = Object.assign({}, it, { status: it.proposedStatus || 'note', approved: today(), submittedBy: uid });
+    delete k.pid; delete k.proposedStatus; delete k.uid;
+    await db.collection('kb').add(JSON.parse(JSON.stringify(k)));
+  }
+  await ref.set({ items: items.map(i => i.pid === pid ? Object.assign({}, i, { status: approve ? 'approved' : 'rejected', decided: today() }) : i) });
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-pend]'); if (!b || !db || !S.isOwner) return;
+  b.disabled = true; try { await decidePending(b.dataset.uid, b.dataset.pend, b.dataset.ok === '1'); } catch (err) { b.disabled = false; b.textContent = 'Failed: ' + err.message; }
+});
 document.addEventListener('click', async e => {
   const d = e.target.closest('[data-kbdel]'); if (d && db) { try { await db.doc('kb/' + d.dataset.kbdel).delete(); } catch (err) { /* ignore */ } }
 });
 $('#noteAdd').addEventListener('click', async () => {
   const text = $('#noteText').value.trim(); if (!text) return; const msg = $('#noteMsg');
-  try { await addKB({ kind: 'note', text: `${today()}: ${text}`, source: $('#noteSrc').value.trim(), status: 'note' }); $('#noteText').value = ''; $('#noteSrc').value = ''; msg.textContent = 'Added.'; msg.className = 'msg'; }
+  try { const r = await addKB({ kind: 'note', text: `${today()}: ${text}`, source: $('#noteSrc').value.trim(), status: 'note' }); $('#noteText').value = ''; $('#noteSrc').value = ''; msg.textContent = r && r.pending ? 'Sent for approval.' : 'Added.'; msg.className = 'msg'; }
   catch (err) { msg.textContent = err.message; msg.className = 'msg bad'; }
 });
 const eqLabel = P => P.src.join(',\\ ');
@@ -1501,9 +1555,15 @@ async function saveReport(o) { if (!db) return; try { await db.doc('reports/' + 
 async function loadCachedReport() { S.cachedReport = null; if (!db || !S.P || !S.P.ok) return; const id = S.runId; try { const snap = await db.doc('reports/' + DE.hashKey(DE.eqKey(S.P) + '|' + S.domain + '|' + JSON.stringify(S.cons))).get(); if (id === S.runId && snap.exists) { S.cachedReport = snap.data(); renderClaudePanel(); } } catch (e) { /* ignore */ } }
 
 /* ---------------- disagree / contribute ---------------- */
-function renderContribute() {
+function renderContribute() { // keeps what the visitor is typing across re-renders (a search finishing re-renders the report)
+  const keep = ['cKind', 'cText', 'cSrc'].map(id => { const x = $('#' + id); return x && x.type !== 'hidden' ? [id, x.value] : null; }).filter(Boolean);
+  const key0 = S.contribKey; S.contribKey = S.P && S.P.ok ? DE.eqKey(S.P) : null;
+  renderContribute0();
+  if (key0 === S.contribKey) for (const [id, v] of keep) { const x = $('#' + id); if (x) x.value = v; }
+}
+function renderContribute0() {
   const P = S.P, el = $('#contribute'); if (!P || !P.ok) { el.innerHTML = ''; return; }
-  const key = DE.eqKey(P); const mine = S.kb.filter(k => k.eqKey === key && k.kind !== 'solution');
+  const key = DE.eqKey(P); const mine = kbView().filter(k => k.eqKey === key && k.kind !== 'solution');
   if (!IN_CLAUDE) {
     el.innerHTML = `<div class="sec"><span class="am-label">Know a solution it missed?</span></div><div class="card">
     <p class="note">Type it here and the Analyzer checks it by exact substitution. A verified solution joins the list and the picture for this visit.</p>
@@ -1530,11 +1590,11 @@ document.addEventListener('click', async e => {
     const v = DE.verify(P, vals); const tup = vals.map(DE.rstr);
     if (!v.ok) { say(`That does not check out: ${v.why.join('; ')}.`, true); return; }
     say(`Verified: (${tup.join(', ')}) is a solution.${IN_CLAUDE ? '' : ' Added to the list for this visit.'}`);
-    try { await addKB({ kind: 'solution', eqKey: key, eqTex: eqLabel(P), domain: S.domain, values: tup, status: 'verified', by: 'user', text: `${today()}: added ${S.domain === 'Z' ? 'an integer' : 'a rational'} solution (${tup.join(', ')}), verified by exact substitution.`, source: src }); } catch (err) { say('Verified, but not saved: ' + err.message, true); }
+    try { const r = await addKB({ kind: 'solution', eqKey: key, eqTex: eqLabel(P), domain: S.domain, values: tup, status: 'verified', by: 'user', text: `${today()}: added ${S.domain === 'Z' ? 'an integer' : 'a rational'} solution (${tup.join(', ')}), verified by exact substitution.`, source: src }); if (r && r.pending) say(`Verified: (${tup.join(', ')}) is a solution, and it was sent to the log for approval.`); } catch (err) { say('Verified, but not saved: ' + err.message, true); }
     renderSolutions(); plotDraw(); return;
   }
   let ref = null;
-  try { ref = await addKB({ kind, eqKey: key, eqTex: eqLabel(P), domain: S.domain, status: 'pending', by: 'user', text: `${today()}: ${kind}: ${text}`, source: src }); say('Logged.'); } catch (err) { say('Not saved: ' + err.message, true); }
+  try { ref = await addKB({ kind, eqKey: key, eqTex: eqLabel(P), domain: S.domain, status: 'pending', by: 'user', text: `${today()}: ${kind}: ${text}`, source: src }); say(ref && ref.pending ? 'Sent to the log for approval.' : 'Logged.'); } catch (err) { say('Not saved: ' + err.message, true); }
   if (e.target.id === 'cAsk' && sample) {
     say('Asking Claude…');
     try {

@@ -159,3 +159,21 @@ an API key behind a small server.
      (same model; compare generators as bases); v K–M cubic Thue tables
      (https://bmatschke.github.io/solving-classical-diophantine-equations/#data-for-cubic-thue-equations), integral
      solutions only over ℤ.
+
+## Pending log entries (2026-12-05)
+- Only the owner writes `kb`. Anyone else's entries (solutions, Sage certificates, notes, references, arguments, Claude's
+  verified solutions) go to `pending/<their user id>`, one doc with an `items` array; each item keeps the kb entry's fields
+  plus `pid`, `proposedStatus`, `status: 'pending'`, `submitted`, and `lines`/`cons` (the raw equations, so a reviewer can
+  rebuild the problem). The submitter's pending solutions and certificates count for them at once (`kbView()`).
+- db rules (declared on the artifact): `""` read view / write owner; `pending` read admin / write owner;
+  `pending/{self}` read view / write view. A public artifact refuses looser rules, so declaring them needs public sharing
+  off for a moment (the owner turns it off, Claude declares, the owner turns it back on).
+- The owner sees "Waiting for approval (n)" in the Log pane with Approve / Reject. Approve adds a kb entry
+  (`status: proposedStatus`, `approved`, `submittedBy`) and marks the item `approved`; Reject marks it `rejected`.
+  Visitors see "Your submissions" with each status. Remove buttons show only to the owner.
+- Claude reviewing for the owner (Alon's wish once traffic grows: Claude approves most, brings unsure ones to him):
+  `db_list` collection `pending` on the artifact, save the lines to a file, `node review/check_pending.js file`.
+  Approve only items it prints OK for (solutions and certificates, re-verified exactly): `db_write` a kb doc with the
+  same fields as the page's Approve, then `update` `pending/<uid>` with that item's status set, using `ifVersion`.
+  References, arguments and notes print NEEDS JUDGMENT: check the source; when unsure, ask Alon.
+- Tests: `tests/pending_test.py` (mock `window.claude` with these rules, visitor and owner pages).
