@@ -154,6 +154,11 @@ input[type=range] { accent-color:var(--accent); }
 .fd-cathead h2{ font-family:var(--serif); font-style:italic; font-weight:400; font-size:24px; line-height:1.15; margin:0; font-variation-settings:"opsz" 144, "SOFT" 80; }
 .fd-cathead .st{ font-family:var(--mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-faint); white-space:nowrap; }
 .fd-cathead .st.complete{ color:var(--ink); }
+.fd-hright{ display:inline-flex; align-items:baseline; gap:14px; white-space:nowrap; }
+.fd-plink{ font-family:var(--mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-faint); background:none; border:0; padding:0; cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
+.fd-plink svg{ width:12px; height:12px; }
+@media (max-width:640px){ .fd-cathead .fd-hright{ grid-column:1/3; } }
+.fd-plink:hover, .fd-plink:focus-visible{ color:var(--accent); outline:none; }
 .fd-cathead p{ grid-column:1/3; margin:0; font-size:14.5px; color:var(--ink-soft); max-width:78ch; }
 .fd-cathead p.src{ font-size:12.5px; color:var(--ink-faint); }
 .fd-cards{ max-width:1100px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fill, minmax(190px,1fr)); gap:12px; align-items:start; }
@@ -627,6 +632,12 @@ const DATA = __DATA__;
     if(/(^|\.)affinemess\.com$/.test(location.hostname)) return 'https://affinemess.com/#applets/'+TOOL_SLUG+'/'+tail;
     return new URL('construction-tool.html#'+tail,location.href).href;   // a local copy
   }
+  // permanent link to a cell's page: on the site it opens the applet in the homepage viewer at this entry
+  function entryLink(n,d){
+    const tail='n'+String(n).replace('–','-')+'d'+d;
+    if(/(^|\.)affinemess\.com$/.test(location.hostname)) return 'https://affinemess.com/#applets/fixed-distances/'+tail;
+    return location.href.split('#')[0]+'#'+tail;
+  }
   async function copyText(t){
     try{ await navigator.clipboard.writeText(t); return true; }catch(e){}
     const ta=document.createElement('textarea'); ta.value=t; ta.style.cssText='position:fixed;opacity:0';
@@ -661,7 +672,7 @@ const DATA = __DATA__;
     const nLabel=c.n, dLabel=c.d;
     let st= cat.complete?'<span class="st complete">complete list</span>':'<span class="st">known configurations · lower bounds</span>';
     // title, then the notes, then the filter bar (filled once the cell's index loads), then the cards
-    let h=`<div class="fd-cathead"><h2>${esc(cat.title)}</h2>${st}</div><div class="fd-cathead"><p>${linky(c.note||'')} ${linky(cat.note||'')}</p>${cat.sources.length?`<p class="src">${cat.sources.map(linky).join(' · ')}</p>`:''}</div>${cat.items.length?'<div class="fd-filter" hidden></div>':''}`;
+    let h=`<div class="fd-cathead"><h2>${esc(cat.title)}</h2><span class="fd-hright">${st}<button class="fd-plink" type="button" title="Copy a permanent link to this entry">${LINKSVG}<span>copy link</span></button></span></div><div class="fd-cathead"><p>${linky(c.note||'')} ${linky(cat.note||'')}</p>${cat.sources.length?`<p class="src">${cat.sources.map(linky).join(' · ')}</p>`:''}</div>${cat.items.length?'<div class="fd-filter" hidden></div>':''}`;
     if(!cat.items.length){ h+=`<div class="fd-empty">No configuration is known in this range.</div>`; }
     else{
       h+='<div class="fd-cards"></div><div class="fd-more"></div>';
@@ -717,6 +728,9 @@ const DATA = __DATA__;
       } else more.innerHTML='';
     }
     catEl.innerHTML=h; catEl.scrollTop=0;
+    { const pb=catEl.querySelector('.fd-plink'); if(pb) pb.addEventListener('click',async()=>{
+        const ok=await copyText(entryLink(c.n,c.d)); const t=pb.querySelector('span');
+        t.textContent=ok?'link copied':'copy failed'; setTimeout(()=>{ t.textContent='copy link'; },1600); }); }
     stopAll(); shown=0;
     const fstate=pendingFilter; pendingFilter='';
     if(fstate){ pendingCard=0; catEl.querySelector('.fd-cards')&&(catEl.querySelector('.fd-cards').dataset.wait='1'); } else showMore();
