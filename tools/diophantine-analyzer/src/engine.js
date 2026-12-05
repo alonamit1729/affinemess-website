@@ -840,88 +840,144 @@ const KNOWN = {
 };
 
 /* ================= Code generation for Sage / Magma / SymPy ================= */
-/* ---- "Compute elsewhere": code that solves the equation where a method exists, and says what it computes ---- */
+/* ---- "Compute elsewhere": code that solves the equation where a method exists, and says what it computes ----
+   The output explains itself: each step is printed, every symbol is defined before it is used, and lists of
+   solutions come one per line, numbered. say() writes one printed line in the language's own syntax. */
+const sayPy = (t, ...ex) => `print("${t}"${ex.length ? ' % (' + ex.join(', ') + (ex.length === 1 ? ',' : '') + ')' : ''})`;
+const sayMg = (t, ...ex) => `printf "${t.replace(/%s/g, '%o')}\\n"${ex.length ? ', ' + ex.join(', ') : ''};`;
 // Pell-type X^2 - D*Y^2 = N (D > 0 not a square): continued fraction of sqrt(D), fundamental unit, Nagell's bounds.
-// pre/post: lines that set up a reduction (general binary quadratics) and map (X, Y) back to the user's variables.
+// o.X, o.Y: names shown for the two unknowns; o.back: steps that map the solutions back to another equation.
 function pellCode(D, N, o = {}) {
-  const X = o.X || 'x', Y = o.Y || 'y', head = o.head || `# ${X}^2 - ${D}*${Y}^2 = ${N}`;
-  const back = o.back; // { py: [lines], mg: [lines], label } maps (x, y) of the Pell equation to the user's tuple, or null
-  const py = [head, 'from math import isqrt', `D, N = ${D}, ${N}`, 'print("sqrt(%d) as a continued fraction:" % D, continued_fraction(sqrt(D)))',
-    '# expand sqrt(D) = [a0; a1, a2, ...] exactly and follow its convergents p/q',
-    'a0 = isqrt(D); m, d, a = 0, 1, a0', 'p0, p, q0, q = 1, a0, 0, 1', 'quotients = [a0]',
-    'while p**2 - D*q**2 != 1:     # the first convergent with p^2 - D*q^2 = 1 is the fundamental solution (Lagrange)',
-    '    m = d*a - m; d = (D - m*m) // d; a = (a0 + m) // d; quotients.append(a)', '    p0, p = p, a*p + p0; q0, q = q, a*q + q0',
-    'x1, y1 = p, q', 'print("partial quotients used:", quotients)', 'print("fundamental solution of x^2 - %d*y^2 = 1:" % D, (x1, y1))',
-    '# every solution of x^2 - D*y^2 = N is +-(u + v*sqrt(D))*(x1 + y1*sqrt(D))^k, k in Z, for one of finitely',
-    "# many fundamental solutions (u, v); Nagell's bounds limit v",
-    'if N == 1:', '    fund = [(1, 0)]', 'else:',
-    '    vmax = isqrt(y1**2 * N // (2*(x1 + 1))) if N > 0 else isqrt(y1**2 * (-N) // (2*(x1 - 1)))', '    print("Nagell\'s bound: 0 <= v <=", vmax)',
-    '    if vmax > 10**7: raise SystemExit("the bound is too large to search here; try Alpern\'s solver")',
-    '    fund = [(s*u, v) for v in range(vmax + 1) for u in [isqrt(max(N + D*v*v, 0))] if u*u == N + D*v*v for s in (1, -1)]',
-    'print("fundamental solutions (u, v):", sorted(set(fund)) or "none, so there are no solutions")',
-    '# more solutions: multiply by the fundamental unit, (x, y) -> (x1*x + D*y1*y, y1*x + x1*y), and its inverse',
-    'sols = set()', 'for u, v in fund:', '    for s in (1, -1):', '        for e in (1, -1):', '            x, y = s*u, s*v',
-    '            for k in range(8):', '                sols.add((x, y)); x, y = x1*x + e*D*y1*y, e*y1*x + x1*y'];
-  if (back) py.push(...back.py); else py.push('print("some solutions with x, y >= 0:", sorted(s for s in sols if min(s) >= 0)[:8])');
-  const mg = [head.replace(/^#/, '//'), `D := ${D}; N := ${N};`, 'a0 := Isqrt(D); m := 0; d := 1; a := a0;', 'p0 := 1; p := a0; q0 := 0; q := 1; quotients := [a0];',
-    '// convergents p/q of sqrt(D) until p^2 - D*q^2 = 1 (Lagrange)', 'while p^2 - D*q^2 ne 1 do',
+  const X = o.X || 'x', Y = o.Y || 'y', back = o.back, gen = N !== 1n || !!back;
+  const eqT = `${X}^2 - ${D}*${Y}^2 = ${N}`;
+  const intro = o.intro || [`We solve ${eqT} in integers (a Pell-type equation).`];
+  const step3 = [`Step 3. Every solution has the form ${X} + ${Y}*sqrt(${D}) = +-(u + v*sqrt(${D}))*(x1 + y1*sqrt(${D}))^k, with k an integer`,
+    `        and (u, v) one of finitely many fundamental solutions: solutions of ${eqT} itself.`];
+  // ---- Sage ----
+  const sg = [`# ${eqT}: continued fractions, then the fundamental solutions`, `D, N = ${D}, ${N}`, 'K.<s> = QuadraticField(D)       # s = sqrt(D), exactly', ...intro.map(t => sayPy(t)), 'print()',
+    'cf = continued_fraction(s)', sayPy('Step 1. As a continued fraction, sqrt(%s) = %s (the block in parentheses repeats forever).', 'D', 'cf'),
+    sayPy('Step 2. The convergents p/q of this continued fraction are the best rational approximations to sqrt(%s).', 'D'),
+    sayPy('        The first one with p^2 - %s*q^2 = 1 gives the fundamental solution (x1, y1) = (p, q): the smallest', 'D'),
+    sayPy('        solution of x^2 - %s*y^2 = 1 in positive integers (Lagrange).', 'D'),
+    'k = 0', 'while cf.convergent(k).numerator()^2 - D*cf.convergent(k).denominator()^2 != 1:', '    k += 1',
+    'x1, y1 = cf.convergent(k).numerator(), cf.convergent(k).denominator()', 'eps = x1 + y1*s', sayPy('        It is convergent number %s:  x1 = %s,  y1 = %s.', 'k', 'x1', 'y1')];
+  if (!gen) sg.push(sayPy(`Step 3. Every solution is ${X} + ${Y}*sqrt(%s) = +-(x1 + y1*sqrt(%s))^k for an integer k (the sign and negative k`, 'D', 'D'),
+    sayPy(`        give the solutions with negative ${X} or ${Y}). Expanding the powers, the solutions with ${X}, ${Y} >= 0 are:`),
+    'for k in [0..5]:', '    a, b = (eps^k).list()', `    ${sayPy(`  k = %s:  ${X} = %s,  ${Y} = %s`, 'k', 'a', 'b')}`, sayPy('  ... and so on: each one is about %s times the previous.', 'eps.n(digits=6)'));
+  else { sg.push(...step3.map(t => sayPy(t)),
+    N > 0n ? 'vmax = isqrt(y1^2*N // (2*(x1 + 1)))     # Nagell: 0 <= v <= y1*sqrt(N/(2(x1 + 1)))' : 'vmax = isqrt(y1^2*(-N) // (2*(x1 - 1)))  # Nagell: 0 <= v <= y1*sqrt(|N|/(2(x1 - 1)))',
+    sayPy("        By Nagell's theorem each class has one with 0 <= v <= %s; checking every such v:", 'vmax'),
+    'if vmax > 10^7: raise ValueError("this bound is too large to search here")',
+    'fund = sorted({(e*isqrt(N + D*v^2), v) for v in [0..vmax] if (N + D*v^2).is_square() for e in [1, -1]})',
+    'if not fund:', `    ${sayPy(`        there are none, so ${eqT} has no integer solutions.`)}`,
+    'for i, (u, v) in enumerate(fund):', `    ${sayPy('  %s.  u = %s,  v = %s', 'i + 1', 'u', 'v')}`);
+    if (back) sg.push(...back.sg);
+    else sg.push(`sols = {tuple((e*(u + v*s)*eps^k).list()) for (u, v) in fund for e in [1, -1] for k in [-6..6]}`, `pos = sorted(t for t in sols if min(t) >= 0)[:8]`,
+      'if fund:', `    ${sayPy(`Step 4. Multiplying by powers of x1 + y1*sqrt(%s) gives all solutions. The smallest with ${X}, ${Y} >= 0:`, 'D')}`,
+      'for i, (a, b) in enumerate(pos):', `    ${sayPy(`  %s.  ${X} = %s,  ${Y} = %s`, 'i + 1', 'a', 'b')}`); }
+  // ---- SymPy (plain Python integers) ----
+  const sp = [`# ${eqT}: continued fractions with SymPy, then SymPy's diop_DN for the fundamental solutions`,
+    'from sympy import sqrt, continued_fraction_periodic, continued_fraction_iterator, continued_fraction_convergents',
+    'from sympy.solvers.diophantine.diophantine import diop_DN', `D, N = ${D}, ${N}`, ...intro.map(t => sayPy(t)), 'print()',
+    'a0, period = continued_fraction_periodic(0, 1, D)',
+    sayPy('Step 1. As a continued fraction, sqrt(%s) = [%s; %s, ...] where the block %s repeats forever.', 'D', 'a0', "', '.join(map(str, period))", 'period'),
+    sayPy('Step 2. The convergents p/q of this continued fraction are the best rational approximations to sqrt(%s).', 'D'),
+    sayPy('        The first one with p^2 - %s*q^2 = 1 gives the fundamental solution (x1, y1) = (p, q): the smallest', 'D'),
+    sayPy('        solution of x^2 - %s*y^2 = 1 in positive integers (Lagrange).', 'D'),
+    'for k, c in enumerate(continued_fraction_convergents(continued_fraction_iterator(sqrt(D)))):', '    if c.p**2 - D*c.q**2 == 1: break',
+    'x1, y1 = int(c.p), int(c.q)', sayPy('        It is convergent number %s:  x1 = %s,  y1 = %s.', 'k', 'x1', 'y1'),
+    'def times_unit(x, y, k):   # (x + y*sqrt(D))*(x1 + y1*sqrt(D))^k, for any integer k', '    for _ in range(abs(k)):',
+    '        x, y = (x1*x + D*y1*y, y1*x + x1*y) if k > 0 else (x1*x - D*y1*y, x1*y - y1*x)', '    return x, y'];
+  if (!gen) sp.push(sayPy(`Step 3. Every solution is ${X} + ${Y}*sqrt(%s) = +-(x1 + y1*sqrt(%s))^k for an integer k (the sign and negative k`, 'D', 'D'),
+    sayPy(`        give the solutions with negative ${X} or ${Y}). Expanding the powers, the solutions with ${X}, ${Y} >= 0 are:`),
+    'for k in range(6):', `    ${sayPy(`  k = %s:  ${X} = %s,  ${Y} = %s`, 'k', '*times_unit(1, 0, k)')}`);
+  else { sp.push(...step3.map(t => sayPy(t)), sayPy("        SymPy's diop_DN finds them (one per class, by the Lagrange-Matthews-Mollin method):"),
+    'fund = sorted({(e*int(u), int(v)) for u, v in diop_DN(D, N) for e in (1, -1)})', 'if not fund:', `    ${sayPy(`        there are none, so ${eqT} has no integer solutions.`)}`,
+    'for i, (u, v) in enumerate(fund):', `    ${sayPy('  %s.  u = %s,  v = %s', 'i + 1', 'u', 'v')}`);
+    if (back) sp.push(...back.sp);
+    else sp.push('sols = {times_unit(e*u, e*v, k) for u, v in fund for e in (1, -1) for k in range(-6, 7)}', 'pos = sorted(t for t in sols if min(t) >= 0)[:8]',
+      'if fund:', `    ${sayPy(`Step 4. Multiplying by powers of x1 + y1*sqrt(%s) gives all solutions. The smallest with ${X}, ${Y} >= 0:`, 'D')}`,
+      'for i, (a, b) in enumerate(pos):', `    ${sayPy(`  %s.  ${X} = %s,  ${Y} = %s`, 'i + 1', 'a', 'b')}`); }
+  // ---- Magma ----
+  const mg = [`// ${eqT}: continued fractions, then the fundamental solutions`, `D := ${D}; N := ${N};`, ...intro.map(t => sayMg(t)), 'print "";',
+    '// the continued fraction of sqrt(D), exactly: a(i+1) = Floor((a0 + m)/d) with the usual recurrence for m, d',
+    'a0 := Isqrt(D); m := 0; d := 1; a := a0; p0 := 1; p := a0; q0 := 0; q := 1; quotients := [a0];',
+    'while p^2 - D*q^2 ne 1 do',
     '  m := d*a - m; d := (D - m^2) div d; a := (a0 + m) div d; Append(~quotients, a);', '  t := p; p := a*p + p0; p0 := t; t := q; q := a*q + q0; q0 := t;', 'end while;',
-    'x1 := p; y1 := q;', 'print "partial quotients:", quotients;', 'print "fundamental solution of x^2 - D*y^2 = 1:", <x1, y1>;',
-    "// fundamental solutions of x^2 - D*y^2 = N, within Nagell's bounds", 'if N eq 1 then', '  fund := [<1, 0>];', 'else',
-    '  vmax := N gt 0 select Isqrt(y1^2*N div (2*(x1 + 1))) else Isqrt(y1^2*(-N) div (2*(x1 - 1)));', '  fund := [];',
-    '  for v in [0..vmax] do', '    r := N + D*v^2;', '    if r ge 0 and IsSquare(r) then fund cat:= [<Isqrt(r), v>, <-Isqrt(r), v>]; end if;', '  end for;', 'end if;',
-    'print "fundamental solutions:", fund;', '// more solutions: multiply by the fundamental unit and its inverse', 'sols := {};',
-    'for f in fund do for s in [1, -1] do for e in [1, -1] do', '  x := s*f[1]; y := s*f[2];',
-    '  for k in [0..7] do Include(~sols, <x, y>); t := x1*x + e*D*y1*y; y := e*y1*x + x1*y; x := t; end for;', 'end for; end for; end for;'];
-  if (back) mg.push(...back.mg); else mg.push('pos := Sort([s : s in sols | s[1] ge 0 and s[2] ge 0], func<a, b | a[1] - b[1]>);', 'print "some solutions with x, y >= 0:", [pos[i] : i in [1..Min(8, #pos)]];');
-  const sp = [head, 'from sympy import sqrt, continued_fraction_periodic, continued_fraction_iterator, continued_fraction_convergents',
-    'from sympy.solvers.diophantine.diophantine import diop_DN', `D, N = ${D}, ${N}`,
-    'print("sqrt(%d) =" % D, continued_fraction_periodic(0, 1, D))   # [a0, [the period]]',
-    'for k, c in enumerate(continued_fraction_convergents(continued_fraction_iterator(sqrt(D)))):',
-    '    if c.p**2 - D*c.q**2 == 1: break                     # the first such convergent is the fundamental solution',
-    'x1, y1 = int(c.p), int(c.q)', 'print("fundamental solution of x^2 - %d*y^2 = 1:" % D, (x1, y1), "from convergent", k)',
-    'fund = [(1, 0)] if N == 1 else [(int(u), int(v)) for u, v in diop_DN(D, N)]   # SymPy: one solution per class',
-    'fund = sorted(set(fund + [(-u, v) for u, v in fund]))', 'print("fundamental solutions:", fund or "none, so there are no solutions")',
-    'sols = set()', 'for u, v in fund:', '    for s in (1, -1):', '        for e in (1, -1):', '            x, y = s*u, s*v',
-    '            for k in range(8):', '                sols.add((x, y)); x, y = x1*x + e*D*y1*y, e*y1*x + x1*y'];
-  if (back) sp.push(...back.py); else sp.push('print("some solutions with x, y >= 0:", sorted(s for s in sols if min(s) >= 0)[:8])');
-  return { sage: py.join('\n'), magma: mg.join('\n'), sympy: sp.join('\n') };
+    'x1 := p; y1 := q;',
+    sayMg('Step 1. The continued fraction of sqrt(%s) begins %s (it is periodic after the first term).', 'D', 'quotients'),
+    sayMg('Step 2. Its convergents p/q are the best rational approximations to sqrt(%s); the first with p^2 - %s*q^2 = 1', 'D', 'D'),
+    sayMg('        is the fundamental solution (x1, y1) = (p, q), the smallest positive solution of x^2 - %s*y^2 = 1:', 'D'),
+    sayMg('        convergent number %s,  x1 = %s,  y1 = %s.', '#quotients - 1', 'x1', 'y1'),
+    '// (x + y*sqrt(D))*(x1 + y1*sqrt(D))^k for any integer k', 'function TimesUnit(x0, y0, k, x1, y1, D)', '  a := x0; b := y0;', '  for i in [1..Abs(k)] do',
+    '    if k gt 0 then t := x1*a + D*y1*b; b := y1*a + x1*b; else t := x1*a - D*y1*b; b := x1*b - y1*a; end if; a := t;', '  end for;', '  return <a, b>;', 'end function;'];
+  if (!gen) mg.push(sayMg(`Step 3. Every solution is ${X} + ${Y}*sqrt(%s) = +-(x1 + y1*sqrt(%s))^k for an integer k (the sign and negative k`, 'D', 'D'),
+    sayMg(`        give the solutions with negative ${X} or ${Y}). Expanding the powers, the solutions with ${X}, ${Y} >= 0 are:`),
+    'for k in [0..5] do', `  w := TimesUnit(1, 0, k, x1, y1, D); ${sayMg(`  k = %s:  ${X} = %s,  ${Y} = %s`, 'k', 'w[1]', 'w[2]')}`, 'end for;');
+  else { mg.push(...step3.map(t => sayMg(t)),
+    N > 0n ? 'vmax := Isqrt(y1^2*N div (2*(x1 + 1)));   // Nagell' : 'vmax := Isqrt(y1^2*(-N) div (2*(x1 - 1)));   // Nagell',
+    sayMg("        By Nagell's theorem each class has one with 0 <= v <= %s; checking every such v:", 'vmax'),
+    'fund := [];', 'for v in [0..vmax] do', '  r := N + D*v^2;', '  if r ge 0 and IsSquare(r) then fund cat:= [<Isqrt(r), v>, <-Isqrt(r), v>]; end if;', 'end for;',
+    `if #fund eq 0 then ${sayMg(`        there are none, so ${eqT} has no integer solutions.`)} end if;`,
+    'for i in [1..#fund] do', `  ${sayMg('  %s.  u = %s,  v = %s', 'i', 'fund[i][1]', 'fund[i][2]')}`, 'end for;');
+    if (back) mg.push(...back.mg);
+    else mg.push('sols := {TimesUnit(e*f[1], e*f[2], k, x1, y1, D) : f in fund, e in [1, -1], k in [-6..6]};',
+      'pos := Sort([t : t in sols | t[1] ge 0 and t[2] ge 0], func<a, b | a[1] - b[1]>);',
+      `if #fund gt 0 then ${sayMg(`Step 4. Multiplying by powers of x1 + y1*sqrt(%s) gives all solutions. The smallest with ${X}, ${Y} >= 0:`, 'D')} end if;`,
+      'for i in [1..Min(8, #pos)] do', `  ${sayMg(`  %s.  ${X} = %s,  ${Y} = %s`, 'i', 'pos[i][1]', 'pos[i][2]')}`, 'end for;'); }
+  return { sage: sg.join('\n'), magma: mg.join('\n'), sympy: sp.join('\n') };
 }
 // a*x^2 + b*x*y + c*y^2 + d*x + e*y + f = 0 with D = b^2 - 4ac > 0 not a square, a != 0: with X = 2a*x + b*y + d,
 // E = 2ae - bd, G = 4af - d^2 and Y = D*y - E, it becomes Y^2 - D*X^2 = E^2 + D*G; solve that, map back, keep integers
-function binQuadPellCode(q, vars, idx) {
+function binQuadPellCode(q, vars, idx, pretty) {
   let { a, b, c, d, e, f } = q; let [i, j] = idx;
   if (a === 0n) { [a, c] = [c, a]; [d, e] = [e, d]; [i, j] = [j, i]; }
   const D = b * b - 4n * a * c, E = 2n * a * e - b * d, G = 4n * a * f - d * d, N = E * E + D * G;
   const xs = vars[i], ys = vars[j];
-  const head = `# ${a}*${xs}^2 + (${b})*${xs}*${ys} + (${c})*${ys}^2 + (${d})*${xs} + (${e})*${ys} + (${f}) = 0\n# with X = 2a*${xs} + b*${ys} + d and Y = D*${ys} - (2ae - bd), D = b^2 - 4ac = ${D}, it becomes the Pell-type equation\n# Y^2 - ${D}*X^2 = ${N}: solve that, then keep the solutions that give integers ${xs}, ${ys}`;
-  const tup = vars.map((v, k) => k === i ? 'xx' : k === j ? 'yy' : '0').join(', ');
-  const py = ['# back to the original variables: each Pell solution (x, y) above is (Y, X)',
-    `a, b, d, E = ${a}, ${b}, ${d}, ${E}`, 'found = set()', 'for Yv, Xv in sols:', '    if (Yv + E) % D: continue', '    yy = (Yv + E) // D',
-    '    if (Xv - b*yy - d) % (2*a): continue', '    xx = (Xv - b*yy - d) // (2*a)', `    found.add((${tup}))`,
-    `print("solutions from |k| < 8 (every solution arises from some class and k):", sorted(found, key=lambda s: max(map(abs, s)))[:12])`];
-  const mg = ['// back to the original variables', `aa := ${a}; bb := ${b}; dd := ${d}; E := ${E};`, 'found := {};', 'for s in sols do',
-    '  if (s[1] + E) mod D eq 0 then yy := (s[1] + E) div D;', '    if (s[2] - bb*yy - dd) mod (2*aa) eq 0 then Include(~found, <(s[2] - bb*yy - dd) div (2*aa), yy>); end if; end if;',
-    'end for;', `print "solutions (${xs}, ${ys}) from |k| < 8:", found;`];
-  return pellCode(D, N, { head, back: { py, mg } });
+  const orig = pretty;
+  const sg = (c0, v) => c0 === 0n ? '' : `${c0 < 0n ? ' - ' : ' + '}${babs(c0) === 1n && v ? '' : babs(c0)}${v && babs(c0) !== 1n ? '*' : ''}${v}`; // ' + 3*y'
+  const lin = (...ts) => { const t = ts.map(([c0, v]) => sg(c0, v)).join('').replace(/^ \+ /, '').replace(/^ - /, '-'); return t || '0'; };
+  const intro = [`We solve ${orig} in integers.`, `Its discriminant b^2 - 4ac is ${D}, positive and not a square. Completing the square twice,`,
+    `with X = ${lin([2n * a, xs], [b, ys], [d, ''])} and Y = ${lin([D, ys], [-E, ''])}, turns it into the Pell-type equation Y^2 - ${D}*X^2 = ${N}.`,
+    `Below, x1, y1, u, v refer to that equation, with Y in the role of x and X in the role of y.`];
+  const s4 = [`Step 4. Back to ${xs} and ${ys}: ${ys} = (${lin([1n, 'Y'], [E, ''])})/${D} and ${xs} = (${lin([1n, 'X'], [-b, ys], [-d, ''])})/${2n * a}. Every solution comes from some`,
+    `        class and some k; keeping the integer ones from |k| <= 7, smallest first:`];
+  const sgB = [`a, b, d, E = ${a}, ${b}, ${d}, ${E}`, ...s4.map(t => sayPy(t)), 'found = set()',
+    'for (u, v) in fund:', '    for e in [1, -1]:', '        for k in [-7..7]:', '            Yv, Xv = (e*(u + v*s)*eps^k).list()',
+    '            if (Yv + E) % D == 0 and (Xv - b*((Yv + E)//D) - d) % (2*a) == 0:', '                found.add(((Xv - b*((Yv + E)//D) - d)//(2*a), (Yv + E)//D))',
+    'for i, (x, y) in enumerate(sorted(found, key=lambda t: max(abs(t[0]), abs(t[1])))[:12]):', `    ${sayPy(`  %s.  ${xs} = %s,  ${ys} = %s`, 'i + 1', 'x', 'y')}`];
+  const spB = [`a, b, d, E = ${a}, ${b}, ${d}, ${E}`, ...s4.map(t => sayPy(t)), 'found = set()',
+    'for u, v in fund:', '    for e in (1, -1):', '        for k in range(-7, 8):', '            Yv, Xv = times_unit(e*u, e*v, k)',
+    '            if (Yv + E) % D == 0 and (Xv - b*((Yv + E)//D) - d) % (2*a) == 0:', '                found.add(((Xv - b*((Yv + E)//D) - d)//(2*a), (Yv + E)//D))',
+    'for i, (x, y) in enumerate(sorted(found, key=lambda t: max(abs(t[0]), abs(t[1])))[:12]):', `    ${sayPy(`  %s.  ${xs} = %s,  ${ys} = %s`, 'i + 1', 'x', 'y')}`];
+  const mgB = [`aa := ${a}; bb := ${b}; dd := ${d}; E := ${E};`, ...s4.map(t => sayMg(t)), 'found := {};',
+    'for f in fund do for e in [1, -1] do for k in [-7..7] do', '  w := TimesUnit(e*f[1], e*f[2], k, x1, y1, D);',
+    '  if (w[1] + E) mod D eq 0 then yy := (w[1] + E) div D;', '    if (w[2] - bb*yy - dd) mod (2*aa) eq 0 then Include(~found, <(w[2] - bb*yy - dd) div (2*aa), yy>); end if; end if;',
+    'end for; end for; end for;', 'L := Sort(SetToSequence(found), func<s, t | Max(Abs(s[1]), Abs(s[2])) - Max(Abs(t[1]), Abs(t[2]))>);',
+    'for i in [1..Min(12, #L)] do', `  ${sayMg(`  %s.  ${xs} = %s,  ${ys} = %s`, 'i', 'L[i][1]', 'L[i][2]')}`, 'end for;'];
+  return pellCode(D, N, { X: 'Y', Y: 'X', intro, back: { sg: sgB, sp: spB, mg: mgB } });
 }
-// bounded conic (D < 0): x lies between the roots of the discriminant in y; check every x
-function ellipseCode(q, vars, idx) {
+// bounded conic (D < 0): the first variable lies between the roots of the discriminant in the second; check every value
+function ellipseCode(q, vars, idx, pretty) {
   const { a, b, c, d, e, f } = q; const [i, j] = idx; const xs = vars[i], ys = vars[j];
+  const orig = pretty;
   const tup = vars.map((v, k) => k === i ? 'x' : k === j ? 'y' : '0').join(', ');
-  const sage = [`# ${a}*${xs}^2 + (${b})*${xs}*${ys} + (${c})*${ys}^2 + (${d})*${xs} + (${e})*${ys} + (${f}) = 0: an ellipse, so finitely many points`,
-    'from math import isqrt', `a, b, c, d, e, f = ${a}, ${b}, ${c}, ${d}, ${e}, ${f}`,
-    `# as a quadratic in ${ys}, its discriminant (b*x + e)^2 - 4c(a*x^2 + d*x + f) = A2*x^2 + A1*x + A0 must be a square >= 0`,
-    'A2, A1, A0 = b*b - 4*a*c, 2*b*e - 4*c*d, e*e - 4*c*f', 'disc = A1*A1 - 4*A2*A0',
-    `M = (abs(A1) + isqrt(max(disc, 0)) + 1) // (-2*A2) + 1      # A2 < 0, so every real point has |${xs}| <= M`,
-    'sols = []', 'for x in range(-M, M + 1):', '    t = A2*x*x + A1*x + A0', '    if t < 0 or isqrt(t)**2 != t: continue',
-    '    for r in {isqrt(t), -isqrt(t)}:', '        if (r - b*x - e) % (2*c) == 0:', '            y = (r - b*x - e) // (2*c)', `            sols.append((${tup}))`,
-    'print("checked |%s| <= %d" % ("' + xs + '", M))', 'print("SOLUTIONS", sorted(set(sols)))'].join('\n');
-  const magma = [`// ${a}*${xs}^2 + (${b})*${xs}*${ys} + (${c})*${ys}^2 + (${d})*${xs} + (${e})*${ys} + (${f}) = 0: an ellipse`,
-    `a := ${a}; b := ${b}; c := ${c}; d := ${d}; e := ${e}; f := ${f};`, 'A2 := b^2 - 4*a*c; A1 := 2*b*e - 4*c*d; A0 := e^2 - 4*c*f;',
-    'M := (Abs(A1) + Isqrt(Max(A1^2 - 4*A2*A0, 0)) + 1) div (-2*A2) + 1;', 'sols := {};', 'for x in [-M..M] do', '  t := A2*x^2 + A1*x + A0;',
-    '  if t ge 0 and IsSquare(t) then', '    for r in {Isqrt(t), -Isqrt(t)} do', '      if (r - b*x - e) mod (2*c) eq 0 then Include(~sols, <x, (r - b*x - e) div (2*c)>); end if;',
-    '    end for;', '  end if;', 'end for;', 'sols;'].join('\n');
+  const t1 = [`We solve ${orig} in integers. Write it as a*${xs}^2 + b*${xs}*${ys} + c*${ys}^2 + d*${xs} + e*${ys} + f = 0, so`, `(a, b, c, d, e, f) = (${a}, ${b}, ${c}, ${d}, ${e}, ${f}). The discriminant b^2 - 4ac = ${b * b - 4n * a * c} is negative: the curve is an ellipse,`,
+    `so there are finitely many solutions. As a quadratic in ${ys}, the equation has a real root only when its`,
+    `discriminant Delta(${xs}) = (b*${xs} + e)^2 - 4c(a*${xs}^2 + d*${xs} + f) = A2*${xs}^2 + A1*${xs} + A0 is >= 0, and an integer root only when`, `Delta(${xs}) is a perfect square.`];
+  const sage = [`# ${orig}: an ellipse, so a finite check is complete`, `a, b, c, d, e, f = ${a}, ${b}, ${c}, ${d}, ${e}, ${f}`, ...t1.map(t => sayPy(t)),
+    'A2, A1, A0 = b^2 - 4*a*c, 2*b*e - 4*c*d, e^2 - 4*c*f',
+    `M = (abs(A1) + isqrt(max(A1^2 - 4*A2*A0, 0)) + 1) // (-2*A2) + 1    # A2 < 0, so Delta < 0 outside [-M, M]`,
+    sayPy(`Here A2 = %s, A1 = %s, A0 = %s, so Delta(${xs}) < 0 unless |${xs}| <= %s. Checking each such ${xs}:`, 'A2', 'A1', 'A0', 'M'),
+    'sols = []', 'for x in [-M..M]:', '    t = A2*x^2 + A1*x + A0', '    if t >= 0 and t.is_square():', '        for r in {isqrt(t), -isqrt(t)}:',
+    '            if (r - b*x - e) % (2*c) == 0:', `                y = (r - b*x - e) // (2*c); sols.append((${tup}))`, 'sols.sort()',
+    sayPy(`There are %s solutions (${vars.join(', ')}):`, 'len(sols)'), 'for i, s in enumerate(sols):', `    ${sayPy('  %s.  %s', 'i + 1', 's')}`, 'print("SOLUTIONS", sols)'].join('\n');
+  const magma = [`// ${orig}: an ellipse, so a finite check is complete`, `a := ${a}; b := ${b}; c := ${c}; d := ${d}; e := ${e}; f := ${f};`, ...t1.map(t => sayMg(t)),
+    'A2 := b^2 - 4*a*c; A1 := 2*b*e - 4*c*d; A0 := e^2 - 4*c*f;', 'M := (Abs(A1) + Isqrt(Max(A1^2 - 4*A2*A0, 0)) + 1) div (-2*A2) + 1;',
+    sayMg(`Here A2 = %s, A1 = %s, A0 = %s, so Delta(${xs}) < 0 unless |${xs}| <= %s. Checking each such ${xs}:`, 'A2', 'A1', 'A0', 'M'),
+    'sols := {};', 'for x in [-M..M] do', '  t := A2*x^2 + A1*x + A0;', '  if t ge 0 and IsSquare(t) then', '    for r in {Isqrt(t), -Isqrt(t)} do',
+    '      if (r - b*x - e) mod (2*c) eq 0 then Include(~sols, <x, (r - b*x - e) div (2*c)>); end if;', '    end for;', '  end if;', 'end for;',
+    'L := Sort(SetToSequence(sols), func<s, t | s[1] ne t[1] select s[1] - t[1] else s[2] - t[2]>);', sayMg(`There are %s solutions (${xs}, ${ys}):`, '#L'), 'for i in [1..#L] do', `  ${sayMg('  %s.  %s', 'i', 'L[i]')}`, 'end for;'].join('\n');
   return { sage, magma };
 }
 function codeFor(P, cls) {
@@ -936,41 +992,68 @@ function codeFor(P, cls) {
   sympy = spTry();
   const sympyOK = (() => { try { const k = P.eqs.length === 1 && P.domain === 'Z'; if (!k) return false; return !!(bq || fam('linear') || fam('univariate') || tq || fam('twosquares') || fam('threesquares') || fam('foursquares')); } catch (e) { return false; } })();
   const nv2 = vars.length === 2 && P.eqs.length === 1;
+  const pretty = poly.replace(/\*\*/g, '^') + ' = 0';
+  const symb = `from sympy import symbols\nfrom sympy.solvers.diophantine.diophantine import diophantine\n${vlist.replace(/,/g, ', ')} = symbols('${vars.join(' ')}', integer=True)`;
+  const spList = (lead, permute = false) => `${symb}\n${sayPy(lead)}\nsols = sorted(diophantine(${poly}${permute ? ', permute=True' : ''}))   # SymPy's solver${permute ? '; permute=True adds all signs and orders' : ''}\nfor i, s in enumerate(sols):\n    ${sayPy('  %s.  %s', 'i + 1', 's')}\n${sayPy('%s solutions in all.', 'len(sols)')}`;
   if (P.eqs.length === 1 && P.domain === 'Z' && fam('univariate')) {
-    const v = vars[usedVars(eq)[0]];
-    sage = `R.<${v}> = ZZ[]\nf = ${poly.replace(/\*\*/g, '^')}\nprint(f.factor())\nprint("SOLUTIONS", [(r,) for r, mult in f.roots(ZZ)])   # every integer root`;
-    magma = `R<${v}> := PolynomialRing(Integers());\nf := ${poly.replace(/\*\*/g, '^')};\nFactorization(f);\nRoots(f);   // the integer roots, with multiplicities`;
-    sympy = `from sympy import symbols, roots, Poly\n${v} = symbols('${v}')\nf = Poly(${poly}, ${v})\nprint(f.factor_list())\nprint("integer roots:", sorted(r for r in roots(f, filter='Z')))`;
+    const v = vars[usedVars(eq)[0]]; const fx = poly.replace(/\*\*/g, '^');
+    sage = [`R.<${v}> = ZZ[]`, `f = ${fx}`, sayPy(`We look for the integers ${v} with f(${v}) = 0, where f = %s.`, 'f'), sayPy('Factored over the integers, f = %s.', 'f.factor()'),
+      sayPy(`Every integer root is a root of a linear factor (it divides the constant term), so the integer solutions are:`),
+      'roots = sorted(r for r, mult in f.roots(ZZ))', sayPy(`  ${v} = %s`, "', '.join(map(str, roots)) if roots else 'none'"), 'print("SOLUTIONS", [(r,) for r in roots])'].join('\n');
+    magma = [`R<${v}> := PolynomialRing(Integers());`, `f := ${fx};`, sayMg(`We look for the integers ${v} with f(${v}) = 0, where f = %s.`, 'f'), sayMg('Factored over the integers, f = %s.', 'Factorization(f)'),
+      'roots := [r[1] : r in Roots(f)];', sayMg(`The integer roots, that is all the solutions: ${v} in %s`, 'roots')].join('\n');
+    sympy = [`from sympy import symbols, roots, Poly, factor`, `${v} = symbols('${v}')`, `f = Poly(${poly}, ${v})`, sayPy(`We look for the integers ${v} with f(${v}) = 0, where f = %s.`, 'f.as_expr()'),
+      sayPy('Factored over the integers, f = %s.', 'factor(f.as_expr())'), `rts = sorted(r for r in roots(f, filter='Z'))`, sayPy(`The integer roots, that is all the solutions: ${v} = %s`, "', '.join(map(str, rts)) if rts else 'none'")].join('\n');
     about = 'One variable: the code factors the polynomial and lists its integer roots, which is the complete answer (Sage, Magma and SymPy alike).';
   } else if (bq && P.domain === 'Z' && nv2) {
     const q = bq.data; const D = q.D;
-    if (D < 0n) { ({ sage, magma } = ellipseCode(q, vars, [q.i, q.j])); about = 'The equation is a bounded conic (an ellipse, discriminant ' + D + '), so it has finitely many integer points. The Sage (plain Python) and Magma code bound the first variable from the discriminant, check every value in the range, and print the complete list; SymPy\'s diophantine() returns the same list.'; }
+    if (D < 0n) { ({ sage, magma } = ellipseCode(q, vars, [q.i, q.j], pretty)); sympy = spList(`SymPy's diophantine() solves ${pretty} completely here (the curve is an ellipse). The solutions (${vars.join(', ')}):`); about = 'The equation is a bounded conic (an ellipse, discriminant ' + D + '), so it has finitely many integer points. The Sage and Magma code bound the first variable from the discriminant, check every value in the range, and print the complete list; SymPy\'s diophantine() returns the same list.'; }
     else if (D > 0n && !isSquare(D)) {
       const pellXY = q.b === 0n && q.d === 0n && q.e === 0n && ((q.a === 1n && q.c < 0n) || (q.c === 1n && q.a < 0n));
       if (pellXY) { const sw = q.a !== 1n; const Dp = sw ? -q.a : -q.c, N = -q.f; const X = vars[sw ? q.j : q.i], Y = vars[sw ? q.i : q.j];
         ({ sage, magma, sympy } = pellCode(Dp, N, { X, Y }));
         about = `A Pell-type equation. The code expands √${Dp} as a continued fraction, finds the fundamental solution of x² − ${Dp}y² = 1 among its convergents, ${N === 1n ? 'and generates more solutions by multiplying by that unit: every solution is ± a power of it, so this is the complete answer' : `finds the fundamental solutions of x² − ${Dp}y² = ${N} within Nagell's bounds, and generates more by multiplying by the unit: every solution arises this way, so this is the complete answer`}. The SymPy version uses SymPy's own continued fractions and diop_DN.`; }
-      else { ({ sage, magma, sympy } = binQuadPellCode(q, vars, [q.i, q.j])); about = `A binary quadratic with discriminant ${D} (positive, not a square). Completing the square twice turns it into a Pell-type equation; the code solves that with continued fractions and Nagell's bounds, maps the solutions back, and keeps the integer ones. Every solution arises from some class and some power of the unit, so this describes them all; the code prints those from small powers.`; }
+      else { ({ sage, magma, sympy } = binQuadPellCode(q, vars, [q.i, q.j], pretty)); about = `A binary quadratic with discriminant ${D} (positive, not a square). Completing the square twice turns it into a Pell-type equation; the code solves that with continued fractions and Nagell's bounds, maps the solutions back, and keeps the integer ones. Every solution arises from some class and some power of the unit, so this describes them all; the code prints those from small powers.`; }
     } else { sage = `# SymPy (included in Sage) solves this case completely\nfrom sympy import symbols\nfrom sympy.solvers.diophantine.diophantine import diophantine\n${vlist.replace(/,/g, ', ')} = symbols('${vars.join(' ')}', integer=True)\nprint(diophantine(${poly}))`;
       magma = `// the discriminant ${D} is ${D === 0n ? 'zero (a parabola)' : 'a square, so the form factors over Q'}\nR<${vlist}> := PolynomialRing(Rationals(), 2);\nFactorization(${poly.replace(/\*\*/g, '^')});`;
       about = `A binary quadratic with ${D === 0n ? 'zero discriminant (a parabola)' : `square discriminant ${D} (the quadratic part factors)`}. SymPy's diophantine() solves this case completely, also from inside Sage; the Magma code only factors the polynomial.`; }
   } else if (P.eqs.length === 1 && P.domain === 'Z' && fam('linear')) {
-    sage = `# SymPy (included in Sage) solves linear equations completely\nfrom sympy import symbols\nfrom sympy.solvers.diophantine.diophantine import diophantine\n${vlist.replace(/,/g, ', ')} = symbols('${vars.join(' ')}', integer=True)\nprint(diophantine(${poly}))`;
     const lin = vars.map((v, k) => { const t = eq.terms.find(t => t.e[k] === 1 && tdeg(t) === 1); return t ? t.c : 0n; }); const c0 = eq.terms.find(t => tdeg(t) === 0); const rhs = c0 ? -c0.c : 0n;
-    magma = `// ${poly.replace(/\*\*/g, '^')} = 0: solve v*A = w over the integers\nA := Matrix(Integers(), ${vars.length}, 1, [${lin.join(', ')}]);\nv, K := Solution(A, Vector(Integers(), [${rhs}]));\nv;   // one solution (${vars.join(', ')})\nBasis(K);   // add any integer combination of these`;
+    const g = lin.reduce((g, c) => bgcd(g, c), 0n);
+    sage = [`A = matrix(ZZ, [[${lin.join(', ')}]]); c = ${rhs}`, sayPy(`We solve ${pretty} in integers: A*(${vars.join(', ')}) = %s with A = %s.`, 'c', 'list(A[0])'),
+      sayPy(`Solutions exist exactly when gcd(%s) = %s divides %s.`, "', '.join(map(str, A[0]))", 'gcd(A[0])', 'c'),
+      'D, U, V = A.smith_form()   # D = U*A*V is diagonal; V is unimodular', 'g = D[0, 0]',
+      'if g == 0 or c % g != 0:', `    ${sayPy('It does not, so there are no solutions.')}`, 'else:',
+      '    p = V.column(0) * (U[0, 0]*c // g)      # a particular solution', '    basis = [V.column(j) for j in range(1, V.ncols())]   # the solutions of A*v = 0',
+      `    ${sayPy('From the Smith normal form, one solution is %s,', 'tuple(p)')}`,
+      `    ${sayPy('and every solution is that one plus t1, t2, ... times the vectors below, for any integers t1, t2, ...:')}`,
+      '    for i, b in enumerate(basis):', `        ${sayPy('  t%s * %s', 'i + 1', 'tuple(b)')}`].join('\n');
+    magma = [`A := Matrix(Integers(), ${vars.length}, 1, [${lin.join(', ')}]); c := ${rhs};`, sayMg(`We solve ${pretty} in integers, as v*A = c with A the column of coefficients.`),
+      'ok, p, K := IsConsistent(A, Vector(Integers(), [c]));', `if not ok then ${sayMg('There are no solutions: the gcd of the coefficients does not divide the constant.')} else`,
+      `  ${sayMg('One solution (' + vars.join(', ') + ') is %s; every solution is that one plus an integer combination of:', 'p')}`, `  for b in Basis(K) do ${sayMg('  %s', 'b')} end for;`, 'end if;'].join('\n');
+    sympy = [symb, sayPy(`We solve ${pretty} in integers. SymPy's diophantine() gives the general solution, in which`),
+      sayPy('each t_0, t_1, ... can be any integer:'), `for s in diophantine(${poly}):`, `    ${sayPy(`  (${vars.join(', ')}) = %s`, 's')}`].join('\n');
     about = 'A linear equation. The code gives the general integer solution: one particular solution plus every integer combination of a basis of the homogeneous solutions (gcd and Smith normal form). This is the complete answer.';
   } else if (P.eqs.length === 1 && P.domain === 'Z' && (fam('twosquares') || fam('threesquares') || fam('foursquares')) && vars.length <= 4) {
     const fpc = formPlusConst(eq); const n = fpc ? fpc.m : null;
-    if (n !== null && n >= 0n) { const r = vars.map(v => `for ${v} in range(-B, B + 1)`).join(' '); const sq = vars.map(v => `${v}*${v}`).join(' + ');
-      sage = `# ${vars.map(v => v + '^2').join(' + ')} = ${n}: every value is at most sqrt(${n}) in size, so a finite check is complete\nfrom math import isqrt\nB = isqrt(${n})\nsols = [(${vars.join(', ')}) ${r} if ${sq} == ${n}]\nprint(len(sols), "solutions")\nprint("SOLUTIONS", sols)`;
-      magma = `B := Isqrt(${n});\nsols := [<${vars.join(', ')}> : ${vars.map(v => `${v} in [-B..B]`).join(', ')} | ${vars.map(v => v + '^2').join(' + ')} eq ${n}];\n#sols; sols;`;
-      sympy = `from sympy import symbols\nfrom sympy.solvers.diophantine.diophantine import diophantine\n${vlist.replace(/,/g, ', ')} = symbols('${vars.join(' ')}', integer=True)\nsols = diophantine(${poly}, permute=True)   # all signs and orders\nprint(len(sols), sorted(sols))`;
+    if (n !== null && n >= 0n) { const sq = vars.map(v => v + '^2').join(' + ');
+      sage = [`n = ${n}`, sayPy(`We solve ${sq} = %s in integers. Each square is at most %s, so every variable lies in [-B, B] with B = %s.`, 'n', 'n', 'isqrt(n)'),
+        'B = isqrt(n)', `sols = [(${vars.join(', ')}) ${vars.map(v => `for ${v} in [-B..B]`).join(' ')} if ${vars.map(v => v + '^2').join(' + ')} == n]`,
+        sayPy('Checking all of them gives %s solutions:', 'len(sols)'), 'for i, s in enumerate(sols):', `    ${sayPy('  %s.  %s', 'i + 1', 's')}`, 'print("SOLUTIONS", sols)'].join('\n');
+      magma = [`n := ${n}; B := Isqrt(n);`, sayMg(`We solve ${sq} = %s in integers; every variable lies in [-%s, %s].`, 'n', 'B', 'B'),
+        `sols := [<${vars.join(', ')}> : ${vars.map(v => `${v} in [-B..B]`).join(', ')} | ${sq} eq n];`, sayMg('Checking all of them gives %s solutions:', '#sols'),
+        'for i in [1..#sols] do', `  ${sayMg('  %s.  %s', 'i', 'sols[i]')}`, 'end for;'].join('\n');
+      sympy = spList(`SymPy's diophantine() lists the solutions of ${sq} = ${n} (with every sign and order):`, true);
       about = 'A sum of squares equal to a constant: every variable is bounded, so the code checks every value in range and prints the complete list. SymPy finds the same list with diophantine(..., permute=True).'; }
   }
   if (sage) { /* set above */ } else if (mo) {
     const k = mo.data.k; const xi = mo.data.xi, yi = mo.data.yi;
     const tup = vars.map((v, i) => i === xi ? (mo.data.flipX ? '-P[0]' : 'P[0]') : i === yi ? 'Y' : '0').join(', ');
-    sage = `E = EllipticCurve([0, 0, 0, 0, ${k}])   # Y^2 = X^3 + (${k})\nprint("rank:", E.rank(), " generators:", E.gens())\npts = E.integral_points()          # proven; one point of each +-Y pair\nprint("SOLUTIONS", sorted({(${tup}) for P in pts for Y in (P[1], -P[1])}))`;
+    sage = [`E = EllipticCurve([0, 0, 0, 0, ${k}])`, sayPy(`We solve ${pretty} in integers. In X = ${mo.data.flipX ? '-' : ''}${vars[xi]}, Y = ${vars[yi]} it is the elliptic curve E: Y^2 = X^3 + (${k}),`),
+      sayPy('and its integer solutions are the integral points of E.'), sayPy('E has rank %s, generators %s, torsion of order %s.', 'E.rank()', 'E.gens()', 'E.torsion_order()'),
+      'pts = E.integral_points()    # proven (elliptic logarithms); one point of each pair (X, +-Y)', `sols = sorted({(${tup}) for P in pts for Y in (P[1], -P[1])})`,
+      sayPy(`Sage's integral_points() finds them all; as solutions (${vars.join(', ')}) there are %s:`, 'len(sols)'),
+      'for i, s in enumerate(sols):', `    ${sayPy('  %s.  %s', 'i + 1', 's')}`, 'print("SOLUTIONS", sols)'].join('\n');
     magma = `E := EllipticCurve([0, 0, 0, 0, ${k}]);\nRank(E); Generators(E);\nIntegralPoints(E);`;
     about = `A Mordell equation. Sage and Magma compute the elliptic curve's rank and generators and then all its integral points (a proven method), so the output is the complete list of integer solutions. SymPy has no solver for this class.`;
   } else if (g1 && g1.data.fx.length === 4 && babs(g1.data.alpha) === 1n) {
@@ -981,7 +1064,11 @@ function codeFor(P, cls) {
     for (const t of eq.terms) if (tdeg(t) > 0) coeffs[t.e[xi]] = t.c;
     const fstr = coeffs.map((c, k) => c ? `(${c})*x^${k}` : '').filter(Boolean).join(' + ');
     const tup = vars.map((v, i) => i === xi ? 's[0]' : i === yi ? 's[1]' : '0').join(', ');
-    sage = `# F(${vars[xi]}, ${vars[yi]}) = ${th.data.m}, with F(x,1) below; thueinit(f, 1) makes the answer unconditional\nR.<x> = QQ[]\nf = ${fstr}\nprint(f.factor())\nsols = pari('thue(thueinit(${fstr}, 1), ${th.data.m})')\nprint("SOLUTIONS", sorted({(${tup}) for s in [[ZZ(c) for c in v] for v in sols]}))`;
+    sage = [`R.<x> = QQ[]`, `f = ${fstr}`, sayPy(`We solve ${pretty} in integers: a Thue equation F(${vars[xi]}, ${vars[yi]}) = ${th.data.m}, with F(x, 1) = f = %s.`, 'f'),
+      sayPy('f factors over Q as %s.', 'f.factor()'), sayPy("PARI's thue() finds every solution, using Baker's bounds and lattice reduction; thueinit(f, 1)"),
+      sayPy('makes the result unconditional (no GRH).'), `sols = pari('thue(thueinit(${fstr}, 1), ${th.data.m})')`,
+      `sols = sorted({(${tup}) for s in [[ZZ(c) for c in v] for v in sols]})`, sayPy(`It finds %s solutions (${vars.join(', ')}):`, 'len(sols)'),
+      'for i, s in enumerate(sols):', `    ${sayPy('  %s.  %s', 'i + 1', 's')}`, 'print("SOLUTIONS", sols)'].join('\n');
     magma = `R<x> := PolynomialRing(Integers());\nf := ${fstr};\nT := Thue(f);\nSolutions(T, ${th.data.m});`;
     about = `A Thue equation. Sage (through PARI's thue, made unconditional by thueinit(f, 1)) and Magma solve it completely, using Baker's bounds and lattice reduction: the output is the full list of integer solutions.`;
   } else if (he) {

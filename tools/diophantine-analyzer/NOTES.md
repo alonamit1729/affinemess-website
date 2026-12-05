@@ -205,3 +205,7 @@ an API key behind a small server.
   binary quadratic solvers. Any other complete or "none" verdict is withheld (`verdict()` wrapper) unless the
   solver set `freeOK`, and the search runs (`freeDemote`).
 - Tests: tests/dot_regress_test.py (site build), tests/identity_test.js (consInf cases).
+- Output explains itself (Alon, 2026-12-05): every snippet prints its steps, defines each symbol before using it
+  (x1, y1, u, v, A2, ...), and prints lists one per line, numbered. Sage code is native Sage (QuadraticField,
+  continued_fraction, isqrt, is_square, [a..b]), no math imports. The test runs the Sage code with passagemath
+  (pip install passagemath-standard) when it is installed.
