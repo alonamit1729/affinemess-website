@@ -875,7 +875,7 @@ function codeFor(P, cls) {
   if (cubD) { const cf = curveForm(P); const pts = cubicPoints(cf.F, 8); const O = pts.find(p => isFlex(cf.F, p)) || pts[0];
     const names = cf.homog ? cf.idx.map(i => vars[i]) : [vars[cf.idx[0]], vars[cf.idx[1]], 'z'];
     const Ft = cf.F.map(t => `(${t.c})*${names.map((v, i) => `${v}^${t.e[i]}`).join('*')}`).join(' + ');
-    sage = `R.<${names.join(',')}> = QQ[]\nF = ${Ft}\n` + (O ? `P = [${O.join(', ')}]   # a rational point, used as the origin\nE = EllipticCurve_from_cubic(F, P, morphism=False).minimal_model()\nprint(E, E.conductor(), E.cremona_label())\nprint("rank", E.rank(), "torsion", E.torsion_subgroup().invariants())\nprint("generators", E.gens())\nphi = EllipticCurve_from_cubic(F, P, morphism=True)   # map from the cubic to a Weierstrass model` : `C = Curve(F)\nprint(C.genus())\n# no small rational point: try C.rational_points(bound=50), or prove there is none by a descent`);
+    sage = `R.<${names.join(',')}> = QQ[]\nF = ${Ft}\n` + (O ? `P = [${O.join(', ')}]   # a rational point, used as the origin\nE = EllipticCurve_from_cubic(F, P, morphism=False).minimal_model()\nprint(E, E.conductor(), E.cremona_label())\nprint("rank", E.rank(), "torsion", E.torsion_subgroup().invariants())\nprint("generators", E.gens())\nphi = EllipticCurve_from_cubic(F, P, morphism=True)   # map from the cubic to a Weierstrass model\n# E.integral_points() is not the answer for integer solutions of the cubic: phi has denominators, so integer points of the cubic need not be integral on E` : `C = Curve(F)\nprint(C.genus())\n# no small rational point: try C.rational_points(bound=50), or prove there is none by a descent`);
     magma = `P2<${names.join(',')}> := ProjectivePlane(Rationals());\nC := Curve(P2, ${Ft.replace(/\*\*/g, '^')});\n` + (O ? `E, phi := EllipticCurve(C, C![${O.join(', ')}]);\nE := MinimalModel(E);\nRank(E); TorsionSubgroup(E); Generators(E);` : `Genus(C);`); }
   if (!sage) {
     const used = usedVars(eq).map(i => vars[i]);
@@ -2304,6 +2304,63 @@ function cubicReport(P, opts = {}) {
   return out;
 }
 function detF(M) { const n = M.length; const A = M.map(r => r.slice()); let d = 1; for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r; if (Math.abs(A[p][c]) < 1e-15) return 0; if (p !== c) { [A[p], A[c]] = [A[c], A[p]]; d = -d; } d *= A[c][c]; for (let r = c + 1; r < n; r++) { const f = A[r][c] / A[c][c]; for (let k = c; k < n; k++) A[r][k] -= f * A[c][k]; } } return d; }
+/* Integer points on a plane cubic with exactly one real point at infinity, and that point rational: every integer point
+   lies on a line b x - a y = m parallel to the asymptote; on it f = A(m) s^2 + B(m) s + C(m), whose discriminant is a
+   quartic in m with negative leading coefficient, so only finitely many m carry real points. Each is checked exactly. */
+function cubicSlices(P, opts = {}) {
+  if (P.eqs.length !== 1) return null; const eq = P.eqs[0]; if (eq.deg !== 3) return null;
+  const used = usedVars(eq); if (used.length !== 2) return null; const [ix, iy] = used;
+  const T = eq.terms.map(t => ({ c: t.c, i: t.e[ix], j: t.e[iy] }));
+  const top = [0n, 0n, 0n, 0n]; for (const t of T) if (t.i + t.j === 3) top[t.i] += t.c; // F3(x, 1) = sum top[i] x^i
+  let dir = null; const roots = [];
+  if (top[3] === 0n) roots.push([1n, 0n]); const rr = uRatRoots(top.slice()); if (rr) for (const r of rr) roots.push([r.n, r.d]);
+  if (roots.length !== 1) return null; const [a, b] = roots[0];
+  // the cofactor of (b x - a y) must have no real root: F3 = (b x - a y) q(x, y), q of negative discriminant
+  // q(x, 1) = F3(x, 1)/(b x - a); synthetic division over Q
+  const lin = [R(-a), R(b)]; const num = top.map(c => R(c)); const qd = [];
+  { let rem = num.slice(); const dl = rem.length - 1; while (rem.length && rem[rem.length - 1].n === 0n) rem.pop(); const dg = rem.length - 1;
+    if (b === 0n) { // direction [1:0]: F3 has no x^3 term; F3 = y * q with q(x,1) = sum top[i] x^i / ... handled via y-division
+      dir = 'x'; } void dl; void dg; }
+  let qx; // q as (c2, c1, c0) in q = c2 x^2 + c1 x y + c0 y^2
+  if (b === 0n) { // F3 = y (top2 x^2 + top1 x y + top0 y^2) up to sign of a; here a = 1
+    if (top[3] !== 0n) return null; qx = [top[2], top[1], top[0]]; }
+  else { const n3 = num; // divide sum n_i x^i by (b x - a)
+    const q2 = rdiv(n3[3], R(b)); const q1 = rdiv(radd(n3[2], rmul(q2, R(a))), R(b)); const q0 = rdiv(radd(n3[1], rmul(q1, R(a))), R(b));
+    if (radd(n3[0], rmul(q0, R(a))).n !== 0n) return null; const den = blcm(blcm(q2.d, q1.d), q0.d); qx = [q2, q1, q0].map(v => v.n * (den / v.d)); }
+  if (qx[1] * qx[1] - 4n * qx[0] * qx[2] >= 0n) return null; void lin; void qd; void dir;
+  // integers p, q with b p - a q = 1
+  const eg = (u, v) => { if (v === 0n) return [u < 0n ? -1n : 1n, 0n, babs(u)]; const [x1, y1, g] = eg(v, u % v); return [y1, x1 - (u / v) * y1, g]; };
+  const [pp, qneg, g] = eg(b, -a); if (g !== 1n) return null; const p0 = pp, q0 = qneg; // b*p0 + (-a)*q0 = 1
+  // g(m, s) = f(m p0 + a s, m q0 + b s) as a map 'i,j' -> BigInt (powers of m, s)
+  const lx = new Map([['1,0', p0], ['0,1', a]]), ly = new Map([['1,0', q0], ['0,1', b]]);
+  const mul2 = (P1, P2) => { const out = new Map(); for (const [k1, c1] of P1) { const [u1, v1] = k1.split(',').map(Number); for (const [k2, c2] of P2) { const [u2, v2] = k2.split(',').map(Number); const k = (u1 + u2) + ',' + (v1 + v2); out.set(k, (out.get(k) || 0n) + c1 * c2); } } return out; };
+  const pw = (L, e) => { let r = new Map([['0,0', 1n]]); for (let i = 0; i < e; i++) r = mul2(r, L); return r; };
+  const G = new Map(); for (const t of T) { for (const [k, c] of mul2(pw(lx, t.i), pw(ly, t.j))) G.set(k, (G.get(k) || 0n) + t.c * c); }
+  const co = (i, j) => G.get(i + ',' + j) || 0n;
+  if (co(0, 3) !== 0n) return null;
+  const A = [co(0, 2), co(1, 2)], Bq = [co(0, 1), co(1, 1), co(2, 1)], C = [co(0, 0), co(1, 0), co(2, 0), co(3, 0)];
+  const pmulU = (u, v) => { const r = new Array(u.length + v.length - 1).fill(0n); u.forEach((x, i) => v.forEach((y, j) => { r[i + j] += x * y; })); return r; };
+  const B2 = pmulU(Bq, Bq), AC = pmulU(A, C); const D = [0, 1, 2, 3, 4].map(i => (B2[i] || 0n) - 4n * (AC[i] || 0n));
+  if (D[4] >= 0n) return null;
+  // Fujiwara bound on the real roots of D, padded
+  const d4 = Math.abs(Number(D[4])); let Mf = 0; for (let i = 1; i <= 4; i++) { let v = Math.abs(Number(D[4 - i])) / d4; if (i === 4) v /= 2; Mf = Math.max(Mf, Math.pow(v, 1 / i)); }
+  const M = BigInt(Math.ceil(2 * Mf * 1.001 + 2)); if (!isFinite(Mf) || M > BigInt(opts.cap || 4000000)) return { tooBig: true, M: M.toString() };
+  const ev = (c, m) => { let s = 0n; for (let i = c.length - 1; i >= 0; i--) s = s * m + c[i]; return s; };
+  const sols = []; let lo = null, hi = null; let infinite = false;
+  for (let m = -M; m <= M; m++) {
+    const dv = ev(D, m); if (dv < 0n) continue; if (lo === null) lo = m; hi = m;
+    const Am = ev(A, m), Bm = ev(Bq, m), Cm = ev(C, m); const ss = [];
+    if (Am !== 0n) { const r = isqrt(dv); if (r * r === dv) for (const sg of r ? [r, -r] : [r]) { const nn = -Bm + sg, dd = 2n * Am; if (nn % dd === 0n) ss.push(nn / dd); } }
+    else if (Bm !== 0n) { if (Cm % Bm === 0n) ss.push(-Cm / Bm); }
+    else if (Cm === 0n) { infinite = true; break; }
+    for (const s of ss) { const v = new Array(P.vars.length).fill(0n); v[ix] = m * p0 + a * s; v[iy] = m * q0 + b * s; sols.push(v.map(String)); }
+  }
+  if (infinite) return null;
+  const vx = varTex(P.vars[ix]), vy = varTex(P.vars[iy]);
+  const lineTex = (b === 1n ? '' : b === -1n ? '-' : b.toString()) + vx + (a === 0n ? '' : (a > 0n ? ' - ' : ' + ') + (babs(a) === 1n ? '' : babs(a).toString()) + vy);
+  const polyTex = (c, v) => { const parts = []; for (let i = c.length - 1; i >= 0; i--) { if (!c[i]) continue; const sg = c[i] < 0n ? '-' : '+'; const ab = babs(c[i]); parts.push(`${sg} ${i && ab === 1n ? '' : ab}${i ? v + (i > 1 ? '^{' + i + '}' : '') : ''}`); } return parts.join(' ').replace(/^\+ /, '').replace(/^- /, '-') || '0'; };
+  return { solutions: sols, lineTex, a: a.toString(), b: b.toString(), discTex: polyTex(D, 'm'), M: M.toString(), lo: lo === null ? null : lo.toString(), hi: hi === null ? null : hi.toString() };
+}
 /* ================= Public API ================= */
 return {
   // arithmetic
@@ -2314,7 +2371,7 @@ return {
   classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, verify, parseAssignment, checkConstraints,
   solveLinearZ, pellFundamental, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
   KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,
-  curveForm, smoothCheck, cubicAnalysis, cubicThird, cubicGroup, cubicWeierstrass, shTorsion, fEval, primT, cubicReport, weierTex,
+  curveForm, smoothCheck, cubicAnalysis, cubicThird, cubicGroup, cubicWeierstrass, shTorsion, fEval, primT, cubicReport, weierTex, cubicSlices,
 };
 }
 if (typeof module !== 'undefined') module.exports = makeEngine;

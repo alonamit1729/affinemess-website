@@ -29,4 +29,21 @@ r = rep('x^3-2y^3=xy+5'); ok(!r.O.flex && r.min.a.join(',') === '1,0,0,-45,-685'
 r = rep('3x^3+4y^3+5z^3=0', 'Z'); ok(r.noPoint, 'Selmer: no rational point found');
 r = rep('x^3+y^3+1=5xy'); ok(r.tors.struct === 'Z/6' && r.rankEst === 0, 'x^3+y^3+1=5xy: torsion Z/6');
 r = rep('x^3-y^3+3xy=13'); ok(r.mapTex[0] === 'X = \\frac{-2x + 2y + 40}{x - y + 1}', 'map ' + r.mapTex[0]);
+// integer points by slicing along the single real asymptote, cross-checked by brute force
+const sl = s => E.cubicSlices(E.buildProblem([s], { domain: 'Z' }));
+let c = sl('x^3-y^3+3xy=13'); ok(c && c.solutions.map(v => v.join(',')).sort().join(' ') === '-1,-2 2,1', 'x^3-y^3+3xy=13: exactly (2,1), (-1,-2)');
+c = sl('x^3+y^3=1729'); ok(c && c.solutions.length === 4, 'taxicab 1729: four solutions');
+ok(sl('x^3+y^3+3xy=1') === null, 'x^3+y^3+3xy=1 has a line component: not applicable');
+ok(sl('y^2=x^3+17') === null && sl('x^3-2y^3=5') === null, 'not applicable: Mordell, irrational asymptote');
+{ let seed = 7; const rnd = k => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % (2 * k + 1) - k; }; let tried = 0, bad = 0;
+  for (let it = 0; it < 400 && tried < 60; it++) {
+    const cs = [rnd(3), rnd(3), rnd(3), rnd(3), rnd(4), rnd(4), rnd(4), rnd(5), rnd(5), rnd(30)];
+    const mons = ['x^3', 'x^2*y', 'x*y^2', 'y^3', 'x^2', 'x*y', 'y^2', 'x', 'y', '1'];
+    const src = cs.map((k, i) => `(${k})*${mons[i]}`).join('+') + '=0'; const P = E.buildProblem([src], { domain: 'Z' }); if (!P.ok || P.eqs[0].deg !== 3) continue;
+    const r = E.cubicSlices(P); if (!r || !r.solutions) continue; tried++;
+    const got = new Set(r.solutions.map(v => v.join(','))); const eq = P.eqs[0]; const ix = E.usedVars(eq);
+    if (ix.length !== 2 || P.vars.length !== 2) continue;
+    for (let x = -60; x <= 60; x++) for (let y = -60; y <= 60; y++) if (E.evalTermsInt(eq.terms, [BigInt(x), BigInt(y)]) === 0n && !got.has(x + ',' + y)) { bad++; console.log('  missing', src, x, y); }
+  }
+  ok(tried >= 20 && bad === 0, `slices vs brute force on ${tried} random cubics`); }
 console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
