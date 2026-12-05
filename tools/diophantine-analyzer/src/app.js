@@ -592,12 +592,24 @@ function bmCard() {
   }
   return `<div class="card rich"><h4>The elliptic curve ${badge('complete', 'settled')}</h4>${lines.map(l => rich(l.replace(/^<p>|<\/p>$/g, ''))).join('')}<ul class="refs"><li>${esc(REFS.bremnermacleod.c)} ${httpsLink(REFS.bremnermacleod.u)}</li><li>${esc(REFS.bmcorr.c)} ${httpsLink(REFS.bmcorr.u)}</li></ul></div>`;
 }
+function idPointer(w = 'such') { // the equal-sums card names families; say where they are written out
+  const ids = (S.idents || []).filter(m => !m.trivial); if (!ids.length) return '';
+  return ` ${ids.length === 1 ? `One ${w} family` : ids.length === 2 ? `Two ${w} families` : `${ids.length} ${w} families`} (${ids.map(m => m.name.replace(/^The /, '').replace(/ \(\d{4}\).*$/, '')).join(', ')}) ${ids.length === 1 ? 'is' : 'are'} written out under Certificates & checks below, proved, and evaluated at several parameter values.`;
+}
+function instances(m) { // a few members of a family, each with its parameter values; every one re-verified by substitution
+  if (!m.members.length) return '';
+  const ed = eslpFam(); const V = S.P.vars.map(DE.varTex);
+  const show = v => { if (ed) { try { return DE.eslpKey(ed, v) && eslpTex({ ek: DE.eslpKey(ed, v) }, ed.k); } catch (e) { /* fall through */ } } return `(${V.join(', ')}) = ${DE.solTex(v)}`; };
+  const par = (pv, i) => pv ? `${m.params.length === 1 ? m.params[0] : '(' + m.params.join(', ') + ')'} = ${m.params.length === 1 ? pv[0] : '(' + pv.join(', ') + ')'}` : '';
+  const cons = Object.keys(S.cons).filter(k => S.cons[k]); const hom = S.P.domain === 'Z' && ed;
+  return `<p class="note">Instances${cons.length ? ' meeting the constraints' : ''}${hom ? ' (divided by the gcd of the values)' : ''}, each checked by exact substitution:</p><ul class="steps">${m.members.slice(0, 6).map((v, i) => `<li>${tex(show(v))}${m.memberParams && m.memberParams[i] ? ` <span class="note">at ${tex(par(m.memberParams[i], i))}</span>` : ''}</li>`).join('')}</ul>`;
+}
 function identityCard() {
   const ids = S.idents || []; if (!ids.length) return '';
   const V = S.P.vars.map(DE.varTex);
   const one = m => { const ps = m.params.join(', '); const dom = S.P.domain === 'Q' ? '\\mathbb{Q}' : '\\mathbb{Z}';
     const check = m.params.length === 1 ? `Proof: substituting gives a polynomial identity in ${m.params[0]} of degree at most ${m.deg}${m.dval ? ' (after clearing denominators)' : ''}; it was checked at ${m.checked} values of ${m.params[0]}, so it holds for all ${m.params[0]}.` : `Proof: substituting gives a polynomial in ${ps} of degree at most ${m.deg} in each; it was checked on a ${m.deg + 1} × ${m.deg + 1} grid, so it holds identically.`;
-    return `<li><b>${esc(m.name)}</b>${m.mu !== '1' ? ` (scaled by ${esc(m.mu)})` : ''}<div class="idcoords">${m.coordsTex.map((c, i) => `<div>${tex(V[i] + ' = ' + c)}</div>`).join('')}</div>${m.dval ? `<p class="note">with ${tex('d = ' + m.dval)}, for every ${tex(ps + ' \\in ' + dom)} away from the poles.</p>` : `<p class="note">for every ${tex(ps + ' \\in ' + dom)}.</p>`}<p>${linkNames(esc(m.text))}</p><p class="note">${esc(check)}</p>${m.refs.length ? `<ul class="refs">${m.refs.map(id => `<li>${esc(REFS[id].c)} ${httpsLink(REFS[id].u)}</li>`).join('')}</ul>` : ''}</li>`; };
+    return `<li><b>${esc(m.name)}</b>${m.mu !== '1' ? ` (scaled by ${esc(m.mu)})` : ''}<div class="idcoords">${m.coordsTex.map((c, i) => `<div>${tex(V[i] + ' = ' + c)}</div>`).join('')}</div>${m.dval ? `<p class="note">with ${tex('d = ' + m.dval)}, for every ${tex(ps + ' \\in ' + dom)} away from the poles.</p>` : `<p class="note">for every ${tex(ps + ' \\in ' + dom)}${m.renamed ? ` (the parameters ${m.renamed.join(', ')} of the source are called ${m.params.join(', ')} here, to keep them apart from the unknowns)` : ''}.</p>`}<p>${linkNames(esc(m.text))}</p>${instances(m)}<p class="note">${esc(check)}</p>${m.refs.length ? `<ul class="refs">${m.refs.map(id => `<li>${esc(REFS[id].c)} ${httpsLink(REFS[id].u)}</li>`).join('')}</ul>` : ''}</li>`; };
   return `<div class="card"><h4>Polynomial identities ${badge('complete', ids.length === 1 ? '1 family' : ids.length + ' families')}</h4><p>Known parametric families of solutions, matched to this equation (up to renaming, signs${ids.some(m => m.mu !== '1') ? ' and scaling' : ''}):</p><ul class="idents">${ids.map(one).join('')}</ul></div>`;
 }
 // unit fractions: complete list in positive integers, or an infinite family with signs
@@ -1024,7 +1036,7 @@ function verdict() {
   if (r.searching) return { b: '', t: 'Searching…', cert: '' };
   const s = r.search;
   const ed = eslpFam();
-  if (s && s.kind === 'eslp' && ed && ed.infinite) { const g = groupInfo(allSolutions()); return { b: 'complete', t: `Infinitely many nontrivial solutions are known; ${g.groups.length} ${g.groups.length === 1 ? 'is' : 'are'} listed below.`, cert: coverText(s) + ' See the classification card for the parametric families.' }; }
+  if (s && s.kind === 'eslp' && ed && ed.infinite) { const g = groupInfo(allSolutions()); return { b: 'complete', t: `Infinitely many nontrivial solutions are known; ${g.groups.length} ${g.groups.length === 1 ? 'is' : 'are'} listed below.`, cert: coverText(s) + ((S.idents || []).some(m => !m.trivial) ? idPointer('parametric') : ' See the classification card for the parametric families.') }; }
   if (s) {
     const h = s.radius; const fin = S.cls.fam.find(f => f.status === 'finite');
     const cover = coverText(s);
@@ -1125,7 +1137,7 @@ function renderClasses() {
   const splitCard = S.split ? `<div class="card"><h4>Splits into cases ${badge('complete', 'reduction')}</h4><p>Equation ${S.split.eqIndex + 1} is a product of linear factors in ${tex(DE.varTex(S.split.vars[0]))} and ${tex(DE.varTex(S.split.vars[1]))}, so each solution satisfies one of:</p><ul class="steps">${S.split.branches.map(b => { const mo = b.cls.fam.find(f => f.id === 'mordell'); return `<li>${tex(b.rel)}: ${mo ? tex(mordellTexFor(b.sub, mo)) + ', a Mordell equation' : tex(b.sub.eqs.map(e => DE.eqTex(e, b.sub.vars)).join(',\\ ')) + (b.cls.fam[0] ? ' (' + esc(b.cls.fam[0].title.split('  ')[0]) + ')' : '')}</li>`; }).join('')}</ul></div>` : '';
   const famCards = splitCard + (S.famous || []).map(m => `<div class="card"><h4>${esc(m.f.name)} ${badge('complete', 'famous equation')}</h4><p>${linkNames(esc(m.f.text))}</p>${m.f.param ? m.f.param.map(paramLine).join('') : ''}<ul class="refs">${m.f.refs.map(refItem).join('')}</ul></div>`).join('');
   const famShown = fam.some(f => f.settles) ? fam.filter(f => f.id !== 'homog') : fam;
-  el.innerHTML = `<div class="sec"><span class="am-label">Classification &amp; methods</span></div>` + famCards + (famShown.length ? famShown.map(f => `<div class="card"><h4>${esc(f.title)} ${badge(f.status === 'complete' || f.status === 'theorem' ? 'complete' : f.status === 'none' ? 'none' : f.status === 'open' ? 'open' : f.status === 'finite' ? 'finite' : f.status === 'infinite' ? 'infinite' : 'partial', { complete: 'algorithm exists', theorem: 'settled', none: 'no solutions', open: 'no general method', finite: 'finitely many', infinite: 'infinitely many', partial: 'partial theory' }[f.status] || f.status)}</h4><p>${linkNames(esc(f.text))}</p>${(f.refs || []).length ? `<ul class="refs">${f.refs.map(refItem).join('')}</ul>` : ''}</div>`).join('') : '<p class="empty">No special structure recognized.</p>') + cubicCard();
+  el.innerHTML = `<div class="sec"><span class="am-label">Classification &amp; methods</span></div>` + famCards + (famShown.length ? famShown.map(f => `<div class="card"><h4>${esc(f.title)} ${badge(f.status === 'complete' || f.status === 'theorem' ? 'complete' : f.status === 'none' ? 'none' : f.status === 'open' ? 'open' : f.status === 'finite' ? 'finite' : f.status === 'infinite' ? 'infinite' : 'partial', { complete: 'algorithm exists', theorem: 'settled', none: 'no solutions', open: 'no general method', finite: 'finitely many', infinite: 'infinitely many', partial: 'partial theory' }[f.status] || f.status)}</h4><p>${linkNames(esc(f.text))}${f.id === 'eslp' ? idPointer() : ''}</p>${(f.refs || []).length ? `<ul class="refs">${f.refs.map(refItem).join('')}</ul>` : ''}</div>`).join('') : '<p class="empty">No special structure recognized.</p>') + cubicCard();
 }
 function renderChecks() {
   const P = S.P, el = $('#checks'); if (!P || !P.ok) { el.innerHTML = ''; return; }

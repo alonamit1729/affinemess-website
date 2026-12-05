@@ -12,4 +12,13 @@ for (const [s, d, want] of cases) {
   const allOk = m.every(x => x.members.length >= 3 && x.members.every(v => E.verify(P, v.map(E.rParse)).ok));
   ok(JSON.stringify(got) === JSON.stringify(want) && allOk, `${s} over ${d}: ${got.join(', ') || 'none'} ${Date.now() - t0} ms ${m.map(x => x.id + ' μ=' + x.mu + ' [' + x.coordsTex.join('; ') + '] e.g. (' + x.members[1] + ')').join(' | ').slice(0, 260)}`);
 }
+// with a constraint the families are still proved; members are filtered (positive, nontrivial, primitive, distinct up to rearranging)
+{ const P = E.buildProblem(['a^3+b^3=c^3+d^3'], { domain: 'Z', constraints: { positive: true } }); const m = E.matchIdentities(P); const ed = E.eslpData(P);
+  const good = m.length === 2 && m.every(x => x.members.length >= 4 && x.params.join() === 's,t' && x.memberParams.length === x.members.length
+    && x.members.every(v => E.verify(P, v.map(E.rParse)).ok && v.every(c => BigInt(c) > 0n) && !E.eslpKey(ed, v).trivial)
+    && new Set(x.members.map(v => E.eslpKey(ed, v).key)).size === x.members.length);
+  ok(good && m[0].members.some(v => [...v].sort((a, b) => a - b).join() === '1,9,10,12'), `taxicab, positive: ${m.map(x => x.id + ' ' + x.members.map(v => '(' + v + ')').join(' ')).join(' | ')}`); }
+// parameters are renamed when they clash with the user's variables
+{ const P = E.buildProblem(['s^3+t^3=u^3+v^3'], { domain: 'Z' }); const m = E.matchIdentities(P);
+  ok(m.length === 2 && m.every(x => x.renamed && x.params.every(p => !P.vars.includes(p))), `parameters renamed: ${m.map(x => x.params.join(',') + ' ' + x.coordsTex[0]).join(' | ')}`); }
 console.log(bad ? bad + ' FAILURES' : 'ALL OK');

@@ -96,6 +96,8 @@ an API key behind a small server.
 ## Polynomial identities (2026-12-03)
 - `IDENTITIES` in engine.js: trivial cube family, Mahler (1936), Lehmer's degree-10 family (1956), Werebrusow (1908), Ryley-type rational family (any right-hand side d, over Q), Ramanujan and Euler–Binet for x³+y³+z³=w³, Euler's degree-7 family for a⁴+b⁴=c⁴+d⁴, a 4.3.3 quartic identity, Gaussian cubes for x²+y²=z³, a⁴+b⁴+(a+b)⁴=2(a²+ab+b²)², and scaled cubes for x³+y³=z². All were checked with sympy before entry.
 - `matchIdentities(P)` matches up to renaming, sign changes of odd-degree variables, a constant factor, and scaling x → μx for homogeneous left sides (μ integer over Z). Each family is proved on the page: deg+1 values of the parameter (a (deg+1)² grid for two), with `deg` a bound on the degree of the substituted polynomial (recorded in the catalog).
+- The proof checks the equation only; constraints (positive, …) filter the listed members, never the family (2026-12-05: with "positive", the Taxicab families used to vanish). Members of a homogeneous equation over Z are divided by their gcd; for equal sums of like powers, trivial members and rearrangements are dropped. If fewer than 4 survive, a grid of parameters (|t| ≤ 40, or coprime |s|, |t| ≤ 12) is scanned, up to 6. The card lists them with their parameter values, and the equal-sums card and verdict point to it.
+- Parameters that clash with the user's variables are renamed for display (`renamed` holds the catalog names).
 - Brudno's sixth-power results are not polynomial identities (they come from elliptic curves), so they stay in the equal-sums card.
 - To add an identity: append to `IDENTITIES` with a safe `deg`, verify it with sympy, add a case to tests/identity_test.js.
 

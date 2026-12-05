@@ -1114,9 +1114,9 @@ const IDENTITIES = [
   { id: 'ryley', name: "Ryley's theorem (1825): every rational is a sum of three rational cubes", eq: 'x^3 + y^3 + z^3 = 0', anyConst: true, domain: 'Q', params: ['k'], deg: 27,
     fam: { x: '((9k^6 - 30d^2k^3 + d^4)(3k^3 + d^2) + 72d^4k^3)/(6kd(3k^3 + d^2)^2)', y: '(30d^2k^3 - 9k^6 - d^4)/(6kd(3k^3 + d^2))', z: '(18dk^5 - 6d^3k^2)/(3k^3 + d^2)^2' }, refs: ['ryley1825', 'richmond30', 'rowland05'],
     text: 'Here d is the right-hand side. Ryley, a Leeds schoolmaster, published the first proof in The Ladies’ Diary (1825), parametrizing rational solutions for every d rational solutions for every d; Richmond (1930) discusses the known formulas. The form shown is a one-parameter family in k.' },
-  { id: 'ramanujan3', name: "Ramanujan's identity", eq: 'x^3 + y^3 + z^3 = w^3', params: ['a', 'b'], deg: 6, fam: { x: '3a^2 + 5ab - 5b^2', y: '4a^2 - 4ab + 6b^2', z: '5a^2 - 5ab - 3b^2', w: '6a^2 - 4ab + 4b^2' }, refs: ['mathpages071'],
-    text: 'A two-parameter family; with a = 1, b = 0 it gives 3³ + 4³ + 5³ = 6³. Moving terms across gives families for a³ + b³ = c³ + d³ as well.' },
-  { id: 'eulerbinet', name: 'The Euler–Binet parametrization', eq: 'x^3 + y^3 + z^3 = w^3', params: ['a', 'b'], deg: 12, fam: { x: '1 - (a - 3b)(a^2 + 3b^2)', y: '(a + 3b)(a^2 + 3b^2) - 1', z: '(a^2 + 3b^2)^2 - (a + 3b)', w: '(a^2 + 3b^2)^2 - (a - 3b)' }, refs: ['mathpages071'],
+  { id: 'ramanujan3', name: "Ramanujan's identity", eq: 'x^3 + y^3 + z^3 = w^3', params: ['s', 't'], deg: 6, fam: { x: '3s^2 + 5st - 5t^2', y: '4s^2 - 4st + 6t^2', z: '5s^2 - 5st - 3t^2', w: '6s^2 - 4st + 4t^2' }, refs: ['mathpages071'],
+    text: 'A two-parameter family; with s = 1, t = 0 it gives 3³ + 4³ + 5³ = 6³. Moving one cube across gives families of equal sums of two cubes as well, 1729 = 1³ + 12³ = 9³ + 10³ among them.' },
+  { id: 'eulerbinet', name: 'The Euler–Binet parametrization', eq: 'x^3 + y^3 + z^3 = w^3', params: ['s', 't'], deg: 12, fam: { x: '1 - (s - 3t)(s^2 + 3t^2)', y: '(s + 3t)(s^2 + 3t^2) - 1', z: '(s^2 + 3t^2)^2 - (s + 3t)', w: '(s^2 + 3t^2)^2 - (s - 3t)' }, refs: ['mathpages071'],
     text: 'Euler and Binet found the complete rational solution of x³ + y³ + z³ = w³; up to a common factor it takes this two-parameter form (as given by MathPages).' },
   { id: 'euler4', name: "Euler's family (1772), degree 7", eq: 'a^4 + b^4 = c^4 + d^4', params: ['t'], deg: 28,
     fam: { a: '2t(t^6 + 10t^4 + t^2 + 4) + (t^2 + 1)(18t^2 - t^4 - 1)', b: 't(t^2 + 1)(18t^2 - t^4 - 1) - 2(4t^6 + t^4 + 10t^2 + 1)', c: 't(t^2 + 1)(18t^2 - t^4 - 1) + 2(4t^6 + t^4 + 10t^2 + 1)', d: '2t(t^6 + 10t^4 + t^2 + 4) - (t^2 + 1)(18t^2 - t^4 - 1)' }, refs: ['euler1772', 'piezas1510'],
@@ -1179,12 +1179,22 @@ function matchIdentities(P, opts = {}) {
     else for (let a = 1; a <= N; a++) for (let b = 1; b <= N; b++) pts.push([a, b]);
     let proved = true, used = 0;
     for (const v of pts) { let u; try { u = at(v); } catch (e) { continue; } // a pole
-      used++; if (!verify(P, u).ok) { proved = false; break; } }
+      used++; if (!P.eqs.every(e => evalTermsRat(e.terms, u).n === 0n)) { proved = false; break; } } // the identity itself; constraints only filter members
     if (!proved || (f.params.length === 1 && used < N)) continue;
-    const mem = []; const seen = new Set(); const cand = f.params.length === 1 ? [[1], [2], [-1], [3], [-2], [4], [5], [-3]] : [[1, 0], [1, 1], [2, 1], [1, 2], [3, 1], [1, -1], [3, 2], [2, -1], [1, 3]];
-    for (const v of cand) { let u; try { u = at(v); } catch (e) { continue; } const k = u.map(rstr).join(','); if (seen.has(k) || !verify(P, u).ok) continue; seen.add(k); mem.push(u.map(rstr)); }
+    const mem = [], memPar = []; const seen = new Set(); const cand = f.params.length === 1 ? [[1], [2], [-1], [3], [-2], [4], [5], [-3]] : [[1, 0], [1, 1], [2, 1], [1, 2], [3, 1], [1, -1], [3, 2], [2, -1], [1, 3]];
+    const homZ = P.domain === 'Z' && P.eqs.every(e => isHomog(e)); let ed = null; try { ed = eslpData(P); } catch (e) { ed = null; }
+    const addMem = v => { let u; try { u = at(v); } catch (e) { return; } if (homZ && u.every(x => x.d === 1n)) { const g = u.reduce((g, x) => bgcd(g, x.n), 0n); if (g > 1n) u = u.map(x => R(x.n / g)); }
+      const us = u.map(rstr); let k = us.join(','); if (ed) { const ek = eslpKey(ed, us); if (ek.trivial) return; k = ek.key; } // equal sums: skip trivial ones and rearrangements
+      if (seen.has(k) || !verify(P, u).ok) return; seen.add(k); mem.push(us); memPar.push(v.slice()); };
+    for (const v of cand) addMem(v);
+    if (mem.length < 4) { // constraints (e.g. positive) can exclude the small parameters: scan a little further
+      const grid = []; if (f.params.length === 1) for (let t = -40; t <= 40; t++) grid.push([t]); else for (let a = -12; a <= 12; a++) for (let b = -12; b <= 12; b++) if (bgcd(BigInt(a), BigInt(b)) === 1n) grid.push([a, b]);
+      grid.sort((x, y) => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0) - y.reduce((m, v) => Math.max(m, Math.abs(v)), 0));
+      for (const v of grid) { if (mem.length >= 6) break; addMem(v); } }
     // display: each user variable as ± mu · (expression)
-    const texOf = s => s.replace(/\*/g, '').replace(/\^(\d+)/g, '^{$1}').replace(/\//g, ' / ');
+    const fresh = ['s', 't', 'u', 'v', 'm', 'n', 'k', 'p', 'q'].filter(c => !P.vars.includes(c) && c !== 'd'); // parameters must not look like the user's variables
+    const pmap = {}; f.params.forEach(p => { pmap[p] = P.vars.includes(p) ? fresh.find(c => !f.params.includes(c) && !Object.values(pmap).includes(c)) : p; });
+    const texOf = s => s.replace(/[a-z]/g, c => pmap[c] || c).replace(/\*/g, '').replace(/\^(\d+)/g, '^{$1}').replace(/\//g, ' / ');
     const coords = new Array(n); catVars.forEach((v, i) => { let s = texOf(f.fam[v]); let m = rmul(hit.mu, R(hit.sgn[i]));
       if (s.startsWith('-') && /^-[a-z0-9^{}]+$/i.test(s)) { s = s.slice(1); m = rneg(m); }
       const one = m.n === m.d, mone = m.n === -m.d, ms = rstr(m.n < 0n ? rneg(m) : m), neg = m.n < 0n;
@@ -1192,7 +1202,7 @@ function matchIdentities(P, opts = {}) {
       else { const simple = /^[a-z0-9^{}]+$/i.test(s); const body = simple ? s : `(${s})`;
         s = one ? s : mone ? '-' + body : (neg ? '-' : '') + ms + (/^\d/.test(body) ? '\\cdot ' : '') + body; }
       coords[hit.perm[i]] = s; });
-    out.push({ id: f.id, name: f.name, text: f.text, refs: f.refs, trivial: !!f.trivial, params: f.params, deg: f.deg, mu: rstr(hit.mu), dval: hit.dval ? rstr(hit.dval) : null, coordsTex: coords, members: mem, checked: used });
+    out.push({ id: f.id, name: f.name, text: f.text, refs: f.refs, trivial: !!f.trivial, params: f.params.map(p => pmap[p]), renamed: f.params.some(p => pmap[p] !== p) ? f.params.slice() : null, deg: f.deg, mu: rstr(hit.mu), dval: hit.dval ? rstr(hit.dval) : null, coordsTex: coords, members: mem, memberParams: memPar, checked: used });
   }
   return out;
 }
