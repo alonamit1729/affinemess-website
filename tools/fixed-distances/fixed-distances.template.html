@@ -159,6 +159,8 @@ input[type=range] { accent-color:var(--accent); }
 .fd-plink svg{ width:12px; height:12px; }
 @media (max-width:640px){ .fd-cathead .fd-hright{ grid-column:1/3; } }
 .fd-plink:hover, .fd-plink:focus-visible{ color:var(--accent); outline:none; }
+.fd-plink[disabled]{ cursor:progress; color:var(--ink-faint); }
+.fd-dls{ display:inline-flex; align-items:baseline; gap:10px; }
 .fd-cathead p{ grid-column:1/3; margin:0; font-size:14.5px; color:var(--ink-soft); max-width:78ch; }
 .fd-cathead p.src{ font-size:12.5px; color:var(--ink-faint); }
 .fd-cards{ max-width:1100px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fill, minmax(190px,1fr)); gap:12px; align-items:start; }
@@ -297,6 +299,8 @@ const CT = (function(){ /*CT-CORE*/ })();
 </script>
 <script>
 const DATA = __DATA__;
+/* minimal polynomials and isolating intervals of the closed-form coordinates (data/exact_alg.json, from build_exact_alg.py) */
+const ALG = __ALG__;
 (function(){
   const cells=DATA.cells, cats=DATA.cats, meta=DATA.meta;
   const SUP=['⁰','¹','²','³','⁴','⁵','⁶','⁷','⁸','⁹'];
@@ -622,6 +626,61 @@ const DATA = __DATA__;
     };
     render();
   }
+  /* ---- downloads: the entry's configurations as JSON (exact data) or CSV (decimal coordinates), built here from the
+     data the page already holds; the schema is described inside the JSON file itself ---- */
+  const DLSVG='<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8"/><path d="M4.8 7.4 8 10.6l3.2-3.2"/><path d="M3 13.5h10"/></svg>';
+  const OWNFRAME=new Set(ALG.own_frame);
+  const unlink=s=>String(s||'').replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'$1 ($2)');
+  function download(name,text,type){
+    const url=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}));
+    const a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }
+  function patternOf(it){   // pairs in lexicographic order; classes numbered by increasing distance (as it.cls)
+    const P=it.coords.map(q=>[+q[0],+q[1]]), n=P.length, sum=[], cnt=[];
+    let k=0; for(let i=0;i<n;i++) for(let j=i+1;j<n;j++,k++){ const c=it.cls[k]; sum[c]=(sum[c]||0)+Math.hypot(P[i][0]-P[j][0],P[i][1]-P[j][1]); cnt[c]=(cnt[c]||0)+1; }
+    const mean=sum.map((s,c)=>s/cnt[c]);
+    return { classes:it.cls, class_sizes:cnt, ratios:mean.map(v=>+(v/mean[0]).toPrecision(10)) };
+  }
+  function exportJSON(key){
+    const c=cells[key], cat=cats[key], counts={}, nums={};
+    const use=s=>{ if(s!=null&&!(s in nums)){ const a=ALG.alg[s]; nums[s]=a?{minimal_polynomial:a.poly, isolating_interval:a.iso, decimal:a.v}:null; } return s; };
+    for(const [k,v] of Object.entries(c.dims)) counts[k]={at_least:v.lo, at_most:v.hi};
+    const configs=cat.items.map((it,i)=>{
+      const o={ id:i+1, label:it.label, kind:it.kind, dimension:it.dim, distance_pattern:patternOf(it), frame:it.frame,
+        points_decimal:it.coords.map(q=>[+q[0],+q[1]]), points_exact:null };
+      if(it.exact){
+        o.points_exact=it.exact.map(P=>P?[use(P[0]),use(P[1])]:null);
+        if(OWNFRAME.has(key+'#'+(i+1))) o.exact_frame='The exact coordinates describe a similar copy of points_decimal (same point labels and distance pattern) in their own frame; their decimal values are given beside them.';
+      }
+      if(it.kind==='family') o.family={ dimension:it.dim, points_decimal_is:'one member of the family', parameters:'see the label; the Construction Tool link shows the family moving, with its free parameters as sliders and free points' };
+      if(it.strat) o.stratum=it.strat;
+      o.construction_tool=cardLink(it.n,it.d,i+1);
+      return o;
+    });
+    return JSON.stringify({
+      schema:'affinemess fixed-distances entry, version 1',
+      schema_notes:{
+        entry:'n points in the plane with exactly d distinct distances. counts gives, for each dimension k (0 = rigid configurations, k ≥ 1 = k-parameter families), at_least and at_most (null when no upper bound is known); configurations are counted up to similarity. complete is true when the list of configurations is proved complete.',
+        configurations:'One object per card on the page; id is the card number. dimension is the number of parameters of the configuration up to similarity (0 = rigid).',
+        point_indices:'Points are numbered from 0, in the order of the page (labelled A, B, C, ... there).',
+        distance_pattern:'classes[k] is the distance class of the k-th pair (i, j) with i < j in lexicographic order, (0,1), (0,2), ..., (0,n−1), (1,2), ...; classes are numbered by increasing distance. ratios are the distances divided by the shortest one, from the decimal coordinates (for a family: at the member given).',
+        points_decimal:'[x, y] in the frame described by frame, to about 10 significant digits.',
+        points_exact:'null when no closed form is recorded; otherwise one [x, y] per point (null for a point without one), each coordinate a closed form as printed on the page, defined in algebraic_numbers.',
+        algebraic_numbers:'Each closed form used in points_exact, as an algebraic number: minimal_polynomial (its minimal polynomial over Q, integer coefficients from the leading one down), isolating_interval (rational endpoints [a, b] enclosing exactly one real root of the polynomial, which is the number; a = b for a rational number) and decimal. Computed exactly with SymPy (tools/fixed-distances/build_exact_alg.py) and checked against the decimal coordinates.',
+        family:'For a family (dimension ≥ 1), points_decimal is one member; the label describes the free parameters.'
+      },
+      source:{ page:entryLink(c.n,c.d), data:'https://github.com/alonamit1729/affinemess-applets/tree/main/tools/fixed-distances', exported:new Date().toISOString().slice(0,10) },
+      entry:{ n:c.n, d:c.d, title:cat.title, status:c.status, complete:!!cat.complete, finite:c.finite, counts, note:unlink([c.note,cat.note].filter(Boolean).join(' ')), sources:cat.sources.map(unlink) },
+      algebraic_numbers:nums,
+      configurations:configs
+    },null,cat.items.length>1000?undefined:1);   // the largest entries compactly
+  }
+  function exportCSV(key){
+    const rows=['config_id,point_index,x,y'];
+    cats[key].items.forEach((it,i)=>it.coords.forEach((q,j)=>rows.push(`${i+1},${j},${+q[0]},${+q[1]}`)));
+    return rows.join('\n')+'\n';
+  }
   const LINKSVG='<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 9.4a2.9 2.9 0 0 0 4.1 0l2.3-2.3a2.9 2.9 0 0 0-4.1-4.1l-1 1"/><path d="M9.4 6.6a2.9 2.9 0 0 0-4.1 0L3 8.9a2.9 2.9 0 0 0 4.1 4.1l1-1"/></svg>';
   // card links open the card in the Construction Tool's view mode, as a construction to watch, step through and edit
   // (the number is the card's index + 1 in the cell's item list: the tool and its recipes rely on it).
@@ -672,7 +731,7 @@ const DATA = __DATA__;
     const nLabel=c.n, dLabel=c.d;
     let st= cat.complete?'<span class="st complete">complete list</span>':'<span class="st">known configurations · lower bounds</span>';
     // title, then the notes, then the filter bar (filled once the cell's index loads), then the cards
-    let h=`<div class="fd-cathead"><h2>${esc(cat.title)}</h2><span class="fd-hright">${st}<button class="fd-plink" type="button" title="Copy a permanent link to this entry">${LINKSVG}<span>copy link</span></button></span></div><div class="fd-cathead"><p>${linky(c.note||'')} ${linky(cat.note||'')}</p>${cat.sources.length?`<p class="src">${cat.sources.map(linky).join(' · ')}</p>`:''}</div>${cat.items.length?'<div class="fd-filter" hidden></div>':''}`;
+    let h=`<div class="fd-cathead"><h2>${esc(cat.title)}</h2><span class="fd-hright">${st}<button class="fd-plink" type="button" title="Copy a permanent link to this entry">${LINKSVG}<span>copy link</span></button>${cat.items.length?`<span class="fd-dls"><button class="fd-plink" type="button" data-dl="json" title="Download every configuration of this entry as JSON: distance patterns, exact coordinates (minimal polynomial and isolating interval) where known, decimal coordinates, family dimensions">${DLSVG}<span>json</span></button><button class="fd-plink" type="button" data-dl="csv" title="Download the decimal coordinates of every configuration as CSV (config_id, point_index, x, y), for plotting">${DLSVG}<span>csv</span></button></span>`:''}</span></div><div class="fd-cathead"><p>${linky(c.note||'')} ${linky(cat.note||'')}</p>${cat.sources.length?`<p class="src">${cat.sources.map(linky).join(' · ')}</p>`:''}</div>${cat.items.length?'<div class="fd-filter" hidden></div>':''}`;
     if(!cat.items.length){ h+=`<div class="fd-empty">No configuration is known in this range.</div>`; }
     else{
       h+='<div class="fd-cards"></div><div class="fd-more"></div>';
@@ -731,6 +790,13 @@ const DATA = __DATA__;
     { const pb=catEl.querySelector('.fd-plink'); if(pb) pb.addEventListener('click',async()=>{
         const ok=await copyText(entryLink(c.n,c.d)); const t=pb.querySelector('span');
         t.textContent=ok?'link copied':'copy failed'; setTimeout(()=>{ t.textContent='copy link'; },1600); }); }
+    catEl.querySelectorAll('.fd-plink[data-dl]').forEach(b=>b.addEventListener('click',()=>{
+      const fmt=b.dataset.dl, t=b.querySelector('span'); b.disabled=true; t.textContent='preparing…';
+      setTimeout(()=>{   // let the label paint first: the largest entry has about 45 000 configurations
+        try{ download(`fixed-distances-n${String(c.n).replace('–','-')}d${c.d}.${fmt}`, fmt==='json'?exportJSON(key):exportCSV(key), fmt==='json'?'application/json':'text/csv'); t.textContent=fmt; }
+        catch(err){ t.textContent='failed'; setTimeout(()=>{ t.textContent=fmt; },1600); }
+        b.disabled=false; },30);
+    }));
     stopAll(); shown=0;
     const fstate=pendingFilter; pendingFilter='';
     if(fstate){ pendingCard=0; catEl.querySelector('.fd-cards')&&(catEl.querySelector('.fd-cards').dataset.wait='1'); } else showMore();

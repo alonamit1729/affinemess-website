@@ -39,5 +39,8 @@ tpl=open(os.path.join(HERE,'fixed-distances.template.html'),encoding='utf-8').re
 assert tpl.count('/*CT-CORE*/')==1
 js=json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
 out=os.path.join(HERE,'..','..','fixed-distances.html')        # the applet, at the repository root
-open(out,'w',encoding='utf-8').write(tpl.replace('/*CT-CORE*/',core.replace('</','<\\/')).replace('__DATA__',js))
+# minimal polynomials and isolating intervals of the closed-form coordinates, for the page's JSON export (build_exact_alg.py)
+alg=json.dumps(json.load(open('exact_alg.json',encoding='utf-8')),ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
+assert tpl.count('__ALG__')==1
+open(out,'w',encoding='utf-8').write(tpl.replace('/*CT-CORE*/',core.replace('</','<\\/')).replace('__ALG__',alg).replace('__DATA__',js))
 print('bytes',os.path.getsize(out))
