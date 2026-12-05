@@ -201,15 +201,27 @@ const save = () => { try { localStorage.setItem('dio-state', JSON.stringify({ li
 // A problem travels in the URL as #q-<hex of UTF-8 JSON>: claude.ai passes only a plain #name (letters, digits,
 // hyphens) from the artifact's link to the page, so the site's "Open in Claude" link encodes the equation this way.
 const CLAUDE_URL = 'https://claude.ai/artifact/WzG9t4ZVeRQUVnFyGM7j9A';
-function problemHash(lines) { const j = JSON.stringify({ l: lines, d: S.domain, c: Object.keys(S.cons).filter(k => S.cons[k]) }); return 'q-' + Array.from(new TextEncoder().encode(j), b => b.toString(16).padStart(2, '0')).join(''); }
-(function loadFromHash() {
-  const m = /^#q-((?:[0-9a-f]{2}){1,4000})$/.exec(location.hash); if (!m) return;
+// One limit, the same on both ends: the JSON payload may be at most HANDOFF_MAX bytes. A problem that does not fit
+// is never shortened: the sender offers to copy it instead, and the receiver ignores an oversized or malformed hash.
+const HANDOFF_MAX = 3000;
+function encodeProblem(snap) { // snap = { l: [equations], d: 'Z'|'Q', c: [constraint keys] } -> 'q-<hex>' or null
+  const bytes = new TextEncoder().encode(JSON.stringify({ l: snap.l, d: snap.d, c: snap.c }));
+  if (!snap.l.length || bytes.length > HANDOFF_MAX) return null;
+  return 'q-' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+}
+function decodeProblem(hash) { // '#q-<hex>' -> snapshot, or null; never a partial problem
+  const m = /^#?q-([0-9a-f]+)$/.exec(hash || ''); if (!m || m[1].length % 2 || m[1].length > 2 * HANDOFF_MAX) return null;
   try {
-    const o = JSON.parse(new TextDecoder().decode(new Uint8Array(m[1].match(/../g).map(x => parseInt(x, 16)))));
-    if (!Array.isArray(o.l) || !o.l.length) return;
-    S.lines = o.l.slice(0, 12).map(x => String(x).slice(0, 2000)); S.domain = o.d === 'Q' ? 'Q' : 'Z';
-    for (const k in S.cons) S.cons[k] = Array.isArray(o.c) && o.c.includes(k);
-  } catch (e) { /* not ours */ }
+    const o = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(m[1].match(/../g).map(x => parseInt(x, 16)))));
+    if (!o || !Array.isArray(o.l) || !o.l.length || !o.l.every(x => typeof x === 'string')) return null;
+    if (o.d !== 'Z' && o.d !== 'Q') return null;
+    if (!Array.isArray(o.c) || !o.c.every(k => Object.prototype.hasOwnProperty.call(S.cons, k))) return null;
+    return { l: o.l.slice(), d: o.d, c: o.c.slice() };
+  } catch (e) { return null; }
+}
+(function loadFromHash() {
+  const snap = decodeProblem(location.hash); if (!snap) return;
+  S.lines = snap.l; S.domain = snap.d; for (const k in S.cons) S.cons[k] = snap.c.includes(k);
 })();
 
 /* ---------------- editor ---------------- */
@@ -219,6 +231,14 @@ function buildRows() {
   $('#rows').innerHTML = S.lines.map((l, i) => `<div class="eqrow"><input class="am-input eq" data-i="${i}" value="${esc(l)}" spellcheck="false" autocomplete="off" aria-label="Equation ${i + 1}" placeholder="${i ? 'another equation' : 'e.g. y^2 = x^3 + 17'}">${S.lines.length > 1 ? `<button class="am-btn" data-del="${i}" aria-label="Remove equation ${i + 1}">×</button>` : '<span></span>'}<div class="preview" id="pv${i}"></div></div>`).join('');
   S.lines.forEach((_, i) => preview(i));
 }
+// Pasting several lines into an equation box splits them into one row each (a system copied from elsewhere)
+$('#rows').addEventListener('paste', e => {
+  const t = e.target; if (!t.matches || !t.matches('input.eq')) return;
+  const rows = (e.clipboardData && e.clipboardData.getData('text') || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  if (rows.length < 2) return;
+  e.preventDefault(); const i = +t.dataset.i;
+  S.lines.splice(i, 1, ...(S.lines[i].trim() ? [S.lines[i]].concat(rows) : rows)); buildRows(); markDirty();
+});
 function preview(i) {
   const el = $('#pv' + i); if (!el) return; const s = S.lines[i];
   if (!s.trim()) { el.className = 'preview'; el.innerHTML = ''; return; }
@@ -309,6 +329,7 @@ async function loadPython() { if (PY.state === 'ready' || PY.state === 'loading'
 /* ---------------- pipeline ---------------- */
 function run() {
   save(); S.ranLines = S.lines.join('\n'); S.dirty = false; syncGo();
+  S.ran = { l: S.lines.filter(l => l.trim()), d: S.domain, c: Object.keys(S.cons).filter(k => S.cons[k]) }; // the analyzed snapshot (Ask Claude link)
   const lines = S.lines.filter(l => l.trim());
   const P = DE.buildProblem(lines, { domain: S.domain, constraints: S.cons });
   S.P = P; S.res = {}; S.claude = null; S.idLog = []; S.runId++; jobs.cancel();
@@ -1162,10 +1183,12 @@ function renderClaudePanel() {
   const head = `<div class="sec"><span class="am-label">Ask Claude</span></div>`;
   const v = verdict() || {}; const settled = v.b === 'complete' || v.b === 'none';
   if (!IN_CLAUDE) { // affinemess.com: Claude runs in the Claude version of the page, on the visitor's own account
-    const href = CLAUDE_URL + '#' + problemHash((S.ranLines || '').split('\n').filter(l => l.trim()));
+    const h = S.ran && encodeProblem(S.ran);
     el.innerHTML = head + `<div class="card"><p>${esc(settled ? 'Claude can add what the Analyzer cannot: why the method works, a proof you can follow, the history and literature, and related equations worth trying.' : 'Claude can look for a transformation or a proof, search for more solutions with the Analyzer\'s exact tools, connect it to the literature, and say honestly what is known.')}</p>
-      <div class="claude-actions"><a class="am-btn is-on" href="${esc(href)}" target="_blank" rel="noopener" style="text-decoration:none">${settled ? 'Ask Claude to explain' : 'Ask Claude to dig deeper'} &#8599;</a></div>
-      <p class="note">This opens the same Analyzer inside Claude, with this equation filled in. Ask Claude runs there, on your own Claude account, so you need to be signed in to Claude; you approve it the first time.</p></div>`;
+      ${h ? `<div class="claude-actions"><a class="am-btn is-on" href="${esc(CLAUDE_URL + '#' + h)}" target="_blank" rel="noopener" style="text-decoration:none">${settled ? 'Ask Claude to explain' : 'Ask Claude to dig deeper'} &#8599;</a></div>
+      <p class="note">This opens the same Analyzer inside Claude, with this equation filled in. Ask Claude runs there, on your own Claude account, so you need to be signed in to Claude; you approve it the first time.</p>`
+      : `<div class="claude-actions"><button class="am-btn" id="copyProblem">Copy the problem</button><a class="am-btn is-on" href="${esc(CLAUDE_URL)}" target="_blank" rel="noopener" style="text-decoration:none">Open the Analyzer in Claude &#8599;</a></div>
+      <p class="note">This problem is too long to send in a link, so it is not filled in for you: copy it, open the Analyzer in Claude, and paste it into the first equation box (each line becomes its own equation)${S.ran && (S.ran.d === 'Q' || S.ran.c.length) ? ', then set ' + esc([S.ran.d === 'Q' ? 'rational solutions' : ''].concat(S.ran.c.map(k => (CONS.find(c => c.k === k) || { l: k }).l)).filter(Boolean).join(', ')) + ' again' : ''}. Ask Claude runs there, on your own Claude account.</p>`}</div>`;
     return;
   }
   const why = settled ? 'The Analyzer has settled this equation. Claude can add what it cannot: why the method works, a proof you can follow, the history and literature, and related equations worth trying.' : 'The Analyzer has not settled this equation. Claude can look for a transformation or a proof, search for more solutions with the Analyzer\'s exact tools, connect it to the literature, and say honestly what is known.';
@@ -1183,6 +1206,7 @@ function renderClaudePanel() {
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-tier]'); if (t) { S.tier = t.dataset.tier; renderClaudePanel(); return; }
   if (e.target.id === 'askClaude') askClaude();
+  if (e.target.id === 'copyProblem' && S.ran) { const b = e.target; const txt = S.ran.l.join('\n'); navigator.clipboard.writeText(txt).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Copy failed: select the equations above'; }); }
   if (e.target.id === 'stopClaude' && claudeCtl) claudeCtl.abort();
   if (e.target.id === 'showCached' && S.cachedReport) { try { S.claude = processClaude(JSON.parse(S.cachedReport.json), true); renderAll(); plotDraw(); } catch (_) { /* bad cache */ } }
 });
@@ -1640,7 +1664,7 @@ function fmt(v) {
 /* ---------------- 3D view: one equation in three unknowns (or homogeneous in four, chart w = 1) ---------------- */
 const V3 = { on: false, chart: -1, B: 1, mode: '', key: '', rotX: -0.42, rotY: 0.75, dist: 6.9, auto: true, raf: 0, dirty: true, pts: [], hoverI: -1 };
 window.__V3 = V3; // for tests
-window.__dio = { load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !S.res || !S.res.local, timeout: S.res && S.res.bqTimeout }; } }; // for the benchmark
+window.__dio = { handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !S.res || !S.res.local, timeout: S.res && S.res.bqTimeout }; } }; // for the benchmark
 const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 function loadThree() {
   if (window.THREE) return Promise.resolve(window.THREE);
