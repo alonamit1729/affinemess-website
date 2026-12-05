@@ -1,0 +1,32 @@
+// node cubic_test.js <path to engine.js>: smoothness, Weierstrass models, torsion, orders and rank estimates for plane cubics
+// Expected curves checked against the LMFDB: 1638.b2 (rank 1), 27.a (Z/3), 9747.d1 (rank 2), 389.a1 (rank 2), 5077.a1 (rank 3).
+const path = require('path');
+const E = require(path.resolve(process.argv[2]))();
+let fails = 0; const ok = (c, msg) => { if (!c) { fails++; console.log('FAIL', msg); } else console.log('ok  ', msg); };
+const rep = (s, d = 'Q') => E.cubicReport(E.buildProblem([s], { domain: d }));
+const sm = s => { const P = E.buildProblem([s]); const cf = E.curveForm(P); return E.smoothCheck(cf.F, cf.d).smooth; };
+ok(sm('x^3-y^3+3xy=13') === true, 'x^3-y^3+3xy=13 smooth');
+ok(sm('x^3-y^3-3xy=1') !== true, 'x^3-y^3-3xy=1 not proved smooth (it factors; the singular points are not rational)');
+ok(sm('x^3+y^3=3xy') === false, 'folium singular');
+ok(sm('x^4+y^4=17') === true, 'x^4+y^4=17 smooth (genus 3)');
+ok(sm('y^2=x^4+1') === false, 'y^2 = x^4 + 1: singular at infinity');
+let r = rep('x^3-y^3+3xy=13');
+ok(r.min.a.join(',') === '1,-1,0,174,-964', 'minimal model 1638.b2: ' + r.min.a);
+ok(r.tors.struct === 'trivial', 'torsion trivial');
+const p21 = r.points.find(q => q.user && q.user.join(',') === '2,1');
+ok(p21 && p21.order === 0 && p21.min.join(',') === '19,85', '(2,1) has infinite order and maps to (19,85)');
+ok(r.rankEst === 1 && r.rankLB === 1, 'rank estimate 1');
+ok(Math.abs(r.heights[0] * 2 / 3 - 0.36138) < 0.01, 'canonical height ~0.36138: ' + r.heights[0] * 2 / 3);
+ok(r.gens.some(g => g.how === '3P' || g.how === '-3P'), 'group-law combinations');
+r = rep('x^3+y^3+z^3=0', 'Z');
+ok(r.min.a.join(',') === '0,0,1,0,-7' && r.tors.struct === 'Z/3' && r.rankEst === 0, 'Fermat cubic: 27a1, Z/3, no point of infinite order');
+r = rep('x^3+y^3=19');
+ok(r.min.a.join(',') === '0,0,1,0,-2437' && r.rankEst === 2 && Math.abs(r.regulator * 4 / 9 - 0.79940) < 0.02, 'x^3+y^3=19: rank 2, regulator ' + r.regulator * 4 / 9);
+r = rep('y^2+y=x^3+x^2-2x'); ok(r.rankEst === 2, '389a1 rank estimate 2');
+r = rep('y^2+y=x^3-7x+6'); ok(r.rankEst === 3 && Math.abs(r.regulator * 8 / 27 - 0.41714) < 0.02, '5077a1 rank estimate 3, regulator ' + r.regulator * 8 / 27);
+ok(r.mapTex.join() === 'X = x,Y = y', 'already Weierstrass: identity map ' + r.mapTex);
+r = rep('x^3-2y^3=xy+5'); ok(!r.O.flex && r.min.a.join(',') === '1,0,0,-45,-685', 'non-flex origin: Weierstrass model ' + r.min.a);
+r = rep('3x^3+4y^3+5z^3=0', 'Z'); ok(r.noPoint, 'Selmer: no rational point found');
+r = rep('x^3+y^3+1=5xy'); ok(r.tors.struct === 'Z/6' && r.rankEst === 0, 'x^3+y^3+1=5xy: torsion Z/6');
+r = rep('x^3-y^3+3xy=13'); ok(r.mapTex[0] === 'X = \\frac{-2x + 2y + 40}{x - y + 1}', 'map ' + r.mapTex[0]);
+console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);

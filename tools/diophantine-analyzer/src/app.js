@@ -140,6 +140,8 @@ const REFS = {
   amit2610: { c: 'A. Amit, Brudno\'s families of equal sums of sixth powers and Bremner\'s K3 surface, Hexagon preprint 2610.00191 (2026).', u: 'https://hexagonmath.org/2610.00191v1' },
   oeis359314: { c: 'OEIS A359314: sextuples with equal sums of sixth powers and of squares.', u: 'https://oeis.org/A359314' },
   pari: { c: 'The PARI Group, PARI/GP (thue, qfsolve, ellrank, hyperellratpoints).', u: 'https://pari.math.u-bordeaux.fr/' },
+  silverman: { c: 'J. H. Silverman, The Arithmetic of Elliptic Curves, 2nd ed., GTM 106, Springer, 2009.', u: 'https://doi.org/10.1007/978-0-387-09494-6' },
+  mazur77: { c: 'B. Mazur, Modular curves and the Eisenstein ideal, Publ. Math. IHÉS 47 (1977) 33–186 (torsion points have order at most 12).', u: 'https://doi.org/10.1007/BF02684339' },
   lmfdb: { c: 'The LMFDB Collaboration, The L-functions and Modular Forms Database (elliptic and genus 2 curves).', u: 'https://www.lmfdb.org/' },
 };
 $('#biblio').innerHTML = Object.values(REFS).map(r => `<li>${esc(r.c)} ${httpsLink(r.u)}</li>`).join('');
@@ -282,6 +284,7 @@ onmessage=(e)=>{const {id,op,P,opts}=e.data;try{let out;
 if(op==='local')out=DE.localCheck(P,opts);
 else if(op==='box'){const b=DE.boundedBox(P);out=b?{box:{lo:b.lo.map(String),hi:b.hi.map(String),reason:b.reason},res:DE.enumerateBox(P,b,opts)}:null;}
 else if(op==='search')out=DE.search(P,opts);
+else if(op==='cubic')out=DE.cubicReport(P,opts);
 else if(op==='eslp')out=DE.eslpSearch(P,DE.eslpData(P),opts);
 else if(op==='bmsmall'){out=DE.bmEvalA(opts.N,opts.row,opts.k,opts.T);out=out&&out.map(String);}
 else if(op==='egypt'){const r=DE.egyptianSolve(P,{deadline:Date.now()+opts.timeMs});out=r;}
@@ -343,7 +346,7 @@ function run() {
     S.P = P2; S.cls = DE.classify(P2);
   }
   const Pn = S.P; S.code = DE.codeFor(Pn, S.cls); S.famous = DE.matchFamous(Pn); S.split = Pn.eqs.length > 1 ? DE.splitBranches(Pn) : null; if (S.split) S.split.branches.forEach(b => { b.cls = DE.classify(b.sub); });
-  S.bqPending = null; S.sub = null; S.bm = null; S.bmJob = null; S.qdPending = false; S.qsPending = false; S.pg = DE.permGroup(Pn); try { S.idents = DE.matchIdentities(Pn); } catch (e) { S.idents = []; console.warn('identities', e); } S.egPending = Pn.domain === 'Z' && !!DE.unitFractionForm(Pn); S.res.bqTimeout = null;
+  S.bqPending = null; S.sub = null; S.bm = null; S.bmJob = null; S.qdPending = false; S.qsPending = false; S.pg = DE.permGroup(Pn); try { S.idents = DE.matchIdentities(Pn); } catch (e) { S.idents = []; console.warn('identities', e); } S.egPending = Pn.domain === 'Z' && !!DE.unitFractionForm(Pn); S.cubicPending = cubicEligible(Pn); S.res.bqTimeout = null;
   try { quickSolvers(); } catch (e) { console.warn('quick solver', e); }
   try { identityVerdict(); } catch (e) { console.warn('identity verdict', e); }
   S.res.known = knownData();
@@ -353,6 +356,10 @@ function run() {
     try {
       const P = S.P;
       S.res.local = await jobs.run('local', P, { timeMs: 2500 }); if (id !== S.runId) return; renderAll(); plotDraw();
+      if (S.cubicPending) { // smooth plane cubic: Weierstrass model, torsion, orders, rank estimate (in the worker)
+        let out = null; try { out = await jobs.run('cubic', P, { ms: 3000 }); } catch (e) { if (e.message === 'cancelled') throw e; console.warn('cubic', e); }
+        if (id !== S.runId) return; S.cubicPending = false; S.res.cubic = out; cubicApply(P); renderAll(); plotDraw();
+      }
       if (S.bmJob && S.bm) { // the smallest positive solution of a/(b+c) + b/(c+a) + c/(a+b) = N, computed exactly
         S.res.solving = true; renderAll(); const sm = S.bmJob;
         const tr = await jobs.run('bmsmall', P, { N: S.bm.N, row: { gens: S.bm.row.gens }, k: sm.k, T: sm.T, timeMs: 120000 }); if (id !== S.runId) return;
@@ -404,6 +411,10 @@ function run() {
       const useEslp = S.cls.fam.some(f => f.id === 'eslp') && P.domain === 'Z';
       S.res.search = await jobs.run(useEslp ? 'eslp' : 'search', P, useEslp ? { timeMs: Math.min(4500, S.searchSec * 1000), cap: S.searchSec >= 60 ? 6000000 : S.searchSec >= 15 ? 3000000 : 1500000 } : { timeMs: S.searchSec * 1000, max: 150, blocks: symBlocks() }); S.res.searching = false; if (id !== S.runId) return;
       renderAll(); plotFit();
+      const cu = S.res.cubic; if (cu && cu.points && S.res.search && S.res.search.solutions) { // feed the search's points to the group-law analysis
+        const known = new Set(cu.points.filter(q => q.user).map(q => q.user.join(','))); const extra = S.res.search.solutions.filter(v => !known.has(v.join(',')));
+        if (extra.length) { const out = await jobs.run('cubic', P, { ms: 1500, extra: extra.slice(0, 40) }); if (id !== S.runId) return; if (out && out.points) { S.res.cubic = out; cubicApply(P); renderAll(); plotFit(); } }
+      }
     } catch (e) { if (e.message !== 'cancelled') { S.res.jobError = e.message; S.res.searching = false; renderAll(); } }
   })();
 }
@@ -1048,13 +1059,70 @@ function renderVerdict() {
     <ul class="steps">${normSame(P) ? '' : `<li>Normal form: ${tex(P.eqs.length > 1 ? `\\left\\{\\begin{array}{l}${P.eqs.map(e => DE.eqTex(e, P.vars)).join('\\\\')}\\end{array}\\right.` : eqs)}</li>`}${P.steps.map(s => `<li>${esc(s)}</li>`).join('')}${excl}</ul>
     <div class="facts">${facts}</div></div>`;
 }
+/* ---------------- smooth plane cubics: the elliptic-curve card ---------------- */
+function cubicEligible(P) {
+  if (P.eqs.length !== 1 || P.eqs[0].deg !== 3) return false;
+  const cl = S.cls; if (!cl) return false;
+  if (cl.fam.some(f => f.id === 'mordell') && MT) return false; // the Mordell table already has the whole story
+  const cf = DE.curveForm(P); if (!cf) return false;
+  const pc = cl.fam.find(f => (f.id === 'planecurve' || f.id === 'homog') && f.data);
+  return pc ? !!pc.data.cubic : !!DE.smoothCheck(cf.F, 3).smooth;
+}
+function cubicApply(P) { // verdicts and extra solutions from the group law
+  const c = S.res.cubic; if (!c || !c.points || !c.rankLB) return;
+  const anyCons = Object.values(S.cons).some(Boolean);
+  const ok = v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } };
+  const infinite = P.domain === 'Q' || c.homog;
+  if (infinite && !anyCons) {
+    const C = S.res.complete || (S.res.complete = {}); if (C.final || C.verdict) return;
+    const sample = c.gens.map(g => g.user).filter(ok).slice(0, 60);
+    const gen = c.points.find(q => q.label); const what = c.homog ? 'primitive integer solutions' : 'rational solutions';
+    Object.assign(C, { verdict: 'infinite', order: 'sample', solutions: sample, sampleNote: 'these are small combinations of the points found under the chord-and-tangent law (see the elliptic-curve card).',
+      vtext: `Infinitely many ${what}: ${gen && gen.user ? '(' + gen.user.join(', ') + ')' : 'a point'} has infinite order on the elliptic curve.`,
+      cert: `The curve is a smooth cubic with a rational point, so it is an elliptic curve; the point $${gen ? DE.solTex(gen.user) : 'P'}$ has infinite order (none of its first 12 multiples is the origin, and torsion points have order at most 12 by Mazur's theorem), so its multiples are infinitely many distinct ${c.homog ? 'rational points, i.e. primitive solutions' : 'rational points'}. The solutions listed are small combinations from the chord-and-tangent law (see the elliptic-curve card).` });
+  } else if (P.domain === 'Z' && !c.homog) {
+    const K = S.res.known || (S.res.known = { sols: [], notes: [] });
+    for (const g of c.gens) if (g.integral && ok(g.user) && !K.sols.some(s => s.vals.join(',') === g.user.join(','))) K.sols.push({ vals: g.user, by: 'group law: ' + g.how.replace(/[{}_]/g, '') });
+  }
+}
+const fracTex = v => { const m = String(v).match(/^(-?)(\d+)\/(\d+)$/); return m ? `${m[1]}\\tfrac{${m[2]}}{${m[3]}}` : String(v); };
+function cubicCard() {
+  const P = S.P, c = S.res && S.res.cubic;
+  if (!c) return S.cubicPending ? `<div class="card"><h4>Elliptic curve ${badge('partial', 'computing')}</h4><p class="note">Looking for rational points, a Weierstrass model and the group structure…</p></div>` : '';
+  if (!c.smooth) return '';
+  if (c.noPoint) return `<div class="card"><h4>Genus 1, no rational point found ${badge('partial', 'no point yet')}</h4><p>No rational point with projective coordinates up to 12 in absolute value. Without one the curve is a genus-1 curve but not (yet) an elliptic curve, and it may have no rational points at all: Selmer's cubic $3x^3 + 4y^3 + 5z^3 = 0$ has points over the reals and every p-adic field, yet none over ℚ. A descent decides it; the Sage code below tries.</p><ul class="refs">${['selmer51', 'cassels'].map(refItem).join('')}</ul></div>`.replace(/\$([^$]+)\$/g, (_, t) => tex(t));
+  if (c.fail || !c.min) return '';
+  const T = x => tex(x), D = x => `<div class="bigeq param">${tex(x, true)}</div>`;
+  const others = c.points.filter(q => q.order !== 1);
+  const Otex = c.O.user ? DE.solTex(c.O.user) : c.O.proj.replace(/\[/, '[\\,').replace(/\]/, '\\,]').replace(/ : /g, ' : ');
+  const lm = `https://www.lmfdb.org/EllipticCurve/Q/?jump=%5B${c.min.a.join('%2C')}%5D`;
+  let h = `<p>Origin ${T('O = ' + Otex)}${c.O.user ? '' : ' (at infinity)'}${c.O.flex ? ', a flex: the tangent there meets the curve only at O' : ''}. Sending O to the point at infinity gives the minimal Weierstrass model</p>${D(c.min.tex)}`;
+  if (c.mapTex && c.mapTex.join() === 'X = x,Y = y') h += `<p>(the equation is already in this form).</p>`; else if (c.mapTex) h += `<p>by the change of coordinates${c.mapTex.some(m => m.includes('frac')) ? ' (linear over the tangent at O)' : ''}</p>${D(c.mapTex.join(',\\qquad '))}`;
+  else h += `<p class="note">The map is x = ℓ/T, y = G/T² with T the tangent at O, ℓ a line and G a conic chosen by Riemann–Roch (O is not a flex, so it is not a projective change of coordinates).</p>`;
+  h += `<p>${T('\\Delta = ' + c.min.discTex)}, ${T('j = ' + fracTex(c.min.j))}. <a href="${lm}" target="_blank" rel="noopener">Look it up in the LMFDB</a> (conductor, rank, generators).</p>`;
+  if (c.tors) { const t = c.tors; const ps = t.primes.slice(0, 6).join(', ');
+    h += `<p><b>Torsion:</b> ${t.struct === 'trivial' ? 'trivial' : T(t.struct.replace(/Z\//g, '\\mathbb{Z}/').replace('×', '\\times'))}. ${t.pts === null ? `Its order divides ${t.bound} (the gcd of #E(𝔽_p) for p = ${ps}, …).` : t.bound === '1' ? `The counts #E(𝔽_p) for p = ${ps}, … have gcd 1, and the torsion injects into each.` : `The counts #E(𝔽_p) for p = ${ps}, … have gcd ${t.bound}; by Nagell–Lutz a torsion point has integer coordinates on the short model with y = 0 or y² dividing the discriminant, and checking all of those leaves ${t.pts.length ? t.pts.length + ' point' + (t.pts.length > 1 ? 's' : '') + ' besides O' + (t.pts.some(q => q.user) ? ': ' + t.pts.filter(q => q.user).map(q => T(DE.solTex(q.user))).join(', ') : '') : 'none besides O'}.`}</p>`; }
+  if (others.length) {
+    h += `<p><b>Points found</b> (search${c.npts < c.points.length ? ' and the solutions list' : ''}), on the model and in the group:</p><ul class="steps">` + others.slice(0, 12).map(q => `<li>${T((q.user ? DE.solTex(q.user) : q.proj.replace(/ : /g, ':')) + (q.min ? ` \\mapsto (${q.min.map(fracTex).join(', ')})` : ''))}: ${q.order ? `order ${q.order}` : 'infinite order'}${q.label ? `, call it ${T(q.label)}` : q.rel ? (q.relN > 1 ? `; ${q.relN} times it equals ${T(q.rel.replace(/^\d+\\,Q = /, ''))}` : `, equal to ${T(q.rel)}`) : q.unsure ? '; not resolved' : q.skipped ? '; not compared (time limit)' : ''}</li>`).join('') + (others.length > 12 ? `<li>… and ${others.length - 12} more</li>` : '') + '</ul>';
+    h += `<p class="note">A point has infinite order when none of its first 12 multiples is O (Mazur: rational torsion points have order at most 12). Every relation above was checked exactly with the chord-and-tangent law${c.points.some(q => q.rel && q.rel.includes('T')) ? '; T is a torsion point' : ''}.</p>`;
+  }
+  const r = c.rankEst, hs = (c.heights || []).map(x => (x * 2 / 3).toFixed(4));
+  if (c.rankLB) {
+    h += `<p><b>Rank:</b> at least 1 (proven: ${T(c.points.find(q => q.label).label)} has infinite order). ` + (r === 1 ? `Every other point found is an exact multiple of ${T('P')}${c.points.some(q => q.rel && q.rel.includes('T')) ? ' (up to torsion)' : ''}, which is what rank 1 looks like; ${T('\\hat{h}(P) \\approx ' + hs[0])}.`
+      : `${T(c.points.filter(q => q.label).map(q => q.label).join(', '))} look independent: their canonical height pairing has determinant (regulator) ${T('\\approx ' + (c.regulator * Math.pow(2 / 3, r)).toFixed(4))}, far from 0 (heights ${hs.join(', ')}), so the rank is apparently at least ${r}.`) + ` This is an estimate from the points in hand: the rank can be larger (independent points may lie beyond the search), and an upper bound needs a 2-descent (${T('\\texttt{E.rank()}')} in Sage, below).</p>`;
+    const big = c.gens.filter(g => g.digits >= 6 && !g.how.startsWith('-')).sort((a, b) => b.digits - a.digits).slice(0, 1);
+    if (big.length) h += `<p>Combinations reach points no search would find, for example ${big.map(g => `${T(g.how.replace(/^\+/, ''))} with ${g.digits}-digit coordinates`).join(' and ')}${P.domain === 'Q' || c.homog ? '; the solutions list shows the small ones' : ''}.</p>`;
+    if (P.domain === 'Z' && !c.homog) { const ig = c.gens.filter(g => g.integral); h += `<p class="note">Integer solutions: finitely many (Siegel). ${ig.length ? `Integral combinations: ${ig.slice(0, 6).map(g => T(DE.solTex(g.user)) + ' = ' + T(g.how)).join(', ')}.` : ''} Proving the list complete needs elliptic logarithms (Stroeker–Tzanakis); the Sage code below does it on the Weierstrass model, and its integral points must then be mapped back.</p>`; }
+  } else if (others.length) h += `<p><b>Rank:</b> every point found has finite order. That does not show the rank is 0: generators can be large (on ${T('x^3 + y^3 = 6')} the smallest is ${T('(\\tfrac{17}{21}, \\tfrac{37}{21})')}). A descent decides it (Sage code below).</p>`;
+  return `<div class="card"><h4>Elliptic curve ${c.rankLB ? badge('infinite', r > 1 ? `rank ≥ ${r}?` : 'rank ≥ 1') : badge('partial', 'elliptic curve')}</h4>${h}<ul class="refs">${['silverman', 'mazur77', 'cremona', 'lmfdb'].map(refItem).join('')}</ul></div>`;
+}
 function renderClasses() {
   const P = S.P; const el = $('#classes'); if (!P || !P.ok) { el.innerHTML = ''; return; }
   const fam = S.cls.fam;
   const splitCard = S.split ? `<div class="card"><h4>Splits into cases ${badge('complete', 'reduction')}</h4><p>Equation ${S.split.eqIndex + 1} is a product of linear factors in ${tex(DE.varTex(S.split.vars[0]))} and ${tex(DE.varTex(S.split.vars[1]))}, so each solution satisfies one of:</p><ul class="steps">${S.split.branches.map(b => { const mo = b.cls.fam.find(f => f.id === 'mordell'); return `<li>${tex(b.rel)}: ${mo ? tex(mordellTexFor(b.sub, mo)) + ', a Mordell equation' : tex(b.sub.eqs.map(e => DE.eqTex(e, b.sub.vars)).join(',\\ ')) + (b.cls.fam[0] ? ' (' + esc(b.cls.fam[0].title.split('  ')[0]) + ')' : '')}</li>`; }).join('')}</ul></div>` : '';
   const famCards = splitCard + (S.famous || []).map(m => `<div class="card"><h4>${esc(m.f.name)} ${badge('complete', 'famous equation')}</h4><p>${linkNames(esc(m.f.text))}</p>${m.f.param ? m.f.param.map(paramLine).join('') : ''}<ul class="refs">${m.f.refs.map(refItem).join('')}</ul></div>`).join('');
   const famShown = fam.some(f => f.settles) ? fam.filter(f => f.id !== 'homog') : fam;
-  el.innerHTML = `<div class="sec"><span class="am-label">Classification &amp; methods</span></div>` + famCards + (famShown.length ? famShown.map(f => `<div class="card"><h4>${esc(f.title)} ${badge(f.status === 'complete' || f.status === 'theorem' ? 'complete' : f.status === 'none' ? 'none' : f.status === 'open' ? 'open' : f.status === 'finite' ? 'finite' : f.status === 'infinite' ? 'infinite' : 'partial', { complete: 'algorithm exists', theorem: 'settled', none: 'no solutions', open: 'no general method', finite: 'finitely many', infinite: 'infinitely many', partial: 'partial theory' }[f.status] || f.status)}</h4><p>${linkNames(esc(f.text))}</p>${(f.refs || []).length ? `<ul class="refs">${f.refs.map(refItem).join('')}</ul>` : ''}</div>`).join('') : '<p class="empty">No special structure recognized.</p>');
+  el.innerHTML = `<div class="sec"><span class="am-label">Classification &amp; methods</span></div>` + famCards + (famShown.length ? famShown.map(f => `<div class="card"><h4>${esc(f.title)} ${badge(f.status === 'complete' || f.status === 'theorem' ? 'complete' : f.status === 'none' ? 'none' : f.status === 'open' ? 'open' : f.status === 'finite' ? 'finite' : f.status === 'infinite' ? 'infinite' : 'partial', { complete: 'algorithm exists', theorem: 'settled', none: 'no solutions', open: 'no general method', finite: 'finitely many', infinite: 'infinitely many', partial: 'partial theory' }[f.status] || f.status)}</h4><p>${linkNames(esc(f.text))}</p>${(f.refs || []).length ? `<ul class="refs">${f.refs.map(refItem).join('')}</ul>` : ''}</div>`).join('') : '<p class="empty">No special structure recognized.</p>') + cubicCard();
 }
 function renderChecks() {
   const P = S.P, el = $('#checks'); if (!P || !P.ok) { el.innerHTML = ''; return; }
@@ -1105,7 +1173,7 @@ function renderSolutions() {
   const pm = G.sym && G.groups.length < G.total ? ' Each ± stands for both signs.' : '';
   const ed = eslpFam(); let sqNote = '';
   if (ed && ed.k >= 4 && ed.k % 2 === 0 && ed.L.length === ed.R.length && G.groups.length) { const sq = arr => arr.reduce((t, x) => { const q = DE.rParse(x); return t + q.n * q.n; }, 0n); const agree = G.groups.filter(g => sq(g.ek.a) === sq(g.ek.b)).length; sqNote = ` In ${agree} of these ${G.groups.length} the sums of squares agree as well.`; }
-  const lead = !sols.length ? '' : S.bm && S.bm.exact && S.cons.positive ? `The smallest positive solution, from $${S.bm.kTex}$ (every reordering is also a solution):` : ed && ed.infinite && r.search && r.search.kind === 'eslp' ? (r.search.radius == null ? `Infinitely many solutions are known. Here are some, not necessarily the smallest.` : (() => { const R = BigInt(r.search.radius); const mx = g => g.rep.reduce((m, x) => { const v = DE.rParse(x); const t = v.n < 0n ? -v.n : v.n; return t > m ? t : m; }, 0n); const within = G.groups.filter(g => mx(g) <= R).length, beyond = G.groups.length - within; return beyond ? `Infinitely many solutions are known. ${within ? `All ${within} with every value at most ${r.search.radius} are listed first` : `None has every value at most ${r.search.radius}`}; the ${beyond === 1 ? 'one' : beyond} beyond that ${beyond === 1 ? 'comes' : 'come'} from the literature.` : `Infinitely many solutions are known. Here are all ${G.groups.length} with every value at most ${r.search.radius}, smallest first.`; })()) + sqNote : inf ? (C.order === 'ordered' ? `Infinitely many solutions. Here are the first ${G.groups.length}${G.sym ? ' up to sign' : ''}, by ${C.orderKey === 'max' ? 'the largest coordinate' : 'the size of $' + DE.varTex(P.vars[C.orderKey]) + '$'}; ${C && C.familyOnly ? 'the family under Certificates & checks gives infinitely many more.' : 'the general solution under Certificates & checks produces them all.'}` : `Infinitely many solutions. Here are a few, not necessarily the smallest; ${C && C.familyOnly ? 'the family under Certificates & checks gives infinitely many more.' : 'the general solution under Certificates & checks produces them all.'}`) + pm : countText(G) + '.' + pm + sqNote;
+  const lead = !sols.length ? '' : S.bm && S.bm.exact && S.cons.positive ? `The smallest positive solution, from $${S.bm.kTex}$ (every reordering is also a solution):` : ed && ed.infinite && r.search && r.search.kind === 'eslp' ? (r.search.radius == null ? `Infinitely many solutions are known. Here are some, not necessarily the smallest.` : (() => { const R = BigInt(r.search.radius); const mx = g => g.rep.reduce((m, x) => { const v = DE.rParse(x); const t = v.n < 0n ? -v.n : v.n; return t > m ? t : m; }, 0n); const within = G.groups.filter(g => mx(g) <= R).length, beyond = G.groups.length - within; return beyond ? `Infinitely many solutions are known. ${within ? `All ${within} with every value at most ${r.search.radius} are listed first` : `None has every value at most ${r.search.radius}`}; the ${beyond === 1 ? 'one' : beyond} beyond that ${beyond === 1 ? 'comes' : 'come'} from the literature.` : `Infinitely many solutions are known. Here are all ${G.groups.length} with every value at most ${r.search.radius}, smallest first.`; })()) + sqNote : inf ? (C.order === 'ordered' ? `Infinitely many solutions. Here are the first ${G.groups.length}${G.sym ? ' up to sign' : ''}, by ${C.orderKey === 'max' ? 'the largest coordinate' : 'the size of $' + DE.varTex(P.vars[C.orderKey]) + '$'}; ${C && C.sampleNote ? C.sampleNote : C && C.familyOnly ? 'the family under Certificates & checks gives infinitely many more.' : 'the general solution under Certificates & checks produces them all.'}` : `Infinitely many solutions. Here are a few, not necessarily the smallest; ${C && C.sampleNote ? C.sampleNote : C && C.familyOnly ? 'the family under Certificates & checks gives infinitely many more.' : 'the general solution under Certificates & checks produces them all.'}`) + pm : countText(G) + '.' + pm + sqNote;
   let body = sols.length ? `<div class="note rich">${rich(lead)}</div><div class="sols">${G.groups.slice(0, 160).map(g => groupChip(g, G.sym)).join('')}</div>` + (G.groups.length > 160 ? `<p class="note">…and ${G.groups.length - 160} more.</p>` : '') : `<p class="empty">${r.searching ? 'Searching…' : (r.complete && r.complete.final && r.complete.verdict === 'none') || (verdict() || {}).b === 'none' ? 'None: the equation has no solutions.' : 'None found yet.'}</p>`;
   if (eslpFam()) body += S.trivialCount || S.showTrivial ? `<p class="note">${S.showTrivial ? 'Trivial solutions are shown.' : `${S.trivialCount} trivial solution${S.trivialCount === 1 ? '' : 's'} hidden (the two sides are the same numbers rearranged).`} <button class="am-btn" id="toggleTrivial">${S.showTrivial ? 'Hide trivial' : 'Show them'}</button></p>` : `<p class="note">Trivial solutions, where the two sides are the same numbers rearranged, are left out.</p>`;
   if (proj && S.domain === 'Z' && !eslpFam()) body += `<p class="note">Homogeneous equation: listed up to sign are the primitive solutions (gcd 1); every solution is an integer multiple of one of these, and (0, …, 0) is trivial.</p>`;
@@ -1218,6 +1286,7 @@ function engineSummary() {
   lines.push('Invariants: ' + S.cls.facts.map(f => `${f.k}=${f.v}`).join(', '));
   if (r.local) lines.push(r.local.obstruction ? `LOCAL OBSTRUCTION: no ${r.local.obstruction.primitive ? 'primitive ' : ''}solution mod ${r.local.obstruction.m}` : `Solvable modulo ${r.local.checked.join(',')}`);
   const C = r.complete; if (C) lines.push(`Complete solver: verdict=${C.verdict}${C.cert ? '; ' + C.cert : ''}`);
+  const cu = r.cubic; if (cu && cu.min) lines.push(`ELLIPTIC CURVE (smooth plane cubic, origin ${cu.O.proj}): minimal model ${cu.min.tex} (a-invariants [${cu.min.a.join(',')}], disc ${cu.min.disc}); ${cu.mapTex ? 'map ' + cu.mapTex.join(', ') + '; ' : ''}torsion ${cu.tors ? cu.tors.struct : '?'}; points: ${cu.points.filter(q => q.order !== 1).slice(0, 12).map(q => `${q.user ? '(' + q.user.join(', ') + ')' : q.proj} -> (${q.min ? q.min.join(', ') : 'O'}) ${q.order ? 'order ' + q.order : 'infinite order'}${q.label ? ' =: ' + q.label : q.rel ? ' = ' + q.rel : ''}`).join('; ')}; rank >= ${cu.rankLB}, apparent rank of the points found ${cu.rankEst}${cu.regulator ? ', regulator ~ ' + (cu.regulator * Math.pow(2 / 3, cu.rankEst)).toFixed(4) : ''}.`);
   if (r.box && r.box.res) lines.push('Bounded region enumerated completely.');
   if (r.search) lines.push(`Search: radius ${r.search.radius} completed (solved for ${r.search.solvedFor}); ${r.search.solutions.length} solutions.`);
   if ((S.idents || []).length) lines.push('Polynomial identity families matched and proved by the Analyzer: ' + S.idents.map(m => `${m.name}: (${S.P.vars.join(', ')}) = (${m.coordsTex.join('; ')})${m.dval ? ' with d = ' + m.dval : ''}`).join(' | '));

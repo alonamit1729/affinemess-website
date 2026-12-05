@@ -1139,8 +1139,16 @@ function classify(P) {
   }
   // homogeneous / general geometry
   if (!fam.length || !fam.some(f => ['mordell', 'genus1', 'hyperelliptic', 'superelliptic', 'thue', 'binquad', 'nagell', 'markov', 'bremnermacleod', 'eslp'].includes(f.id))) {
-    if (nv === 2) { const g = (d - 1) * (d - 2) / 2; add({ id: 'planecurve', title: `Plane curve of degree ${d}`, status: d <= 2 ? 'complete' : 'partial', refs: ['grechuk', 'poulakis', 'certify'], text: `Genus at most ${g} (equality iff the projective closure is smooth). Genus 0: parametrizable, and the integer points are decidable (Poulakis–Voskresenskaya); genus 1: finitely many integer points unless the curve has at most two points at infinity (Siegel); genus ≥ 2: finitely many rational points (Faltings), no general algorithm.` }); }
-    else if (homog) add({ id: 'homog', title: `Homogeneous equation in ${nv} variables (degree ${d})`, status: 'partial', refs: ['poonen'], text: `Integer solutions are multiples of primitive ones, and these correspond to rational points on a projective ${nv === 3 ? 'curve' : 'hypersurface'} of degree ${d}.` + (nv === 3 ? ` Genus at most ${(d - 1) * (d - 2) / 2}.` : '') });
+    const cf = (nv === 2 || (homog && nv === 3)) && d >= 3 ? curveForm(P) : null; const sm = cf ? smoothCheck(cf.F, d) : { smooth: null };
+    const g = (d - 1) * (d - 2) / 2; const proj = nv === 2 ? 'The projective closure' : 'The projective curve';
+    const smText = sm.smooth ? `${proj} is smooth (checked exactly: after a change of coordinates, the resultants Res_y(F_x, F_y) and Res_y(F_x, F_z) have no common root, so the three partial derivatives never vanish together), so the genus is exactly ${g}.`
+      : sm.smooth === false ? `${proj} is singular (at the rational point [${sm.point.join(' : ')}]), ${d === 3 ? 'so if the cubic is irreducible it has genus 0 (a rational curve); otherwise it splits into a line and a conic, or three lines' : `so the genus is less than ${g}`}.`
+      : `Genus at most ${g} (equality iff the projective curve is smooth${d > 7 ? '' : '; the exact check was inconclusive here'}).`;
+    const smooth3 = sm.smooth && d === 3;
+    if (nv === 2) add({ id: 'planecurve', title: smooth3 ? 'Smooth plane cubic: genus 1' : `Plane curve of degree ${d}${sm.smooth ? `, genus ${g}` : ''}`, status: d <= 2 ? 'complete' : sm.smooth && P.domain === 'Z' ? 'finite' : 'partial', data: { smooth: sm.smooth, genus: sm.smooth ? g : null, cubic: smooth3 }, refs: smooth3 ? ['silverman', 'cassels', 'grechuk'] : ['grechuk', 'poulakis', 'certify'],
+      text: (d >= 3 ? smText + ' ' : '') + (smooth3 ? `With a rational point as origin, a smooth plane cubic is an elliptic curve: its rational points form a finitely generated abelian group under the chord-and-tangent law (Mordell–Weil), infinite iff the rank is positive, and it has only finitely many integer points (Siegel).`
+        : `Genus 0: parametrizable, and the integer points are decidable (Poulakis–Voskresenskaya); genus 0 with at least three points at infinity, or genus ≥ 1: finitely many integer points (Siegel); genus ≥ 2: finitely many rational points (Faltings), no general algorithm.`) });
+    else if (homog) add({ id: 'homog', title: smooth3 ? 'Homogeneous cubic in three variables: a smooth plane cubic (genus 1)' : `Homogeneous equation in ${nv} variables (degree ${d})`, status: 'partial', data: { smooth: sm.smooth, cubic: smooth3 }, refs: smooth3 ? ['silverman', 'cassels', 'poonen'] : ['poonen'], text: `Integer solutions are multiples of primitive ones, and these correspond to rational points on a projective ${nv === 3 ? 'curve' : 'hypersurface'} of degree ${d}.` + (nv === 3 ? (d >= 3 ? ' ' + smText : ` Genus at most ${g}.`) : '') + (smooth3 ? ' With a rational point as origin it is an elliptic curve, so the primitive solutions form a finitely generated group (Mordell–Weil): infinitely many iff the rank is positive.' : '') });
     else if (nv >= 3) add({ id: 'surface', title: `${nv - 1}-dimensional hypersurface`, status: 'open', refs: ['poonen', 'grechukopen'], text: 'No general method: Hilbert\'s tenth problem is undecidable over Z (Matiyasevich), and open over Q. Try: factoring, local obstructions (done below), parametric families, reduction to curves by fixing a variable, Vieta jumping for symmetric quadratics.' });
   }
   if (P.domain === 'Q' && homog) facts.push({ k: 'Note', v: 'Homogeneous: rational solutions are scalings of integer ones.' });
@@ -1194,6 +1202,12 @@ function codeFor(P, cls) {
     sage = `R.<${vlist}> = QQ[]\nf = ${poly.replace(/\*\*/g, '^')}\nC = Conic(f${tq ? '' : '.homogenize()'})\nprint(C.has_rational_point(point=True))\nprint(C.parametrization())`;
     magma = `P<${vlist}${tq ? '' : ',z'}> := ProjectiveSpace(Rationals(), 2);\n// homogenize if needed\nC := Conic(P, ${poly.replace(/\*\*/g, '^')});\nHasRationalPoint(C);`;
   }
+  const cub = !sage && (fam('planecurve') || fam('homog')); const cubD = cub && cub.data && cub.data.cubic;
+  if (cubD) { const cf = curveForm(P); const pts = cubicPoints(cf.F, 8); const O = pts.find(p => isFlex(cf.F, p)) || pts[0];
+    const names = cf.homog ? cf.idx.map(i => vars[i]) : [vars[cf.idx[0]], vars[cf.idx[1]], 'z'];
+    const Ft = cf.F.map(t => `(${t.c})*${names.map((v, i) => `${v}^${t.e[i]}`).join('*')}`).join(' + ');
+    sage = `R.<${names.join(',')}> = QQ[]\nF = ${Ft}\n` + (O ? `P = [${O.join(', ')}]   # a rational point, used as the origin\nE = EllipticCurve_from_cubic(F, P, morphism=False).minimal_model()\nprint(E, E.conductor(), E.cremona_label())\nprint("rank", E.rank(), "torsion", E.torsion_subgroup().invariants())\nprint("generators", E.gens())\nphi = EllipticCurve_from_cubic(F, P, morphism=True)   # map from the cubic to a Weierstrass model` : `C = Curve(F)\nprint(C.genus())\n# no small rational point: try C.rational_points(bound=50), or prove there is none by a descent`);
+    magma = `P2<${names.join(',')}> := ProjectivePlane(Rationals());\nC := Curve(P2, ${Ft.replace(/\*\*/g, '^')});\n` + (O ? `E, phi := EllipticCurve(C, C![${O.join(', ')}]);\nE := MinimalModel(E);\nRank(E); TorsionSubgroup(E); Generators(E);` : `Genus(C);`); }
   if (!sage) {
     const used = usedVars(eq).map(i => vars[i]);
     if (used.length === 2) { sage = `R.<${used.join(',')}> = QQ[]\nf = ${poly.replace(/\*\*/g, '^')}\nC = Curve(f)\nprint("genus:", C.genus())\nprint("singular points:", C.singular_points())`; magma = `A<${used.join(',')}> := AffineSpace(Rationals(), 2);\nC := Curve(A, ${poly.replace(/\*\*/g, '^')});\nGenus(C);\nSingularPoints(C);`; }
@@ -2265,6 +2279,362 @@ function signSymmetry(P) {
   const joint = rest.length >= 2 && all.every(ts => { const par = ts.map(t => rest.reduce((s, i) => s + t.e[i], 0) % 2); return par.every(p => p === par[0]); });
   return { even, joint, rest };
 }
+/* ================= Plane curves: smoothness; smooth plane cubics as elliptic curves ================= */
+// A ternary form is an array of terms {c: BigInt, e: [a, b, c]}; points are primitive integer triples [X, Y, Z].
+function curveForm(P) { // projective closure of one equation in two unknowns, or a homogeneous one in three
+  if (P.eqs.length !== 1) return null; const eq = P.eqs[0]; const used = usedVars(eq); const d = eq.deg;
+  if (used.length === 2) return { F: eq.terms.map(t => ({ c: t.c, e: [t.e[used[0]], t.e[used[1]], d - tdeg(t)] })), idx: used, homog: false, d };
+  if (used.length === 3 && isHomog(eq)) return { F: eq.terms.map(t => ({ c: t.c, e: used.map(i => t.e[i]) })), idx: used, homog: true, d };
+  return null;
+}
+const fEval = (F, p) => { let s = 0n; for (const t of F) s += t.c * p[0] ** BigInt(t.e[0]) * p[1] ** BigInt(t.e[1]) * p[2] ** BigInt(t.e[2]); return s; };
+const fDiff = (F, i) => F.filter(t => t.e[i]).map(t => ({ c: t.c * BigInt(t.e[i]), e: t.e.map((k, j) => j === i ? k - 1 : k) }));
+const fGrad = (F, p) => [0, 1, 2].map(i => fEval(fDiff(F, i), p));
+// sparse polynomials in three variables with BigInt or R coefficients: Map 'a,b,c' -> coefficient
+function mAdd(p, q, add, isZero) { const m = new Map(p); for (const [k, c] of q) { const s = m.has(k) ? add(m.get(k), c) : c; if (isZero(s)) m.delete(k); else m.set(k, s); } return m; }
+function mMul(p, q, mul, add, isZero) { let m = new Map(); for (const [k1, c1] of p) { const a = k1.split(',').map(Number); for (const [k2, c2] of q) { const b = k2.split(','); const k = (a[0] + +b[0]) + ',' + (a[1] + +b[1]) + ',' + (a[2] + +b[2]); const v = mul(c1, c2); const s = m.has(k) ? add(m.get(k), v) : v; if (isZero(s)) m.delete(k); else m.set(k, s); } } return m; }
+const ZI = { add: (a, b) => a + b, mul: (a, b) => a * b, isZero: a => a === 0n, one: 1n };
+const QI = { add: radd, mul: rmul, isZero: a => a.n === 0n, one: R(1n) };
+const zm = (p, q) => mMul(p, q, ZI.mul, ZI.add, ZI.isZero), za = (p, q) => mAdd(p, q, ZI.add, ZI.isZero);
+const qm = (p, q) => mMul(p, q, QI.mul, QI.add, QI.isZero), qa = (p, q) => mAdd(p, q, QI.add, QI.isZero);
+const linZ = v => { const m = new Map(); v.forEach((c, i) => { if (c) m.set(['1,0,0', '0,1,0', '0,0,1'][i], c); }); return m; };
+const linQ = v => { const m = new Map(); v.forEach((c, i) => { if (c.n) m.set(['1,0,0', '0,1,0', '0,0,1'][i], c); }); return m; };
+function fSubst(F, M) { // F(M v): old variable i becomes the linear form M[i] in the new variables
+  const L = M.map(linZ); const pw = [[new Map([['0,0,0', 1n]])], [new Map([['0,0,0', 1n]])], [new Map([['0,0,0', 1n]])]];
+  const pow = (i, k) => { while (pw[i].length <= k) pw[i].push(zm(pw[i][pw[i].length - 1], L[i])); return pw[i][k]; };
+  let out = new Map(); for (const t of F) out = za(out, zm(new Map([['0,0,0', t.c]]), zm(pow(0, t.e[0]), zm(pow(1, t.e[1]), pow(2, t.e[2])))));
+  return [...out].map(([k, c]) => ({ c, e: k.split(',').map(Number) }));
+}
+// univariate polynomials over Q, coefficients low -> high as R
+const qTrim = a => { a = a.slice(); while (a.length && a[a.length - 1].n === 0n) a.pop(); return a; };
+function qGcd(f, g) { let a = qTrim(f), b = qTrim(g); while (b.length) { const r = qTrim(qpolyDivmod(a, b)); a = b; b = r; } return a; }
+function detZ(M) { // Bareiss, exact integer determinant
+  const n = M.length; if (!n) return 1n; const A = M.map(r => r.slice()); let sign = 1n, prev = 1n;
+  for (let k = 0; k < n - 1; k++) {
+    if (A[k][k] === 0n) { let s = k + 1; while (s < n && A[s][k] === 0n) s++; if (s === n) return 0n; [A[k], A[s]] = [A[s], A[k]]; sign = -sign; }
+    for (let i = k + 1; i < n; i++) for (let j = k + 1; j < n; j++) A[i][j] = (A[i][j] * A[k][k] - A[i][k] * A[k][j]) / prev;
+    prev = A[k][k];
+  }
+  return sign * A[n - 1][n - 1];
+}
+function resZ(f, g) { // resultant of integer polynomials (low -> high), both of full stated degree
+  const m = f.length - 1, n = g.length - 1; const N = m + n; if (N === 0) return 1n; const S = [];
+  for (let i = 0; i < n; i++) { const r = new Array(N).fill(0n); for (let j = 0; j <= m; j++) r[i + j] = f[m - j]; S.push(r); }
+  for (let i = 0; i < m; i++) { const r = new Array(N).fill(0n); for (let j = 0; j <= n; j++) r[i + j] = g[n - j]; S.push(r); }
+  return detZ(S);
+}
+function interpQ(xs, ys) { // Newton interpolation over Q -> coefficients low -> high
+  const n = xs.length; const c = ys.map(y => R(y));
+  for (let j = 1; j < n; j++) for (let i = n - 1; i >= j; i--) c[i] = rdiv(rsub(c[i], c[i - 1]), R(BigInt(xs[i] - xs[i - j])));
+  let p = [c[n - 1]];
+  for (let i = n - 2; i >= 0; i--) { const q = new Array(p.length + 1).fill(R(0n)); for (let k = 0; k < p.length; k++) { q[k + 1] = radd(q[k + 1], p[k]); q[k] = rsub(q[k], rmul(p[k], R(BigInt(xs[i])))); } q[0] = radd(q[0], c[i]); p = q; }
+  return qTrim(p);
+}
+// in y, at (x, z) = (s, t): coefficient list of a form, low -> high in y
+const inY = (F, s, t, deg) => { const c = new Array(deg + 1).fill(0n); for (const k of F) c[k.e[1]] += k.c * s ** BigInt(k.e[0]) * t ** BigInt(k.e[2]); return c; };
+/* Is the projective curve F = 0 smooth? Proof: after a change of coordinates making y^(d-1) appear in F_x and y^d in F,
+   Res_y(F_x, F_y) and Res_y(F_x, F_z) are binary forms in (x, z) of degree (d-1)^2 that vanish exactly where F_x and F_y
+   (resp. F_z) share a root in y; if they have no common root on P^1, the three partials never vanish together. */
+function smoothCheck(F, d) {
+  if (d < 2 || d > 7) return { smooth: null };
+  const mats = [[[1n, 0n, 0n], [0n, 1n, 0n], [0n, 0n, 1n]], [[1n, 1n, 0n], [0n, 1n, 0n], [0n, 0n, 1n]], [[1n, 0n, 0n], [1n, 1n, 1n], [0n, 0n, 1n]], [[1n, 2n, 0n], [0n, 1n, 0n], [3n, -1n, 1n]], [[2n, 1n, 1n], [1n, 1n, 0n], [1n, 0n, 1n]], [[1n, 3n, 0n], [-2n, 1n, 1n], [0n, 1n, 1n]]];
+  const N = (d - 1) * (d - 1);
+  for (const M of mats) {
+    const G = fSubst(F, M); const g = [0, 1, 2].map(i => fDiff(G, i));
+    const lead = (h, k) => h.filter(t => t.e[1] === k).reduce((s, t) => s + (t.e[0] === 0 && t.e[2] === 0 ? t.c : 0n), 0n);
+    if (!lead(g[0], d - 1) || !lead(g[1], d - 1) || !lead(g[2], d - 1)) continue;
+    const xs = [...Array(N + 1).keys()];
+    const r1 = interpQ(xs, xs.map(s => resZ(inY(g[0], BigInt(s), 1n, d - 1), inY(g[1], BigInt(s), 1n, d - 1))));
+    const r2 = interpQ(xs, xs.map(s => resZ(inY(g[0], BigInt(s), 1n, d - 1), inY(g[2], BigInt(s), 1n, d - 1))));
+    const inf1 = resZ(inY(g[0], 1n, 0n, d - 1), inY(g[1], 1n, 0n, d - 1)), inf2 = resZ(inY(g[0], 1n, 0n, d - 1), inY(g[2], 1n, 0n, d - 1));
+    if (!r1.length || !r2.length) continue; // a resultant vanishes identically
+    if (qGcd(r1, r2).length === 1 && (inf1 !== 0n || inf2 !== 0n)) return { smooth: true };
+  }
+  // look for a rational singular point (a common rational zero of the partials)
+  const g = [0, 1, 2].map(i => fDiff(F, i));
+  for (const s of rationalSingular(F, g, d)) return { smooth: false, point: s };
+  return { smooth: null };
+}
+function rationalSingular(F, g, d) { // rational common zeros of the partials: on the line z = 0, and affine ones via Res_y(F, F_y)
+  const out = [];
+  const tryPt = p => { p = primT(p); if (p.some(v => v) && g.every(h => fEval(h, p) === 0n) && !out.some(q => peqT(q, p))) out.push(p); };
+  tryPt([1n, 0n, 0n]);
+  const top = new Array(d + 1).fill(0n); for (const t of F) if (t.e[2] === 0) top[t.e[0]] += t.c;
+  const rr = uRatRoots(top); if (rr) for (const r of rr) tryPt([r.n, r.d, 0n]);
+  const degy = Math.max(...F.map(t => t.e[1]));
+  if (degy > 0 && F.filter(t => t.e[1] === degy).every(t => t.e[0] === 0)) {
+    const fyF = fDiff(F, 1); const xs = [...Array(d * d + 1).keys()];
+    const r = interpQ(xs, xs.map(s => resZ(inY(F, BigInt(s), 1n, degy), inY(fyF, BigInt(s), 1n, degy - 1))));
+    if (r.length > 1) { const den = r.reduce((l, c) => blcm(l, c.d), 1n); const xr = uRatRoots(r.map(c => c.n * (den / c.d))) || [];
+      for (const x0 of xr) { const Fx0 = F.map(t => ({ c: t.c * x0.n ** BigInt(t.e[0]) * x0.d ** BigInt(d - t.e[0]), e: [0, t.e[1], t.e[2]] }));
+        const ys = uRatRoots(uTrim(inY(Fx0, 0n, 1n, degy))) || []; for (const y0 of ys) tryPt([x0.n * y0.d, y0.n * x0.d, x0.d * y0.d]); } }
+  }
+  return out;
+}
+function primT(p) { const g = p.reduce((g, x) => bgcd(g, x), 0n); if (!g) return p; p = p.map(x => x / g); const s = p[2] ? p[2] : p[1] ? p[1] : p[0]; return s < 0n ? p.map(x => -x) : p; }
+const crossT = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const peqT = (p, q) => crossT(p, q).every(v => v === 0n);
+const dotT = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const UNIT = [[1n, 0n, 0n], [0n, 1n, 0n], [0n, 0n, 1n]];
+function tangentDir(F, p) { const gr = fGrad(F, p); for (const e of UNIT) { const v = crossT(gr, e); if (v.some(x => x) && !peqT(v, p)) return v; } return null; }
+function cubicThird(F, p, q) { // third intersection of the line pq (the tangent if p = q) with the cubic
+  const add = (a, b, s) => a.map((x, i) => x + s * b[i]);
+  if (peqT(p, q)) { const V = tangentDir(F, p); const A = (fEval(F, add(p, V, 1n)) + fEval(F, add(p, V, -1n))) / 2n; const fv = fEval(F, V); return primT(p.map((x, i) => fv * x - A * V[i])); }
+  const s = fEval(F, add(p, q, 1n)), d = fEval(F, add(p, q, -1n)); const al = (s - d) / 2n, be = (s + d) / 2n;
+  return primT(p.map((x, i) => be * x - al * q[i]));
+}
+function cubicGroup(F, O) { // the chord-and-tangent group on the cubic with origin O
+  const Q0 = cubicThird(F, O, O);
+  const add = (p, q) => cubicThird(F, O, cubicThird(F, p, q));
+  const neg = p => cubicThird(F, p, Q0);
+  const isO = p => peqT(p, O);
+  const mul = (p, n) => { n = BigInt(n); if (n < 0n) { p = neg(p); n = -n; } let r = O; for (const bit of n.toString(2)) { r = add(r, r); if (bit === '1') r = add(r, p); } return r; };
+  const order = p => { let q = p; for (let n = 1; n <= 12; n++) { if (isO(q)) return n; q = add(q, p); } return 0; }; // Mazur: torsion has order <= 12
+  return { O, Q0, add, neg, isO, mul, order, flexO: peqT(Q0, O) };
+}
+const isFlex = (F, p) => peqT(cubicThird(F, p, p), p);
+// exact nullspace over Q (rows of R), returns basis vectors
+function nullspaceQ(A, n) {
+  const M = A.map(r => r.slice()); const piv = []; let row = 0;
+  for (let col = 0; col < n && row < M.length; col++) {
+    let s = row; while (s < M.length && M[s][col].n === 0n) s++; if (s === M.length) continue;
+    [M[row], M[s]] = [M[s], M[row]]; const inv = rdiv(R(1n), M[row][col]); M[row] = M[row].map(v => rmul(v, inv));
+    for (let i = 0; i < M.length; i++) if (i !== row && M[i][col].n !== 0n) { const f = M[i][col]; M[i] = M[i].map((v, j) => rsub(v, rmul(f, M[row][j]))); }
+    piv.push(col); row++;
+  }
+  const free = []; for (let c = 0; c < n; c++) if (!piv.includes(c)) free.push(c);
+  return free.map(fc => { const v = new Array(n).fill(R(0n)); v[fc] = R(1n); piv.forEach((pc, i) => { v[pc] = rneg(M[i][fc]); }); return v; });
+}
+const MON2 = [[2, 0, 0], [0, 2, 0], [0, 0, 2], [1, 1, 0], [1, 0, 1], [0, 1, 1]];
+const MON3 = []; for (let a = 3; a >= 0; a--) for (let b = 3 - a; b >= 0; b--) MON3.push([a, b, 3 - a - b]);
+const evQ = (m, p) => { let s = R(0n); for (const [k, c] of m) { const e = k.split(',').map(Number); s = radd(s, rmul(c, R(p[0] ** BigInt(e[0]) * p[1] ** BigInt(e[1]) * p[2] ** BigInt(e[2])))); } return s; };
+/* Weierstrass model of a smooth plane cubic with a rational point O (Riemann–Roch): T = tangent at O, Q = third point on T,
+   x = l1/T with l1 a line through Q, y = G/T^2 with G a conic through O, tangent to the cubic at Q (G = l2*T if O is a flex).
+   Then 1, x, y, x^2, xy, y^2, x^3 satisfy one linear relation modulo F, found by linear algebra on sextic forms. */
+function cubicWeierstrass(F, O) {
+  const Tv = fGrad(F, O); const Q = cubicThird(F, O, O); const flex = peqT(Q, O);
+  let l1 = null; for (const e of UNIT) { const v = crossT(Q, e); if (v.some(x => x) && !peqT(v, Tv)) { l1 = v; break; } }
+  const T = linQ(Tv.map(v => R(v))), L1 = linQ(l1.map(v => R(v)));
+  let G;
+  if (flex) { const l2 = UNIT.find(e => dotT(e, O) !== 0n); G = qm(linQ(l2.map(v => R(v))), T); }
+  else {
+    const W = tangentDir(F, Q); // a second point on the tangent at Q
+    const rows = [MON2.map(m => R(O[0] ** BigInt(m[0]) * O[1] ** BigInt(m[1]) * O[2] ** BigInt(m[2]))), MON2.map(m => R(Q[0] ** BigInt(m[0]) * Q[1] ** BigInt(m[1]) * Q[2] ** BigInt(m[2])))];
+    rows.push(MON2.map(m => { let s = 0n; for (let i = 0; i < 3; i++) if (m[i]) { const e = m.slice(); e[i]--; s += BigInt(m[i]) * W[i] * Q[0] ** BigInt(e[0]) * Q[1] ** BigInt(e[1]) * Q[2] ** BigInt(e[2]); } return R(s); }));
+    const ns = nullspaceQ(rows, 6); const toMap = v => { const m = new Map(); MON2.forEach((e, i) => { if (v[i].n) m.set(e.join(','), v[i]); }); return m; };
+    const la = crossT(Q, UNIT.find(e => crossT(Q, e).some(x => x))); const lb = crossT(Q, UNIT.filter(e => crossT(Q, e).some(x => x) && !peqT(crossT(Q, e), la))[0]);
+    const span = [qm(T, linQ(la.map(v => R(v)))), qm(T, linQ(lb.map(v => R(v))))].map(m => MON2.map(e => m.get(e.join(',')) || R(0n)));
+    G = null; for (const v of ns) { if (nullspaceQ([...span, v].map(r => r), 6).length === 3) { G = toMap(v); break; } } // rank 3: v is outside the span
+    if (!G) return null;
+  }
+  const T2 = qm(T, T), T3 = qm(T2, T), T4 = qm(T3, T), T5 = qm(T4, T), T6 = qm(T5, T);
+  const mons = [qm(qm(G, G), T2), qm(qm(L1, G), T3), qm(G, T4), qm(qm(qm(L1, L1), L1), T3), qm(qm(L1, L1), T4), qm(L1, T5), T6];
+  const Fq = new Map(F.map(t => [t.e.join(','), R(t.c)]));
+  const cols = [...mons, ...MON3.map(e => qm(Fq, new Map([[e.join(','), R(-1n)]])))];
+  const keys = []; for (let a = 6; a >= 0; a--) for (let b = 6 - a; b >= 0; b--) keys.push([a, b, 6 - a - b].join(','));
+  const A = keys.map(k => cols.map(m => m.get(k) || R(0n)));
+  const ns = nullspaceQ(A, cols.length); if (ns.length !== 1) return null;
+  const k = ns[0]; const [a, b, e, c, f, g, h] = k; if (a.n === 0n || c.n === 0n) return null;
+  const al = rneg(rmul(a, c)), be = rmul(a, rmul(c, c)); const aB = rmul(a, be), aB2 = rmul(a, rmul(be, be));
+  let ai = [rdiv(rmul(b, al), aB), rneg(rdiv(rmul(f, rmul(al, al)), aB2)), rdiv(e, aB), rneg(rdiv(rmul(g, al), aB2)), rneg(rdiv(h, aB2))]; // a1 a2 a3 a4 a6
+  const wts = [1, 2, 3, 4, 6];
+  let u = ai.reduce((l, v) => blcm(l, v.d), 1n);
+  const intOK = uu => ai.every((v, i) => (v.n * uu ** BigInt(wts[i])) % v.d === 0n);
+  { const fu = factor(u); for (const [p] of fu.f) while (u % p === 0n && intOK(u / p)) u /= p; }
+  const aint = ai.map((v, i) => v.n * u ** BigInt(wts[i]) / v.d);
+  const [a1, a2, a3, a4, a6] = aint;
+  const b2 = a1 * a1 + 4n * a2, b4 = 2n * a4 + a1 * a3, b6 = a3 * a3 + 4n * a6, b8 = a1 * a1 * a6 + 4n * a2 * a6 - a1 * a3 * a4 + a2 * a3 * a3 - a4 * a4;
+  const c4 = b2 * b2 - 24n * b4, c6 = -b2 * b2 * b2 + 36n * b2 * b4 - 216n * b6, disc = -b2 * b2 * b8 - 8n * b4 ** 3n - 27n * b6 * b6 + 9n * b2 * b4 * b6;
+  let A4 = -27n * c4, B6 = -54n * c6, w = 1n;
+  { const gg = A4 && B6 ? bgcd(A4, B6) : babs(A4 || B6); if (gg) { const fu = factor(gg, 800); for (const [p] of fu.f) while ((A4 % p ** 4n === 0n) && (B6 % p ** 6n === 0n)) { A4 /= p ** 4n; B6 /= p ** 6n; w *= p; } } }
+  // point maps: cubic -> long model (X, Y) -> short model (x, y) = ((36X + 3 b2)/w^2, 108(2Y + a1 X + a3)/w^3)
+  const toLong = p => { const t = evQ(T, p); if (t.n === 0n) return null; const x = rdiv(evQ(L1, p), t), y = rdiv(evQ(G, p), rmul(t, t)); return [rmul(rdiv(x, al), R(u * u)), rmul(rdiv(y, be), R(u * u * u))]; };
+  const longToShort = ([X, Y]) => [rdiv(radd(rmul(R(36n), X), R(3n * b2)), R(w * w)), rdiv(rmul(R(108n), radd(radd(rmul(R(2n), Y), rmul(R(a1), X)), R(a3))), R(w * w * w))];
+  const shortToLong = ([x, y]) => { const X = rdiv(rsub(rmul(x, R(w * w)), R(3n * b2)), R(36n)); const Y = rdiv(rsub(rsub(rdiv(rmul(y, R(w * w * w)), R(108n)), rmul(R(a1), X)), R(a3)), R(2n)); return [X, Y]; };
+  // reduced minimal model (Laska–Kraus–Connell; Cremona's normalization a1, a3 in {0, 1}, a2 in {-1, 0, 1})
+  const mm = minimalModel(-48n * A4, -864n * B6); if (!mm) return null;
+  const shortToMin = ([x, y]) => { const xs = rdiv(rmul(x, R(36n)), R(mm.u * mm.u)), ys = rdiv(rmul(y, R(216n)), R(mm.u ** 3n)); const X = rdiv(rsub(xs, R(3n * mm.b2)), R(36n)); return [X, rdiv(rsub(rsub(rdiv(ys, R(108n)), rmul(R(mm.a1), X)), R(mm.a3)), R(2n))]; };
+  const minToShort = ([X, Y]) => { const xs = radd(rmul(R(36n), X), R(3n * mm.b2)), ys = rmul(R(108n), radd(radd(rmul(R(2n), Y), rmul(R(mm.a1), X)), R(mm.a3))); return [rdiv(rmul(xs, R(mm.u * mm.u)), R(36n)), rdiv(rmul(ys, R(mm.u ** 3n)), R(216n))]; };
+  const E = { a1, a2, a3, a4, a6, b2, c4, c6, disc, A: A4, B: B6, j: disc ? R(c4 ** 3n, disc) : null, min: mm };
+  // inverse map (long model -> cubic): the line l1 = x T meets the cubic at Q and at the two points with this x; pick the one with G/T^2 = y
+  const fromLong = ([X, Y]) => {
+    const x = rmul(rdiv(X, R(u * u)), al), y = rmul(rdiv(Y, R(u * u * u)), be);
+    const ln = [0, 1, 2].map(i => rsub(R(l1[i]), rmul(x, R(Tv[i])))); const den = ln.reduce((l, v) => blcm(l, v.d), 1n); const lz = ln.map(v => v.n * (den / v.d));
+    let V = null; for (const e of UNIT) { const v = crossT(lz, e); if (v.some(z => z) && !peqT(v, Q)) { V = v; break; } }
+    // F(Q + t V) = t (c1 + c2 t + c3 t^2)
+    const f = tt => fEval(F, Q.map((q, i) => q + tt * V[i]));
+    const f1 = f(1n), fm = f(-1n), f2 = f(2n); const c3 = fEval(F, V); const c1 = (f1 - fm) / 2n - c3; const c2 = (f1 + fm) / 2n; void f2;
+    const cands = [];
+    if (c3 === 0n) { cands.push(V); if (c2 !== 0n) cands.push(Q.map((q, i) => q * c2 - c1 * V[i])); }
+    else { const D = c2 * c2 - 4n * c3 * c1; if (D < 0n) return null; const s = isqrt(D); if (s * s !== D) return null; for (const sg of [s, -s]) { const num = -c2 + sg, dd = 2n * c3; cands.push(Q.map((q, i) => q * dd + num * V[i])); } }
+    for (const p0 of cands) { const p = primT(p0); if (fEval(F, p) !== 0n) continue; const im = toLong(p); if (im && im[0].n === X.n && im[0].d === X.d && im[1].n === Y.n && im[1].d === Y.d) return p; }
+    return null;
+  };
+  const toMin = p => { const L = toLong(p); return L ? shortToMin(longToShort(L)) : null; };
+  const fromMin = P2 => fromLong(shortToLong(minToShort(P2)));
+  // with a flex origin the map is linear over T: X = (p1 l1 + q1 T)/T, Y = (p2 l2 + q2 l1 + r2 T)/T
+  let lin = null;
+  if (flex) { const st = (s0, t0) => shortToMin(longToShort([rmul(rdiv(R(s0), al), R(u * u)), rmul(rdiv(R(t0), be), R(u * u * u))]));
+    const z0 = st(0n, 0n), s1 = st(1n, 0n), t1 = st(0n, 1n); const l2 = UNIT.find(e => dotT(e, O) !== 0n);
+    lin = { T: Tv, l1, l2, X: [rsub(s1[0], z0[0]), rsub(t1[0], z0[0]), z0[0]], Y: [rsub(s1[1], z0[1]), rsub(t1[1], z0[1]), z0[1]] }; } // coefficients of l1/T, l2/T, 1
+  return { E, toLong, longToShort, shortToLong, fromLong, toMin, fromMin, shortToMin, minToShort, flex, O, Q, u, w, lin };
+}
+function minimalModel(c4, c6) {
+  const disc = c4 ** 3n - c6 * c6; if (disc === 0n || disc % 1728n !== 0n) return null;
+  const tryModel = (c4, c6) => { let b2 = ((-c6 % 12n) + 12n) % 12n; if (b2 > 6n) b2 -= 12n;
+    if ((b2 * b2 - c4) % 24n !== 0n) return null; const b4 = (b2 * b2 - c4) / 24n; const t = -(b2 ** 3n) + 36n * b2 * b4 - c6; if (t % 216n !== 0n) return null; const b6 = t / 216n;
+    const a1 = ((b2 % 2n) + 2n) % 2n, a3 = ((b6 % 2n) + 2n) % 2n; if ((b2 - a1) % 4n || (b4 - a1 * a3) % 2n || (b6 - a3) % 4n) return null;
+    const a2 = (b2 - a1) / 4n, a4 = (b4 - a1 * a3) / 2n, a6 = (b6 - a3) / 4n;
+    const B2 = a1 * a1 + 4n * a2, B4 = 2n * a4 + a1 * a3, B6 = a3 * a3 + 4n * a6; if (B2 * B2 - 24n * B4 !== c4 || -(B2 ** 3n) + 36n * B2 * B4 - 216n * B6 !== c6) return null;
+    const B8 = a1 * a1 * a6 + 4n * a2 * a6 - a1 * a3 * a4 + a2 * a3 * a3 - a4 * a4;
+    return { a1, a2, a3, a4, a6, b2, c4, c6, disc: -B2 * B2 * B8 - 8n * B4 ** 3n - 27n * B6 * B6 + 9n * B2 * B4 * B6 }; };
+  const g = c4 ? (c6 ? bgcd(c4, c6) : babs(c4)) : babs(c6); let base = 1n, k2 = 0, k3 = 0;
+  const fu = factor(g, 1500);
+  for (const [p] of fu.f) { let k = 0, pk = p; while ((c4 % (pk ** 4n) === 0n) && (c6 % (pk ** 6n) === 0n)) { k++; pk *= p; } if (p === 2n) k2 = k; else if (p === 3n) k3 = k; else base *= p ** BigInt(k); }
+  const us = []; for (let i = 0; i <= k2; i++) for (let j = 0; j <= k3; j++) us.push(base * 2n ** BigInt(i) * 3n ** BigInt(j)); us.sort((a, b) => (a > b ? -1 : 1));
+  for (const u of us) { const m = tryModel(c4 / u ** 4n, c6 / u ** 6n); if (m) return { ...m, u, j: R((c4 / u ** 4n) ** 3n, m.disc), complete: fu.complete }; }
+  return null;
+}
+// short-model arithmetic y^2 = x^3 + A x + B (null is the point at infinity)
+function shAdd(A, p, q) {
+  if (!p) return q; if (!q) return p;
+  let lam;
+  if (p[0].n === q[0].n && p[0].d === q[0].d) { if (radd(p[1], q[1]).n === 0n) return null; lam = rdiv(radd(rmul(R(3n), rmul(p[0], p[0])), R(A)), rmul(R(2n), p[1])); }
+  else lam = rdiv(rsub(q[1], p[1]), rsub(q[0], p[0]));
+  const x3 = rsub(rsub(rmul(lam, lam), p[0]), q[0]); return [x3, rsub(rmul(lam, rsub(p[0], x3)), p[1])];
+}
+function shOrder(A, p) { let q = p; for (let n = 1; n <= 12; n++) { if (!q) return n; if (q[0].d !== 1n || q[1].d !== 1n) return 0; q = shAdd(A, q, p); } return 0; } // Nagell–Lutz + Mazur
+function shTorsion(A, B) { // torsion subgroup of y^2 = x^3 + A x + B (A, B integers)
+  const D = 4n * A ** 3n + 27n * B * B; let m = 0n; const used = [];
+  for (let p = 3n; p < 400n && used.length < 14; p += 2n) { if (!isProbablePrime(p) || (D % p === 0n)) continue;
+    const sq = new Array(Number(p)).fill(0); for (let y = 0n; y < p; y++) sq[Number(y * y % p)]++;
+    let cnt = 1n; for (let x = 0n; x < p; x++) { let v = (x * x * x + A * x + B) % p; if (v < 0n) v += p; cnt += BigInt(sq[Number(v)]); }
+    m = bgcd(m, cnt); used.push(Number(p)); if (m === 1n) break; }
+  const pts = [];
+  if (m > 1n) {
+    const tw = uIntRoots([B, A, 0n, 1n], true); for (const r of tw.roots) pts.push([R(r), R(0n)]);
+    if (m > 2n || !tw.roots.length) {
+      const fu = factor(babs(D), 1500); if (!fu.complete) return { bound: m, primes: used, pts: null };
+      let ys = [1n]; for (const [p, k] of fu.f) { const nx = []; for (const y of ys) { let pp = 1n; for (let i = 0; i <= Math.floor(k / 2); i++) { nx.push(y * pp); pp *= p; } } ys = nx; }
+      for (const y of ys) { const ro = uIntRoots([B - y * y, A, 0n, 1n], true); for (const x of ro.roots) for (const yy of [y, -y]) { const pt = [R(x), R(yy)]; if (shOrder(A, pt)) pts.push(pt); } }
+    }
+  }
+  const n2 = pts.filter(p => p[1].n === 0n).length; const N = pts.length + 1;
+  return { bound: m, primes: used, pts, order: N, struct: N === 1 ? 'trivial' : n2 === 3 ? `Z/2 × Z/${N / 2}` : `Z/${N}` };
+}
+// heights on the cubic: naive height of the primitive triple; canonical height (up to a constant factor) by symmetric doubling
+const logAbs = n => { n = babs(n); if (n === 0n) return 0; const b = bitlen(n); if (b <= 1000) return Math.log(Number(n)); return (b - 900) * Math.LN2 + Math.log(Number(n >> BigInt(b - 900))); };
+const hT = p => Math.max(...p.map(logAbs));
+function canonHeight(Gp, p, maxBits = 3000) {
+  let a = p, b = Gp.neg(p), m = 1; let est = (hT(a) + hT(b)) / 2;
+  for (let k = 0; k < 6; k++) { const a2 = Gp.add(a, a), b2 = Gp.add(b, b); if (bitlen(babs(a2.reduce((s, x) => babs(x) > s ? babs(x) : s, 0n)) || 1n) > maxBits) break; a = a2; b = b2; m *= 2; est = (hT(a) + hT(b)) / (2 * m * m); if (Gp.isO(a)) return 0; }
+  return est;
+}
+/* Smooth plane cubic: rational points of small height, an origin, the Weierstrass model, orders of the points found,
+   torsion subgroup, and (numerically) how many of the points are independent. */
+function cubicPoints(F, B) {
+  const out = []; const seen = new Set(); const push = p => { p = primT(p); const k = p.join(','); if (!seen.has(k) && p.some(v => v) && fEval(F, p) === 0n) { seen.add(k); out.push(p); } };
+  const top = new Array(4).fill(0n); for (const t of F) if (t.e[2] === 0) top[t.e[0]] += t.c; // F(x, 1, 0)
+  if (top[3] === 0n) push([1n, 0n, 0n]); const rr = uRatRoots(top.slice()); if (rr) for (const r of rr) push([r.n, r.d, 0n]);
+  const small = F.every(t => babs(t.c) < 2n ** 30n); const Fn = F.map(t => ({ c: Number(t.c), e: t.e }));
+  for (let z = 1; z <= B; z++) for (let x = -B; x <= B; x++) for (let y = -B; y <= B; y++) {
+    if (small) { let s = 0; for (const t of Fn) s += t.c * x ** t.e[0] * y ** t.e[1] * z ** t.e[2]; if (s !== 0) continue; }
+    push([BigInt(x), BigInt(y), BigInt(z)]);
+  }
+  const neg = p => p.filter(x => x < 0n).length;
+  return out.sort((p, q) => hT(p) - hT(q) || neg(p) - neg(q));
+}
+function cubicAnalysis(F, opts = {}) {
+  const pts = cubicPoints(F, opts.B || 14);
+  for (const p of opts.extra || []) { const q = primT(p); if (fEval(F, q) === 0n && !pts.some(r => peqT(r, q))) pts.push(q); }
+  if (!pts.length) return { pts: [] };
+  // origin: a rational flex if one is known (a point at infinity first), else a point at infinity, else the smallest point
+  const flexes = pts.filter(p => isFlex(F, p)); const atInf = pts.filter(p => p[2] === 0n);
+  const O = flexes.find(p => p[2] === 0n) || flexes[0] || atInf[0] || pts[0];
+  const W = cubicWeierstrass(F, O); if (!W) return { pts, O, fail: 'weierstrass' };
+  const Gp = cubicGroup(F, O);
+  const tors = W.E.disc ? shTorsion(W.E.A, W.E.B) : null;
+  const info = pts.map(p => ({ p, order: Gp.isO(p) ? 1 : Gp.order(p) }));
+  // independence: greedy, with exact relations where the height pairing suggests integer coefficients
+  const inf = info.filter(i => i.order === 0);
+  const basis = [], rel = [], hcache = new Map(); const hh = p => { const k = p.join(','); if (!hcache.has(k)) hcache.set(k, canonHeight(Gp, p)); return hcache.get(k); };
+  const pair = (p, q) => (hh(Gp.add(p, q)) - hh(p) - hh(q)) / 2;
+  const deadline = Date.now() + (opts.ms || 1500);
+  for (const it of inf) {
+    if (Date.now() > deadline) { it.skipped = true; continue; }
+    const p = it.p; const hp = hh(p);
+    if (!basis.length) { basis.push(p); it.basis = 1; continue; }
+    const v = basis.map(b => pair(p, b)); const Gm = basis.map(b => basis.map(c => pair(b, c)));
+    const co = solveSym(Gm, v); const resid = hp - v.reduce((s, x, i) => s + x * co[i], 0);
+    let found = null;
+    for (let n = 1; n <= 6 && !found; n++) { const ci = co.map(c => Math.round(c * n)); if (co.some((c, i) => Math.abs(c * n - ci[i]) > 0.2)) continue;
+      let q = Gp.mul(p, n); basis.forEach((b, i) => { q = Gp.add(q, Gp.mul(b, -ci[i])); }); const o = Gp.isO(q) ? 1 : Gp.order(q);
+      if (o) found = { n, c: ci, torsion: o > 1 ? q : null }; }
+    if (found) { it.rel = found; rel.push({ p, ...found }); }
+    else if (resid > 0.05 * Math.max(1, hp)) { basis.push(p); it.basis = basis.length; }
+    else it.unsure = true;
+  }
+  return { pts, info, O, W, Gp, tors, basis, rel, heights: basis.map(hh), flexO: W.flex };
+}
+function solveSym(M, v) { // small dense solve (Gaussian elimination, floats)
+  const n = v.length; const A = M.map((r, i) => [...r, v[i]]);
+  for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r; [A[c], A[p]] = [A[p], A[c]]; if (Math.abs(A[c][c]) < 1e-12) continue;
+    for (let r = 0; r < n; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k <= n; k++) A[r][k] -= f * A[c][k]; } }
+  return A.map((r, i) => Math.abs(r[i]) < 1e-12 ? 0 : r[n] / r[i]);
+}
+/* Serializable report on a smooth plane cubic (runs in the worker). extra: solutions in the user's variables (strings). */
+function linTex(v, names) { // integer linear form in (x, y, z) or (x, y, 1)
+  const terms = []; v.forEach((c, i) => { if (!c) return; terms.push({ c, v: names[i] }); });
+  if (!terms.length) return '0';
+  return terms.map((t, k) => { const a = babs(t.c), s = t.c < 0n ? '-' : '+'; const body = t.v ? (a === 1n ? '' : a.toString()) + t.v : a.toString(); return (k === 0 ? (s === '-' ? '-' : '') : ' ' + s + ' ') + body; }).join('');
+}
+function weierTex(m, X = 'X', Y = 'Y') {
+  const mon = (c, s) => c ? (c < 0n ? ' - ' : ' + ') + (babs(c) === 1n && s ? '' : babs(c).toString()) + s : '';
+  return `${Y}^2${mon(m.a1, X + Y)}${mon(m.a3, Y)} = ${X}^3${mon(m.a2, X + '^2')}${mon(m.a4, X)}${mon(m.a6, '')}`;
+}
+function factorTex(n) { if (n === 0n) return '0'; const fu = factor(babs(n), 600); const parts = [...fu.f].map(([p, k]) => p + (k > 1 ? `^{${k}}` : '')); let rest = babs(n); for (const [p, k] of fu.f) rest /= p ** BigInt(k); if (rest > 1n) parts.push(rest.toString()); return (n < 0n ? '-' : '') + parts.join(' \\cdot '); }
+function cubicReport(P, opts = {}) {
+  const cf = curveForm(P); if (!cf || cf.d !== 3) return null;
+  const sm = smoothCheck(cf.F, 3); if (!sm.smooth) return { smooth: sm.smooth, point: sm.point && sm.point.map(String) };
+  const nv = P.vars.length;
+  const toUser = p => { // projective point -> the user's variables (strings), or null at infinity
+    if (cf.homog) { const v = new Array(nv).fill('0'); cf.idx.forEach((i, j) => { v[i] = p[j].toString(); }); return v; }
+    if (p[2] === 0n) return null; const v = new Array(nv).fill('0'); v[cf.idx[0]] = rstr(R(p[0], p[2])); v[cf.idx[1]] = rstr(R(p[1], p[2])); return v; };
+  const fromUser = v => { const r = v.map(s => rParse(s)); if (cf.homog) { const den = cf.idx.reduce((l, i) => blcm(l, r[i].d), 1n); return cf.idx.map(i => r[i].n * (den / r[i].d)); } const a = r[cf.idx[0]], b = r[cf.idx[1]]; const den = blcm(a.d, b.d); return [a.n * (den / a.d), b.n * (den / b.d), den]; };
+  const extra = []; for (const v of opts.extra || []) { try { extra.push(fromUser(v)); } catch (e) { /* skip */ } }
+  const an = cubicAnalysis(cf.F, { extra, ms: opts.ms || 1500, B: opts.B || 12 });
+  const out = { smooth: true, homog: cf.homog, idx: cf.idx, npts: an.pts.length };
+  if (!an.pts.length) return Object.assign(out, { noPoint: true });
+  if (!an.W) return Object.assign(out, { fail: true });
+  const W = an.W, Gp = an.Gp, m = W.E.min;
+  const projStr = p => `[${p.join(' : ')}]`;
+  const minStr = p => { const im = W.toMin(p); return im ? im.map(rstr) : null; };
+  out.O = { proj: projStr(an.O), user: toUser(an.O), flex: W.flex };
+  out.min = { a: [m.a1, m.a2, m.a3, m.a4, m.a6].map(String), tex: weierTex(m), disc: m.disc.toString(), discTex: factorTex(m.disc), j: rstr(m.j) };
+  if (W.lin) { const names = cf.homog ? cf.idx.map(i => varTex(P.vars[i])) : [varTex(P.vars[cf.idx[0]]), varTex(P.vars[cf.idx[1]]), ''];
+    const comb = cs => { const v = [0, 1, 2].map(i => radd(radd(rmul(cs[0], R(W.lin.l1[i])), rmul(cs[1], R(W.lin.l2[i]))), rmul(cs[2], R(W.lin.T[i])))); const den = v.reduce((l, c) => blcm(l, c.d), 1n); return v.map(c => c.n * (den / c.d)); };
+    const frac = cs => { const num = comb(cs); let den = W.lin.T.slice(); const g = [...num, ...den].reduce((a, b) => bgcd(a, b), 0n) || 1n; let nn = num.map(c => c / g), dd = den.map(c => c / g); if (dd.find(c => c) < 0n) { nn = nn.map(c => -c); dd = dd.map(c => -c); } const dc = dd.findIndex(c => c); if (dd.every((c, i) => !c || i === 2) && names[2] === '') { const coef = nn.map(c => R(c, dd[2])); const parts = []; coef.forEach((c, i) => { if (!c.n) return; const sg = c.n < 0n ? '-' : '+'; const a = R(babs(c.n), c.d); const as = a.d === 1n ? (a.n === 1n && names[i] ? '' : a.n.toString()) : `\\tfrac{${a.n}}{${a.d}}`; parts.push(sg + ' ' + as + names[i]); }); return parts.join(' ').replace(/^\+ /, '').replace(/^- /, '-') || '0'; } void dc; return `\\frac{${linTex(nn, names)}}{${linTex(dd, names)}}`; };
+    out.mapTex = [`X = ${frac(W.lin.X)}`, `Y = ${frac(W.lin.Y)}`]; }
+  if (an.tors) out.tors = { struct: an.tors.struct, bound: an.tors.bound.toString(), primes: an.tors.primes, pts: an.tors.pts && an.tors.pts.map(t => { const c = W.fromMin(W.shortToMin(t)); return { min: W.shortToMin(t).map(rstr), user: c ? toUser(c) : null, proj: c ? projStr(c) : null }; }) };
+  // points found: orders, relations, basis
+  const label = new Map(); an.basis.forEach((b, i) => label.set(b.join(','), an.basis.length === 1 ? 'P' : `P_{${i + 1}}`));
+  const combTex = (n, c, tor) => { const parts = []; c.forEach((k, i) => { if (!k) return; const L = label.get(an.basis[i].join(',')); parts.push((k < 0 ? '-' : '+') + (Math.abs(k) === 1 ? '' : Math.abs(k)) + L); }); if (tor) parts.push('+T'); let s = parts.join('').replace(/^\+/, ''); return (n > 1 ? n + '\\,Q = ' : '') + (s || 'O'); };
+  out.points = an.info.map(it => ({ user: toUser(it.p), proj: projStr(it.p), min: minStr(it.p), order: it.order, label: label.get(it.p.join(',')) || null, rel: it.rel ? combTex(it.rel.n, it.rel.c, it.rel.torsion) : null, relN: it.rel ? it.rel.n : 0, unsure: !!it.unsure, skipped: !!it.skipped, digits: Math.max(...it.p.map(x => babs(x).toString().length)) }));
+  out.rankLB = an.basis.length ? 1 : 0; out.rankEst = an.basis.length; out.heights = an.heights;
+  if (an.basis.length >= 2) { const n = an.basis.length; const hh = p => canonHeight(Gp, p); const M = an.basis.map(b => an.basis.map(c => (hh(Gp.add(b, c)) - hh(b) - hh(c)) / 2)); out.regulator = detF(M); }
+  // more points from the group law: small combinations of the basis, plus torsion
+  const gens = []; const r = an.basis.length;
+  if (r) { const N = r === 1 ? 8 : r === 2 ? 3 : 2; const torsC = [an.O]; if (an.tors && an.tors.pts) for (const t of an.tors.pts) { const c = W.fromMin(W.shortToMin(t)); if (c) torsC.push(c); }
+    const coeffs = []; const rec = (i, acc) => { if (i === r) { if (acc.some(x => x)) coeffs.push(acc.slice()); return; } for (let k = -N; k <= N; k++) { acc.push(k); rec(i + 1, acc); acc.pop(); } }; rec(0, []);
+    const deadline = Date.now() + 800;
+    for (const c of coeffs) { if (Date.now() > deadline) break; let q = an.O; c.forEach((k, i) => { q = Gp.add(q, Gp.mul(an.basis[i], k)); });
+      for (const t of torsC) { const s = Gp.add(q, t); const u = toUser(s); if (!u) continue; const dg = Math.max(...s.map(x => babs(x).toString().length)); if (dg > 400) continue;
+        gens.push({ user: u, how: combTex(1, c, t !== an.O), digits: dg, integral: !cf.homog && s[2] !== 0n && babs(s[2]) === 1n }); } }
+    gens.sort((a, b) => a.digits - b.digits); }
+  out.gens = gens.slice(0, 400);
+  return out;
+}
+function detF(M) { const n = M.length; const A = M.map(r => r.slice()); let d = 1; for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r; if (Math.abs(A[p][c]) < 1e-15) return 0; if (p !== c) { [A[p], A[c]] = [A[c], A[p]]; d = -d; } d *= A[c][c]; for (let r = c + 1; r < n; r++) { const f = A[r][c] / A[c][c]; for (let k = c; k < n; k++) A[r][k] -= f * A[c][k]; } } return d; }
 /* ================= Public API ================= */
 return {
   // arithmetic
@@ -2275,6 +2645,7 @@ return {
   classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, verify, parseAssignment, checkConstraints,
   solveLinearZ, pellFundamental, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
   KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,
+  curveForm, smoothCheck, cubicAnalysis, cubicThird, cubicGroup, cubicWeierstrass, shTorsion, fEval, primT, cubicReport, weierTex,
 };
 }
 
@@ -2423,6 +2794,8 @@ const REFS = {
   amit2610: { c: 'A. Amit, Brudno\'s families of equal sums of sixth powers and Bremner\'s K3 surface, Hexagon preprint 2610.00191 (2026).', u: 'https://hexagonmath.org/2610.00191v1' },
   oeis359314: { c: 'OEIS A359314: sextuples with equal sums of sixth powers and of squares.', u: 'https://oeis.org/A359314' },
   pari: { c: 'The PARI Group, PARI/GP (thue, qfsolve, ellrank, hyperellratpoints).', u: 'https://pari.math.u-bordeaux.fr/' },
+  silverman: { c: 'J. H. Silverman, The Arithmetic of Elliptic Curves, 2nd ed., GTM 106, Springer, 2009.', u: 'https://doi.org/10.1007/978-0-387-09494-6' },
+  mazur77: { c: 'B. Mazur, Modular curves and the Eisenstein ideal, Publ. Math. IHÉS 47 (1977) 33–186 (torsion points have order at most 12).', u: 'https://doi.org/10.1007/BF02684339' },
   lmfdb: { c: 'The LMFDB Collaboration, The L-functions and Modular Forms Database (elliptic and genus 2 curves).', u: 'https://www.lmfdb.org/' },
 };
 $('#biblio').innerHTML = Object.values(REFS).map(r => `<li>${esc(r.c)} ${httpsLink(r.u)}</li>`).join('');
@@ -2565,6 +2938,7 @@ onmessage=(e)=>{const {id,op,P,opts}=e.data;try{let out;
 if(op==='local')out=DE.localCheck(P,opts);
 else if(op==='box'){const b=DE.boundedBox(P);out=b?{box:{lo:b.lo.map(String),hi:b.hi.map(String),reason:b.reason},res:DE.enumerateBox(P,b,opts)}:null;}
 else if(op==='search')out=DE.search(P,opts);
+else if(op==='cubic')out=DE.cubicReport(P,opts);
 else if(op==='eslp')out=DE.eslpSearch(P,DE.eslpData(P),opts);
 else if(op==='bmsmall'){out=DE.bmEvalA(opts.N,opts.row,opts.k,opts.T);out=out&&out.map(String);}
 else if(op==='egypt'){const r=DE.egyptianSolve(P,{deadline:Date.now()+opts.timeMs});out=r;}
@@ -2626,7 +3000,7 @@ function run() {
     S.P = P2; S.cls = DE.classify(P2);
   }
   const Pn = S.P; S.code = DE.codeFor(Pn, S.cls); S.famous = DE.matchFamous(Pn); S.split = Pn.eqs.length > 1 ? DE.splitBranches(Pn) : null; if (S.split) S.split.branches.forEach(b => { b.cls = DE.classify(b.sub); });
-  S.bqPending = null; S.sub = null; S.bm = null; S.bmJob = null; S.qdPending = false; S.qsPending = false; S.pg = DE.permGroup(Pn); try { S.idents = DE.matchIdentities(Pn); } catch (e) { S.idents = []; console.warn('identities', e); } S.egPending = Pn.domain === 'Z' && !!DE.unitFractionForm(Pn); S.res.bqTimeout = null;
+  S.bqPending = null; S.sub = null; S.bm = null; S.bmJob = null; S.qdPending = false; S.qsPending = false; S.pg = DE.permGroup(Pn); try { S.idents = DE.matchIdentities(Pn); } catch (e) { S.idents = []; console.warn('identities', e); } S.egPending = Pn.domain === 'Z' && !!DE.unitFractionForm(Pn); S.cubicPending = cubicEligible(Pn); S.res.bqTimeout = null;
   try { quickSolvers(); } catch (e) { console.warn('quick solver', e); }
   try { identityVerdict(); } catch (e) { console.warn('identity verdict', e); }
   S.res.known = knownData();
@@ -2636,6 +3010,10 @@ function run() {
     try {
       const P = S.P;
       S.res.local = await jobs.run('local', P, { timeMs: 2500 }); if (id !== S.runId) return; renderAll(); plotDraw();
+      if (S.cubicPending) { // smooth plane cubic: Weierstrass model, torsion, orders, rank estimate (in the worker)
+        let out = null; try { out = await jobs.run('cubic', P, { ms: 3000 }); } catch (e) { if (e.message === 'cancelled') throw e; console.warn('cubic', e); }
+        if (id !== S.runId) return; S.cubicPending = false; S.res.cubic = out; cubicApply(P); renderAll(); plotDraw();
+      }
       if (S.bmJob && S.bm) { // the smallest positive solution of a/(b+c) + b/(c+a) + c/(a+b) = N, computed exactly
         S.res.solving = true; renderAll(); const sm = S.bmJob;
         const tr = await jobs.run('bmsmall', P, { N: S.bm.N, row: { gens: S.bm.row.gens }, k: sm.k, T: sm.T, timeMs: 120000 }); if (id !== S.runId) return;
@@ -2687,6 +3065,10 @@ function run() {
       const useEslp = S.cls.fam.some(f => f.id === 'eslp') && P.domain === 'Z';
       S.res.search = await jobs.run(useEslp ? 'eslp' : 'search', P, useEslp ? { timeMs: Math.min(4500, S.searchSec * 1000), cap: S.searchSec >= 60 ? 6000000 : S.searchSec >= 15 ? 3000000 : 1500000 } : { timeMs: S.searchSec * 1000, max: 150, blocks: symBlocks() }); S.res.searching = false; if (id !== S.runId) return;
       renderAll(); plotFit();
+      const cu = S.res.cubic; if (cu && cu.points && S.res.search && S.res.search.solutions) { // feed the search's points to the group-law analysis
+        const known = new Set(cu.points.filter(q => q.user).map(q => q.user.join(','))); const extra = S.res.search.solutions.filter(v => !known.has(v.join(',')));
+        if (extra.length) { const out = await jobs.run('cubic', P, { ms: 1500, extra: extra.slice(0, 40) }); if (id !== S.runId) return; if (out && out.points) { S.res.cubic = out; cubicApply(P); renderAll(); plotFit(); } }
+      }
     } catch (e) { if (e.message !== 'cancelled') { S.res.jobError = e.message; S.res.searching = false; renderAll(); } }
   })();
 }
@@ -3331,13 +3713,70 @@ function renderVerdict() {
     <ul class="steps">${normSame(P) ? '' : `<li>Normal form: ${tex(P.eqs.length > 1 ? `\\left\\{\\begin{array}{l}${P.eqs.map(e => DE.eqTex(e, P.vars)).join('\\\\')}\\end{array}\\right.` : eqs)}</li>`}${P.steps.map(s => `<li>${esc(s)}</li>`).join('')}${excl}</ul>
     <div class="facts">${facts}</div></div>`;
 }
+/* ---------------- smooth plane cubics: the elliptic-curve card ---------------- */
+function cubicEligible(P) {
+  if (P.eqs.length !== 1 || P.eqs[0].deg !== 3) return false;
+  const cl = S.cls; if (!cl) return false;
+  if (cl.fam.some(f => f.id === 'mordell') && MT) return false; // the Mordell table already has the whole story
+  const cf = DE.curveForm(P); if (!cf) return false;
+  const pc = cl.fam.find(f => (f.id === 'planecurve' || f.id === 'homog') && f.data);
+  return pc ? !!pc.data.cubic : !!DE.smoothCheck(cf.F, 3).smooth;
+}
+function cubicApply(P) { // verdicts and extra solutions from the group law
+  const c = S.res.cubic; if (!c || !c.points || !c.rankLB) return;
+  const anyCons = Object.values(S.cons).some(Boolean);
+  const ok = v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } };
+  const infinite = P.domain === 'Q' || c.homog;
+  if (infinite && !anyCons) {
+    const C = S.res.complete || (S.res.complete = {}); if (C.final || C.verdict) return;
+    const sample = c.gens.map(g => g.user).filter(ok).slice(0, 60);
+    const gen = c.points.find(q => q.label); const what = c.homog ? 'primitive integer solutions' : 'rational solutions';
+    Object.assign(C, { verdict: 'infinite', order: 'sample', solutions: sample, sampleNote: 'these are small combinations of the points found under the chord-and-tangent law (see the elliptic-curve card).',
+      vtext: `Infinitely many ${what}: ${gen && gen.user ? '(' + gen.user.join(', ') + ')' : 'a point'} has infinite order on the elliptic curve.`,
+      cert: `The curve is a smooth cubic with a rational point, so it is an elliptic curve; the point $${gen ? DE.solTex(gen.user) : 'P'}$ has infinite order (none of its first 12 multiples is the origin, and torsion points have order at most 12 by Mazur's theorem), so its multiples are infinitely many distinct ${c.homog ? 'rational points, i.e. primitive solutions' : 'rational points'}. The solutions listed are small combinations from the chord-and-tangent law (see the elliptic-curve card).` });
+  } else if (P.domain === 'Z' && !c.homog) {
+    const K = S.res.known || (S.res.known = { sols: [], notes: [] });
+    for (const g of c.gens) if (g.integral && ok(g.user) && !K.sols.some(s => s.vals.join(',') === g.user.join(','))) K.sols.push({ vals: g.user, by: 'group law: ' + g.how.replace(/[{}_]/g, '') });
+  }
+}
+const fracTex = v => { const m = String(v).match(/^(-?)(\d+)\/(\d+)$/); return m ? `${m[1]}\\tfrac{${m[2]}}{${m[3]}}` : String(v); };
+function cubicCard() {
+  const P = S.P, c = S.res && S.res.cubic;
+  if (!c) return S.cubicPending ? `<div class="card"><h4>Elliptic curve ${badge('partial', 'computing')}</h4><p class="note">Looking for rational points, a Weierstrass model and the group structure…</p></div>` : '';
+  if (!c.smooth) return '';
+  if (c.noPoint) return `<div class="card"><h4>Genus 1, no rational point found ${badge('partial', 'no point yet')}</h4><p>No rational point with projective coordinates up to 12 in absolute value. Without one the curve is a genus-1 curve but not (yet) an elliptic curve, and it may have no rational points at all: Selmer's cubic $3x^3 + 4y^3 + 5z^3 = 0$ has points over the reals and every p-adic field, yet none over ℚ. A descent decides it; the Sage code below tries.</p><ul class="refs">${['selmer51', 'cassels'].map(refItem).join('')}</ul></div>`.replace(/\$([^$]+)\$/g, (_, t) => tex(t));
+  if (c.fail || !c.min) return '';
+  const T = x => tex(x), D = x => `<div class="bigeq param">${tex(x, true)}</div>`;
+  const others = c.points.filter(q => q.order !== 1);
+  const Otex = c.O.user ? DE.solTex(c.O.user) : c.O.proj.replace(/\[/, '[\\,').replace(/\]/, '\\,]').replace(/ : /g, ' : ');
+  const lm = `https://www.lmfdb.org/EllipticCurve/Q/?jump=%5B${c.min.a.join('%2C')}%5D`;
+  let h = `<p>Origin ${T('O = ' + Otex)}${c.O.user ? '' : ' (at infinity)'}${c.O.flex ? ', a flex: the tangent there meets the curve only at O' : ''}. Sending O to the point at infinity gives the minimal Weierstrass model</p>${D(c.min.tex)}`;
+  if (c.mapTex && c.mapTex.join() === 'X = x,Y = y') h += `<p>(the equation is already in this form).</p>`; else if (c.mapTex) h += `<p>by the change of coordinates${c.mapTex.some(m => m.includes('frac')) ? ' (linear over the tangent at O)' : ''}</p>${D(c.mapTex.join(',\\qquad '))}`;
+  else h += `<p class="note">The map is x = ℓ/T, y = G/T² with T the tangent at O, ℓ a line and G a conic chosen by Riemann–Roch (O is not a flex, so it is not a projective change of coordinates).</p>`;
+  h += `<p>${T('\\Delta = ' + c.min.discTex)}, ${T('j = ' + fracTex(c.min.j))}. <a href="${lm}" target="_blank" rel="noopener">Look it up in the LMFDB</a> (conductor, rank, generators).</p>`;
+  if (c.tors) { const t = c.tors; const ps = t.primes.slice(0, 6).join(', ');
+    h += `<p><b>Torsion:</b> ${t.struct === 'trivial' ? 'trivial' : T(t.struct.replace(/Z\//g, '\\mathbb{Z}/').replace('×', '\\times'))}. ${t.pts === null ? `Its order divides ${t.bound} (the gcd of #E(𝔽_p) for p = ${ps}, …).` : t.bound === '1' ? `The counts #E(𝔽_p) for p = ${ps}, … have gcd 1, and the torsion injects into each.` : `The counts #E(𝔽_p) for p = ${ps}, … have gcd ${t.bound}; by Nagell–Lutz a torsion point has integer coordinates on the short model with y = 0 or y² dividing the discriminant, and checking all of those leaves ${t.pts.length ? t.pts.length + ' point' + (t.pts.length > 1 ? 's' : '') + ' besides O' + (t.pts.some(q => q.user) ? ': ' + t.pts.filter(q => q.user).map(q => T(DE.solTex(q.user))).join(', ') : '') : 'none besides O'}.`}</p>`; }
+  if (others.length) {
+    h += `<p><b>Points found</b> (search${c.npts < c.points.length ? ' and the solutions list' : ''}), on the model and in the group:</p><ul class="steps">` + others.slice(0, 12).map(q => `<li>${T((q.user ? DE.solTex(q.user) : q.proj.replace(/ : /g, ':')) + (q.min ? ` \\mapsto (${q.min.map(fracTex).join(', ')})` : ''))}: ${q.order ? `order ${q.order}` : 'infinite order'}${q.label ? `, call it ${T(q.label)}` : q.rel ? (q.relN > 1 ? `; ${q.relN} times it equals ${T(q.rel.replace(/^\d+\\,Q = /, ''))}` : `, equal to ${T(q.rel)}`) : q.unsure ? '; not resolved' : q.skipped ? '; not compared (time limit)' : ''}</li>`).join('') + (others.length > 12 ? `<li>… and ${others.length - 12} more</li>` : '') + '</ul>';
+    h += `<p class="note">A point has infinite order when none of its first 12 multiples is O (Mazur: rational torsion points have order at most 12). Every relation above was checked exactly with the chord-and-tangent law${c.points.some(q => q.rel && q.rel.includes('T')) ? '; T is a torsion point' : ''}.</p>`;
+  }
+  const r = c.rankEst, hs = (c.heights || []).map(x => (x * 2 / 3).toFixed(4));
+  if (c.rankLB) {
+    h += `<p><b>Rank:</b> at least 1 (proven: ${T(c.points.find(q => q.label).label)} has infinite order). ` + (r === 1 ? `Every other point found is an exact multiple of ${T('P')}${c.points.some(q => q.rel && q.rel.includes('T')) ? ' (up to torsion)' : ''}, which is what rank 1 looks like; ${T('\\hat{h}(P) \\approx ' + hs[0])}.`
+      : `${T(c.points.filter(q => q.label).map(q => q.label).join(', '))} look independent: their canonical height pairing has determinant (regulator) ${T('\\approx ' + (c.regulator * Math.pow(2 / 3, r)).toFixed(4))}, far from 0 (heights ${hs.join(', ')}), so the rank is apparently at least ${r}.`) + ` This is an estimate from the points in hand: the rank can be larger (independent points may lie beyond the search), and an upper bound needs a 2-descent (${T('\\texttt{E.rank()}')} in Sage, below).</p>`;
+    const big = c.gens.filter(g => g.digits >= 6 && !g.how.startsWith('-')).sort((a, b) => b.digits - a.digits).slice(0, 1);
+    if (big.length) h += `<p>Combinations reach points no search would find, for example ${big.map(g => `${T(g.how.replace(/^\+/, ''))} with ${g.digits}-digit coordinates`).join(' and ')}${P.domain === 'Q' || c.homog ? '; the solutions list shows the small ones' : ''}.</p>`;
+    if (P.domain === 'Z' && !c.homog) { const ig = c.gens.filter(g => g.integral); h += `<p class="note">Integer solutions: finitely many (Siegel). ${ig.length ? `Integral combinations: ${ig.slice(0, 6).map(g => T(DE.solTex(g.user)) + ' = ' + T(g.how)).join(', ')}.` : ''} Proving the list complete needs elliptic logarithms (Stroeker–Tzanakis); the Sage code below does it on the Weierstrass model, and its integral points must then be mapped back.</p>`; }
+  } else if (others.length) h += `<p><b>Rank:</b> every point found has finite order. That does not show the rank is 0: generators can be large (on ${T('x^3 + y^3 = 6')} the smallest is ${T('(\\tfrac{17}{21}, \\tfrac{37}{21})')}). A descent decides it (Sage code below).</p>`;
+  return `<div class="card"><h4>Elliptic curve ${c.rankLB ? badge('infinite', r > 1 ? `rank ≥ ${r}?` : 'rank ≥ 1') : badge('partial', 'elliptic curve')}</h4>${h}<ul class="refs">${['silverman', 'mazur77', 'cremona', 'lmfdb'].map(refItem).join('')}</ul></div>`;
+}
 function renderClasses() {
   const P = S.P; const el = $('#classes'); if (!P || !P.ok) { el.innerHTML = ''; return; }
   const fam = S.cls.fam;
   const splitCard = S.split ? `<div class="card"><h4>Splits into cases ${badge('complete', 'reduction')}</h4><p>Equation ${S.split.eqIndex + 1} is a product of linear factors in ${tex(DE.varTex(S.split.vars[0]))} and ${tex(DE.varTex(S.split.vars[1]))}, so each solution satisfies one of:</p><ul class="steps">${S.split.branches.map(b => { const mo = b.cls.fam.find(f => f.id === 'mordell'); return `<li>${tex(b.rel)}: ${mo ? tex(mordellTexFor(b.sub, mo)) + ', a Mordell equation' : tex(b.sub.eqs.map(e => DE.eqTex(e, b.sub.vars)).join(',\\ ')) + (b.cls.fam[0] ? ' (' + esc(b.cls.fam[0].title.split('  ')[0]) + ')' : '')}</li>`; }).join('')}</ul></div>` : '';
   const famCards = splitCard + (S.famous || []).map(m => `<div class="card"><h4>${esc(m.f.name)} ${badge('complete', 'famous equation')}</h4><p>${linkNames(esc(m.f.text))}</p>${m.f.param ? m.f.param.map(paramLine).join('') : ''}<ul class="refs">${m.f.refs.map(refItem).join('')}</ul></div>`).join('');
   const famShown = fam.some(f => f.settles) ? fam.filter(f => f.id !== 'homog') : fam;
-  el.innerHTML = `<div class="sec"><span class="am-label">Classification &amp; methods</span></div>` + famCards + (famShown.length ? famShown.map(f => `<div class="card"><h4>${esc(f.title)} ${badge(f.status === 'complete' || f.status === 'theorem' ? 'complete' : f.status === 'none' ? 'none' : f.status === 'open' ? 'open' : f.status === 'finite' ? 'finite' : f.status === 'infinite' ? 'infinite' : 'partial', { complete: 'algorithm exists', theorem: 'settled', none: 'no solutions', open: 'no general method', finite: 'finitely many', infinite: 'infinitely many', partial: 'partial theory' }[f.status] || f.status)}</h4><p>${linkNames(esc(f.text))}</p>${(f.refs || []).length ? `<ul class="refs">${f.refs.map(refItem).join('')}</ul>` : ''}</div>`).join('') : '<p class="empty">No special structure recognized.</p>');
+  el.innerHTML = `<div class="sec"><span class="am-label">Classification &amp; methods</span></div>` + famCards + (famShown.length ? famShown.map(f => `<div class="card"><h4>${esc(f.title)} ${badge(f.status === 'complete' || f.status === 'theorem' ? 'complete' : f.status === 'none' ? 'none' : f.status === 'open' ? 'open' : f.status === 'finite' ? 'finite' : f.status === 'infinite' ? 'infinite' : 'partial', { complete: 'algorithm exists', theorem: 'settled', none: 'no solutions', open: 'no general method', finite: 'finitely many', infinite: 'infinitely many', partial: 'partial theory' }[f.status] || f.status)}</h4><p>${linkNames(esc(f.text))}</p>${(f.refs || []).length ? `<ul class="refs">${f.refs.map(refItem).join('')}</ul>` : ''}</div>`).join('') : '<p class="empty">No special structure recognized.</p>') + cubicCard();
 }
 function renderChecks() {
   const P = S.P, el = $('#checks'); if (!P || !P.ok) { el.innerHTML = ''; return; }
@@ -3388,7 +3827,7 @@ function renderSolutions() {
   const pm = G.sym && G.groups.length < G.total ? ' Each ± stands for both signs.' : '';
   const ed = eslpFam(); let sqNote = '';
   if (ed && ed.k >= 4 && ed.k % 2 === 0 && ed.L.length === ed.R.length && G.groups.length) { const sq = arr => arr.reduce((t, x) => { const q = DE.rParse(x); return t + q.n * q.n; }, 0n); const agree = G.groups.filter(g => sq(g.ek.a) === sq(g.ek.b)).length; sqNote = ` In ${agree} of these ${G.groups.length} the sums of squares agree as well.`; }
-  const lead = !sols.length ? '' : S.bm && S.bm.exact && S.cons.positive ? `The smallest positive solution, from $${S.bm.kTex}$ (every reordering is also a solution):` : ed && ed.infinite && r.search && r.search.kind === 'eslp' ? (r.search.radius == null ? `Infinitely many solutions are known. Here are some, not necessarily the smallest.` : (() => { const R = BigInt(r.search.radius); const mx = g => g.rep.reduce((m, x) => { const v = DE.rParse(x); const t = v.n < 0n ? -v.n : v.n; return t > m ? t : m; }, 0n); const within = G.groups.filter(g => mx(g) <= R).length, beyond = G.groups.length - within; return beyond ? `Infinitely many solutions are known. ${within ? `All ${within} with every value at most ${r.search.radius} are listed first` : `None has every value at most ${r.search.radius}`}; the ${beyond === 1 ? 'one' : beyond} beyond that ${beyond === 1 ? 'comes' : 'come'} from the literature.` : `Infinitely many solutions are known. Here are all ${G.groups.length} with every value at most ${r.search.radius}, smallest first.`; })()) + sqNote : inf ? (C.order === 'ordered' ? `Infinitely many solutions. Here are the first ${G.groups.length}${G.sym ? ' up to sign' : ''}, by ${C.orderKey === 'max' ? 'the largest coordinate' : 'the size of $' + DE.varTex(P.vars[C.orderKey]) + '$'}; ${C && C.familyOnly ? 'the family under Certificates & checks gives infinitely many more.' : 'the general solution under Certificates & checks produces them all.'}` : `Infinitely many solutions. Here are a few, not necessarily the smallest; ${C && C.familyOnly ? 'the family under Certificates & checks gives infinitely many more.' : 'the general solution under Certificates & checks produces them all.'}`) + pm : countText(G) + '.' + pm + sqNote;
+  const lead = !sols.length ? '' : S.bm && S.bm.exact && S.cons.positive ? `The smallest positive solution, from $${S.bm.kTex}$ (every reordering is also a solution):` : ed && ed.infinite && r.search && r.search.kind === 'eslp' ? (r.search.radius == null ? `Infinitely many solutions are known. Here are some, not necessarily the smallest.` : (() => { const R = BigInt(r.search.radius); const mx = g => g.rep.reduce((m, x) => { const v = DE.rParse(x); const t = v.n < 0n ? -v.n : v.n; return t > m ? t : m; }, 0n); const within = G.groups.filter(g => mx(g) <= R).length, beyond = G.groups.length - within; return beyond ? `Infinitely many solutions are known. ${within ? `All ${within} with every value at most ${r.search.radius} are listed first` : `None has every value at most ${r.search.radius}`}; the ${beyond === 1 ? 'one' : beyond} beyond that ${beyond === 1 ? 'comes' : 'come'} from the literature.` : `Infinitely many solutions are known. Here are all ${G.groups.length} with every value at most ${r.search.radius}, smallest first.`; })()) + sqNote : inf ? (C.order === 'ordered' ? `Infinitely many solutions. Here are the first ${G.groups.length}${G.sym ? ' up to sign' : ''}, by ${C.orderKey === 'max' ? 'the largest coordinate' : 'the size of $' + DE.varTex(P.vars[C.orderKey]) + '$'}; ${C && C.sampleNote ? C.sampleNote : C && C.familyOnly ? 'the family under Certificates & checks gives infinitely many more.' : 'the general solution under Certificates & checks produces them all.'}` : `Infinitely many solutions. Here are a few, not necessarily the smallest; ${C && C.sampleNote ? C.sampleNote : C && C.familyOnly ? 'the family under Certificates & checks gives infinitely many more.' : 'the general solution under Certificates & checks produces them all.'}`) + pm : countText(G) + '.' + pm + sqNote;
   let body = sols.length ? `<div class="note rich">${rich(lead)}</div><div class="sols">${G.groups.slice(0, 160).map(g => groupChip(g, G.sym)).join('')}</div>` + (G.groups.length > 160 ? `<p class="note">…and ${G.groups.length - 160} more.</p>` : '') : `<p class="empty">${r.searching ? 'Searching…' : (r.complete && r.complete.final && r.complete.verdict === 'none') || (verdict() || {}).b === 'none' ? 'None: the equation has no solutions.' : 'None found yet.'}</p>`;
   if (eslpFam()) body += S.trivialCount || S.showTrivial ? `<p class="note">${S.showTrivial ? 'Trivial solutions are shown.' : `${S.trivialCount} trivial solution${S.trivialCount === 1 ? '' : 's'} hidden (the two sides are the same numbers rearranged).`} <button class="am-btn" id="toggleTrivial">${S.showTrivial ? 'Hide trivial' : 'Show them'}</button></p>` : `<p class="note">Trivial solutions, where the two sides are the same numbers rearranged, are left out.</p>`;
   if (proj && S.domain === 'Z' && !eslpFam()) body += `<p class="note">Homogeneous equation: listed up to sign are the primitive solutions (gcd 1); every solution is an integer multiple of one of these, and (0, …, 0) is trivial.</p>`;
@@ -3501,6 +3940,7 @@ function engineSummary() {
   lines.push('Invariants: ' + S.cls.facts.map(f => `${f.k}=${f.v}`).join(', '));
   if (r.local) lines.push(r.local.obstruction ? `LOCAL OBSTRUCTION: no ${r.local.obstruction.primitive ? 'primitive ' : ''}solution mod ${r.local.obstruction.m}` : `Solvable modulo ${r.local.checked.join(',')}`);
   const C = r.complete; if (C) lines.push(`Complete solver: verdict=${C.verdict}${C.cert ? '; ' + C.cert : ''}`);
+  const cu = r.cubic; if (cu && cu.min) lines.push(`ELLIPTIC CURVE (smooth plane cubic, origin ${cu.O.proj}): minimal model ${cu.min.tex} (a-invariants [${cu.min.a.join(',')}], disc ${cu.min.disc}); ${cu.mapTex ? 'map ' + cu.mapTex.join(', ') + '; ' : ''}torsion ${cu.tors ? cu.tors.struct : '?'}; points: ${cu.points.filter(q => q.order !== 1).slice(0, 12).map(q => `${q.user ? '(' + q.user.join(', ') + ')' : q.proj} -> (${q.min ? q.min.join(', ') : 'O'}) ${q.order ? 'order ' + q.order : 'infinite order'}${q.label ? ' =: ' + q.label : q.rel ? ' = ' + q.rel : ''}`).join('; ')}; rank >= ${cu.rankLB}, apparent rank of the points found ${cu.rankEst}${cu.regulator ? ', regulator ~ ' + (cu.regulator * Math.pow(2 / 3, cu.rankEst)).toFixed(4) : ''}.`);
   if (r.box && r.box.res) lines.push('Bounded region enumerated completely.');
   if (r.search) lines.push(`Search: radius ${r.search.radius} completed (solved for ${r.search.solvedFor}); ${r.search.solutions.length} solutions.`);
   if ((S.idents || []).length) lines.push('Polynomial identity families matched and proved by the Analyzer: ' + S.idents.map(m => `${m.name}: (${S.P.vars.join(', ')}) = (${m.coordsTex.join('; ')})${m.dval ? ' with d = ' + m.dval : ''}`).join(' | '));
