@@ -131,6 +131,26 @@ button:disabled { opacity:.4; }
            font-variation-settings:"opsz" 144, "SOFT" 30; padding-right:12px; border-right:1px solid var(--line); }
 .am-home .sep { color:var(--am-accent); font-style:italic; font-weight:400; margin:0 .12em; }
 html.am-standalone .am-home { display:inline-block; }
+
+/* ?view=full: the step pages on their own, filling the window (opened in a new tab by "Full screen ↗"); there the
+   same button switches the browser's own full-screen mode. Narrow screens keep the normal scrolling layout. */
+html.fullview .am-home, html.fullview header .am-link, html.fullview header .colours { display:none !important; }
+@media (min-width: 861px) {
+  html.fullview body { height:100vh; height:100dvh; display:flex; flex-direction:column; overflow:hidden; }
+  html.fullview header { position:static; flex:none; }
+  html.fullview .slider { max-width:none; width:100%; flex:none; }
+  html.fullview main { flex:1; min-height:0; max-width:none; width:100%; padding:8px 16px 12px; display:flex; flex-direction:column; overflow:auto; }
+  html.fullview #stepView:not(.hidden) { display:flex !important; flex-direction:column; flex:1; min-height:0; gap:10px !important; }
+  html.fullview #todo { display:none; }
+  html.fullview .stephead { flex:none; padding:8px 14px; }
+  html.fullview .stepnum { font-size:40px; }
+  html.fullview .views { flex:1; min-height:0; grid-template-rows:minmax(0, 1fr); }
+  html.fullview .view { min-height:0; }
+  html.fullview #shot, html.fullview #below { flex:1 1 0; min-height:0; height:0; aspect-ratio:auto; object-fit:contain; }
+  html.fullview #belowwrap:not(.hidden) { flex:0 1 38%; min-height:0; display:flex !important; flex-direction:column; }
+  html.fullview .mapwrap { flex:1 1 0; min-height:0; overflow:auto; }
+  html.fullview .mapwrap:not(.zoom) > svg { width:100%; height:100%; }
+}
 </style>
 </head>
 <body>
@@ -144,6 +164,7 @@ html.am-standalone .am-home { display:inline-block; }
   </div>
   <label class="sub colours">Colours <select id="scheme" aria-label="Colour scheme"></select></label>
   <div class="nav">
+    <button id="fullview" title="Open the steps on their own in a new tab, filling the screen">Full screen ↗</button>
     <button id="prev" aria-label="Previous step">◀ Back</button>
     <button id="next" class="primary" aria-label="Next step">Next ▶</button>
   </div>
@@ -522,6 +543,24 @@ function setScheme(id) {
 $("scheme").onchange = e => { setScheme(e.target.value); history.replaceState(null, "", LS.url(SC)); show(page); };
 setScheme();
 fromHash();
+
+// "Full screen ↗": open the steps on their own in a new tab (?view=full), laid out to fill the window;
+// in that tab the button switches the browser's own full-screen mode (where the browser has one).
+(function () {
+  const btn = $("fullview"), full = new URLSearchParams(location.search).get("view") === "full", root = document.documentElement;
+  if (full) { root.classList.add("fullview"); if (page < 0) show(0); }
+  const canFS = !!(root.requestFullscreen && document.fullscreenEnabled);
+  const label = () => { btn.textContent = !full ? "Full screen ↗" : document.fullscreenElement ? "Exit full screen" : "⛶ Full screen"; };
+  btn.hidden = full && !canFS;
+  btn.onclick = () => {
+    if (!full) {
+      const q = new URLSearchParams(location.search); q.delete("_v"); q.set("view", "full");
+      window.open(location.pathname + "?" + q + location.hash, "_blank");
+    } else if (document.fullscreenElement) document.exitFullscreen();
+    else root.requestFullscreen().catch(() => {});
+  };
+  document.addEventListener("fullscreenchange", label); label();
+})();
 </script>
 </body>
 </html>
