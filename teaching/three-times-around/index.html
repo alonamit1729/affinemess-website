@@ -345,7 +345,7 @@ html.still .lx-lab.num{ font-size:16px; }
 /* am-kit v1 END */
 </script>
 <script>
-/* lesson-kit v1 BEGIN — timeline, captions, controls, label overlay, styles */
+/* lesson-kit v1.2 BEGIN — timeline, captions, controls, label overlay, styles; v1.2: optional audio clock (opt.audio) and no caption card */
 var LX = (function () {
   var clamp = function (x, a, b) { a = a == null ? 0 : a; b = b == null ? 1 : b; return Math.min(b, Math.max(a, x)); };
   var smooth = function (x) { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); };
@@ -419,16 +419,22 @@ var LX = (function () {
 
   // ---- lesson: beats [{label, dur, text}], render(t) called every frame ----
   function lesson(opt) {
-    var beats = opt.beats, S = starts(beats), T = S[beats.length];
+    // optional sync nudge for testing: ?lead=0.4 shows the picture 0.4 s earlier relative to the voice (default 0, no change)
+    var LEAD = (function () { var m = /[?&]lead=(-?[\d.]+)/.exec(location.search); return m ? parseFloat(m[1]) || 0 : 0; })();
+    var beats, S, T, renderFn, loop = false;
     var q = function (s) { return document.querySelector(s); };
     var playBtn = q('[data-lx-play]'), prevBtn = q('[data-lx-prev]'), nextBtn = q('[data-lx-next]');
     var scrub = q('[data-lx-scrub]'), timeEl = q('[data-lx-time]');
     var cap = q('.lx-caption'), capStep = q('.lx-step'), capText = q('.lx-text');
-    var t = 0, playing = false, last = null, cur = -1, timer = 0;
-    var api = { T: T, S: S, beats: beats };
+    var t = 0, playing = false, last = null, cur = -1, timer = 0, audio = opt.audio || null;
+    var api = {};
+    function setContent(o) { beats = o.beats; S = starts(beats); T = S[beats.length]; renderFn = o.render; loop = !!o.loop; api.T = T; api.S = S; api.beats = beats; }
+    setContent(opt);
     function beatAt(x) { var i = 0; while (i < beats.length - 1 && x >= S[i + 1]) i++; return i; }
     function caption(i, instant) {
       if (i === cur) return; cur = i;
+      if (api.onBeat) api.onBeat(i);
+      if (!cap) return;
       var fill = function () { capStep.textContent = (i + 1) + ' / ' + beats.length + ' · ' + beats[i].label; capText.innerHTML = beats[i].text; cap.classList.remove('swap'); };
       clearTimeout(timer);
       if (instant) fill(); else { cap.classList.add('swap'); timer = setTimeout(fill, 170); }
@@ -439,9 +445,18 @@ var LX = (function () {
       timeEl.textContent = fmt(t) + ' / ' + fmt(T);
       playBtn.textContent = playing ? 'Pause' : (t >= T - 1e-6 ? 'Replay' : 'Play');
     }
-    function seek(nt, keep) { t = clamp(nt, 0, T); if (!keep) playing = false; if (api.onSeek) api.onSeek(); sync(!keep); }
-    function play() { if (t >= T - 1e-6) t = 0; playing = true; if (api.onSeek) api.onSeek(); sync(); }
-    function pause() { playing = false; sync(); }
+    function seek(nt, keep) {
+      t = clamp(nt, 0, T); if (!keep) playing = false;
+      if (audio) { try { audio.currentTime = Math.max(0, t - LEAD); } catch (_) { } if (!playing) audio.pause(); }
+      if (api.onSeek) api.onSeek(); sync(!keep);
+    }
+    function play() {
+      if (t >= T - 1e-6) t = 0; playing = true;
+      if (audio) { try { audio.currentTime = Math.max(0, t - LEAD); } catch (_) { } var pr = audio.play(); if (pr && pr.catch) pr.catch(function () { playing = false; sync(); }); }
+      if (api.onSeek) api.onSeek(); sync();
+    }
+    function pause() { playing = false; if (audio) audio.pause(); sync(); }
+    if (audio) audio.addEventListener('ended', function () { playing = false; t = T; sync(); });
     playBtn.addEventListener('click', function () { playing ? pause() : play(); });
     prevBtn.addEventListener('click', function () { var i = beatAt(t); seek((t - S[i] > 0.8 || i === 0) ? S[i] : S[i - 1], playing); });
     nextBtn.addEventListener('click', function () { var i = beatAt(t); seek(i < beats.length - 1 ? S[i + 1] : T, playing); });
@@ -454,17 +469,22 @@ var LX = (function () {
     });
     function frame(now) {
       var dt = last == null ? 0 : Math.min(0.1, (now - last) / 1000); last = now;
-      if (playing) { t += dt; if (t >= T) { t = T; playing = false; } sync(); }
-      opt.render(quant(t), dt);
+      if (playing) {
+        if (audio) { t = Math.min(T, audio.currentTime + LEAD); }          // the narration is the clock
+        else { t += dt; if (t >= T) { if (loop) t -= T; else { t = T; playing = false; } } }
+        sync();
+      }
+      renderFn(quant(t), dt);
       requestAnimationFrame(frame);
     }
     api.seek = seek; api.play = play; api.pause = pause; api.beatAt = beatAt;
     Object.defineProperty(api, 't', { get: function () { return t; } });
     Object.defineProperty(api, 'playing', { get: function () { return playing; } });
     // deterministic hook for frame-by-frame capture: lesson.renderAt(t)
-    api.renderAt = function (x) { t = clamp(x, 0, T); playing = false; sync(true); opt.render(quant(t), 0); };
+    api.renderAt = function (x) { t = clamp(x, 0, T); playing = false; sync(true); renderFn(quant(t), 0); };
     // reserve the caption height of the longest beat, so the picture never jumps between beats
     function fitCaption() {
+      if (!cap) return;
       var ghost = cap.cloneNode(true); ghost.classList.remove('swap');
       ghost.style.visibility = 'hidden'; ghost.style.pointerEvents = 'none'; ghost.style.transition = 'none';
       cap.parentNode.appendChild(ghost);
@@ -474,19 +494,21 @@ var LX = (function () {
       ghost.remove(); capText.style.minHeight = h + 'px';
     }
     fitCaption();
-    new ResizeObserver(fitCaption).observe(cap.parentNode);
+    if (cap) new ResizeObserver(fitCaption).observe(cap.parentNode);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitCaption);
     onStyle(function () { requestAnimationFrame(fitCaption); setTimeout(fitCaption, 900); });
+    // swap in another scene (beats + render) on the same page, starting from 0
+    api.load = function (o) { setContent(o); t = 0; playing = false; cur = -1; fitCaption(); if (api.onSeek) api.onSeek(); sync(true); };
     sync(true);
     requestAnimationFrame(frame);
     var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!reduce && !/[?&]paused/.test(location.search)) setTimeout(function () { if (t === 0 && !playing) play(); }, 800);
+    if (!audio && !reduce && !/[?&]paused/.test(location.search)) setTimeout(function () { if (t === 0 && !playing) play(); }, 800);
     return api;
   }
   return { clamp: clamp, smooth: smooth, lerp: lerp, kf: kf, pulse: pulse, css: css, starts: starts, Labels: Labels, lesson: lesson,
            onStyle: onStyle, setStyle: setStyle, profiles: PROFILES, get style() { return styleName; } };
 })();
-/* lesson-kit v1 END */
+/* lesson-kit v1.2 END */
 setTimeout(function(){ if(!window.__lxStarted) document.getElementById('fail').hidden=false; }, 8000);
 </script>
 <script type="module">

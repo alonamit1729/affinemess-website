@@ -66,17 +66,20 @@ This repo is the website. It shows research; it is not where research lives.
 
 ## Teaching: animated lessons
 
-- Each narrated animated lesson lives in its own folder `teaching/<slug>/`: `index.html` (the lesson page, three.js from
-  the CDN, narration is the clock) plus its audio `narration.mp4` (AAC, about 2 MB). Subtitles are built into the page.
+- Each animated lesson lives in its own folder `teaching/<slug>/`: `index.html` (the lesson page, three.js from
+  the CDN) plus, for a narrated lesson, its audio `narration.mp4` (AAC, about 2 MB; the narration is the clock). Subtitles are built into the page.
 - A lesson gets a tile in the Applets panel (label "Lesson") that opens `teaching/<slug>/index.html` in the viewer.
   With many lessons, give them their own tab. Commit a lesson's audio once; don't re-encode and re-commit it
   (see Large files). Sources (recordings, Whisper output, rendered MP4s) stay on Alon's iMac, `~/Claude/lessons/`, not here.
 - A lesson's page sources (`src/` parts, `build.py`, final audio, `SOURCES.md`) live in the private repo `alonamit1729/affinemess-lessons`,
   folder `<slug>/`; this repo gets only the built `teaching/<slug>/index.html` and `narration.mp4`. Always rebuild from that repo's
   latest `src/`, never from an older page.
-- A lesson page is assembled from the shared kit (head, `lesson-kit`, `ink3d`, `cast3d`) plus the lesson's scene and
-  narration data; the sources for "A simple question leads to depth" are in `affinemess-lessons/simple-question/` (the iMac's
-  `~/Claude/lessons/` keeps only large media and older, superseded copies).
+- A lesson page is assembled from the shared kit plus the lesson's own head, scene and (if narrated) narration data. The kit
+  (am-kit, `lesson-kit`, `painter`, `ink3d`, `cast3d`) exists once, in `affinemess-lessons/_kit/`; lesson sources include
+  it with `@@kit/<file>@@` lines (see `_kit/README.md`). Change shared code only there, then rebuild every lesson and compare
+  each with its `teaching/<slug>/index.html` here before pushing. Lessons so far: `simple-question/` (narrated) and
+  `three-times-around/` (silent, draggable 3D; no audio file). The iMac's `~/Claude/lessons/` keeps only large media and
+  older, superseded copies.
 
 ## Large files
 
