@@ -156,7 +156,6 @@ function matchRef(r) { // Claude reference -> curated id or null
 
 /* ---------------- state ---------------- */
 const EXAMPLES = [
-  { l: 'Your example: 6x³ − 8x²y = 4', e: ['6x^3 - 8x^2y = 4'] },
   { l: 'Mordell: y² = x³ − 5 (Conrad)', e: ['y^2 = x^3 - 5'] },
   { l: 'Eliminate linear unknowns: x² + y − z = 0, 2x + 5y − 4z = 0', e: ['x^2 + y - z = 0', '2x + 5y - 4z = 0'] },
   { l: 'Congruence classes: 3z = x² + y² + 1', e: ['3z = x^2 + y^2 + 1'] },
@@ -196,7 +195,7 @@ const EXAMPLES = [
 const CONS = [
   { k: 'positive', l: 'Positive' }, { k: 'nonneg', l: '≥ 0' }, { k: 'nonzero', l: '≠ 0' }, { k: 'distinct', l: 'Distinct' }, { k: 'primitive', l: 'gcd = 1' },
 ];
-const S = { searchSec: 5, lines: ['6x^3 - 8x^2y = 4'], domain: 'Z', cons: { positive: false, nonneg: false, nonzero: false, distinct: false, primitive: false }, bound: 60,
+const S = { searchSec: 5, lines: ['y^2 = x^3 - 5'], domain: 'Z', cons: { positive: false, nonneg: false, nonzero: false, distinct: false, primitive: false }, bound: 60,
   P: null, cls: null, code: null, res: {}, kb: [], claude: null, claudeBusy: false, idLog: [], runId: 0, claudeVerified: new Set(), dbChecked: false };
 try { const saved = JSON.parse(localStorage.getItem('dio-state') || 'null'); if (saved && Array.isArray(saved.lines) && saved.lines.length) { S.lines = saved.lines; S.domain = saved.domain === 'Q' ? 'Q' : 'Z'; Object.assign(S.cons, saved.cons || {}); S.searchSec = [5, 15, 60].includes(+saved.searchSec) ? +saved.searchSec : 5; } } catch (e) { /* no storage */ }
 const save = () => { try { localStorage.setItem('dio-state', JSON.stringify({ lines: S.lines, domain: S.domain, cons: S.cons, searchSec: S.searchSec })); } catch (e) { /* ignore */ } };
