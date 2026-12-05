@@ -4,7 +4,7 @@
 # From tools/diophantine-analyzer: python3 tests/compute_elsewhere_test.py   (Magma code is not run here)
 import json, os, subprocess, sys
 here = os.path.dirname(os.path.abspath(__file__)); eng = os.path.join(here, '..', 'src', 'engine.js')
-GEN = "const DE = require(process.argv[1])(); const P = DE.buildProblem([process.argv[2]], { domain: 'Z' }); console.log(JSON.stringify(DE.codeFor(P, DE.classify(P))));"
+GEN = "const DE = require(process.argv[1])(); const P = DE.buildProblem(process.argv[2].split(';'), { domain: 'Z' }); console.log(JSON.stringify(DE.codeFor(P, DE.classify(P))));"
 SAGE = 'import sys\nfrom sage.all import *\nfrom sage.repl.preparse import preparse_file\nexec(preparse_file(sys.stdin.read()))'
 try:
     import sage.all  # noqa
@@ -26,6 +26,9 @@ CASES = [  # equation, text every output must contain, words the summary must co
     ('x^2-3y^2=-1', ['there are none, so x^2 - 3*y^2 = -1 has no integer solutions'], ['Pell']),
     ('3x^2-xy-y^2=36', ['x = 4,  y = 2', 'x = 6,  y = 6', 'x = 10,  y = 12', 'Y^2 - 13*X^2 = -5616'], ['discriminant 13']),
     ('x^2+3y^2=28', ['(-5, -1)', '(1, 3)', '(4, -2)', '12.'], ['ellipse']),
+    ('x^2-410286423278424y^2=1', ['j = 2329', 'x1 = 37653445023472058840...84777023371728320049  (103273 digits)', 'Check: x1^2 - 410286423278424*y1^2 = 1.'], ['103273 digits', '9314']),
+    ('W = 5/6 B + Y;B = 9/20 D + Y;D = 13/42 W + Y;w = 7/12 (B + b);b = 9/20 (D + d);d = 11/30 (Y + y);y = 13/42 (W + w);W + B = m^2;D + Y = n(n+1)/2',
+     ['(50389082 cattle in all when k = 1)', 'In all 77602714064868182695...23406626719455081800  (206545 digits)', 'D + Y = n(n + 1)/2 with n = (x1 - 1)/2: True.'], ['2329th power', 'cattle']),
     ('x^2+xy+y^2+3x-5y=10', ['(-8, 10)', '(2, 3)', '6.  (2, 3)'], ['ellipse']),
 ]
 for eq, want, words in CASES:

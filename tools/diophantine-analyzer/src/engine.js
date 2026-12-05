@@ -650,6 +650,34 @@ function pellFundamental(D, deadline) {
   }
   return null;
 }
+/* x^2 - D y^2 = 1 with D = D0 f^2 (f > 1): (x, f y) solves X^2 - D0 Y^2 = 1 with f | Y, and those solutions are exactly the
+   powers of eps0^k, where eps0 = x0 + y0 sqrt(D0) is D0's fundamental solution and k is the least power with f | y (the units
+   of the order Z[f sqrt(D0)] form a subgroup). This finds k by arithmetic mod f, so a huge fundamental solution (the cattle
+   problem's has 103273 digits) can be described by k, its digit count and its regulator without being computed. The full
+   solution x, y is computed only when it has at most maxDigits digits. Returns null when D is squarefree or this does not apply. */
+const log10Big = n => { const s = (n < 0n ? -n : n).toString(); return Math.log10(Number('0.' + s.slice(0, 17))) + s.length; };
+function pellBySquare(D, deadline, maxDigits = 3000) {
+  const fm = factor(D, 1500); if (!fm.complete) return null;
+  let f = 1n; for (const [p, e] of fm.f) f *= p ** BigInt(Math.floor(e / 2));
+  if (f === 1n) return null;
+  const D0 = D / (f * f); if (isSquare(D0)) return null;
+  const u0 = pellFundamental(D0, deadline); if (!u0) return null;
+  const x0m = u0.x % f, y0m = u0.y % f, D0m = D0 % f; let X = x0m, Y = y0m, k = 1;
+  while (Y !== 0n) {
+    [X, Y] = [(X * x0m + D0m * Y * y0m) % f, (X * y0m + Y * x0m) % f]; k++;
+    if (k > 4000000) return null;
+    if (deadline && (k & 65535) === 0 && Date.now() > deadline) throw new Error('TIMEOUT:the order of the unit modulo ' + f);
+  }
+  const L0 = log10Big(u0.x) + Math.log10(2); // log10 of eps0 = x0 + y0 sqrt(D0), about 2 x0
+  const log10eps = k * L0, digitsX = Math.floor(log10eps - Math.log10(2)) + 1, digitsY = Math.floor(log10eps - Math.log10(2) - 0.5 * Math.log10(Number(D))) + 1;
+  const out = { D, D0, f, x0: u0.x, y0: u0.y, k, log10eps, R: log10eps * Math.LN10, digitsX, digitsY, x: null, y: null };
+  if (digitsX <= maxDigits) { // binary powering in Z[sqrt D0]
+    let rx = 1n, ry = 0n, bx = u0.x, by = u0.y, e = k;
+    while (e > 0) { if (e & 1) [rx, ry] = [rx * bx + D0 * ry * by, rx * by + ry * bx]; [bx, by] = [bx * bx + D0 * by * by, 2n * bx * by]; e >>= 1; }
+    out.x = rx; out.y = ry / f;
+  }
+  return out;
+}
 function sumTwoSquares(n, cap = 2000000n) { if (n < 0n) return []; const out = []; const r = isqrt(n); if (r > cap) return null; for (let x = 0n; x <= r; x++) { const y2 = n - x * x; if (y2 < x * x) break; const y = isqrt(y2); if (y * y === y2) out.push([x, y]); } return out; }
 
 /* ================= Classification ================= */
@@ -980,7 +1008,129 @@ function ellipseCode(q, vars, idx, pretty) {
     'L := Sort(SetToSequence(sols), func<s, t | s[1] ne t[1] select s[1] - t[1] else s[2] - t[2]>);', sayMg(`There are %s solutions (${xs}, ${ys}):`, '#L'), 'for i in [1..#L] do', `  ${sayMg('  %s.  %s', 'i', 'L[i]')}`, 'end for;'].join('\n');
   return { sage, magma };
 }
+/* x^2 - D y^2 = 1 when the fundamental solution is huge but D = D0 f^2 has a square factor: the code finds D0's fundamental
+   solution, the least power j with f | Y (working mod f), and prints only the first and last digits, the digit count and the
+   regulator. powerSteps(lang, D, X, Y, n) returns the lines that do this, with the step number n; they leave x1, y1 defined. */
+function powerSteps(lang, Dn, X, Y, n) {
+  if (lang === 'sage') return [
+    `D0 = ${Dn}.squarefree_part(); f = isqrt(${Dn} // D0)      # ${Dn} = f^2 * D0`,
+    `print("Step ${n}. Write %s = %s^2 * %s. Then (${X}, %s*${Y}) solves X^2 - %s*Y^2 = 1 with Y divisible by %s." % (${Dn}, f, D0, f, D0, f))`,
+    'K.<s> = QuadraticField(D0)       # s = sqrt(D0), exactly', 'cf = continued_fraction(s)', 'i = 0',
+    'while cf.convergent(i).numerator()^2 - D0*cf.convergent(i).denominator()^2 != 1:', '    i += 1',
+    'x0, y0 = cf.convergent(i).numerator(), cf.convergent(i).denominator()',
+    `print("        The fundamental solution of X^2 - %s*Y^2 = 1 comes from the continued fraction of sqrt(%s) (convergent number %s):" % (D0, D0, i))`,
+    'print("          x0 = %s" % x0)', 'print("          y0 = %s" % y0)',
+    'Zf = Zmod(f); a, c, j = Zf(x0), Zf(y0), 1     # (x0 + y0*s)^j modulo f',
+    'while c != 0:', '    a, c, j = a*x0 + D0*c*y0, a*y0 + c*x0, j + 1',
+    `print("        Every solution of X^2 - %s*Y^2 = 1 is +-(x0 + y0*sqrt(%s))^j. Computing modulo %s, the first power with %s | Y is j = %s." % (D0, D0, f, f, j))`,
+    'X1, Y1 = [ZZ(t) for t in ((x0 + y0*s)^j).list()]', 'x1, y1 = X1, Y1 // f',
+    'show = lambda t: "%s...%s  (%s digits)" % (str(t)[:20], str(t)[-20:], len(str(t))) if len(str(t)) > 60 else str(t)',
+    `print("Step ${n + 1}. So the fundamental solution of ${X}^2 - %s*${Y}^2 = 1 is ${X}1 + ${Y}1*sqrt(%s) = (x0 + y0*sqrt(%s))^%s:" % (${Dn}, ${Dn}, D0, j))`,
+    `print("          ${X}1 = %s" % show(x1))`, `print("          ${Y}1 = %s" % show(y1))`,
+    `print("        Check: ${X}1^2 - %s*${Y}1^2 = %s.  Regulator: log(${X}1 + ${Y}1*sqrt(%s)) = %s." % (${Dn}, x1^2 - ${Dn}*y1^2, ${Dn}, j*log(RR(x0) + RR(y0)*sqrt(RR(D0)))))`];
+  if (lang === 'py') return [
+    `fac = factorint(${Dn}); f = 1`, 'for p, e in fac.items():', '    f *= p**(e // 2)', `D0 = ${Dn} // f**2`,
+    `print("Step ${n}. Write %s = %s^2 * %s. Then (${X}, %s*${Y}) solves X^2 - %s*Y^2 = 1 with Y divisible by %s." % (${Dn}, f, D0, f, D0, f))`,
+    'for i, cv in enumerate(continued_fraction_convergents(continued_fraction_iterator(sqrt(D0)))):', '    if cv.p**2 - D0*cv.q**2 == 1: break',
+    'x0, y0 = int(cv.p), int(cv.q)',
+    `print("        The fundamental solution of X^2 - %s*Y^2 = 1 comes from the continued fraction of sqrt(%s) (convergent number %s):" % (D0, D0, i))`,
+    'print("          x0 = %s" % x0)', 'print("          y0 = %s" % y0)',
+    'a, c, j = x0 % f, y0 % f, 1      # (x0 + y0*sqrt(D0))^j modulo f', 'while c % f:', '    a, c, j = (a*x0 + D0*c*y0) % f, (a*y0 + c*x0) % f, j + 1',
+    `print("        Every solution of X^2 - %s*Y^2 = 1 is +-(x0 + y0*sqrt(%s))^j. Computing modulo %s, the first power with %s | Y is j = %s." % (D0, D0, f, f, j))`,
+    'def unit_power(j):   # (x0 + y0*sqrt(D0))^j by repeated squaring', '    rx, ry, bx, by = 1, 0, x0, y0', '    while j:',
+    '        if j & 1: rx, ry = rx*bx + D0*ry*by, rx*by + ry*bx', '        bx, by, j = bx*bx + D0*by*by, 2*bx*by, j >> 1', '    return rx, ry',
+    'X1, Y1 = unit_power(j); x1, y1 = X1, Y1 // f',
+    'show = lambda t: "%s...%s  (%s digits)" % (str(t)[:20], str(t)[-20:], len(str(t))) if len(str(t)) > 60 else str(t)',
+    `print("Step ${n + 1}. So the fundamental solution of ${X}^2 - %s*${Y}^2 = 1 is ${X}1 + ${Y}1*sqrt(%s) = (x0 + y0*sqrt(%s))^%s:" % (${Dn}, ${Dn}, D0, j))`,
+    `print("          ${X}1 = %s" % show(x1))`, `print("          ${Y}1 = %s" % show(y1))`,
+    `print("        Check: ${X}1^2 - %s*${Y}1^2 = %s.  Regulator: log(${X}1 + ${Y}1*sqrt(%s)) = %.3f." % (${Dn}, x1**2 - ${Dn}*y1**2, ${Dn}, j*log(x0 + y0*D0**0.5)))`];
+  return [ // Magma
+    `D0, f := SquarefreeFactorization(${Dn});      // ${Dn} = D0 * f^2`,
+    `printf "Step ${n}. Write %o = %o^2 * %o. Then (${X}, %o*${Y}) solves X^2 - %o*Y^2 = 1 with Y divisible by %o.\\n", ${Dn}, f, D0, f, D0, f;`,
+    'a0 := Isqrt(D0); m := 0; dd := 1; a := a0; p0 := 1; p := a0; q0 := 0; q := 1; i := 0;',
+    'while p^2 - D0*q^2 ne 1 do', '  m := dd*a - m; dd := (D0 - m^2) div dd; a := (a0 + m) div dd; i +:= 1;', '  t := p; p := a*p + p0; p0 := t; t := q; q := a*q + q0; q0 := t;', 'end while;',
+    'x0 := p; y0 := q;',
+    'printf "        The fundamental solution of X^2 - %o*Y^2 = 1 comes from the continued fraction of sqrt(%o) (convergent number %o):\\n", D0, D0, i;',
+    'printf "          x0 = %o\\n          y0 = %o\\n", x0, y0;',
+    'u := x0 mod f; v := y0 mod f; j := 1;', 'while v ne 0 do', '  u, v := Explode([(u*x0 + D0*v*y0) mod f, (u*y0 + v*x0) mod f]); j +:= 1;', 'end while;',
+    'printf "        Every solution of X^2 - %o*Y^2 = 1 is +-(x0 + y0*sqrt(%o))^j. Computing modulo %o, the first power with %o | Y is j = %o.\\n", D0, D0, f, f, j;',
+    'K<s> := QuadraticField(D0); e := Eltseq((x0 + y0*s)^j);', 'x1 := Integers()!e[1]; y1 := (Integers()!e[2]) div f;',
+    'function Show(t) str := IntegerToString(t); if #str le 60 then return str; end if; return Substring(str, 1, 20) cat "..." cat Substring(str, #str - 19, 20) cat Sprintf("  (%o digits)", #str); end function;',
+    `printf "Step ${n + 1}. So the fundamental solution of ${X}^2 - %o*${Y}^2 = 1 is ${X}1 + ${Y}1*sqrt(%o) = (x0 + y0*sqrt(%o))^%o:\\n", ${Dn}, ${Dn}, D0, j;`,
+    `printf "          ${X}1 = %o\\n          ${Y}1 = %o\\n", Show(x1), Show(y1);`,
+    `printf "        Check: ${X}1^2 - %o*${Y}1^2 = %o.  Regulator: log(${X}1 + ${Y}1*sqrt(%o)) = %o.\\n", ${Dn}, x1^2 - ${Dn}*y1^2, ${Dn}, j*Log(RealField(30)!x0 + RealField(30)!y0*Sqrt(RealField(30)!D0));`];
+}
+function pellPowerCode(D, X, Y) {
+  const intro = `We solve ${X}^2 - ${D}*${Y}^2 = 1 in integers (a Pell equation). Its fundamental solution is huge, so we build it as a power and print only its ends.`;
+  const sage = [`# ${X}^2 - ${D}*${Y}^2 = 1: the fundamental solution as a power of a smaller one`, `Dp = ${D}`, `print("${intro}")`, 'print()', ...powerSteps('sage', 'Dp', X, Y, 1),
+    `print("Step 3. Every solution is ${X} + ${Y}*sqrt(%s) = +-(${X}1 + ${Y}1*sqrt(%s))^k for an integer k (Lagrange)." % (Dp, Dp))`].join('\n');
+  const sympy = [`# ${X}^2 - ${D}*${Y}^2 = 1: the fundamental solution as a power of a smaller one`, 'import sys; sys.set_int_max_str_digits(0)   # allow printing huge integers',
+    'from math import log', 'from sympy import factorint, sqrt, continued_fraction_iterator, continued_fraction_convergents', `Dp = ${D}`, `print("${intro}")`, 'print()',
+    ...powerSteps('py', 'Dp', X, Y, 1), `print("Step 3. Every solution is ${X} + ${Y}*sqrt(%s) = +-(${X}1 + ${Y}1*sqrt(%s))^k for an integer k (Lagrange)." % (Dp, Dp))`].join('\n');
+  const magma = [`// ${X}^2 - ${D}*${Y}^2 = 1: the fundamental solution as a power of a smaller one`, `Dp := ${D};`, `printf "${intro}\\n\\n";`, ...powerSteps('mg', 'Dp', X, Y, 1),
+    `printf "Step 3. Every solution is ${X} + ${Y}*sqrt(%o) = +-(${X}1 + ${Y}1*sqrt(%o))^k for an integer k (Lagrange).\\n", Dp, Dp;`].join('\n');
+  return { sage, sympy, magma };
+}
+// Archimedes' cattle problem in the poem's names: the linear relations, the square, the triangular number, then Pell
+const CATTLE_ROWS = [[6, -5, 0, -6, 0, 0, 0, 0], [0, 20, -9, -20, 0, 0, 0, 0], [-13, 0, 42, -42, 0, 0, 0, 0], [0, -7, 0, 0, 12, -7, 0, 0], [0, 0, -9, 0, 0, 20, -9, 0], [0, 0, 0, -11, 0, 0, 30, -11], [-13, 0, 0, 0, -13, 0, 0, 42]];
+function cattleCode() {
+  const rows = '[' + CATTLE_ROWS.map(r => '[' + r.join(', ') + ']').join(', ') + ']';
+  const head = ["Archimedes' cattle problem. W, B, D, Y = white, black, dappled, yellow bulls; w, b, d, y = cows of the same colours.",
+    'The poem: W = (1/2 + 1/3)B + Y, B = (1/4 + 1/5)D + Y, D = (1/6 + 1/7)W + Y, w = (1/3 + 1/4)(B + b), b = (1/4 + 1/5)(D + d),',
+    'd = (1/5 + 1/6)(Y + y), y = (1/6 + 1/7)(W + w); W + B is a square and D + Y is a triangular number n(n + 1)/2.'];
+  const sage = ['# Archimedes\' cattle problem: seven linear relations, a square and a triangular number', ...head.map(t => `print("${t}")`), 'print()',
+    'names = ["W", "B", "D", "Y", "w", "b", "d", "y"]', `A = matrix(ZZ, ${rows})   # the seven relations, cleared of fractions`,
+    'v = A.right_kernel().basis()[0]', 'v = v if v[0] > 0 else -v',
+    'print("Step 1. The seven linear relations leave one degree of freedom: every herd is k times")', 'for nm, c in zip(names, v):', '    print("          %s = %s" % (nm, c))',
+    'print("        (%s cattle in all when k = 1)." % sum(v))',
+    'sq = v[0] + v[1]; q = sq.squarefree_part()',
+    'print("Step 2. W + B = %s*k = (%s)*k is a square exactly when k = %s*t^2; then W + B = (%s*t)^2." % (sq, factor(sq), q, isqrt(sq*q)))',
+    'tri = v[2] + v[3]; Dp = 8*tri*q',
+    'print("Step 3. D + Y = %s*k = %s*t^2 must equal n(n + 1)/2. Multiplying by 8 and adding 1: (2n + 1)^2 - %s*t^2 = 1," % (tri, tri*q, Dp))',
+    'print("        a Pell equation in x = 2n + 1 and t.")', ...powerSteps('sage', 'Dp', 'x', 't', 4),
+    'herd = [q*y1^2*c for c in v]; n = (x1 - 1) // 2',
+    'print("Step 6. The smallest herd: t = t1, k = %s*t1^2. First and last 20 digits of each count:" % q)', 'for nm, c in zip(names, herd):', '    print("          %s = %s" % (nm, show(c)))',
+    'print("        In all %s cattle, about %s." % (show(sum(herd)), RR(sum(herd)).str(digits=7)))',
+    'W, B, D, Y, w, b, d, y = herd', 'ok = A*vector(herd) == 0 and (W + B).is_square() and 2*(D + Y) == n*(n + 1)',
+    'print("        Check: the seven relations hold, W + B is a square and D + Y = n(n + 1)/2 with n = (x1 - 1)/2: %s." % ok)',
+    'print("Step 7. Higher powers of x1 + t1*sqrt(%s) give the larger herds: infinitely many." % Dp)'].join('\n');
+  const sympy = ['# Archimedes\' cattle problem: seven linear relations, a square and a triangular number', 'import sys; sys.set_int_max_str_digits(0)   # allow printing huge integers',
+    'from math import log, isqrt, lcm, gcd', 'from functools import reduce', 'from sympy import Matrix, factorint, sqrt, continued_fraction_iterator, continued_fraction_convergents',
+    ...head.map(t => `print("${t}")`), 'print()', 'names = ["W", "B", "D", "Y", "w", "b", "d", "y"]', `A = Matrix(${rows})   # the seven relations, cleared of fractions`,
+    'v = A.nullspace()[0]; v = [int(c * reduce(lcm, [int(e.q) for e in v])) for c in v]; g = reduce(gcd, v); v = [c // g for c in v]', 'v = v if v[0] > 0 else [-c for c in v]',
+    'print("Step 1. The seven linear relations leave one degree of freedom: every herd is k times")', 'for nm, c in zip(names, v):', '    print("          %s = %s" % (nm, c))',
+    'print("        (%s cattle in all when k = 1)." % sum(v))',
+    'sq = v[0] + v[1]; q = 1', 'for p, e in factorint(sq).items():', '    q *= p**(e % 2)',
+    'print("Step 2. W + B = %s*k = (%s)*k is a square exactly when k = %s*t^2; then W + B = (%s*t)^2." % (sq, " * ".join("%s^%s" % pe if pe[1] > 1 else str(pe[0]) for pe in factorint(sq).items()), q, isqrt(sq*q)))',
+    'tri = v[2] + v[3]; Dp = 8*tri*q',
+    'print("Step 3. D + Y = %s*k = %s*t^2 must equal n(n + 1)/2. Multiplying by 8 and adding 1: (2n + 1)^2 - %s*t^2 = 1," % (tri, tri*q, Dp))',
+    'print("        a Pell equation in x = 2n + 1 and t.")', ...powerSteps('py', 'Dp', 'x', 't', 4),
+    'herd = [q*y1**2*c for c in v]; n = (x1 - 1) // 2',
+    'print("Step 6. The smallest herd: t = t1, k = %s*t1^2. First and last 20 digits of each count:" % q)', 'for nm, c in zip(names, herd):', '    print("          %s = %s" % (nm, show(c)))',
+    'tot = str(sum(herd)); print("        In all %s cattle, about %s.%se%s." % (show(sum(herd)), tot[0], tot[1:7], len(tot) - 1))',
+    'W, B, D, Y, w, b, d, y = herd', 'ok = all(sum(r*c for r, c in zip(row, herd)) == 0 for row in A.tolist()) and isqrt(W + B)**2 == W + B and 2*(D + Y) == n*(n + 1)',
+    'print("        Check: the seven relations hold, W + B is a square and D + Y = n(n + 1)/2 with n = (x1 - 1)/2: %s." % ok)',
+    'print("Step 7. Higher powers of x1 + t1*sqrt(%s) give the larger herds: infinitely many." % Dp)'].join('\n');
+  const magma = ['// Archimedes\' cattle problem: seven linear relations, a square and a triangular number', ...head.map(t => `printf "${t}\\n";`), 'printf "\\n";',
+    'names := ["W", "B", "D", "Y", "w", "b", "d", "y"];', `A := Matrix(Integers(), ${rows});   // the seven relations, cleared of fractions`,
+    'v := Eltseq(Basis(NullSpace(Transpose(A)))[1]); if v[1] lt 0 then v := [-c : c in v]; end if;',
+    'printf "Step 1. The seven linear relations leave one degree of freedom: every herd is k times\\n";', 'for i in [1..8] do printf "          %o = %o\\n", names[i], v[i]; end for;',
+    'printf "        (%o cattle in all when k = 1).\\n", &+v;',
+    'sq := v[1] + v[2]; q := SquarefreeFactorization(sq);',
+    'printf "Step 2. W + B = %o*k = (%o)*k is a square exactly when k = %o*t^2; then W + B = (%o*t)^2.\\n", sq, Factorization(sq), q, Isqrt(sq*q);',
+    'tri := v[3] + v[4]; Dp := 8*tri*q;',
+    'printf "Step 3. D + Y = %o*k = %o*t^2 must equal n(n + 1)/2. Multiplying by 8 and adding 1: (2n + 1)^2 - %o*t^2 = 1,\\n", tri, tri*q, Dp;',
+    'printf "        a Pell equation in x = 2n + 1 and t.\\n";', ...powerSteps('mg', 'Dp', 'x', 't', 4),
+    'herd := [q*y1^2*c : c in v]; n := (x1 - 1) div 2;',
+    'printf "Step 6. The smallest herd: t = t1, k = %o*t1^2. First and last 20 digits of each count:\\n", q;', 'for i in [1..8] do printf "          %o = %o\\n", names[i], Show(herd[i]); end for;',
+    'printf "        In all %o cattle.\\n", Show(&+herd);',
+    'ok := IsZero(A*Matrix(Integers(), 8, 1, herd)) and IsSquare(herd[1] + herd[2]) and 2*(herd[3] + herd[4]) eq n*(n + 1);',
+    'printf "        Check: the seven relations hold, W + B is a square and D + Y = n(n + 1)/2 with n = (x1 - 1)/2: %o.\\n", ok;',
+    'printf "Step 7. Higher powers of x1 + t1*sqrt(%o) give the larger herds: infinitely many.\\n", Dp;'].join('\n');
+  return { sage, sympy, magma, about: "Archimedes' cattle problem, solved: the code finds the one-parameter family from the seven linear relations, turns the square and triangular conditions into the Pell equation x² − 410286423278424t² = 1, builds its 103,273-digit fundamental solution as the 2329th power of the one for x² − 4729494y² = 1, and prints the smallest herd abbreviated, with an exact check of all nine conditions." };
+}
 function codeFor(P, cls) {
+  if (matchFamous(P).some(m => m.f.id === 'cattlesys')) return cattleCode();
   const vars = P.vars; const eq = P.eqs[0]; const poly = termsText(eq.terms, vars);
   const fam = (id) => cls.fam.find(f => f.id === id);
   let sage = '', magma = '', sympy = '';
@@ -1011,8 +1161,12 @@ function codeFor(P, cls) {
     else if (D > 0n && !isSquare(D)) {
       const pellXY = q.b === 0n && q.d === 0n && q.e === 0n && ((q.a === 1n && q.c < 0n) || (q.c === 1n && q.a < 0n));
       if (pellXY) { const sw = q.a !== 1n; const Dp = sw ? -q.a : -q.c, N = -q.f; const X = vars[sw ? q.j : q.i], Y = vars[sw ? q.i : q.j];
+        let pb = null; if (N === 1n) { try { pb = pellBySquare(Dp, Date.now() + 1500, 0); } catch (e) { pb = null; } }
+        if (pb && pb.digitsX > 400) { ({ sage, magma, sympy } = pellPowerCode(Dp, X, Y));
+          about = `A Pell equation whose fundamental solution has ${pb.digitsX} digits, too many to print. Since ${Dp} = ${pb.f}²·${pb.D0}, the code finds the fundamental solution for ${pb.D0} with continued fractions, finds the least power of it whose second coordinate is divisible by ${pb.f} (computing modulo ${pb.f}), raises it to that power exactly, and prints the first and last digits, the digit count, the regulator and an exact check. Every solution is ± a power of it, so this is the complete answer.`; }
+        else {
         ({ sage, magma, sympy } = pellCode(Dp, N, { X, Y }));
-        about = `A Pell-type equation. The code expands √${Dp} as a continued fraction, finds the fundamental solution of x² − ${Dp}y² = 1 among its convergents, ${N === 1n ? 'and generates more solutions by multiplying by that unit: every solution is ± a power of it, so this is the complete answer' : `finds the fundamental solutions of x² − ${Dp}y² = ${N} within Nagell's bounds, and generates more by multiplying by the unit: every solution arises this way, so this is the complete answer`}. The SymPy version uses SymPy's own continued fractions and diop_DN.`; }
+        about = `A Pell-type equation. The code expands √${Dp} as a continued fraction, finds the fundamental solution of x² − ${Dp}y² = 1 among its convergents, ${N === 1n ? 'and generates more solutions by multiplying by that unit: every solution is ± a power of it, so this is the complete answer' : `finds the fundamental solutions of x² − ${Dp}y² = ${N} within Nagell's bounds, and generates more by multiplying by the unit: every solution arises this way, so this is the complete answer`}. The SymPy version uses SymPy's own continued fractions and diop_DN.`; } }
       else { ({ sage, magma, sympy } = binQuadPellCode(q, vars, [q.i, q.j], pretty)); about = `A binary quadratic with discriminant ${D} (positive, not a square). Completing the square twice turns it into a Pell-type equation; the code solves that with continued fractions and Nagell's bounds, maps the solutions back, and keeps the integer ones. Every solution arises from some class and some power of the unit, so this describes them all; the code prints those from small powers.`; }
     } else { sage = `# SymPy (included in Sage) solves this case completely\nfrom sympy import symbols\nfrom sympy.solvers.diophantine.diophantine import diophantine\n${vlist.replace(/,/g, ', ')} = symbols('${vars.join(' ')}', integer=True)\nprint(diophantine(${poly}))`;
       magma = `// the discriminant ${D} is ${D === 0n ? 'zero (a parabola)' : 'a square, so the form factors over Q'}\nR<${vlist}> := PolynomialRing(Rationals(), 2);\nFactorization(${poly.replace(/\*\*/g, '^')});`;
@@ -1176,6 +1330,15 @@ const FAMOUS = [
     text: 'An Euler brick whose space diagonal is also an integer. Whether one exists is a famous open problem; extensive computer searches have found none.' },
   { id: 'erdosstraus', name: 'The Erdős–Straus conjecture', eqs: ['4/n = 1/x + 1/y + 1/z'], refs: ['guyupint'], sols: [],
     text: 'Erdős and Straus conjectured that for every n ≥ 2 the equation has a solution in positive integers. It is proved for n in many residue classes (Mordell) and checked by computer to very large n, but open in general.' },
+  { id: 'cattle', name: "Archimedes' cattle problem (the Pell equation)", eqs: ['x^2 - 4729494y^2 = 1'], refs: ['cattlewiki', 'amthor1880', 'wgz65', 'nelson81', 'lenstrapell', 'vardi98'], sols: [],
+    text: "This is the Pell equation behind Archimedes' cattle problem (Lessing 1773; Amthor 1880). The herd itself needs one more condition: y must be divisible by 2·4657 = 9314, which is the equation x² − 410286423278424z² = 1 with y = 9314z, since 410286423278424 = 9314²·4729494. The fundamental solution of x² − 4729494y² = 1 has 45 digits; the first power of it with 9314 | y is the 2329th, which has 103,273 digits, and it gives the smallest herd, about 7.76·10²⁰⁶⁵⁴⁴ cattle. Amthor (1880) found that it has 206,545 digits; Williams, German and Zarnke (1965) computed every digit, Nelson (1981) printed them, and Lenstra (2002) wrote the answer compactly as a power of the fundamental unit." },
+  { id: 'cattle9314', name: "Archimedes' cattle problem (the herd's Pell equation)", eqs: ['x^2 - 410286423278424z^2 = 1'], refs: ['cattlewiki', 'amthor1880', 'wgz65', 'nelson81', 'lenstrapell', 'vardi98'], sols: [],
+    text: "This is the Pell equation that Archimedes' cattle problem reduces to: 410286423278424 = 9314²·4729494, so its solutions are those of x² − 4729494y² = 1 with 9314 | y. Its fundamental solution is the 2329th power of the fundamental solution for 4729494 and has 103,273 digits; the smallest herd has about 7.76·10²⁰⁶⁵⁴⁴ cattle. Amthor (1880) found that it has 206,545 digits; Williams, German and Zarnke (1965) computed every digit, Nelson (1981) printed them, and Lenstra (2002) wrote the answer compactly as a power of the fundamental unit." },
+  { id: 'cattlesys', name: "Archimedes' cattle problem", live: 'cattle',
+    eqs: ['W = 5/6 B + Y', 'B = 9/20 D + Y', 'D = 13/42 W + Y', 'w = 7/12 (B + b)', 'b = 9/20 (D + d)', 'd = 11/30 (Y + y)', 'y = 13/42 (W + w)', 'W + B = m^2', 'D + Y = n(n+1)/2'],
+    refs: ['cattlewiki', 'amthor1880', 'wgz65', 'nelson81', 'lenstrapell', 'vardi98'], sols: [],
+    verdict: { Z: ['complete', 'Infinitely many herds; the smallest has about 7.76·10²⁰⁶⁵⁴⁴ cattle (shown below, abbreviated).'] },
+    text: "The cattle of the Sun: W, B, D, Y are the white, black, dappled and yellow bulls, w, b, d, y the cows of the same colours. The poem (published by Lessing in 1773, generally credited to Archimedes) gives the seven linear relations; then the white and black bulls together make a square, and the dappled and yellow bulls a triangular number. Amthor (1880) reduced it to a Pell equation and found the size of the smallest herd; Williams, German and Zarnke (1965) computed every digit, Nelson (1981) printed them, and Lenstra (2002) gave the compact form below; Vardi (1998) has a closed formula." },
   { id: 'pythag', name: 'Pythagorean triples', eqs: ['x^2 + y^2 = z^2'], refs: ['niven'], sols: [],
     param: ['(x, y, z) = k\\,(m^2 - n^2,\\ 2mn,\\ m^2 + n^2)', 'P:or with $x, y$ swapped, where $m > n > 0$ are coprime of opposite parity and $k \\ne 0$ (Euclid); plus sign changes and the trivial $(t, 0, \\pm t)$, $(0, t, \\pm t)$.'],
     text: 'Every primitive triple comes from Euclid\'s formula, which you can derive from the rational parametrization of the unit circle.' },
@@ -1185,6 +1348,28 @@ function famousProblems() { if (!FAMOUS_P) FAMOUS_P = FAMOUS.map(f => ({ f, P: b
 function normKey(ts) { const g = contentOf(ts) || 1n; let r = sortTerms(ts.map(t => ({ c: t.c / g, e: t.e.slice() }))); if (r.length && r[0].c < 0n) r = r.map(t => ({ c: -t.c, e: t.e })); return r.map(t => t.c + ':' + t.e.join('.')).join('|'); }
 function* perms(n) { const a = [...Array(n).keys()]; const c = new Array(n).fill(0); yield a.slice(); let i = 0; while (i < n) { if (c[i] < i) { const k = i % 2 ? c[i] : 0; [a[k], a[i]] = [a[i], a[k]]; yield a.slice(); c[i]++; i = 0; } else { c[i] = 0; i++; } } }
 const popc = m => { let c = 0; while (m) { c += m & 1; m >>= 1; } return c; };
+function fingerprintPerms(F, P, cap = 5000) {
+  const fp = (Q, i) => Q.eqs.map(eq => { const g = contentOf(eq.terms) || 1n; return eq.terms.filter(t => t.e[i]).map(t => babs(t.c / g) + '^' + t.e[i] + '/' + t.e.reduce((a, b) => a + b, 0)).sort().join(','); }).sort().join('|');
+  const n = F.vars.length, fF = [...Array(n).keys()].map(i => fp(F, i)), fU = [...Array(n).keys()].map(i => fp(P, i));
+  const opts = fF.map(k => fU.map((k2, j) => k2 === k ? j : -1).filter(j => j >= 0));
+  if (opts.some(o => !o.length) || opts.reduce((a, o) => a * o.length, 1) > cap * n) return null;
+  const out = [], cur = [], used = new Set();
+  (function rec(i) { if (out.length > cap) return; if (i === n) { out.push(cur.slice()); return; } for (const j of opts[i]) { if (used.has(j)) continue; used.add(j); cur.push(j); rec(i + 1); cur.pop(); used.delete(j); } })(0);
+  return out.length && out.length <= cap ? out : null;
+}
+/* Archimedes' cattle problem, computed: the herd from the fundamental solution of x^2 - 410286423278424 s^2 = 1 (see the
+   FAMOUS entry 'cattlesys'). Seven linear relations force (W, B, D, Y, w, b, d, y) = k * CATTLE_V; W + B = 17826996 k is a
+   square iff k = 4456749 s^2 (17826996 = 4 * 4456749, 4456749 squarefree); then D + Y = 11507447 k = n(n+1)/2 iff
+   (2n+1)^2 - 8 * 11507447 * 4456749 s^2 = 1, and 8 * 11507447 * 4456749 = 410286423278424 = 9314^2 * 4729494. */
+const CATTLE_V = [10366482n, 7460514n, 7358060n, 4149387n, 7206360n, 4893246n, 3515820n, 5439213n];
+function cattleHerd() {
+  const pb = pellBySquare(410286423278424n, 0, 300000); if (!pb || pb.x == null) return null;
+  const s = pb.y, k = 4456749n * s * s, herd = CATTLE_V.map(c => c * k), m = 8913498n * s, n = (pb.x - 1n) / 2n;
+  const [W, B, D, Y, w, b, d, y] = herd;
+  const ok = 6n * W === 5n * B + 6n * Y && 20n * B === 9n * D + 20n * Y && 42n * D === 13n * W + 42n * Y && 12n * w === 7n * (B + b) && 20n * b === 9n * (D + d)
+    && 30n * d === 11n * (Y + y) && 42n * y === 13n * (W + w) && W + B === m * m && 2n * (D + Y) === n * (n + 1n) && herd.every(c => c > 0n);
+  return { pb, s, k, herd, m, n, ok, total: herd.reduce((a, b) => a + b, 0n) };
+}
 function matchFamous(P) {
   const out = [];
   for (const { f, P: F } of famousProblems()) {
@@ -1193,7 +1378,10 @@ function matchFamous(P) {
     const odd = [...Array(n).keys()].filter(i => P.eqs.some(eq => eq.terms.some(t => t.e[i] % 2 === 1)));
     let hit = null;
     const masks = [...Array(1 << odd.length).keys()].sort((a, b) => popc(a) - popc(b));
-    outer: for (const mask of masks) for (const perm of perms(n)) { // famous var i <-> user var perm[i]
+    // up to 6 unknowns: every permutation; more: only those that respect a fingerprint of each variable (its coefficients
+    // up to sign and its exponents, equation by equation), which both permuting and negating variables preserve
+    const permList = n <= 6 ? null : fingerprintPerms(F, P); if (n > 6 && !permList) continue;
+    outer: for (const mask of masks) for (const perm of (permList || perms(n))) { // famous var i <-> user var perm[i]
       {
         const sgn = new Array(n).fill(1n); odd.forEach((ui, b) => { if (mask >> b & 1) { const fi = perm.indexOf(ui); sgn[fi] = -1n; } });
         const keys = P.eqs.map(eq => normKey(eq.terms.map(t => { const e = perm.map(ui => t.e[ui]); let c = t.c; e.forEach((k, i) => { if (k % 2 && sgn[i] < 0n) c = -c; }); return { c, e }; }))).sort().join('#');
@@ -2636,7 +2824,7 @@ return {
   parseEquation, buildProblem, eqTex, termsTex, termsText, varTex, tdeg, isHomog, grechukSize, formPlusConst, usedVars,
   // analysis
   classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, verify, parseAssignment, checkConstraints,
-  solveLinearZ, pellFundamental, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
+  solveLinearZ, pellFundamental, pellBySquare, log10Big, cattleHerd, CATTLE_V, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
   KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,
   curveForm, smoothCheck, cubicAnalysis, cubicThird, cubicGroup, cubicWeierstrass, shTorsion, fEval, primT, cubicReport, weierTex, cubicSlices,
 };

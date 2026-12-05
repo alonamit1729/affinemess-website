@@ -28,6 +28,26 @@ function tex(s, display) {
 function renderStaticTex() { document.querySelectorAll('.tex[data-tex]').forEach(el => { el.innerHTML = tex(el.dataset.tex); }); }
 /* Claude's prose: escape, then typeset $...$ and $$...$$ */
 // a general-solution line: display math, or prose with inline $math$ when it starts with 'P:' (prose must wrap, display math does not)
+// a huge integer, abbreviated for TeX: its first and last 20 digits
+const BIG_DIGITS = 400;
+function abbrevTex(n) { const s = (n < 0n ? -n : n).toString(); return (n < 0n ? '-' : '') + (s.length <= 48 ? s : `${s.slice(0, 20)}\\ldots${s.slice(-20)}`); }
+// Archimedes' cattle problem: the reduction to Pell, and the smallest herd computed exactly (shown abbreviated)
+let CATTLE = null;
+function cattleLines(m) {
+  try { if (!CATTLE) CATTLE = DE.cattleHerd(); } catch (e) { return ''; } const h = CATTLE; if (!h) return '';
+  const F = DE.buildProblem(m.f.eqs), un = {}; F.vars.forEach((v, i) => { un[v] = { name: DE.varTex(S.P.vars[m.perm[i]]), neg: m.sgn[i] < 0n }; });
+  const nm = v => un[v] ? un[v].name : v, val = (v, x) => un[v] && un[v].neg ? -x : x;
+  const fmt = n => n.toLocaleString('en-US'), V = DE.CATTLE_V, [W, B, D, Y, w, b, d, y] = ['W', 'B', 'D', 'Y', 'w', 'b', 'd', 'y'].map(nm), M = nm('m'), N = nm('n');
+  const lead = (() => { const t = h.total.toString(); return t[0] + '.' + t.slice(1, 7) + '\\cdot 10^{' + (t.length - 1) + '}'; })();
+  const lines = [
+    `P:**The reduction.** The seven linear relations say that every herd is a multiple $k$ of the smallest one, $(${[W, B, D, Y, w, b, d, y].join(', ')}) = k\\,(${V.join(', ')})$, which has ${fmt(50389082)} cattle. Then $${W} + ${B} = 17826996\\,k = 2^2\\cdot 3\\cdot 11\\cdot 29\\cdot 4657\\,k$ is a square exactly when $k = 4456749\\,s^2$ (with $4456749 = 3\\cdot 11\\cdot 29\\cdot 4657$, and then $${M} = 8913498\\,s$), and $${D} + ${Y} = 11507447\\,k = ${N}(${N}+1)/2$ becomes`,
+    `(2${N} + 1)^2 - 410286423278424\\,s^2 = 1,`,
+    `P:a Pell equation, with $410286423278424 = 9314^2\\cdot 4729494$. Its fundamental solution is`,
+    `2${N} + 1 + s\\sqrt{410286423278424} = \\varepsilon_0^{${h.pb.k}},\\qquad \\varepsilon_0 = x_0 + y_0\\sqrt{4729494},`,
+    `P:where $x_0 = ${h.pb.x0}$ and $y_0 = ${h.pb.y0}$ is the fundamental solution of $x^2 - 4729494\\,y^2 = 1$, and ${h.pb.k} is the smallest power whose $y$ is divisible by 9314. Computed exactly here: $s = ${abbrevTex(h.s)}$ (${fmt(h.pb.digitsY)} digits). Higher powers give the larger herds, so there are infinitely many.`,
+    `P:**The smallest herd** (first and last 20 digits of each count): ${[[W, h.herd[0], 'W'], [B, h.herd[1], 'B'], [D, h.herd[2], 'D'], [Y, h.herd[3], 'Y'], [w, h.herd[4], 'w'], [b, h.herd[5], 'b'], [d, h.herd[6], 'd'], [y, h.herd[7], 'y']].map(([t, x, v]) => `$${t} = ${abbrevTex(val(v, x))}$`).join(', ')}; in all $${abbrevTex(h.total)}$, a number with ${fmt(h.total.toString().length)} digits, about $${lead}$.${h.ok ? ' The page checked all nine equations exactly.' : ''}`];
+  return lines.map(paramLine).join('');
+}
 function paramLine(l) { return String(l).startsWith('P:') ? `<div class="paramtext">${rich(String(l).slice(2))}</div>` : `<div class="bigeq param">${tex(l)}</div>`; }
 function rich(s) {
   const out = []; const str = String(s || '');
@@ -38,7 +58,7 @@ function rich(s) {
 }
 function proseHtml(t) { return linkNames(esc(t)).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>'); }
 /* author names in prose become links to the cited work */
-const NAME_LINKS = [['The Ladies’ Diary', 'ryley1825'], ['Rowland (2005)', 'rowland05'], ['Richmond (1930)', 'richmond30'], ['Elsholtz–Tao', 'elsholtztao'], ['Stewart (1954)', 'stewart54'], ['Salez (2014)', 'salez14'], ['Mihnea–Dumitru (2025)', 'mihneadumitru25'], ['A002966', 'oeisA002966'], ['A002967', 'oeisA002967'], ['Bennett–Ghadermarzi', 'bennettghad'], ['Booker–Sutherland', 'boosuth'], ['Booker & Sutherland', 'boosuth'], ['Conrad I', 'conrad1'], ['Lander–Parkin–Selfridge', 'lps'], ['Brudno (1970, 1976)', 'brudno70'], ['Bremner (1981)', 'bremner81'], ['Amit (2026)', 'amit2610'], ['OEIS A359314', 'oeis359314'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ['Elsenhans & Jahnel', 'elsenhans'], ['Huisman', 'huisman'], ['Bruin–Stoll', 'bruinstoll'], ['Epoch AI', 'epoch114'], ['Bremner–Macleod', 'bmcorr'], ['Grechuk–Ratcliffe', 'shortestcubic'], ['SymPy', 'sympydio'], ['PARI', 'pari'], ['LMFDB', 'lmfdb'], ['Selmer (1951)', 'selmer51'], ['Lectures on Elliptic Curves §18', 'cassels'], ["Selmer's example", 'selmerconrad'], ['MathOverflow discussion', 'mo2779'], ['Reichardt 1942', 'reichardt'], ['Elkies (1988)', 'elkies88'], ['Lander and Parkin, 1966', 'lp66'], ["Tunnell's theorem", 'tunnell'], ["Robertson's LMM algorithm", 'robertson'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ["Mihăilescu's theorem", 'metsankyla'], ['Darmon–Granville', 'darmongranville'], ['Gebel–Pethő–Zimmer', 'gpz'], ['Tzanakis–de Weger', 'tzanakisdeweger']];
+const NAME_LINKS = [['The Ladies’ Diary', 'ryley1825'], ['Rowland (2005)', 'rowland05'], ['Richmond (1930)', 'richmond30'], ['Elsholtz–Tao', 'elsholtztao'], ['Stewart (1954)', 'stewart54'], ['Salez (2014)', 'salez14'], ['Mihnea–Dumitru (2025)', 'mihneadumitru25'], ['A002966', 'oeisA002966'], ['A002967', 'oeisA002967'], ['Bennett–Ghadermarzi', 'bennettghad'], ['Booker–Sutherland', 'boosuth'], ['Booker & Sutherland', 'boosuth'], ['Conrad I', 'conrad1'], ['Lander–Parkin–Selfridge', 'lps'], ['Brudno (1970, 1976)', 'brudno70'], ['Bremner (1981)', 'bremner81'], ['Amit (2026)', 'amit2610'], ['OEIS A359314', 'oeis359314'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ['Elsenhans & Jahnel', 'elsenhans'], ['Huisman', 'huisman'], ['Bruin–Stoll', 'bruinstoll'], ['Epoch AI', 'epoch114'], ['Bremner–Macleod', 'bmcorr'], ['Grechuk–Ratcliffe', 'shortestcubic'], ['SymPy', 'sympydio'], ['PARI', 'pari'], ['LMFDB', 'lmfdb'], ['Selmer (1951)', 'selmer51'], ['Lectures on Elliptic Curves §18', 'cassels'], ["Selmer's example", 'selmerconrad'], ['MathOverflow discussion', 'mo2779'], ['Reichardt 1942', 'reichardt'], ['Elkies (1988)', 'elkies88'], ['Lander and Parkin, 1966', 'lp66'], ["Tunnell's theorem", 'tunnell'], ["Robertson's LMM algorithm", 'robertson'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ["Mihăilescu's theorem", 'metsankyla'], ['Darmon–Granville', 'darmongranville'], ['Gebel–Pethő–Zimmer', 'gpz'], ['Tzanakis–de Weger', 'tzanakisdeweger'], ["Archimedes' cattle problem", 'cattlewiki'], ['Williams, German and Zarnke (1965)', 'wgz65'], ['Lenstra (2002)', 'lenstrapell'], ['Vardi (1998)', 'vardi98']];
 function linkNames(html) {
   for (const [name, id] of NAME_LINKS) { const r = REFS[id]; if (!r || !/^https:\/\//.test(r.u || '')) continue; const e = esc(name); if (html.includes(e)) html = html.split(e).join(`<a href="${esc(r.u)}" target="_blank" rel="noopener">${e}</a>`); }
   return html;
@@ -111,6 +131,12 @@ const REFS = {
   schinzeltijdeman: { c: 'A. Schinzel and R. Tijdeman, On the equation y^m = P(x), Acta Arith. 31 (1976).' },
   thue: { c: 'A. Thue, Über Annäherungswerte algebraischer Zahlen, J. reine angew. Math. 135 (1909) 284–305.', u: 'https://doi.org/10.1515/crll.1909.135.284' },
   baker: { c: 'A. Baker, Transcendental Number Theory, Cambridge, 1975.' },
+  cattlewiki: { c: "Archimedes's cattle problem, Wikipedia (the poem, its history and the solution).", u: 'https://en.wikipedia.org/wiki/Archimedes%27s_cattle_problem' },
+  amthor1880: { c: 'B. Krumbiegel and A. Amthor, Das Problema bovinum des Archimedes, Zeitschrift für Mathematik und Physik 25 (1880) 121–136, 153–171.' },
+  wgz65: { c: 'H. C. Williams, R. A. German and C. R. Zarnke, Solution of the cattle problem of Archimedes, Math. Comp. 19 (1965) 671–674.', u: 'https://doi.org/10.2307/2003954' },
+  nelson81: { c: "H. L. Nelson, A solution to Archimedes' cattle problem, J. Recreational Math. 13 (1980–81) 162–176 (all 206545 digits)." },
+  lenstrapell: { c: 'H. W. Lenstra Jr., Solving the Pell equation, Notices Amer. Math. Soc. 49 (2002) 182–192.', u: 'https://www.ams.org/notices/200202/fea-lenstra.pdf' },
+  vardi98: { c: "I. Vardi, Archimedes' cattle problem, Amer. Math. Monthly 105 (1998) 305–319.", u: 'https://doi.org/10.2307/2589706' },
   tzanakisdeweger: { c: 'N. Tzanakis and B. M. M. de Weger, On the practical solution of the Thue equation, J. Number Theory 31 (1989) 99–132.', u: 'https://doi.org/10.1016/0022-314X(89)90014-0' },
   bugeaudmignotte: { c: 'Y. Bugeaud and M. Mignotte, L\'équation de Nagell–Ljunggren (xⁿ − 1)/(x − 1) = y^q, Enseign. Math. 48 (2002).' },
   ljunggren: { c: 'W. Ljunggren, Noen setninger om ubestemte likninger av formen (xⁿ − 1)/(x − 1) = y^q, Norsk Mat. Tidsskr. 25 (1943).' },
@@ -170,6 +196,9 @@ const EXAMPLES = [
   { l: 'Sum of three cubes = 42', e: ['x^3 + y^3 + z^3 = 42'] },
   { l: 'Sum of three cubes = 114 (open)', e: ['x^3 + y^3 + z^3 = 114'] },
   { l: 'Pell: x² − 61y² = 1', e: ['x^2 - 61y^2 = 1'] },
+  { l: "Archimedes' cattle problem (Pell form): x² − 4729494y² = 1", e: ['x^2 - 4729494y^2 = 1'] },
+  { l: "Archimedes' cattle problem (the herd's Pell equation)", e: ['x^2 - 410286423278424z^2 = 1'] },
+  { l: "Archimedes' cattle problem (the original system)", e: ['W = 5/6 B + Y', 'B = 9/20 D + Y', 'D = 13/42 W + Y', 'w = 7/12 (B + b)', 'b = 9/20 (D + d)', 'd = 11/30 (Y + y)', 'y = 13/42 (W + w)', 'W + B = m^2', 'D + Y = n(n+1)/2'], c: { positive: true } },
   { l: 'Nagell–Ljunggren (x⁵−1)/(x−1) = y²', e: ['(x^5 - 1)/(x - 1) = y^2'] },
   { l: 'Fruit puzzle (Bremner–Macleod, N = 4)', e: ['a/(b+c) + b/(c+a) + c/(a+b) = 4'], c: { positive: true } },
   { l: 'Markov: x² + y² + z² = 3xyz', e: ['x^2 + y^2 + z^2 = 3xyz'], c: { positive: true } },
@@ -882,7 +911,21 @@ function quickSolvers() {
     if (d.D < 0n && P.eqs.length === 1) S.bqPending = d;
     const pellish = d.b === 0n && d.d === 0n && d.e === 0n && d.a === 1n && d.c < 0n && (d.f === -1n || d.f === 1n) && !DE.isSquare(-d.c);
     if (!C.final && pellish) {
-      const D = -d.c, N = -d.f; const pf = DE.pellFundamental(D);
+      const D = -d.c, N = -d.f; let pf = null, big = null;
+      // x^2 - D y^2 = 1 with a square factor in D: describe the unit as a power of D0's (computed fast, mod f); a unit with
+      // hundreds of digits is shown abbreviated, never printed in full
+      if (N === 1n) { try { const pb = DE.pellBySquare(D, Date.now() + 4000, 300000); if (pb && pb.x != null) { if (pb.digitsX > BIG_DIGITS) big = pb; else pf = { x: pb.x, y: pb.y, minusOne: null }; } } catch (e) { /* fall back below */ } }
+      if (!pf && !big) { try { pf = DE.pellFundamental(D, Date.now() + 4000); } catch (e) { pf = null; } }
+      if (pf && N === 1n && pf.x.toString().length > BIG_DIGITS) { big = { x: pf.x, y: pf.y, digitsX: pf.x.toString().length, digitsY: pf.y.toString().length }; big.R = (DE.log10Big(pf.x) + Math.log10(2)) * Math.LN10; pf = null; }
+      if (big) {
+        const X = DE.varTex(P.vars[d.i]), Y = DE.varTex(P.vars[d.j]); const ok = big.x * big.x - D * big.y * big.y === 1n;
+        const toV = (a, b) => { const v = P.vars.map(() => '0'); v[d.i] = String(a); v[d.j] = String(b); return v; };
+        const pw = big.k ? [`P:Since $${D} = ${big.f}^2 \\cdot ${big.D0}$, $(${X}, ${big.f}${Y})$ solves $X^2 - ${big.D0}Y^2 = 1$ with $Y$ divisible by $${big.f}$. So $\\varepsilon = \\varepsilon_0^{${big.k}}$, where $\\varepsilon_0 = x_0 + y_0\\sqrt{${big.D0}}$ is the fundamental solution of $X^2 - ${big.D0}Y^2 = 1$ (from the continued fraction of $\\sqrt{${big.D0}}$), with $x_0 = ${abbrevTex(big.x0)}$ and $y_0 = ${abbrevTex(big.y0)}$, and ${big.k} is the smallest power whose $Y$ is divisible by $${big.f}$ (found by computing modulo $${big.f}$).`] : [];
+        Object.assign(C, { verdict: 'infinite', order: 'sample', solutions: [toV(1, 0), toV(-1, 0)].filter(v => DE.verify(P, rationalTuple(v)).ok),
+          vtext: `Infinitely many solutions; the general solution is below. The fundamental solution is shown abbreviated: its ${P.vars[d.i]} has ${big.digitsX.toLocaleString('en-US')} digits.`,
+          param: [`${X} + ${Y}\\sqrt{${D}} = \\pm\\,\\varepsilon^{k},\\quad k \\in \\mathbb{Z},`, `P:where $\\varepsilon = ${X}_1 + ${Y}_1\\sqrt{${D}}$ is the fundamental solution: $${X}_1 = ${abbrevTex(big.x)}$ (${big.digitsX.toLocaleString('en-US')} digits) and $${Y}_1 = ${abbrevTex(big.y)}$ (${big.digitsY.toLocaleString('en-US')} digits). Its regulator is $\\log\\varepsilon \\approx ${big.R.toFixed(3)}$.${ok ? ` The page checked $${X}_1^2 - ${D}\\,${Y}_1^2 = 1$ exactly.` : ''}`, ...pw],
+          cert: `Pell's equation: every solution is ± a power of the fundamental solution (Lagrange). Its digits are computed exactly but only the first and last 20 are shown.` });
+      }
       if (pf) {
         const X = DE.varTex(P.vars[d.i]), Y = DE.varTex(P.vars[d.j]);
         const toV = s => { const v = P.vars.map(() => '0'); v[d.i] = s[0].toString(); v[d.j] = s[1].toString(); return v; };
@@ -1201,7 +1244,7 @@ function renderClasses() {
   const P = S.P; const el = $('#classes'); if (!P || !P.ok) { el.innerHTML = ''; return; }
   const fam = S.cls.fam;
   const splitCard = S.split ? `<div class="card"><h4>Splits into cases ${badge('complete', 'reduction')}</h4><p>Equation ${S.split.eqIndex + 1} is a product of linear factors in ${tex(DE.varTex(S.split.vars[0]))} and ${tex(DE.varTex(S.split.vars[1]))}, so each solution satisfies one of:</p><ul class="steps">${S.split.branches.map(b => { const mo = b.cls.fam.find(f => f.id === 'mordell'); return `<li>${tex(b.rel)}: ${mo ? tex(mordellTexFor(b.sub, mo)) + ', a Mordell equation' : tex(b.sub.eqs.map(e => DE.eqTex(e, b.sub.vars)).join(',\\ ')) + (b.cls.fam[0] ? ' (' + esc(b.cls.fam[0].title.split('  ')[0]) + ')' : '')}</li>`; }).join('')}</ul></div>` : '';
-  const famCards = splitCard + (S.famous || []).map(m => `<div class="card"><h4>${esc(m.f.name)} ${badge('complete', 'famous equation')}</h4><p>${linkNames(esc(m.f.text))}</p>${m.f.param ? m.f.param.map(paramLine).join('') : ''}<ul class="refs">${m.f.refs.map(refItem).join('')}</ul></div>`).join('');
+  const famCards = splitCard + (S.famous || []).map(m => `<div class="card"><h4>${esc(m.f.name)} ${badge('complete', 'famous equation')}</h4><p>${linkNames(esc(m.f.text))}</p>${m.f.param ? m.f.param.map(paramLine).join('') : ''}${m.f.live === 'cattle' ? cattleLines(m) : ''}<ul class="refs">${m.f.refs.map(refItem).join('')}</ul></div>`).join('');
   const famShown = fam.some(f => f.settles) ? fam.filter(f => f.id !== 'homog') : fam;
   el.innerHTML = `<div class="sec"><span class="am-label">Classification &amp; methods</span></div>` + famCards + (famShown.length ? famShown.map(f => `<div class="card"><h4>${esc(f.title)} ${badge(f.status === 'complete' || f.status === 'theorem' ? 'complete' : f.status === 'none' ? 'none' : f.status === 'open' ? 'open' : f.status === 'finite' ? 'finite' : f.status === 'infinite' ? 'infinite' : 'partial', { complete: 'algorithm exists', theorem: 'settled', none: 'no solutions', open: 'no general method', finite: 'finitely many', infinite: 'infinitely many', partial: 'partial theory' }[f.status] || f.status)}</h4><p>${linkNames(esc(f.text))}${f.id === 'eslp' ? idPointer() : ''}</p>${(f.refs || []).length ? `<ul class="refs">${f.refs.map(refItem).join('')}</ul>` : ''}</div>`).join('') : '<p class="empty">No special structure recognized.</p>') + cubicCard();
 }

@@ -209,3 +209,21 @@ an API key behind a small server.
   (x1, y1, u, v, A2, ...), and prints lists one per line, numbered. Sage code is native Sage (QuadraticField,
   continued_fraction, isqrt, is_square, [a..b]), no math imports. The test runs the Sage code with passagemath
   (pip install passagemath-standard) when it is installed.
+
+## Archimedes' cattle problem; huge Pell units (2026-12-05)
+
+- `pellBySquare(D)`: for x² − Dy² = 1 with D = D0·f², the solutions are the powers of D0's fundamental unit whose
+  √D0-coefficient is divisible by f (the units of Z[f√D0] form a subgroup), so the fundamental solution is ε0^k with k
+  the order found by arithmetic mod f. D = 410286423278424 = 9314²·4729494 gives k = 2329 and a 103,273-digit unit in
+  about 20 ms. The page computes it exactly but shows it abbreviated (first and last 20 digits, digit count, regulator)
+  once it passes 400 digits (`BIG_DIGITS`); the direct continued fraction of √410286423278424 used to hang the page.
+  The plain Pell solver now has a 4 s deadline.
+- Famous catalog: `cattle` (x² − 4729494y² = 1), `cattle9314`, and `cattlesys`, the poem as nine equations in
+  W, B, D, Y, w, b, d, y, m, n. `cattleHerd()` computes the smallest herd (206,545 digits) and checks all nine
+  equations exactly; the famous card shows the reduction and the herd abbreviated. The system is recognized from the
+  catalog (any variable names and equation order), not by a general reduction: the general route would be linear
+  elimination with congruence conditions mod 586782 plus a binary quadratic, which `setupReduction` does not do yet.
+- `matchFamous` with more than 6 unknowns tries only the permutations that respect a per-variable fingerprint
+  (coefficients up to sign and exponents, equation by equation); 10! permutations were too many.
+- Compute elsewhere: `pellPowerCode` (huge Pell) and `cattleCode` (the system) build the unit as a power and print only
+  its ends; Sage (passagemath) and Python/SymPy runs are in `tests/compute_elsewhere_test.py`; Magma is untested.
