@@ -1096,13 +1096,17 @@ function renderSolutions() {
 
 /* ---------------- compute elsewhere ---------------- */
 function sagecellUrl(code) { return 'https://sagecell.sagemath.org/?lang=sage&c=' + encodeURIComponent(code); }
+function certDoneHtml(c) {
+  const n = Array.isArray(c.values) ? c.values.length : 0;
+  return `<div class="certdone" id="certDone"><div>${badge('complete', 'certified')} <b>Complete list certified${c.created ? ' on ' + esc(c.created) : ''}.</b></div><div class="note">Sage's output lists ${n} integer solution${n === 1 ? '' : 's'}. Each was re-checked here by exact substitution, and the list includes every solution the Analyzer had found, so the verdict above now reads Settled.</div></div>`;
+}
 function codeBlock(id, title, code, extra) { return `<div class="codehead"><span class="am-label">${esc(title)}</span><button class="am-btn" data-copy="${id}">Copy</button>${extra || ''}</div><pre id="${id}">${esc(code)}</pre>`; }
 function renderElsewhere() {
   const P = S.P, el = $('#elsewhere'); if (!P || !P.ok || !S.code) { el.innerHTML = ''; return; }
   const c = S.code; const pyBtn = PY.state === 'ready' ? '<button class="am-btn" id="runPy">Run SymPy here</button>' : PY.state === 'loading' ? '<span class="note">Loading Python…</span>' : PY.state === 'failed' ? `<span class="note">Python could not load here${PY.err ? ': ' + esc(PY.err) : ''}.</span>` : '<button class="am-btn" id="loadPy">Load Python (≈15 MB)</button>';
   el.innerHTML = `<div class="sec"><span class="am-label">Compute elsewhere</span></div><div class="card">
     ${codeBlock('codeSage', 'Sage', c.sage, `<a class="am-btn" href="${esc(sagecellUrl(c.sage))}" target="_blank" rel="noopener">Open in SageMathCell</a>`)}
-    ${/SOLUTIONS/.test(c.sage) && S.domain === 'Z' && !certFor(P) ? `<div class="form"><span class="note">This code proves its answer. Run it, then paste the output here to certify the complete list:</span><textarea class="am-input" id="sageOut" placeholder="SOLUTIONS [(...), ...]" style="font-family:var(--mono);font-size:13px;min-height:60px"></textarea><div class="row"><button class="am-btn" id="certify">Certify</button><span class="msg" id="certMsg"></span></div></div>` : ''}
+    ${/SOLUTIONS/.test(c.sage) && S.domain === 'Z' ? (certFor(P) ? certDoneHtml(certFor(P)) : `<div class="form" id="certBox"><span class="note">This Sage code proves its answer. To certify the complete list here:</span><ol class="note certsteps"><li>Run the code: click <em>Open in SageMathCell</em> and press <em>Evaluate</em> there (the code is already filled in), or run it in your own Sage.</li><li>Copy the line of output that starts with <code>SOLUTIONS</code>.</li><li>Paste it below and click <em>Certify</em>.</li></ol><textarea class="am-input" id="sageOut" placeholder="SOLUTIONS [(...), ...]" style="font-family:var(--mono);font-size:13px;min-height:60px"></textarea><div class="row"><button class="am-btn" id="certify">Certify</button><span class="msg" id="certMsg"></span></div></div>`) : ''}
     ${codeBlock('codeMagma', 'Magma', c.magma, `<a class="am-btn" href="http://magma.maths.usyd.edu.au/calc/" target="_blank" rel="noopener">Magma calculator</a>`)}
     ${codeBlock('codePy', 'SymPy (runs in your browser)', c.sympy, pyBtn)}
     <pre id="pyOut" hidden></pre></div>`;
@@ -1130,6 +1134,7 @@ async function certifyFromSage() {
   S.sessionCerts = (S.sessionCerts || []).concat([Object.assign({ created: today() }, entry)]);
   try { if (db || !IN_CLAUDE) await addKB(entry); say(IN_CLAUDE ? 'Certified and logged.' : 'Certified for this visit.'); } catch (err) { say('Certified for this session; not logged: ' + err.message, true); }
   renderAll(); plotFit();
+  const done = $('#certDone'); if (done) done.scrollIntoView({ block: 'nearest' });
 }
 async function keepSearching() {
   const prev = S.res.search; if (!prev || S.res.searchingMore) return; const id = S.runId;
