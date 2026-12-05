@@ -227,3 +227,13 @@ an API key behind a small server.
   (coefficients up to sign and exponents, equation by equation); 10! permutations were too many.
 - Compute elsewhere: `pellPowerCode` (huge Pell) and `cattleCode` (the system) build the unit as a power and print only
   its ends; Sage (passagemath) and Python/SymPy runs are in `tests/compute_elsewhere_test.py`; Magma is untested.
+
+## Linear weak spots (2026-12-05)
+
+- Linear systems over Q: `linearQSolver` (Gauss–Jordan with exact rationals) gives a certified unique solution, a
+  parametrization by the free unknowns, or "none" (a row 0 = c). With one free unknown and Positive/≥ 0 (optionally
+  ≠ 0, Distinct), every unknown is affine in it, so the constraints give an exact interval: none, one point, or
+  infinitely many. More free unknowns under constraints would need linear programming; not done.
+- Linear over Z with Positive/≥ 0: `linearBox` bounds each unknown from an equation whose coefficients share a sign,
+  and checks the whole box (≤ 3·10⁶ points). 6x + 9y + 20z = 43, nonnegative: none, proven.
+- Benchmark after this: 81 proven, 6 found, 3 missed, 0 wrong (was 78/8/4/0).

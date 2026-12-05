@@ -895,8 +895,10 @@ function quickSolvers() {
       const anyCons = Object.values(S.cons).some(Boolean);
       const lsample = []; if (L.basis.length) { const ts = L.basis.length === 1 ? [[0], [1], [-1], [2], [-2]] : [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [1, -1]].map(t => t.concat(new Array(L.basis.length - 2).fill(0))); for (const tt of ts) { const v = L.particular.map((p, i) => (p + L.basis.reduce((s, vec, k) => s + BigInt(tt[k] || 0) * vec[i], 0n)).toString()); if (DE.verify(P, rationalTuple(v)).ok) lsample.push(v); } }
       Object.assign(C, { final: !anyCons, order: 'sample', verdict: L.basis.length ? (anyCons ? 'param' : 'infinite') : 'complete', solutions: L.basis.length ? lsample : [L.particular.map(String)], param: `\\begin{aligned}${rows.join('\\\\')}\\end{aligned}`, cert: L.basis.length ? `All integer solutions, with ${params.map(p => '$' + p + '$').join(', ')} ranging over the integers (unimodular column reduction).` + (anyCons ? ' The constraints cut this lattice down; the search below lists what survives.' : '') : 'Unique integer solution.' });
+      if (L.basis.length && anyCons && (S.cons.positive || S.cons.nonneg)) linearBox(P, A, b, C);
     }
   }
+  if (!C.final && (fam('linear') || fam('linsys')) && P.domain === 'Q' && P.eqs.every(e => e.deg <= 1)) { try { linearQSolver(P, C); } catch (e) { console.warn('linear over Q', e); } }
   if (!C.final && !C.verdict && P.domain === 'Z' && P.eqs.length === 1 && eq.deg === 3) { try { // cubic with one real point at infinity: slice along the asymptote
     const cs = DE.cubicSlices(P); const lf = cs && cs.solutions && liftFree(P, cs.solutions); if (lf && lf.free.length) Object.assign(C, lf.C, { cert: `${lf.C.cert} The values of ${lf.usedList} come from the cubic: ${cubicCert(cs)}` });
     else if (cs && cs.solutions) { const sols = cs.solutions.filter(v => DE.verify(P, rationalTuple(v)).ok);
@@ -971,6 +973,94 @@ function quickSolvers() {
     if (pairs) { const [i, j] = used; const out = new Set(); for (const [a, b] of pairs) for (const [u, v] of [[a, b], [b, a]]) for (const su of [1n, -1n]) for (const sv of [1n, -1n]) { const val = P.vars.map(() => '0'); val[i] = (su * u).toString(); val[j] = (sv * v).toString(); if (DE.verify(P, rationalTuple(val)).ok) out.add(val.join('|')); } const sols = [...out].map(s => s.split('|')); Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, cert: `Checked every ${DE.varTex(P.vars[i])} with ${DE.varTex(P.vars[i])}² ≤ ${N}.` }); }
   }
   S.res.complete = Object.keys(C).length ? C : null;
+}
+// a linear system over Q: Gauss-Jordan elimination with exact rationals. Every solution: the pivot unknowns in terms of
+// the free ones, which range over Q; no solution when a row reduces to 0 = c with c != 0.
+function qTex(r) { const a = r.n < 0n ? -r.n : r.n; return (r.n < 0n ? '-' : '') + (r.d === 1n ? a.toString() : `\\tfrac{${a}}{${r.d}}`); }
+function linRowQ(c0, cs, names) {
+  const parts = []; const zero = r => r.n === 0n; if (!zero(c0)) parts.push(qTex(c0));
+  cs.forEach((c, k) => { if (zero(c)) return; const neg = c.n < 0n, a = DE.R(neg ? -c.n : c.n, c.d); const coef = a.n === 1n && a.d === 1n ? '' : qTex(a) + '\\,'; const body = coef + names[k];
+    parts.push(parts.length ? (neg ? '- ' : '+ ') + body : (neg ? '-' : '') + body); });
+  return parts.length ? parts.join(' ') : '0';
+}
+function linearQSolver(P, C) {
+  const n = P.vars.length, R0 = DE.R(0n), isZ = r => r.n === 0n;
+  const M = P.eqs.map(e => [...P.vars.map((_, i) => { const t = e.terms.find(t => t.e[i] === 1 && DE.tdeg(t) === 1); return DE.R(t ? t.c : 0n); }), DE.R(-((e.terms.find(t => DE.tdeg(t) === 0) || { c: 0n }).c))]);
+  const piv = []; let row = 0;
+  for (let col = 0; col < n && row < M.length; col++) {
+    const k = M.findIndex((r, i) => i >= row && !isZ(r[col])); if (k < 0) continue;
+    [M[row], M[k]] = [M[k], M[row]]; const pv = M[row][col]; M[row] = M[row].map(x => DE.rdiv(x, pv));
+    for (let i = 0; i < M.length; i++) if (i !== row && !isZ(M[i][col])) { const f = M[i][col]; M[i] = M[i].map((x, j) => DE.rsub(x, DE.rmul(f, M[row][j]))); }
+    piv.push(col); row++;
+  }
+  const V = P.vars.map(DE.varTex);
+  const bad = M.findIndex(r => r.slice(0, n).every(isZ) && !isZ(r[n]));
+  if (bad >= 0) { Object.assign(C, { final: true, noSearch: true, freeOK: true, verdict: 'none', vtext: 'No rational solutions.', cert: `The system is inconsistent: Gauss–Jordan elimination over $\\mathbb{Q}$ (exact arithmetic) leaves the equation $0 = ${qTex(M[bad][n])}$.` }); return; }
+  const freeC = [...Array(n).keys()].filter(i => !piv.includes(i));
+  const exprs = new Array(n); piv.forEach((c, r) => { exprs[c] = { c0: M[r][n], cs: freeC.map(f => DE.rneg(M[r][f])) }; });
+  const at = fv => { const v = new Array(n); freeC.forEach((f, k) => { v[f] = fv[k]; }); piv.forEach(c => { v[c] = exprs[c].cs.reduce((acc, a, k) => DE.radd(acc, DE.rmul(a, fv[k])), exprs[c].c0); }); return v; };
+  const anyCons = Object.values(S.cons).some(Boolean);
+  const okV = v => { try { return DE.verify(P, v).ok; } catch (e) { return false; } };
+  if (!freeC.length) {
+    const v = at([]), good = okV(v);
+    Object.assign(C, { final: true, noSearch: true, freeOK: true, verdict: good ? 'complete' : 'none', solutions: good ? [v.map(DE.rstr)] : [], vtext: good ? 'Complete: exactly one rational solution.' : 'No rational solutions satisfying the constraints.',
+      cert: `The coefficient matrix has rank ${n}, equal to the number of unknowns, so Gauss–Jordan elimination over $\\mathbb{Q}$ (exact arithmetic) gives exactly one solution: $${P.vars.map((_, i) => V[i] + ' = ' + qTex(v[i])).join(',\\ ')}$.${good ? '' : ' It does not satisfy the constraints.'}` });
+    return;
+  }
+  const F = freeC.map(i => V[i]);
+  const rows = piv.map(c => `${V[c]} &= ${linRowQ(exprs[c].c0, exprs[c].cs, F)}`);
+  // one free unknown t under sign constraints: every unknown is a + b t, so the constraints cut out an interval of t, exactly
+  const consOn = Object.keys(S.cons).filter(k => S.cons[k]);
+  if (freeC.length === 1 && consOn.length && consOn.every(k => ['positive', 'nonneg', 'nonzero', 'distinct'].includes(k)) && (S.cons.positive || S.cons.nonneg)) {
+    const strict = !!S.cons.positive, cmp = (a, b) => { const d = DE.rsub(a, b); return d.n === 0n ? 0 : d.n > 0n ? 1 : -1; };
+    let lo = null, loS = false, hi = null, hiS = false, empty = false; // lo < t (loS strict) ...
+    const lin = i => i === freeC[0] ? [R0, DE.R(1n)] : [exprs[i].c0, exprs[i].cs[0]];
+    for (let i = 0; i < n; i++) { const [a, b] = lin(i);
+      if (isZ(b)) { const sg = cmp(a, R0); if (sg < 0 || (sg === 0 && strict)) empty = true; continue; }
+      const t0 = DE.rdiv(DE.rneg(a), b); // a + b t > 0 (or >= 0): t > t0 if b > 0, t < t0 if b < 0
+      if (b.n > 0n) { if (lo === null || cmp(t0, lo) > 0 || (cmp(t0, lo) === 0 && strict)) { lo = t0; loS = strict; } }
+      else if (hi === null || cmp(t0, hi) < 0 || (cmp(t0, hi) === 0 && strict)) { hi = t0; hiS = strict; } }
+    if (!empty && lo && hi) { const c = cmp(lo, hi); if (c > 0 || (c === 0 && (loS || hiS))) empty = true; }
+    const tN = F[0], fr = x => qTex(x);
+    const range = `${lo ? `${fr(lo)} ${loS ? '<' : '\\le'} ` : ''}${tN}${hi ? ` ${hiS ? '<' : '\\le'} ${fr(hi)}` : ''}`;
+    const word = strict ? 'positive' : 'nonnegative';
+    if (empty) { Object.assign(C, { final: true, noSearch: true, freeOK: true, verdict: 'none', vtext: `No ${word} rational solutions.`, cert: `Every unknown is an affine function of $${tN}$: ${rows.length ? `$${piv.map(c => `${V[c]} = ${linRowQ(exprs[c].c0, exprs[c].cs, F)}`).join(',\\ ')}$` : ''}. Requiring them all to be ${word} gives conditions on $${tN}$ that no rational number satisfies.` }); return; }
+    if (lo && hi && cmp(lo, hi) === 0) { const v = at([lo]); const good = okV(v); Object.assign(C, { final: true, noSearch: true, freeOK: true, verdict: good ? 'complete' : 'none', solutions: good ? [v.map(DE.rstr)] : [], vtext: good ? 'Complete: exactly one solution.' : `No ${word} rational solutions.`, cert: `Every unknown is an affine function of $${tN}$, and the sign conditions force $${tN} = ${fr(lo)}$.` }); return; }
+    // a nonempty interval with interior: infinitely many, even after removing the finitely many t where two unknowns coincide or one vanishes
+    const sols = []; const mid = lo && hi ? DE.rdiv(DE.radd(lo, hi), DE.R(2n)) : lo ? DE.radd(lo, DE.R(1n)) : hi ? DE.rsub(hi, DE.R(1n)) : R0;
+    const step = lo && hi ? DE.rdiv(DE.rsub(hi, lo), DE.R(16n)) : DE.R(1n);
+    for (let k = 0; k < 40 && sols.length < 8; k++) { const t = DE.radd(mid, DE.rmul(step, DE.R(BigInt(k % 2 ? -((k + 1) >> 1) : k >> 1), 1n))); if (lo && cmp(t, lo) < 0) continue; if (hi && cmp(t, hi) > 0) continue; const v = at([t]); if (okV(v)) { const key = v.map(DE.rstr).join(); if (!sols.some(w => w.join() === key)) sols.push(v.map(DE.rstr)); } }
+    Object.assign(C, { final: true, noSearch: true, freeOK: true, verdict: 'infinite', order: 'sample', solutions: sols, src: 'complete',
+      param: [`\\begin{aligned}${rows.join('\\\\')}\\end{aligned}`, `P:for every rational $${range}$${S.cons.nonzero || S.cons.distinct ? ' (except the finitely many values where an unknown vanishes or two coincide)' : ''}.`],
+      vtext: `Infinitely many ${word} rational solutions; the general solution is below.`,
+      cert: `Every unknown is an affine function of $${tN}$ (Gauss–Jordan elimination over $\\mathbb{Q}$), and the sign conditions hold exactly for $${range}$, an interval with interior.` });
+    return;
+  }
+  const vals = [0n, 1n, -1n, 2n, -2n, 3n].map(x => DE.R(x)).concat([DE.R(1n, 2n), DE.R(-1n, 2n)]);
+  const sols = [], seen = new Set();
+  for (let s0 = 0; s0 < 400 && sols.length < 12; s0++) { const fv = []; let q = s0; for (let k = 0; k < freeC.length; k++) { fv.push(vals[q % vals.length]); q = Math.floor(q / vals.length); } if (q) break;
+    const v = at(fv); const key = v.map(DE.rstr).join(','); if (seen.has(key)) continue; seen.add(key); if (okV(v)) sols.push(v.map(DE.rstr)); }
+  const list = xs => xs.length === 1 ? '$' + xs[0] + '$' : xs.slice(0, -1).map(x => '$' + x + '$').join(', ') + ' and $' + xs[xs.length - 1] + '$';
+  Object.assign(C, { final: !anyCons, noSearch: !anyCons, freeOK: true, verdict: anyCons ? 'param' : 'infinite', order: 'sample', solutions: sols, src: 'complete',
+    param: [rows.length ? `\\begin{aligned}${rows.join('\\\\')}\\end{aligned}` : `${F.join(', ')} \\in \\mathbb{Q}`, `P:for every rational ${list(F)}${anyCons ? '; the constraints cut this down, and the search below lists what survives' : ''}.`],
+    vtext: `Infinitely many rational solutions: ${freeC.length === 1 ? 'a line' : freeC.length === 2 ? 'a plane' : `a ${freeC.length}-dimensional family`}; the general solution is below.`,
+    cert: `Gauss–Jordan elimination over $\\mathbb{Q}$ (exact arithmetic): the coefficient matrix has rank ${piv.length}, so ${list(F)} can be chosen freely and determine the rest. Every solution arises exactly once.` });
+}
+// linear system over Z with x >= 0 (or > 0): an equation whose coefficients all have one sign bounds each of its unknowns
+// by |constant| / |coefficient|. If every unknown is bounded, the box is finite: list every point, exactly.
+function linearBox(P, A, b, C) {
+  const n = P.vars.length, lo = S.cons.positive ? 1n : 0n, hi = new Array(n).fill(null);
+  A.forEach((row, j) => { const nz = row.filter(c => c !== 0n); if (!nz.length) return; const sg = nz[0] > 0n ? 1n : -1n; if (!nz.every(c => c * sg > 0n)) return;
+    const rhs = b[j] * sg; row.forEach((c, i) => { if (c === 0n) return; const others = row.reduce((acc, c2, k) => k === i ? acc : acc + c2 * sg * lo, 0n); const h = rhs - others < 0n ? -1n : (rhs - others) / (c * sg); if (hi[i] === null || h < hi[i]) hi[i] = h; }); });
+  if (hi.some(h => h === null)) return;
+  if (hi.some(h => h < lo)) { Object.assign(C, { final: true, noSearch: true, freeOK: true, verdict: 'none', solutions: [], vtext: `No ${S.cons.positive ? 'positive' : 'nonnegative'} solutions.`, cert: `Some equation has all coefficients of one sign, and its constant term is too small for ${S.cons.positive ? 'positive' : 'nonnegative'} values.` }); return; }
+  let size = 1n; for (const h of hi) size *= h - lo + 1n; if (size > 3000000n) return;
+  const An = A.map(r => r.map(Number)), bn = b.map(Number), H = hi.map(Number), L0 = Number(lo); const x = new Array(n).fill(L0); const sols = [];
+  const rec = i => { if (i === n) { if (An.every((r, j) => r.reduce((acc, c, k) => acc + c * x[k], 0) === bn[j])) { const v = x.map(String); if (DE.verify(P, rationalTuple(v)).ok) sols.push(v); } return; } for (let t = L0; t <= H[i]; t++) { x[i] = t; rec(i + 1); } x[i] = L0; };
+  rec(0);
+  const word = S.cons.positive ? 'positive' : 'nonnegative';
+  Object.assign(C, { final: true, noSearch: true, freeOK: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, vtext: sols.length ? undefined : `No ${word} solutions.`,
+    cert: `Proven complete: with ${word} unknowns, an equation whose coefficients all have one sign bounds each unknown (${P.vars.map((v, i) => `$${DE.varTex(v)} \\le ${hi[i]}$`).join(', ')}), and all ${size.toLocaleString('en-US')} points of that box were checked exactly.` });
 }
 function linRow(p0, cs, params) {
   const parts = []; if (p0 !== 0n) parts.push(p0.toString());
