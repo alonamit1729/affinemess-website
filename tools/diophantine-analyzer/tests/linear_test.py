@@ -24,6 +24,16 @@ CASES = [  # equations, domain, constraints, check(state)
     (['6x + 9y + 20z = 44'], 'Z', ['nonneg'], lambda st: st['b'] == 'complete' and S(st) == {('4', '0', '1'), ('1', '2', '1')}),
     (['x + 2y + 3z = 10'], 'Z', ['positive'], lambda st: st['b'] == 'complete' and st['n'] == 4),
     (['6x + 9y + 20z = 43'], 'Z', [], lambda st: st['b'] == 'complete' and 'Infinitely many' in st['t']),
+    # several free unknowns: exact Fourier-Motzkin (2026-12-05)
+    (['x + y + z + w = 1', 'x - y = 3'], 'Q', ['positive'], lambda st: st['b'] == 'none'),
+    (['x + y + z + w = 4', 'x - y = 1'], 'Q', ['positive'], lambda st: st['b'] == 'complete' and 'positive rational' in st['t'] and st['n'] > 1),
+    (['x + y - z = 1'], 'Q', ['nonneg'], lambda st: st['b'] == 'complete' and 'nonnegative rational' in st['t']),
+    (['x + y - z = 1'], 'Z', ['nonneg'], lambda st: st['b'] == 'complete' and 'Infinitely many nonnegative integer' in st['t']),
+    (['x - y + 2z = 0', 'x + y - z = 1'], 'Z', ['positive'], lambda st: st['b'] == 'none'),
+    (['x + 2y + 3z + 4w = 30', 'x - w = 1'], 'Z', ['positive'], lambda st: st['b'] == 'complete' and st['n'] == 9),
+    (['x + y + z = 6', 'x - 2y + z = 0'], 'Z', ['positive', 'distinct'], lambda st: st['b'] == 'complete' and S(st) == {('1', '2', '3'), ('3', '2', '1')}),
+    (['x + y - z - w = 0', 'x - y = 0'], 'Z', ['positive', 'distinct'], lambda st: st['b'] == 'none'),
+    (['x + y - z - w = 0'], 'Z', ['positive', 'distinct'], lambda st: st['b'] == 'complete' and 'Infinitely many' in st['t']),
 ]
 async def main():
     async with async_playwright() as p:

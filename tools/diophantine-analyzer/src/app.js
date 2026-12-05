@@ -896,6 +896,7 @@ function quickSolvers() {
       const lsample = []; if (L.basis.length) { const ts = L.basis.length === 1 ? [[0], [1], [-1], [2], [-2]] : [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [1, -1]].map(t => t.concat(new Array(L.basis.length - 2).fill(0))); for (const tt of ts) { const v = L.particular.map((p, i) => (p + L.basis.reduce((s, vec, k) => s + BigInt(tt[k] || 0) * vec[i], 0n)).toString()); if (DE.verify(P, rationalTuple(v)).ok) lsample.push(v); } }
       Object.assign(C, { final: !anyCons, order: 'sample', verdict: L.basis.length ? (anyCons ? 'param' : 'infinite') : 'complete', solutions: L.basis.length ? lsample : [L.particular.map(String)], param: `\\begin{aligned}${rows.join('\\\\')}\\end{aligned}`, cert: L.basis.length ? `All integer solutions, with ${params.map(p => '$' + p + '$').join(', ')} ranging over the integers (unimodular column reduction).` + (anyCons ? ' The constraints cut this lattice down; the search below lists what survives.' : '') : 'Unique integer solution.' });
       if (L.basis.length && anyCons && (S.cons.positive || S.cons.nonneg)) linearBox(P, A, b, C);
+      if (!C.final && L.basis.length && anyCons) { try { linearPoly(P, C, { a: L.particular.map(x => DE.R(x)), M: P.vars.map((_, i) => L.basis.map(vec => DE.R(vec[i]))), names: params, Z: true }); } catch (e) { console.warn('linear inequalities', e); } }
     }
   }
   if (!C.final && (fam('linear') || fam('linsys')) && P.domain === 'Q' && P.eqs.every(e => e.deg <= 1)) { try { linearQSolver(P, C); } catch (e) { console.warn('linear over Q', e); } }
@@ -983,6 +984,120 @@ function linRowQ(c0, cs, names) {
     parts.push(parts.length ? (neg ? '- ' : '+ ') + body : (neg ? '-' : '') + body); });
   return parts.length ? parts.join(' ') : '0';
 }
+/* Linear systems under sign constraints. The equations give x = a + M t (t rational, or integer for a lattice over Z);
+   Positive / >= 0 turn into linear inequalities in t. Fourier-Motzkin elimination with exact rationals decides them:
+   - over Q: none, exactly one point (every coordinate of t pinned), or infinitely many (a convex set with two rational
+     points contains the segment between them);
+   - over Z: if the rational relaxation is bounded, every integer t in the box of its projections is checked; if it is
+     unbounded, an integer direction r with M r >= 0 (from the recession cone) and one integer solution t0 give the
+     infinitely many solutions t0 + n r, n >= 0. Nonzero and Distinct remove only finitely many points of such a ray
+     unless an unknown, or the difference of two, is constant along it, which is checked exactly.
+   Returns true when it settled the question. Inequalities are {a: [rationals], c, s} meaning a.t + c > 0 (s) or >= 0. */
+const FM_CAP = 4000;
+function fmNorm(q) { const i = q.a.findIndex(x => x.n !== 0n); if (i < 0) return q; const f = DE.R(q.a[i].n < 0n ? -q.a[i].n : q.a[i].n, q.a[i].d); return { a: q.a.map(x => DE.rdiv(x, f)), c: DE.rdiv(q.c, f), s: q.s }; }
+function fmKey(q) { return q.a.map(DE.rstr).join(',') + '|' + DE.rstr(q.c) + '|' + (q.s ? 1 : 0); }
+function fmElim(Q, j) { // eliminate t_j; returns { Q } or { bad: true } when a constant inequality fails
+  const pos = [], neg = [], out = new Map(); const keep = q => { if (q.a.every(x => x.n === 0n)) { if (q.c.n < 0n || (q.c.n === 0n && q.s)) return false; return true; } const nq = fmNorm(q); out.set(fmKey(nq), nq); return true; };
+  for (const q of Q) { if (q.a[j].n > 0n) pos.push(q); else if (q.a[j].n < 0n) neg.push(q); else if (!keep(q)) return { bad: true }; }
+  for (const p of pos) for (const q of neg) { const fp = DE.rneg(q.a[j]), fq = p.a[j];
+    if (!keep({ a: p.a.map((x, k) => k === j ? DE.R(0n) : DE.radd(DE.rmul(fp, x), DE.rmul(fq, q.a[k]))), c: DE.radd(DE.rmul(fp, p.c), DE.rmul(fq, q.c)), s: p.s || q.s })) return { bad: true };
+    if (out.size > FM_CAP) throw new Error('too many inequalities'); }
+  return { Q: [...out.values()] };
+}
+function fmBounds(Q, j) { // interval of t_j from inequalities in t_j alone
+  let lo = null, loS = false, hi = null, hiS = false; const cmp = (x, y) => { const d = DE.rsub(x, y); return d.n === 0n ? 0 : d.n > 0n ? 1 : -1; };
+  for (const q of Q) { const aj = q.a[j]; if (aj.n === 0n) continue; const t0 = DE.rdiv(DE.rneg(q.c), aj);
+    if (aj.n > 0n) { if (lo === null || cmp(t0, lo) > 0 || (cmp(t0, lo) === 0 && q.s)) { lo = t0; loS = q.s; } }
+    else if (hi === null || cmp(t0, hi) < 0 || (cmp(t0, hi) === 0 && q.s)) { hi = t0; hiS = q.s; } }
+  return { lo, loS, hi, hiS };
+}
+function fmProject(Q, j, k) { let cur = Q; for (let i = 0; i < k; i++) { if (i === j) continue; const r = fmElim(cur, i); if (r.bad) return null; cur = r.Q; } return fmBounds(cur, j); }
+function fmPoint(Q, k) { // a rational point satisfying Q, or null
+  const stages = [Q]; for (let i = 0; i < k; i++) { const r = fmElim(stages[i], i); if (r.bad) return null; stages.push(r.Q); }
+  const t = new Array(k).fill(null);
+  for (let i = k - 1; i >= 0; i--) { // stage i has t_i .. t_{k-1}; substitute the chosen later values
+    const Qi = stages[i].map(q => { let c = q.c; for (let m = i + 1; m < k; m++) c = DE.radd(c, DE.rmul(q.a[m], t[m])); return { a: q.a.map((x, m) => m === i ? x : DE.R(0n)), c, s: q.s }; });
+    for (const q of Qi) if (q.a[i].n === 0n && (q.c.n < 0n || (q.c.n === 0n && q.s))) return null;
+    const { lo, loS, hi, hiS } = fmBounds(Qi, i);
+    let v; if (lo && hi) v = DE.rdiv(DE.radd(lo, hi), DE.R(2n)); else if (lo) v = DE.radd(lo, DE.R(1n)); else if (hi) v = DE.rsub(hi, DE.R(1n)); else v = DE.R(0n);
+    if (lo && !loS && !hi) v = lo; if (hi && !hiS && !lo) v = hi; if (lo && hi && DE.rsub(lo, hi).n === 0n) v = lo;
+    t[i] = v;
+  }
+  return t;
+}
+function linearPoly(P, C, o) {
+  const cons = Object.keys(S.cons).filter(k => S.cons[k]);
+  if (!(S.cons.positive || S.cons.nonneg) || !cons.every(k => ['positive', 'nonneg', 'nonzero', 'distinct'].includes(k))) return false;
+  const n = P.vars.length, k = o.names.length, strict = !!S.cons.positive, word = strict ? 'positive' : 'nonnegative';
+  const xAt = t => o.a.map((ai, i) => o.M[i].reduce((acc, m, j) => DE.radd(acc, DE.rmul(m, t[j])), ai));
+  const Q = []; for (let i = 0; i < n; i++) { if (o.M[i].every(x => x.n === 0n)) { if (o.a[i].n < 0n || (o.a[i].n === 0n && strict)) Q.push({ a: o.M[i], c: o.a[i], s: strict }); continue; } Q.push({ a: o.M[i], c: o.a[i], s: strict }); }
+  const V = P.vars.map(DE.varTex), dom = o.Z ? 'integer' : 'rational';
+  const ineqTex = (() => { const seen = new Set(), out = []; for (let i = 0; i < n; i++) { if (o.M[i].every(x => x.n === 0n)) continue; const e = linRowQ(o.a[i], o.M[i], o.names); if (seen.has(e)) continue; seen.add(e); out.push(`${e === V[i] ? V[i] : `${V[i]} = ${e}`} ${strict ? '>' : '\\ge'} 0`); } return out; })();
+  const condLine = `P:The constraints say ${ineqTex.length ? `$${ineqTex.slice(0, 8).join(',\\ ')}$${ineqTex.length > 8 ? ', …' : ''}` : 'nothing new'}.`;
+  const okV = v => { try { return DE.verify(P, v).ok; } catch (e) { return false; } };
+  // an unknown that is identically 0 (Nonzero), or two that are identically equal (Distinct): no solutions at all
+  const same = (i, j) => DE.rsub(o.a[i], o.a[j]).n === 0n && o.M[i].every((m, q) => DE.rsub(m, o.M[j][q]).n === 0n);
+  let clash = null; if (S.cons.nonzero) for (let i = 0; i < n && !clash; i++) if (o.a[i].n === 0n && o.M[i].every(m => m.n === 0n)) clash = `$${V[i]} = 0$ for every solution`;
+  if (S.cons.distinct) for (let i = 0; i < n && !clash; i++) for (let j = i + 1; j < n && !clash; j++) if (same(i, j)) clash = `$${V[i]} = ${V[j]}$ for every solution`;
+  if (clash) { Object.assign(C, { final: true, noSearch: true, freeOK: true, verdict: 'none', solutions: [], vtext: 'No solutions satisfying the constraints.', cert: `The equations force ${clash}, which the constraints exclude.` }); return true; }
+  const t0q = fmPoint(Q, k);
+  if (!t0q) { Object.assign(C, { final: true, noSearch: true, freeOK: true, verdict: 'none', solutions: [], vtext: `No ${word} ${dom} solutions.`,
+    cert: `With the general solution in terms of $${o.names.join(', ')}$, the ${word} constraints are linear inequalities in ${k} unknowns. Fourier–Motzkin elimination with exact rational arithmetic shows they have no common solution${o.Z ? ' even in rational numbers' : ''}.` }); return true; }
+  const bnd = o.names.map((_, j) => fmProject(Q, j, k));
+  const fmtB = (b, nm) => `${b.lo ? `${qTex(b.lo)} ${b.loS ? '<' : '\\le'} ` : ''}${nm}${b.hi ? ` ${b.hiS ? '<' : '\\le'} ${qTex(b.hi)}` : ''}`;
+  const bounded = bnd.every(b => b && b.lo && b.hi);
+  // which unknowns (or pairs) are constant along a direction r: needed for Nonzero / Distinct on an infinite family
+  const constBad = (x0, r) => { const Mr = o.M.map(row => row.reduce((acc, m, j) => DE.radd(acc, DE.rmul(m, r[j])), DE.R(0n)));
+    if (S.cons.nonzero) for (let i = 0; i < n; i++) if (Mr[i].n === 0n && x0[i].n === 0n) return true;
+    if (S.cons.distinct) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (DE.rsub(Mr[i], Mr[j]).n === 0n && DE.rsub(x0[i], x0[j]).n === 0n) return true;
+    return false; };
+  if (!o.Z) {
+    const point = bnd.every(b => b && b.lo && b.hi && DE.rsub(b.lo, b.hi).n === 0n);
+    if (point) { const v = xAt(bnd.map(b => b.lo)); const good = okV(v); Object.assign(C, { final: true, noSearch: true, freeOK: true, verdict: good ? 'complete' : 'none', solutions: good ? [v.map(DE.rstr)] : [], vtext: good ? 'Complete: exactly one solution.' : `No ${word} rational solutions.`,
+      cert: `Fourier–Motzkin elimination (exact) pins every parameter: ${bnd.map((b, j) => `$${o.names[j]} = ${qTex(b.lo)}$`).join(', ')}.` }); return true; }
+    // two rational points: t0q and another feasible point along a free direction
+    const sols = [], seen = new Set(); const add = t => { const v = xAt(t); const key = v.map(DE.rstr).join(); if (!seen.has(key) && okV(v)) { seen.add(key); sols.push(v.map(DE.rstr)); } };
+    add(t0q); for (let j = 0; j < k && sols.length < 8; j++) { const b = bnd[j]; for (const f of [DE.R(1n, 3n), DE.R(2n, 3n), DE.R(1n, 4n)]) { const t = t0q.slice(); if (b.lo && b.hi) t[j] = DE.radd(b.lo, DE.rmul(f, DE.rsub(b.hi, b.lo))); else if (b.lo) t[j] = DE.radd(t0q[j], f); else if (b.hi) t[j] = DE.rsub(t0q[j], f); else t[j] = DE.radd(t0q[j], f); add(t); } }
+    if (sols.length < 2 && (S.cons.nonzero || S.cons.distinct)) return false;
+    Object.assign(C, { final: true, noSearch: true, freeOK: true, verdict: 'infinite', order: 'sample', solutions: sols, src: 'complete',
+      param: [o.rows && o.rows.length ? `\\begin{aligned}${o.rows.join('\\\\')}\\end{aligned}` : `${o.names.join(', ')} \\in \\mathbb{Q}`, condLine, `P:Projected onto each parameter (exact Fourier–Motzkin): ${bnd.map((b, j) => `$${fmtB(b, o.names[j])}$`).join(', ')}.`],
+      vtext: `Infinitely many ${word} rational solutions; the general solution is below.`,
+      cert: `The ${word} constraints are linear inequalities in $${o.names.join(', ')}$. Exact Fourier–Motzkin elimination finds a solution, and they do not pin every parameter, so they hold on a convex set with more than one rational point: infinitely many solutions.` });
+    return true;
+  }
+  // over Z
+  if (bounded) {
+    const lo = bnd.map(b => { const f = b.lo.n / b.lo.d + ((b.lo.n % b.lo.d !== 0n && b.lo.n > 0n) ? 1n : 0n); return f; }), hi = bnd.map(b => { const f = b.hi.n / b.hi.d - ((b.hi.n % b.hi.d !== 0n && b.hi.n < 0n) ? 1n : 0n); return f; });
+    let size = 1n; for (let j = 0; j < k; j++) size *= hi[j] >= lo[j] ? hi[j] - lo[j] + 1n : 0n; if (size > 2000000n) return false;
+    const sols = []; const t = lo.slice();
+    const rec = j => { if (j === k) { const v = xAt(t.map(x => DE.R(x))); if (okV(v)) sols.push(v.map(DE.rstr)); return; } for (let x = lo[j]; x <= hi[j]; x++) { t[j] = x; rec(j + 1); } };
+    if (size > 0n) rec(0);
+    Object.assign(C, { final: true, noSearch: true, freeOK: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, vtext: sols.length ? undefined : `No ${word} integer solutions.`,
+      cert: `Proven complete. The ${word} constraints are linear inequalities in the lattice parameters $${o.names.join(', ')}$; exact Fourier–Motzkin elimination bounds each of them (${bnd.map((b, j) => `$${fmtB(b, o.names[j])}$`).join(', ')}), and all ${size.toLocaleString('en-US')} integer points of that box were checked.` });
+    return true;
+  }
+  // unbounded: an integer direction r with M r >= 0, nonzero, from the recession cone
+  const j0 = bnd.findIndex(b => b && (!b.lo || !b.hi)); if (j0 < 0) return false;
+  const up = !bnd[j0].hi; const cone = o.M.map(row => ({ a: row, c: DE.R(0n), s: false }));
+  cone.push({ a: o.names.map((_, j) => DE.R(j === j0 ? (up ? 1n : -1n) : 0n)), c: DE.R(-1n), s: false });
+  const rq = fmPoint(cone, k); if (!rq) return false;
+  const L = rq.reduce((acc, x) => acc / bgcdN(acc, x.d) * x.d, 1n); const r = rq.map(x => x.n * (L / x.d));
+  // one integer solution: search a small box around the rational point, and along the ray
+  let t0 = null; const tryT = t => { const v = xAt(t.map(x => DE.R(x))); return okV(v) ? t : null; };
+  const base = t0q.map(x => x.n / x.d);
+  for (let nn = 0n; nn <= 200n && !t0; nn++) { const c = base.map((x, j) => x + nn * r[j]); const rad = k <= 2 ? 3n : k <= 4 ? 1n : 0n;
+    const rec = (j, t) => { if (t0) return; if (j === k) { t0 = tryT(t); return; } for (let d = -rad; d <= rad && !t0; d++) rec(j + 1, [...t, c[j] + d]); }; rec(0, []); }
+  if (!t0) return false;
+  const x0 = xAt(t0.map(x => DE.R(x))); if (constBad(x0, r.map(x => DE.R(x)))) return false;
+  const sols = []; for (let nn = 0n; nn < 8n; nn++) { const v = xAt(t0.map((x, j) => DE.R(x + nn * r[j]))); if (okV(v)) sols.push(v.map(DE.rstr)); }
+  const vec = xs => '(' + xs.join(', ') + ')';
+  Object.assign(C, { final: true, noSearch: true, freeOK: true, verdict: 'infinite', order: 'sample', solutions: sols,
+    param: [...[].concat(C.param || []), condLine, `P:For example $(${o.names.join(', ')}) = ${vec(t0)} + m\\,${vec(r)}$ gives a solution for every integer $m \\ge 0$${S.cons.nonzero || S.cons.distinct ? ' (all but finitely many of them also meet ≠ 0 / Distinct)' : ''}.`],
+    vtext: `Infinitely many ${word} integer solutions.`,
+    cert: `The direction ${vec(r)} keeps every unknown from decreasing (it lies in the recession cone, found by exact Fourier–Motzkin elimination), and ${vec(t0)} is a solution, so adding any nonnegative multiple of the direction gives another.` });
+  return true;
+}
+const bgcdN = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) [a, b] = [b, a % b]; return a || 1n; };
 function linearQSolver(P, C) {
   const n = P.vars.length, R0 = DE.R(0n), isZ = r => r.n === 0n;
   const M = P.eqs.map(e => [...P.vars.map((_, i) => { const t = e.terms.find(t => t.e[i] === 1 && DE.tdeg(t) === 1); return DE.R(t ? t.c : 0n); }), DE.R(-((e.terms.find(t => DE.tdeg(t) === 0) || { c: 0n }).c))]);
@@ -1009,6 +1124,9 @@ function linearQSolver(P, C) {
   }
   const F = freeC.map(i => V[i]);
   const rows = piv.map(c => `${V[c]} &= ${linRowQ(exprs[c].c0, exprs[c].cs, F)}`);
+  if (freeC.length >= 2 && anyCons) { const a = new Array(n), Mq = new Array(n);
+    for (let i = 0; i < n; i++) { const k = freeC.indexOf(i); if (k >= 0) { a[i] = R0; Mq[i] = freeC.map((_, j) => DE.R(j === k ? 1n : 0n)); } else { a[i] = exprs[i].c0; Mq[i] = exprs[i].cs; } }
+    try { if (linearPoly(P, C, { a, M: Mq, names: F, Z: false, rows })) return; } catch (e) { console.warn('linear inequalities', e); } }
   // one free unknown t under sign constraints: every unknown is a + b t, so the constraints cut out an interval of t, exactly
   const consOn = Object.keys(S.cons).filter(k => S.cons[k]);
   if (freeC.length === 1 && consOn.length && consOn.every(k => ['positive', 'nonneg', 'nonzero', 'distinct'].includes(k)) && (S.cons.positive || S.cons.nonneg)) {

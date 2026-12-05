@@ -237,3 +237,16 @@ an API key behind a small server.
 - Linear over Z with Positive/≥ 0: `linearBox` bounds each unknown from an equation whose coefficients share a sign,
   and checks the whole box (≤ 3·10⁶ points). 6x + 9y + 20z = 43, nonnegative: none, proven.
 - Benchmark after this: 81 proven, 6 found, 3 missed, 0 wrong (was 78/8/4/0).
+
+## Linear systems under sign constraints (2026-12-05, Alon: "for completeness")
+
+- `linearPoly` (app.js): the equations give x = a + M t; Positive / ≥ 0 become linear inequalities in t, decided by exact
+  Fourier–Motzkin elimination (`fmElim`, `fmPoint`, `fmProject`; capped at 4000 inequalities per stage).
+- Over Q (two or more free unknowns): none, exactly one point (every parameter pinned), or infinitely many.
+- Over Z (the lattice from `solveLinearZ`): bounded relaxation → every integer point of the box of projections is
+  checked (≤ 2·10⁶); unbounded → an integer direction r with M r ≥ 0 from the recession cone plus one integer solution
+  t0 gives t0 + m r, m ≥ 0. If no integer point is found near the rational one, the page says nothing (search runs).
+- ≠ 0 / Distinct: an unknown identically 0, or two identically equal, means none; otherwise they remove only finitely
+  many points of a ray unless something is constant along it (checked; then it falls back to the search).
+- Not covered: Primitive (gcd = 1) with these; inequality input such as x ≤ 5 (the Analyzer has no such input yet).
+- Checked: 40 random small systems against brute force, no mismatch; benchmark 81/6/3/0.
