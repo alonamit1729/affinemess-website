@@ -1,0 +1,31 @@
+# d = 7 lower bounds (cells n = 6 … 13)
+
+The lower bounds in column d = 7 of the Fixed Distances table, for n = 6 … 13, count the configurations in the
+lists `../data/catalogs/d7/n<n>.txt.gz` (format in each file's header). How they were found and checked:
+
+1. **Exhaustive subset search in exact point sets** (`enum7.c`, driven by `run.py`; point sets in `source.py`).
+   Every n-point subset (n = 6 … 13) with exactly seven distinct distances of: the triangular lattice within
+   distance 12 of a point (`tri144`) and smaller discs, the square lattice within distance √130, regular m-gons with
+   their centres (m ≤ 40), and the sums of at most two or three m-th roots of unity for many m (`sum*`, `le*`;
+   `r12x2` is the 73-point set R₁₂ + R₁₂). The points are elements of Z[e^{2πi/M}] and every squared distance is
+   computed exactly (`cyclo.py`), so "exactly seven distances" is exact. The search prunes as soon as an eighth
+   distance appears, and prints one subset per similarity invariant.
+2. **Verification** (`verify.py`): recomputes the seven exact distance classes, and certifies rigidity: the Jacobian
+   of the equal-distance equations of the set's pattern has rank 2n − 4 (its (2n − 4)-th singular value, coordinates
+   scaled to diameter 1, is above 10⁻⁷), so the set is isolated up to similarity.
+3. **Six points, numerically** (`num6.py`): Newton's method on random partitions of the 15 pairs into 7 classes
+   (8 equations, 8 unknowns after fixing two points); each solution is refined to 60 digits and certified by the
+   Newton–Kantorovich theorem (exact solution within 10⁻⁴⁰, nonsingular Jacobian), and the seven class values are
+   certified distinct.
+4. **Counting** (`aggregate.py`, then `export.py`): rigid sets are merged when they have the same sorted rows of the
+   distance-rank matrix and the same squared-distance ratios (single linkage, gap 10⁻⁷); similar sets always merge,
+   so the count is a lower bound for the number of similarity classes. The table's earlier catalog items are merged in.
+   Non-rigid sets are grouped by a Weisfeiler–Lehman hash of their pattern (equal patterns, equal hashes); one family
+   is counted per hash when `famtest.py` can move along the pattern's solution set (step 10⁻³, same seven classes)
+   and measures a dimension ≥ 1 there.
+5. **Table** (`apply.py`): counts, notes and a selection of cards for the page; `build_data2.py` calls it, or run
+   `python3 d7/apply.py` on `data/applet_data.json`, then `python3 build_html.py`.
+
+Reproduce: `gcc -O2 -o enum7 enum7.c -lm`; for each source `python3 run.py NAME 6 13 && python3 verify.py
+out/NAME_6_13.txt` (the sources used are listed in `summary.json`); `python3 num6.py SEED SECONDS`;
+then `python3 aggregate.py && python3 export.py`. Scratch output (`out/`, `verified/`, `agg/`) is not committed.

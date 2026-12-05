@@ -63,6 +63,7 @@ if __name__ == '__main__':
         import glob
         for fn in glob.glob(os.path.join(os.path.dirname(os.path.abspath(sys.argv[3])), 'catalogs', '*.json')) + \
                   (glob.glob(os.path.join(here, 'catalogs', '*.json')) if os.path.dirname(os.path.abspath(sys.argv[3])) != here else []):
+            if fn.endswith('.verdicts.json'): continue   # apply_verdicts.py's files, not catalogs
             o = json.load(open(fn))
             for lab, flat, num, v in o['items']:
                 if v: oldv[o['cell']].append((flat, v))
