@@ -109,7 +109,7 @@ SRC={
  'LW13':'W. Lan, X. Wei, Classification of seven-point four-distance sets in the plane, Math. Notes 93 (2013) 510–522',
  'SO20':'F. Szöllősi, P. R. J. Östergård, Constructions of maximum few-distance sets in Euclidean spaces, Electron. J. Combin. 27(1) (2020) P1.23',
  'AC26p':'A. Amit and Claude (Anthropic), [The largest planar seven-distance sets](https://hexagonmath.org/2610.00534v2), Hexagon 2610.00534v2 (2026), Theorem 1; the [step-by-step notebook](https://affinemess.com/16-7-proof.html) of the proof ([runnable in the browser](https://alonamit1729.github.io/live-notebooks/16-7-proof.html))',
- 'AC26b':'A. Amit and Claude (Anthropic), [Fourteen points, seven distances](https://github.com/alonamit1729/planar-distance-sets/blob/main/seven-distances/fourteen/fourteen-points.pdf) (November 2026)',
+ 'AC26b':'A. Amit and Claude (Anthropic), [The largest planar seven-distance sets](https://hexagonmath.org/2610.00534v2), Hexagon 2610.00534v2 (2026), Theorem 22',
  'AC26':'A. Amit and Claude (Anthropic), [The largest planar seven-distance sets](https://hexagonmath.org/2610.00534v2), Hexagon 2610.00534v2 (2026), section 8 (Theorem 16)',
  'AC26t':'A. Amit and Claude (Anthropic), [The largest planar seven-distance sets](https://hexagonmath.org/2610.00534v2), Hexagon 2610.00534v2 (2026), Corollary 7 (the 257 ten-point sets with at most six distances: 19 with five, 238 with six); [notebook](https://affinemess.com/16-7-proof.html)',
  'AC26s':'A. Amit and Claude (Anthropic), [The largest planar seven-distance sets](https://hexagonmath.org/2610.00534v2), Hexagon 2610.00534v2 (2026), section 10 (Theorem 28)',
