@@ -193,12 +193,12 @@ function parseExpr(toks) {
 function parseEquation(src) {
   const s = String(src || '').trim();
   if (!s) return { ok: false, empty: true };
+  let lhs, rhs;
   try {
     const toks = tokenize(s);
     const eqIdx = toks.map((t, k) => t.t === '=' ? k : -1).filter(k => k >= 0);
     if (toks.some(t => t.t === ',' || t.t === ';')) throw new Error('One equation per line: use "Add equation" for a system');
     if (eqIdx.length > 1) throw new Error('One "=" per line: use "Add equation" for a system');
-    let lhs, rhs;
     if (eqIdx.length === 1) {
       const L = toks.slice(0, eqIdx[0]), Rt = toks.slice(eqIdx[0] + 1);
       if (!L.length || !Rt.length) throw new Error('Something is missing on one side of "="');
@@ -207,7 +207,13 @@ function parseEquation(src) {
     // evaluate now to surface scope errors (exponents etc.)
     const dens = []; const L = evalAst(lhs, dens), Rr = evalAst(rhs, dens);
     return { ok: true, lhs, rhs, latex: astTex(lhs) + ' = ' + astTex(rhs), rf: rfAdd(L, rfNeg(Rr)), dens };
-  } catch (e) { return { ok: false, error: e.message, scope: e instanceof ScopeError }; }
+  } catch (e) {
+    if (e instanceof ExpoSignal) { // variables in exponents: an exponential equation
+      try { const X = xAdd(xEval(lhs), xNegate(xEval(rhs))); return { ok: true, expo: true, lhs, rhs, latex: astTex(lhs) + ' = ' + astTex(rhs), X }; }
+      catch (e2) { return { ok: false, error: e2.message, scope: e2 instanceof ScopeError }; }
+    }
+    return { ok: false, error: e.message, scope: e instanceof ScopeError };
+  }
 }
 function evalAst(n, dens) {
   switch (n.t) {
@@ -221,7 +227,7 @@ function evalAst(n, dens) {
     case 'div': return rfDiv(evalAst(n.a, dens), evalAst(n.b, dens), dens);
     case 'pow': {
       const ex = evalAst(n.b, dens);
-      if (!pIsConst(ex.n) || !pIsConst(ex.d)) throw new ScopeError('Variables in exponents are outside the current scope: fix the exponents to numbers (e.g. n = 5).');
+      if (!pIsConst(ex.n) || !pIsConst(ex.d)) throw new ExpoSignal('variable exponent');
       const e = pConstVal(ex.n);
       if (e.d !== 1n) throw new ScopeError('Fractional exponents are outside the current scope.');
       if (babs(e.n) > 400n) throw new Error('Exponent too large (max 400)');
@@ -275,6 +281,11 @@ function buildProblem(lines, opts = {}) {
   const parsed = lines.map(parseEquation).filter(p => !p.empty);
   const bad = parsed.find(p => !p.ok); if (bad) return { ok: false, error: bad.error, scope: bad.scope };
   if (!parsed.length) return { ok: false, empty: true };
+  if (parsed.some(p => p.expo)) {
+    if (parsed.length > 1) return { ok: false, error: 'Equations with variables in exponents are analyzed one at a time.', scope: true };
+    const X = buildExpo(parsed[0], { domain, constraints: opts.constraints });
+    return X.ok ? { ok: false, expo: X } : { ok: false, error: X.error }; // ok: false keeps the polynomial pipeline away
+  }
   const varSet = new Set(); const steps = [];
   const rawPolys = parsed.map(pq => { let num = pq.rf.n; for (const v of pVars(num)) varSet.add(v); for (const d of pq.dens) for (const v of pVars(d)) varSet.add(v); return { num, dens: pq.dens, latex: pq.latex, hadDen: pq.dens.length > 0, denRF: pq.rf.d }; });
   const vars = [...varSet].sort((a, b) => a.length - b.length || a.localeCompare(b));
@@ -679,6 +690,49 @@ function pellBySquare(D, deadline, maxDigits = 3000) {
   return out;
 }
 function sumTwoSquares(n, cap = 2000000n) { if (n < 0n) return []; const out = []; const r = isqrt(n); if (r > cap) return null; for (let x = 0n; x <= r; x++) { const y2 = n - x * x; if (y2 < x * x) break; const y = isqrt(y2); if (y * y === y2) out.push([x, y]); } return out; }
+
+/* ================= Sums of k squares: every representation, up to signs and order =================
+   Two squares from the factorization of m in Z[i] (Cornacchia for each prime p ≡ 1 mod 4); more squares by choosing
+   the largest coordinate and recursing. Jacobi's formula r4(n) = 8·Σ_{d | n, 4 ∤ d} d is the cross-check for k = 4. */
+const gmul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+function gpow(a, e) { let r = [1n, 0n]; for (let i = 0; i < e; i++) r = gmul(r, a); return r; }
+function primeTwoSquares(p) { // p = 2 or p ≡ 1 (mod 4): p = a² + b² (Cornacchia)
+  if (p === 2n) return [1n, 1n];
+  let t = 0n; for (let a = 2n; ; a++) { t = modpow(a, (p - 1n) / 4n, p); if (t * t % p === p - 1n) break; }
+  let r0 = p, r1 = t; const s = isqrt(p);
+  while (r1 > s) { [r0, r1] = [r1, r0 % r1]; }
+  const y = isqrt(p - r1 * r1); if (r1 * r1 + y * y !== p) throw new Error('internal: Cornacchia');
+  return [r1, y];
+}
+function twoSquaresAll(M) { // all [a, b], a >= b >= 0, a² + b² = M; null if M cannot be factored
+  if (M < 0n) return []; if (M === 0n) return [[0n, 0n]];
+  const f = factor(M); if (!f.complete) return null;
+  let base = 1n, gs = [[1n, 0n]];
+  for (const [p, e] of f.f) {
+    if (p % 4n === 3n) { if (e % 2) return []; base *= p ** BigInt(e / 2); continue; }
+    if (p === 2n) { const g = gpow([1n, 1n], e); gs = gs.map(z => gmul(z, g)); continue; }
+    const pi = primeTwoSquares(p), pc = [pi[0], -pi[1]]; const opts = [];
+    for (let j = 0; j <= e; j++) opts.push(gmul(gpow(pi, j), gpow(pc, e - j)));
+    const ng = []; for (const z of gs) for (const o of opts) ng.push(gmul(z, o)); gs = ng;
+  }
+  const seen = new Set(), out = [];
+  for (const [x, y] of gs) { let a = babs(x) * base, b = babs(y) * base; if (a < b) [a, b] = [b, a]; const k = a + ',' + b; if (!seen.has(k)) { seen.add(k); out.push([a, b]); } }
+  return out.sort((u, v) => (u[0] < v[0] ? 1 : -1));
+}
+const gaussForm = n => { if (n <= 0n) return null; let a = 0; while (n % 4n === 0n) { n /= 4n; a++; } return n % 8n === 7n ? { a, b: (n - 7n) / 8n } : null; };
+function sumSquaresReps(N, k, opts = {}) { // nonincreasing tuples of k nonnegative integers with square sum N
+  const deadline = opts.deadline || Infinity, cap = opts.cap || 300000; const out = [];
+  const rec = (n, kk, mx, pre) => {
+    if (Date.now() > deadline || out.length > cap) throw new Error('SSTIMEOUT');
+    if (kk === 1) { const r = isqrt(n); if (r * r === n && r <= mx) out.push([...pre, r]); return; }
+    if (kk === 2) { const t = twoSquaresAll(n); if (t === null) throw new Error('SSTIMEOUT'); for (const [a, b] of t) if (a <= mx) out.push([...pre, a, b]); return; }
+    const K = BigInt(kk); let x = isqrt(n); if (x > mx) x = mx;
+    for (; x >= 0n && x * x * K >= n; x--) rec(n - x * x, kk - 1, x, [...pre, x]);
+  };
+  try { rec(N, k, isqrt(N), []); } catch (e) { if (e.message === 'SSTIMEOUT') return { timeout: true }; throw e; }
+  return { reps: out };
+}
+function jacobiR4(N) { const ds = divisors(N); if (!ds) return null; return 8n * ds.filter(d => d % 4n !== 0n).reduce((s, d) => s + d, 0n); }
 
 /* ================= Classification ================= */
 const REF = {
@@ -1256,10 +1310,548 @@ function codeFor(P, cls) {
   return { sage, magma, sympy, about };
 }
 
+/* ================= Exponential equations: variables in exponents =================
+   An equation such as 2^n - 7 = x^2 or 3^x - 2^y = 1. The exponent variables range over the nonnegative integers;
+   the other variables over Z. Internally an exponential polynomial is a Map key -> {m, c}: c a rational, m = {p, x}
+   with p = {var: degree} and x = {'base~var': multiplicity}, where base is a prime (decimal), '-1', or a variable.
+   After buildExpo a term is {c: BigInt, p: [deg per var], f: [{b: BigInt prime | -1n} or {v: var index}, n: var index, m}]}:
+   c · Π vars^p · Π base^(m·n). */
+class ExpoSignal extends Error {}
+const xkey = m => Object.keys(m.p).sort().map(v => v + '^' + m.p[v]).join('*') + '|' + Object.keys(m.x).sort().map(k => k + ':' + m.x[k]).join('*');
+const xmono = (p = {}, x = {}) => ({ p, x });
+function xFrom(m, c) { const M = new Map(); if (c.n !== 0n) M.set(xkey(m), { m, c }); return M; }
+const xConst = r => xFrom(xmono(), r);
+function xAdd(A, B) { const M = new Map(A); for (const [k, t] of B) { const o = M.get(k); const c = o ? radd(o.c, t.c) : t.c; if (c.n === 0n) M.delete(k); else M.set(k, { m: t.m, c }); } return M; }
+const xNegate = A => new Map([...A].map(([k, t]) => [k, { m: t.m, c: rneg(t.c) }]));
+function xMonoMul(a, b) {
+  const p = Object.assign({}, a.p), x = Object.assign({}, a.x);
+  for (const v in b.p) p[v] = (p[v] || 0) + b.p[v];
+  for (const k in b.x) { let s = (x[k] || 0) + b.x[k]; if (k.startsWith('-1~')) s %= 2; if (s) x[k] = s; else delete x[k]; }
+  return xmono(p, x);
+}
+function xMul(A, B) {
+  let M = new Map(); for (const a of A.values()) for (const b of B.values()) M = xAdd(M, xFrom(xMonoMul(a.m, b.m), rmul(a.c, b.c)));
+  if (M.size > 4000) throw new ScopeError('This exponential expression expands to too many terms.');
+  return M;
+}
+const xIsConst = A => A.size === 0 || (A.size === 1 && (() => { const t = [...A.values()][0]; return !Object.keys(t.m.p).length && !Object.keys(t.m.x).length; })());
+function xEval(n) {
+  switch (n.t) {
+    case 'num': return xConst(n.v);
+    case 'var': return xFrom(xmono({ [n.name]: 1 }), R(1n));
+    case 'paren': return xEval(n.a);
+    case 'neg': return xNegate(xEval(n.a));
+    case 'add': return xAdd(xEval(n.a), xEval(n.b));
+    case 'sub': return xAdd(xEval(n.a), xNegate(xEval(n.b)));
+    case 'mul': return xMul(xEval(n.a), xEval(n.b));
+    case 'div': { const B = xEval(n.b); if (!xIsConst(B) || !B.size) throw new ScopeError('In an equation with variables in exponents, divide only by nonzero numbers.'); return xMul(xEval(n.a), xConst(rdiv(R(1n), [...B.values()][0].c))); }
+    case 'pow': return xPow(n);
+  }
+  throw new Error('bad node');
+}
+function xPow(n) {
+  let ex; try { ex = evalAst(n.b, []); } catch (e) { if (e instanceof ExpoSignal) throw new ScopeError('Towers of exponents (a variable power inside an exponent) are outside the current scope.'); throw e; }
+  if (!pIsConst(ex.d)) throw new ScopeError('Exponents must be polynomials in the variables.');
+  const dd = pConstVal(ex.d);
+  const eTerms = [...ex.n].map(([k, c]) => ({ mono: keyToMono(k), c: rdiv(c, dd) }));
+  const varPart = eTerms.filter(t => Object.keys(t.mono).length), c0t = eTerms.find(t => !Object.keys(t.mono).length);
+  const base = xEval(n.a);
+  const constPow = (B, k) => { // B^k for an integer constant k
+    if (!rIsInt(k)) throw new ScopeError('Fractional exponents are outside the current scope.');
+    const e = Number(k.n); if (Math.abs(e) > 400) throw new Error('Exponent too large (max 400)');
+    if (e < 0) { if (!xIsConst(B) || !B.size) throw new ScopeError('Negative powers of expressions with variables are outside the current scope here.'); return xConst(rpow([...B.values()][0].c, e)); }
+    let M = xConst(R(1n)); for (let i = 0; i < e; i++) M = xMul(M, B); return M;
+  };
+  if (!varPart.length) return constPow(base, c0t ? c0t.c : R(0n));
+  const lin = {};
+  for (const t of varPart) {
+    const vs = Object.keys(t.mono);
+    if (vs.length !== 1 || t.mono[vs[0]] !== 1) throw new ScopeError('Exponents must be linear in the variables, such as n, 2n + 1 or m + n.');
+    if (!rIsInt(t.c) || t.c.n < 0n) throw new ScopeError('Exponents with negative or fractional coefficients are outside the current scope.');
+    lin[vs[0]] = t.c.n; // BigInt: exact
+  }
+  if (base.size !== 1) throw new ScopeError(base.size ? 'The base of a variable power must be a number or a product of variables, such as 2^n, 6^n or x^n.' : '0 raised to a variable power is outside the current scope.');
+  const { m: bm, c: bc } = [...base.values()][0];
+  if (Object.keys(bm.x).length) throw new ScopeError('Towers of exponents (a variable power raised to a variable power) are outside the current scope.');
+  if (!rIsInt(bc)) throw new ScopeError('Fractional bases are outside the current scope.');
+  const x = {}; const addx = (k, s) => { let v = (x[k] || 0) + s; if (k.startsWith('-1~')) v %= 2; if (v) x[k] = v; else delete x[k]; };
+  let b = bc.n;
+  for (const w in lin) {
+    const aB = lin[w];
+    if (b < 0n && aB % 2n === 1n) addx('-1~' + w, 1);
+    if ((babs(b) > 1n || Object.keys(bm.p).length) && aB > 100000n) throw new ScopeError('Exponent coefficients above 100000 are outside the current scope.');
+    const a = Number(aB);
+    const ab = babs(b);
+    if (ab > 1n) { const fa = factor(ab); if (!fa.complete) throw new ScopeError('The base ' + ab + ' could not be factored.'); for (const [q, e] of fa.f) addx(q + '~' + w, e * a); }
+    for (const v in bm.p) addx(v + '~' + w, bm.p[v] * a);
+  }
+  const M = xFrom(xmono({}, x), R(1n));
+  return c0t ? xMul(M, constPow(base, c0t.c)) : M;
+}
+function buildExpo(pq, opts = {}) {
+  const X = pq.X; const steps = [];
+  if (!X.size) return { ok: false, error: 'The two sides are identical: every value is a solution.' };
+  let L = 1n; for (const t of X.values()) L = blcm(L, t.c.d);
+  let raw = [...X.values()].map(t => ({ c: t.c.n * (L / t.c.d), p: t.m.p, x: t.m.x }));
+  if (!raw.some(t => Object.keys(t.x).length)) return { ok: false, error: 'The variable powers cancel out: rewrite the equation without them.' };
+  if (L > 1n) steps.push('Cleared denominators.');
+  const g = raw.reduce((g, t) => bgcd(g, t.c), 0n); if (g > 1n) { raw.forEach(t => { t.c /= g; }); steps.push(`Divided by the common factor ${g}.`); }
+  const expVars = new Set(), all = new Set();
+  for (const t of raw) { for (const v in t.p) all.add(v); for (const k in t.x) { const [b, n] = k.split('~'); expVars.add(n); all.add(n); if (!/^-?\d+$/.test(b)) all.add(b); } }
+  const vars = [...all].sort((a, b) => a.length - b.length || a.localeCompare(b));
+  let terms = raw.map(t => ({ c: t.c, p: vars.map(v => t.p[v] || 0), f: Object.entries(t.x).map(([k, m]) => { const [b, n] = k.split('~'); return /^-?\d+$/.test(b) ? { b: BigInt(b), n: vars.indexOf(n), m } : { v: vars.indexOf(b), n: vars.indexOf(n), m }; }) }));
+  terms.sort((s, t) => (t.f.length - s.f.length) || (t.p.reduce((a, b) => a + b, 0) - s.p.reduce((a, b) => a + b, 0)));
+  if (terms[0].c < 0n) terms.forEach(t => { t.c = -t.c; });
+  if (opts.domain === 'Q') steps.push('Variables in exponents: the Analyzer treats these equations over the integers.');
+  const constraints = Object.assign({ positive: false, nonneg: false, nonzero: false, primitive: false, distinct: false }, opts.constraints || {});
+  const X2 = { ok: true, expo: true, vars, ev: vars.map(v => expVars.has(v)), terms, steps, domain: 'Z', constraints, src: [pq.latex] };
+  X2.tex = xTex(X2);
+  return X2;
+}
+// display: group the prime bases of each exponent variable back into one number, e.g. 2^n 3^n -> 6^n
+function xFactorsTex(t, vars) {
+  const by = new Map(); const parts = [];
+  for (const f of t.f) {
+    if (f.v !== undefined) { parts.push(`${varTex(vars[f.v])}^{${f.m > 1 ? f.m : ''}${varTex(vars[f.n])}}`); continue; }
+    const k = f.n + ':' + f.m; by.set(k, (by.get(k) || 1n) * f.b);
+  }
+  for (const [k, B] of by) { const [n, m] = k.split(':'); const bt = B < 0n ? `(${B})` : String(B); parts.unshift(`${bt}^{${+m > 1 ? m : ''}${varTex(vars[+n])}}`); }
+  return parts;
+}
+function xTermTex(t, vars, first) {
+  const mono = [...xFactorsTex(t, vars), monoTex(t.p, vars)].filter(Boolean).join(' \\cdot ');
+  const a = babs(t.c); const coef = a === 1n && mono ? '' : a.toString();
+  return (t.c < 0n ? (first ? '-' : ' - ') : (first ? '' : ' + ')) + coef + (coef && mono ? ' \\cdot ' : '') + mono;
+}
+function xTex(X) {
+  const nc = X.terms.filter(t => t.f.length || t.p.some(Boolean)), c = X.terms.find(t => !t.f.length && !t.p.some(Boolean));
+  return nc.map((t, i) => xTermTex(t, X.vars, !i)).join('') + ' = ' + (c ? (-c.c).toString() : '0');
+}
+function xText(X, pow = '**') { // plain text for code
+  return X.terms.map((t, i) => {
+    const parts = [];
+    for (const f of t.f) { const b = f.v !== undefined ? X.vars[f.v] : f.b < 0n ? '(' + f.b + ')' : String(f.b); parts.push(`${b}${pow}${f.m > 1 ? '(' + f.m + '*' + X.vars[f.n] + ')' : X.vars[f.n]}`); }
+    t.p.forEach((k, j) => { if (k) parts.push(X.vars[j] + (k > 1 ? pow + k : '')); });
+    const a = babs(t.c); const body = parts.length ? (a === 1n ? parts.join('*') : a + '*' + parts.join('*')) : a.toString();
+    return (t.c < 0n ? (i ? ' - ' : '-') : (i ? ' + ' : '')) + body;
+  }).join('');
+}
+const X_BITS = 60000;
+function xTermVal(t, vals) {
+  let v = t.c; if (v === 0n) return 0n;
+  for (let i = 0; i < vals.length; i++) if (t.p[i]) v *= vals[i] ** BigInt(t.p[i]);
+  for (const f of t.f) {
+    const e = vals[f.n] * BigInt(f.m); if (e < 0n) throw new Error('negative exponent');
+    const b = f.v !== undefined ? vals[f.v] : f.b;
+    if (babs(b) > 1n && Number(e) * bitlen(babs(b)) > X_BITS) throw new Error('number too large');
+    v *= b ** e;
+  }
+  return v;
+}
+const xVal = (X, vals) => X.terms.reduce((s, t) => s + xTermVal(t, vals), 0n);
+function xVerify(X, vals) { // vals: BigInt[] or strings
+  const why = [];
+  if (vals.length !== X.vars.length) return { ok: false, why: ['wrong number of values'] };
+  let v; try { v = vals.map(s => typeof s === 'bigint' ? s : rParse(String(s))); if (v.some(q => typeof q !== 'bigint' && q.d !== 1n)) return { ok: false, why: ['not all integers'] }; v = v.map(q => typeof q === 'bigint' ? q : q.n); } catch (e) { return { ok: false, why: ['not a number'] }; }
+  X.ev.forEach((e, i) => { if (e && v[i] < 0n) why.push(`the exponent ${X.vars[i]} is negative`); });
+  const c = X.constraints;
+  if (c.positive && v.some(q => q <= 0n)) why.push('not all positive');
+  if (c.nonneg && v.some(q => q < 0n)) why.push('not all nonnegative');
+  if (c.nonzero && v.some(q => q === 0n)) why.push('some variable is 0');
+  if (c.distinct && new Set(v.map(String)).size !== v.length) why.push('values are not distinct');
+  if (c.primitive && v.reduce((g, q) => bgcd(g, q), 0n) !== 1n) why.push('gcd is not 1');
+  if (why.length) return { ok: false, why };
+  try { const s = xVal(X, v); if (s !== 0n) why.push('the equation is off by ' + s); } catch (e) { why.push(e.message); }
+  return { ok: !why.length, why };
+}
+// polynomial in variable j (coefficient array, low -> high) after fixing every other variable; null if the degree is huge
+function xUnivariate(X, vals, j) {
+  const c = [];
+  for (const t of X.terms) {
+    let deg = t.p[j], v = t.c;
+    for (let i = 0; i < vals.length; i++) if (i !== j && t.p[i]) v *= vals[i] ** BigInt(t.p[i]);
+    for (const f of t.f) {
+      const e = vals[f.n] * BigInt(f.m);
+      if (f.v === j) { deg += Number(e); continue; }
+      const b = f.v !== undefined ? vals[f.v] : f.b;
+      if (babs(b) > 1n && Number(e) * bitlen(babs(b)) > X_BITS) return null;
+      v *= b ** e;
+    }
+    if (deg > 400) return null;
+    while (c.length <= deg) c.push(0n);
+    c[deg] += v;
+  }
+  return c;
+}
+function xSearch(X, opts = {}) {
+  const deadline = Date.now() + (opts.timeMs || 3000), maxExp = opts.maxExp || 200;
+  const E = [], Q = []; X.ev.forEach((e, i) => (e ? E : Q).push(i));
+  const lo = X.constraints.positive ? 1 : 0;
+  const sols = new Map(), fams = [];
+  const add = v => { const r = xVerify(X, v); if (r.ok) sols.set(v.join(','), v.map(String)); };
+  const B = Q.length <= 1 ? 0 : Q.length === 2 ? (opts.box || 60) : Q.length === 3 ? 12 : 5;
+  let H = lo - 1, stopped = null;
+  const solveAt = vals => {
+    if (!Q.length) { try { if (xVal(X, vals) === 0n) add(vals.slice()); } catch (e) { /* too large */ } return; }
+    const last = Q[Q.length - 1], free = Q.slice(0, -1);
+    const idx = free.map(() => -B);
+    for (;;) {
+      free.forEach((i, k) => { vals[i] = BigInt(idx[k]); });
+      const c = xUnivariate(X, vals, last);
+      if (c) {
+        if (c.every(z => z === 0n)) { if (fams.length < 12) fams.push(vals.map((z, i) => i === last ? null : z.toString())); for (const t of [0n, 1n, -1n, 2n]) { vals[last] = t; add(vals.slice()); } }
+        else for (const r of uIntRoots(c).roots) { vals[last] = r; add(vals.slice()); }
+      }
+      let k = 0; while (k < idx.length && idx[k] === B) { idx[k] = -B; k++; }
+      if (k === idx.length) break; idx[k]++;
+    }
+  };
+  outer: for (let h = lo; h <= maxExp; h++) {
+    if (!E.length && h > lo) break;
+    const t = E.map(() => lo);
+    for (;;) {
+      if (Math.max(...t, lo) === h || !E.length) {
+        if (Date.now() > deadline) { stopped = 'time'; break outer; }
+        const vals = new Array(X.vars.length).fill(0n); E.forEach((i, k) => { vals[i] = BigInt(t[k]); });
+        solveAt(vals);
+      }
+      let k = 0; while (k < t.length && t[k] === h) { t[k] = lo; k++; }
+      if (k >= t.length) break; t[k]++;
+    }
+    H = h;
+    if (sols.size > 400) { stopped = 'many'; break; }
+  }
+  return { solutions: [...sols.values()], H, box: B, stopped, families: fams, expIdx: E, polyIdx: Q };
+}
+/* congruences: exponents run over a full preperiod + period modulo m */
+function nModpow(b, e, m) { let r = 1 % m; b = ((b % m) + m) % m; while (e > 0) { if (e & 1) r = r * b % m; b = b * b % m; e = Math.floor(e / 2); } return r; }
+function carmichael(m) { // lambda(m) for small m
+  const fa = factor(BigInt(m)).f; let L = 1n;
+  for (const [p, k] of fa) { const l = p === 2n ? (k <= 2 ? (k === 1 ? 1n : 2n) : 2n ** BigInt(k - 2)) : (p - 1n) * p ** BigInt(k - 1); L = blcm(L, l); }
+  return Number(L);
+}
+const X_MODS = [2, 3, 4, 5, 7, 8, 9, 11, 13, 16, 17, 19, 23, 25, 27, 29, 31, 32, 37, 41, 43, 47, 49, 53, 59, 61, 64, 67, 71, 73, 79, 81, 97, 101, 103, 109, 113, 127, 128, 137, 163, 193, 241, 257];
+function xLocal(X, opts = {}) {
+  const deadline = Date.now() + (opts.timeMs || 2000); const checked = [], skipped = [];
+  const lo = X.constraints.positive ? 1 : 0;
+  const polyUse = X.vars.map((_, i) => X.terms.some(t => t.p[i] || t.f.some(f => f.v === i)));
+  for (const m of X_MODS) {
+    if (Date.now() > deadline) { skipped.push(m); continue; }
+    const fa = factor(BigInt(m)).f; const pre = Math.max(...[...fa.values()]); const lam = carmichael(m);
+    const ranges = X.vars.map((_, i) => X.ev[i] ? { from: lo, len: pre + (polyUse[i] ? Number(blcm(BigInt(lam), BigInt(m))) : lam) } : { from: 0, len: m });
+    const total = ranges.reduce((s, r) => s * r.len, 1);
+    if (total > 400000) { skipped.push(m); continue; }
+    const cs = X.terms.map(t => Number(((t.c % BigInt(m)) + BigInt(m)) % BigInt(m)));
+    const bs = X.terms.map(t => t.f.map(f => f.v === undefined ? Number(((f.b % BigInt(m)) + BigInt(m)) % BigInt(m)) : -1));
+    const v = ranges.map(r => r.from); let found = false;
+    for (;;) {
+      let s = 0;
+      for (let ti = 0; ti < X.terms.length; ti++) {
+        const t = X.terms[ti]; let w = cs[ti]; if (!w) continue;
+        for (let i = 0; i < v.length; i++) if (t.p[i]) w = w * nModpow(v[i], t.p[i], m) % m;
+        t.f.forEach((f, k) => { w = w * nModpow(f.v === undefined ? bs[ti][k] : v[f.v], v[f.n] * f.m, m) % m; });
+        s = (s + w) % m;
+      }
+      if (s === 0) { found = true; break; }
+      let k = 0; while (k < v.length && v[k] === ranges[k].from + ranges[k].len - 1) { v[k] = ranges[k].from; k++; }
+      if (k === v.length) break; v[k]++;
+    }
+    checked.push(m);
+    if (!found) return { obstruction: { m, pre, lam }, checked, skipped };
+  }
+  return { obstruction: null, checked, skipped };
+}
+/* multiplicative order of b modulo m (gcd(b, m) = 1), m a BigInt */
+function ordModBig(b, m) {
+  if (m === 1n) return 1n;
+  const fm = factor(m).f; let L = 1n;
+  for (const [p, k] of fm) { const l = p === 2n ? (k <= 2 ? (k === 1 ? 1n : 2n) : 2n ** BigInt(k - 2)) : (p - 1n) * p ** BigInt(k - 1); L = blcm(L, l); }
+  let o = L; const fl = factor(L).f;
+  for (const [q] of fl) while (o % q === 0n && modpow(b, o / q, m) === 1n) o /= q;
+  return o;
+}
+function ordModSmall(b, p, fpm1) { // p prime (Number), fpm1: prime factors of p-1
+  let o = p - 1; for (const q of fpm1) while (o % q === 0 && nModpow(b, o / q, p) === 1) o /= q; return o;
+}
+function smallPrimes(n) { const s = new Uint8Array(n + 1), out = []; for (let i = 2; i <= n; i++) { if (s[i]) continue; out.push(i); for (let j = i * i; j <= n; j += i) s[j] = 1; } return out; }
+const smallFactors = n => { const out = []; for (let p = 2; p * p <= n; p++) if (n % p === 0) { out.push(p); while (n % p === 0) n /= p; } if (n > 1) out.push(n); return out; };
+/* Pillai-type: c1 A^x + c2 B^y + c0 = 0 with constants A, B > 1 coprime. Complete solution with a proof:
+   small x checked directly; for x >= N, modulo A^N fixes y modulo T = ord(B mod A^N), and primes l with ord_l(B) | T
+   leave no residue for x (a "modular sieve"). Tries both roles (x large, or y large). */
+function xPillaiShape(X) {
+  if (X.vars.some((_, i) => !X.ev[i])) return null;
+  if (X.terms.length !== 3 || X.terms.some(t => t.p.some(Boolean) || t.f.some(f => f.v !== undefined || f.b < 0n))) return null;
+  const T0 = X.terms.filter(t => !t.f.length), Te = X.terms.filter(t => t.f.length);
+  if (T0.length !== 1 || Te.length !== 2) return null;
+  const nv = t => new Set(t.f.map(f => f.n));
+  const [s1, s2] = Te.map(nv); if (s1.size !== 1 || s2.size !== 1) return null;
+  const i = [...s1][0], j = [...s2][0]; if (i === j) return null;
+  const base = t => t.f.reduce((a, f) => a * f.b ** BigInt(f.m), 1n);
+  return { i, j, c1: Te[0].c, A: base(Te[0]), c2: Te[1].c, B: base(Te[1]), c0: T0[0].c };
+}
+function xLogExact(q, B) { if (q < 1n) return -1; let k = 0; while (q % B === 0n) { q /= B; k++; } return q === 1n ? k : -1; }
+function xPillai(X, opts = {}) {
+  const sh = xPillaiShape(X); if (!sh) return null;
+  const deadline = Date.now() + (opts.timeMs || 4000);
+  const { i, j, c1, A, c2, B, c0 } = sh;
+  if (bgcd(A, B) !== 1n) return { shape: sh, fail: 'the bases share a factor' };
+  const lo = X.constraints.positive ? 1 : 0;
+  const sols = [];
+  const pushSol = (x, y) => { const v = new Array(X.vars.length).fill(0n); v[i] = BigInt(x); v[j] = BigInt(y); if (xVerify(X, v).ok) sols.push(v.map(String)); };
+  const yFor = x => { const val = -(c0 + c1 * A ** BigInt(x)); if (val % c2 !== 0n) return -1; return xLogExact(val / c2, B); };
+  const xFor = y => { const val = -(c0 + c2 * B ** BigInt(y)); if (val % c1 !== 0n) return -1; return xLogExact(val / c1, A); };
+  // every term the same sign: none; c1, c2 the same sign: bounded
+  const sg = v => v < 0n ? -1 : 1;
+  if (sg(c1) === sg(c2) && sg(c2) === sg(c0)) return { shape: sh, done: true, how: 'signs', sols: [] };
+  if (sg(c1) === sg(c2)) {
+    let x = 0; while (babs(c1) * A ** BigInt(x) <= babs(c0)) { const y = yFor(x); if (y >= 0) pushSol(x, y); x++; }
+    return { shape: sh, done: true, how: 'bounded', xmax: x - 1, sols };
+  }
+  // unbounded case: try x large (modulo A^N), then y large (modulo B^N)
+  const P = smallPrimes(opts.pmax || 60000).filter(p => p > 2 || true);
+  const roles = [{ big: i, a: A, ca: c1, b: B, cb: c2, other: j, solveOther: yFor, isX: true }, { big: j, a: B, ca: c2, b: A, cb: c1, other: i, solveOther: xFor, isX: false }];
+  let best = null;
+  for (const R0 of roles) {
+    // smallest N beyond every small solution
+    for (let N = 1; N <= 64; N++) {
+      if (Date.now() > deadline) break;
+      const M = R0.a ** BigInt(N);
+      if (M > 1n << 120n) break;
+      const T = ordModBig(((R0.b % M) + M) % M, M); if (T > 3000000n) break;
+      const Tn = Number(T);
+      // allowed classes of the other exponent modulo T
+      const cls = []; let pw = 1n % M; const target = ((-c0) % M + M) % M; const cbm = ((R0.cb % M) + M) % M;
+      for (let r = 0; r < Tn; r++) { if ((cbm * pw) % M === target) cls.push(r); pw = pw * R0.b % M; if (cls.length > 64) break; }
+      if (cls.length > 64) continue;
+      const used = [];
+      const live = new Map(cls.map(r => [r, { U: 1, S: [0] }]));
+      const elim = new Map();
+      if (cls.length) {
+        for (const l of P) {
+          if (!live.size || Date.now() > deadline) break;
+          const L = BigInt(l); if (R0.a % L === 0n || R0.b % L === 0n) continue;
+          const fl = smallFactors(l - 1);
+          const tl = ordModSmall(Number(R0.b % L), l, fl); if (Tn % tl) continue;
+          const ul = ordModSmall(Number(R0.a % L), l, fl);
+          const ca = Number(((R0.ca % L) + L) % L), cb = Number(((R0.cb % L) + L) % L), cc = Number((((-c0) % L) + L) % L);
+          // discrete-log table of a modulo l
+          const dl = new Map(); let q = 1; for (let e = 0; e < ul; e++) { if (!dl.has(q)) dl.set(q, e); q = q * Number(R0.a % L) % l; }
+          let usedHere = false;
+          for (const [r, st] of [...live]) {
+            const rhs = ((cc - cb * nModpow(Number(R0.b % L), r % tl, l)) % l + l) % l;
+            let S;
+            if (ca === 0) S = rhs === 0 ? null : [];
+            else { const t = rhs * nModpow(ca, l - 2, l) % l; S = dl.has(t) ? [dl.get(t)] : []; }
+            if (S === null) continue;
+            const U2 = Number(blcm(BigInt(st.U), BigInt(ul)));
+            if (U2 > 200000 && S.length) continue;
+            const nx = [];
+            if (S.length) for (const a0 of st.S) for (let z = a0; z < U2; z += st.U) if (z % ul === S[0]) nx.push(z);
+            usedHere = true;
+            if (!nx.length) { live.delete(r); elim.set(r, l); } else live.set(r, { U: U2, S: nx });
+          }
+          if (usedHere) used.push({ l, tl, ul });
+        }
+      }
+      if (!live.size) {
+        // the big exponent is < N: enumerate it
+        const s2 = [];
+        for (let e = 0; e < N; e++) { const o = R0.solveOther(e); if (o >= 0) { const v = new Array(X.vars.length).fill(0n); v[R0.big] = BigInt(e); v[R0.other] = BigInt(o); if (xVerify(X, v).ok) s2.push(v.map(String)); } }
+        best = { shape: sh, done: true, how: 'sieve', N, M: M.toString(), T: Tn, cls, big: R0.big, other: R0.other, a: R0.a.toString(), b: R0.b.toString(), primes: used.filter(u => [...elim.values()].includes(u.l)).slice(0, 12), elim: [...elim].map(([r, l]) => [r, l]), sols: s2 };
+        break;
+      }
+    }
+    if (best) break;
+  }
+  if (best) return best;
+  return { shape: sh, done: false };
+}
+/* y^2 = c A^n + d and y^3 = c A^n + d (Ramanujan–Nagell type): n mod 3 (resp. mod 2) turns each case into a
+   Mordell curve Y^2 = X^3 + k; the page's Mordell table (proven integral points) then gives every solution. */
+function xMordellPlan(X) {
+  if (X.vars.length !== 2) return null;
+  const n = X.ev.findIndex(Boolean), y = X.ev.findIndex(e => !e); if (n < 0 || y < 0 || X.ev.filter(Boolean).length !== 1) return null;
+  let ty = null, te = null, d = 0n;
+  for (const t of X.terms) {
+    if (t.f.length) { if (te || t.p.some(Boolean) || t.f.some(f => f.v !== undefined || f.b < 0n || f.n !== n)) return null; te = t; }
+    else if (t.p[y]) { if (ty || t.p[n]) return null; ty = t; }
+    else if (t.p.some(Boolean)) return null; else d = t.c;
+  }
+  if (!ty || !te || d === 0n) return null;
+  const k = ty.p[y]; if (k !== 2 && k !== 3) return null;
+  const al = ty.c, c = te.c, A = te.f.reduce((a, f) => a * f.b ** BigInt(f.m), 1n);
+  const cases = [];
+  if (k === 2) { // (al y)^2 = -c al A^n - d al; n = 3m + r; Y = al y, X = A^m, u = -c al A^r, e = -d al: (uY)^2 = (uX)^3 + e u^2
+    const e = -d * al;
+    for (let r = 0; r < 3; r++) { const u = -c * al * A ** BigInt(r); cases.push({ r, u: u.toString(), K: (e * u * u).toString() }); }
+  } else { // (al y)^3 = -c al^2 A^n - d al^2; n = 2m + r; Z = al y, W = A^m, u = -c al^2 A^r, e = -d al^2: (u^2 W)^2 = (uZ)^3 - e u^3
+    const e = -d * al * al;
+    for (let r = 0; r < 2; r++) { const u = -c * al * al * A ** BigInt(r); cases.push({ r, u: u.toString(), K: (-e * u * u * u).toString() }); }
+  }
+  return { n, y, k, al: al.toString(), c: c.toString(), A: A.toString(), d: d.toString(), cases, period: k === 2 ? 3 : 2 };
+}
+// rows: {K: [x0, y0, x1, y1, ...] (Y >= 0) or undefined}. Returns solutions or {missing}
+function xMordellSolve(X, plan, rows) {
+  const missing = plan.cases.filter(cs => !rows[cs.K]).map(cs => cs.K); if (missing.length) return { missing };
+  const sols = new Map(); const per = [];
+  const A = BigInt(plan.A), al = BigInt(plan.al);
+  for (const cs of plan.cases) {
+    const u = BigInt(cs.u), flat = rows[cs.K]; const hits = [];
+    for (let q = 0; q < flat.length; q += 2) {
+      const XP = BigInt(flat[q]), YP = BigInt(flat[q + 1]);
+      for (const Ys of YP ? [YP, -YP] : [YP]) {
+        let m, yv;
+        if (plan.k === 2) { if (XP % u) continue; m = xLogExact(XP / u, A); if (m < 0) continue; if (Ys % (u * al)) continue; yv = Ys / (u * al); }
+        else { if (Ys % (u * u)) continue; m = xLogExact(Ys / (u * u), A); if (m < 0) continue; if (XP % (u * al)) continue; yv = XP / (u * al); }
+        const nv = BigInt(plan.period * m + cs.r);
+        const v = new Array(2); v[plan.n] = nv; v[plan.y] = yv;
+        if (xVerify(X, v).ok) { sols.set(v.join(','), v.map(String)); hits.push([XP.toString(), Ys.toString()]); }
+      }
+    }
+    per.push({ r: cs.r, K: cs.K, u: cs.u, npts: flat.length / 2, hits });
+  }
+  return { solutions: [...sols.values()], per };
+}
+/* Catalan: x^a - y^b = 1 (two variable powers and the constant 1, in any arrangement) */
+function xCatalanShape(X) {
+  if (X.terms.length !== 3) return null;
+  const c = X.terms.find(t => !t.f.length && !t.p.some(Boolean)); if (!c) return null;
+  const pw = X.terms.filter(t => t !== c); if (pw.length !== 2) return null;
+  for (const t of pw) if (t.p.some(Boolean) || t.f.length !== 1 || t.f[0].v === undefined || t.f[0].m !== 1 || babs(t.c) !== 1n) return null;
+  if (babs(c.c) !== 1n || pw[0].c !== -pw[1].c) return null;
+  const plus = pw.find(t => t.c === -c.c), minus = pw.find(t => t.c === c.c); // plus - minus = 1
+  const x = plus.f[0].v, a = plus.f[0].n, y = minus.f[0].v, b = minus.f[0].n;
+  if (new Set([x, a, y, b]).size !== 4 || X.vars.length !== 4 || X.ev[x] || X.ev[y]) return null;
+  return { x, a, y, b };
+}
+function xCatalan(X) {
+  const sh = xCatalanShape(X); if (!sh) return null;
+  const c = X.constraints; const anyOther = c.nonneg || c.nonzero || c.distinct || c.primitive;
+  const V = X.vars.map(varTex); const [x, a, y, b] = [V[sh.x], V[sh.a], V[sh.y], V[sh.b]];
+  const mk = (xv, av, yv, bv) => { const v = new Array(4); v[sh.x] = BigInt(xv); v[sh.a] = BigInt(av); v[sh.y] = BigInt(yv); v[sh.b] = BigInt(bv); return v; };
+  const sample = [], push = v => { if (xVerify(X, v).ok && !sample.some(w => w.join() === v.join())) sample.push(v.map(String)); };
+  push(mk(3, 2, 2, 3)); push(mk(-3, 2, 2, 3));
+  for (const [yv, bv] of [[1, 1], [2, 1], [2, 2], [3, 2], [2, 3], [5, 1]]) push(mk(yv ** bv + 1, 1, yv, bv));
+  for (const [xv, av] of [[2, 1], [2, 2], [3, 2], [2, 3]]) push(mk(xv, av, xv ** av - 1, 1));
+  if (!c.positive) { push(mk(5, 0, 0, 1)); push(mk(0, 3, -1, 3)); push(mk(1, 4, 0, 2)); push(mk(-1, 2, 0, 1)); }
+  const lines = c.positive ? [
+    `P:With every variable positive, Mihăilescu's theorem leaves only the cases where an exponent is 1. The solutions are exactly:`,
+    `${a} = 1:\\quad ${x} = ${y}^{${b}} + 1,\\quad ${y}, ${b} \\ge 1`,
+    `${b} = 1:\\quad ${y} = ${x}^{${a}} - 1,\\quad ${x} \\ge 2,\\ ${a} \\ge 1`,
+    `(${x}, ${a}, ${y}, ${b}) = (3, 2, 2, 3)\\quad (3^2 - 2^3 = 1)`,
+  ] : [
+    `P:The exponents are nonnegative integers. Mihăilescu's theorem settles the case where both exponents are at least 2 and both bases are at least 2 in absolute value; the remaining cases are elementary. The integer solutions are exactly:`,
+    `${a} = 1:\\quad ${x} = ${y}^{${b}} + 1\\quad (${y} \\in \\mathbb{Z},\\ ${b} \\ge 0)`,
+    `${b} = 1:\\quad ${y} = ${x}^{${a}} - 1\\quad (${x} \\in \\mathbb{Z},\\ ${a} \\ge 0)`,
+    `${a} = 0,\\ ${y} = 0:\\quad ${x} \\in \\mathbb{Z},\\ ${b} \\ge 1`,
+    `${y} = 0:\\quad ${x}^{${a}} = 1,\\ \\text{i.e. } ${x} = 1, \\text{ or } ${x} = -1 \\text{ with } ${a} \\text{ even};\\ ${b} \\ge 1`,
+    `${x} = 0,\\ ${y} = -1:\\quad ${a} \\ge 1,\\ ${b} \\text{ odd}`,
+    `(${x}, ${a}, ${y}, ${b}) = (\\pm 3, 2, 2, 3)`,
+  ];
+  return { shape: sh, settles: !anyOther, lines, sample };
+}
+/* literature notes for exponential shapes */
+function xNotes(X, extra = {}) {
+  const notes = []; const V = X.vars.map(varTex);
+  const mp = extra.mordell;
+  if (mp && mp.k === 2 && mp.A === '2' && BigInt(mp.al) * BigInt(mp.c) < 0n && BigInt(mp.d) * BigInt(mp.al) === 7n)
+    notes.push({ id: 'rn', title: 'The Ramanujan–Nagell equation', status: 'theorem', refs: ['ramanujan13', 'nagell48'], text: `Ramanujan (1913) asked whether 2ⁿ − 7 is a square only for n = 3, 4, 5, 7, 15; Nagell proved it in 1948. The page proves it again below, by reducing n modulo 3 to three Mordell curves.` });
+  else if (mp) notes.push({ id: 'rntype', title: `Ramanujan–Nagell type: ${mp.k === 2 ? 'square' : 'cube'} = c·A^n + d`, status: 'complete', refs: ['nagell48', 'cohn93', 'beukers81'], text: `Writing n = ${mp.period}m + r turns the equation into ${mp.period} Mordell curves Y² = X³ + k, whose integral points are known (here from the page's table of proven points, |k| ≤ 10⁴); the solutions are the points with X (or Y) of the right shape. This is the classical reduction (Nagell; Cohn).` });
+  if (extra.catalan) notes.push({ id: 'catalan', title: "Catalan's equation", status: 'theorem', refs: ['mihailescu', 'metsankyla'], text: `Catalan (1844) conjectured that 8 and 9 are the only consecutive perfect powers. Mihăilescu proved it in 2002: x^a − y^b = 1 with x, y, a, b ≥ 2 has only 3² − 2³ = 1.` });
+  if (extra.pillai) {
+    const sh = extra.pillai.shape;
+    notes.push({ id: 'pillai', title: `Two-term exponential equation (Pillai type)`, status: 'complete', refs: ['pillai31', 'bennett01', 'scottstyer'], text: `For fixed bases A = ${sh.A}, B = ${sh.B} the equation c₁A^${X.vars[sh.i]} + c₂B^${X.vars[sh.j]} = c has finitely many solutions (Pillai 1931, effectively by Baker's method). In practice a modular sieve usually proves the list complete. When the bases vary too, Pillai's conjecture (finitely many solutions of a^x − b^y = c for each c) is open.` });
+  }
+  // a^x + b^y = c^z with three constant bases
+  const pure = X.vars.every((_, i) => X.ev[i]) && X.terms.every(t => !t.p.some(Boolean) && t.f.every(f => f.v === undefined));
+  if (pure && X.terms.length === 3 && X.terms.every(t => t.f.length)) {
+    const bases = X.terms.map(t => t.f.reduce((a, f) => a * f.b ** BigInt(f.m), 1n)).map(Number).sort((p, q) => p - q);
+    const pyth = bases[0] ** 2 + bases[1] ** 2 === bases[2] ** 2;
+    notes.push({ id: 'sunit', title: 'Three exponential terms (S-unit equation)', status: 'finite', refs: pyth ? ['sierpinski55', 'jesmanowicz'] : ['mahler33', 'evertse'], text: `An equation a^x + b^y = c^z with fixed bases has finitely many solutions (Mahler 1933; the S-unit theorem), and Baker's method makes the bound effective.` + (pyth ? ` Here the bases form a Pythagorean triple: Jeśmanowicz conjectured (1956) that x = y = z = 2 is then the only solution in positive integers. Sierpiński proved it for 3, 4, 5 (1955); the conjecture is still open in general.` : ' The Analyzer does not yet prove completeness for three exponential terms; it searches.') });
+  }
+  // Lebesgue–Nagell: x^2 + D = y^n (a variable base)
+  const lnShape = X.terms.length === 3 && X.terms.some(t => t.f.length === 1 && t.f[0].v !== undefined && !t.p.some(Boolean)) && X.terms.some(t => !t.f.length && t.p.filter(Boolean).length === 1 && t.p.includes(2)) && X.terms.some(t => !t.f.length && !t.p.some(Boolean));
+  if (lnShape) notes.push({ id: 'ln', title: 'Lebesgue–Nagell type: x² + D = yⁿ', status: 'partial', refs: ['lebesgue1850', 'bms06'], text: `Lebesgue (1850) showed x² + 1 = yⁿ has no solutions with n ≥ 2 and x ≠ 0. Bugeaud, Mignotte and Siksek (2006) solved x² + D = yⁿ completely for 1 ≤ D ≤ 100 (modular methods with linear forms in logarithms). The Analyzer only searches here.` });
+  return notes;
+}
+/* code for Sage / Magma / SymPy */
+function xCodeFor(X, extra = {}) {
+  const V = X.vars, eq = xText(X), eqM = xText(X, '^');
+  const E = V.filter((_, i) => X.ev[i]), Q = V.filter((_, i) => !X.ev[i]);
+  const mp = extra.mordell;
+  if (mp) {
+    const nV = V[mp.n], yV = V[mp.y];
+    const sage = `# Integer solutions of ${eq.replace(/\*\*/g, '^')} = 0, with ${nV} >= 0.
+# Write ${nV} = ${mp.period}*m + r. Then each r gives a Mordell curve Y^2 = X^3 + K, whose integral points Sage finds
+# provably (E.integral_points()); the solutions come from the points whose coordinates have the right shape.
+al, c, A, d = ${mp.al}, ${mp.c}, ${mp.A}, ${mp.d}      # the equation is al*${yV}^${mp.k} + c*A^${nV} + d = 0
+print("Equation: %s*${yV}^${mp.k} + %s*%s^${nV} + %s = 0, ${nV} >= 0" % (al, c, A, d))
+def power_of(q, A):
+    """the m >= 0 with A^m == q, or None"""
+    if q < 1: return None
+    m = 0
+    while q % A == 0: q //= A; m += 1
+    return m if q == 1 else None
+SOLUTIONS = []
+for r in range(${mp.period}):
+    u = ${mp.k === 2 ? '-c*al*A^r' : '-c*al^2*A^r'}
+    K = ${mp.k === 2 ? '(-d*al)*u^2' : '(d*al^2)*u^3'}
+    E = EllipticCurve([0, 0, 0, 0, K])
+    pts = E.integral_points(both_signs=True)
+    print("r = %d: with ${nV} = ${mp.period}m + %d, the equation becomes Y^2 = X^3 + (%d)  [%s]" % (r, r, K, ${mp.k === 2 ? `"Y = u*al*${yV}, X = u*A^m, u = %d" % u` : `"X = u*al*${yV}, Y = u^2*A^m, u = %d" % u`}))
+    print("   integral points (both signs of Y): %s" % [(P[0], P[1]) for P in pts])
+    for P in pts:
+        X0, Y0 = ZZ(P[0]), ZZ(P[1])
+        ${mp.k === 2 ? `if X0 % u or Y0 % (u*al): continue
+        m = power_of(X0 // u, A); y = Y0 // (u*al)` : `if Y0 % (u^2) or X0 % (u*al): continue
+        m = power_of(Y0 // u^2, A); y = X0 // (u*al)`}
+        if m is None: continue
+        n = ${mp.period}*m + r
+        print("   point (%d, %d) gives ${nV} = %d, ${yV} = %d" % (X0, Y0, n, y))
+        SOLUTIONS.append(${mp.n === 0 ? '(n, y)' : '(y, n)'})
+SOLUTIONS = sorted(set(SOLUTIONS))
+print("SOLUTIONS", SOLUTIONS, " # as (${V.join(', ')})")`;
+    const magma = `// ${eqM} = 0, ${nV} >= 0: ${nV} = ${mp.period}m + r turns it into Mordell curves Y^2 = X^3 + K.
+al := ${mp.al}; c := ${mp.c}; A := ${mp.A}; d := ${mp.d};
+for r in [0..${mp.period - 1}] do
+  u := ${mp.k === 2 ? '-c*al*A^r' : '-c*al^2*A^r'}; K := ${mp.k === 2 ? '(-d*al)*u^2' : '(d*al^2)*u^3'};
+  print "r =", r, " curve Y^2 = X^3 +", K;
+  print "  integral points:", IntegralPoints(EllipticCurve([0, K]));
+end for;`;
+    return { sage, magma, sympy: xSympySearch(X), about: `Sage and Magma prove the integral points on each Mordell curve, which settles the equation; the SymPy code is a bounded search.` };
+  }
+  return { sage: xSageSearch(X), magma: `// ${eqM} = 0 with ${E.join(', ')} >= 0: a bounded search.\nfor ${E.map(v => v + ' in [0..40]').join(', ')} do\n  ${Q.length ? `// solve for ${Q.join(', ')} by brute force in a box\n  ` : ''}${Q.length ? Q.map(v => `for ${v} in [-200..200] do`).join(' ') + ' ' : ''}if ${eqM} eq 0 then print <${V.join(', ')}>; end if;${Q.length ? ' end for;'.repeat(Q.length) : ''}\nend for;`, sympy: xSympySearch(X), about: 'No general algorithm solves exponential equations; this code is a bounded search, so it can find solutions but cannot prove the list is complete.' };
+}
+function xSageSearch(X) {
+  const V = X.vars, eq = xText(X); const E = V.filter((_, i) => X.ev[i]), Q = V.filter((_, i) => !X.ev[i]);
+  const last = Q[Q.length - 1], free = Q.slice(0, -1);
+  return `# Integer solutions of ${eq.replace(/\*\*/g, '^')} = 0, exponents ${E.join(', ')} >= 0: a bounded search (not a proof of completeness).
+H = 40   # exponents up to H${free.length ? `\nB = 60   # |${free.join('|, |')}| up to B` : ''}
+print("Searching ${E.join(', ')} in [0, %d]${free.length ? `, ${free.join(', ')} in [-%d, %d]` : ''}${last ? `, solving exactly for ${last}` : ''}" % (H${free.length ? ', B, B' : ''}))
+${last ? `R.<${last}> = ZZ[]\n` : ''}found = []
+import itertools
+for (${E.join(', ')}${E.length === 1 ? ',' : ''}) in itertools.product(range(H + 1), repeat=${E.length}):
+${free.length ? `    for (${free.join(', ')}${free.length === 1 ? ',' : ''}) in itertools.product(range(-B, B + 1), repeat=${free.length}):\n` : ''}${(free.length ? '    ' : '')}    ${last ? `f = R(${eq})\n${free.length ? '        ' : '    '}if f == 0: print("  every ${last} works when", (${V.filter(v => v !== last).join(', ')}${V.length === 2 ? ',' : ''})); continue\n${free.length ? '        ' : '    '}for ${last}0, mult in f.roots():\n${free.length ? '            ' : '        '}found.append((${V.map(v => v === last ? last + '0' : v).join(', ')}))` : `if ${eq} == 0: found.append((${V.join(', ')}))`}
+for s in found: print("  solution (${V.join(', ')}) =", s)
+print("%d solutions found in this range" % len(found))`;
+}
+function xSympySearch(X) {
+  const V = X.vars, eq = xText(X); const E = V.filter((_, i) => X.ev[i]), Q = V.filter((_, i) => !X.ev[i]);
+  const last = Q[Q.length - 1], free = Q.slice(0, -1);
+  return `# Bounded search for ${eq.replace(/\*\*/g, '^')} = 0 with ${E.join(', ')} >= 0 (finds solutions; does not prove completeness)
+import itertools
+${Q.length ? `${Q.join(', ')} = symbols('${Q.join(' ')}', integer=True)\n` : ''}H = 30
+found = []
+for (${E.join(', ')}${E.length === 1 ? ',' : ''}) in itertools.product(range(H + 1), repeat=${E.length}):
+${free.length ? `    for (${free.join(', ')}${free.length === 1 ? ',' : ''}) in itertools.product(range(-30, 31), repeat=${free.length}):\n` : ''}${free.length ? '    ' : ''}    ${last ? `p = Poly(${eq}, ${last})\n${free.length ? '        ' : '    '}for r in roots(p, filter='Z'):\n${free.length ? '            ' : '        '}found.append((${V.map(v => v === last ? 'r' : v).join(', ')}))` : `if ${eq} == 0: found.append((${V.join(', ')}))`}
+print("(${V.join(', ')}) found:", found)`;
+}
+
 /* ================= Extra helpers used by the page and by Claude's tools ================= */
 function identityCheck(lhs, rhs) {
   const p = parseEquation(String(lhs) + ' = ' + String(rhs));
   if (!p.ok) throw new Error(p.error);
+  if (p.expo) throw new Error('identity checks need fixed exponents');
   const num = clearToInt(p.rf.n); const vs = [...pVars(num)].sort();
   const ts = sortTerms(polyToTerms(num, vs));
   return { identical: ts.length === 0, difference_numerator: ts.length ? termsText(ts, vs) : '0' };
@@ -2826,6 +3418,8 @@ return {
   classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, verify, parseAssignment, checkConstraints,
   solveLinearZ, pellFundamental, pellBySquare, log10Big, cattleHerd, CATTLE_V, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
   KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,
+  twoSquaresAll, sumSquaresReps, jacobiR4, gaussForm,
+  buildExpo, xVal, xVerify, xSearch, xLocal, xPillai, xPillaiShape, xMordellPlan, xMordellSolve, xCatalan, xNotes, xCodeFor, xTex, xText,
   curveForm, smoothCheck, cubicAnalysis, cubicThird, cubicGroup, cubicWeierstrass, shTorsion, fEval, primT, cubicReport, weierTex, cubicSlices,
 };
 }

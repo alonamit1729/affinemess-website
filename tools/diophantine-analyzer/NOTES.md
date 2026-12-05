@@ -250,3 +250,31 @@ an API key behind a small server.
   many points of a ray unless something is constant along it (checked; then it falls back to the search).
 - Not covered: Primitive (gcd = 1) with these; inequality input such as x ≤ 5 (the Analyzer has no such input yet).
 - Checked: 40 random small systems against brute force, no mismatch; benchmark 81/6/3/0.
+
+## Exponential equations (2026-12-05, roadmap family 1)
+- A variable in an exponent no longer stops the parser: `evalAst` throws `ExpoSignal`, `parseEquation` re-reads the sides with
+  `xEval` (exponential polynomials), and `buildProblem` returns `{ ok: false, expo: X }` so the polynomial pipeline never sees
+  it; app.js `runExpo` takes over (`S.X`; `renderAll`, `verdict`, `allSolutions` delegate). Exponents are nonnegative integers;
+  bases are integers (factored into primes, so 4^n = 2^(2n), 6^n = 2^n 3^n) or products of variables (x^n); exponents linear
+  with nonnegative coefficients. Towers, sums as bases, and systems are rejected with a scope message. Only over Z.
+- Methods: `xLocal` (congruences: each exponent runs over preperiod + period mod m, so an obstruction is a proof);
+  `xMordellPlan`/`xMordellSolve` (α y^2 + c A^n + d = 0: n = 3m + r gives Y^2 = X^3 + e u^2 with u = −cαA^r; cubes with n = 2m + r;
+  the Mordell table's proven points finish it, so Ramanujan–Nagell is proved on the page); `xPillai` (c1 A^x + c2 B^y + c0 = 0,
+  gcd(A, B) = 1: bounded when the variable terms share a sign; otherwise for x ≥ N, mod A^N fixes y mod T = ord(B), and primes ℓ
+  with ord_ℓ(B) | T kill every class of x: tries both roles, N ≤ 64, T ≤ 3·10^6); `xCatalan` (x^a − y^b = 1: complete description,
+  Mihăilescu plus the elementary cases; settles with no constraint or "positive"); `xSearch` (exponents by increasing max, last
+  non-exponent variable solved exactly). Literature notes in `xNotes` (Ramanujan–Nagell, Pillai, S-unit / Jeśmanowicz, Lebesgue–Nagell).
+- Random check: 150 random c1 A^x − c2 B^y = c, 83 proven by the sieve, 0 disagreements with brute force (exponents ≤ 70).
+  tests/expo_test.js. Benchmark regime 11 (7 cases). Not yet: three exponential terms (3^x + 4^y = 5^z is only searched), shared
+  bases (2^x − 2^y = 6 is only searched), Lebesgue–Nagell x^2 + D = y^n, the picture, Ask Claude tools for these equations.
+
+## Sums of three and four squares (2026-12-05, roadmap family 2)
+- Legendre / Hasse–Minkowski over Q was already complete (`quadricSolve`). New: `sumSquaresSolver` (app.js) for x1² + … + xk² = n,
+  k = 3, 4: Gauss–Legendre (n = 4^a(8b+7) → none), otherwise every representation up to signs and order (`sumSquaresReps`: largest
+  coordinate first, the last two from Z[i] via Cornacchia, `twoSquaresAll`), count checked against Jacobi's r4 for k = 4. Constraints
+  positive, ≥ 0, ≠ 0, gcd = 1 are applied to the representatives; "distinct" falls back. More than 3000 solutions: one per orbit is listed.
+  tests/squares_test.js (r3, r4 vs brute force to 400).
+- Pre-merge fixes (Dot, 2026-12-05): exponent coefficients stay BigInt (only the parity matters for a −1 base; other bases refuse
+  coefficients above 10^5 rather than round); `xVerify` applies gcd = 1; the squares count is the number of solutions the verifier
+  accepts (constraints and excluded denominators), and with excluded denominators and more than 3000 solutions the solver steps aside.
+  Rule: every count or certificate goes through the same verifier as the listed solutions.

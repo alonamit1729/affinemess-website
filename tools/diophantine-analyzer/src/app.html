@@ -285,7 +285,7 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
       <h3>What counts as an answer</h3>
       <p>Every solution the Analyzer shows has been substituted back into the equations with exact integer arithmetic, whoever proposed it: the search, a published table, <span data-claude-only>Claude, </span>or you. A "no solutions" verdict comes with a certificate: a modulus with no solutions, an empty real locus, or a finite region enumerated completely. When the Analyzer only searched, it says how far.</p>
       <h3>Scope</h3>
-      <p>Pure polynomial Diophantine equations: exponents are fixed numbers, no factorials, no variables restricted to primes. Fractions are allowed; the Analyzer clears denominators and remembers which values are excluded.</p>
+      <p>Polynomial Diophantine equations, and single exponential equations such as 2<sup>n</sup> − 7 = x<sup>2</sup> or 3<sup>x</sup> − 2<sup>y</sup> = 1, where a variable in an exponent ranges over the nonnegative integers (over ℤ only). No factorials, no variables restricted to primes. Fractions are allowed; the Analyzer clears denominators and remembers which values are excluded.</p>
       <h3>Typing</h3>
       <p><code>6x^3 - 8x^2y = 4</code>, <code>y² = x³ + 17</code>, <code>(x^5-1)/(x-1) = y^2</code>, <code>a/(b+c)+b/(c+a)+c/(a+b) = 4</code>. Implicit multiplication works; <code>x1</code> and <code>x_1</code> are subscripted variables; <code>xy</code> means <span class="tex" data-tex="x\cdot y">x·y</span>.</p>
       <h3>The picture</h3>

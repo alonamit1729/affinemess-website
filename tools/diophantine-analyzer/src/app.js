@@ -67,6 +67,20 @@ const httpsLink = (u, label) => (/^https:\/\//.test(u || '') ? `<a href="${esc(u
 
 /* ---------------- curated bibliography ---------------- */
 const REFS = {
+  ramanujan13: { c: 'S. Ramanujan, Question 464, J. Indian Math. Soc. 5 (1913) 120.' },
+  nagell48: { c: 'T. Nagell, Løsning til oppgave nr 2, Norsk Mat. Tidsskr. 30 (1948) 62–64; in English: The Diophantine equation x² + 7 = 2ⁿ, Ark. Mat. 4 (1961) 185–187.', u: 'https://doi.org/10.1007/BF02592006' },
+  cohn93: { c: 'J. H. E. Cohn, The Diophantine equation x² + C = yⁿ, Acta Arith. 65 (1993) 367–381.', u: 'https://doi.org/10.4064/aa-65-4-367-381' },
+  beukers81: { c: 'F. Beukers, On the generalized Ramanujan–Nagell equation I, Acta Arith. 38 (1981) 389–410.', u: 'https://doi.org/10.4064/aa-38-4-389-410' },
+  pillai31: { c: 'S. S. Pillai, On the inequality 0 < aˣ − bʸ ≤ n, J. Indian Math. Soc. 19 (1931) 1–11.' },
+  bennett01: { c: 'M. A. Bennett, On some exponential equations of S. S. Pillai, Canad. J. Math. 53 (2001) 897–922.', u: 'https://doi.org/10.4153/CJM-2001-036-6' },
+  scottstyer: { c: 'R. Scott and R. Styer, On pˣ − qʸ = c and related three term exponential Diophantine equations with prime bases, J. Number Theory 105 (2004) 212–234.', u: 'https://doi.org/10.1016/j.jnt.2003.11.008' },
+  sierpinski55: { c: 'W. Sierpiński, O równaniu 3ˣ + 4ʸ = 5ᶻ, Wiadom. Mat. 1 (1955/56) 194–195.' },
+  jesmanowicz: { c: 'L. Jeśmanowicz, Several remarks on Pythagorean numbers, Wiadom. Mat. 1 (1955/56) 196–202.' },
+  mahler33: { c: 'K. Mahler, Zur Approximation algebraischer Zahlen I, Math. Ann. 107 (1933) 691–730.', u: 'https://doi.org/10.1007/BF01448915' },
+  evertse: { c: 'J.-H. Evertse and K. Győry, Unit Equations in Diophantine Number Theory, Cambridge Studies in Advanced Mathematics 146, CUP, 2015.', u: 'https://doi.org/10.1017/CBO9781316160749' },
+  lebesgue1850: { c: 'V. A. Lebesgue, Sur l\'impossibilité, en nombres entiers, de l\'équation xᵐ = y² + 1, Nouv. Ann. Math. (1) 9 (1850) 178–181.' },
+  bms06: { c: 'Y. Bugeaud, M. Mignotte and S. Siksek, Classical and modular approaches to exponential Diophantine equations II. The Lebesgue–Nagell equation, Compos. Math. 142 (2006) 31–62.', u: 'https://doi.org/10.1112/S0010437X05001739' },
+  bugeaudexp: { c: 'Y. Bugeaud, Linear Forms in Logarithms and Applications, IRMA Lectures in Mathematics and Theoretical Physics 28, EMS, 2018.', u: 'https://doi.org/10.4171/183' },
   grechuk: { c: 'B. Grechuk, Polynomial Diophantine Equations: A Systematic Approach, Springer, 2024.', u: 'https://link.springer.com/book/10.1007/978-3-031-62949-5' },
   grechukarxiv: { c: 'B. Grechuk, Diophantine equations: a systematic approach, arXiv:2108.08705.', u: 'https://arxiv.org/abs/2108.08705' },
   grechukopen: { c: 'B. Grechuk, A systematic approach to Diophantine equations: open problems (updated list), arXiv:2404.08518.', u: 'https://arxiv.org/abs/2404.08518' },
@@ -207,6 +221,10 @@ const EXAMPLES = [
   { l: 'Hyperboloid: x² + y² = z² + 1 (3D, all points)', e: ['x^2 + y^2 = z^2 + 1'], v: 'all' },
   { l: 'Disguised Mordell pair: yz = x³ + 17, y² = z²', e: ['yz = x^3 + 17', 'y^2 = z^2'] },
   { l: 'Legendre: 3x² + 4y² = 5z²', e: ['3x^2 + 4y^2 = 5z^2'] },
+  { l: 'Ramanujan–Nagell: 2ⁿ − 7 = x²', e: ['2^n - 7 = x^2'] },
+  { l: 'Pillai type: 2ˣ − 3ʸ = 13', e: ['2^x - 3^y = 13'] },
+  { l: "Catalan: xᵃ − yᵇ = 1", e: ['x^a - y^b = 1'], c: { positive: true } },
+  { l: 'Sierpiński: 3ˣ + 4ʸ = 5ᶻ', e: ['3^x + 4^y = 5^z'] },
   { l: "Selmer's cubic: 3x³ + 4y³ + 5z³ = 0", e: ['3x^3 + 4y^3 + 5z^3 = 0'] },
   { l: "Lucas's cannonballs: 1² + ⋯ + n² = m²", e: ['n(n+1)(2n+1)/6 = m^2'] },
   { l: 'Euler bricks', e: ['a^2 + b^2 = d^2', 'a^2 + c^2 = e^2', 'b^2 + c^2 = f^2'], c: { positive: true } },
@@ -312,6 +330,9 @@ onmessage=(e)=>{const {id,op,P,opts}=e.data;try{let out;
 if(op==='local')out=DE.localCheck(P,opts);
 else if(op==='box'){const b=DE.boundedBox(P);out=b?{box:{lo:b.lo.map(String),hi:b.hi.map(String),reason:b.reason},res:DE.enumerateBox(P,b,opts)}:null;}
 else if(op==='search')out=DE.search(P,opts);
+else if(op==='xlocal')out=DE.xLocal(P,opts);
+else if(op==='xpillai')out=DE.xPillai(P,opts);
+else if(op==='xsearch')out=DE.xSearch(P,opts);
 else if(op==='cubic')out=DE.cubicReport(P,opts);
 else if(op==='eslp')out=DE.eslpSearch(P,DE.eslpData(P),opts);
 else if(op==='bmsmall'){out=DE.bmEvalA(opts.N,opts.row,opts.k,opts.T);out=out&&out.map(String);}
@@ -363,7 +384,8 @@ function run() {
   S.ran = { l: S.lines.filter(l => l.trim()), d: S.domain, c: Object.keys(S.cons).filter(k => S.cons[k]) }; // the analyzed snapshot (Ask Claude link)
   const lines = S.lines.filter(l => l.trim());
   const P = DE.buildProblem(lines, { domain: S.domain, constraints: S.cons });
-  S.P = P; S.res = {}; S.claude = null; S.idLog = []; S.runId++; jobs.cancel();
+  S.P = P; S.res = {}; S.claude = null; S.idLog = []; S.runId++; jobs.cancel(); S.X = null;
+  if (P.expo) { runExpo(P.expo); return; } // variables in exponents: a separate pipeline
   if (!P.ok) { S.cls = null; renderAll(); plotSetup(); return; }
   S.cls = DE.classify(P);
   const std = DE.standardNames(P, S.cls); const P2 = std && DE.renameProblem(P, std.map);
@@ -973,7 +995,40 @@ function quickSolvers() {
     const N = DE.formPlusConst(eq).m; const pairs = DE.sumTwoSquares(N);
     if (pairs) { const [i, j] = used; const out = new Set(); for (const [a, b] of pairs) for (const [u, v] of [[a, b], [b, a]]) for (const su of [1n, -1n]) for (const sv of [1n, -1n]) { const val = P.vars.map(() => '0'); val[i] = (su * u).toString(); val[j] = (sv * v).toString(); if (DE.verify(P, rationalTuple(val)).ok) out.add(val.join('|')); } const sols = [...out].map(s => s.split('|')); Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, cert: `Checked every ${DE.varTex(P.vars[i])} with ${DE.varTex(P.vars[i])}² ≤ ${N}.` }); }
   }
+  const s34 = fam('threesquares') || fam('foursquares');
+  if (!C.final && s34 && P.domain === 'Z' && P.eqs.length === 1) sumSquaresSolver(P, eq, C);
   S.res.complete = Object.keys(C).length ? C : null;
+}
+// x1² + ... + xk² = n (k = 3, 4): every representation up to signs and order, from two squares in Z[i] (Gauss–Legendre for k = 3)
+function sumSquaresSolver(P, eq, C) {
+  const fp = DE.formPlusConst(eq); if (!fp) return; const k = fp.form.length, N = fp.m, used = DE.usedVars(eq);
+  if ((k !== 3 && k !== 4) || used.length !== k || N < 0n) return;
+  const cons = S.cons; if (cons.distinct) return;
+  const V = used.map(i => DE.varTex(P.vars[i])); const lhs = V.map(v => v + '^2').join(' + ');
+  const gf = k === 3 ? DE.gaussForm(N) : null;
+  if (gf) { Object.assign(C, { final: true, verdict: 'none', freeOK: true, cert: `Gauss–Legendre three-square theorem: $n$ is a sum of three squares unless $n = 4^a(8b + 7)$. Here $${N} = 4^{${gf.a}}\\cdot(8\\cdot ${gf.b} + 7)$.` }); return; }
+  const r = DE.sumSquaresReps(N, k, { deadline: Date.now() + 1500 }); if (r.timeout) return;
+  const fact = m => { let f = 1n; for (let i = 2n; i <= BigInt(m); i++) f *= i; return f; };
+  const signsOn = !(cons.positive || cons.nonneg);
+  const keep = r.reps.filter(t => !((cons.positive || cons.nonzero) && t.some(x => x === 0n)) && !(cons.primitive && t.reduce((g, x) => DE.bgcd(g, x), 0n) !== 1n));
+  const count = t => { const m = new Map(); t.forEach(x => m.set(x, (m.get(x) || 0) + 1)); let c = fact(k); for (const v of m.values()) c /= fact(v); return c * (signsOn ? 2n ** BigInt(t.filter(x => x !== 0n).length) : 1n); };
+  let total = keep.reduce((s, t) => s + count(t), 0n);
+  if (total > 3000n && P.exclusions.length) return; // too many to verify one by one against the excluded denominators
+  const put = t => { const v = P.vars.map(() => '0'); used.forEach((i, j) => { v[i] = t[j].toString(); }); return v; };
+  let sols = [];
+  if (total <= 3000n) { const seen = new Set(); const perms = arr => arr.length <= 1 ? [arr] : arr.flatMap((x, i) => perms(arr.slice(0, i).concat(arr.slice(i + 1))).map(p => [x, ...p]));
+    for (const t of keep) for (const p of perms(t)) for (let mask = 0; mask < (signsOn ? 1 << k : 1); mask++) { const q = p.map((x, j) => (mask >> j & 1) ? -x : x); if (q.some((x, j) => (mask >> j & 1) && x === 0n)) continue; const key = q.join(); if (seen.has(key)) continue; seen.add(key); const v = put(q); if (DE.verify(P, rationalTuple(v)).ok) sols.push(v); } }
+  else sols = keep.map(put).filter(v => DE.verify(P, rationalTuple(v)).ok);
+  if (total <= 3000n) total = BigInt(sols.length); // every listed solution passed the verifier: constraints and excluded denominators
+  const orbits = total <= 3000n ? new Set(sols.map(v => used.map(i => BigInt(v[i].replace('-', ''))).sort((x, y) => (x < y ? 1 : x > y ? -1 : 0)).join())).size : keep.length;
+  const r4 = k === 4 && signsOn && !cons.nonzero && !cons.primitive && !P.exclusions.length ? DE.jacobiR4(N) : null;
+  const jac = r4 != null ? (r4 === total ? ` Jacobi's four-square theorem gives the same count: $r_4(${N}) = 8\\sum_{d \\mid ${N},\\ 4 \\nmid d} d = ${r4}$.` : null) : '';
+  if (jac === null) { console.warn('four squares: count disagrees with Jacobi', N, total, r4); return; }
+  const how = `Every solution, up to signs and order, has $${V[0]} \\ge \\dots \\ge ${V[k - 1]} \\ge 0$ with $${V[0]}^2 \\ge ${N}/${k}$; for each choice of the larger coordinates, the last two squares come from factoring what remains in the Gaussian integers $\\mathbb{Z}[i]$ (Fermat–Euler).`;
+  const big = total > 3000n;
+  Object.assign(C, { final: true, verdict: total ? 'complete' : 'none', solutions: sols,
+    vtext: total ? `Complete: ${total.toLocaleString('en-US')} solution${total === 1n ? '' : 's'} (${orbits} up to ${signsOn ? 'signs and ' : ''}order)${big ? '; one of each is listed' : ''}.` : 'No solutions satisfying the constraints.',
+    cert: (k === 4 ? `Lagrange: every $n \\ge 0$ is a sum of four squares. ` : `Gauss–Legendre: $${N}$ is not of the form $4^a(8b + 7)$, so it is a sum of three squares. `) + how + jac });
 }
 // a linear system over Q: Gauss-Jordan elimination with exact rationals. Every solution: the pivot unknowns in terms of
 // the free ones, which range over Q; no solution when a row reduces to 0 = c with c != 0.
@@ -1235,6 +1290,7 @@ function knownData() {
 
 /* ---------------- collect solutions from every source ---------------- */
 function allSolutions() {
+  if (S.X) return expoSolutions();
   const C0 = S.res && S.res.complete, sig = [S.P, S.res, C0, C0 && C0.solutions, C0 && C0.solutions && C0.solutions.length, S.res && S.res.box, S.res && S.res.search, S.res && S.res.search && S.res.search.solutions.length, S.res && S.res.known, S.kb, S.kb.length, S.claude, S.claude && S.claude.sols && S.claude.sols.filter(s => s.ok).length, S.showTrivial, S.sessionCerts && S.sessionCerts.length];
   if (allSolutions.memo && allSolutions.memo.sig.every((x, i) => x === sig[i])) return allSolutions.memo.out;
   const out = allSolutions0(); allSolutions.memo = { sig, out }; return out;
@@ -1320,6 +1376,7 @@ function groupTex(g, sym) {
 }
 /* ---------------- verdict ---------------- */
 function verdict() { // a variable that occurs only in a denominator: only solvers that account for it may claim completeness
+  if (S.X) return expoVerdict();
   const v = verdict0(); if (!v || !S.P || !S.P.ok) return v;
   const C = S.res.complete, free = freeVarsOf(S.P); if (!free.length || (C && C.freeOK) || !['complete', 'none'].includes(v.b)) return v;
   if (v.b === 'none' && S.res.local && S.res.local.obstruction && !(C && C.final)) return v; // a congruence obstruction holds for any value of the free variables
@@ -1371,7 +1428,7 @@ function coverText(s) {
   return `Every solution with ${o.length > 1 ? 'all of ' : ''}${lst} at most ${s.radius} in absolute value${s.rational ? ' (rational points in lowest terms, by numerators and denominator)' : ''} has been found; $${DE.varTex(s.solvedFor === 'the denominator' ? 'd' : s.solvedFor)}$ was solved for exactly.`
 }
 /* ---------------- rendering ---------------- */
-function renderAll() { renderVerdict(); renderClasses(); renderChecks(); renderSolutions(); renderClaudePanel(); renderElsewhere(); renderContribute(); }
+function renderAll() { if (S.X) { renderExpo(); return; } renderVerdict(); renderClasses(); renderChecks(); renderSolutions(); renderClaudePanel(); renderElsewhere(); renderContribute(); }
 const badge = (b, label) => b ? `<span class="badge ${b}">${esc(label || ({ complete: 'settled', none: 'no solutions', partial: 'partial', open: 'open', finite: 'finitely many', infinite: 'infinitely many' }[b] || b))}</span>` : '';
 const squash = s => String(s).replace(/\\cdot|\s+/g, '');
 function normSame(P) { return P.src.length === P.eqs.length && P.eqs.every((e, i) => squash(DE.eqTex(e, P.vars)) === squash(P.src[i])) && !P.steps.length; }
@@ -1515,6 +1572,132 @@ function renderSolutions() {
   el.innerHTML = head + body;
 }
 
+/* ---------------- exponential equations (variables in exponents) ---------------- */
+// S.X = { X (the engine's problem), cat, mplan, mres, pshape, pillai, notes, search }. The polynomial pipeline is off
+// (S.P.ok is false); renderAll, verdict and allSolutions hand over to the functions below.
+function runExpo(X) {
+  const E = S.X = { X, cat: DE.xCatalan(X), mplan: DE.xMordellPlan(X), pshape: DE.xPillaiShape(X) };
+  E.mres = expoMordell(E);
+  E.notes = DE.xNotes(X, { mordell: E.mplan, catalan: !!E.cat, pillai: E.pshape ? { shape: E.pshape } : null });
+  S.code = DE.xCodeFor(X, { mordell: E.mplan });
+  S.cls = null;
+  renderAll(); plotSetup();
+  const id = S.runId;
+  (async () => {
+    try {
+      S.res.local = await jobs.run('xlocal', X, { timeMs: 2500 }); if (id !== S.runId) return; renderAll();
+      if (E.pshape && !S.res.local.obstruction) {
+        S.res.solving = true; renderAll();
+        E.pillai = await jobs.run('xpillai', X, { timeMs: Math.max(3000, S.searchSec * 1000) }); if (id !== S.runId) return;
+        S.res.solving = false; renderAll();
+      }
+      if (expoSettled()) return;
+      S.res.searching = true; renderAll();
+      E.search = await jobs.run('xsearch', X, { timeMs: S.searchSec * 1000 }); if (id !== S.runId) return;
+      S.res.searching = false; renderAll();
+    } catch (e) { if (e.message !== 'cancelled') { S.res.jobError = e.message; S.res.searching = S.res.solving = false; renderAll(); } }
+  })();
+}
+function expoMordell(E) {
+  if (!E.mplan || !MT) return null; const rows = {};
+  for (const c of E.mplan.cases) { const k = BigInt(c.K), a = k < 0n ? -k : k; if (a > 0n && a <= BigInt(MT.N) && MT.d[c.K]) rows[c.K] = MT.d[c.K][3]; }
+  return DE.xMordellSolve(E.X, E.mplan, rows);
+}
+const expoSettled = () => { const E = S.X; return !!(E && ((E.cat && E.cat.settles) || (S.res.local && S.res.local.obstruction) || (E.mres && E.mres.solutions) || (E.pillai && E.pillai.done))); };
+function expoSolutions() {
+  const E = S.X; if (!E) return [];
+  const seen = new Map(); const add = (v, src) => { const k = v.join(','); if (seen.has(k)) { seen.get(k).src.add(src); return; } if (DE.xVerify(E.X, v).ok) seen.set(k, { vals: v.map(String), src: new Set([src]) }); };
+  if (E.cat) E.cat.sample.forEach(v => add(v, 'theorem'));
+  if (E.mres && E.mres.solutions) E.mres.solutions.forEach(v => add(v, 'complete'));
+  if (E.pillai && E.pillai.sols) E.pillai.sols.forEach(v => add(v, 'complete'));
+  if (E.search) E.search.solutions.forEach(v => add(v, 'search'));
+  return [...seen.values()];
+}
+const nSol = n => `${n} solution${n === 1 ? '' : 's'}`;
+function expoPillaiText(E) {
+  const p = E.pillai, sh = p.shape, X = E.X, V = X.vars.map(DE.varTex);
+  const eq = `${sh.c1}\\cdot ${sh.A}^{${V[sh.i]}} ${sh.c2 < 0n ? '-' : '+'} ${sh.c2 < 0n ? -sh.c2 : sh.c2}\\cdot ${sh.B}^{${V[sh.j]}} ${sh.c0 < 0n ? '-' : '+'} ${sh.c0 < 0n ? -sh.c0 : sh.c0} = 0`.replace(/(^|[ (])1\\cdot /g, '$1').replace(/^-1\\cdot /, '-');
+  if (p.how === 'signs') return `All three terms of $${eq}$ have the same sign, so their sum is never 0.`;
+  if (p.how === 'bounded') return `In $${eq}$ the two variable terms have the same sign, so each is at most the constant term in size: $${V[sh.i]} \\le ${p.xmax}$. Every such value was checked exactly.`;
+  const big = V[p.big], oth = V[p.other], cb = p.big === sh.i ? sh.c2 : sh.c1;
+  const cls = p.cls.length ? `${oth} \\equiv ${p.cls.join(', ')} \\pmod{${p.T}}` : null;
+  const pr = p.primes.map(u => `$\\ell = ${u.l}$ (where $${p.b}$ has order ${u.tl} and $${p.a}$ has order ${u.ul})`);
+  return `Suppose $${big} \\ge ${p.N}$. Then $${p.a}^{${p.N}} = ${p.M}$ divides the term in $${big}$, so $${cb === 1n ? '' : cb === -1n ? '-' : cb + '\\cdot '}${p.b}^{${oth}} \\equiv ${-sh.c0} \\pmod{${p.M}}$. ` +
+    (cls ? `Since $${p.b}$ has order ${p.T} modulo ${p.M}, this forces $${cls}$. For ${p.cls.length === 1 ? 'that class' : 'those classes'}, the equation modulo ${pr.join(' and ') || 'the primes used'} has no solution in $${big}$ (the order of $${p.b}$ divides ${p.T}, so $${p.b}^{${oth}}$ is fixed there). ` : `No value of $${oth}$ satisfies that congruence. `) +
+    `So $${big} < ${p.N}$, and each value $${big} = 0, \\dots, ${p.N - 1}$ was checked exactly.`;
+}
+const richInline = t => rich(t).replace(/^<p>|<\/p>$/g, '');
+const cfTex = (k, sym) => { k = BigInt(k); return k === 1n ? sym : k === -1n ? '-' + sym : k + '\\,' + sym; };
+function expoMordellText(E) {
+  const mp = E.mplan, V = E.X.vars.map(DE.varTex), n = V[mp.n], y = V[mp.y];
+  const al = BigInt(mp.al);
+  const lines = mp.cases.map(cs => {
+    const row = E.mres && E.mres.per ? E.mres.per.find(q => q.K === cs.K) : null;
+    const map = mp.k === 2 ? `X = ${cfTex(cs.u, mp.A + '^m')},\\ Y = ${cfTex(BigInt(cs.u) * al, y)}` : `X = ${cfTex(BigInt(cs.u) * al, y)},\\ Y = ${cfTex(BigInt(cs.u) ** 2n, mp.A + '^m')}`;
+    return '<li>' + richInline(`$${n} = ${mp.period}m${cs.r ? ' + ' + cs.r : ''}$: $Y^2 = X^3 ${BigInt(cs.K) < 0n ? '-' : '+'} ${BigInt(cs.K) < 0n ? -BigInt(cs.K) : cs.K}$ with $${map}$. ` +
+      (row ? `${row.npts} integral point${row.npts === 1 ? '' : 's'} with $Y \\ge 0$${row.hits.length ? `; ${row.hits.length} of the right shape: ${row.hits.map(h => `$(${h[0]}, ${h[1]})$`).join(', ')}` : '; none of the right shape'}.` : (E.mres && E.mres.missing && E.mres.missing.includes(cs.K) ? `Not in the table${Math.abs(Number(cs.K)) > (MT ? MT.N : 10000) ? ` (|k| > ${MT ? MT.N : 10000})` : ''}: the Sage code below finishes this case.` : ''))) + '</li>';
+  });
+  return rich(`Write $${n} = ${mp.period}m + r$. Then $${mp.A}^{${n}} = ${mp.A}^r\\,(${mp.A}^m)^{${mp.period === 3 ? 3 : 2}}$, and after scaling each case is a Mordell curve whose integral points are known exactly (Sage, from the page's table):`) + `<ul class="steps">${lines.join('')}</ul>`;
+}
+function expoVerdict() {
+  const E = S.X, r = S.res; const n = expoSolutions().length;
+  if (E.cat && E.cat.settles) return { b: 'complete', t: `Infinitely many solutions: the families below and the sporadic 3² − 2³ = 1 (Mihăilescu's theorem).`, cert: '' };
+  if (r.local && r.local.obstruction) { const o = r.local.obstruction; return { b: 'none', t: 'No solutions.', cert: `Certificate: there is no solution modulo ${o.m}, whatever the exponents (powers modulo ${o.m} repeat with period dividing ${o.lam} once the exponent is at least ${o.pre}, and every case was checked).` }; }
+  if (E.mres && E.mres.solutions) return { b: n ? 'complete' : 'none', t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: `Proof: writing $${DE.varTex(E.X.vars[E.mplan.n])} = ${E.mplan.period}m + r$ turns the equation into ${E.mplan.period} Mordell curves, whose integral points are known exactly; see Certificates & checks.` };
+  if (E.pillai && E.pillai.done) return { b: n ? 'complete' : 'none', t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: 'Proof: ' + expoPillaiText(E) };
+  if (r.solving) return { b: '', t: 'Solving exactly…', cert: '' };
+  if (r.searching) return { b: '', t: 'Searching…', cert: '' };
+  const s = E.search;
+  if (s) { const cover = expoCover(s); return { b: 'partial', t: n ? `${nSol(n)} found${s.stopped === 'many' ? ' (there may be infinitely many)' : ''}; completeness not established.` : `No solutions found (exponents up to ${s.H}).`, cert: cover + (r.local ? ` No obstruction modulo ${r.local.checked.slice(0, 12).join(', ')}${r.local.checked.length > 12 ? ', …' : ''}.` : '') }; }
+  return { b: '', t: 'Analyzing…', cert: '' };
+}
+function expoCover(s) {
+  const V = S.X.X.vars; const ex = s.expIdx.map(i => '$' + DE.varTex(V[i]) + '$'), q = s.polyIdx.map(i => '$' + DE.varTex(V[i]) + '$');
+  const free = q.slice(0, -1);
+  return `Searched every ${ex.join(', ')} up to ${s.H}${free.length ? `, with ${free.join(', ')} up to ${s.box} in absolute value` : ''}${q.length ? `, solving exactly for ${q[q.length - 1]}` : ''}.`;
+}
+function renderExpo() {
+  const E = S.X, X = E.X, r = S.res, v = expoVerdict(), V = X.vars.map(DE.varTex);
+  const evs = X.vars.filter((_, i) => X.ev[i]).map(DE.varTex), others = X.vars.filter((_, i) => !X.ev[i]).map(DE.varTex);
+  const cons = Object.entries(S.cons).filter(([k, on]) => on).map(([k]) => CONS.find(c => c.k === k).l.toLowerCase());
+  const same = squash(X.tex) === squash(X.src[0]) && !X.steps.length;
+  $('#verdict').innerHTML = `<div class="verdict">
+    <div class="am-label">Integer solutions · ${esc(evs.join(', '))} ≥ 0${cons.length ? ' · ' + esc(cons.join(', ')) : ''}</div>
+    <div class="bigeq">${tex(X.src[0], true)}</div>
+    <div class="vline">${badge(v.b)} ${esc(v.t)}</div>${v.cert ? `<div class="note">${rich(v.cert)}</div>` : ''}
+    <ul class="steps">${same ? '' : `<li>Normal form: ${tex(X.tex)}</li>`}<li>${tex(evs.join(', '))} ${evs.length === 1 ? 'is an exponent, so it ranges' : 'are exponents, so they range'} over the nonnegative integers${others.length ? `; ${tex(others.join(', '))} over the integers` : ''}.</li>${X.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
+    <div class="facts"><span>exponent variables <b>${esc(X.vars.filter((_, i) => X.ev[i]).join(', '))}</b></span><span>terms <b>${X.terms.length}</b></span></div></div>`;
+  const card = (title, b, label, body, refs) => `<div class="card"><h4>${esc(title)} ${badge(b, label)}</h4>${body}${(refs || []).length ? `<ul class="refs">${refs.map(refItem).join('')}</ul>` : ''}</div>`;
+  const stat = { complete: ['complete', 'algorithm exists'], theorem: ['complete', 'settled'], finite: ['finite', 'finitely many'], partial: ['partial', 'partial theory'], open: ['open', 'open'] };
+  $('#classes').innerHTML = `<div class="sec"><span class="am-label">Classification &amp; methods</span></div>` +
+    card('Exponential Diophantine equation', 'partial', 'no general method', `<p>Some variables are exponents. No algorithm is known that solves every exponential Diophantine equation; families are settled by special methods. The Analyzer tries: congruences over a full period of the exponents; for a square or cube equal to c·Aⁿ + d, the reduction of n modulo 3 or 2 to Mordell curves; a modular sieve for two-term equations c₁Aˣ + c₂Bʸ = c; Mihăilescu's theorem for Catalan's equation; and a bounded search.</p>`, ['bugeaudexp']) +
+    E.notes.map(nt => card(nt.title, (stat[nt.status] || stat.partial)[0], (stat[nt.status] || stat.partial)[1], `<p>${linkNames(esc(nt.text))}</p>`, nt.refs)).join('');
+  const items = [];
+  if (E.cat) items.push(`<div class="card"><h4>General solution</h4>${E.cat.lines.map(paramLine).join('')}${E.cat.settles ? '' : '<p class="note">With these constraints the Analyzer does not filter the families; the description above is for the stated domain.</p>'}</div>`);
+  if (r.local && r.local.obstruction) { const o = r.local.obstruction; items.push(card('Local obstruction', 'none', 'certificate', `<p>No solution modulo ${o.m}. Modulo ${o.m}, each power repeats with period dividing ${o.lam} once its exponent is at least ${o.pre}, so finitely many cases cover every exponent; none of them works.</p>`)); }
+  else if (r.local) items.push(expoSettled() ? `<details class="card fold"><summary><h4>Congruences</h4><span class="note">not needed here; expand for the local checks</span></summary><p>Solvable modulo ${r.local.checked.join(', ')}.</p></details>` : card('Congruences', '', '', `<p>Solvable modulo ${r.local.checked.join(', ')} (every exponent checked over a full period). No obstruction from these moduli.</p>`));
+  else items.push(card('Congruences', '', '', '<p class="note">Checking small moduli…</p>'));
+  if (E.mplan) items.push(card('Reduction to Mordell curves', E.mres && E.mres.solutions ? 'complete' : 'partial', E.mres && E.mres.solutions ? 'proof' : MT ? 'incomplete' : 'loading table', expoMordellText(E), ['gpz', 'bennettghad']));
+  if (E.pillai && E.pillai.done) items.push(card('Modular sieve', 'complete', 'proof', rich(expoPillaiText(E))));
+  else if (E.pillai && !E.pillai.done) items.push(card('Modular sieve', 'partial', 'no proof yet', `<p>${E.pillai.fail ? esc('Not applicable: ' + E.pillai.fail + '.') : 'The sieve found no combination of moduli that closes within the time limit. Linear forms in logarithms (Baker) bound the exponents in principle; the search below looks for solutions.'}</p>`));
+  if (E.search) items.push(card('Search', 'partial', 'bounded', `<p>${richInline(expoCover(E.search))}${E.search.families.length ? ` For some exponents every value of the last variable works, e.g. at (${esc(E.search.families[0].map((z, i) => z === null ? X.vars[i] : X.vars[i] + ' = ' + z).join(', '))}).` : ''}</p>`));
+  if (r.jobError) items.push(`<div class="card"><p class="msg bad">${esc(r.jobError)}</p></div>`);
+  $('#checks').innerHTML = `<div class="sec"><span class="am-label">Certificates &amp; checks</span></div>` + items.join('');
+  const sols = expoSolutions();
+  $('#solutions').innerHTML = `<div class="sec"><span class="am-label">Solutions</span><span class="note">${tex('(' + V.join(', ') + ')')}</span></div>` + (sols.length
+    ? `<div class="note rich">${rich(E.cat && E.cat.settles ? 'Infinitely many solutions. Here are some from each family; the general solution under Certificates & checks gives them all.' : v.b === 'complete' ? `All ${nSol(sols.length)}.` : `${nSol(sols.length)} found.`)}</div><div class="sols">${sols.slice(0, 160).map(solChip).join('')}</div>${sols.length > 160 ? `<p class="note">…and ${sols.length - 160} more.</p>` : ''}`
+    : `<p class="empty">${r.searching ? 'Searching…' : v.b === 'none' ? 'None: the equation has no solutions.' : 'None found yet.'}</p>`);
+  expoElsewhere(); $('#claude').innerHTML = ''; $('#contribute').innerHTML = '';
+}
+function expoElsewhere() {
+  const c = S.code, el = $('#elsewhere'); if (!c) { el.innerHTML = ''; return; }
+  const pyBtn = PY.state === 'ready' ? '<button class="am-btn" id="runPy">Run SymPy here</button>' : PY.state === 'loading' ? '<span class="note">Loading Python…</span>' : PY.state === 'failed' ? '<span class="note">Python could not load here.</span>' : '<button class="am-btn" id="loadPy">Load Python (≈15 MB)</button>';
+  el.innerHTML = `<div class="sec"><span class="am-label">Compute elsewhere</span></div><div class="card">${c.about ? `<p class="about-code">${linkNames(esc(c.about))}</p>` : ''}
+    ${codeBlock('codeSage', 'Sage', c.sage, `<a class="am-btn" href="${esc(sagecellUrl(c.sage))}" target="_blank" rel="noopener">Open in SageMathCell</a>`)}
+    ${codeBlock('codeMagma', 'Magma', c.magma, `<a class="am-btn" href="http://magma.maths.usyd.edu.au/calc/" target="_blank" rel="noopener">Magma calculator</a>`)}
+    ${codeBlock('codePy', 'SymPy (runs in your browser)', c.sympy, pyBtn)}<pre id="pyOut" hidden></pre></div>`;
+}
+
 /* ---------------- compute elsewhere ---------------- */
 function sagecellUrl(code) { return 'https://sagecell.sagemath.org/?lang=sage&c=' + encodeURIComponent(code); }
 function certDoneHtml(c) {
@@ -1523,6 +1706,7 @@ function certDoneHtml(c) {
 }
 function codeBlock(id, title, code, extra) { return `<div class="codehead"><span class="am-label">${esc(title)}</span><button class="am-btn" data-copy="${id}">Copy</button>${extra || ''}</div><pre id="${id}">${esc(code)}</pre>`; }
 function renderElsewhere() {
+  if (S.X) { expoElsewhere(); return; }
   const P = S.P, el = $('#elsewhere'); if (!P || !P.ok || !S.code) { el.innerHTML = ''; return; }
   const c = S.code; const pyBtn = PY.state === 'ready' ? '<button class="am-btn" id="runPy">Run SymPy here</button>' : PY.state === 'loading' ? '<span class="note">Loading Python…</span>' : PY.state === 'failed' ? `<span class="note">Python could not load here${PY.err ? ': ' + esc(PY.err) : ''}.</span>` : '<button class="am-btn" id="loadPy">Load Python (≈15 MB)</button>';
   el.innerHTML = `<div class="sec"><span class="am-label">Compute elsewhere</span></div><div class="card">
@@ -1685,7 +1869,7 @@ function claudeTools() {
         return { k, in_table: true, rank: r, torsion_order: t, generators: gens, integral_points_with_y_ge_0: pts, count_with_signs: pts.reduce((s, p) => s + (String(p[1]) === '0' ? 1 : 2), 0), complete: true, method: methodText(meth) + ", then Sage integral_points (elliptic logarithms), computed for the Analyzer", cite: ['gpz (|k| <= 10^4)', 'bennettghad (|k| <= 10^7)'] }; } },
     { name: 'analyze_equations', description: 'Run the Analyzer\'s engine on a different (e.g. reduced) equation or system: returns its classification (families such as mordell with k, pell, thue, genus1, ...), any famous-equation match, and any complete answer the Analyzer has (e.g. from the Mordell table). Same domain as the current problem.', inputSchema: { type: 'object', properties: { equations: { type: 'array', items: { type: 'string' } } }, required: ['equations'] },
       execute: (inp) => { const lines = (inp.equations || []).map(String).slice(0, 6); const Q = DE.buildProblem(lines, { domain: S.domain }); activity.push(`analyze ${lines.join(' ; ').slice(0, 60)}`); renderClaudePanel();
-        if (!Q.ok) return { ok: false, error: Q.error }; const cl = DE.classify(Q); const out = { ok: true, variables: Q.vars, normal_form: DE.problemText(Q), families: cl.fam.map(f => ({ id: f.id, title: f.title, status: f.status, k: f.data && f.data.k != null ? String(f.data.k) : undefined, refs: f.refs })), famous: DE.matchFamous(Q).map(m => m.f.name) };
+        if (!Q.ok) return { ok: false, error: Q.expo ? 'Equations with variables in exponents are analyzed on the page itself, not by this tool yet.' : Q.error }; const cl = DE.classify(Q); const out = { ok: true, variables: Q.vars, normal_form: DE.problemText(Q), families: cl.fam.map(f => ({ id: f.id, title: f.title, status: f.status, k: f.data && f.data.k != null ? String(f.data.k) : undefined, refs: f.refs })), famous: DE.matchFamous(Q).map(m => m.f.name) };
         const mo = cl.fam.find(f => f.id === 'mordell'); if (mo && MT && MT.d[String(mo.data.k)]) out.mordell_table = `k = ${mo.data.k} is in the table: call lookup_mordell for the complete answer.`;
         const sp = Q.eqs.length > 1 && DE.splitBranches(Q); if (sp) out.case_split = sp.branches.map(b => ({ case: b.rel, becomes: b.lines, families: DE.classify(b.sub).fam.map(f => f.title) }));
         return out; } },
@@ -1999,7 +2183,7 @@ function plotAvailable(on, cap) { $('#plotwrap').classList.toggle('noplot', !on)
 function plotSetup() {
   const P = S.P; const msg = $('#plotmsg'); V.ok = false; V.feats = [];
   for (const id of ['viewShape', 'viewAll']) { const b = $('#' + id); if (!b.dataset.tip) b.dataset.tip = b.title; }
-  if (!P || !P.ok) { v3Off(); plotAvailable(false); msg.hidden = false; msg.textContent = 'The picture appears once the equation parses.'; plotDraw(); return; }
+  if (!P || !P.ok) { v3Off(); plotAvailable(false); msg.hidden = false; msg.textContent = S.X ? 'No picture for equations with variables in exponents yet.' : 'The picture appears once the equation parses.'; plotDraw(); return; }
   const ch3 = surfaceEligible(P);
   if (ch3 > -2) { plotAvailable(true); msg.hidden = true; $('#plotnote').textContent = ''; v3Setup(P, ch3); return; }
   v3Off();
@@ -2312,7 +2496,7 @@ if (!MT && MT_URL && typeof DecompressionStream === 'function') { // site build:
     const d = {};
     for (const [k, v] of Object.entries(raw.points)) d[k] = [v.r, v.t, v.m, v.p.flat()].concat('g' in v ? [v.g, v.T] : []);
     MT = { N: raw.N, d };
-    if (S.cls && S.cls.fam.some(f => f.id === 'mordell') && !S.dirty) run();
+    if (((S.cls && S.cls.fam.some(f => f.id === 'mordell')) || (S.X && S.X.mplan)) && !S.dirty) run();
   }).catch(() => { /* no table: Mordell curves fall back to the search */ });
 }
 }

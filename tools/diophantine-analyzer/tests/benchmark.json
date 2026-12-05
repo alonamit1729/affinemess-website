@@ -816,6 +816,145 @@
     "positive"
    ],
    "truth": "none"
+  },
+  {
+   "eq": [
+    "2^n - 7 = x^2"
+   ],
+   "r": 11,
+   "truth": "finite",
+   "n": 10,
+   "src": "Ramanujan–Nagell (Nagell 1948)"
+  },
+  {
+   "eq": [
+    "3^x - 2^y = 1"
+   ],
+   "r": 11,
+   "truth": "finite",
+   "n": 2
+  },
+  {
+   "eq": [
+    "2^x - 3^y = 13"
+   ],
+   "r": 11,
+   "truth": "finite",
+   "n": 2
+  },
+  {
+   "eq": [
+    "2^(2n+1) - 3 = y^2"
+   ],
+   "r": 11,
+   "truth": "none",
+   "src": "mod 3"
+  },
+  {
+   "eq": [
+    "y^3 = 2^n - 3"
+   ],
+   "r": 11,
+   "truth": "finite",
+   "n": 3
+  },
+  {
+   "eq": [
+    "x^a - y^b = 1"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "r": 11,
+   "truth": "infinite",
+   "must": [
+    [
+     "2",
+     "3",
+     "3",
+     "2"
+    ]
+   ],
+   "src": "Mihailescu 2002 plus the exponent-1 families"
+  },
+  {
+   "eq": [
+    "3^x + 4^y = 5^z"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "r": 11,
+   "truth": "finite",
+   "n": 1,
+   "src": "Sierpinski 1955"
+  },
+  {
+   "eq": [
+    "x^2 + y^2 + z^2 = 7340032"
+   ],
+   "r": 4,
+   "truth": "none",
+   "src": "Gauss–Legendre: 7340032 = 4^10 * 7"
+  },
+  {
+   "eq": [
+    "x^2 + y^2 + z^2 = 1000000000"
+   ],
+   "cons": [
+    "primitive"
+   ],
+   "r": 4,
+   "truth": "none",
+   "src": "all even mod 4"
+  },
+  {
+   "eq": [
+    "x^2 + y^2 + z^2 + w^2 = 1000003"
+   ],
+   "r": 5,
+   "truth": "finite",
+   "src": "Jacobi: r4 = 8 sigma(n) = 8000032"
+  },
+  {
+   "eq": [
+    "(-1)^(9007199254740993*n)+2^n=1"
+   ],
+   "r": 11,
+   "truth": "finite",
+   "n": 1,
+   "src": "Dot 2026-12-05: odd exponent coefficient must stay exact"
+  },
+  {
+   "eq": [
+    "2^x+3^y=13"
+   ],
+   "cons": [
+    "primitive"
+   ],
+   "r": 11,
+   "truth": "none",
+   "src": "Dot 2026-12-05: (2,2) has gcd 2"
+  },
+  {
+   "eq": [
+    "(x^2+y^2+z^2-3)/(x-y)=0"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "r": 4,
+   "truth": "none",
+   "src": "Dot 2026-12-05: denominator excludes (1,1,1)"
+  },
+  {
+   "eq": [
+    "(x^2+y^2+z^2-3)/(x-y)=0"
+   ],
+   "r": 4,
+   "truth": "finite",
+   "n": 4,
+   "src": "Dot 2026-12-05: count must respect the denominator"
   }
  ],
  "regimes": {
@@ -828,6 +967,7 @@
   "7": "other genus 1",
   "8": "del Pezzo / cubic surfaces",
   "9": "K3",
-  "10": "sporadic and famous"
+  "10": "sporadic and famous",
+  "11": "exponential"
  }
 }
