@@ -1,7 +1,10 @@
 {
 const DE = makeEngine();
 const BREMNER = /*__BREMNER__*/null; // Mordell-Weil data for the Bremner-Macleod curves E_N, N <= 200 (sage/bremner_table.py)
-const MT = /*__MORDELL__*/null; // proven integral points on y^2 = x^3 + k, 0 < |k| <= MT.N (Sage)
+let MT = /*__MORDELL__*/null; // proven integral points on y^2 = x^3 + k, 0 < |k| <= MT.N (Sage)
+const MT_URL = /*__MORDELL_URL__*/null; // site build: the table is fetched (gzip) instead of inlined
+// On affinemess.com there is no window.claude: no Ask Claude, no shared log; contributed solutions are kept for the visit
+const IN_CLAUDE = typeof window.claude === 'object' && !!window.claude && typeof window.claude.use === 'function';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -1112,7 +1115,7 @@ async function certifyFromSage() {
   if (missing.length) { say(`The pasted list misses (${missing[0].vals.join(', ')}), which is a verified solution, so it cannot be the complete list for this equation.`, true); return; }
   const entry = { kind: 'certificate', eqKey: DE.eqKey(P), eqTex: P.src.join(',\\ '), domain: 'Z', values: tuples, status: 'verified', by: 'Sage', source: 'Sage (generated code, output pasted by you)', text: `${today()}: Sage certified the complete list of ${tuples.length} integer solution${tuples.length === 1 ? '' : 's'}; each re-verified by exact substitution.` };
   S.sessionCerts = (S.sessionCerts || []).concat([Object.assign({ created: today() }, entry)]);
-  try { if (db) await addKB(entry); say('Certified and logged.'); } catch (err) { say('Certified for this session; not logged: ' + err.message, true); }
+  try { if (db || !IN_CLAUDE) await addKB(entry); say(IN_CLAUDE ? 'Certified and logged.' : 'Certified for this visit.'); } catch (err) { say('Certified for this session; not logged: ' + err.message, true); }
   renderAll(); plotFit();
 }
 async function keepSearching() {
@@ -1137,7 +1140,7 @@ const TIERS = [['quick', 'Quick'], ['default', 'Standard'], ['complex', 'Deep']]
 S.tier = 'complex';
 let claudeCtl = null; const activity = [];
 function renderClaudePanel() {
-  const el = $('#claude'); const P = S.P; if (!P || !P.ok) { el.innerHTML = ''; return; }
+  const el = $('#claude'); const P = S.P; if (!P || !P.ok || !IN_CLAUDE) { el.innerHTML = ''; return; }
   const head = `<div class="sec"><span class="am-label">Ask Claude</span></div>`;
   const v = verdict() || {}; const settled = v.b === 'complete' || v.b === 'none';
   const why = settled ? 'The Analyzer has settled this equation. Claude can add what it cannot: why the method works, a proof you can follow, the history and literature, and related equations worth trying.' : 'The Analyzer has not settled this equation. Claude can look for a transformation or a proof, search for more solutions with the Analyzer\'s exact tools, connect it to the literature, and say honestly what is known.';
@@ -1333,15 +1336,16 @@ function subscribeLog() {
   } catch (e) { $('#logList').innerHTML = '<p class="empty">Log unavailable.</p>'; }
 }
 function renderLog() {
-  const el = $('#logList');
+  const el = $('#logList'); if (!el) return;
   if (!db) { el.innerHTML = `<p class="empty">${hasClaude ? (S.dbChecked ? 'The log needs Claude\'s storage, which is not available in this view.' : 'Loading…') : 'Open the Analyzer inside Claude to keep a shared log.'}</p>`; return; }
   if (!S.kb.length) { el.innerHTML = '<p class="empty">Nothing yet. Verified solutions, references and notes will appear here, dated.</p>'; return; }
   el.innerHTML = S.kb.map(k => `<div class="logentry"><button class="am-btn x" data-kbdel="${esc(k.id)}" aria-label="Remove entry">Remove</button><span class="d">${esc(k.created || '')}</span> ${badge(k.status === 'verified' ? 'ok' : k.status === 'refuted' ? 'bad' : 'open', k.status || 'note')}<br>${esc(k.text || '')}${k.eqTex ? `<div style="font-size:16px">${tex(k.eqTex)}</div>` : ''}${k.source ? `<div class="note">Source: ${/^https:\/\//.test(k.source) ? httpsLink(k.source, k.source) : esc(k.source)}</div>` : ''}${k.assessment ? `<div class="note rich">${rich(k.assessment)}</div>` : ''}</div>`).join('');
 }
 async function addKB(entry) {
-  if (!db) throw new Error('The log is not available in this view.');
+  if (!db && IN_CLAUDE) throw new Error('The log is not available in this view.');
   if (entry.kind === 'solution' && S.kb.some(k => k.kind === 'solution' && k.eqKey === entry.eqKey && Array.isArray(k.values) && k.values.join(',') === entry.values.join(','))) return null;
   const body = Object.assign({ created: today(), by: 'user', status: 'note' }, entry);
+  if (!IN_CLAUDE) { S.kb = [Object.assign({ id: 'local' + S.kb.length }, body)].concat(S.kb); return null; }
   return db.collection('kb').add(JSON.parse(JSON.stringify(body)));
 }
 document.addEventListener('click', async e => {
@@ -1367,6 +1371,14 @@ async function loadCachedReport() { S.cachedReport = null; if (!db || !S.P || !S
 function renderContribute() {
   const P = S.P, el = $('#contribute'); if (!P || !P.ok) { el.innerHTML = ''; return; }
   const key = DE.eqKey(P); const mine = S.kb.filter(k => k.eqKey === key && k.kind !== 'solution');
+  if (!IN_CLAUDE) {
+    el.innerHTML = `<div class="sec"><span class="am-label">Know a solution it missed?</span></div><div class="card">
+    <p class="note">Type it here and the Analyzer checks it by exact substitution. A verified solution joins the list and the picture for this visit.</p>
+    <div class="form"><input type="hidden" id="cKind" value="solution"><input type="hidden" id="cSrc" value="">
+    <textarea class="am-input" id="cText" placeholder="e.g. (x, y) = (3, 5), or x=3, y=5"></textarea>
+    <div class="row"><button class="am-btn" id="cSubmit">Check</button><span class="msg" id="cMsg"></span></div></div></div>`;
+    return;
+  }
   el.innerHTML = `<div class="sec"><span class="am-label">Disagree, or know more?</span></div><div class="card">
     <p class="note">Tell the Analyzer what it missed: a solution, a reference, an argument that there are no (more) solutions. Solutions are checked on the spot; other claims are logged and can be sent to Claude for an assessment.</p>
     <div class="form"><div class="row"><select class="am-input" id="cKind"><option value="solution">A solution</option><option value="reference">A reference</option><option value="argument">An argument / proof</option><option value="other">Something else</option></select></div>
@@ -1384,7 +1396,7 @@ document.addEventListener('click', async e => {
     let vals; try { vals = DE.parseAssignment(P, text); } catch (err) { say('Could not read the values: ' + err.message + '. Try (3, 5) or x=3, y=5.', true); return; }
     const v = DE.verify(P, vals); const tup = vals.map(DE.rstr);
     if (!v.ok) { say(`That does not check out: ${v.why.join('; ')}.`, true); return; }
-    say(`Verified: (${tup.join(', ')}) is a solution.`);
+    say(`Verified: (${tup.join(', ')}) is a solution.${IN_CLAUDE ? '' : ' Added to the list for this visit.'}`);
     try { await addKB({ kind: 'solution', eqKey: key, eqTex: eqLabel(P), domain: S.domain, values: tup, status: 'verified', by: 'user', text: `${today()}: added ${S.domain === 'Z' ? 'an integer' : 'a rational'} solution (${tup.join(', ')}), verified by exact substitution.`, source: src }); } catch (err) { say('Verified, but not saved: ' + err.message, true); }
     renderSolutions(); plotDraw(); return;
   }
@@ -1406,6 +1418,7 @@ document.addEventListener('click', async e => {
 /* ---------------- log drawer ---------------- */
 (function () {
   const btn = $('#logBtn'), pane = $('#logpane');
+  if (!IN_CLAUDE) { btn.hidden = true; pane.remove(); return; }
   const set = open => { pane.classList.toggle('open', open); btn.setAttribute('aria-expanded', open); pane.setAttribute('aria-hidden', !open); if (open) { const a = $('#am-about'); a.classList.remove('open'); a.setAttribute('aria-hidden', 'true'); } };
   btn.addEventListener('click', () => set(!pane.classList.contains('open')));
   $('#logClose').addEventListener('click', () => set(false));
@@ -1778,5 +1791,14 @@ const plotRO = new ResizeObserver(() => plotDraw()); plotRO.observe($('#plotwrap
 
 /* ---------------- start ---------------- */
 addEventListener('katex-ready', () => { renderStaticTex(); S.lines.forEach((_, i) => preview(i)); renderAll(); });
-renderStaticTex(); buildRows(); syncControls(); run(); renderLog();
+document.querySelectorAll(IN_CLAUDE ? '[data-site-only]' : '[data-claude-only]').forEach(e => e.remove());
+renderStaticTex(); buildRows(); syncControls(); run(); if (IN_CLAUDE) renderLog();
+if (!MT && MT_URL && typeof DecompressionStream === 'function') { // site build: fetch the Mordell table, then redo a Mordell analysis
+  fetch(MT_URL).then(r => { if (!r.ok) throw new Error(r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json(); }).then(raw => {
+    const d = {};
+    for (const [k, v] of Object.entries(raw.points)) d[k] = [v.r, v.t, v.m, v.p.flat()].concat('g' in v ? [v.g, v.T] : []);
+    MT = { N: raw.N, d };
+    if (S.cls && S.cls.fam.some(f => f.id === 'mordell') && !S.dirty) run();
+  }).catch(() => { /* no table: Mordell curves fall back to the search */ });
+}
 }

@@ -1,9 +1,17 @@
 # Diophantine Analyzer: working notes
 
-Source of the Diophantine Analyzer, a Claude artifact (claude.ai/artifact/WzG9t4ZVeRQUVnFyGM7j9A, slug
-`f2d7c124-a4e4-4107-a7a5-0f688ce78a51`). It is **not** an affinemess.com applet yet: it uses the artifact
-capabilities `sample` (Ask Claude) and `db` (the learned-facts log and cached Claude reports), which exist only
-inside claude.ai. Nothing here is linked from the site.
+Source of the Diophantine Analyzer. Two builds come from the same `src/`:
+
+- **Claude artifact** (claude.ai/artifact/WzG9t4ZVeRQUVnFyGM7j9A, slug `f2d7c124-a4e4-4107-a7a5-0f688ce78a51`):
+  `python3 src/build.py` → `build/index.html`, Mordell table inlined. Uses the artifact capabilities `sample`
+  (Ask Claude) and `db` (the shared log and cached Claude reports), which exist only inside claude.ai.
+- **affinemess.com applet** (since 2026-12-05): `python3 src/build.py --site` → `<repo>/diophantine-analyzer.html`,
+  homepage card in `src/master.html` (slug `diophantine-analyzer`). With no `window.claude` the page (`IN_CLAUDE`
+  false) hides the Ask Claude panel, the Log button and pane, and the `data-claude-only` parts of About; the
+  "Disagree" card becomes "Know a solution it missed?" (checked exactly, kept for the visit in `S.kb`). The Mordell
+  table is fetched at load time from `data/mordell10000.json.gz` (`MT_URL`, DecompressionStream) instead of being
+  inlined, so the page stays ~440 KB; a Mordell equation analyzed before it arrives is re-run. KaTeX loads from
+  `quora/katex/` first, then cdnjs. Rebuild the site page whenever `src/` changes, and commit it with them.
 
 The user types a polynomial equation or system and picks ℤ or ℚ. The page classifies it, checks congruences,
 runs exact solvers where a complete method exists, searches otherwise, and can ask Claude (with page tools) to go

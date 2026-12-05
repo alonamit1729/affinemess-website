@@ -202,6 +202,11 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
 .logentry .d { font-family:var(--mono); font-size:11.5px; color:var(--ink-faint); }
 .logentry .x { float:right; padding:3px 7px; font-size:9.5px; }
 .empty { color:var(--ink-faint); font-style:italic; font-size:15px; }
+@media (max-height:640px) and (min-width:861px) { /* short window (the site's viewer): the left column scrolls as a whole */
+  .left { overflow-y:auto; }
+  .editor { max-height:none; flex:none; overflow:visible; }
+  .plotwrap { flex:none; height:max(240px, 70vh); }
+}
 @media (max-width:860px) {
   .am-stage { overflow-y:auto; }
   .app { grid-template-columns:minmax(0,1fr); height:auto; }
@@ -214,7 +219,7 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
 <body>
 <div class="am-app">
   <header class="am-bar">
-    <a class="am-home" href="https://affinemess.com/#applets/diophantine" target="_top">affine<span class="sep">·</span>mess</a>
+    <a class="am-home" href="https://affinemess.com/#applets/diophantine-analyzer" target="_top">affine<span class="sep">·</span>mess</a>
     <span class="title">Diophantine Analyzer</span>
     <span class="am-seg" role="group" aria-label="Solve in">
       <button class="am-btn is-on" id="domZ" aria-pressed="true" title="Integer solutions"><span class="tex" data-tex="\mathbb{Z}">Z</span></button>
@@ -273,9 +278,9 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
     <aside class="am-about" id="am-about" aria-hidden="true">
       <button class="am-btn am-close">Close</button>
       <h2>Diophantine Analyzer</h2>
-      <p>Type a polynomial equation (or a system) and choose whether you want <em>integer</em> or <em>rational</em> solutions. The Analyzer normalizes the equation, classifies it, looks for local obstructions, runs exact searches and, where a complete algorithm exists, solves it outright. Then you can ask Claude to go further.</p>
+      <p>Type a polynomial equation (or a system) and choose whether you want <em>integer</em> or <em>rational</em> solutions. The Analyzer normalizes the equation, classifies it, looks for local obstructions, runs exact searches and, where a complete algorithm exists, solves it outright.<span data-claude-only> Then you can ask Claude to go further.</span></p>
       <h3>What counts as an answer</h3>
-      <p>Every solution the Analyzer shows has been substituted back into the equations with exact integer arithmetic, whoever proposed it: the search, a published table, Claude, or you. A "no solutions" verdict comes with a certificate: a modulus with no solutions, an empty real locus, or a finite region enumerated completely. When the Analyzer only searched, it says how far.</p>
+      <p>Every solution the Analyzer shows has been substituted back into the equations with exact integer arithmetic, whoever proposed it: the search, a published table, <span data-claude-only>Claude, </span>or you. A "no solutions" verdict comes with a certificate: a modulus with no solutions, an empty real locus, or a finite region enumerated completely. When the Analyzer only searched, it says how far.</p>
       <h3>Scope</h3>
       <p>Pure polynomial Diophantine equations: exponents are fixed numbers, no factorials, no variables restricted to primes. Fractions are allowed; the Analyzer clears denominators and remembers which values are excluded.</p>
       <h3>Typing</h3>
@@ -286,8 +291,8 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
       <p>When no complete algorithm applies, the Analyzer searches outward from 0. It picks one variable to solve for exactly (by integer root-finding) and runs through the others in growing boxes: first all values with absolute value 0, then 1, then 2, and so on, until the time limit runs out. The report states the box it finished. For example, "every solution with |x| ≤ 6726399" means every such x was tried and the matching y values were all found, however large. For rational solutions the box bounds the numerators and the common denominator. <em>Keep searching</em> continues from the edge of that box.</p>
       <h3>The time limit</h3>
       <p>The <em>Time limit</em> setting (5, 15 or 60 seconds) applies to everything the Analyzer runs on its own: the exact solvers (for example the binary quadratic solver, whose slow steps are the continued fraction of √D, factoring, and finding which powers of the unit give integers), the enumeration of bounded regions, and the search. Everything runs in your browser, in the background, so a longer limit costs nothing but waiting. If an exact solver runs out of time, the Analyzer says which step it was on and offers to try again with more time.</p>
-      <h3>How Claude helps</h3>
-      <p>Claude reads the Analyzer's findings and can call its tools: exact verification of a proposed solution, a deeper search, a congruence check modulo any m, an identity checker for algebraic rewrites, the Mordell-curve table, and the Analyzer itself on a reduced equation (plus SymPy, once Python is loaded). The families Claude reports are checked by the Analyzer: listed members verified, parametrizations expanded. Claude's references are compared with the curated bibliography below; anything outside it is marked unverified. Calls run on your own Claude account.</p>
+      <h3 data-claude-only>How Claude helps</h3>
+      <p data-claude-only>Claude reads the Analyzer's findings and can call its tools: exact verification of a proposed solution, a deeper search, a congruence check modulo any m, an identity checker for algebraic rewrites, the Mordell-curve table, and the Analyzer itself on a reduced equation (plus SymPy, once Python is loaded). The families Claude reports are checked by the Analyzer: listed members verified, parametrizations expanded. Claude's references are compared with the curated bibliography below; anything outside it is marked unverified. Calls run on your own Claude account.</p>
       <h3>Computing elsewhere</h3>
       <p>Sage and Magma cannot run inside the Analyzer, so each report offers ready-made code: open it in SageMathCell with one click, or paste it into the free Magma calculator. SymPy runs here, in your browser, after a one-time download of about 15 MB.</p>
       <h3>Curated bibliography</h3>
