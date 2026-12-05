@@ -178,6 +178,19 @@ an API key behind a small server.
   References, arguments and notes print NEEDS JUDGMENT: check the source; when unsure, ask Alon.
 - Tests: `tests/pending_test.py` (mock `window.claude` with these rules, visitor and owner pages).
 
+## Compute elsewhere: code that solves (2026-12-05)
+
+- `codeFor` returns `about`, one or two sentences saying what the code computes for this equation (shown at the top
+  of the card): the complete answer, a description of all solutions, a search, or only geometry (genus, singular
+  points, factorization).
+- Solving code: Pell-type (continued fraction of sqrt(D), fundamental unit, Nagell's bounds; `pellCode`), general
+  binary quadratics with positive non-square discriminant (reduced to Pell; `binQuadPellCode`), ellipses
+  (bounded enumeration; `ellipseCode`), linear (SymPy; Magma `Solution`), one variable (integer roots), sums of
+  squares equal to a constant (bounded check). Mordell, Thue, genus 1, conics and cubics as before.
+- Only code that prints a complete finite list may print a line starting `SOLUTIONS` (that line feeds the
+  certify box). Infinite cases print "some solutions".
+- tests/compute_elsewhere_test.py runs the Sage code (plain Python apart from one display line) and the SymPy
+  code. The Magma code is not run anywhere.
 ## Constraints and families; variables only in a denominator (2026-12-05, Dot's reports)
 
 - A parametric identity counts toward "infinitely many" under constraints only if the engine proves that infinitely
