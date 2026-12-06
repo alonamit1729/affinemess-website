@@ -955,6 +955,214 @@
    "truth": "finite",
    "n": 4,
    "src": "Dot 2026-12-05: count must respect the denominator"
+  },
+  {
+   "eq": [
+    "y^3 - y = x^4 + 2*x - 2"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "y^3 + y = x^4 + x + 4"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "y^3 + x*y = x^4 + 4"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "y^3 + x*y = x^4 + x + 2"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "y^3 + y^2 + x*y = x^4 + 1"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "y^3 + x*y = x^4 + x + 3"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "y^3 + x*y = x^4 - x - 3"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "y^3 + x*y = x^4 + x - 3"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "y^3 + x*y + y = x^4 - x + 1"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "y^3 - y^2 = x^4 + 2*x + 2"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "y^3 + y^2 = x^4 + 2*x - 2"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "y^3 + x*y = x^4 + x + 4"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "y^3 - y^2 + x*y = x^4 + 2"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "y^3 + x*y = x^4 - x - 4"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "y^3 + y = x^4 + x + 6"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "y^3 + x*y = x^4 + x^2 + 2"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "y^3 + y = x^4 + x - 6"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "y^3 + 2*y = x^4 + x + 4"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "y^3 + y^2 + y = x^4 + x + 2"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "y^3 + y = x^4 + 2*x + 4"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "y^3 + y^2 - y = x^4 + x + 2"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "y^3 + y = x^4 + 2*x - 4"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "y^3 - y = x^4 - x^2 + x + 2"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "y^3 + y^2 = x^4 + x + 4"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "y^3 - y = x^4 - x^2 + x - 2"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Table 1: no integer solutions, by a quadratic certificate"
+  },
+  {
+   "eq": [
+    "2*x^4 + x - y^4 + 2*y + 1 = 0"
+   ],
+   "r": 12,
+   "truth": "none",
+   "src": "Grechuk–Go 2026 (arXiv:2610.18916), Proposition 10"
   }
  ],
  "regimes": {
@@ -968,6 +1176,7 @@
   "8": "del Pezzo / cubic surfaces",
   "9": "K3",
   "10": "sporadic and famous",
-  "11": "exponential"
+  "11": "exponential",
+  "12": "higher genus curves"
  }
 }

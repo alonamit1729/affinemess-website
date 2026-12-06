@@ -278,3 +278,27 @@ an API key behind a small server.
   coefficients above 10^5 rather than round); `xVerify` applies gcd = 1; the squares count is the number of solutions the verifier
   accepts (constraints and excluded denominators), and with excluded denominators and more than 3000 solutions the solver steps aside.
   Rule: every count or certificate goes through the same verifier as the listed solutions.
+
+## Quadratic certificates (2026-12-05, Grechuk–Go, arXiv:2610.18916)
+- A certificate for F(x, y) = 0 is a list of identities H·T ≡ U² + d·V² (mod F), each with a Bézout identity
+  E·U + G·V ≡ c·R (mod F) (R: optional product of quadratics in x whose discriminant has the square class of −d, field `Rf`).
+  If on every integer solution some identity has Jacobi(−d, H₀) = −1 (H₀ the part of |H| prime to 2d), Proposition 2 gives an
+  odd prime p with Jacobi(−d, p) = −1 dividing H, T, U, V; then p | c (primes dividing R have (−d/p) = +1 except the few
+  dividing 2·lc·disc, which are added), and for each candidate F = H = T = U = V = 0 has no solution mod p. Contradiction.
+- `ggVerify` (engine.js) checks every step: identities by reduction mod F (constant leading coefficient in y); E, G integral;
+  the sign of H (positive definite quadratic in y, or `ggSignLinear` for H linear in y and F monic cubic in y: for |x| ≥ X0
+  (Cauchy bounds) the cubic has one real root (discriminant < 0) on a fixed side of H = 0, and every integer solution with
+  |x| < X0 is found exactly); the character n ↦ (−d/n) is reduced to its conductor f, and the solutions modulo p^a for p | f
+  (lifted one power at a time, deeper where H is too divisible to read off) give H₀ mod f, plus the parity of v_q for q | 2d
+  with χ(q) = −1. Solutions modulo a product are exactly tuples of local solutions, so the product of local classes is exact.
+- Catalog `GRECHUK_CERTS`, written by `certs/make_catalog.py` from `certs/paper.json` (Props 6, 7, 10), `certs/table2.json`
+  (`certs/table2.py`: Table 2 transcribed, T/E/G/c/R computed with sympy) and `certs/found.json` (`certs/grechuk_search.py`:
+  H = q y² + (b1 x + b0) y + C(x), class filter vectorized with numpy, a cheap norm-signature filter on Res_y(F, H)(x0), then
+  sympy factorization over Q(√−d)). An equation may have several certificates; `grechukMatch` uses the first that verifies.
+  Table 2's certificate for y³ + xy = x⁴ + x − 3 fails here (common zero mod 13; the paper must argue more), the search's works.
+- Result: 21 of the 25 non-† Table 1 equations and Proposition 10 proven on the page. Missing: Prop 8 (common factor A(x) with
+  the wrong square class: needs the paper's ad hoc case), Prop 9 and the two "coupled" ones (d depends on another H), and the
+  five † equations (cubic reciprocity, Section 5).
+- tests/grechuk_test.js: every catalog equation verifies (renamed and swapped variables too); tampered certificates (c, T, U, d,
+  E/2) fail; brute force |x| ≤ 120, |y| ≤ 800. Benchmark regime 12 "higher genus curves" (26 cases, 22 solved).
+- Also fixed: a leading negative coefficient printed as (−14)x³ (`negHoist` in astTex).

@@ -67,6 +67,7 @@ const httpsLink = (u, label) => (/^https:\/\//.test(u || '') ? `<a href="${esc(u
 
 /* ---------------- curated bibliography ---------------- */
 const REFS = {
+  grechukgo26: { c: 'B. Grechuk and E. Go, Certifying non-existence of integer points on curves, arXiv:2610.18916 (2026).', u: 'https://arxiv.org/abs/2610.18916' },
   ramanujan13: { c: 'S. Ramanujan, Question 464, J. Indian Math. Soc. 5 (1913) 120.' },
   nagell48: { c: 'T. Nagell, Løsning til oppgave nr 2, Norsk Mat. Tidsskr. 30 (1948) 62–64; in English: The Diophantine equation x² + 7 = 2ⁿ, Ark. Mat. 4 (1961) 185–187.', u: 'https://doi.org/10.1007/BF02592006' },
   cohn93: { c: 'J. H. E. Cohn, The Diophantine equation x² + C = yⁿ, Acta Arith. 65 (1993) 367–381.', u: 'https://doi.org/10.4064/aa-65-4-367-381' },
@@ -861,6 +862,11 @@ function quickSolvers() {
   const eq = P.eqs[0];
   if (fam('contradiction')) { Object.assign(C, { final: true, verdict: 'none', text: 'No solutions: the equation simplifies to a nonzero constant.' }); }
   if (P.eqs.length === 1 && eq && DE.noRealSolutions(eq)) Object.assign(C, { final: true, verdict: 'none', cert: 'No real solutions: a sum of even powers with the same sign as the constant term cannot vanish.' });
+  S.gg = null;
+  if (!C.final && P.eqs.length === 1 && P.vars.length === 2 && P.domain === 'Z') { // a quadratic certificate from the catalog, verified here
+    try { S.gg = DE.grechukMatch(P); } catch (e) { console.warn('certificate', e); }
+    if (S.gg && S.gg.ok) Object.assign(C, { final: true, verdict: 'none', cert: `Proof by a quadratic certificate (Grechuk–Go): every integer solution would force an odd prime that does not exist. Each step is checked under Certificates & checks.` });
+  }
   if (C.final) C.freeOK = true; // these hold whatever the other variables are
   if (!C.final && (S.cons.positive || S.cons.nonneg)) { // sign obstruction: every term has the same sign on positive (nonnegative) values
     const k = P.eqs.findIndex(e => { const nc = e.terms.filter(t => DE.tdeg(t) > 0), c = e.terms.find(t => DE.tdeg(t) === 0); if (!nc.length) return false;
@@ -1521,6 +1527,7 @@ function renderChecks() {
   const solvedElse = !!((C && (C.final || C.verdict === 'infinite')) || (r.box && r.box.res) || certFor(P) || (S.famous || []).some(m => m.f.verdict && m.f.verdict[P.domain]));
   { const bc = bmCard(); if (bc) items.push(bc); }
   { const ic = identityCard(); if (ic) items.push(ic); }
+  { const gc = ggCard(); if (gc) items.push(gc); }
   if (r.bqTimeout) items.push(`<div class="card"><h4>Exact solver: out of time ${badge('partial', S.searchSec + ' s')}</h4><p>This equation has a complete method, but it stopped after ${S.searchSec} seconds while computing ${esc(r.bqTimeout)}. ${S.searchSec < 60 ? '<button class="am-btn" id="bqMore">Try again with 60 s</button> or choose a longer time limit above.' : 'Larger time limits are not offered; the search below still looks for solutions.'}</p></div>`);
   if (C && C.param) items.push(`<div class="card"><h4>General solution</h4>${(Array.isArray(C.param) ? C.param.map(paramLine) : [`<div class="bigeq param">${tex(C.param, true)}</div>`]).join('')}${C.cert ? `<p class="note">${rich(C.cert)}</p>` : ''}</div>`);
   const settled = !!(C && C.final && S.cls.fam.some(f => f.settles)); // a theorem settles it: congruences add nothing
@@ -1955,6 +1962,31 @@ function claudeReportHtml(c) {
   const code = [o.sage ? codeBlock('cSage', 'Sage (from Claude)', String(o.sage), `<a class="am-btn" href="${esc(sagecellUrl(String(o.sage)))}" target="_blank" rel="noopener">Open in SageMathCell</a>`) : '', o.magma ? codeBlock('cMagma', 'Magma (from Claude)', String(o.magma)) : ''].join('');
   if (code) parts.push(`<div class="card">${code}</div>`);
   return parts.join('');
+}
+function ggCard() {
+  const g = S.gg; if (!g) return '';
+  const c = g.cert, ren = g.ren; const nm = v => DE.varTex(ren[v] || v);
+  const pt = s => { const t = String(s).replace(/\*\*/g, '^').replace(/\b([xy])\b/g, (m, v) => '\u0000' + v + '\u0000').replace(/\u0000([xy])\u0000/g, (m, v) => ren[v] || v); return safeExprTex(t); };
+  if (!g.ok) return `<div class="card"><h4>Quadratic certificate ${badge('partial', 'not verified')}</h4><p>The catalog has a certificate for this equation (${esc(c.src)}), but it did not pass the checks here: ${esc(g.why)}.</p></div>`;
+  const ids = c.ids || [c], many = ids.length > 1;
+  const dTerm = (d, V) => (d === 1 ? `+ ${V}^2` : d > 0 ? `+ ${d}${V}^2` : `- ${-d}${V}^2`);
+  const parts = ids.map((I, k) => {
+    const r = g.ids[k], sub = many ? `_${k + 1}` : '';
+    const sb = s => s.replace(/\b([HTUVEG])\b/g, `$1${sub}`);
+    const sign = r.sign === 0 ? `The sign of $${sb('H')}$ is not needed: the check below covers both signs.`
+      : r.signHow === 'definite' ? `$${sb('H')} > 0$ everywhere: as a quadratic in $${nm('y')}$ its discriminant is negative.`
+      : `$${sb('H')} ${r.sign > 0 ? '>' : '<'} 0$ on every integer solution: for $|${nm('x')}| \\ge ${r.X0}$ the equation has a single real root in $${nm('y')}$, on that side of $${sb('H')} = 0$; for smaller $|${nm('x')}|$ every integer solution was found and checked (there are none).`;
+    const p = r.primes;
+    return `<p>${many ? `<b>Identity ${k + 1}.</b> ` : ''}${richInline(`On every integer solution, $${sb('H')}\\cdot ${sb('T')} = ${sb('U')}^2 ${dTerm(I.d, sb('V'))}$, where`)}</p>` +
+      `<ul class="steps"><li>${tex(sb('H'))} = ${pt(I.H)}</li><li>${tex(sb('T'))} = ${pt(I.T)}</li><li>${tex(sb('U'))} = ${pt(I.U)}</li><li>${tex(sb('V'))} = ${pt(I.V)}</li></ul>` +
+      rich(`(Checked: $${sb('H')}${sb('T')} - ${sb('U')}^2 ${I.d < 0 ? '+ ' + (-I.d) : '- ' + (I.d === 1 ? '' : I.d)}${sb('V')}^2$ is a multiple of the equation.) ${sign}`) +
+      `<p>${richInline(`Bézout: $${sb('E')}\\,${sb('U')} + ${sb('G')}\\,${sb('V')} = ${I.c}${(I.Rf || []).map(f => '\\cdot(' + f.replace(/\*/g, '').replace(/\b([xy])\b/g, (m, v) => nm(v)) + ')').join('')}$ on every solution, with`)}</p><ul class="steps"><li>${tex(sb('E'))} = ${pt(I.E)}</li><li>${tex(sb('G'))} = ${pt(I.G)}</li></ul>` +
+      rich(`So a prime $p$ with $\\left(\\tfrac{${-I.d}}{p}\\right) = -1$ dividing $${sb('U')}$ and $${sb('V')}$ divides $${I.c}$${(I.Rf || []).length ? ' (a prime dividing the common factor has $\\left(\\tfrac{' + (-I.d) + '}{p}\\right) = 1$, apart from a few small ones, included below)' : ''}: ${p.length ? `the only candidate${p.length > 1 ? 's are' : ' is'} $p = ${p.join(', ')}$, and modulo ${p.length > 1 ? 'each' : 'it'} the equation, $${sb('H')}$, $${sb('T')}$, $${sb('U')}$ and $${sb('V')}$ have no common zero.` : 'no prime qualifies.'}`);
+  });
+  const hz = many ? 'one of the identities has' : 'the identity has';
+  return `<div class="card"><h4>Quadratic certificate ${badge('none', 'proof')}</h4>` + parts.join('') +
+    '<p><b>Reciprocity.</b></p>' + rich(`Let $H_0$ be the part of $|H|$ prime to $2d$. Running over every solution modulo $${g.mods.join(',\\ ')}$, ${hz} $\\left(\\tfrac{-d}{H_0}\\right) = -1$. By quadratic reciprocity (Grechuk–Go, Proposition 2) some odd prime $p$ with $\\left(\\tfrac{-d}{p}\\right) = -1$ then divides $H$, $T$, $U$ and $V$ (and $HT = U^2 + dV^2 \\ne 0$ since $c \\ne 0$). That is impossible by the above, so there are no integer solutions.`) +
+    `<p class="note">Source: ${esc(c.src)}. Every step is re-checked on this page.</p><ul class="refs">${refItem('grechukgo26')}</ul></div>`;
 }
 function safeExprTex(s) { const p = DE.parseEquation(String(s)); if (p.ok) return tex(p.latex.replace(/ = 0$/, '')); return `<code>${esc(s)}</code>`; }
 
