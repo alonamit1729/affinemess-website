@@ -562,7 +562,8 @@
    "eq": [
     "y^2 = x^3 - 3x + 5"
    ],
-   "truth": "finite"
+   "truth": "none",
+   "src": "rank 0, trivial torsion (Grechuk–Go H<=35 report, H23-762, Magma); the old truth \"finite\" counted zero solutions as finite"
   },
   {
    "r": 6,

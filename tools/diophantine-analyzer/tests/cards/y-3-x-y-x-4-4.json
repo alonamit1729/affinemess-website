@@ -1,0 +1,69 @@
+{
+ "format": "Diophantine Analyzer proof card, version 1",
+ "created": "2026-12-06T17:26:26.718Z",
+ "page": "https://affinemess.com/diophantine-analyzer.html",
+ "replay": "python3 replay_card.py card.json   (script: https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py; needs Python 3 and SymPy)",
+ "bases": {
+  "verified": "computed on the Analyzer page; the replay script rechecks what it can independently",
+  "cited": "proved in a cited source or by an outside computation; not rechecked",
+  "searched": "searched up to a bound; not a proof"
+ },
+ "problem": {
+  "input": [
+   "y^3 + x*y = x^4 + 4"
+  ],
+  "domain": "Z",
+  "constraints": [],
+  "variables": [
+   "x",
+   "y"
+  ],
+  "equations": [
+   "x**4 - y**3 - x*y + 4 = 0"
+  ],
+  "denominators_nonzero": []
+ },
+ "verdict": {
+  "kind": "none",
+  "text": "No solutions.",
+  "basis": "verified",
+  "basis_meaning": "verified here",
+  "argument": "Proof by a quadratic certificate (Grechuk\u2013Go): every integer solution would force an odd prime that does not exist. Each step is checked under Certificates & checks."
+ },
+ "solutions": [],
+ "claims": [
+  {
+   "basis": "verified",
+   "kind": "quadratic-certificate",
+   "statement": "No integer solutions: a quadratic certificate (Grechuk\u2013Go) whose every step was checked on this page.",
+   "source": "Grechuk\u2013Go, Proposition 8 (checkable certificate by Dot)",
+   "variables": {
+    "x": "x",
+    "y": "y"
+   },
+   "certificate": {
+    "eq": "y^3 + x*y = x^4 + 4",
+    "ids": [
+     {
+      "H": "4*x^2+8*x+y^2+y+8",
+      "T": "4*x^4*y+60*x^4+224*x^3-16*x^2*y^2-16*x^2*y+452*x^2-28*x*y^2-32*x*y+452*x-28*y^2-16*y+240",
+      "U": "2*x^4-23*x^2-46*x-38",
+      "V": "10*x^3+25*x^2+30*x+10",
+      "d": 3,
+      "E": "40*x^4*y+560*x^4+40*x^3*y+2640*x^3-160*x^2*y^2-400*x^2*y+5160*x^2-480*x*y^2-880*x*y+5360*x-320*y^2-480*y+2200",
+      "G": "-8*x^5*y-112*x^5+12*x^4*y-248*x^4+32*x^3*y^2+100*x^3*y+288*x^3+16*x^2*y^2-24*x^2*y+1508*x^2-176*x*y^2-344*x*y+2240*x-160*y^2-240*y+1100",
+      "J": "-660*x^3-660*x^2*y-1980*x^2-1980*x*y-1320*x-1320*y",
+      "N": "165*x^2+495*x+330",
+      "c": "1320",
+      "nz": {
+       "K": "-10",
+       "L": "2*x-5",
+       "S": "165*x^2+330*x+330"
+      }
+     }
+    ]
+   },
+   "replayed": "the polynomial identities (H\u00b7T \u2261 U\u00b2 + dV\u00b2, the B\u00e9zout identity and any nonvanishing identity, modulo the equation); the sign of H and the residue checks are rechecked only on this page"
+  }
+ ]
+}

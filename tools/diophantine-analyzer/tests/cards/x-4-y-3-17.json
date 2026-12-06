@@ -1,0 +1,93 @@
+{
+ "format": "Diophantine Analyzer proof card, version 1",
+ "created": "2026-12-06T17:25:09.230Z",
+ "page": "https://affinemess.com/diophantine-analyzer.html",
+ "replay": "python3 replay_card.py card.json   (script: https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py; needs Python 3 and SymPy)",
+ "bases": {
+  "verified": "computed on the Analyzer page; the replay script rechecks what it can independently",
+  "cited": "proved in a cited source or by an outside computation; not rechecked",
+  "searched": "searched up to a bound; not a proof"
+ },
+ "problem": {
+  "input": [
+   "x^4+y^3=17"
+  ],
+  "domain": "Z",
+  "constraints": [],
+  "variables": [
+   "x",
+   "y"
+  ],
+  "equations": [
+   "x**4 + y**3 - 17 = 0"
+  ],
+  "denominators_nonzero": []
+ },
+ "verdict": {
+  "kind": "partial",
+  "text": "4 solutions (2 up to the sign of x) found; completeness not established.",
+  "basis": "searched",
+  "basis_meaning": "searched up to a bound",
+  "argument": "Every solution with x at most 959103 in absolute value has been found; y was solved for exactly. The theory says there are finitely many."
+ },
+ "solutions": [
+  {
+   "values": [
+    "-2",
+    "1"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "2",
+    "1"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-3",
+    "-4"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "3",
+    "-4"
+   ],
+   "sources": [
+    "search"
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "basis": "verified",
+   "kind": "solutions",
+   "statement": "Each of the 4 listed solutions satisfies the equations, the constraints and the denominators."
+  },
+  {
+   "basis": "searched",
+   "kind": "search",
+   "statement": "Every solution with x at most 959103 in absolute value has been found; y was solved for exactly. The theory says there are finitely many.",
+   "bound": 959103,
+   "bounded": [
+    "x"
+   ],
+   "solvedFor": "y",
+   "rational": false,
+   "projective": false,
+   "theory": [
+    "Superelliptic equation  y^3 = f(x), deg f = 4"
+   ]
+  }
+ ]
+}

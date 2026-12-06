@@ -3,6 +3,41 @@ const DE = makeEngine();
 const BREMNER = /*__BREMNER__*/null; // Mordell-Weil data for the Bremner-Macleod curves E_N, N <= 200 (sage/bremner_table.py)
 let MT = /*__MORDELL__*/null; // proven integral points on y^2 = x^3 + k, 0 < |k| <= MT.N (Sage)
 const MT_URL = /*__MORDELL_URL__*/null; // site build: the table is fetched (gzip) instead of inlined
+const GGC_B64 = /*__GGCLASS__*/null, GGC_URL = /*__GGCLASS_URL__*/null; // Grechuk–Go classification lookup (certs/make_classification.py)
+let GGC = null; // { rows: Map key -> 'id|method index[|x,y]', methods, lean }
+function ggClassKey(P) { // same key as certs/make_classification.py: content removed, least string over signs, swap, overall sign
+  if (!P || P.eqs.length !== 1 || P.vars.length !== 2 || P.domain !== 'Z') return null;
+  const ts = P.eqs[0].terms.filter(t => t.c !== 0n);
+  if (!ts.length || !ts.some(t => t.e[0] > 0) || !ts.some(t => t.e[1] > 0) || ts.some(t => (t.c < 0n ? -t.c : t.c) > 10n ** 9n)) return null;
+  let g = 0n; for (const t of ts) { let a = t.c < 0n ? -t.c : t.c, b = g; while (b) [a, b] = [b, a % b]; g = a; }
+  let best = null;
+  for (const sw of [0, 1]) for (const sx of [1n, -1n]) for (const sy of [1n, -1n]) for (const s of [1n, -1n]) {
+    const arr = ts.map(t => { const [i, j] = t.e; const c = t.c / g * s * (i % 2 ? sx : 1n) * (j % 2 ? sy : 1n); return sw ? [j, i, c] : [i, j, c]; });
+    arr.sort((u, v) => u[0] - v[0] || u[1] - v[1]);
+    const k = arr.map(([i, j, c]) => `${c},${i},${j}`).join(';');
+    if (best === null || k < best) best = k;
+  }
+  return best;
+}
+function ggcLookup(P) {
+  if (!GGC || S.noCite) return null; const k = ggClassKey(P); if (!k) return null; const r = GGC.rows.get(k); if (!r) return null;
+  const [id, mi, w] = r.split('|'); const m = GGC.methods[+mi]; const lean = GGC.lean[k];
+  return { id, m, w: w ? w.split(',') : null, lean: lean ? { dir: lean.split('|')[0], how: lean.split('|')[1] } : null, h35: id.startsWith('H') };
+}
+const GG_REPO = 'https://github.com/II-eugene-II/diophantine-certificates';
+function ggcCite(g) { // the citation, as prose for rich()
+  const rep = g.h35 ? `Grechuk–Go classification reports: the report through size H = 35 (v1.1, October 2026), class ${g.id}` : `Grechuk–Go classification reports: the report through length 12 (v1.2, November 2026), class ${g.id}`;
+  const how = g.m === 'OPEN' || g.m === 'H<=35 report' ? '' : g.m === 'transported from the H<=35 report' ? ' (proof transported from the H = 35 report)' : `, method “${g.m}”`;
+  const lean = g.lean ? ` This is one of the 210 equations with a self-contained proof (${g.lean.how.toLowerCase()}) and a Lean 4 formalization, folder \`${g.lean.dir}\` of II-eugene-II/diophantine-certificates.` : '';
+  return `${rep}${how}. Companion to arXiv:2610.18916.${lean}`;
+}
+async function ggcLoad() {
+  if (GGC || typeof DecompressionStream !== 'function' || !(GGC_B64 || GGC_URL)) return;
+  const body = GGC_B64 ? new Blob([Uint8Array.from(atob(GGC_B64), c => c.charCodeAt(0))]).stream() : (await fetch(GGC_URL).then(r => { if (!r.ok) throw new Error(r.status); return r.body; }));
+  const raw = await new Response(body.pipeThrough(new DecompressionStream('gzip'))).json();
+  const rows = new Map(); for (const line of raw.rows.split('\n')) { const i = line.indexOf('|'); rows.set(line.slice(0, i), line.slice(i + 1)); }
+  GGC = { rows, methods: raw.methods, lean: raw.lean };
+}
 // On affinemess.com there is no window.claude: no Ask Claude, no shared log; contributed solutions are kept for the visit
 const IN_CLAUDE = typeof window.claude === 'object' && !!window.claude && typeof window.claude.use === 'function';
 const $ = (s, r = document) => r.querySelector(s);
@@ -58,7 +93,7 @@ function rich(s) {
 }
 function proseHtml(t) { return linkNames(esc(t)).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>'); }
 /* author names in prose become links to the cited work */
-const NAME_LINKS = [['The Ladies’ Diary', 'ryley1825'], ['Rowland (2005)', 'rowland05'], ['Richmond (1930)', 'richmond30'], ['Elsholtz–Tao', 'elsholtztao'], ['Stewart (1954)', 'stewart54'], ['Salez (2014)', 'salez14'], ['Mihnea–Dumitru (2025)', 'mihneadumitru25'], ['A002966', 'oeisA002966'], ['A002967', 'oeisA002967'], ['Bennett–Ghadermarzi', 'bennettghad'], ['Booker–Sutherland', 'boosuth'], ['Booker & Sutherland', 'boosuth'], ['Conrad I', 'conrad1'], ['Lander–Parkin–Selfridge', 'lps'], ['Brudno (1970, 1976)', 'brudno70'], ['Bremner (1981)', 'bremner81'], ['Amit (2026)', 'amit2610'], ['OEIS A359314', 'oeis359314'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ['Elsenhans & Jahnel', 'elsenhans'], ['Huisman', 'huisman'], ['Bruin–Stoll', 'bruinstoll'], ['Epoch AI', 'epoch114'], ['Bremner–Macleod', 'bmcorr'], ['Grechuk–Ratcliffe', 'shortestcubic'], ['SymPy', 'sympydio'], ['PARI', 'pari'], ['LMFDB', 'lmfdb'], ['Selmer (1951)', 'selmer51'], ['Lectures on Elliptic Curves §18', 'cassels'], ["Selmer's example", 'selmerconrad'], ['MathOverflow discussion', 'mo2779'], ['Reichardt 1942', 'reichardt'], ['Elkies (1988)', 'elkies88'], ['Lander and Parkin, 1966', 'lp66'], ["Tunnell's theorem", 'tunnell'], ["Robertson's LMM algorithm", 'robertson'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ["Mihăilescu's theorem", 'metsankyla'], ['Darmon–Granville', 'darmongranville'], ['Gebel–Pethő–Zimmer', 'gpz'], ['Tzanakis–de Weger', 'tzanakisdeweger'], ["Archimedes' cattle problem", 'cattlewiki'], ['Williams, German and Zarnke (1965)', 'wgz65'], ['Lenstra (2002)', 'lenstrapell'], ['Vardi (1998)', 'vardi98']];
+const NAME_LINKS = [['Grechuk–Go classification reports', 'ggreports'], ['The Ladies’ Diary', 'ryley1825'], ['Rowland (2005)', 'rowland05'], ['Richmond (1930)', 'richmond30'], ['Elsholtz–Tao', 'elsholtztao'], ['Stewart (1954)', 'stewart54'], ['Salez (2014)', 'salez14'], ['Mihnea–Dumitru (2025)', 'mihneadumitru25'], ['A002966', 'oeisA002966'], ['A002967', 'oeisA002967'], ['Bennett–Ghadermarzi', 'bennettghad'], ['Booker–Sutherland', 'boosuth'], ['Booker & Sutherland', 'boosuth'], ['Conrad I', 'conrad1'], ['Lander–Parkin–Selfridge', 'lps'], ['Brudno (1970, 1976)', 'brudno70'], ['Bremner (1981)', 'bremner81'], ['Amit (2026)', 'amit2610'], ['OEIS A359314', 'oeis359314'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ['Elsenhans & Jahnel', 'elsenhans'], ['Huisman', 'huisman'], ['Bruin–Stoll', 'bruinstoll'], ['Epoch AI', 'epoch114'], ['Bremner–Macleod', 'bmcorr'], ['Grechuk–Ratcliffe', 'shortestcubic'], ['SymPy', 'sympydio'], ['PARI', 'pari'], ['LMFDB', 'lmfdb'], ['Selmer (1951)', 'selmer51'], ['Lectures on Elliptic Curves §18', 'cassels'], ["Selmer's example", 'selmerconrad'], ['MathOverflow discussion', 'mo2779'], ['Reichardt 1942', 'reichardt'], ['Elkies (1988)', 'elkies88'], ['Lander and Parkin, 1966', 'lp66'], ["Tunnell's theorem", 'tunnell'], ["Robertson's LMM algorithm", 'robertson'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ["Mihăilescu's theorem", 'metsankyla'], ['Darmon–Granville', 'darmongranville'], ['Gebel–Pethő–Zimmer', 'gpz'], ['Tzanakis–de Weger', 'tzanakisdeweger'], ["Archimedes' cattle problem", 'cattlewiki'], ['Williams, German and Zarnke (1965)', 'wgz65'], ['Lenstra (2002)', 'lenstrapell'], ['Vardi (1998)', 'vardi98']];
 function linkNames(html) {
   for (const [name, id] of NAME_LINKS) { const r = REFS[id]; if (!r || !/^https:\/\//.test(r.u || '')) continue; const e = esc(name); if (html.includes(e)) html = html.split(e).join(`<a href="${esc(r.u)}" target="_blank" rel="noopener">${e}</a>`); }
   return html;
@@ -67,6 +102,7 @@ const httpsLink = (u, label) => (/^https:\/\//.test(u || '') ? `<a href="${esc(u
 
 /* ---------------- curated bibliography ---------------- */
 const REFS = {
+  ggreports: { c: 'B. Grechuk and E. Go, complete classification reports: two-variable equations through length 12 (v1.2, 2026) and through size H = 35 (v1.1, 2026), with reproducibility archives; 210 proofs formalized in Lean 4.', u: 'https://github.com/II-eugene-II/diophantine-certificates' },
   grechukgo26: { c: 'B. Grechuk and E. Go, Certifying non-existence of integer points on curves, arXiv:2610.18916 (2026).', u: 'https://arxiv.org/abs/2610.18916' },
   ramanujan13: { c: 'S. Ramanujan, Question 464, J. Indian Math. Soc. 5 (1913) 120.' },
   nagell48: { c: 'T. Nagell, Løsning til oppgave nr 2, Norsk Mat. Tidsskr. 30 (1948) 62–64; in English: The Diophantine equation x² + 7 = 2ⁿ, Ark. Mat. 4 (1961) 185–187.', u: 'https://doi.org/10.1007/BF02592006' },
@@ -398,6 +434,7 @@ function run() {
   }
   const Pn = S.P; S.code = DE.codeFor(Pn, S.cls); S.famous = DE.matchFamous(Pn); S.split = Pn.eqs.length > 1 ? DE.splitBranches(Pn) : null; if (S.split) S.split.branches.forEach(b => { b.cls = DE.classify(b.sub); });
   S.bqPending = null; S.sub = null; S.bm = null; S.bmJob = null; S.qdPending = false; S.qsPending = false; S.pg = DE.permGroup(Pn); try { S.idents = DE.matchIdentities(Pn); } catch (e) { S.idents = []; console.warn('identities', e); } S.egPending = Pn.domain === 'Z' && !!DE.unitFractionForm(Pn); S.cubicPending = cubicEligible(Pn); S.res.bqTimeout = null;
+  try { S.ggc = ggcLookup(S.P); } catch (e) { S.ggc = null; console.warn('classification', e); }
   try { quickSolvers(); } catch (e) { console.warn('quick solver', e); }
   try { identityVerdict(); } catch (e) { console.warn('identity verdict', e); }
   freeDemote();
@@ -1339,6 +1376,7 @@ function allSolutions0() {
   if (S.res.box && S.res.box.res) S.res.box.res.solutions.forEach(v => add(v, 'complete'));
   if (S.res.search) S.res.search.solutions.forEach(v => add(v, 'search'));
   if (S.res.known) S.res.known.sols.forEach(s => add(s.vals, 'literature', { by: s.by, ref: s.ref }));
+  if (S.ggc && S.ggc.w) { const [a, b] = S.ggc.w; for (const [u, v] of [[a, b], [b, a]]) for (const su of ['', '-']) for (const sv of ['', '-']) { const vals = [su + u, sv + v].map(x => x.replace(/^--/, '')); try { if (DE.verify(P, rationalTuple(vals)).ok) add(vals, 'literature', { by: 'Grechuk–Go', ref: S.ggc.id }); } catch (e) { /* skip */ } } }
   const key = DE.eqKey(P);
   for (const k of kbView()) if (k.eqKey === key && k.kind === 'solution' && k.status === 'verified' && Array.isArray(k.values)) { try { if (DE.verify(P, rationalTuple(k.values)).ok) add(k.values, 'log', { by: k.by }); } catch (e) { /* stale */ } }
   if (S.claude && S.claude.sols) S.claude.sols.filter(s => s.ok).forEach(s => add(s.vals, 'Claude'));
@@ -1411,7 +1449,17 @@ function groupTex(g, sym) {
   return sym && sym.joint && sym.rest.some(i => v[i].n !== 0n) ? '\\pm' + inner : inner;
 }
 /* ---------------- verdict ---------------- */
-function verdict() { // a variable that occurs only in a denominator: only solvers that account for it may claim completeness
+function verdict() { const v = verdict1(); if (v && !v.basis) v.basis = basisOf(v); return v; }
+/* what a verdict rests on: 'verified' (proved by a computation on this page), 'cited' (a published proof or an outside
+   computation), 'searched' (no proof: a search up to a bound) */
+function basisOf(v) {
+  if (v.b === 'partial') return 'searched';
+  if (v.b === 'open') return 'cited';
+  if (v.b === 'none' || v.b === 'complete' || v.b === 'finite' || v.b === 'infinite') { const C = S.res && S.res.complete; return C && C.final && /Sage table/.test(C.src || '') ? 'cited' : 'verified'; }
+  return '';
+}
+const BASIS_LABEL = { verified: 'verified here', cited: 'proved in a cited source', searched: 'searched up to a bound' };
+function verdict1() { // a variable that occurs only in a denominator: only solvers that account for it may claim completeness
   if (S.X) return expoVerdict();
   const v = verdict0(); if (!v || !S.P || !S.P.ok) return v;
   const C = S.res.complete, free = freeVarsOf(S.P); if (!free.length || (C && C.freeOK) || !['complete', 'none'].includes(v.b)) return v;
@@ -1431,12 +1479,15 @@ function verdict0() {
   if (r.local && r.local.obstruction && r.local.obstruction.primitive && P.eqs.every(e => DE.isHomog(e)) && (() => { try { return DE.verify(P, rationalTuple(P.vars.map(() => '0'))).ok; } catch (e) { return false; } })()) { const o = r.local.obstruction; return { b: 'complete', t: `Only the trivial solution (${P.vars.map(() => '0').join(', ')}).`, cert: `Certificate: there is no primitive solution modulo ${o.m}${o.homogenized ? ' (after homogenizing)' : ''}, so every solution is divisible by every power of each prime involved: only 0 remains.` }; }
   if (r.local && r.local.obstruction) { const o = r.local.obstruction; return { b: 'none', t: 'No solutions.', cert: `Certificate: ${o.homogenized ? 'after clearing denominators (homogenizing), ' : ''}there is no ${o.primitive ? 'primitive ' : ''}solution modulo ${o.m}.` }; }
   const cert = certFor(P);
-  if (cert) { const g = groupInfo(allSolutions()); return { b: n ? 'complete' : 'none', t: n ? `Complete: ${countText(g)}.` : 'No solutions.', cert: `Complete list certified by Sage (output pasted ${cert.created}); every solution re-verified here.` }; }
+  if (cert) { const g = groupInfo(allSolutions()); return { b: n ? 'complete' : 'none', t: n ? `Complete: ${countText(g)}.` : 'No solutions.', cert: `Complete list certified by Sage (output pasted ${cert.created}); every solution re-verified here.`, basis: 'cited' }; }
   const fm = (S.famous || []).find(m => m.f.verdict && m.f.verdict[P.domain]);
   if (fm) { const [b, t] = fm.f.verdict[P.domain]; const listed = (fm.f.sols || []).filter(v => { try { return DE.verify(P, rationalTuple(fm.toUser(v))).ok; } catch (e) { return false; } });
-    if (b === 'complete' && fm.f.sols.length && !listed.length) return { b: 'none', t: 'No solutions satisfying the constraints.', cert: fm.f.name + ': ' + fm.f.text };
+    if (b === 'complete' && fm.f.sols.length && !listed.length) return { b: 'none', t: 'No solutions satisfying the constraints.', cert: fm.f.name + ': ' + fm.f.text, basis: 'cited' };
     const tt = b === 'complete' && fm.f.id === 'cannonball' ? `Complete: ${countText(groupInfo(allSolutions()))}.` : t;
-    return { b, t: tt, cert: `${fm.f.name}. ${fm.f.text}` }; }
+    return { b, t: tt, cert: `${fm.f.name}. ${fm.f.text}`, basis: 'cited' }; }
+  const gc = S.ggc;
+  if (gc && gc.m === 'OPEN' && !n) return { b: 'open', basis: 'cited', t: 'Open problem: no solution is known.', cert: `The only equation of length at most 12 that the Grechuk–Go classification leaves open. They found no integer solution with $\\min(|x|, |y|) \\le 10^7$. ${ggcCite(gc)}` };
+  if (gc && gc.m !== 'OPEN' && gc.m !== 'YES') { if (!n) return { b: 'none', basis: 'cited', t: 'No solutions.', cert: `Proved in the literature, not re-checked on this page: ${ggcCite(gc)}` }; console.error('classification says NO, but solutions were found', gc); }
   if (C && C.verdict === 'infinite') return { b: 'complete', t: C.vtext || 'Infinitely many solutions; the general solution is below.', cert: C.param ? '' : C.cert };
   if (C && C.verdict === 'rank0') return n === C.expected ? { b: 'complete', t: `Complete: ${n} rational solution${n === 1 ? '' : 's'}.`, cert: C.cert } : { b: 'partial', t: `Exactly ${C.expected} rational solution${C.expected === 1 ? '' : 's'}; ${n} found so far.`, cert: C.cert };
   if (C && C.final) return { b: 'complete', t: `Complete: ${countText(groupInfo(allSolutions()))}.`, cert: C.cert };
@@ -1479,10 +1530,52 @@ function renderVerdict() {
   el.innerHTML = `<div class="verdict">
     <div class="am-label">${S.domain === 'Z' ? 'Integer' : 'Rational'} solutions${cons.length ? ' · ' + esc(cons.join(', ')) : ''}</div>
     <div class="bigeq">${tex(P.src.length > 1 ? `\\left\\{\\begin{array}{l}${P.src.join('\\\\')}\\end{array}\\right.` : P.src[0], true)}</div>
-    ${v ? `<div class="vline">${badge(v.b)} ${esc(v.t)}</div>${v.cert ? `<div class="note">${rich(v.cert)}</div>` : ''}` : ''}
+    ${v ? `<div class="vline">${badge(v.b)}${v.basis ? ` <span class="basis ${v.basis}">${BASIS_LABEL[v.basis]}</span>` : ''} ${esc(v.t)}</div>${v.cert ? `<div class="note">${rich(v.cert)}</div>` : ''}` : ''}
     ${S.res.search && S.res.search.kind !== 'eslp' && S.res.search.stopped === 'time' && !(v && (v.b === 'complete' || v.b === 'none')) ? `<div class="row" style="margin-top:8px">${S.res.searchingMore ? '<span class="note">Searching further…</span>' : `<button class="am-btn" id="moreSearch">Keep searching (${S.searchSec} s)</button>`}</div>` : ''}
+    ${v && v.b && !S.X ? `<div class="row cardrow"><button class="am-btn" id="cardBtn" title="A JSON record of this verdict: the problem, the solutions and every claim with what it rests on, replayable with a short Python script">Download proof card</button></div><div id="cardOut" hidden><p class="note">Downloads are unavailable here; copy the card (selected) and save it as a .json file.</p><textarea readonly rows="8" style="width:100%;font-family:var(--mono);font-size:11px"></textarea></div>` : ''}
     <ul class="steps">${normSame(P) ? '' : `<li>Normal form: ${tex(P.eqs.length > 1 ? `\\left\\{\\begin{array}{l}${P.eqs.map(e => DE.eqTex(e, P.vars)).join('\\\\')}\\end{array}\\right.` : eqs)}</li>`}${P.steps.map(s => `<li>${esc(s)}</li>`).join('')}${excl}</ul>
     <div class="facts">${facts}</div></div>`;
+}
+/* ---------------- proof cards: a downloadable, replayable record of the verdict ----------------
+   Every claim says what it rests on: 'verified' (computed on this page; the replay script rechecks it independently
+   where it can), 'cited' (a published proof or an outside computation; the card gives the reference), 'searched' (a
+   search up to a bound, not a proof). tools/diophantine-analyzer/replay/replay_card.py replays a card (Python 3, SymPy). */
+const CARD_REPLAY = 'https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py';
+const plainCert = s => String(s || '').replace(/<[^>]+>/g, '').replace(/\$\$?([^$]+)\$\$?/g, '$1').replace(/\\text\{([^}]*)\}/g, '$1').replace(/\\pm\b/g, '±').replace(/\\le(q)?\b/g, '≤').replace(/\\ge(q)?\b/g, '≥').replace(/\\cdot\b/g, '·').replace(/\\sqrt\{([^}]*)\}/g, '√($1)').replace(/\\langle\b/g, '⟨').replace(/\\rangle\b/g, '⟩').replace(/\\(mathbb|mathrm)\{([^}]*)\}/g, '$2').replace(/\\[,;! ]/g, ' ').replace(/\s+/g, ' ').trim();
+function proofCard() {
+  const P = S.P; if (!P || !P.ok || S.X) return null;
+  const v = verdict(); if (!v) return null;
+  const T = ts => DE.termsText(ts, P.vars);
+  const cons = Object.keys(S.cons).filter(k => S.cons[k] && !(P.domain === 'Q' && k === 'primitive'));
+  const sols = allSolutions().map(s => ({ values: s.vals.map(String), sources: [...s.src] }));
+  const claims = [];
+  if (sols.length) claims.push({ basis: 'verified', kind: 'solutions', statement: `Each of the ${sols.length} listed solution${sols.length === 1 ? '' : 's'} satisfies the equations, the constraints and the denominators.` });
+  const C = S.res.complete, r = S.res, gc = S.ggc;
+  if (v.basis === 'cited' && gc && (v.b === 'none' || v.b === 'open')) claims.push({ basis: 'cited', kind: 'classification', statement: v.b === 'none' ? 'The equation has no integer solutions.' : 'Open: no integer solution is known.',
+    source: plainCert(ggcCite(gc)), class: gc.id, method: gc.m, key: ggClassKey(P), url: GG_REPO, lean: gc.lean ? `${GG_REPO}/tree/main/${gc.lean.dir}` : null });
+  else if (v.b === 'none' && S.gg && S.gg.ok && C && C.final && /quadratic certificate/.test(C.cert || '')) claims.push({ basis: 'verified', kind: 'quadratic-certificate', statement: 'No integer solutions: a quadratic certificate (Grechuk–Go) whose every step was checked on this page.',
+    source: S.gg.cert.src || 'Grechuk–Go, arXiv:2610.18916', variables: S.gg.ren, certificate: Object.fromEntries(Object.entries(S.gg.cert).filter(([k]) => k !== 'src')),
+    replayed: 'the polynomial identities (H·T ≡ U² + dV², the Bézout identity and any nonvanishing identity, modulo the equation); the sign of H and the residue checks are rechecked only on this page' });
+  else if (v.b === 'none' && r.local && r.local.obstruction && !(C && C.final)) { const o = r.local.obstruction; claims.push({ basis: 'verified', kind: 'congruence', statement: `No ${o.primitive ? 'primitive ' : ''}solution modulo ${o.m}${o.homogenized ? ' after homogenizing' : ''}.`, modulus: o.m, prime: o.p, primitive: !!o.primitive, homogenized: !!o.homogenized }); }
+  else if (v.basis === 'searched' && r.search && r.search.kind !== 'eslp') { const s = r.search; claims.push({ basis: 'searched', kind: 'search', statement: plainCert(v.cert) || 'A search up to a bound.', bound: s.radius, bounded: s.others, solvedFor: s.solvedFor, rational: !!s.rational, projective: !!s.projective, theory: (S.cls.fam || []).filter(f => f.status === 'finite').map(f => f.title) }); }
+  else if (v.cert || (C && C.cert)) claims.push({ basis: v.basis || 'verified', kind: v.basis === 'cited' ? 'reference' : 'computation', statement: plainCert(v.cert || C.cert), replayed: v.basis === 'cited' ? 'the reference is given; the proof is not rechecked' : 'rerun the Analyzer on the problem; this card records the argument, not a replay' });
+  (r.known ? r.known.notes : []).filter(x => x.text).slice(0, 6).forEach(x => claims.push({ basis: 'cited', kind: 'literature', statement: plainCert(x.title + ': ' + x.text), refs: (x.refs || []).map(id => REFS[id] ? REFS[id].c : id) }));
+  return {
+    format: 'Diophantine Analyzer proof card, version 1',
+    created: new Date().toISOString(), page: 'https://affinemess.com/diophantine-analyzer.html',
+    replay: `python3 replay_card.py card.json   (script: ${CARD_REPLAY}; needs Python 3 and SymPy)`,
+    bases: { verified: 'computed on the Analyzer page; the replay script rechecks what it can independently', cited: 'proved in a cited source or by an outside computation; not rechecked', searched: 'searched up to a bound; not a proof' },
+    problem: { input: S.ran ? S.ran.l : S.lines.filter(l => l.trim()), domain: P.domain, constraints: cons, variables: P.vars, equations: P.eqs.map(e => T(e.terms) + ' = 0'), denominators_nonzero: P.exclusions.map(T) },
+    verdict: { kind: v.b, text: v.t, basis: v.basis || '', basis_meaning: BASIS_LABEL[v.basis] || '', argument: plainCert(v.cert) },
+    solutions: sols, claims };
+}
+async function downloadCard() {
+  const card = proofCard(); if (!card) return;
+  const data = JSON.stringify(card, null, 1), name = 'proof-card-' + (S.P.vars.join('') || 'eq') + '-' + card.created.slice(0, 10) + '.json';
+  const box = $('#cardOut');
+  if (IN_CLAUDE) { try { const dl = await claude.use('downloads'); if (dl) { await dl.save({ filename: name, data }); return; } } catch (e) { /* declined or unavailable: show it */ } }
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); return; }
+  if (box) { box.hidden = false; box.querySelector('textarea').value = data; box.querySelector('textarea').select(); }
 }
 /* ---------------- smooth plane cubics: the elliptic-curve card ---------------- */
 function cubicEligible(P) {
@@ -1758,6 +1851,7 @@ document.addEventListener('click', async e => {
   const cp = e.target.closest('[data-copy]'); if (cp) { const t = $('#' + cp.dataset.copy); try { await navigator.clipboard.writeText(t.textContent); cp.textContent = 'Copied'; setTimeout(() => { cp.textContent = 'Copy'; }, 1200); } catch (_) { cp.textContent = 'Select & copy'; } return; }
   if (e.target.id === 'loadPy') { loadPython(); return; }
   if (e.target.id === 'moreSearch') { keepSearching(); return; }
+  if (e.target.id === 'cardBtn') { downloadCard(); return; }
   if (e.target.id === 'toggleTrivial') { S.showTrivial = !S.showTrivial; renderSolutions(); renderVerdict(); return; }
   if (e.target.id === 'certify') { certifyFromSage(); return; }
   if (e.target.id === 'runPy') { const out = $('#pyOut'); out.hidden = false; out.textContent = 'Running…'; try { out.textContent = await py(S.code.sympy, 60000) || '(no output)'; } catch (err) { out.textContent = String(err.message); } }
@@ -2376,7 +2470,7 @@ function fmt(v) {
 /* ---------------- 3D view: one equation in three unknowns (or homogeneous in four, chart w = 1) ---------------- */
 const V3 = { on: false, chart: -1, B: 1, mode: '', key: '', rotX: -0.42, rotY: 0.75, dist: 6.9, auto: true, raf: 0, dirty: true, pts: [], hoverI: -1 };
 window.__V3 = V3; // for tests
-window.__dio = { handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !S.res || !S.res.local, timeout: S.res && S.res.bqTimeout }; } }; // for the benchmark
+window.__dio = { card: () => proofCard(), noCite: on => { S.noCite = !!on; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !S.res || !S.res.local, timeout: S.res && S.res.bqTimeout }; } }; // for the benchmark
 const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 function loadThree() {
   if (window.THREE) return Promise.resolve(window.THREE);
@@ -2554,6 +2648,7 @@ const plotRO = new ResizeObserver(() => plotDraw()); plotRO.observe($('#plotwrap
 addEventListener('katex-ready', () => { renderStaticTex(); S.lines.forEach((_, i) => preview(i)); renderAll(); });
 document.querySelectorAll(IN_CLAUDE ? '[data-site-only]' : '[data-claude-only]').forEach(e => e.remove());
 renderStaticTex(); buildRows(); syncControls(); run(); if (IN_CLAUDE) renderLog();
+ggcLoad().then(() => { if (S.P && S.P.ok && ggcLookup(S.P) && !S.dirty) run(); }).catch(e => console.warn('classification table', e));
 if (!MT && MT_URL && typeof DecompressionStream === 'function') { // site build: fetch the Mordell table, then redo a Mordell analysis
   fetch(MT_URL).then(r => { if (!r.ok) throw new Error(r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json(); }).then(raw => {
     const d = {};

@@ -33,6 +33,13 @@ if os.path.exists(bm):
     rows = load(bm); keep = ['N', 'a2', 'a4', 'rank', 'proved', 'gens', 'torsion', 'torsion_order', 'smallest']
     a = a.replace('/*__BREMNER__*/null', json.dumps([{k: r[k] for k in keep if k in r} for r in rows], separators=(',', ':')))
     print('bremner table', len(rows), 'curves')
+gc = os.path.join(data, 'gg-classification.json.gz')
+if os.path.exists(gc):  # Grechuk-Go classification lookup: fetched on the site, inlined (gzip, base64) in the artifact
+    if site: a = a.replace('/*__GGCLASS_URL__*/null', json.dumps('tools/diophantine-analyzer/data/gg-classification.json.gz'))
+    else:
+        import base64
+        a = a.replace('/*__GGCLASS__*/null', json.dumps(base64.b64encode(open(gc, 'rb').read()).decode()))
+    print('classification table', os.path.getsize(gc), 'bytes gz')
 out = t.replace('/*__ENGINE__*/', e).replace('/*__APP__*/', a)
 if site:
     cdn = '<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" defer onload="window.dispatchEvent(new Event(\'katex-ready\'))"></script>'

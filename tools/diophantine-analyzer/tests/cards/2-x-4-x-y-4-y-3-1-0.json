@@ -1,0 +1,47 @@
+{
+ "format": "Diophantine Analyzer proof card, version 1",
+ "created": "2026-12-06T17:24:56.997Z",
+ "page": "https://affinemess.com/diophantine-analyzer.html",
+ "replay": "python3 replay_card.py card.json   (script: https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py; needs Python 3 and SymPy)",
+ "bases": {
+  "verified": "computed on the Analyzer page; the replay script rechecks what it can independently",
+  "cited": "proved in a cited source or by an outside computation; not rechecked",
+  "searched": "searched up to a bound; not a proof"
+ },
+ "problem": {
+  "input": [
+   "2*x^4+x*y+4*y^3-1=0"
+  ],
+  "domain": "Z",
+  "constraints": [],
+  "variables": [
+   "x",
+   "y"
+  ],
+  "equations": [
+   "2*x**4 + 4*y**3 + x*y - 1 = 0"
+  ],
+  "denominators_nonzero": []
+ },
+ "verdict": {
+  "kind": "none",
+  "text": "No solutions.",
+  "basis": "cited",
+  "basis_meaning": "proved in a cited source",
+  "argument": "Proved in the literature, not re-checked on this page: Grechuk\u2013Go classification reports: the report through length 12 (v1.2, November 2026), class L4096-029119, method \u201cindividual proof\u201d. Companion to arXiv:2610.18916. This is one of the 210 equations with a self-contained proof (graph of order 8) and a Lean 4 formalization, folder `l_le_12/E4110020521477_2` of II-eugene-II/diophantine-certificates."
+ },
+ "solutions": [],
+ "claims": [
+  {
+   "basis": "cited",
+   "kind": "classification",
+   "statement": "The equation has no integer solutions.",
+   "source": "Grechuk\u2013Go classification reports: the report through length 12 (v1.2, November 2026), class L4096-029119, method \u201cindividual proof\u201d. Companion to arXiv:2610.18916. This is one of the 210 equations with a self-contained proof (graph of order 8) and a Lean 4 formalization, folder `l_le_12/E4110020521477_2` of II-eugene-II/diophantine-certificates.",
+   "class": "L4096-029119",
+   "method": "individual proof",
+   "key": "-1,0,0;-4,0,3;-1,1,1;2,4,0",
+   "url": "https://github.com/II-eugene-II/diophantine-certificates",
+   "lean": "https://github.com/II-eugene-II/diophantine-certificates/tree/main/l_le_12/E4110020521477_2"
+  }
+ ]
+}

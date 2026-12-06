@@ -1,0 +1,46 @@
+{
+ "format": "Diophantine Analyzer proof card, version 1",
+ "created": "2026-12-06T17:25:19.927Z",
+ "page": "https://affinemess.com/diophantine-analyzer.html",
+ "replay": "python3 replay_card.py card.json   (script: https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py; needs Python 3 and SymPy)",
+ "bases": {
+  "verified": "computed on the Analyzer page; the replay script rechecks what it can independently",
+  "cited": "proved in a cited source or by an outside computation; not rechecked",
+  "searched": "searched up to a bound; not a proof"
+ },
+ "problem": {
+  "input": [
+   "x^3+y^3=z^3+5"
+  ],
+  "domain": "Z",
+  "constraints": [],
+  "variables": [
+   "x",
+   "y",
+   "z"
+  ],
+  "equations": [
+   "x**3 + y**3 - z**3 - 5 = 0"
+  ],
+  "denominators_nonzero": []
+ },
+ "verdict": {
+  "kind": "none",
+  "text": "No solutions.",
+  "basis": "verified",
+  "basis_meaning": "verified here",
+  "argument": "Certificate: there is no solution modulo 9."
+ },
+ "solutions": [],
+ "claims": [
+  {
+   "basis": "verified",
+   "kind": "congruence",
+   "statement": "No solution modulo 9.",
+   "modulus": 9,
+   "prime": 3,
+   "primitive": false,
+   "homogenized": false
+  }
+ ]
+}

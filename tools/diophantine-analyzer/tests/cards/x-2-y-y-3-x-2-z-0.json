@@ -1,0 +1,73 @@
+{
+ "format": "Diophantine Analyzer proof card, version 1",
+ "created": "2026-12-06T17:25:14.733Z",
+ "page": "https://affinemess.com/diophantine-analyzer.html",
+ "replay": "python3 replay_card.py card.json   (script: https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py; needs Python 3 and SymPy)",
+ "bases": {
+  "verified": "computed on the Analyzer page; the replay script rechecks what it can independently",
+  "cited": "proved in a cited source or by an outside computation; not rechecked",
+  "searched": "searched up to a bound; not a proof"
+ },
+ "problem": {
+  "input": [
+   "(x^2*y+y^3+x^2)/z=0"
+  ],
+  "domain": "Z",
+  "constraints": [
+   "primitive"
+  ],
+  "variables": [
+   "x",
+   "y",
+   "z"
+  ],
+  "equations": [
+   "x**2*y + y**3 + x**2 = 0"
+  ],
+  "denominators_nonzero": [
+   "z"
+  ]
+ },
+ "verdict": {
+  "kind": "complete",
+  "text": "Complete: 2 solutions.",
+  "basis": "verified",
+  "basis_meaning": "verified here",
+  "argument": "z occurs only in a denominator. The other coordinates are all 0, so a primitive solution needs z = \\pm 1; each such value was checked. The values of (x, y) come from the cubic: The cubic has one real point at infinity, so put m = 0x - y: each line m = \\text{const} is parallel to the asymptote, and on it the equation becomes a quadratic in the remaining coordinate, with discriminant \\Delta(m) = -4m^{4} + 4m^{3}. Its leading coefficient is negative and all its real roots satisfy |m| \\le 5 (Fujiwara's bound), so real points need \\Delta(m) \\ge 0, which happens only for 0 \\le m \\le 1. Each of these lines was solved exactly."
+ },
+ "solutions": [
+  {
+   "values": [
+    "0",
+    "0",
+    "1"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "0",
+    "0",
+    "-1"
+   ],
+   "sources": [
+    "complete"
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "basis": "verified",
+   "kind": "solutions",
+   "statement": "Each of the 2 listed solutions satisfies the equations, the constraints and the denominators."
+  },
+  {
+   "basis": "verified",
+   "kind": "computation",
+   "statement": "z occurs only in a denominator. The other coordinates are all 0, so a primitive solution needs z = \\pm 1; each such value was checked. The values of (x, y) come from the cubic: The cubic has one real point at infinity, so put m = 0x - y: each line m = \\text{const} is parallel to the asymptote, and on it the equation becomes a quadratic in the remaining coordinate, with discriminant \\Delta(m) = -4m^{4} + 4m^{3}. Its leading coefficient is negative and all its real roots satisfy |m| \\le 5 (Fujiwara's bound), so real points need \\Delta(m) \\ge 0, which happens only for 0 \\le m \\le 1. Each of these lines was solved exactly.",
+   "replayed": "rerun the Analyzer on the problem; this card records the argument, not a replay"
+  }
+ ]
+}

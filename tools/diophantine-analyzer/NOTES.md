@@ -332,3 +332,37 @@ Regression: six cases in regime 10 (z, z^2-1, z*w, z^3, z^10; with and without P
 `tests/benchmark.py --rewrite swap|scale|rename` reruns the benchmark on solution-preserving rewrites
 (equation sides swapped; both sides scaled by 2; variables renamed v1.. in reverse order with explicit
 products). All three match the base run verdict for verdict, 0 WRONG.
+
+## Grechuk–Go classification lookup and proof cards (2026-12-06, Dot's item 2)
+
+**Classification lookup.** Grechuk and Go published complete classifications of the two-variable equations
+P(x, y) = 0 through length ℓ ≤ 12 (report v1.2: 751,836 classes, 527,512 YES, 224,323 NO, 1 OPEN) and through size
+H ≤ 35 (report v1.1: 243,145 classes), with reproducibility archives, at github.com/II-eugene-II/diophantine-certificates
+(releases v1.2 and v1.1); 210 of the hardest NO equations have self-contained proofs and Lean 4 proofs there.
+`certs/make_classification.py` builds `data/gg-classification.json.gz` (470 KB; their data is CC BY 4.0, credited in the file and on the page) from the two archives and the
+repository README: every NO class except "NO mod m" (the page's congruence check finds those), the OPEN class
+(x⁵ + 4y³ + x + y + 1 = 0, i.e. 4y³ + y = x⁵ + x + 1), the 53 YES classes whose least coordinate exceeds 1000 (with the
+report's witness), and the H ≤ 35 NO classes not in the length-12 ledger and not obstructed modulo a prime power ≤ 49:
+66,453 rows. Key: the polynomial divided by its content, the least string over the 16 maps (±x, ±y, swap, overall
+sign), the report's own equivalence. `ggClassKey` in app.js computes the same key; the 210 repository equations
+(parsed from its README) all match rows, which checks the two key computations against each other.
+The artifact inlines the gzip (base64); the site fetches it. A NO class gives "No solutions", basis *proved in a
+cited source*, only when nothing on the page proved it first (a verified verdict always wins). OPEN gives "open".
+YES witnesses are added to the solutions after exact verification (all 8 sign/swap images are tried).
+`window.__dio.noCite(true)` turns the lookup off (for cross-checks of the page against the reports).
+
+**Verdict basis.** Every verdict carries `basis`: *verified here* (a computation on the page), *proved in a cited
+source* (literature, the classification, the Sage-precomputed Mordell table, pasted Sage certificates), *searched up
+to a bound* (partial verdicts). Shown as a tag after the badge.
+
+**Proof cards.** "Download proof card" (under the verdict) saves a JSON record: the problem (equations as SymPy text,
+denominators, constraints), the verdict and its basis, the solutions with their sources, and claims, each with its
+basis and the data to replay it: `solutions`, `congruence` (modulus, primitive, homogenized), `quadratic-certificate`
+(the catalog certificate and the variable map), `classification` (class id, method, key, Lean folder), `search`
+(bound, bounded variables, solved variable), and otherwise `computation` / `reference` / `literature` (recorded, not
+replayable). `replay/replay_card.py` (Python 3 + SymPy, served on the site) rechecks them independently: exact
+substitution, all residues mod m, exact division of the certificate identities by the equation (SymPy `reduced`),
+the class key, and an exhaustive search to min(card bound, --bound). The sign of H and the residue part of a
+quadratic certificate are not replayed in Python yet. In the artifact the card is saved through the `downloads`
+capability (declared 2026-12-06); if that is unavailable it is shown in a text box to copy. `tests/replay_test.py`
+replays the sample cards in `tests/cards/` and tampered copies (each tampering must fail).

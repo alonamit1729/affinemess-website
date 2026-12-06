@@ -1,0 +1,47 @@
+{
+ "format": "Diophantine Analyzer proof card, version 1",
+ "created": "2026-12-06T17:25:03.718Z",
+ "page": "https://affinemess.com/diophantine-analyzer.html",
+ "replay": "python3 replay_card.py card.json   (script: https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py; needs Python 3 and SymPy)",
+ "bases": {
+  "verified": "computed on the Analyzer page; the replay script rechecks what it can independently",
+  "cited": "proved in a cited source or by an outside computation; not rechecked",
+  "searched": "searched up to a bound; not a proof"
+ },
+ "problem": {
+  "input": [
+   "4*y^3+y=x^5+x+1"
+  ],
+  "domain": "Z",
+  "constraints": [],
+  "variables": [
+   "x",
+   "y"
+  ],
+  "equations": [
+   "x**5 - 4*y**3 + x - y + 1 = 0"
+  ],
+  "denominators_nonzero": []
+ },
+ "verdict": {
+  "kind": "open",
+  "text": "Open problem: no solution is known.",
+  "basis": "cited",
+  "basis_meaning": "proved in a cited source",
+  "argument": "The only equation of length at most 12 that the Grechuk\u2013Go classification leaves open. They found no integer solution with \\min(|x|, |y|) \\le 10^7. Grechuk\u2013Go classification reports: the report through length 12 (v1.2, November 2026), class L4096-049374. Companion to arXiv:2610.18916."
+ },
+ "solutions": [],
+ "claims": [
+  {
+   "basis": "cited",
+   "kind": "classification",
+   "statement": "Open: no integer solution is known.",
+   "source": "Grechuk\u2013Go classification reports: the report through length 12 (v1.2, November 2026), class L4096-049374. Companion to arXiv:2610.18916.",
+   "class": "L4096-049374",
+   "method": "OPEN",
+   "key": "-1,0,0;-1,0,1;-1,0,5;-1,1,0;-4,3,0",
+   "url": "https://github.com/II-eugene-II/diophantine-certificates",
+   "lean": null
+  }
+ ]
+}
