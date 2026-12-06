@@ -979,23 +979,7 @@ function quickSolvers() {
   if (!C.final && !C.verdict && P.domain === 'Z' && P.eqs.length === 1 && P.eqs[0].deg === 2 && P.vars.length === 3 && !DE.isHomog(P.eqs[0])) S.qsPending = true;
   if (!C.final && !C.verdict && !S.bqPending && P.eqs.length === 1 && P.eqs[0].deg === 2 && P.vars.length >= 2 && (P.domain === 'Q' || (DE.isHomog(P.eqs[0]) && P.vars.length >= 3))) S.qdPending = true;
   const mk = fam('markov');
-  if (!C.final && mk && P.domain === 'Z' && P.eqs.length === 1) {
-    const sq = P.eqs[0].terms.find(t => DE.tdeg(t) === 2), cube = P.eqs[0].terms.find(t => DE.tdeg(t) === 3);
-    const k = (cube.c < 0n ? -cube.c : cube.c); const [i0, i1, i2] = used;
-    if (k === 1n || k === 3n) {
-      const root = k === 3n ? [1n, 1n, 1n] : [3n, 3n, 3n]; const B = 10n ** 8n; const seen = new Set(); const out = []; const queue = [root];
-      while (queue.length && out.length < 400) { const t = queue.shift(); const key = t.slice().sort((a, b) => (a < b ? -1 : 1)).join(','); if (seen.has(key)) continue; seen.add(key); out.push(t);
-        for (let j = 0; j < 3; j++) { const o = t.filter((_, q) => q !== j); const nv = k * o[0] * o[1] - t[j]; if (nv > t[j] && nv <= B) { const u = t.slice(); u[j] = nv; queue.push(u); } } }
-      const mx = t => t.reduce((m, v) => v > m ? v : m, 0n);
-      out.sort((a, b) => (mx(a) < mx(b) ? -1 : mx(a) > mx(b) ? 1 : 0));
-      const firstK = out.slice(0, 10); const sols = [];
-      for (const t of firstK) { const ps = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]; for (const p of ps) { const v = P.vars.map(() => '0'); v[i0] = t[p[0]].toString(); v[i1] = t[p[1]].toString(); v[i2] = t[p[2]].toString(); if (!sols.some(w => w.join() === v.join()) && DE.verify(P, rationalTuple(v)).ok) sols.push(v); } }
-      const X = P.vars.map(DE.varTex);
-      Object.assign(C, { verdict: 'infinite', order: S.cons.positive ? 'ordered' : 'sample', orderKey: 'max', solutions: sols, vtext: 'Infinitely many solutions; the general solution is below.',
-        param: [`P:Start at $(${root.join(', ')})$ and repeat $${X[i2]} \\mapsto ${k === 1n ? '' : k}${X[i0]}${X[i1]} - ${X[i2]}$, or the same move on another coordinate; then permute the coordinates.`],
-        cert: `Vieta jumping: if $(${X.join(', ')})$ is a solution, so is the triple with one coordinate replaced by the other root of the quadratic in it. From any positive solution other than $(${root.join(', ')})$, exactly one such move lowers the largest coordinate, so every positive solution descends to $(${root.join(', ')})$ and is reached from it: the solutions form a ternary tree (Markov 1879; Hurwitz 1907 for general k).` + (S.cons.positive ? '' : ` Without a positivity constraint, also take $(0, 0, 0)$ and changes of sign of any two coordinates.`) });
-    }
-  }
+  if (!C.final && mk && P.domain === 'Z' && P.eqs.length === 1) hurwitzSolver(P, mk.data, C);
   const ts = fam('twosquares');
   if (!C.final && ts && P.domain === 'Z') {
     const N = DE.formPlusConst(eq).m; const pairs = DE.sumTwoSquares(N);
@@ -1004,6 +988,42 @@ function quickSolvers() {
   const s34 = fam('threesquares') || fam('foursquares');
   if (!C.final && s34 && P.domain === 'Z' && P.eqs.length === 1) sumSquaresSolver(P, eq, C);
   S.res.complete = Object.keys(C).length ? C : null;
+}
+// x1² + … + xn² = a·x1⋯xn: Vieta jumping (engine hurwitzData: the fundamental solutions, from a proven finite search)
+function hurwitzSolver(P, hz, C) {
+  const cons = S.cons; const known = ['positive', 'nonneg', 'nonzero', 'primitive'];
+  if (Object.keys(cons).some(k => cons[k] && !known.includes(k)) || P.exclusions.length) return; // other constraints: not settled here
+  const n = hz.n, a = hz.a, A = a < 0n ? -a : a, used = hz.used, X = used.map(i => DE.varTex(P.vars[i]));
+  const odd = a < 0n; // with a < 0 a nonzero solution has an odd number of negative coordinates
+  const gcd = t => t.reduce((g, v) => DE.bgcd(g, v), 0n);
+  const fund = hz.fund.filter(t => !cons.primitive || gcd(t) === 1n); // the gcd is the same along a whole tree
+  const zeroOK = !cons.positive && !cons.nonzero && !cons.primitive;
+  const signsOK = !cons.positive && !cons.nonneg; // nonzero solutions need negative coordinates when a < 0
+  const exists = fund.length && (!odd || signsOK);
+  const put = t => { const v = P.vars.map(() => '0'); used.forEach((i, j) => { v[i] = t[j].toString(); }); return v; };
+  const fundTxt = hz.fund.length ? `the fundamental solutions are ${hz.fund.map(t => '$(' + t.join(', ') + ')$').join(', ')}` : 'there are no fundamental solutions';
+  const proof = `Vieta jumping (Hurwitz 1907): replacing one coordinate by the other root of the quadratic in it, $x_j \mapsto ${A === 1n ? '' : A}\prod_{i \ne j} x_i - x_j$, gives another solution. A positive solution with $x_1 \le \dots \le x_n$ whose largest coordinate can be lowered this way descends; one where it cannot is fundamental, and then $(aQ - 2)\,x_{n-1}^2 \le x_1^2 + \dots + x_{n-2}^2$ and $3 \le aQ \le n$ with $Q = x_1 \cdots x_{n-2}$ (here $a = ${A}$, $n = ${n}$), a finite search: ${fundTxt}.`;
+  const zeroNote = zeroOK ? ' A coordinate equal to 0 forces all of them to be 0.' : '';
+  if (!exists) {
+    const sols = zeroOK ? [put(used.map(() => 0n))] : [];
+    Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols,
+      cert: proof + (hz.fund.length && cons.primitive && !fund.length ? ' Every fundamental solution has a common factor, and a move keeps the gcd, so no solution is primitive.' : '') + (hz.fund.length && odd && !signsOK ? ` With $a = ${a} < 0$ a nonzero solution needs a negative coordinate.` : '') + zeroNote });
+    return;
+  }
+  const tree = DE.hurwitzTree({ n, a, fund }, 300);
+  const perms = arr => arr.length <= 1 ? [arr] : arr.flatMap((x, i) => perms(arr.slice(0, i).concat(arr.slice(i + 1))).map(q => [x, ...q]));
+  const sols = [], seen = new Set();
+  const signMasks = []; for (let m = 0; m < (signsOK ? 1 << n : 1); m++) { let k = 0; for (let j = 0; j < n; j++) if (m >> j & 1) k++; if (k % 2 === (odd ? 1 : 0)) signMasks.push(m); }
+  for (const t of tree.slice(0, 12)) { const ps = n <= 5 ? perms(t) : [t];
+    for (const q of ps) for (const m of signMasks.slice(0, signsOK ? 4 : 1)) { const v = q.map((x, j) => (m >> j & 1 ? -x : x)); const key = v.join(); if (seen.has(key)) continue; seen.add(key);
+      const val = put(v); if (DE.verify(P, rationalTuple(val)).ok) sols.push(val); if (sols.length >= 80) break; }
+    if (sols.length >= 80) break; }
+  if (zeroOK) sols.unshift(put(used.map(() => 0n)));
+  if (!sols.length) return; // nothing verified: leave it unsettled
+  const mv = `$${X[n - 1]} \\mapsto ${A === 1n ? '' : A}${X.slice(0, n - 1).join('')} - ${X[n - 1]}$`;
+  Object.assign(C, { verdict: 'infinite', order: cons.positive ? 'ordered' : 'sample', orderKey: 'max', solutions: sols, vtext: 'Infinitely many solutions; the general solution is below.',
+    param: [`P:Start at ${fund.map(t => '$(' + t.join(', ') + ')$').join(' or ')} and repeat ${mv}, or the same move on another coordinate; then permute the coordinates${signsOK ? (odd ? ' and change the sign of an odd number of them' : ' and change the sign of an even number of them') : ''}.`],
+    cert: proof + ' From a fundamental solution, the move on its smallest coordinate gives a larger solution, so each tree is infinite.' + (cons.primitive ? ' A move keeps the gcd of the coordinates, so the primitive solutions are the trees of the primitive fundamental ones.' : '') + (signsOK ? ` Signs: the product must have the sign of $a$, so ${odd ? 'an odd' : 'an even'} number of coordinates are negative.` : '') + zeroNote });
 }
 // x1² + ... + xk² = n (k = 3, 4): every representation up to signs and order, from two squares in Z[i] (Gauss–Legendre for k = 3)
 function sumSquaresSolver(P, eq, C) {

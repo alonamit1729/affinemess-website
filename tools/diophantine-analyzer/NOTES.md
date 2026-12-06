@@ -303,3 +303,14 @@ an API key behind a small server.
 - tests/grechuk_test.js: every catalog equation verifies (renamed and swapped variables too); tampered certificates (c, T, U, d,
   E/2) fail; brute force |x| ≤ 120, |y| ≤ 800. Benchmark regime 12 "higher genus curves" (26 cases, 22 solved).
 - Also fixed: a leading negative coefficient printed as (−14)x³ (`negHoist` in astTex).
+
+## Markov–Hurwitz equations (2026-12-06, roadmap family 3)
+- x1² + … + xn² = a·x1⋯xn, 3 ≤ n ≤ 8, a a nonzero integer (any common coefficient on the squares). `hurwitzData` (engine.js)
+  finds the fundamental solutions by a proven finite search: for a sorted fundamental solution (largest coordinate cannot be
+  lowered by a Vieta move), 3 ≤ aQ ≤ n with Q = x1⋯x(n−2), and (aQ − 2)·x(n−1)² ≤ x1² + … + x(n−2)². `hurwitzTree` grows the
+  trees. app.js `hurwitzSolver` replaces the old n = 3 Markov block: no fundamental solutions → only 0 (complete); otherwise
+  infinite, with signs (an even number of negatives, odd when a < 0) and primitivity (a move keeps the gcd, so filter the
+  fundamental solutions). Constraints other than positive / nonneg / nonzero / primitive, or excluded denominators: not settled.
+- The old code ignored constraints: x² + y² + z² = xyz with Primitive said "infinitely many"; now "none" (all are 3 × Markov).
+- tests/hurwitz_test.js: n = 3, 4, 5, a = 1..9, every positive solution up to a bound descends to a listed fundamental one.
+  Benchmark: six regime-10 cases.

@@ -965,6 +965,44 @@ function grechukMatch(P) { // a catalog certificate for this equation (variables
   return last;
 }
 
+/* ================= Markov–Hurwitz equations x1² + … + xn² = a·x1⋯xn (Vieta jumping) =================
+   A positive solution sorted x1 ≤ … ≤ xn is fundamental if xn ≤ xn' = a·x1⋯x(n−1) − xn (the other root; xn·xn' = S,
+   S = x1² + … + x(n−1)²). Every positive solution descends to one by moves that lower the largest coordinate. For a
+   fundamental one, xn ≤ √S and t + S/t decreases on [x(n−1), √S], so a·P = xn + S/xn ≤ x(n−1) + S/x(n−1) (P = x1⋯x(n−1));
+   with Q = x1⋯x(n−2) and S' = x1² + … + x(n−2)²: (aQ − 2)·x(n−1)² ≤ S'; and a·P ≥ 2√S > 2x(n−1) gives aQ ≥ 3. So
+   Q ≤ n/a and x(n−1)² ≤ S'/(aQ − 2): a finite search. With a < 0 the signs change (an odd number of negative coordinates). */
+function hurwitzData(P) {
+  if (P.eqs.length !== 1 || P.domain !== 'Z') return null;
+  const eq = P.eqs[0], used = usedVars(eq), n = used.length; if (n < 3 || n > 8 || eq.terms.length !== n + 1) return null;
+  const sq = eq.terms.filter(t => used.some(u => t.e[u] === 2) && tdeg(t) === 2), pr = eq.terms.find(t => used.every(u => t.e[u] === 1) && tdeg(t) === n);
+  if (sq.length !== n || !pr || !sq.every(t => t.c === sq[0].c) || new Set(sq.map(t => used.find(u => t.e[u] === 2))).size !== n) return null;
+  if (pr.c % sq[0].c !== 0n) return null;
+  const a = -pr.c / sq[0].c; const A = a < 0n ? -a : a;
+  const fund = [];
+  const rec = (pre, Q, S1) => { // pre: x1 ≤ … ≤ x(n−2)
+    if (pre.length === n - 2) {
+      if (A * Q < 3n) return;
+      const lo = pre.length ? pre[pre.length - 1] : 1n, hi = isqrt(S1 / (A * Q - 2n));
+      for (let x = lo; x <= hi; x++) {
+        const Pp = Q * x, S = S1 + x * x, D = (A * Pp) ** 2n - 4n * S; if (D < 0n) continue;
+        const r = isqrt(D); if (r * r !== D || (A * Pp - r) % 2n !== 0n) continue;
+        const t = (A * Pp - r) / 2n; if (t >= x) fund.push([...pre, x, t]);
+      }
+      return;
+    }
+    for (let x = pre.length ? pre[pre.length - 1] : 1n; Q * x * A <= BigInt(n); x++) rec([...pre, x], Q * x, S1 + x * x);
+  };
+  rec([], 1n, 0n);
+  return { n, a, used, fund };
+}
+function hurwitzTree(hz, limit = 400, cap = 10n ** 40n) { // positive solutions (sorted) by breadth-first Vieta moves from the fundamental ones
+  const A = hz.a < 0n ? -hz.a : hz.a; const seen = new Set(), out = [], queue = hz.fund.map(t => t.slice());
+  while (queue.length && out.length < limit) {
+    const t = queue.shift(); const s = t.slice().sort((x, y) => (x < y ? -1 : x > y ? 1 : 0)); const key = s.join(','); if (seen.has(key)) continue; seen.add(key); out.push(s);
+    for (let j = 0; j < s.length; j++) { let Pj = A; s.forEach((v, q) => { if (q !== j) Pj *= v; }); const nv = Pj - s[j]; if (nv > s[j] && nv <= cap) { const u = s.slice(); u[j] = nv; queue.push(u); } }
+  }
+  const mx = t => t[t.length - 1]; out.sort((x, y) => (mx(x) < mx(y) ? -1 : mx(x) > mx(y) ? 1 : 0)); return out;
+}
 /* ================= Sums of k squares: every representation, up to signs and order =================
    Two squares from the factorization of m in Z[i] (Cornacchia for each prime p ≡ 1 mod 4); more squares by choosing
    the largest coordinate and recursing. Jacobi's formula r4(n) = 8·Σ_{d | n, 4 ∤ d} d is the cross-check for k = 4. */
@@ -1089,11 +1127,11 @@ function classify(P) {
   }
   // ternary homogeneous quadratic
   if (nv === 3 && d === 2 && homog) add({ id: 'ternquad', title: 'Homogeneous ternary quadratic (a conic)', status: 'complete', refs: ['legendre', 'cohen1', 'sympydio'], text: 'Nontrivial solutions exist iff they exist over R and over every Q_p (Hasse–Minkowski; for diagonal forms, Legendre\'s criterion). Once one is known, all are given by a quadratic parametrization.' });
-  // Markov–Hurwitz
-  if (nv === 3 && d === 3 && eq.terms.length === 4) {
-    const sq = eq.terms.filter(t => tdeg(t) === 2 && t.e.some(k => k === 2)); const cube = eq.terms.find(t => t.e.every(k => k === 1) && used.every(u => t.e[u] === 1));
-    if (sq.length === 3 && cube && sq.every(t => t.c === sq[0].c) && babs(sq[0].c) === 1n) { const k = babs(cube.c); add({ id: 'markov', title: 'Markov–Hurwitz equation', status: k === 1n || k === 3n ? 'infinite' : 'none', refs: ['hurwitz', 'vieta'], text: `x² + y² + z² = ${k}xyz. Vieta jumping: replacing z by ${k}xy − z gives another solution, and every positive solution descends to a fundamental one. Hurwitz (1907): positive solutions exist only for k = 1 and k = 3 (k = 3 is Markov's equation; k = 1 solutions are 3 × Markov triples).` }); }
-  }
+  // Markov–Hurwitz: x1² + … + xn² = a·x1⋯xn (n ≥ 3, a a nonzero integer), solved by Vieta jumping (hurwitzData)
+  { const hz = hurwitzData(P); if (hz) { const n = hz.n, A = hz.a < 0n ? -hz.a : hz.a;
+    add({ id: 'markov', title: n === 3 && A === 3n ? "Markov's equation" : 'Markov–Hurwitz equation', status: hz.fund.length ? 'infinite' : 'complete', data: hz, refs: ['hurwitz', 'vieta'],
+      text: `x₁² + … + x${n === 3 ? '₃' : 'ₙ'}² = ${hz.a}·x₁⋯x${n === 3 ? '₃' : 'ₙ'} with n = ${n}. Vieta jumping: replacing one coordinate by the other root of the quadratic in it gives another solution, and every positive solution descends to a fundamental one, of which there are finitely many (Hurwitz 1907). ` +
+        (hz.fund.length ? `Fundamental solutions: ${hz.fund.map(t => '(' + t.join(', ') + ')').join(', ')}; each starts an infinite tree.` : 'There are no fundamental solutions, so the only integer solution is 0.') }); } }
   // Mordell, Weierstrass, hyperelliptic, superelliptic y^m = f(x)
   if (nv === 2 && !fpc) {
     const orient = [[used[0], used[1]], [used[1], used[0]]].sort((p, q) => degIn(eq, p[0]) - degIn(eq, q[0]));
@@ -3692,7 +3730,7 @@ return {
   classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, verify, parseAssignment, checkConstraints,
   solveLinearZ, pellFundamental, pellBySquare, log10Big, cattleHerd, CATTLE_V, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
   KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,
-  grechukMatch, ggVerify, GRECHUK_CERTS, twoSquaresAll, sumSquaresReps, jacobiR4, gaussForm,
+  grechukMatch, ggVerify, GRECHUK_CERTS, hurwitzData, hurwitzTree, twoSquaresAll, sumSquaresReps, jacobiR4, gaussForm,
   buildExpo, xVal, xVerify, xSearch, xLocal, xPillai, xPillaiShape, xMordellPlan, xMordellSolve, xCatalan, xNotes, xCodeFor, xTex, xText,
   curveForm, smoothCheck, cubicAnalysis, cubicThird, cubicGroup, cubicWeierstrass, shTorsion, fEval, primT, cubicReport, weierTex, cubicSlices,
 };

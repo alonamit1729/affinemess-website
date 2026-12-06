@@ -1163,6 +1163,102 @@
    "r": 12,
    "truth": "none",
    "src": "Grechuk–Go 2026 (arXiv:2610.18916), Proposition 10"
+  },
+  {
+   "eq": [
+    "x^2+y^2+z^2=x*y*z"
+   ],
+   "cons": [
+    "primitive"
+   ],
+   "r": 10,
+   "truth": "none",
+   "src": "Hurwitz 1907: every solution is 3 × a Markov triple"
+  },
+  {
+   "eq": [
+    "x^2+y^2+z^2=5*x*y*z"
+   ],
+   "r": 10,
+   "truth": "finite",
+   "n": 1,
+   "src": "Hurwitz 1907: no positive solutions for a ≠ 1, 3"
+  },
+  {
+   "eq": [
+    "a^2+b^2+c^2+d^2=a*b*c*d"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "r": 10,
+   "truth": "infinite",
+   "must": [
+    [
+     "2",
+     "2",
+     "2",
+     "2"
+    ],
+    [
+     "2",
+     "2",
+     "2",
+     "6"
+    ]
+   ],
+   "src": "Hurwitz 1907, n = 4: fundamental (2,2,2,2)"
+  },
+  {
+   "eq": [
+    "a^2+b^2+c^2+d^2+e^2=a*b*c*d*e"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "r": 10,
+   "truth": "infinite",
+   "must": [
+    [
+     "1",
+     "1",
+     "3",
+     "3",
+     "4"
+    ]
+   ],
+   "src": "Hurwitz 1907, n = 5"
+  },
+  {
+   "eq": [
+    "x^2+y^2+z^2+3*x*y*z=0"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "r": 10,
+   "truth": "none",
+   "src": "a = −3: a positive solution would make the left side positive"
+  },
+  {
+   "eq": [
+    "x^2+y^2+z^2+3*x*y*z=0"
+   ],
+   "r": 10,
+   "truth": "infinite",
+   "must": [
+    [
+     "-1",
+     "1",
+     "1"
+    ],
+    [
+     "-1",
+     "-1",
+     "-1"
+    ]
+   ],
+   "src": "Markov with signs changed"
   }
  ],
  "regimes": {
