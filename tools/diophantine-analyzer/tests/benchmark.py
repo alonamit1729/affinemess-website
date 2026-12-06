@@ -1,11 +1,26 @@
 # Coverage benchmark. From tools/diophantine-analyzer:
 #   python3 src/build.py && (python3 -m http.server 8765 &) && python3 tests/benchmark.py [--sec 5] [--only 3,4] [--out results.json]
+#   [--rewrite swap|scale|rename]: the same problems rewritten without changing their solutions; any WRONG is a soundness bug
 import asyncio, json, os, sys, time
 from playwright.async_api import async_playwright
 here = os.path.dirname(os.path.abspath(__file__))
 B = json.load(open(os.path.join(here, 'benchmark.json')))
 args = sys.argv[1:]; opt = lambda k, d=None: args[args.index(k) + 1] if k in args else d
-SEC, ONLY, OUT = int(opt('--sec', '5')), opt('--only'), opt('--out')
+SEC, ONLY, OUT, REWRITE = int(opt('--sec', '5')), opt('--only'), opt('--out'), opt('--rewrite')
+import re
+def rewrite(eqs, how):
+    # solution-preserving rewrites (Dot, 2026-12-06): the verdict must not change
+    if not how: return eqs
+    def sides(e): return e.split('=', 1) if '=' in e else (e, '0')
+    if how == 'swap': return [f'{r.strip()} = {l.strip()}' for l, r in map(sides, eqs)]
+    if how == 'scale': return [f'3*({l}) = 3*({r})' for l, r in map(sides, eqs)]
+    if how == 'rename':  # reverse the alphabetical order of the variables
+        split = lambda e: re.sub(r'[A-Za-z]\w*', lambda t: t.group(0) if re.fullmatch(r'[A-Za-z]\d*', t.group(0)) else '*'.join(t.group(0)), e)
+        eqs = [split(e) for e in eqs]  # implicit products such as xyz -> x*y*z
+        names = sorted({t for e in eqs for t in re.findall(r'[A-Za-z]\d*', e)})
+        m = {v: 'v' + str(len(names) - i) for i, v in enumerate(names)}
+        return [re.sub(r'[A-Za-z]\d*', lambda t: m[t.group(0)], e) for e in eqs]
+    raise SystemExit('unknown rewrite ' + how)
 KATEX = os.environ.get('KATEX_JS', '/tmp/vendor-katex/x/package/dist/katex.min.js')
 THREE = os.environ.get('THREE_JS', '/tmp/three/package/build/three.min.js')
 def key(t): return tuple(sorted(abs(int(x)) if '/' not in x else x for x in t))
@@ -41,7 +56,7 @@ async def main():
         rows = []
         for c in B['cases']:
             if ONLY and str(c['r']) not in ONLY.split(','): continue
-            await pg.evaluate('([l, d, c]) => window.__dio.load(l, d, c)', [c['eq'], c.get('d', 'Z'), c.get('cons', [])])
+            await pg.evaluate('([l, d, c]) => window.__dio.load(l, d, c)', [rewrite(c['eq'], REWRITE), c.get('d', 'Z'), c.get('cons', [])])
             t0 = time.time(); await pg.wait_for_timeout(600)
             while time.time() - t0 < SEC * 3 + 10:
                 s = await pg.evaluate('window.__dio.state()')

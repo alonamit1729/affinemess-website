@@ -314,3 +314,21 @@ an API key behind a small server.
 - The old code ignored constraints: x² + y² + z² = xyz with Primitive said "infinitely many"; now "none" (all are 3 × Markov).
 - tests/hurwitz_test.js: n = 3, 4, 5, a = 1..9, every positive solution up to a bound descends to a listed fundamental one.
   Benchmark: six regime-10 cases.
+
+## Verdict soundness (2026-12-06, Dot's item 1)
+
+A none / complete / infinite verdict must hold for the problem as typed: original variables, domain,
+constraints and exclusions (denominators). Two wrong verdicts Dot found, both from denominator-only variables:
+
+- `(x^2*y+y^3+x^2)/z=0` with Primitive said "infinite". The numerator forces x = y = 0, so primitivity
+  forces z = ±1: complete, 2 solutions. `liftFree` now tries only ±1 when primitive is set, one free
+  variable and every other coordinate is 0; a primitive tuple it cannot settle returns null (unsure).
+- `(x^3-y^3+3xy-13)/z^10=0` said "none". `liftFree` tried too few values of z to avoid the roots of z^10,
+  returned null, and the cubic-slices fallback then reported "none" for the numerator alone. Now the number
+  of tries is (sum of exclusion degrees in the free variables) + #vars + 1, and the cubic fallback only
+  speaks when there are no free variables.
+
+Regression: six cases in regime 10 (z, z^2-1, z*w, z^3, z^10; with and without Primitive), all SOLVED.
+`tests/benchmark.py --rewrite swap|scale|rename` reruns the benchmark on solution-preserving rewrites
+(equation sides swapped; both sides scaled by 2; variables renamed v1.. in reverse order with explicit
+products). All three match the base run verdict for verdict, 0 WRONG.

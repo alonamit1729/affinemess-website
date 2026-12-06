@@ -1,0 +1,283 @@
+{
+ "when": "2026-12-06 17:13",
+ "sec": 5,
+ "rows": [
+  {
+   "r": 10,
+   "eq": "3x^3 + 4y^3 + 5z^3 = 0",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Only the trivial solution (0, 0, 0).",
+   "n": 1,
+   "sec": 5.5
+  },
+  {
+   "r": 10,
+   "eq": "n(n+1)(2n+1)/6 = m^2",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions.",
+   "n": 2,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "(x^5 - 1)/(x - 1) = y^2",
+   "d": "Z",
+   "cons": [],
+   "res": "FOUND",
+   "why": "6 found, not proven complete",
+   "verdict": "6 solutions (3 up to the sign of y) found; completeness not established.",
+   "n": 6,
+   "sec": 5.5
+  },
+  {
+   "r": 10,
+   "eq": "x^3 + y^3 = z^3",
+   "d": "Z",
+   "cons": [
+    "nonzero"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions: by Euler's theorem, every solution has a zero coordinate, and the constraint",
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "a^5 + b^5 + c^5 + d^5 = e^5",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "FOUND",
+   "why": "1 found",
+   "verdict": "1 nontrivial primitive solution, up to order and swapping sides found; completeness not es",
+   "n": 1,
+   "sec": 1.4
+  },
+  {
+   "r": 10,
+   "eq": "x^6 + y^6 + z^6 = a^6 + b^6 + c^6",
+   "d": "Z",
+   "cons": [
+    "nonzero"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many nontrivial solutions are known; 8 are listed below.",
+   "n": 8,
+   "sec": 2.2
+  },
+  {
+   "r": 10,
+   "eq": "a^2 + b^2 = d^2 ; a^2 + c^2 = e^2 ; b^2 + c^2 = f^2",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many: Saunderson's parametric family alone gives infinitely many primitive Eule",
+   "n": 6,
+   "sec": 5.1
+  },
+  {
+   "r": 10,
+   "eq": "yz = x^3 + 17 ; y^2 = z^2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 16 solutions.",
+   "n": 16,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "a/(b+c) + b/(c+a) + c/(a+b) = 4",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many positive solutions. The smallest has 81 digits; it comes from 9P on the el",
+   "n": 6,
+   "sec": 0.8
+  },
+  {
+   "r": 10,
+   "eq": "x^4 + y^4 = z^2",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "MISS",
+   "why": "not proven",
+   "verdict": "No solutions with x and y both nonzero; the rest are (0, t, \u00b1t\u00b2) and (t, 0, \u00b1t\u00b2).",
+   "n": 0,
+   "sec": 5.1
+  },
+  {
+   "r": 10,
+   "eq": "x^2+y^2+z^2=x*y*z",
+   "d": "Z",
+   "cons": [
+    "primitive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "x^2+y^2+z^2=5*x*y*z",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 1 solution.",
+   "n": 1,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "a^2+b^2+c^2+d^2=a*b*c*d",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions; the general solution is below.",
+   "n": 125,
+   "sec": 5.1
+  },
+  {
+   "r": 10,
+   "eq": "a^2+b^2+c^2+d^2+e^2=a*b*c*d*e",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions; the general solution is below.",
+   "n": 2460,
+   "sec": 5.2
+  },
+  {
+   "r": 10,
+   "eq": "x^2+y^2+z^2+3*x*y*z=0",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No positive solutions.",
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "x^2+y^2+z^2+3*x*y*z=0",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions; the general solution is below.",
+   "n": 449,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "(x^2*y+y^3+x^2)/z=0",
+   "d": "Z",
+   "cons": [
+    "primitive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions.",
+   "n": 2,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "(x^2*y+y^3+x^2)/z=0",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions: (x, y) = (0, 0), and z can be any integer with z \u2260 0.",
+   "n": 3,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "(x^2*y+y^3+x^2)/(z^2-1)=0",
+   "d": "Z",
+   "cons": [
+    "primitive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "(x^2*y+y^3+x^2)/(z*w)=0",
+   "d": "Z",
+   "cons": [
+    "primitive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions: (x, y) = (0, 0), and w and z can be any integers with w*z \u2260 0 (",
+   "n": 5,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "(x^3-y^3+3*x*y-13)/z^10=0",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions: (x, y) = (2, 1) or (-1, -2), and z can be any integer with z^10",
+   "n": 6,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "(x^3-y^3+3*x*y-13)/z^3=0",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions: (x, y) = (2, 1) or (-1, -2), and z can be any integer with z^3 ",
+   "n": 6,
+   "sec": 0.6
+  }
+ ],
+ "total": {
+  "SOLVED": 19,
+  "FOUND": 2,
+  "MISS": 1,
+  "WRONG": 0
+ },
+ "errors": []
+}

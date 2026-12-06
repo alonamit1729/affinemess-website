@@ -1259,6 +1259,64 @@
     ]
    ],
    "src": "Markov with signs changed"
+  },
+  {
+   "r": 10,
+   "eq": [
+    "(x^2*y+y^3+x^2)/z=0"
+   ],
+   "cons": [
+    "primitive"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "src": "verdict soundness (Dot)"
+  },
+  {
+   "r": 10,
+   "eq": [
+    "(x^2*y+y^3+x^2)/z=0"
+   ],
+   "truth": "infinite",
+   "src": "verdict soundness (Dot)"
+  },
+  {
+   "r": 10,
+   "eq": [
+    "(x^2*y+y^3+x^2)/(z^2-1)=0"
+   ],
+   "cons": [
+    "primitive"
+   ],
+   "truth": "none",
+   "src": "verdict soundness (Dot)"
+  },
+  {
+   "r": 10,
+   "eq": [
+    "(x^2*y+y^3+x^2)/(z*w)=0"
+   ],
+   "cons": [
+    "primitive"
+   ],
+   "truth": "infinite",
+   "src": "verdict soundness (Dot)"
+  },
+  {
+   "r": 10,
+   "eq": [
+    "(x^3-y^3+3*x*y-13)/z^10=0"
+   ],
+   "truth": "infinite",
+   "src": "verdict soundness (Dot)"
+  },
+  {
+   "r": 10,
+   "eq": [
+    "(x^3-y^3+3*x*y-13)/z^3=0"
+   ],
+   "truth": "infinite",
+   "src": "verdict soundness (Dot)"
   }
  ],
  "regimes": {

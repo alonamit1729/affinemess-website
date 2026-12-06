@@ -4901,28 +4901,38 @@ function liftFree(P, raw) {
   if (free.length > 2 || P.vars.length === free.length) return null;
   const V = P.vars.map(DE.varTex), F = free.map(i => V[i]), U = P.vars.map((_, i) => i).filter(i => !free.includes(i));
   const dom = P.domain === 'Q' ? '\\mathbb{Q}' : '\\mathbb{Z}';
-  const tries = [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8, 9, -9, 10, -10, 11, -11, 12, -12, 13, -13];
-  const grid = free.length === 1 ? tries.map(a => [a]) : tries.slice(0, 14).flatMap(a => tries.slice(0, 14).map(b => [a, b]));
-  const good = [], samples = [];
-  for (const v of raw) { const ok = []; for (const g of grid) { const w = v.slice(); free.forEach((i, j) => { w[i] = String(g[j]); }); try { if (DE.verify(P, rationalTuple(w)).ok) ok.push(w); } catch (e) { /* skip */ } if (ok.length >= 3) break; }
-    if (ok.length) { good.push(v); samples.push(...ok); } }
-  // a tuple with no good value among 26 (or 196) tries: each denominator is a polynomial of low degree in the free
-  // variables, so if none of them is identically 0 at this tuple some try would succeed unless constraints rule out every value
+  // a tuple with no good value among the tries: the product of the denominators is a polynomial of degree maxDeg in the free
+  // variables, so with more than maxDeg + (number of variables) tries of each sign per free variable some try succeeds unless the
+  // product vanishes identically there or the sign constraints rule out every value. "distinct" excludes fewer values than the
+  // number of variables. Primitivity: if the other coordinates are all 0, one free variable must be ±1 (finitely many);
+  // otherwise the values coprime to their gcd are not covered by this count, so a miss is not a proof.
   const exF = P.exclusions.filter(ex => ex.some(t => free.some(i => t.e[i])));
-  const maxDeg = Math.max(0, ...P.exclusions.flatMap(ex => ex.map(t => free.reduce((a, i) => a + t.e[i], 0))));
-  const room = free.length === 1 ? 13 : 7; // tries of each sign per free variable
-  if (maxDeg + P.vars.length >= room || (!good.length && S.cons.primitive)) return null; // otherwise a miss above proves no value works
+  const maxDeg = P.exclusions.reduce((a, ex) => a + Math.max(0, ...ex.map(t => free.reduce((b, i) => b + t.e[i], 0))), 0);
+  const room = maxDeg + P.vars.length + 1; if (room > (free.length === 1 ? 60 : 12)) return null;
+  const tries = []; for (let a = 1; a <= room; a++) tries.push(a, -a);
+  const grid = free.length === 1 ? tries.map(a => [a]) : tries.flatMap(a => tries.map(b => [a, b]));
+  const good = [], samples = [], finite = []; let unsure = false;
+  const zeroRest = v => U.every(i => { try { return rationalTuple(v)[i].n === 0n; } catch (e) { return false; } });
+  for (const v of raw) {
+    const fin = S.cons.primitive && P.domain === 'Z' && free.length === 1 && zeroRest(v);
+    const ok = []; for (const g of (fin ? [[1], [-1]] : grid)) { const w = v.slice(); free.forEach((i, j) => { w[i] = String(g[j]); }); try { if (DE.verify(P, rationalTuple(w)).ok) ok.push(w); } catch (e) { /* skip */ } if (!fin && ok.length >= 3) break; }
+    if (fin) { finite.push(...ok); continue; }
+    if (ok.length) { good.push(v); samples.push(...ok); } else if (S.cons.primitive && P.domain === 'Z') unsure = true;
+  }
+  if (unsure) return null;
   const usedList = U.length === 1 ? `$${V[U[0]]}$` : `$(${U.map(i => V[i]).join(', ')})$`;
   const freeList = F.length === 1 ? `$${F[0]}$` : `$${F.join('$ and $')}$`;
   const implied = ex => (S.cons.positive || S.cons.nonzero) && ex.length === 1 && ex[0].e.filter(Boolean).length === 1 && free.some(i => ex[0].e[i]); // z ≠ 0 already follows
   const exS = exF.filter(ex => !implied(ex)); const conds = exS.map(ex => `$${DE.termsTex(ex, P.vars)} \\ne 0$`);
   const plainF = free.map(i => P.vars[i]).join(' and '), plainU = U.length === 1 ? P.vars[U[0]] : `(${U.map(i => P.vars[i]).join(', ')})`;
   const adj = ['positive', 'nonneg', 'nonzero'].filter(k => S.cons[k]).map(k => ({ positive: 'positive', nonneg: 'nonnegative', nonzero: 'nonzero' })[k]);
-  const plainAny = `${plainF} can be any ${adj.join(' ')}${adj.length ? ' ' : ''}${P.domain === 'Q' ? 'rational' : 'integer'}${free.length > 1 ? 's' : ''}${exS.length ? ' with ' + exS.map(ex => DE.termsText(ex, P.vars) + ' ≠ 0').join(' and ') : ''}${S.cons.distinct || S.cons.primitive ? ' (meeting the other constraints)' : ''}`;
+  const plainAny = `${plainF} can be any ${adj.join(' ')}${adj.length ? ' ' : ''}${P.domain === 'Q' ? 'rational' : 'integer'}${free.length > 1 ? 's' : ''}${exS.length ? ' with ' + exS.map(ex => DE.termsText(ex, P.vars).replace(/\*\*/g, '^') + ' ≠ 0').join(' and ') : ''}${S.cons.distinct || S.cons.primitive ? ' (meeting the other constraints)' : ''}`;
   const consW = Object.keys(S.cons).filter(k => S.cons[k] && !(P.domain === 'Q' && k === 'primitive')).map(k => ({ positive: 'positive', nonneg: 'nonnegative', nonzero: 'nonzero', distinct: 'distinct from the other values', primitive: 'keeping the gcd 1' })[k]);
   const anyVal = `${F.length === 1 ? 'any value of' : 'any values of'} ${freeList} in $${dom}$${consW.length ? ' (' + consW.join(', ') + ')' : ''}${conds.length ? ' with ' + conds.join(' and ') : ''}`;
   const show = good.map(v => U.map(i => v[i])); const list = show.map(t => `$${t.length === 1 ? t[0] : '(' + t.join(', ') + ')'}$`);
-  const C = good.length ? { final: true, freeOK: true, verdict: 'infinite', noSearch: true, order: 'sample', solutions: samples,
+  if (!good.length && finite.length) return { free, usedList, C: { final: true, freeOK: true, verdict: 'complete', noSearch: true, solutions: finite,
+    cert: `${freeList} ${F.length === 1 ? 'occurs' : 'occurs'} only in a denominator. The other coordinates are all 0, so a primitive solution needs ${freeList} $= \\pm 1$; each such value was checked.` } };
+  const C = good.length ? { final: true, freeOK: true, verdict: 'infinite', noSearch: true, order: 'sample', solutions: [...finite, ...samples],
       vtext: `Infinitely many solutions: ${plainU} = ${show.map(t => t.length === 1 ? t[0] : '(' + t.join(', ') + ')').join(' or ')}, and ${plainAny}.`,
       param: [`P:${usedList} ${good.length === 1 ? 'is' : 'is one of'} ${list.join(', ')}, and ${anyVal}. Every solution has this form.`],
       cert: `${freeList} ${F.length === 1 ? 'occurs' : 'occur'} only in a denominator, so ${F.length === 1 ? 'it' : 'they'} can take any value that keeps the denominators nonzero and meets the constraints; for each listed value of ${usedList} such values were found, and then all but finitely many values of the same kind work.` }
@@ -5003,7 +5013,7 @@ function quickSolvers() {
   if (!C.final && !C.verdict && P.domain === 'Z' && P.eqs.length === 1 && eq.deg === 3) { try { // cubic with one real point at infinity: slice along the asymptote
     const cs = DE.cubicSlices(P); const lf = cs && cs.solutions && liftFree(P, cs.solutions); if (lf && lf.free.length) Object.assign(C, lf.C, { cert: `${lf.C.cert} The values of ${lf.usedList} come from the cubic: ${cubicCert(cs)}` });
     else if (cs && cs.solutions) { const sols = cs.solutions.filter(v => DE.verify(P, rationalTuple(v)).ok);
-      Object.assign(C, { final: true, slices: true, freeOK: true, verdict: sols.length ? 'complete' : 'none', solutions: sols,
+      Object.assign(C, { final: true, slices: true, freeOK: !freeVarsOf(P).length, verdict: sols.length ? 'complete' : 'none', solutions: sols,
         cert: `Proven complete. ${cubicCert(cs)}` }); } } catch (e) { console.warn('slices', e); } }
   if (!C.final && !C.verdict) { try { theoremSolver(P, C); } catch (e) { console.warn('theorem', e); } }
   if (!C.final && !C.verdict) { try { bremnerSolver(P, C); } catch (e) { console.warn('bremner', e); } }
