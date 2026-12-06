@@ -92,6 +92,22 @@ input[type=range] { accent-color:var(--accent); }
   .am-about { width:100%; border-left:0; padding:16px 18px 24px; }
 }
 /* am-kit v1 END */
+/* am-kit tip v1 BEGIN: <button class="am-tip" data-tip="key" aria-label="…">i</button> opens a short popover */
+.am-tip { position:relative; display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; padding:0; margin:0 0 0 5px;
+  border:1px solid var(--line); border-radius:50%; background:transparent; color:var(--ink-faint); cursor:pointer; vertical-align:middle; flex:none;
+  font-family:var(--serif); font-style:italic; font-weight:500; font-size:11px; line-height:1; text-transform:none; letter-spacing:0; touch-action:manipulation; }
+.am-tip::after { content:""; position:absolute; inset:-9px; } /* a finger-sized target */
+.am-tip:hover, .am-tip:focus-visible, .am-tip[aria-expanded="true"] { color:var(--accent); border-color:var(--accent); background:var(--paper-hover); outline:none; }
+.am-tip-pop { position:fixed; z-index:60; width:min(320px, calc(100vw - 16px)); max-height:calc(100vh - 16px); overflow-y:auto;
+  background:var(--paper-card); border:1px solid var(--line); border-radius:3px; box-shadow:0 12px 30px -16px rgba(30,24,16,.5);
+  padding:10px 13px 11px; font-family:var(--serif); font-size:14.5px; line-height:1.5; color:var(--ink); text-transform:none; letter-spacing:0; }
+.am-tip-pop .am-tip-t { display:block; font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); font-weight:400; margin:0 0 4px; }
+.am-tip-pop p { margin:0; }
+.am-tip-pop a { color:var(--accent-deep); }
+.am-tip-pop .am-tip-more { font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; background:none; border:0; padding:8px 0 0; color:var(--accent-deep); cursor:pointer; }
+.am-tip-pop .am-tip-more:hover { color:var(--accent); }
+/* am-kit tip v1 END */
+.glossary dt { font-style:italic; margin-top:10px; } .glossary dd { margin:2px 0 0; font-size:15px; line-height:1.55; }
 /* ---- this applet ---- */
 .katex, .mv { text-transform:none; letter-spacing:0; }
 .mv { font-family:var(--serif); font-style:italic; }
@@ -230,7 +246,7 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
     <span class="am-seg" role="group" aria-label="Solve in">
       <button class="am-btn is-on" id="domZ" aria-pressed="true" title="Integer solutions"><span class="tex" data-tex="\mathbb{Z}">Z</span></button>
       <button class="am-btn" id="domQ" aria-pressed="false" title="Rational solutions"><span class="tex" data-tex="\mathbb{Q}">Q</span></button>
-    </span>
+    </span><button type="button" class="am-tip" data-tip="domain" aria-label="Integers or rationals?" aria-expanded="false">i</button>
     <select class="am-input" id="examples" aria-label="Examples"><option value="">Examples…</option></select>
     <span class="am-spacer"></span>
     <button class="am-btn" id="logBtn" aria-expanded="false" aria-controls="logpane">Log</button>
@@ -244,7 +260,7 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
           <div id="rows"></div>
           <div class="row"><button class="am-btn is-on" id="goBtn" title="Or press Enter">Analyze</button><button class="am-btn" id="addEq">+ Add equation</button></div>
           <div class="note" id="dirtyNote" style="min-height:1.2em;margin-top:6px"></div>
-          <span class="am-label lab">Constraints</span>
+          <span class="am-label lab">Constraints <button type="button" class="am-tip" data-tip="constraints" aria-label="What the constraints mean" aria-expanded="false">i</button></span>
           <div class="chips" id="chips"></div>
           <span class="am-label lab" title="How long the exact solvers and the searches may run before reporting">Time limit</span>
           <span class="am-seg" role="group" aria-label="Time limit" id="secSeg"><button class="am-btn" data-sec="5">5 s</button><button class="am-btn" data-sec="15">15 s</button><button class="am-btn" data-sec="60">60 s</button></span>
@@ -303,6 +319,8 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
       <p data-claude-only>Claude reads the Analyzer's findings and can call its tools: exact verification of a proposed solution, a deeper search, a congruence check modulo any m, an identity checker for algebraic rewrites, the Mordell-curve table, and the Analyzer itself on a reduced equation (plus SymPy, once Python is loaded). The families Claude reports are checked by the Analyzer: listed members verified, parametrizations expanded. Claude's references are compared with the curated bibliography below; anything outside it is marked unverified. Calls run on your own Claude account.</p>
       <h3>Computing elsewhere</h3>
       <p>Sage and Magma cannot run inside the Analyzer, so each report offers ready-made code: open it in SageMathCell with one click, or paste it into the free Magma calculator. SymPy runs here, in your browser, after a one-time download of about 15 MB.</p>
+      <h3 id="about-glossary">Glossary</h3>
+      <dl class="glossary" id="glossary"></dl>
       <h3>Curated bibliography</h3>
       <ul id="biblio"></ul>
       <h3>Credits</h3>
@@ -330,6 +348,42 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
   if (location.hash === '#about') set(true);
 })();
 /* am-kit v1 END */
+/* am-kit tip v1 BEGIN: the page sets window.amTipContent = (key, button) => ({ title, html, more }) ("more": id of an
+   element in the About drawer). One popover at a time; it opens on click or tap, closes on Escape, an outside click, a
+   second click on its button, scrolling or resizing. */
+(function () {
+  var pop = null, cur = null;
+  function close() { if (!pop) return; pop.remove(); pop = null; if (cur) cur.setAttribute('aria-expanded', 'false'); cur = null; }
+  function place() {
+    if (!pop || !cur) return; var r = cur.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    var left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8);
+    var top = r.bottom + 8; if (top + h > innerHeight - 8 && r.top - h - 8 >= 8) top = r.top - h - 8;
+    pop.style.left = Math.max(8, left) + 'px'; pop.style.top = Math.max(8, Math.min(top, innerHeight - h - 8)) + 'px';
+  }
+  function open(btn) {
+    var c = window.amTipContent && window.amTipContent(btn.getAttribute('data-tip'), btn); if (!c) return;
+    close(); cur = btn; btn.setAttribute('aria-expanded', 'true');
+    pop = document.createElement('div'); pop.className = 'am-tip-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', c.title || 'Help');
+    pop.innerHTML = (c.title ? '<span class="am-tip-t">' + c.title + '</span>' : '') + '<p>' + c.html + '</p>' + (c.more ? '<button type="button" class="am-tip-more" data-tip-more="' + c.more + '">More in About</button>' : '');
+    document.body.appendChild(pop); place();
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('.am-tip');
+    if (t) { e.preventDefault(); e.stopPropagation(); if (cur === t) close(); else open(t); return; }
+    var m = e.target.closest && e.target.closest('[data-tip-more]');
+    if (m) { e.stopPropagation(); var id = m.getAttribute('data-tip-more'); close();
+      var b = document.querySelector('[data-am-about]'), pane = document.getElementById('am-about');
+      if (pane && !pane.classList.contains('open') && b) b.click();
+      var el = document.getElementById(id); if (el) setTimeout(function () { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
+      return; }
+    if (pop && !pop.contains(e.target)) close();
+  }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && pop) { var c = cur; close(); e.stopImmediatePropagation(); if (c) c.focus(); } }, true);
+  addEventListener('resize', close);
+  document.addEventListener('scroll', function (e) { if (pop && !pop.contains(e.target)) close(); }, true);
+  window.amTipClose = close;
+})();
+/* am-kit tip v1 END */
 </script>
 <script>
 /* Diophantine engine — exact BigInt arithmetic, parsing, normalization,
@@ -1386,9 +1440,9 @@ function hilbertVerify(P, cert, ren, sg = { x: 1, y: 1 }) {
 }
 function termsTextOf(p, xv, yv) { const ts = [...p].map(([k, c]) => { const m = keyToMono(k); return { c: c.n, e: [m[xv] || 0, m[yv] || 0] }; }); return termsText(sortTerms(ts), [xv, yv]); }
 const HILBERT_CERTS = [ // generated by certs/hilbert.py
-  {"eq": "x^4 + x*y + x + y^3 + 2 = 0", "name": "E851604_1", "src": "Grechuk–Go, Table 1 (three Hilbert symbols; repository proof h_le_34/E851604_1)", "pairs": [{"A": "-x + y", "B": "-x**2 - x + 3*y", "ta": {"T": "-5*x**2 - 2*x*y - 8*x - 2*y**2 - 3", "U": "x**2 + x + 2", "V": "x + 1", "bez": {"E": "1", "G": "-x", "c": "2"}}, "tb": {"T": "-9*x**4 - 28*x**3 - 2*x**2*y - 32*x**2 - 2*x*y - 22*x - 6*y**2 - 3", "U": "3*x**3 + 2*x**2 - x - 6", "V": "5*x**2 + 8*x + 3", "bez": {"E": "-35*x - 146", "G": "21*x**2 + 68*x - 70", "c": "666"}}, "cross": {"L": "60*x**3 + 15*x**2*y + 22*x**2 + 15*x*y**2 - 32*x*y - 5*x - 32*y**2 + 3", "M": "-15*x**3 - 13*x**2 - 9*x - 1", "c": "64"}}, {"A": "-y - 1", "B": "-1", "ta": {"T": "x + y**2 - y + 1", "U": "x**2", "V": "1"}}, {"A": "-y - 1", "B": "-2", "ta": {"T": "x + y**2 - y + 1", "U": "x**2 - 1", "V": "x", "bez": {"E": "-1", "G": "x", "c": "1"}}}]},
-  {"eq": "x^4 + x + y^3 + 2*y + 4 = 0", "name": "E6550800_1", "src": "Grechuk–Go, Table 1 (two Hilbert symbols; repository proof h_le_34/E6550800_1)", "pairs": [{"A": "-4*x - y - 5", "B": "-15*y - 15", "ta": {"T": "256*x**4 - 64*x**3*y - 16512*x**3 + 16*x**2*y**2 + 4208*x**2*y - 54672*x**2 - 1072*x*y**2 + 8416*x*y - 59504*x - 764*y**2 + 3820*y - 23163", "U": "-4*x**3 + 262*x**2 + 580*x + 332", "V": "13"}, "tb": {"T": "60*y**2 - 60*y + 165", "U": "30*x**2", "V": "15"}, "cross": {"L": "15*x**3 - 15*x**2 - 240*x*y - 225*x + 60*y**2 - 300*y - 360", "M": "-x**3 + 65*x**2 + 175*x + 132", "c": "60"}}, {"A": "-x - y + 6", "B": "3*y + 6", "ta": {"T": "x**4 - x**3*y - 15*x**3 + x**2*y**2 + 9*x**2*y + 59*x**2 - 3*x*y**2 - 3*x*y + 66*x - 15*y**2 - 90*y + 513", "U": "-x**3 + 2*x**2 - x + 72", "V": "19"}, "tb": {"T": "-3*y**2 + 6*y - 15", "U": "3*x**2", "V": "3"}, "cross": {"L": "3*x**3 + 24*x**2 - 3*x*y + 186*x + 3*y**2 + 18*y + 1563", "M": "x**3 + 7*x**2 + 74*x + 483", "c": "12288"}}]},
-  {"eq": "x^4 + 2*x + y^3 + y - 4 = 0", "name": "E245655_16", "src": "Grechuk–Go, Proposition 9 (one Hilbert symbol; repository proof h_le_34/E245655_16)", "pairs": [{"A": "6*x + 3*y - 12", "B": "3*x + 6*y - 15", "ta": {"T": "-108*x**4 + 54*x**3*y + 1296*x**3 - 27*x**2*y**2 - 540*x**2*y - 7371*x**2 + 216*x*y**2 + 2592*x*y + 17496*x - 864*y**2 - 3456*y - 19296", "U": "-9*x**3 + 72*x**2 - 360*x + 432", "V": "48"}, "tb": {"T": "-216*x**4 + 432*x**3*y + 6075*x**3 - 864*x**2*y**2 - 9990*x**2*y - 62937*x**2 + 15660*x*y**2 + 74196*x*y + 288765*x - 70092*y**2 - 175230*y - 1004175", "U": "-72*x**3 + 657*x**2 - 72*x + 1215", "V": "996"}, "cross": {"L": "-2*x**3 + 2*x**2 + 6*x*y - 34*x - 3*y**2 - 12*y + 59", "M": "x**3 - 7*x**2 + 41*x - 55", "c": "81"}}]},
+  {"eq": "x^4 + x*y + x + y^3 + 2 = 0", "name": "E851604_1", "src": "Grechuk–Go, Proposition 9, equation (33) (three Hilbert symbols; repository proof h_le_34/E851604_1)", "pairs": [{"A": "-x + y", "B": "-x**2 - x + 3*y", "ta": {"T": "-5*x**2 - 2*x*y - 8*x - 2*y**2 - 3", "U": "x**2 + x + 2", "V": "x + 1", "bez": {"E": "1", "G": "-x", "c": "2"}}, "tb": {"T": "-9*x**4 - 28*x**3 - 2*x**2*y - 32*x**2 - 2*x*y - 22*x - 6*y**2 - 3", "U": "3*x**3 + 2*x**2 - x - 6", "V": "5*x**2 + 8*x + 3", "bez": {"E": "-35*x - 146", "G": "21*x**2 + 68*x - 70", "c": "666"}}, "cross": {"L": "60*x**3 + 15*x**2*y + 22*x**2 + 15*x*y**2 - 32*x*y - 5*x - 32*y**2 + 3", "M": "-15*x**3 - 13*x**2 - 9*x - 1", "c": "64"}}, {"A": "-y - 1", "B": "-1", "ta": {"T": "x + y**2 - y + 1", "U": "x**2", "V": "1"}}, {"A": "-y - 1", "B": "-2", "ta": {"T": "x + y**2 - y + 1", "U": "x**2 - 1", "V": "x", "bez": {"E": "-1", "G": "x", "c": "1"}}}]},
+  {"eq": "x^4 + x + y^3 + 2*y + 4 = 0", "name": "E6550800_1", "src": "Grechuk–Go, §3.3, first coupled construction (two Hilbert symbols; repository proof h_le_34/E6550800_1)", "pairs": [{"A": "-4*x - y - 5", "B": "-15*y - 15", "ta": {"T": "256*x**4 - 64*x**3*y - 16512*x**3 + 16*x**2*y**2 + 4208*x**2*y - 54672*x**2 - 1072*x*y**2 + 8416*x*y - 59504*x - 764*y**2 + 3820*y - 23163", "U": "-4*x**3 + 262*x**2 + 580*x + 332", "V": "13"}, "tb": {"T": "60*y**2 - 60*y + 165", "U": "30*x**2", "V": "15"}, "cross": {"L": "15*x**3 - 15*x**2 - 240*x*y - 225*x + 60*y**2 - 300*y - 360", "M": "-x**3 + 65*x**2 + 175*x + 132", "c": "60"}}, {"A": "-x - y + 6", "B": "3*y + 6", "ta": {"T": "x**4 - x**3*y - 15*x**3 + x**2*y**2 + 9*x**2*y + 59*x**2 - 3*x*y**2 - 3*x*y + 66*x - 15*y**2 - 90*y + 513", "U": "-x**3 + 2*x**2 - x + 72", "V": "19"}, "tb": {"T": "-3*y**2 + 6*y - 15", "U": "3*x**2", "V": "3"}, "cross": {"L": "3*x**3 + 24*x**2 - 3*x*y + 186*x + 3*y**2 + 18*y + 1563", "M": "x**3 + 7*x**2 + 74*x + 483", "c": "12288"}}]},
+  {"eq": "x^4 + 2*x + y^3 + y - 4 = 0", "name": "E245655_16", "src": "Grechuk–Go, §3.3, second coupled construction (one Hilbert symbol; repository proof h_le_34/E245655_16)", "pairs": [{"A": "6*x + 3*y - 12", "B": "3*x + 6*y - 15", "ta": {"T": "-108*x**4 + 54*x**3*y + 1296*x**3 - 27*x**2*y**2 - 540*x**2*y - 7371*x**2 + 216*x*y**2 + 2592*x*y + 17496*x - 864*y**2 - 3456*y - 19296", "U": "-9*x**3 + 72*x**2 - 360*x + 432", "V": "48"}, "tb": {"T": "-216*x**4 + 432*x**3*y + 6075*x**3 - 864*x**2*y**2 - 9990*x**2*y - 62937*x**2 + 15660*x*y**2 + 74196*x*y + 288765*x - 70092*y**2 - 175230*y - 1004175", "U": "-72*x**3 + 657*x**2 - 72*x + 1215", "V": "996"}, "cross": {"L": "-2*x**3 + 2*x**2 + 6*x*y - 34*x - 3*y**2 - 12*y + 59", "M": "x**3 - 7*x**2 + 41*x - 55", "c": "81"}}]},
 ];
 let HB_P = null;
 function hilbertMatch(P) { // a Hilbert-symbol certificate for this equation, up to swapping the variables and changing their signs
@@ -4228,6 +4282,9 @@ function ggcLookup(P) {
   const [id, mi, w] = r.split('|'); const m = GGC.methods[+mi]; const lean = GGC.lean[k];
   return { id, m, w: w ? w.split(',') : null, lean: lean ? { dir: lean.split('|')[0], how: lean.split('|')[1] } : null, h35: id.startsWith('H') };
 }
+// the five equations of Grechuk–Go Table 3 (§5, cubic reciprocity): proved insoluble there, not replayed here
+const GG_TABLE3 = { '-2,0,0;-1,0,1;-1,0,2;-1,0,3;-1,1,0;-1,4,0': 'y^3 - y^2 + y = x^4 + x + 2', '-2,0,0;-1,0,1;-1,0,4;-1,1,0;1,1,1;1,3,0': 'y^3 + xy - y = x^4 + x + 2',
+  '-4,0,0;-1,0,1;-1,0,3;-1,1,1;-1,4,0': 'y^3 + xy + y = x^4 + 4', '-4,0,0;-1,0,1;1,0,3;-1,1,1;-1,4,0': 'y^3 + xy - y = x^4 + 4', '-4,0,0;-1,0,1;1,0,3;-1,1,1;1,4,0': 'y^3 + xy - y = x^4 - 4' };
 const GG_REPO = 'https://github.com/II-eugene-II/diophantine-certificates';
 function ggcCite(g) { // the citation, as prose for rich()
   const rep = g.h35 ? `Grechuk–Go classification reports: the report through size H = 35 (v1.1, October 2026), class ${g.id}` : `Grechuk–Go classification reports: the report through length 12 (v1.2, November 2026), class ${g.id}`;
@@ -4297,7 +4354,7 @@ function rich(s) {
 }
 function proseHtml(t) { return linkNames(esc(t)).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>'); }
 /* author names in prose become links to the cited work */
-const NAME_LINKS = [['Grechuk–Go classification reports', 'ggreports'], ['The Ladies’ Diary', 'ryley1825'], ['Rowland (2005)', 'rowland05'], ['Richmond (1930)', 'richmond30'], ['Elsholtz–Tao', 'elsholtztao'], ['Stewart (1954)', 'stewart54'], ['Salez (2014)', 'salez14'], ['Mihnea–Dumitru (2025)', 'mihneadumitru25'], ['A002966', 'oeisA002966'], ['A002967', 'oeisA002967'], ['Bennett–Ghadermarzi', 'bennettghad'], ['Booker–Sutherland', 'boosuth'], ['Booker & Sutherland', 'boosuth'], ['Conrad I', 'conrad1'], ['Lander–Parkin–Selfridge', 'lps'], ['Brudno (1970, 1976)', 'brudno70'], ['Bremner (1981)', 'bremner81'], ['Amit (2026)', 'amit2610'], ['OEIS A359314', 'oeis359314'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ['Elsenhans & Jahnel', 'elsenhans'], ['Huisman', 'huisman'], ['Bruin–Stoll', 'bruinstoll'], ['Epoch AI', 'epoch114'], ['Bremner–Macleod', 'bmcorr'], ['Grechuk–Ratcliffe', 'shortestcubic'], ['SymPy', 'sympydio'], ['PARI', 'pari'], ['LMFDB', 'lmfdb'], ['Selmer (1951)', 'selmer51'], ['Lectures on Elliptic Curves §18', 'cassels'], ["Selmer's example", 'selmerconrad'], ['MathOverflow discussion', 'mo2779'], ['Reichardt 1942', 'reichardt'], ['Elkies (1988)', 'elkies88'], ['Lander and Parkin, 1966', 'lp66'], ["Tunnell's theorem", 'tunnell'], ["Robertson's LMM algorithm", 'robertson'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ["Mihăilescu's theorem", 'metsankyla'], ['Darmon–Granville', 'darmongranville'], ['Gebel–Pethő–Zimmer', 'gpz'], ['Tzanakis–de Weger', 'tzanakisdeweger'], ["Archimedes' cattle problem", 'cattlewiki'], ['Williams, German and Zarnke (1965)', 'wgz65'], ['Lenstra (2002)', 'lenstrapell'], ['Vardi (1998)', 'vardi98']];
+const NAME_LINKS = [['arXiv:2610.18916', 'grechukgo26'], ['replay_card.py', 'replaycard'], ['Grechuk–Go classification reports', 'ggreports'], ['The Ladies’ Diary', 'ryley1825'], ['Rowland (2005)', 'rowland05'], ['Richmond (1930)', 'richmond30'], ['Elsholtz–Tao', 'elsholtztao'], ['Stewart (1954)', 'stewart54'], ['Salez (2014)', 'salez14'], ['Mihnea–Dumitru (2025)', 'mihneadumitru25'], ['A002966', 'oeisA002966'], ['A002967', 'oeisA002967'], ['Bennett–Ghadermarzi', 'bennettghad'], ['Booker–Sutherland', 'boosuth'], ['Booker & Sutherland', 'boosuth'], ['Conrad I', 'conrad1'], ['Lander–Parkin–Selfridge', 'lps'], ['Brudno (1970, 1976)', 'brudno70'], ['Bremner (1981)', 'bremner81'], ['Amit (2026)', 'amit2610'], ['OEIS A359314', 'oeis359314'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ['Elsenhans & Jahnel', 'elsenhans'], ['Huisman', 'huisman'], ['Bruin–Stoll', 'bruinstoll'], ['Epoch AI', 'epoch114'], ['Bremner–Macleod', 'bmcorr'], ['Grechuk–Ratcliffe', 'shortestcubic'], ['SymPy', 'sympydio'], ['PARI', 'pari'], ['LMFDB', 'lmfdb'], ['Selmer (1951)', 'selmer51'], ['Lectures on Elliptic Curves §18', 'cassels'], ["Selmer's example", 'selmerconrad'], ['MathOverflow discussion', 'mo2779'], ['Reichardt 1942', 'reichardt'], ['Elkies (1988)', 'elkies88'], ['Lander and Parkin, 1966', 'lp66'], ["Tunnell's theorem", 'tunnell'], ["Robertson's LMM algorithm", 'robertson'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ["Mihăilescu's theorem", 'metsankyla'], ['Darmon–Granville', 'darmongranville'], ['Gebel–Pethő–Zimmer', 'gpz'], ['Tzanakis–de Weger', 'tzanakisdeweger'], ["Archimedes' cattle problem", 'cattlewiki'], ['Williams, German and Zarnke (1965)', 'wgz65'], ['Lenstra (2002)', 'lenstrapell'], ['Vardi (1998)', 'vardi98']];
 function linkNames(html) {
   for (const [name, id] of NAME_LINKS) { const r = REFS[id]; if (!r || !/^https:\/\//.test(r.u || '')) continue; const e = esc(name); if (html.includes(e)) html = html.split(e).join(`<a href="${esc(r.u)}" target="_blank" rel="noopener">${e}</a>`); }
   return html;
@@ -4306,6 +4363,7 @@ const httpsLink = (u, label) => (/^https:\/\//.test(u || '') ? `<a href="${esc(u
 
 /* ---------------- curated bibliography ---------------- */
 const REFS = {
+  replaycard: { c: 'replay_card.py: the Analyzer\'s proof-card replay script (Python 3, SymPy).', u: 'https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py' },
   ggreports: { c: 'B. Grechuk and E. Go, complete classification reports: two-variable equations through length 12 (v1.2, 2026) and through size H = 35 (v1.1, 2026), with reproducibility archives; 210 proofs formalized in Lean 4.', u: 'https://github.com/II-eugene-II/diophantine-certificates' },
   grechukgo26: { c: 'B. Grechuk and E. Go, Certifying non-existence of integer points on curves, arXiv:2610.18916 (2026).', u: 'https://arxiv.org/abs/2610.18916' },
   ramanujan13: { c: 'S. Ramanujan, Question 464, J. Indian Math. Soc. 5 (1913) 120.' },
@@ -4426,6 +4484,23 @@ const REFS = {
   lmfdb: { c: 'The LMFDB Collaboration, The L-functions and Modular Forms Database (elliptic and genus 2 curves).', u: 'https://www.lmfdb.org/' },
 };
 $('#biblio').innerHTML = Object.values(REFS).map(r => `<li>${esc(r.c)} ${httpsLink(r.u)}</li>`).join('');
+/* ---------------- glossary: one source for the ⓘ popovers, the About drawer's Glossary and the verdict tags ---------------- */
+const GLOSSARY = {
+  'basis-verified': { t: 'Verified here', tag: 'verified here', x: 'This page proved the verdict itself: each listed solution was checked exactly, and the argument that there are no others (a congruence, a certificate, a complete algorithm) ran here in exact arithmetic. The proof card records every step.' },
+  'basis-cited': { t: 'Proved in a cited source', tag: 'proved in a cited source', x: 'The verdict rests on a published proof or an outside computation (a paper, the Grechuk–Go classification reports, a Sage table). The page checks what it can, such as the listed solutions, and names the source, but does not redo the proof.' },
+  'basis-searched': { t: 'Searched up to a bound', tag: 'searched up to a bound', x: 'No proof. The page searched for solutions up to a bound. Every solution shown is real, but "no more found" only covers the range searched; larger solutions may exist.' },
+  'proof-card': { t: 'Proof card', x: 'A JSON file recording this verdict: the equation, domain and constraints as analyzed, the solutions, and each claim with what it rests on. The script replay_card.py (Python 3 and SymPy) re-checks every claim on its own: `python3 replay_card.py card.json`. Cited and searched claims are labelled as such.' },
+  domain: { t: 'Integers or rationals', x: 'Solve in integers ($\\mathbb{Z}$) or in rationals ($\\mathbb{Q}$). The answers can differ sharply: $y^2 = x^3 - 2$ has only the integer solutions $(3, \\pm 5)$ but infinitely many rational ones, and $x^2 + y^2 = 3$ has no rational solution at all.' },
+  constraints: { t: 'Constraints', x: 'Restrict which solutions count: Positive (every variable > 0), ≥ 0, ≠ 0, Distinct (no two variables equal) and gcd = 1 (the variables share no common factor). The verdict, the solution list and the proof card all respect the constraints in force when you pressed Analyze.' },
+  congruences: { t: 'Congruences', x: 'If an equation has no solution modulo some $m$, it has no integer solution: a local obstruction. The converse fails: an equation can be solvable modulo every $m$ and over the reals with no solution at all, as Selmer\'s example $3x^3 + 4y^3 + 5z^3 = 0$ shows.' },
+  'quadratic-certificate': { t: 'Quadratic certificate', x: 'A proof that there are no integer solutions, after Grechuk–Go: polynomials with $H \\cdot T = U^2 + dV^2$ on the curve, so $-d$ is a square modulo the prime factors of $H$; a congruence on $H$ then rules them out. Every identity is re-checked on this page.' },
+  'reciprocity-certificate': { t: 'Reciprocity certificate', x: 'A proof that there are no integer solutions through Hilbert symbols: pairs $(A, B)$ of polynomials with norm identities on the curve. The product of the local symbols over all places must be 1, and the certificate shows every allowed choice of local values gives −1. Every identity and local value is checked here.' },
+};
+const glossHtml = k => rich(GLOSSARY[k].x).replace(/^<p>|<\/p>$/g, '');
+window.amTipContent = k => GLOSSARY[k] ? { title: esc(GLOSSARY[k].t), html: glossHtml(k), more: 'g-' + k } : null;
+const tipBtn = (k, label) => `<button type="button" class="am-tip" data-tip="${k}" aria-label="${esc(label || 'What is ' + GLOSSARY[k].t + '?')}" aria-expanded="false">i</button>`;
+function renderGlossary() { const g = $('#glossary'); if (g) g.innerHTML = Object.keys(GLOSSARY).map(k => `<dt id="g-${k}">${esc(GLOSSARY[k].t)}</dt><dd>${glossHtml(k)}</dd>`).join(''); }
+renderGlossary(); addEventListener('katex-ready', renderGlossary);
 const refItem = id => REFS[id] ? `<li>${esc(REFS[id].c)} ${httpsLink(REFS[id].u)}</li>` : '';
 function matchRef(r) { // Claude reference -> curated id or null
   if (r && r.id && REFS[r.id]) return r.id;
@@ -5674,7 +5749,7 @@ function basisOf(v) {
   if (v.b === 'none' || v.b === 'complete' || v.b === 'finite' || v.b === 'infinite') { const C = S.res && S.res.complete; return C && C.final && /Sage table/.test(C.src || '') ? 'cited' : 'verified'; }
   return '';
 }
-const BASIS_LABEL = { verified: 'verified here', cited: 'proved in a cited source', searched: 'searched up to a bound' };
+const BASIS_LABEL = { verified: GLOSSARY['basis-verified'].tag, cited: GLOSSARY['basis-cited'].tag, searched: GLOSSARY['basis-searched'].tag };
 function verdict1() { // a variable that occurs only in a denominator: only solvers that account for it may claim completeness
   if (S.X) return expoVerdict();
   const v = verdict0(); if (!v || !S.P || !S.P.ok) return v;
@@ -5701,9 +5776,10 @@ function verdict0() {
     if (b === 'complete' && fm.f.sols.length && !listed.length) return { b: 'none', t: 'No solutions satisfying the constraints.', cert: fm.f.name + ': ' + fm.f.text, basis: 'cited' };
     const tt = b === 'complete' && fm.f.id === 'cannonball' ? `Complete: ${countText(groupInfo(allSolutions()))}.` : t;
     return { b, t: tt, cert: `${fm.f.name}. ${fm.f.text}`, basis: 'cited' }; }
-  const gc = S.ggc;
+  const gc = S.ggc, t3 = !n && !S.noCite ? GG_TABLE3[ggClassKey(P)] : null;
+  if (t3) return { b: 'none', basis: 'cited', t: 'No integer solutions (cited proof; not checked here).', cert: `Grechuk–Go prove this by cubic reciprocity (arXiv:2610.18916, §5, Table 3: $${t3}$); the page does not replay that argument.${gc ? ' Also in the ' + ggcCite(gc) : ''}` };
   if (gc && gc.m === 'OPEN' && !n) return { b: 'open', basis: 'cited', t: 'Open problem: no solution is known.', cert: `The only equation of length at most 12 that the Grechuk–Go classification leaves open. They found no integer solution with $\\min(|x|, |y|) \\le 10^7$. ${ggcCite(gc)}` };
-  if (gc && gc.m !== 'OPEN' && gc.m !== 'YES') { if (!n) return { b: 'none', basis: 'cited', t: 'No solutions.', cert: `Proved in the literature, not re-checked on this page: ${ggcCite(gc)}` }; console.error('classification says NO, but solutions were found', gc); }
+  if (gc && gc.m !== 'OPEN' && gc.m !== 'YES') { if (!n) return { b: 'none', basis: 'cited', t: 'No integer solutions (cited proof; not checked here).', cert: `Proved in the literature, not re-checked on this page: ${ggcCite(gc)}` }; console.error('classification says NO, but solutions were found', gc); }
   if (C && C.verdict === 'infinite') return { b: 'complete', t: C.vtext || 'Infinitely many solutions; the general solution is below.', cert: C.param ? '' : C.cert };
   if (C && C.verdict === 'rank0') return n === C.expected ? { b: 'complete', t: `Complete: ${n} rational solution${n === 1 ? '' : 's'}.`, cert: C.cert } : { b: 'partial', t: `Exactly ${C.expected} rational solution${C.expected === 1 ? '' : 's'}; ${n} found so far.`, cert: C.cert };
   if (C && C.final) return { b: 'complete', t: `Complete: ${countText(groupInfo(allSolutions()))}.`, cert: C.cert };
@@ -5746,9 +5822,9 @@ function renderVerdict() {
   el.innerHTML = `<div class="verdict">
     <div class="am-label">${S.domain === 'Z' ? 'Integer' : 'Rational'} solutions${cons.length ? ' · ' + esc(cons.join(', ')) : ''}</div>
     <div class="bigeq">${tex(P.src.length > 1 ? `\\left\\{\\begin{array}{l}${P.src.join('\\\\')}\\end{array}\\right.` : P.src[0], true)}</div>
-    ${v ? `<div class="vline">${badge(v.b)}${v.basis ? ` <span class="basis ${v.basis}">${BASIS_LABEL[v.basis]}</span>` : ''} ${esc(v.t)}</div>${v.cert ? `<div class="note">${rich(v.cert)}</div>` : ''}` : ''}
+    ${v ? `<div class="vline">${badge(v.b)}${v.basis ? ` <span class="basis ${v.basis}">${BASIS_LABEL[v.basis]}</span>${tipBtn('basis-' + v.basis, 'What does ' + BASIS_LABEL[v.basis] + ' mean?')}` : ''} ${esc(v.t)}</div>${v.cert ? `<div class="note">${rich(v.cert)}</div>` : ''}` : ''}
     ${S.res.search && S.res.search.kind !== 'eslp' && S.res.search.stopped === 'time' && !(v && (v.b === 'complete' || v.b === 'none')) ? `<div class="row" style="margin-top:8px">${S.res.searchingMore ? '<span class="note">Searching further…</span>' : `<button class="am-btn" id="moreSearch">Keep searching (${S.searchSec} s)</button>`}</div>` : ''}
-    ${v && v.b && !S.X ? `<div class="row cardrow"><button class="am-btn" id="cardBtn" title="A JSON record of this verdict: the problem, the solutions and every claim with what it rests on, replayable with a short Python script">Download proof card</button></div><div id="cardOut" hidden><p class="note">Downloads are unavailable here; copy the card (selected) and save it as a .json file.</p><textarea readonly rows="8" style="width:100%;font-family:var(--mono);font-size:11px"></textarea></div>` : ''}
+    ${v && v.b && !S.X ? `<div class="row cardrow"><button class="am-btn" id="cardBtn" title="A JSON record of this verdict: the problem, the solutions and every claim with what it rests on, replayable with a short Python script">Download proof card</button>${tipBtn('proof-card', 'What is a proof card?')}</div><div id="cardOut" hidden><p class="note">Downloads are unavailable here; copy the card (selected) and save it as a .json file.</p><textarea readonly rows="8" style="width:100%;font-family:var(--mono);font-size:11px"></textarea></div>` : ''}
     <ul class="steps">${normSame(P) ? '' : `<li>Normal form: ${tex(P.eqs.length > 1 ? `\\left\\{\\begin{array}{l}${P.eqs.map(e => DE.eqTex(e, P.vars)).join('\\\\')}\\end{array}\\right.` : eqs)}</li>`}${P.steps.map(s => `<li>${esc(s)}</li>`).join('')}${excl}</ul>
     <div class="facts">${facts}</div></div>`;
 }
@@ -5881,11 +5957,11 @@ function renderChecks() {
   const settled = !!(C && C.final && S.cls.fam.some(f => f.settles)); // a theorem settles it: congruences add nothing
   if (r.local && !(settled && !r.local.obstruction)) {
     if (r.local.obstruction) { const o = r.local.obstruction; items.push(`<div class="card"><h4>Local obstruction ${badge('none', 'certificate')}</h4><p>No ${o.primitive ? 'primitive ' : ''}solution modulo ${o.m}${o.homogenized ? ' (for the homogenized equation, which captures rational solutions)' : ''}. Every ${S.domain === 'Z' ? 'integer' : 'rational'} solution would give one, so there are none.</p></div>`); }
-    else if (knownSol) items.push(`<div class="card"><h4>Congruences</h4><p class="note">Not needed: ${tex(knownSol)} is a solution, so the ${P.eqs.length > 1 ? 'system' : 'equation'} is solvable modulo every <i>m</i>.</p></div>`);
+    else if (knownSol) items.push(`<div class="card"><h4>Congruences${tipBtn('congruences')}</h4><p class="note">Not needed: ${tex(knownSol)} is a solution, so the ${P.eqs.length > 1 ? 'system' : 'equation'} is solvable modulo every <i>m</i>.</p></div>`);
     else if (solvedElse) items.push(`<details class="card fold"><summary><h4>Congruences</h4><span class="note">not needed here; expand for the local checks</span></summary><p>Solvable modulo ${r.local.checked.join(', ')}${r.local.primitive ? ' (primitive solutions)' : ''}. No obstruction from these moduli.</p></details>`);
-    else items.push(`<div class="card"><h4>Congruences</h4><p>Solvable modulo ${r.local.checked.join(', ')}${r.local.primitive ? ' (primitive solutions)' : ''}. No obstruction from these moduli${r.local.skipped.length ? `; ${r.local.skipped.length} larger moduli skipped for time` : ''}.</p><p class="note">${(S.famous || []).some(m => m.f.id === 'selmer' || m.f.id.startsWith('lind')) ? 'This is exactly the famous case where solvability modulo every m (and over the reals) does not give a global solution.' : "Local solvability everywhere does not imply a global solution (e.g. Selmer's 3x³ + 4y³ + 5z³ = 0)."}</p></div>`);
-  } else if (knownSol && !settled) items.push(`<div class="card"><h4>Congruences</h4><p class="note">Not needed: ${tex(knownSol)} is a solution, so the ${P.eqs.length > 1 ? 'system' : 'equation'} is solvable modulo every <i>m</i>.</p></div>`);
-  else if (!solvedElse) items.push(`<div class="card"><h4>Congruences</h4><p class="note">Checking small moduli…</p></div>`);
+    else items.push(`<div class="card"><h4>Congruences${tipBtn('congruences')}</h4><p>Solvable modulo ${r.local.checked.join(', ')}${r.local.primitive ? ' (primitive solutions)' : ''}. No obstruction from these moduli${r.local.skipped.length ? `; ${r.local.skipped.length} larger moduli skipped for time` : ''}.</p><p class="note">${(S.famous || []).some(m => m.f.id === 'selmer' || m.f.id.startsWith('lind')) ? 'This is exactly the famous case where solvability modulo every m (and over the reals) does not give a global solution.' : "Local solvability everywhere does not imply a global solution (e.g. Selmer's 3x³ + 4y³ + 5z³ = 0)."}</p></div>`);
+  } else if (knownSol && !settled) items.push(`<div class="card"><h4>Congruences${tipBtn('congruences')}</h4><p class="note">Not needed: ${tex(knownSol)} is a solution, so the ${P.eqs.length > 1 ? 'system' : 'equation'} is solvable modulo every <i>m</i>.</p></div>`);
+  else if (!solvedElse) items.push(`<div class="card"><h4>Congruences${tipBtn('congruences')}</h4><p class="note">Checking small moduli…</p></div>`);
   if (r.known && r.known.notes.length) items.push(...r.known.notes.map(nt => `<div class="card"><h4>From the literature ${nt.status ? badge(nt.status) : ''}</h4><p>${linkNames(esc(nt.html))}</p>${(nt.refs || []).length ? `<ul class="refs">${nt.refs.map(refItem).join('')}</ul>` : ''}</div>`));
   if (r.jobError) items.push(`<div class="card"><p class="msg bad">${esc(r.jobError)}</p></div>`);
   el.innerHTML = `<div class="sec"><span class="am-label">Certificates &amp; checks</span></div>` + items.join('');
@@ -6315,7 +6391,7 @@ function claudeReportHtml(c) {
 function hbCard() { // a coupled reciprocity (Hilbert-symbol) certificate, verified by DE.hilbertVerify
   const g = S.gg, c = g.cert, ren = g.ren, sg = g.sg || { x: 1, y: 1 }; const nm = v => DE.varTex(ren[v] || v);
   const pt = s => safeExprTex(String(s).replace(/\*\*/g, '^')); // already in the equation's own variables (DE.hilbertVerify)
-  if (!g.ok) return `<div class="card"><h4>Reciprocity certificate ${badge('partial', 'not verified')}</h4><p>The catalog has a certificate for this equation (${esc(c.src)}), but it did not pass the checks here: ${esc(g.why)}.</p></div>`;
+  if (!g.ok) return `<div class="card"><h4>Reciprocity certificate${tipBtn('reciprocity-certificate')} ${badge('partial', 'not verified')}</h4><p>The catalog has a certificate for this equation (${esc(c.src)}), but it did not pass the checks here: ${esc(g.why)}.</p></div>`;
   const many = c.pairs.length > 1;
   const parts = g.pairs.map((pr, k) => {
     const r = pr, s = many ? `_${k + 1}` : '', A = 'A' + s, B = 'B' + s;
@@ -6326,7 +6402,7 @@ function hbCard() { // a coupled reciprocity (Hilbert-symbol) certificate, verif
     return `<p>${many ? `<b>Pair ${k + 1}.</b> ` : ''}${richInline(`$${A} = $`)} ${pt(pr.A)}, ${richInline(`$${B} = $`)} ${pt(pr.B)}${richInline(`; on every integer solution $${A} ${r.sA > 0 ? '>' : '<'} 0$ and $${B} ${r.sB > 0 ? '>' : '<'} 0$.`)}</p>` + idA + idB + cr;
   });
   const loc = g.local.map(L => `<li>${richInline(`$p = ${L.p}$ (solutions modulo $${L.p}^{${L.k}}$, lifted further where needed): ${L.vecs.join(', ')}`)}</li>`).join('');
-  return `<div class="card"><h4>Reciprocity certificate ${badge('none', 'proof')}</h4>` + parts.join('') +
+  return `<div class="card"><h4>Reciprocity certificate${tipBtn('reciprocity-certificate')} ${badge('none', 'proof')}</h4>` + parts.join('') +
     '<p><b>Hilbert symbols.</b></p>' + rich(`On an integer solution all these values are nonzero, and $\\prod_v (A, B)_v = 1$ over the primes and $\\infty$ (Hilbert reciprocity). At $\\infty$ the vector of symbols is ${g.inf}. For an odd prime outside $S = \\{${g.S.join(', ')}\\}$ every symbol is 1: if $p \\mid A$ then $p \\nmid B$, $p$ does not divide both $U_A$ and $V_A$ (Bézout or a constant $V_A$), and $A\\,T_A = U_A^2 - B\\,V_A^2$ makes $B$ a square modulo $p$; the same with $A$ and $B$ exchanged. At the primes of $S$ the symbols are read from the solutions modulo powers of $p$, also as $(T_A, B)_p$ or $(A, T_B)_p$; the possible vectors are:`) +
     `<ul class="steps" style="overflow-x:auto">${loc}</ul>` + rich(`No choice of one vector per prime multiplies to ${g.inf}, so there is no integer solution.`) +
     `<p class="note">Source: ${esc(c.src)}. Every step is re-checked on this page.</p><ul class="refs">${refItem('grechukgo26')}${refItem('ggreports')}</ul></div>`;
@@ -6336,7 +6412,7 @@ function ggCard() {
   if (g.cert && g.cert.pairs) return hbCard();
   const c = g.cert, ren = g.ren; const nm = v => DE.varTex(ren[v] || v);
   const pt = s => { const t = String(s).replace(/\*\*/g, '^').replace(/\b([xy])\b/g, (m, v) => '\u0000' + v + '\u0000').replace(/\u0000([xy])\u0000/g, (m, v) => ren[v] || v); return safeExprTex(t); };
-  if (!g.ok) return `<div class="card"><h4>Quadratic certificate ${badge('partial', 'not verified')}</h4><p>The catalog has a certificate for this equation (${esc(c.src)}), but it did not pass the checks here: ${esc(g.why)}.</p></div>`;
+  if (!g.ok) return `<div class="card"><h4>Quadratic certificate${tipBtn('quadratic-certificate')} ${badge('partial', 'not verified')}</h4><p>The catalog has a certificate for this equation (${esc(c.src)}), but it did not pass the checks here: ${esc(g.why)}.</p></div>`;
   const ids = c.ids || [c], many = ids.length > 1;
   const dTerm = (d, V) => (d === 1 ? `+ ${V}^2` : d > 0 ? `+ ${d}${V}^2` : `- ${-d}${V}^2`);
   const parts = ids.map((I, k) => {
@@ -6354,7 +6430,7 @@ function ggCard() {
       rich(`So a prime $p$ with $\\left(\\tfrac{${-I.d}}{p}\\right) = -1$ dividing ${I.J || I.N ? `all of $${sb('H')}$, $${sb('T')}$, $${sb('U')}$, $${sb('V')}$` : `$${sb('U')}$ and $${sb('V')}$`} divides $${I.c}$${(I.Rf || []).length ? ' (a prime dividing the common factor has $\\left(\\tfrac{' + (-I.d) + '}{p}\\right) = 1$, apart from a few small ones, included below)' : ''}: ${p.length ? `the only candidate${p.length > 1 ? 's are' : ' is'} $p = ${p.join(', ')}$, and modulo ${p.length > 1 ? 'each' : 'it'} the equation, $${sb('H')}$, $${sb('T')}$, $${sb('U')}$ and $${sb('V')}$ have no common zero.` : 'no prime qualifies.'}`);
   });
   const hz = many ? 'one of the identities has' : 'the identity has';
-  return `<div class="card"><h4>Quadratic certificate ${badge('none', 'proof')}</h4>` + parts.join('') +
+  return `<div class="card"><h4>Quadratic certificate${tipBtn('quadratic-certificate')} ${badge('none', 'proof')}</h4>` + parts.join('') +
     '<p><b>Reciprocity.</b></p>' + rich(`Let $H_0$ be the part of $|H|$ prime to $2d$. Running over every solution modulo $${g.mods.join(',\\ ')}$, ${hz} $\\left(\\tfrac{-d}{H_0}\\right) = -1$. By quadratic reciprocity (Grechuk–Go, Proposition 2) some odd prime $p$ with $\\left(\\tfrac{-d}{p}\\right) = -1$ then divides $H$, $T$, $U$ and $V$ (and $HT = U^2 + dV^2 \\ne 0$: $U = V = 0$ would make the right side of the Bézout identity vanish, or contradict the nonvanishing identity). That is impossible by the above, so there are no integer solutions.`) +
     `<p class="note">Source: ${esc(c.src)}. Every step is re-checked on this page.</p><ul class="refs">${refItem('grechukgo26')}</ul></div>`;
 }

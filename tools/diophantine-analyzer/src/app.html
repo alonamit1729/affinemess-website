@@ -92,6 +92,22 @@ input[type=range] { accent-color:var(--accent); }
   .am-about { width:100%; border-left:0; padding:16px 18px 24px; }
 }
 /* am-kit v1 END */
+/* am-kit tip v1 BEGIN: <button class="am-tip" data-tip="key" aria-label="…">i</button> opens a short popover */
+.am-tip { position:relative; display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; padding:0; margin:0 0 0 5px;
+  border:1px solid var(--line); border-radius:50%; background:transparent; color:var(--ink-faint); cursor:pointer; vertical-align:middle; flex:none;
+  font-family:var(--serif); font-style:italic; font-weight:500; font-size:11px; line-height:1; text-transform:none; letter-spacing:0; touch-action:manipulation; }
+.am-tip::after { content:""; position:absolute; inset:-9px; } /* a finger-sized target */
+.am-tip:hover, .am-tip:focus-visible, .am-tip[aria-expanded="true"] { color:var(--accent); border-color:var(--accent); background:var(--paper-hover); outline:none; }
+.am-tip-pop { position:fixed; z-index:60; width:min(320px, calc(100vw - 16px)); max-height:calc(100vh - 16px); overflow-y:auto;
+  background:var(--paper-card); border:1px solid var(--line); border-radius:3px; box-shadow:0 12px 30px -16px rgba(30,24,16,.5);
+  padding:10px 13px 11px; font-family:var(--serif); font-size:14.5px; line-height:1.5; color:var(--ink); text-transform:none; letter-spacing:0; }
+.am-tip-pop .am-tip-t { display:block; font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); font-weight:400; margin:0 0 4px; }
+.am-tip-pop p { margin:0; }
+.am-tip-pop a { color:var(--accent-deep); }
+.am-tip-pop .am-tip-more { font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; background:none; border:0; padding:8px 0 0; color:var(--accent-deep); cursor:pointer; }
+.am-tip-pop .am-tip-more:hover { color:var(--accent); }
+/* am-kit tip v1 END */
+.glossary dt { font-style:italic; margin-top:10px; } .glossary dd { margin:2px 0 0; font-size:15px; line-height:1.55; }
 /* ---- this applet ---- */
 .katex, .mv { text-transform:none; letter-spacing:0; }
 .mv { font-family:var(--serif); font-style:italic; }
@@ -230,7 +246,7 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
     <span class="am-seg" role="group" aria-label="Solve in">
       <button class="am-btn is-on" id="domZ" aria-pressed="true" title="Integer solutions"><span class="tex" data-tex="\mathbb{Z}">Z</span></button>
       <button class="am-btn" id="domQ" aria-pressed="false" title="Rational solutions"><span class="tex" data-tex="\mathbb{Q}">Q</span></button>
-    </span>
+    </span><button type="button" class="am-tip" data-tip="domain" aria-label="Integers or rationals?" aria-expanded="false">i</button>
     <select class="am-input" id="examples" aria-label="Examples"><option value="">Examples…</option></select>
     <span class="am-spacer"></span>
     <button class="am-btn" id="logBtn" aria-expanded="false" aria-controls="logpane">Log</button>
@@ -244,7 +260,7 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
           <div id="rows"></div>
           <div class="row"><button class="am-btn is-on" id="goBtn" title="Or press Enter">Analyze</button><button class="am-btn" id="addEq">+ Add equation</button></div>
           <div class="note" id="dirtyNote" style="min-height:1.2em;margin-top:6px"></div>
-          <span class="am-label lab">Constraints</span>
+          <span class="am-label lab">Constraints <button type="button" class="am-tip" data-tip="constraints" aria-label="What the constraints mean" aria-expanded="false">i</button></span>
           <div class="chips" id="chips"></div>
           <span class="am-label lab" title="How long the exact solvers and the searches may run before reporting">Time limit</span>
           <span class="am-seg" role="group" aria-label="Time limit" id="secSeg"><button class="am-btn" data-sec="5">5 s</button><button class="am-btn" data-sec="15">15 s</button><button class="am-btn" data-sec="60">60 s</button></span>
@@ -303,6 +319,8 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
       <p data-claude-only>Claude reads the Analyzer's findings and can call its tools: exact verification of a proposed solution, a deeper search, a congruence check modulo any m, an identity checker for algebraic rewrites, the Mordell-curve table, and the Analyzer itself on a reduced equation (plus SymPy, once Python is loaded). The families Claude reports are checked by the Analyzer: listed members verified, parametrizations expanded. Claude's references are compared with the curated bibliography below; anything outside it is marked unverified. Calls run on your own Claude account.</p>
       <h3>Computing elsewhere</h3>
       <p>Sage and Magma cannot run inside the Analyzer, so each report offers ready-made code: open it in SageMathCell with one click, or paste it into the free Magma calculator. SymPy runs here, in your browser, after a one-time download of about 15 MB.</p>
+      <h3 id="about-glossary">Glossary</h3>
+      <dl class="glossary" id="glossary"></dl>
       <h3>Curated bibliography</h3>
       <ul id="biblio"></ul>
       <h3>Credits</h3>
@@ -330,6 +348,42 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
   if (location.hash === '#about') set(true);
 })();
 /* am-kit v1 END */
+/* am-kit tip v1 BEGIN: the page sets window.amTipContent = (key, button) => ({ title, html, more }) ("more": id of an
+   element in the About drawer). One popover at a time; it opens on click or tap, closes on Escape, an outside click, a
+   second click on its button, scrolling or resizing. */
+(function () {
+  var pop = null, cur = null;
+  function close() { if (!pop) return; pop.remove(); pop = null; if (cur) cur.setAttribute('aria-expanded', 'false'); cur = null; }
+  function place() {
+    if (!pop || !cur) return; var r = cur.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    var left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8);
+    var top = r.bottom + 8; if (top + h > innerHeight - 8 && r.top - h - 8 >= 8) top = r.top - h - 8;
+    pop.style.left = Math.max(8, left) + 'px'; pop.style.top = Math.max(8, Math.min(top, innerHeight - h - 8)) + 'px';
+  }
+  function open(btn) {
+    var c = window.amTipContent && window.amTipContent(btn.getAttribute('data-tip'), btn); if (!c) return;
+    close(); cur = btn; btn.setAttribute('aria-expanded', 'true');
+    pop = document.createElement('div'); pop.className = 'am-tip-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', c.title || 'Help');
+    pop.innerHTML = (c.title ? '<span class="am-tip-t">' + c.title + '</span>' : '') + '<p>' + c.html + '</p>' + (c.more ? '<button type="button" class="am-tip-more" data-tip-more="' + c.more + '">More in About</button>' : '');
+    document.body.appendChild(pop); place();
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('.am-tip');
+    if (t) { e.preventDefault(); e.stopPropagation(); if (cur === t) close(); else open(t); return; }
+    var m = e.target.closest && e.target.closest('[data-tip-more]');
+    if (m) { e.stopPropagation(); var id = m.getAttribute('data-tip-more'); close();
+      var b = document.querySelector('[data-am-about]'), pane = document.getElementById('am-about');
+      if (pane && !pane.classList.contains('open') && b) b.click();
+      var el = document.getElementById(id); if (el) setTimeout(function () { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
+      return; }
+    if (pop && !pop.contains(e.target)) close();
+  }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && pop) { var c = cur; close(); e.stopImmediatePropagation(); if (c) c.focus(); } }, true);
+  addEventListener('resize', close);
+  document.addEventListener('scroll', function (e) { if (pop && !pop.contains(e.target)) close(); }, true);
+  window.amTipClose = close;
+})();
+/* am-kit tip v1 END */
 </script>
 <script>
 /*__ENGINE__*/

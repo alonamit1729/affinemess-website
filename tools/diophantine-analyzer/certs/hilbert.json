@@ -2,7 +2,7 @@
  {
   "eq": "x^4 + x*y + x + y^3 + 2 = 0",
   "name": "E851604_1",
-  "src": "Grechuk–Go, Table 1 (three Hilbert symbols; repository proof h_le_34/E851604_1)",
+  "src": "Grechuk–Go, Proposition 9, equation (33) (three Hilbert symbols; repository proof h_le_34/E851604_1)",
   "pairs": [
    {
     "A": "-x + y",
@@ -61,7 +61,7 @@
  {
   "eq": "x^4 + x + y^3 + 2*y + 4 = 0",
   "name": "E6550800_1",
-  "src": "Grechuk–Go, Table 1 (two Hilbert symbols; repository proof h_le_34/E6550800_1)",
+  "src": "Grechuk–Go, §3.3, first coupled construction (two Hilbert symbols; repository proof h_le_34/E6550800_1)",
   "pairs": [
    {
     "A": "-4*x - y - 5",
@@ -106,7 +106,7 @@
  {
   "eq": "x^4 + 2*x + y^3 + y - 4 = 0",
   "name": "E245655_16",
-  "src": "Grechuk–Go, Proposition 9 (one Hilbert symbol; repository proof h_le_34/E245655_16)",
+  "src": "Grechuk–Go, §3.3, second coupled construction (one Hilbert symbol; repository proof h_le_34/E245655_16)",
   "pairs": [
    {
     "A": "6*x + 3*y - 12",

@@ -36,7 +36,7 @@
    "basis": "verified",
    "kind": "reciprocity-certificate",
    "statement": "No integer solutions: the Hilbert symbols of the certificate pairs would violate the product formula; every step was checked on this page.",
-   "source": "Grechuk\u2013Go, Table 1 (three Hilbert symbols; repository proof h_le_34/E851604_1)",
+   "source": "Grechuk\u2013Go, Proposition 9, equation (33) (three Hilbert symbols; repository proof h_le_34/E851604_1)",
    "variables": {
     "x": "x",
     "y": "y"

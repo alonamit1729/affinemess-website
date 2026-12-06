@@ -299,7 +299,8 @@ an API key behind a small server.
 - Optional J·H + N·T in the prime-support identity (2026-12-06, Dot's certificate for Prop 8, `certs/prop8.py` -> `extra.json`):
   then a nonvanishing identity K·U + L·V ≡ S (mod F), S in x with no integer root (`ggNoIntRoot`), shows U, V never vanish together.
 - Result: 22 of the 25 non-† Table 1 equations and Proposition 10 proven on the page by single identities; the other three (Prop 9 and the two "coupled" ones) by the Hilbert-symbol checker below. Still missing: the
-  five † equations (cubic reciprocity, Section 5).
+  five † equations (cubic reciprocity, Section 5); since 2026-12-06 they show "No integer solutions (cited proof; not
+  checked here)" with the cited tag, from `GG_TABLE3` in app.js (Table 3 of §5), independent of the classification lookup.
 - tests/grechuk_test.js: every catalog equation verifies (renamed and swapped variables too); tampered certificates (c, T, U, d,
   E/2) fail; brute force |x| ≤ 120, |y| ≤ 800. Benchmark regime 12 "higher genus curves" (26 cases, 22 solved).
 - Also fixed: a leading negative coefficient printed as (−14)x³ (`negHoist` in astTex).
@@ -389,11 +390,30 @@ identities (exact reduction mod F); the signs of A and B on all integer solution
 at p ∈ S, the Hilbert symbol at every solution modulo p^k, read from the classes (valuation parity, unit mod p or mod 8) of
 A, B, or of TA, TB via the norm identities, or 1 when an entry is a unit square, lifting a solution one power further
 where nothing can be read; and finally that no product of one local vector per prime equals the vector at ∞ (Hilbert's
-product formula). The certificates are transcribed from the self-contained proofs E851604_1 (three pairs, S = {2, 3, 37}),
-E6550800_1 (two pairs, S = {2, 3, 5, 13, 19}) and E245655_16 (Proposition 9, one pair, S = {2, 3, 83}) in
+product formula). The certificates are transcribed from the self-contained proofs E851604_1 (Proposition 9, eq. (33), y³ + xy = x⁴ + x + 2;
+three pairs, S = {2, 3, 37}, from 666 = 2·3²·37), E6550800_1 (§3.3, first coupled construction, y³ + 2y = x⁴ + x + 4; two
+pairs, S = {2, 3, 5, 13, 19}) and E245655_16 (§3.3, second coupled construction, y³ + y = x⁴ + 2x − 4; one pair,
+S = {2, 3, 83}, from 332 = 4·83; labelled Proposition 9 here until Dot's correction, 2026-12-06) in
 II-eugene-II/diophantine-certificates; the page recomputes every sign, S and every local table itself (for E851604_1 the
 2-adic vectors agree with the proof's table). Matching allows swapped variables and sign changes (x -> -x, y -> -y).
 Result: all 25 non-† Table 1 equations proven on the page. `tests/hilbert_test.js`: variants verify, tamperings fail
 (including dropping a pair, which leaves no contradiction), the Hilbert symbol satisfies the product formula for all
 0 < |a|, |b| <= 60, brute force |x| <= 400, |y| <= 3000. Proof cards carry a `reciprocity-certificate` claim; the replay
 script rechecks its identities (signs and local symbols stay page-only). Benchmark 134 solved / 8 found / 2 miss / 0 wrong of 144.
+
+## Help popovers and glossary (2026-12-06)
+
+- am-kit tip v1 (app.html, CSS and JS blocks marked `am-kit tip v1`): `<button class="am-tip" data-tip="key">i</button>`;
+  the page supplies `window.amTipContent(key) -> {title, html, more}`. One popover at a time, fixed position (flips
+  above when there is no room), opens on click/tap, closes on Escape, outside click, second click, scroll or resize;
+  "More in About" opens the drawer at the glossary entry. Written to be lifted into am-kit unchanged.
+- `GLOSSARY` in app.js is the one source: the popovers, the About drawer's Glossary (`#glossary`, ids `g-<key>`) and
+  the verdict tags (`BASIS_LABEL`) read it. Keys: basis-verified/cited/searched, proof-card, domain, constraints,
+  congruences, quadratic-certificate, reciprocity-certificate. Keep each under ~50 words.
+- Placed at: the ℤ/ℚ switch, the Constraints label, each verdict tag, Download proof card, and the headings of the
+  Congruences, Quadratic certificate and Reciprocity certificate cards. tests/ui_regress.py checks desktop and phone.
+- Cited NO verdicts now read "No integer solutions (cited proof; not checked here)." (Dot, 2026-12-06).
+- Labels corrected (Dot, 2026-12-06): E851604_1 is Proposition 9, eq. (33); E6550800_1 and E245655_16 are the first
+  and second coupled constructions of §3.3. Certificates unchanged.
+- Benchmark after these changes: 134/8/2/0 of 144, the same under --rewrite swap, scale and rename
+  (tests/results/2026-12-06-tips.json).

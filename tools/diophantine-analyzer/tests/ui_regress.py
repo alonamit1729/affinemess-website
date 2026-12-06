@@ -4,6 +4,8 @@
 # 2. (x^3-y^3+x*y-2*x)/z = 0, Primitive: the family (2,2,z) needs z odd; no "all but finitely many" claim.
 # 3. A proof card describes the analyzed problem: analyze x^2+y^2+z^2=0 with Positive, edit the equation and turn
 #    Positive off without reanalyzing; the card must still say Positive and "none".
+# 4. The help popovers: a verdict tag, the proof card, the domain and constraints each have one; it opens on click
+#    (tap on a phone), closes on Escape, an outside click and a second click; its "More" opens the About glossary.
 import asyncio, os, sys
 from playwright.async_api import async_playwright
 here = os.path.dirname(os.path.abspath(__file__))
@@ -17,6 +19,34 @@ async def settle(pg):
         await pg.wait_for_timeout(300); s = await pg.evaluate('window.__dio.state()')
         if not s['busy'] and not (s['t'] or '').startswith(('Searching', 'Solving', 'Analyzing')): return s
     return s
+async def tips(pg, tag):
+    isPop = 'document.querySelectorAll(".am-tip-pop").length'
+    keys = await pg.evaluate('[...document.querySelectorAll(".am-tip")].map(b => b.dataset.tip)')
+    for k in ['basis-verified', 'proof-card', 'domain', 'constraints']:
+        check(k in keys, f'{tag}: ⓘ for {k}')
+    for k in ['domain', 'proof-card']:
+        b = pg.locator(f'.am-tip[data-tip="{k}"]').first
+        await b.scroll_into_view_if_needed(); await pg.wait_for_timeout(300)
+        await (b.tap() if tag == 'phone' else b.click()); await pg.wait_for_timeout(150)
+        check(await pg.evaluate(isPop) == 1, f'{tag}: {k} opens')
+        inside = await pg.evaluate('(() => { const r = document.querySelector(".am-tip-pop").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })()')
+        check(inside, f'{tag}: {k} popover inside the window')
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(100)
+        check(await pg.evaluate(isPop) == 0, f'{tag}: Escape closes {k}')
+        check(not await pg.evaluate('document.getElementById("am-about").classList.contains("open")'), f'{tag}: Escape left About shut')
+        await (b.tap() if tag == 'phone' else b.click()); await pg.wait_for_timeout(100)
+        await (b.tap() if tag == 'phone' else b.click()); await pg.wait_for_timeout(100)
+        check(await pg.evaluate(isPop) == 0, f'{tag}: second click closes {k}')
+        await (b.tap() if tag == 'phone' else b.click()); await pg.wait_for_timeout(100)
+        await pg.mouse.click(5, 300) if tag != 'phone' else await pg.touchscreen.tap(5, 300)
+        await pg.wait_for_timeout(100)
+        check(await pg.evaluate(isPop) == 0, f'{tag}: outside click closes {k}')
+    b = pg.locator('.am-tip[data-tip="constraints"]').first
+    await b.scroll_into_view_if_needed(); await pg.wait_for_timeout(300)
+    await (b.tap() if tag == 'phone' else b.click()); await pg.wait_for_timeout(150)
+    await pg.click('.am-tip-pop .am-tip-more'); await pg.wait_for_timeout(600)
+    check(await pg.evaluate('document.getElementById("am-about").classList.contains("open") && document.getElementById("g-constraints") !== null'), f'{tag}: More opens the glossary in About')
+    await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
@@ -38,7 +68,15 @@ async def main():
         check(await pg.get_attribute('#chips [data-c="positive"]', 'aria-pressed') == 'false', 'Positive turned off without reanalyzing')
         card = await pg.evaluate('window.__dio.card()')
         check(card['problem']['constraints'] == ['positive'] and card['verdict']['kind'] == 'none' and card['problem']['input'] == ['x^2+y^2+z^2=0'], 'card keeps the analyzed snapshot: ' + str(card['problem']['constraints']) + ' ' + card['verdict']['kind'] + ' ' + str(card['problem']['input']))
+        await tips(pg, 'desktop')
         check(not errs, 'no page errors ' + str(errs[:3]))
+        ph = await br.new_page(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+        ph.on('pageerror', lambda e: errs.append(str(e)))
+        await ph.goto(URL); await ph.wait_for_timeout(1500)
+        await ph.evaluate("window.__dio.load(['x^2+y^2+z^2=0'], 'Z', ['positive'])"); await settle(ph)
+        await tips(ph, 'phone')
+        check(await ph.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'phone: no horizontal scroll')
+        check(not errs, 'no page errors on the phone ' + str(errs[:3]))
         await br.close()
 asyncio.run(main())
 print('FAILED' if fails else 'all passed'); sys.exit(1 if fails else 0)
