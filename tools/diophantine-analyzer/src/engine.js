@@ -1280,7 +1280,7 @@ function classify(P) {
       if (m === 2 && df === 3 && babs(alpha) === 1n && fx[2] === 0n && fx[1] === 0n && babs(fx[3]) === 1n) {
         const s = alpha * fx[3]; const k = fx[0] * alpha; // alpha y^2 = fx  => y^2 = alpha*fx
         info.k = k; info.flipX = s < 0n;
-        add({ id: 'mordell', title: `Mordell equation  ${Y}² = ${X}³ ${k < 0n ? '−' : '+'} ${babs(k)}${info.flipX ? '  (after x → −x)' : ''}`, status: 'finite', data: info, refs: ['conrad1', 'conrad2', 'bennettghad', 'gpz', 'matschke'], text: `Finitely many integer solutions for k ≠ 0 (Mordell 1922; effective by Baker). Complete lists are known for all 0 < |k| ≤ 10⁷ (Bennett–Ghadermarzi). Classical tricks: congruences mod 4 and 8 plus a prime ≡ 3 mod 4 dividing a factor (V. A. Lebesgue's method), and unique factorization in Z[√−k] or class-number arguments (Conrad I). Rational points: an elliptic curve; the Mordell–Weil rank decides finiteness.` });
+        add({ id: 'mordell', title: `Mordell equation  ${Y}² = ${X}³ ${k < 0n ? '−' : '+'} ${babs(k)}${info.flipX ? '  (after x → −x)' : ''}`, status: 'finite', data: info, refs: ['conrad1', 'conrad2', 'bennettghad', 'gpz', 'matschke'], text: `Finitely many integer solutions for k ≠ 0 (Mordell 1922; effective by Baker). Complete lists are known for all 0 < |k| ≤ 10⁷ (Bennett–Ghadermarzi). Classical tricks: congruences mod 4 and 8 plus a prime ≡ 3 mod 4 dividing a factor (V. A. Lebesgue's method), and unique factorization in ℤ[√−k] or class-number arguments (Conrad I). Rational points: an elliptic curve; the Mordell–Weil rank decides finiteness.` });
         break;
       }
       const sqf = isSquarefree(fx);

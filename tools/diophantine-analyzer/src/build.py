@@ -42,6 +42,9 @@ if os.path.exists(gc):  # Grechuk-Go classification lookup: fetched on the site,
     print('classification table', os.path.getsize(gc), 'bytes gz')
 out = t.replace('/*__ENGINE__*/', e).replace('/*__APP__*/', a)
 if site:
+    css = '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" onload="window.__katexCss=1;window.dispatchEvent(new Event(\'katex-ready\'))">'
+    assert css in out
+    out = out.replace(css, css.replace('https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css', 'quora/katex/katex.min.css').replace('">', '" onerror="this.onerror=null;this.href=\'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css\'">'))
     cdn = '<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" defer onload="window.dispatchEvent(new Event(\'katex-ready\'))"></script>'
     assert cdn in out
     out = out.replace(cdn, """<script>

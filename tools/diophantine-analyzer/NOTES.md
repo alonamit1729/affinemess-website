@@ -430,3 +430,15 @@ script rechecks its identities (signs and local symbols stay page-only). Benchma
   a non-rational value and a congruence without modulus are refused. tests/ui_regress.py validates fresh cards from the
   page (none/positive, reciprocity, cited §5, congruence, rational, searched).
 - Later, optional: Lean statements for the verified identities, as a minor-version field.
+
+## Math is typeset by KaTeX everywhere (2026-12-06, Alon)
+
+- KaTeX's stylesheet is loaded now (site: quora/katex first, then cdnjs; artifact: cdnjs) and `tex()` emits KaTeX's
+  own HTML once `window.__katexCss` is set; before that (or if the CSS fails) it falls back to browser MathML. The old
+  page used MathML only, so formulas came out in the browser's math font with odd spacing.
+- `uniMathSplit` / `uniToTex` (app.js) find formulas written in plain text or Unicode inside prose (y² = x³ − 5,
+  0 < |k| ≤ 10⁷, k ≡ ±4 (mod 9), ℤ[√−k], lone variables such as "divides n") and send them through `tex()`.
+  `proseHtml` (all `rich()` prose, family texts, notes, verdicts, steps) and `mathText` (titles, badges, citations,
+  headers) use it. New strings should still write `$...$` directly (see the math-latex-typesetting skill).
+- tests/math_text_scan.py runs every benchmark problem, every Example and the About drawer and flags any text node
+  outside KaTeX/code/inputs/buttons with Unicode math, relation signs or x^2-style powers: 153 hits before, 0 after.

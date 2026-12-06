@@ -59,7 +59,9 @@ function mathAlpha(html) {
     return `<mi mathvariant="normal">${out}</mi>`; });
 }
 function tex(s, display) {
-  if (window.katex) { try { return mathAlpha(katex.renderToString(String(s), { output: 'mathml', throwOnError: false, displayMode: !!display })); } catch (e) { /* fall through */ } }
+  if (window.katex) { try { // KaTeX's own HTML once its stylesheet is in (window.__katexCss); browser MathML until then
+    const h = katex.renderToString(String(s), { output: window.__katexCss ? 'html' : 'mathml', throwOnError: false, displayMode: !!display });
+    return window.__katexCss ? h : mathAlpha(h); } catch (e) { /* fall through */ } }
   const plain = String(s).replace(/\\left|\\right|\\[,; ]|\\ /g, '').replace(/\\tfrac\{([^}]*)\}\{([^}]*)\}/g, '$1/$2').replace(/\\cdot/g, '·').replace(/\\mathbb\{([A-Za-z])\}/g, (m, c) => mathAlpha(`<mi mathvariant="double-struck">${c}</mi>`).replace(/<[^>]+>/g, '')).replace(/[{}]/g, '').replace(/\\/g, '');
   return '<span class="mv">' + esc(plain) + '</span>';
 }
@@ -94,7 +96,110 @@ function rich(s) {
   out.push(proseHtml(str.slice(last)));
   return out.join('').split(/\n{2,}/).map(p => '<p>' + p.replace(/\n/g, '<br>') + '</p>').join('');
 }
-function proseHtml(t) { return linkNames(esc(t)).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>'); }
+/* ---------------- plain-text mathematics in prose -> KaTeX ----------------
+   Prose written with Unicode math (y² = x³ − 5, 0 < |k| ≤ 10⁷, x² − 34y² = −1, k ≡ ±4 (mod 9), Z[√−k]) is found by
+   uniMathSplit and typeset through tex(), so every formula on the page is set by KaTeX (Alon, 2026-12-06). A run of
+   math tokens (one-letter variables, numbers, operators, super/subscripts, brackets) becomes a formula when it holds
+   a relation or a clearly mathematical sign; English words end a run. Text inside $...$ never reaches this. */
+const UM_SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', 'ⁿ': 'n', 'ˣ': 'x', 'ʸ': 'y', 'ᵐ': 'm', 'ᵏ': 'k', 'ᵖ': 'p', 'ᵠ': 'q', '⁺': '+', '⁻': '-' };
+const UM_SUB = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', 'ₙ': 'n', 'ₖ': 'k', 'ᵢ': 'i', 'ⱼ': 'j', 'ₘ': 'm', '₊': '+', '₋': '-' };
+const UM_STOP = new Set(['a', 'A', 'I', 'is', 'an', 'and', 'or', 'of', 'to', 'in', 'on', 'at', 'by', 'for', 'the', 'its', 'it', 'as', 'be', 'if', 'no', 'not', 'has', 'are', 'so', 'iff', 'all', 'any', 'but', 'can', 'one', 'two', 'six', 'ten', 'how', 'who', 'was', 'via', 'per', 'see', 'set', 'two', 'yet', 'up', 'we', 'he', 'she', 'his', 'her', 'off', 'out', 'new', 'old', 'now', 'than', 'then', 'also', 'e.g', 'i.e', 'eq', 'p.', 'pp', 'ch', 'vol', 'no.', 'ed', 'eds', 'nr', 'st', 'nd', 'rd', 'th', 'til', 'av', 'de', 'la', 'le', 'en', 'et', 'al', 'und', 'der', 'die', 'das', 'von', 'van', 'du', 'des', 'sur', 'til']);
+const UM_FUNC = { mod: '\\bmod', gcd: '\\gcd', lcm: '\\operatorname{lcm}', deg: '\\deg', log: '\\log', max: '\\max', min: '\\min' };
+const UM_STRONG = /[²³⁴⁵⁶⁷⁸⁹⁰¹ⁿˣʸᵐᵏᵖᵠ₀-₉ₙₖᵢⱼₘ≤≥≡≢≠√^_𝔽ℤℚℝℂ⋯±∓=<>−∣∤]/u;
+const UM_TOKEN = /([A-Za-zα-ωΑ-Ω]+)|(\d+(?:\.\d+)?)|([²³⁴⁵⁶⁷⁸⁹⁰¹ⁿˣʸᵐᵏᵖᵠ⁺⁻]+)|([₀-₉ₙₖᵢⱼₘ₊₋]+)|(\s+)|(.)/gu;
+const UM_OK = new Set([...'+-−×·⋅/=<>≤≥≡≢≠±∓^_()[]{}|∣∤,…⋯√#!:\'*', '𝔽', 'ℤ', 'ℚ', 'ℝ', 'ℂ']);
+function uniMathSplit(t) {
+  const toks = []; let m; UM_TOKEN.lastIndex = 0;
+  while ((m = UM_TOKEN.exec(t))) {
+    const [s, w, num, sup, sub, sp] = m;
+    let kind = 'x';
+    if (w) kind = w.length === 1 && !UM_STOP.has(w) ? 'm' : UM_FUNC[w] ? 'm' : (w.length <= 3 && !UM_STOP.has(w.toLowerCase()) && /^[a-z]+$/.test(w)) ? 'w3' : 'x';
+    else if (num || sup || sub) kind = 'm'; else if (sp) kind = 's'; else if (s === '*' && (t[m.index + 1] === '*' || t[m.index - 1] === '*')) kind = 'x'; else if (UM_OK.has(s)) kind = 'm';
+    toks.push({ s, kind, i: m.index });
+  }
+  const nsp = (k, d) => { for (let q = k + d; q >= 0 && q < toks.length; q += d) if (toks[q].kind !== 's') return toks[q]; return null; };
+  const glued = k => toks[k + 1] && /^[\^_²³⁴⁵⁶⁷⁸⁹⁰¹ⁿˣʸᵐᵏᵖᵠ₀-₉ₙₖᵢⱼₘ]/u.test(toks[k + 1].s);
+  for (let k = 0; k < toks.length; k++) {
+    const t0 = toks[k];
+    // a word of one to three letters glued to a power or index is math (Ax^p, By^q, xy²)
+    if (/^[A-Za-z]{1,3}$/.test(t0.s) && glued(k)) { t0.kind = 'm'; continue; }
+    // "a"/"A" is a variable when an operator is next to it (with a = 2, c·A^n), not in "is a sum"
+    if ((t0.s === 'a' || t0.s === 'A') && t0.kind === 'x') {
+      const p1 = nsp(k, -1), n1 = nsp(k, 1), n2 = n1 && nsp(toks.indexOf(n1), 1);
+      if ([p1, n1].some(x => x && x.kind === 'm' && UM_STRONG.test(x.s)) || (n1 && n1.kind === 'm' && n2 && /^[₀-₉ₙₖᵢⱼₘ]/u.test(n2.s))) t0.kind = 'm';
+    }
+    // " · " with spaces on both sides separates items (Integer solutions · x ≥ 0 · gcd = 1)
+    if (t0.s === '·' && toks[k - 1] && toks[k - 1].kind === 's' && toks[k + 1] && toks[k + 1].kind === 's') t0.kind = 'x';
+  }
+  // a short lowercase word (xy, xyz) counts as math only when it touches a superscript/operator or sits next to a relation
+  for (let k = 0; k < toks.length; k++) if (toks[k].kind === 'w3') {
+    const nb = [toks[k - 1], toks[k + 1], toks[k + 2], toks[k - 2]].filter(Boolean).filter(x => x.kind !== 's');
+    toks[k].kind = nb.slice(0, 2).some(x => x.kind === 'm' && UM_STRONG.test(x.s)) || (toks[k + 1] && toks[k + 1].kind === 'm' && /^[²³⁴⁵⁶⁷⁸⁹⁰¹ⁿ₀-₉]/u.test(toks[k + 1].s)) ? 'm' : 'x';
+  }
+  const out = []; let k = 0, last = 0;
+  while (k < toks.length) {
+    if (toks[k].kind !== 'm') { k++; continue; }
+    let j = k; while (j + 1 < toks.length && (toks[j + 1].kind === 'm' || (toks[j + 1].kind === 's' && toks[j + 2] && toks[j + 2].kind === 'm'))) j++;
+    // trim punctuation at the ends, and brackets that do not match
+    let a = k, b = j;
+    const trimEnd = () => {
+      for (;;) {
+        while (b >= a && (/^[,:.'!*(\[]$/.test(toks[b].s) || toks[b].kind === 's')) b--;
+        // a trailing "(1995)" or "(Lind 1940" group without mathematics is prose
+        if (b >= a && toks[b].s === ')') { let q = b; while (q > a && toks[q].s !== '(') q--; const g = toks.slice(q, b + 1).map(x => x.s).join('');
+          if (toks[q].s === '(' && q > a && toks[q - 1].kind === 's' && !UM_STRONG.test(g) && !/^\(\s*mod\b/.test(g)) { b = q - 1; continue; } }
+        break;
+      }
+    };
+    while (a <= b && /^[,:.')\]!*|]$/.test(toks[a].s)) a++;
+    trimEnd();
+    for (let guard = 0; guard < 6; guard++) {
+      const seg = toks.slice(a, b + 1).map(x => x.s).join('');
+      const bal = (o, c) => [...seg].filter(ch => ch === o).length - [...seg].filter(ch => ch === c).length;
+      if (bal('(', ')') > 0 && toks[a].s === '(') { a++; continue; }
+      if (bal('(', ')') < 0 && toks[b].s === ')') { b--; trimEnd(); continue; }
+      if (bal('[', ']') > 0 && toks[a].s === '[') { a++; continue; }
+      if (bal('[', ']') < 0 && toks[b].s === ']') { b--; trimEnd(); continue; }
+      break;
+    }
+    // "335–367 (|k| ≤ 10⁴)": page numbers before a parenthesized formula stay prose
+    { let q = a; while (q <= b && (toks[q].kind === 's' || /^[\d.,]+$/.test(toks[q].s))) q++;
+      if (q > a && q <= b && toks[q].s === '(' && toks[b].s === ')' && toks[q - 1].kind === 's') a = q; }
+    const seg = a <= b ? toks.slice(a, b + 1).map(x => x.s).join('') : '';
+    const words = toks.slice(a, b + 1).filter(x => x.kind === 'm' && /^[A-Za-z]{2,}$/.test(x.s));
+    // a lone variable in prose ("divides n", "for every x") is math too, but not p-adic, e.g., (b) or a contraction
+    const lone = /^[b-df-hj-np-z]$/.test(seg) && (() => { const st = toks[a].i, pc = t[st - 1] || ' ', nc = t[st + 1] || ' ', nn = t[st + 2] || ' ';
+      return !/[-‐'’.\w(]/.test(pc) && !/[-‐'’\w)]/.test(nc) && !(nc === '.' && /\w/.test(nn)); })();
+    if (seg && (UM_STRONG.test(seg) || lone) && !(words.length && words.every(x => UM_FUNC[x.s]) && !/[=<>≤≥≡≠±∓^_²³⁴⁵⁶⁷⁸⁹⁰¹ⁿ√]/u.test(seg.replace(/mod|gcd/g, '')))) {
+      const st = toks[a].i, en = toks[b].i + toks[b].s.length;
+      if (st > last) out.push({ math: false, s: t.slice(last, st) });
+      out.push({ math: true, s: uniToTex(seg) }); last = en;
+    }
+    k = j + 1;
+  }
+  if (last < t.length) out.push({ math: false, s: t.slice(last) });
+  return out;
+}
+function uniToTex(s) {
+  let r = s.replace(/\(\s*mod\s+([^()]+)\)/g, (m0, n) => `\\pmod{${n.trim()}}`);
+  r = r.replace(/[²³⁴⁵⁶⁷⁸⁹⁰¹ⁿˣʸᵐᵏᵖᵠ⁺⁻]+/gu, m0 => `^{${[...m0].map(c => UM_SUP[c]).join('')}}`)
+    .replace(/[₀-₉ₙₖᵢⱼₘ₊₋]+/gu, m0 => `_{${[...m0].map(c => UM_SUB[c]).join('')}}`)
+    .replace(/\^\(([^()]*)\)/g, '^{$1}').replace(/\^([A-Za-z0-9]{2,})/g, '^{$1}').replace(/_([A-Za-z0-9]{2,})/g, '_{$1}')
+    .replace(/√\s*(−|-)?\s*([A-Za-z0-9]+)/g, (m0, neg, x) => `\\sqrt{${neg ? '-' : ''}${x}}`)
+    .replace(/\b(mod|gcd|lcm|deg|log|max|min)\b/g, w => UM_FUNC[w] + ' ')
+    .replace(/𝔽/gu, '\\mathbb{F}').replace(/ℤ/g, '\\mathbb{Z}').replace(/ℚ/g, '\\mathbb{Q}').replace(/ℝ/g, '\\mathbb{R}').replace(/ℂ/g, '\\mathbb{C}')
+    .replace(/−/g, '-').replace(/[·⋅]/g, '\\cdot ').replace(/×/g, '\\times ').replace(/\*/g, '\\cdot ').replace(/⋯/g, '\\cdots ').replace(/…/g, '\\ldots ')
+    .replace(/≤/g, '\\le ').replace(/≥/g, '\\ge ').replace(/≢/g, '\\not\\equiv ').replace(/≡/g, '\\equiv ').replace(/≠/g, '\\ne ')
+    .replace(/±/g, '\\pm ').replace(/∓/g, '\\mp ').replace(/∣/g, '\\mid ').replace(/∤/g, '\\nmid ').replace(/#/g, '\\#');
+  return r;
+}
+// prose with **bold**, `code`, linked names, and plain-text formulas typeset by KaTeX
+function proseHtml(t) {
+  return String(t).split(/(`[^`]+`)/).map(part => /^`[^`]+`$/.test(part) ? '<code>' + esc(part.slice(1, -1)) + '</code>'
+    : uniMathSplit(part).map(q => q.math ? tex(q.s) : linkNames(esc(q.s))).join('').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')).join('');
+}
+// a title, label or citation: formulas typeset, nothing linked
+const mathText = t => uniMathSplit(String(t == null ? '' : t)).map(q => q.math ? tex(q.s) : esc(q.s)).join('');
 /* author names in prose become links to the cited work */
 const NAME_LINKS = [['format is specified here', 'cardspec'], ['arXiv:2610.18916', 'grechukgo26'], ['replay_card.py', 'replaycard'], ['Grechuk–Go classification reports', 'ggreports'], ['The Ladies’ Diary', 'ryley1825'], ['Rowland (2005)', 'rowland05'], ['Richmond (1930)', 'richmond30'], ['Elsholtz–Tao', 'elsholtztao'], ['Stewart (1954)', 'stewart54'], ['Salez (2014)', 'salez14'], ['Mihnea–Dumitru (2025)', 'mihneadumitru25'], ['A002966', 'oeisA002966'], ['A002967', 'oeisA002967'], ['Bennett–Ghadermarzi', 'bennettghad'], ['Booker–Sutherland', 'boosuth'], ['Booker & Sutherland', 'boosuth'], ['Conrad I', 'conrad1'], ['Lander–Parkin–Selfridge', 'lps'], ['Brudno (1970, 1976)', 'brudno70'], ['Bremner (1981)', 'bremner81'], ['Amit (2026)', 'amit2610'], ['OEIS A359314', 'oeis359314'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ['Elsenhans & Jahnel', 'elsenhans'], ['Huisman', 'huisman'], ['Bruin–Stoll', 'bruinstoll'], ['Epoch AI', 'epoch114'], ['Bremner–Macleod', 'bmcorr'], ['Grechuk–Ratcliffe', 'shortestcubic'], ['SymPy', 'sympydio'], ['PARI', 'pari'], ['LMFDB', 'lmfdb'], ['Selmer (1951)', 'selmer51'], ['Lectures on Elliptic Curves §18', 'cassels'], ["Selmer's example", 'selmerconrad'], ['MathOverflow discussion', 'mo2779'], ['Reichardt 1942', 'reichardt'], ['Elkies (1988)', 'elkies88'], ['Lander and Parkin, 1966', 'lp66'], ["Tunnell's theorem", 'tunnell'], ["Robertson's LMM algorithm", 'robertson'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ["Mihăilescu's theorem", 'metsankyla'], ['Darmon–Granville', 'darmongranville'], ['Gebel–Pethő–Zimmer', 'gpz'], ['Tzanakis–de Weger', 'tzanakisdeweger'], ["Archimedes' cattle problem", 'cattlewiki'], ['Williams, German and Zarnke (1965)', 'wgz65'], ['Lenstra (2002)', 'lenstrapell'], ['Vardi (1998)', 'vardi98']];
 function linkNames(html) {
@@ -131,7 +236,7 @@ const REFS = {
   shortestcubic: { c: 'B. Grechuk and A. Ratcliffe, On the shortest open cubic equations, arXiv:2603.29831 (2026).', u: 'https://arxiv.org/abs/2603.29831' },
   certify: { c: 'Certifying non-existence of integer points on curves, arXiv:2610.18916 (2026).', u: 'https://arxiv.org/abs/2610.18916' },
   conrad1: { c: 'K. Conrad, Examples of Mordell\'s equation (congruence methods, Lebesgue\'s trick, unique factorization).', u: 'https://kconrad.math.uconn.edu/blurbs/gradnumthy/mordelleqn1.pdf' },
-  conrad2: { c: 'K. Conrad, Examples of Mordell\'s equation, II (class-number arguments when Z[√−k] lacks unique factorization).', u: 'https://kconrad.math.uconn.edu/blurbs/gradnumthy/mordelleqn2.pdf' },
+  conrad2: { c: 'K. Conrad, Examples of Mordell\'s equation, II (class-number arguments when ℤ[√−k] lacks unique factorization).', u: 'https://kconrad.math.uconn.edu/blurbs/gradnumthy/mordelleqn2.pdf' },
   bennettghad: { c: 'M. A. Bennett and A. Ghadermarzi, Mordell\'s equation: a classical approach, LMS J. Comput. Math. 18 (2015) 633–646 (all |k| ≤ 10⁷).', u: 'https://arxiv.org/abs/1311.7077' },
   gpz: { c: 'J. Gebel, A. Pethő and H. G. Zimmer, On Mordell\'s equation, Compositio Math. 110 (1998) 335–367 (|k| ≤ 10⁴).', u: 'https://doi.org/10.1023/A:1000281602647' },
   matschke: { c: 'R. von Känel and B. Matschke, data: S-integral points on Mordell curves.', u: 'https://www.math.u-bordeaux.fr/~bmatschke/data/' },
@@ -226,7 +331,7 @@ const REFS = {
   mazur77: { c: 'B. Mazur, Modular curves and the Eisenstein ideal, Publ. Math. IHÉS 47 (1977) 33–186 (torsion points have order at most 12).', u: 'https://doi.org/10.1007/BF02684339' },
   lmfdb: { c: 'The LMFDB Collaboration, The L-functions and Modular Forms Database (elliptic and genus 2 curves).', u: 'https://www.lmfdb.org/' },
 };
-$('#biblio').innerHTML = Object.values(REFS).map(r => `<li>${esc(r.c)} ${httpsLink(r.u)}</li>`).join('');
+$('#biblio').innerHTML = Object.values(REFS).map(r => `<li>${mathText(r.c)} ${httpsLink(r.u)}</li>`).join('');
 /* ---------------- glossary: one source for the ⓘ popovers, the About drawer's Glossary and the verdict tags ---------------- */
 const GLOSSARY = {
   'basis-verified': { t: 'Verified here', tag: 'verified here', x: 'This page proved the verdict itself: each listed solution was checked exactly, and the argument that there are no others (a congruence, a certificate, a complete algorithm) ran here in exact arithmetic. The proof card records every step.' },
@@ -256,7 +361,7 @@ window.amTipContent = k => GLOSSARY[k] ? { title: esc(GLOSSARY[k].t), html: glos
 const tipBtn = (k, label) => `<button type="button" class="am-tip" data-tip="${k}" aria-label="${esc(label || 'What is ' + GLOSSARY[k].t + '?')}" aria-expanded="false">i</button>`;
 function renderGlossary() { const g = $('#glossary'); if (g) g.innerHTML = Object.keys(GLOSSARY).map(k => `<dt id="g-${k}">${esc(GLOSSARY[k].t)}</dt><dd>${GLOSSARY_MORE[k] ? rich(GLOSSARY_MORE[k]) : glossHtml(k)}</dd>`).join(''); }
 renderGlossary(); addEventListener('katex-ready', renderGlossary);
-const refItem = id => REFS[id] ? `<li>${esc(REFS[id].c)} ${httpsLink(REFS[id].u)}</li>` : '';
+const refItem = id => REFS[id] ? `<li>${mathText(REFS[id].c)} ${httpsLink(REFS[id].u)}</li>` : '';
 function matchRef(r) { // Claude reference -> curated id or null
   if (r && r.id && REFS[r.id]) return r.id;
   const words = String((r && r.cite) || '').toLowerCase().match(/[a-zà-ÿ]{4,}/g) || [];
@@ -742,7 +847,7 @@ function identityCard() {
   const V = S.P.vars.map(DE.varTex);
   const one = m => { const ps = m.params.join(', '); const dom = S.P.domain === 'Q' ? '\\mathbb{Q}' : '\\mathbb{Z}';
     const check = m.params.length === 1 ? `Proof: substituting gives a polynomial identity in ${m.params[0]} of degree at most ${m.deg}${m.dval ? ' (after clearing denominators)' : ''}; it was checked at ${m.checked} values of ${m.params[0]}, so it holds for all ${m.params[0]}.` : `Proof: substituting gives a polynomial in ${ps} of degree at most ${m.deg} in each; it was checked on a ${m.deg + 1} × ${m.deg + 1} grid, so it holds identically.`;
-    return `<li><b>${esc(m.name)}</b>${m.mu !== '1' ? ` (scaled by ${esc(m.mu)})` : ''}<div class="idcoords">${m.coordsTex.map((c, i) => `<div>${tex(V[i] + ' = ' + c)}</div>`).join('')}</div>${m.dval ? `<p class="note">with ${tex('d = ' + m.dval)}, for every ${tex(ps + ' \\in ' + dom)} away from the poles.</p>` : `<p class="note">for every ${tex(ps + ' \\in ' + dom)}${m.renamed ? ` (the parameters ${m.renamed.join(', ')} of the source are called ${m.params.join(', ')} here, to keep them apart from the unknowns)` : ''}.</p>`}<p>${linkNames(esc(m.text))}</p>${consNote(m)}${instances(m)}<p class="note">${esc(check)}</p>${m.refs.length ? `<ul class="refs">${m.refs.map(id => `<li>${esc(REFS[id].c)} ${httpsLink(REFS[id].u)}</li>`).join('')}</ul>` : ''}</li>`; };
+    return `<li><b>${mathText(m.name)}</b>${m.mu !== '1' ? ` (scaled by ${esc(m.mu)})` : ''}<div class="idcoords">${m.coordsTex.map((c, i) => `<div>${tex(V[i] + ' = ' + c)}</div>`).join('')}</div>${m.dval ? `<p class="note">with ${tex('d = ' + m.dval)}, for every ${tex(ps + ' \\in ' + dom)} away from the poles.</p>` : `<p class="note">for every ${tex(ps + ' \\in ' + dom)}${m.renamed ? ` (the parameters ${m.renamed.join(', ')} of the source are called ${m.params.join(', ')} here, to keep them apart from the unknowns)` : ''}.</p>`}<p>${proseHtml(m.text)}</p>${consNote(m)}${instances(m)}<p class="note">${esc(check)}</p>${m.refs.length ? `<ul class="refs">${m.refs.map(id => `<li>${mathText(REFS[id].c)} ${httpsLink(REFS[id].u)}</li>`).join('')}</ul>` : ''}</li>`; };
   return `<div class="card"><h4>Polynomial identities ${badge('complete', ids.length === 1 ? '1 family' : ids.length + ' families')}</h4><p>Known parametric families of solutions, matched to this equation (up to renaming, signs${ids.some(m => m.mu !== '1') ? ' and scaling' : ''}):</p><ul class="idents">${ids.map(one).join('')}</ul></div>`;
 }
 // unit fractions: complete list in positive integers, or an infinite family with signs
@@ -1389,7 +1494,7 @@ function knownData() {
     if (num === 1n && den === 1n) out.notes.push({ html: `The number of solutions of 1 = 1/x₁ + … + 1/xₙ with x₁ ≤ … ≤ xₙ is OEIS A002966: 1, 1, 3, 14, 147, 3462, 294314, …; counting every order, A002967: 1, 1, 10, 215, 12231, 2025462, … The largest denominators come from Sylvester's sequence 2, 3, 7, 43, 1807, …`, refs: ['oeisA002966', 'oeisA002967'] });
     if (nT === 4 && num === 4n && den >= 2n) out.notes.push({ html: `With four terms, 4/n always has a solution (split one term of a 3-term or 2-term expansion with 1/m = 1/(m+1) + 1/(m(m+1))); the open question, Erdős–Straus, is about three terms.`, refs: ['eppsteinegypt'] });
   }
-  if (moK && P.domain === 'Z' && moK.data.k === -2n) out.notes.push({ html: "Fermat's sandwich: the solutions (3, ±5) say 25 < 26 < 27, and Fermat claimed 26 is the only number squeezed between a square and a cube. Euler's proof uses unique factorization in Z[√−2].", refs: ['conrad1'] });
+  if (moK && P.domain === 'Z' && moK.data.k === -2n) out.notes.push({ html: "Fermat's sandwich: the solutions (3, ±5) say 25 < 26 < 27, and Fermat claimed 26 is the only number squeezed between a square and a cube. Euler's proof uses unique factorization in ℤ[√−2].", refs: ['conrad1'] });
   if (moK && P.domain === 'Z' && moK.data.k === 1n) out.notes.push({ html: "The solutions (2, ±3) give 3² − 2³ = 1. By Mihăilescu's theorem (Catalan's conjecture, 2002) this is the only pair of consecutive perfect powers.", refs: ['mihailescu', 'metsankyla'] });
   const fam = id => cls.fam.find(f => f.id === id);
   if (fam('threecubes')) {
@@ -1563,7 +1668,7 @@ function coverText(s) {
 }
 /* ---------------- rendering ---------------- */
 function renderAll() { if (S.X) { renderExpo(); return; } renderVerdict(); renderClasses(); renderChecks(); renderSolutions(); renderClaudePanel(); renderElsewhere(); renderContribute(); }
-const badge = (b, label) => b ? `<span class="badge ${b}">${esc(label || ({ complete: 'settled', none: 'no solutions', partial: 'partial', open: 'open', finite: 'finitely many', infinite: 'infinitely many' }[b] || b))}</span>` : '';
+const badge = (b, label) => b ? `<span class="badge ${b}">${mathText(label || ({ complete: 'settled', none: 'no solutions', partial: 'partial', open: 'open', finite: 'finitely many', infinite: 'infinitely many' }[b] || b))}</span>` : '';
 const squash = s => String(s).replace(/\\cdot|\s+/g, '');
 function normSame(P) { return P.src.length === P.eqs.length && P.eqs.every((e, i) => squash(DE.eqTex(e, P.vars)) === squash(P.src[i])) && !P.steps.length; }
 function renderVerdict() {
@@ -1575,12 +1680,12 @@ function renderVerdict() {
   const excl = P.exclusions.length ? `<li>Excluded: ${P.exclusions.map(x => tex(DE.termsTex(x, P.vars) + ' = 0')).join(', ')} (zeros of denominators).</li>` : '';
   const cons = Object.entries(S.cons).filter(([k, on]) => on && !(S.domain === 'Q' && k === 'primitive')).map(([k]) => CONS.find(c => c.k === k).l.toLowerCase());
   el.innerHTML = `<div class="verdict">
-    <div class="am-label">${S.domain === 'Z' ? 'Integer' : 'Rational'} solutions${cons.length ? ' · ' + esc(cons.join(', ')) : ''}</div>
+    <div class="am-label">${S.domain === 'Z' ? 'Integer' : 'Rational'} solutions${cons.length ? ' · ' + mathText(cons.join(', ')) : ''}</div>
     <div class="bigeq">${tex(P.src.length > 1 ? `\\left\\{\\begin{array}{l}${P.src.join('\\\\')}\\end{array}\\right.` : P.src[0], true)}</div>
-    ${v ? `<div class="vline">${badge(v.b)}${v.basis ? ` <span class="basis ${v.basis}">${BASIS_LABEL[v.basis]}</span>${tipBtn('basis-' + v.basis, 'What does ' + BASIS_LABEL[v.basis] + ' mean?')}` : ''} ${esc(v.t)}</div>${v.cert ? `<div class="note">${rich(v.cert)}</div>` : ''}` : ''}
+    ${v ? `<div class="vline">${badge(v.b)}${v.basis ? ` <span class="basis ${v.basis}">${BASIS_LABEL[v.basis]}</span>${tipBtn('basis-' + v.basis, 'What does ' + BASIS_LABEL[v.basis] + ' mean?')}` : ''} ${proseHtml(v.t)}</div>${v.cert ? `<div class="note">${rich(v.cert)}</div>` : ''}` : ''}
     ${S.res.search && S.res.search.kind !== 'eslp' && S.res.search.stopped === 'time' && !(v && (v.b === 'complete' || v.b === 'none')) ? `<div class="row" style="margin-top:8px">${S.res.searchingMore ? '<span class="note">Searching further…</span>' : `<button class="am-btn" id="moreSearch">Keep searching (${S.searchSec} s)</button>`}</div>` : ''}
     ${v && v.b && !S.X ? `<div class="row cardrow"><button class="am-btn" id="cardBtn" title="A JSON record of this verdict: the problem, the solutions and every claim with what it rests on, replayable with a short Python script">Download proof card</button>${tipBtn('proof-card', 'What is a proof card?')}</div><div id="cardOut" hidden><p class="note">Downloads are unavailable here; copy the card (selected) and save it as a .json file.</p><textarea readonly rows="8" style="width:100%;font-family:var(--mono);font-size:11px"></textarea></div>` : ''}
-    <ul class="steps">${normSame(P) ? '' : `<li>Normal form: ${tex(P.eqs.length > 1 ? `\\left\\{\\begin{array}{l}${P.eqs.map(e => DE.eqTex(e, P.vars)).join('\\\\')}\\end{array}\\right.` : eqs)}</li>`}${P.steps.map(s => `<li>${esc(s)}</li>`).join('')}${excl}</ul>
+    <ul class="steps">${normSame(P) ? '' : `<li>Normal form: ${tex(P.eqs.length > 1 ? `\\left\\{\\begin{array}{l}${P.eqs.map(e => DE.eqTex(e, P.vars)).join('\\\\')}\\end{array}\\right.` : eqs)}</li>`}${P.steps.map(s => `<li>${proseHtml(s)}</li>`).join('')}${excl}</ul>
     <div class="facts">${facts}</div></div>`;
 }
 /* ---------------- proof cards: a downloadable, replayable record of the verdict ----------------
@@ -1677,7 +1782,7 @@ function cubicCard() {
   else h += `<p class="note">The map is x = ℓ/T, y = G/T² with T the tangent at O, ℓ a line and G a conic chosen by Riemann–Roch (O is not a flex, so it is not a projective change of coordinates).</p>`;
   h += `<p>${T('\\Delta = ' + c.min.discTex)}, ${T('j = ' + fracTex(c.min.j))}. <a href="${lm}" target="_blank" rel="noopener">Look it up in the LMFDB</a> (conductor, rank, generators).</p>`;
   if (c.tors) { const t = c.tors; const ps = t.primes.slice(0, 6).join(', ');
-    h += `<p><b>Torsion:</b> ${t.struct === 'trivial' ? 'trivial' : T(t.struct.replace(/Z\//g, '\\mathbb{Z}/').replace('×', '\\times'))}. ${t.pts === null ? `Its order divides ${t.bound} (the gcd of #E(𝔽_p) for p = ${ps}, …).` : t.bound === '1' ? `The counts #E(𝔽_p) for p = ${ps}, … have gcd 1, and the torsion injects into each.` : `The counts #E(𝔽_p) for p = ${ps}, … have gcd ${t.bound}; by Nagell–Lutz a torsion point has integer coordinates on the short model with y = 0 or y² dividing the discriminant, and checking all of those leaves ${t.pts.length ? t.pts.length + ' point' + (t.pts.length > 1 ? 's' : '') + ' besides O' + (t.pts.some(q => q.user) ? ': ' + t.pts.filter(q => q.user).map(q => T(DE.solTex(q.user))).join(', ') : '') : 'none besides O'}.`}</p>`; }
+    h += `<p><b>Torsion:</b> ${t.struct === 'trivial' ? 'trivial' : T(t.struct.replace(/Z\//g, '\\mathbb{Z}/').replace('×', '\\times'))}. ${t.pts === null ? `Its order divides ${t.bound} (the gcd of ${T('\\#E(\\mathbb{F}_p)')} for ${T(`p = ${ps}, \\ldots`)}).` : t.bound === '1' ? `The counts ${T('\\#E(\\mathbb{F}_p)')} for ${T(`p = ${ps}, \\ldots`)} have gcd 1, and the torsion injects into each.` : `The counts ${T('\\#E(\\mathbb{F}_p)')} for ${T(`p = ${ps}, \\ldots`)} have gcd ${t.bound}; by Nagell–Lutz a torsion point has integer coordinates on the short model with ${T('y = 0')} or ${T('y^2')} dividing the discriminant, and checking all of those leaves ${t.pts.length ? t.pts.length + ' point' + (t.pts.length > 1 ? 's' : '') + ' besides O' + (t.pts.some(q => q.user) ? ': ' + t.pts.filter(q => q.user).map(q => T(DE.solTex(q.user))).join(', ') : '') : 'none besides O'}.`}</p>`; }
   if (others.length) {
     h += `<p><b>Points found</b> (search${c.npts < c.points.length ? ' and the solutions list' : ''}), on the model and in the group:</p><ul class="steps">` + others.slice(0, 12).map(q => `<li>${T((q.user ? DE.solTex(q.user) : q.proj.replace(/ : /g, ':')) + (q.min ? ` \\mapsto (${q.min.map(fracTex).join(', ')})` : ''))}: ${q.order ? `order ${q.order}` : 'infinite order'}${q.label ? `, call it ${T(q.label)}` : q.rel ? (q.relN > 1 ? `; ${q.relN} times it equals ${T(q.rel.replace(/^\d+\\,Q = /, ''))}` : `, equal to ${T(q.rel)}`) : q.unsure ? '; not resolved' : q.skipped ? '; not compared (time limit)' : ''}</li>`).join('') + (others.length > 12 ? `<li>… and ${others.length - 12} more</li>` : '') + '</ul>';
     h += `<p class="note">A point has infinite order when none of its first 12 multiples is O (Mazur: rational torsion points have order at most 12). Every relation above was checked exactly with the chord-and-tangent law${c.points.some(q => q.rel && q.rel.includes('T')) ? '; T is a torsion point' : ''}.</p>`;
@@ -1696,9 +1801,9 @@ function renderClasses() {
   const P = S.P; const el = $('#classes'); if (!P || !P.ok) { el.innerHTML = ''; return; }
   const fam = S.cls.fam;
   const splitCard = S.split ? `<div class="card"><h4>Splits into cases ${badge('complete', 'reduction')}</h4><p>Equation ${S.split.eqIndex + 1} is a product of linear factors in ${tex(DE.varTex(S.split.vars[0]))} and ${tex(DE.varTex(S.split.vars[1]))}, so each solution satisfies one of:</p><ul class="steps">${S.split.branches.map(b => { const mo = b.cls.fam.find(f => f.id === 'mordell'); return `<li>${tex(b.rel)}: ${mo ? tex(mordellTexFor(b.sub, mo)) + ', a Mordell equation' : tex(b.sub.eqs.map(e => DE.eqTex(e, b.sub.vars)).join(',\\ ')) + (b.cls.fam[0] ? ' (' + esc(b.cls.fam[0].title.split('  ')[0]) + ')' : '')}</li>`; }).join('')}</ul></div>` : '';
-  const famCards = splitCard + (S.famous || []).map(m => `<div class="card"><h4>${esc(m.f.name)} ${badge('complete', 'famous equation')}</h4><p>${linkNames(esc(m.f.text))}</p>${m.f.param ? m.f.param.map(paramLine).join('') : ''}${m.f.live === 'cattle' ? cattleLines(m) : ''}<ul class="refs">${m.f.refs.map(refItem).join('')}</ul></div>`).join('');
+  const famCards = splitCard + (S.famous || []).map(m => `<div class="card"><h4>${mathText(m.f.name)} ${badge('complete', 'famous equation')}</h4><p>${proseHtml(m.f.text)}</p>${m.f.param ? m.f.param.map(paramLine).join('') : ''}${m.f.live === 'cattle' ? cattleLines(m) : ''}<ul class="refs">${m.f.refs.map(refItem).join('')}</ul></div>`).join('');
   const famShown = fam.some(f => f.settles) ? fam.filter(f => f.id !== 'homog') : fam;
-  el.innerHTML = `<div class="sec"><span class="am-label">Classification &amp; methods</span></div>` + famCards + (famShown.length ? famShown.map(f => `<div class="card"><h4>${esc(f.title)} ${badge(f.status === 'complete' || f.status === 'theorem' ? 'complete' : f.status === 'none' ? 'none' : f.status === 'open' ? 'open' : f.status === 'finite' ? 'finite' : f.status === 'infinite' ? 'infinite' : 'partial', { complete: 'algorithm exists', theorem: 'settled', none: 'no solutions', open: 'no general method', finite: 'finitely many', infinite: 'infinitely many', partial: 'partial theory' }[f.status] || f.status)}</h4><p>${linkNames(esc(f.text))}${f.id === 'eslp' ? idPointer() : ''}</p>${(f.refs || []).length ? `<ul class="refs">${f.refs.map(refItem).join('')}</ul>` : ''}</div>`).join('') : '<p class="empty">No special structure recognized.</p>') + cubicCard();
+  el.innerHTML = `<div class="sec"><span class="am-label">Classification &amp; methods</span></div>` + famCards + (famShown.length ? famShown.map(f => `<div class="card"><h4>${mathText(f.title)} ${badge(f.status === 'complete' || f.status === 'theorem' ? 'complete' : f.status === 'none' ? 'none' : f.status === 'open' ? 'open' : f.status === 'finite' ? 'finite' : f.status === 'infinite' ? 'infinite' : 'partial', { complete: 'algorithm exists', theorem: 'settled', none: 'no solutions', open: 'no general method', finite: 'finitely many', infinite: 'infinitely many', partial: 'partial theory' }[f.status] || f.status)}</h4><p>${proseHtml(f.text)}${f.id === 'eslp' ? idPointer() : ''}</p>${(f.refs || []).length ? `<ul class="refs">${f.refs.map(refItem).join('')}</ul>` : ''}</div>`).join('') : '<p class="empty">No special structure recognized.</p>') + cubicCard();
 }
 function renderChecks() {
   const P = S.P, el = $('#checks'); if (!P || !P.ok) { el.innerHTML = ''; return; }
@@ -1716,10 +1821,10 @@ function renderChecks() {
     if (r.local.obstruction) { const o = r.local.obstruction; items.push(`<div class="card"><h4>Local obstruction ${badge('none', 'certificate')}</h4><p>No ${o.primitive ? 'primitive ' : ''}solution modulo ${o.m}${o.homogenized ? ' (for the homogenized equation, which captures rational solutions)' : ''}. Every ${S.domain === 'Z' ? 'integer' : 'rational'} solution would give one, so there are none.</p></div>`); }
     else if (knownSol) items.push(`<div class="card"><h4>Congruences${tipBtn('congruences')}</h4><p class="note">Not needed: ${tex(knownSol)} is a solution, so the ${P.eqs.length > 1 ? 'system' : 'equation'} is solvable modulo every <i>m</i>.</p></div>`);
     else if (solvedElse) items.push(`<details class="card fold"><summary><h4>Congruences</h4><span class="note">not needed here; expand for the local checks</span></summary><p>Solvable modulo ${r.local.checked.join(', ')}${r.local.primitive ? ' (primitive solutions)' : ''}. No obstruction from these moduli.</p></details>`);
-    else items.push(`<div class="card"><h4>Congruences${tipBtn('congruences')}</h4><p>Solvable modulo ${r.local.checked.join(', ')}${r.local.primitive ? ' (primitive solutions)' : ''}. No obstruction from these moduli${r.local.skipped.length ? `; ${r.local.skipped.length} larger moduli skipped for time` : ''}.</p><p class="note">${(S.famous || []).some(m => m.f.id === 'selmer' || m.f.id.startsWith('lind')) ? 'This is exactly the famous case where solvability modulo every m (and over the reals) does not give a global solution.' : "Local solvability everywhere does not imply a global solution (e.g. Selmer's 3x³ + 4y³ + 5z³ = 0)."}</p></div>`);
+    else items.push(`<div class="card"><h4>Congruences${tipBtn('congruences')}</h4><p>Solvable modulo ${r.local.checked.join(', ')}${r.local.primitive ? ' (primitive solutions)' : ''}. No obstruction from these moduli${r.local.skipped.length ? `; ${r.local.skipped.length} larger moduli skipped for time` : ''}.</p><p class="note">${(S.famous || []).some(m => m.f.id === 'selmer' || m.f.id.startsWith('lind')) ? 'This is exactly the famous case where solvability modulo every m (and over the reals) does not give a global solution.' : "Local solvability everywhere does not imply a global solution (e.g. Selmer's " + tex('3x^3 + 4y^3 + 5z^3 = 0') + ').'}</p></div>`);
   } else if (knownSol && !settled) items.push(`<div class="card"><h4>Congruences${tipBtn('congruences')}</h4><p class="note">Not needed: ${tex(knownSol)} is a solution, so the ${P.eqs.length > 1 ? 'system' : 'equation'} is solvable modulo every <i>m</i>.</p></div>`);
   else if (!solvedElse) items.push(`<div class="card"><h4>Congruences${tipBtn('congruences')}</h4><p class="note">Checking small moduli…</p></div>`);
-  if (r.known && r.known.notes.length) items.push(...r.known.notes.map(nt => `<div class="card"><h4>From the literature ${nt.status ? badge(nt.status) : ''}</h4><p>${linkNames(esc(nt.html))}</p>${(nt.refs || []).length ? `<ul class="refs">${nt.refs.map(refItem).join('')}</ul>` : ''}</div>`));
+  if (r.known && r.known.notes.length) items.push(...r.known.notes.map(nt => `<div class="card"><h4>From the literature ${nt.status ? badge(nt.status) : ''}</h4><p>${proseHtml(nt.html)}</p>${(nt.refs || []).length ? `<ul class="refs">${nt.refs.map(refItem).join('')}</ul>` : ''}</div>`));
   if (r.jobError) items.push(`<div class="card"><p class="msg bad">${esc(r.jobError)}</p></div>`);
   el.innerHTML = `<div class="sec"><span class="am-label">Certificates &amp; checks</span></div>` + items.join('');
 }
@@ -1850,16 +1955,16 @@ function renderExpo() {
   const cons = Object.entries(S.cons).filter(([k, on]) => on).map(([k]) => CONS.find(c => c.k === k).l.toLowerCase());
   const same = squash(X.tex) === squash(X.src[0]) && !X.steps.length;
   $('#verdict').innerHTML = `<div class="verdict">
-    <div class="am-label">Integer solutions · ${esc(evs.join(', '))} ≥ 0${cons.length ? ' · ' + esc(cons.join(', ')) : ''}</div>
+    <div class="am-label">Integer solutions · ${mathText(evs.join(', ') + ' ≥ 0')}${cons.length ? ' · ' + mathText(cons.join(', ')) : ''}</div>
     <div class="bigeq">${tex(X.src[0], true)}</div>
-    <div class="vline">${badge(v.b)} ${esc(v.t)}</div>${v.cert ? `<div class="note">${rich(v.cert)}</div>` : ''}
+    <div class="vline">${badge(v.b)} ${proseHtml(v.t)}</div>${v.cert ? `<div class="note">${rich(v.cert)}</div>` : ''}
     <ul class="steps">${same ? '' : `<li>Normal form: ${tex(X.tex)}</li>`}<li>${tex(evs.join(', '))} ${evs.length === 1 ? 'is an exponent, so it ranges' : 'are exponents, so they range'} over the nonnegative integers${others.length ? `; ${tex(others.join(', '))} over the integers` : ''}.</li>${X.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
     <div class="facts"><span>exponent variables <b>${esc(X.vars.filter((_, i) => X.ev[i]).join(', '))}</b></span><span>terms <b>${X.terms.length}</b></span></div></div>`;
-  const card = (title, b, label, body, refs) => `<div class="card"><h4>${esc(title)} ${badge(b, label)}</h4>${body}${(refs || []).length ? `<ul class="refs">${refs.map(refItem).join('')}</ul>` : ''}</div>`;
+  const card = (title, b, label, body, refs) => `<div class="card"><h4>${mathText(title)} ${badge(b, label)}</h4>${body}${(refs || []).length ? `<ul class="refs">${refs.map(refItem).join('')}</ul>` : ''}</div>`;
   const stat = { complete: ['complete', 'algorithm exists'], theorem: ['complete', 'settled'], finite: ['finite', 'finitely many'], partial: ['partial', 'partial theory'], open: ['open', 'open'] };
   $('#classes').innerHTML = `<div class="sec"><span class="am-label">Classification &amp; methods</span></div>` +
-    card('Exponential Diophantine equation', 'partial', 'no general method', `<p>Some variables are exponents. No algorithm is known that solves every exponential Diophantine equation; families are settled by special methods. The Analyzer tries: congruences over a full period of the exponents; for a square or cube equal to c·Aⁿ + d, the reduction of n modulo 3 or 2 to Mordell curves; a modular sieve for two-term equations c₁Aˣ + c₂Bʸ = c; Mihăilescu's theorem for Catalan's equation; and a bounded search.</p>`, ['bugeaudexp']) +
-    E.notes.map(nt => card(nt.title, (stat[nt.status] || stat.partial)[0], (stat[nt.status] || stat.partial)[1], `<p>${linkNames(esc(nt.text))}</p>`, nt.refs)).join('');
+    card('Exponential Diophantine equation', 'partial', 'no general method', `<p>Some variables are exponents. No algorithm is known that solves every exponential Diophantine equation; families are settled by special methods. The Analyzer tries: congruences over a full period of the exponents; for a square or cube equal to ${tex('c \\cdot A^n + d')}, the reduction of ${tex('n')} modulo 3 or 2 to Mordell curves; a modular sieve for two-term equations ${tex('c_1A^x + c_2B^y = c')}; Mihăilescu's theorem for Catalan's equation; and a bounded search.</p>`, ['bugeaudexp']) +
+    E.notes.map(nt => card(nt.title, (stat[nt.status] || stat.partial)[0], (stat[nt.status] || stat.partial)[1], `<p>${proseHtml(nt.text)}</p>`, nt.refs)).join('');
   const items = [];
   if (E.cat) items.push(`<div class="card"><h4>General solution</h4>${E.cat.lines.map(paramLine).join('')}${E.cat.settles ? '' : '<p class="note">With these constraints the Analyzer does not filter the families; the description above is for the stated domain.</p>'}</div>`);
   if (r.local && r.local.obstruction) { const o = r.local.obstruction; items.push(card('Local obstruction', 'none', 'certificate', `<p>No solution modulo ${o.m}. Modulo ${o.m}, each power repeats with period dividing ${o.lam} once its exponent is at least ${o.pre}, so finitely many cases cover every exponent; none of them works.</p>`)); }
@@ -1880,7 +1985,7 @@ function renderExpo() {
 function expoElsewhere() {
   const c = S.code, el = $('#elsewhere'); if (!c) { el.innerHTML = ''; return; }
   const pyBtn = PY.state === 'ready' ? '<button class="am-btn" id="runPy">Run SymPy here</button>' : PY.state === 'loading' ? '<span class="note">Loading Python…</span>' : PY.state === 'failed' ? '<span class="note">Python could not load here.</span>' : '<button class="am-btn" id="loadPy">Load Python (≈15 MB)</button>';
-  el.innerHTML = `<div class="sec"><span class="am-label">Compute elsewhere</span></div><div class="card">${c.about ? `<p class="about-code">${linkNames(esc(c.about))}</p>` : ''}
+  el.innerHTML = `<div class="sec"><span class="am-label">Compute elsewhere</span></div><div class="card">${c.about ? `<p class="about-code">${proseHtml(c.about)}</p>` : ''}
     ${codeBlock('codeSage', 'Sage', c.sage, `<a class="am-btn" href="${esc(sagecellUrl(c.sage))}" target="_blank" rel="noopener">Open in SageMathCell</a>`)}
     ${codeBlock('codeMagma', 'Magma', c.magma, `<a class="am-btn" href="http://magma.maths.usyd.edu.au/calc/" target="_blank" rel="noopener">Magma calculator</a>`)}
     ${codeBlock('codePy', 'SymPy (runs in your browser)', c.sympy, pyBtn)}<pre id="pyOut" hidden></pre></div>`;
@@ -1898,7 +2003,7 @@ function renderElsewhere() {
   const P = S.P, el = $('#elsewhere'); if (!P || !P.ok || !S.code) { el.innerHTML = ''; return; }
   const c = S.code; const pyBtn = PY.state === 'ready' ? '<button class="am-btn" id="runPy">Run SymPy here</button>' : PY.state === 'loading' ? '<span class="note">Loading Python…</span>' : PY.state === 'failed' ? `<span class="note">Python could not load here${PY.err ? ': ' + esc(PY.err) : ''}.</span>` : '<button class="am-btn" id="loadPy">Load Python (≈15 MB)</button>';
   el.innerHTML = `<div class="sec"><span class="am-label">Compute elsewhere</span></div><div class="card">
-    ${c.about ? `<p class="about-code">${linkNames(esc(c.about))}</p>` : ''}
+    ${c.about ? `<p class="about-code">${proseHtml(c.about)}</p>` : ''}
     ${codeBlock('codeSage', 'Sage', c.sage, `<a class="am-btn" href="${esc(sagecellUrl(c.sage))}" target="_blank" rel="noopener">Open in SageMathCell</a>`)}
     ${/SOLUTIONS/.test(c.sage) && S.domain === 'Z' ? (certFor(P) ? certDoneHtml(certFor(P)) : `<div class="form" id="certBox"><span class="note">This Sage code proves its answer. To certify the complete list here:</span><ol class="note certsteps"><li>Run the code: click <em>Open in SageMathCell</em> and press <em>Evaluate</em> there (the code is already filled in), or run it in your own Sage.</li><li>Copy the line of output that starts with <code>SOLUTIONS</code>.</li><li>Paste it below and click <em>Certify</em>.</li></ol><textarea class="am-input" id="sageOut" placeholder="SOLUTIONS [(...), ...]" style="font-family:var(--mono);font-size:13px;min-height:60px"></textarea><div class="row"><button class="am-btn" id="certify">Certify</button><span class="msg" id="certMsg"></span></div></div>`) : ''}
     ${codeBlock('codeMagma', 'Magma', c.magma, `<a class="am-btn" href="http://magma.maths.usyd.edu.au/calc/" target="_blank" rel="noopener">Magma calculator</a>`)}
@@ -2137,7 +2242,7 @@ function claudeReportHtml(c) {
     sec('Steps checked by the Analyzer', steps.map(({ t, ok }) => `<div class="step">${rich(t.description || '')}${t.lhs && t.rhs ? `<div class="bigeq" style="font-size:18px">${safeExprTex(t.lhs)} ${tex('=')} ${safeExprTex(t.rhs)} ${ok === true ? '<span class="badge ok" title="The Analyzer expanded both sides with exact arithmetic and found them equal.">checked by expansion</span>' : ok === false ? badge('bad', 'not an identity') : badge('open', 'not checkable')}</div>` : ''}</div>`).join('')),
     sec('Families', (c.fams || []).map(fc => `<div class="step">${rich(fc.f.description || '')}${fc.f.latex ? `<div class="bigeq fam">${longTex(bareTex(fc.f.latex))}</div>` : ''}${familyStatus(fc)}</div>`).join('')),
     sec('Solutions Claude proposed', c.sols.length ? `<div class="sols">${c.sols.map(s => s.vals ? `<span class="sol">${tex(DE.solTex(s.vals))}<small>${s.ok ? 'verified' : 'FAILS: ' + esc(s.why.join('; '))}</small></span>` : `<span class="sol"><small>unreadable: ${esc(s.raw)}</small></span>`).join('')}</div>` : ''),
-    sec('References', c.refs.length ? `<ul class="refs">${c.refs.map(({ r, id }) => `<li>${id ? `${esc(REFS[id].c)} ${httpsLink(REFS[id].u)} ${badge('ok', 'in library')}` : `${esc(r.cite || '')} ${badge('open', 'not in the library: check before citing')}`}${r.why ? `<br><span class="note">${esc(r.why)}</span>` : ''}</li>`).join('')}</ul>` : ''),
+    sec('References', c.refs.length ? `<ul class="refs">${c.refs.map(({ r, id }) => `<li>${id ? `${mathText(REFS[id].c)} ${httpsLink(REFS[id].u)} ${badge('ok', 'in library')}` : `${esc(r.cite || '')} ${badge('open', 'not in the library: check before citing')}`}${r.why ? `<br><span class="note">${esc(r.why)}</span>` : ''}</li>`).join('')}</ul>` : ''),
     (Array.isArray(o.methods) && o.methods.length) || (Array.isArray(o.next_steps) && o.next_steps.length) ? `<details class="sub"><summary>Methods${Array.isArray(o.next_steps) && o.next_steps.length ? ' and next steps' : ''}</summary>${(o.methods || []).map(m => `<p><b>${esc(m.name || '')}</b>: ${rich(m.how || '').replace(/^<p>|<\/p>$/g, '')}</p>`).join('')}${Array.isArray(o.next_steps) && o.next_steps.length ? `<ul class="refs">${o.next_steps.map(s => `<li>${rich(s).replace(/^<p>|<\/p>$/g, '')}</li>`).join('')}</ul>` : ''}</details>` : ''
   ];
   parts.push(`<div class="card rich claude">${body.join('')}</div>`);

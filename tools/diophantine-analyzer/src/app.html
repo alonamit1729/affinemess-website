@@ -6,11 +6,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..500,0..100&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" onload="window.__katexCss=1;window.dispatchEvent(new Event('katex-ready'))">
 <style>
 /* VOICE: a number theorist's referee report, pleasant and exact.
    IDEA: an analyzer — the equation on the left, the referee's report on the right.
    PICTURE: the real locus of the equation with its lattice/rational points lit in ochre.
-   COLOUR and TYPE: affine·mess paper palette; Fraunces + JetBrains Mono; math in KaTeX (MathML).
+   COLOUR and TYPE: affine·mess paper palette; Fraunces + JetBrains Mono; math in KaTeX (HTML output with KaTeX's CSS and fonts; MathML until the CSS has loaded).
    LAYOUT: slim bar; editor + picture column; scrolling report column; stacks on phones. */
 /* am-kit v1 BEGIN */
 :root{
@@ -112,6 +113,7 @@ input[type=range] { accent-color:var(--accent); }
 .katex, .mv { text-transform:none; letter-spacing:0; }
 .mv { font-family:var(--serif); font-style:italic; }
 .katex math { font-size:1.08em; }
+.katex { font-size:1.1em; }
 .am-about { width:min(660px, 100%); }
 .am-about li { margin-bottom:6px; }
 .am-btn .katex { font-size:15px; }
@@ -310,9 +312,9 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
       <h3>The picture</h3>
       <p>One equation in two unknowns is drawn as a plane curve; a homogeneous equation in three as a curve in the chart where the last variable is 1. One equation in three unknowns (or a homogeneous one in four) is drawn as a surface you can rotate: drag to turn it, scroll to zoom, double-click to reset. Solutions are the ochre dots. <em>Shape</em> frames the interesting part; <em>All points</em> switches to a logarithmic scale, keeping signs, so every solution found fits. Systems have no picture yet.</p>
       <h3>How the search works</h3>
-      <p>When no complete algorithm applies, the Analyzer searches outward from 0. It picks one variable to solve for exactly (by integer root-finding) and runs through the others in growing boxes: first all values with absolute value 0, then 1, then 2, and so on, until the time limit runs out. The report states the box it finished. For example, "every solution with |x| ≤ 6726399" means every such x was tried and the matching y values were all found, however large. For rational solutions the box bounds the numerators and the common denominator. <em>Keep searching</em> continues from the edge of that box.</p>
+      <p>When no complete algorithm applies, the Analyzer searches outward from 0. It picks one variable to solve for exactly (by integer root-finding) and runs through the others in growing boxes: first all values with absolute value 0, then 1, then 2, and so on, until the time limit runs out. The report states the box it finished. For example, "every solution with <span class="tex" data-tex="|x| \le 6726399">|x| ≤ 6726399</span>" means every such <span class="tex" data-tex="x">x</span> was tried and the matching <span class="tex" data-tex="y">y</span> values were all found, however large. For rational solutions the box bounds the numerators and the common denominator. <em>Keep searching</em> continues from the edge of that box.</p>
       <h3>The time limit</h3>
-      <p>The <em>Time limit</em> setting (5, 15 or 60 seconds) applies to everything the Analyzer runs on its own: the exact solvers (for example the binary quadratic solver, whose slow steps are the continued fraction of √D, factoring, and finding which powers of the unit give integers), the enumeration of bounded regions, and the search. Everything runs in your browser, in the background, so a longer limit costs nothing but waiting. If an exact solver runs out of time, the Analyzer says which step it was on and offers to try again with more time.</p>
+      <p>The <em>Time limit</em> setting (5, 15 or 60 seconds) applies to everything the Analyzer runs on its own: the exact solvers (for example the binary quadratic solver, whose slow steps are the continued fraction of <span class="tex" data-tex="\sqrt{D}">√D</span>, factoring, and finding which powers of the unit give integers), the enumeration of bounded regions, and the search. Everything runs in your browser, in the background, so a longer limit costs nothing but waiting. If an exact solver runs out of time, the Analyzer says which step it was on and offers to try again with more time.</p>
       <h3 data-site-only>Asking Claude</h3>
       <p data-site-only>Every report has an <em>Ask Claude</em> button. It opens the same Analyzer inside Claude with the equation filled in, where Claude can read the findings and use the Analyzer's exact tools: verification, deeper searches, congruences, identities, the Mordell table. That runs on your own Claude account, so it needs a Claude sign-in.</p>
       <h3 data-claude-only>How Claude helps</h3>
