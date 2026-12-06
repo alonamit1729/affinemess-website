@@ -55,6 +55,58 @@ then delete the branch. Don't leave branches behind.
 - Commit only the paths you meant to change: `git add <slug>.html` (and the
   applet's own folder), never `git add -A` or `git add .`.
 
+## How the site shows an applet (matters for anything with more than one page)
+
+- A homepage tile with `data-slug="<slug>"` opens the applet **in place**, in an iframe, at
+  `affinemess.com/#<tab>/<slug>` (applets: `#applets/<slug>`). An optional `data-src` loads a different URL than
+  the tile's `href` (YouTube, Desmos embeds).
+- The viewer creates a fresh iframe per open and adds a throwaway `?_v=<timestamp>` to our own `.html` pages so
+  a stale cached copy is never shown. Don't rely on query parameters surviving navigation inside the applet.
+- The viewer pushes exactly one history entry when it opens, and its "← Applets" button calls `history.back()`.
+  **Every navigation inside the iframe also adds an entry to the browser's (joint) history**, so a multi-page
+  applet that uses ordinary links makes "← Applets" walk back through its pages one by one.
+- So a multi-page applet must not add history entries while framed:
+  - keep in-page state (step number, selected model, colour scheme) in the URL with `history.replaceState`,
+    never `pushState`;
+  - make page-to-page links replace instead of push when framed. The Lego Models applet does it like this
+    (a script every page loads):
+
+```js
+let framed = false;
+try { framed = window.self !== window.top; } catch (_) { framed = true; }
+if (framed) document.addEventListener("click", e => {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest && e.target.closest("a[href]");
+  if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+  const u = new URL(a.href, location.href);
+  if (u.origin !== location.origin) return;
+  e.preventDefault();
+  location.replace(u.href);
+});
+```
+
+- The link home is `https://affinemess.com/#applets/<slug>` with `target="_top"` (hidden when framed, shown
+  standalone; see the `affinemess-applet-style` skill).
+- Links between an applet's own pages are relative (`../../<slug>.html`, `tools/<slug>/...`), so they work both
+  on affinemess.com and on a local server.
+
+## Testing
+
+- Serve the repo root locally (`python3 -m http.server 8765`) and test in headless Chromium (Playwright):
+  desktop, short window and phone sizes, no console errors, no 404s, no horizontal scroll. Look at the
+  screenshots yourself before showing Alon.
+- Test **framed** as well as standalone: a small host page that does `history.pushState(null,'','#applets/<slug>')`
+  and loads the applet in an `<iframe>`. Click around the applet, check that `history.length` doesn't grow, and
+  that one `history.back()` leaves the applet.
+- The sandbox often can't reach affinemess.com. Verify the live site with a browser tool if one is available;
+  otherwise ask Alon to open the page (and mention that browsers may keep an old copy for up to ~10 minutes
+  after a push; a push to `main` is live in about a minute).
+
+## Commits
+
+Short subject naming the applet or area (`Lego Models: ...`, `Website: ...`), a body saying what changed and
+why, and the attribution lines the session asks for.
+
 ## Research code and papers do not go here
 
 This repo is the website. It shows research; it is not where research lives.
