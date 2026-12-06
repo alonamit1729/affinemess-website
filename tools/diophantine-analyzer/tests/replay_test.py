@@ -29,4 +29,16 @@ for n, c in cards.items():
         tampered.append((cl['kind'], t))
     for kind, t in tampered:
         code, out = run(t); print(('ok  ' if code == 1 else 'FAIL'), n, 'tampered', kind); bad += code != 1
+# the schema (replay/proof-card.schema.json, replay/SPEC.md): every sample card validates; malformed cards and a
+# future major version are refused before any claim is read
+import jsonschema
+schema = json.load(open(os.path.join(here, '..', 'replay', 'proof-card.schema.json')))
+jsonschema.Draft202012Validator.check_schema(schema); V = jsonschema.Draft202012Validator(schema)
+for n, c in cards.items():
+    e = list(V.iter_errors(c)); print(('ok  ' if not e and c.get('schema_version') == '1.0' else 'FAIL'), n, 'matches the schema, version 1.0'); bad += bool(e) or c.get('schema_version') != '1.0'
+c0 = cards['x-3-y-3-z-3-5.json']
+for what, mod in [('version 2.0', lambda t: t.update(schema_version='2.0')), ('domain R', lambda t: t['problem'].update(domain='R')),
+                  ('solution 1.5', lambda t: t['solutions'].append({'values': ['1.5', '0', '0']})), ('congruence without modulus', lambda t: t['claims'][0].pop('modulus'))]:
+    t = copy.deepcopy(c0); mod(t); code, out = run(t); print(('ok  ' if code != 0 else 'FAIL'), 'refused:', what); bad += code == 0
+t = copy.deepcopy(c0); t.pop('schema_version'); t.pop('schema'); code, out = run(t); print(('ok  ' if code == 0 else 'FAIL'), 'a card from before versioning still replays'); bad += code != 0
 print('FAILED' if bad else 'all passed'); sys.exit(1 if bad else 0)

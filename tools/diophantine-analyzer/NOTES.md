@@ -417,3 +417,14 @@ script rechecks its identities (signs and local symbols stay page-only). Benchma
   and second coupled constructions of §3.3. Certificates unchanged.
 - Benchmark after these changes: 134/8/2/0 of 144, the same under --rewrite swap, scale and rename
   (tests/results/2026-12-06-tips.json).
+
+## Proof card schema (2026-12-06, Alon)
+
+- Cards carry `schema_version` ("1.0") and `schema` (URL of `replay/proof-card.schema.json`, JSON Schema 2020-12).
+  `replay/SPEC.md` is the short human spec (fields, bases, claim kinds and what the replay checks, versioning rules:
+  minor = optional additions, major = a 1.x reader could misread). The proof-card ⓘ links to SPEC.md.
+- `replay_card.py` refuses a major version other than 1, reads unversioned (older) cards as 1.0, and validates against
+  the schema first when `jsonschema` is installed. tests/replay_test.py: sample cards validate; wrong version, domain R,
+  a non-rational value and a congruence without modulus are refused. tests/ui_regress.py validates fresh cards from the
+  page (none/positive, reciprocity, cited §5, congruence, rational, searched).
+- Later, optional: Lean statements for the verified identities, as a minor-version field.

@@ -68,6 +68,12 @@ async def main():
         check(await pg.get_attribute('#chips [data-c="positive"]', 'aria-pressed') == 'false', 'Positive turned off without reanalyzing')
         card = await pg.evaluate('window.__dio.card()')
         check(card['problem']['constraints'] == ['positive'] and card['verdict']['kind'] == 'none' and card['problem']['input'] == ['x^2+y^2+z^2=0'], 'card keeps the analyzed snapshot: ' + str(card['problem']['constraints']) + ' ' + card['verdict']['kind'] + ' ' + str(card['problem']['input']))
+        import jsonschema, json as _j
+        V = jsonschema.Draft202012Validator(_j.load(open(os.path.join(here, '..', 'replay', 'proof-card.schema.json'))))
+        for eqs, d, cs in [(['x^2+y^2+z^2=0'], 'Z', ['positive']), (['y^3+x*y=x^4+x+2'], 'Z', []), (['y^3+x*y-y=x^4+4'], 'Z', []), (['x^3+y^3+z^3=5'], 'Z', []), (['y^2=x^3-2'], 'Q', []), (['x^4-y^3=17'], 'Z', []), (['x^2+y^2+z^2=0'], 'Z', ['positive'])]:
+            await pg.evaluate(f"window.__dio.load({_j.dumps(eqs)}, '{d}', {_j.dumps(cs)})"); await settle(pg)
+            c = await pg.evaluate('window.__dio.card()'); e = list(V.iter_errors(c)) if c else ['no card']
+            check(not e and c['schema_version'] == '1.0', f'card for {eqs[0]} over {d} matches the schema ' + str([getattr(x, 'message', x) for x in e[:2]]))
         await tips(pg, 'desktop')
         check(not errs, 'no page errors ' + str(errs[:3]))
         ph = await br.new_page(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)

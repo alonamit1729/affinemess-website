@@ -18,7 +18,8 @@ What is rechecked:
   classification          the equation's normalized form is the one the card cites (the key of the cited class)
   search                  an exhaustive search over the bounded variables up to min(card bound, --bound), solving
                           exactly for the remaining variable; every solution found must be on the card's list
-Exit status 1 if any check fails.
+Exit status 1 if any check fails. The format is specified in SPEC.md and proof-card.schema.json beside this script;
+with the jsonschema package installed the card is validated against the schema first.
 """
 import json, math, sys, itertools
 from fractions import Fraction
@@ -29,6 +30,17 @@ if not args or args[0] in ('-h', '--help'): print(__doc__); sys.exit(0)
 opt = lambda k, d: int(args[args.index(k) + 1]) if k in args else d
 BOUND, WORK = opt('--bound', 200), opt('--max-work', 2_000_000)
 card = json.load(open(args[0]))
+# The card format: SPEC.md and proof-card.schema.json beside this script. Any 1.x card is read; cards made before
+# versioning (2026-12-06) carry no schema_version and are read as 1.0. A different major version is refused.
+ver = str(card.get('schema_version', '1.0'))
+if ver.split('.')[0] != '1': sys.exit(f'This script reads proof cards of schema version 1.x; this card is version {ver}.')
+try:
+    import os, jsonschema
+    _sp = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'proof-card.schema.json')
+    if os.path.exists(_sp) and 'schema_version' in card:
+        _errs = list(jsonschema.Draft202012Validator(json.load(open(_sp))).iter_errors(card))
+        if _errs: sys.exit('The card does not match proof-card.schema.json: ' + '; '.join(e.message + ' at /' + '/'.join(map(str, e.absolute_path)) for e in _errs[:5]))
+except ImportError: pass  # jsonschema is optional: without it the structure is checked only as the claims are read
 prob = card['problem']
 names = prob['variables']
 X = sp.symbols(names)

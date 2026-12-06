@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://affinemess.com/tools/diophantine-analyzer/replay/proof-card.schema.json",
+  "title": "Diophantine Analyzer proof card",
+  "description": "A record of one verdict of the Diophantine Analyzer: the problem as analyzed, the solutions, and each claim with what it rests on. Spec: SPEC.md beside this file. schema_version 1.x; a change that a 1.x reader could misread bumps the major version.",
+  "type": "object",
+  "required": ["schema_version", "problem", "verdict", "solutions", "claims"],
+  "properties": {
+    "schema_version": { "type": "string", "pattern": "^1\\.[0-9]+$", "description": "MAJOR.MINOR. Readers accept any 1.x and ignore fields they do not know." },
+    "schema": { "type": "string", "description": "URL of this schema." },
+    "format": { "type": "string", "description": "Human-readable name of the format (informative)." },
+    "created": { "type": "string", "format": "date-time" },
+    "page": { "type": "string", "description": "The Analyzer page that made the card." },
+    "replay": { "type": "string", "description": "How to replay the card (informative)." },
+    "bases": { "type": "object", "description": "Meanings of the three bases (informative).", "additionalProperties": { "type": "string" } },
+    "problem": {
+      "type": "object",
+      "required": ["domain", "variables", "equations"],
+      "properties": {
+        "input": { "type": "array", "items": { "type": "string" }, "description": "The equations as the user typed them." },
+        "domain": { "enum": ["Z", "Q"], "description": "Z: integer solutions; Q: rational solutions." },
+        "constraints": { "type": "array", "items": { "enum": ["positive", "nonneg", "nonzero", "distinct", "primitive"] }, "uniqueItems": true },
+        "variables": { "type": "array", "items": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$" }, "minItems": 1, "uniqueItems": true },
+        "equations": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/equation" }, "description": "Polynomial equations after clearing denominators, 'lhs = 0' in SymPy syntax (** or ^ for powers)." },
+        "denominators_nonzero": { "type": "array", "items": { "$ref": "#/$defs/poly" }, "description": "Polynomials that must not vanish (the denominators of the input)." }
+      }
+    },
+    "verdict": {
+      "type": "object",
+      "required": ["kind", "text", "basis"],
+      "properties": {
+        "kind": { "enum": ["none", "complete", "finite", "infinite", "partial", "open"] },
+        "text": { "type": "string" },
+        "basis": { "$ref": "#/$defs/basis" },
+        "basis_meaning": { "type": "string" },
+        "argument": { "type": "string" }
+      }
+    },
+    "solutions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["values"],
+        "properties": {
+          "values": { "type": "array", "items": { "$ref": "#/$defs/rational" }, "description": "One value per variable, in the order of problem.variables." },
+          "sources": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "claims": { "type": "array", "items": { "$ref": "#/$defs/claim" } }
+  },
+  "$defs": {
+    "basis": { "enum": ["verified", "cited", "searched", ""] },
+    "poly": { "type": "string", "minLength": 1 },
+    "equation": { "type": "string", "pattern": "=" },
+    "rational": { "type": "string", "pattern": "^-?[0-9]+(/[0-9]+)?$" },
+    "varmap": { "type": "object", "required": ["x", "y"], "properties": { "x": { "type": "string" }, "y": { "type": "string" } } },
+    "claim": {
+      "type": "object",
+      "required": ["basis", "kind", "statement"],
+      "properties": {
+        "basis": { "$ref": "#/$defs/basis" },
+        "kind": { "type": "string", "description": "solutions, congruence, quadratic-certificate, reciprocity-certificate, classification, search, computation, reference, literature; readers report other kinds as not replayable." },
+        "statement": { "type": "string" },
+        "replayed": { "type": "string", "description": "What a replay can recheck (informative)." }
+      },
+      "allOf": [
+        { "if": { "properties": { "kind": { "const": "congruence" } } },
+          "then": { "required": ["modulus", "prime"], "properties": { "modulus": { "type": "integer", "minimum": 2 }, "prime": { "type": "integer", "minimum": 2 }, "primitive": { "type": "boolean" }, "homogenized": { "type": "boolean" } } } },
+        { "if": { "properties": { "kind": { "const": "quadratic-certificate" } } },
+          "then": { "required": ["variables", "certificate"], "properties": { "variables": { "$ref": "#/$defs/varmap" },
+            "certificate": { "type": "object", "description": "Either one identity (the fields of an item of ids) or ids: a list of them.",
+              "properties": { "eq": { "type": "string" }, "ids": { "type": "array", "items": { "$ref": "#/$defs/quadId" } } } } } } },
+        { "if": { "properties": { "kind": { "const": "reciprocity-certificate" } } },
+          "then": { "required": ["variables", "certificate"], "properties": { "variables": { "$ref": "#/$defs/varmap" },
+            "signs": { "type": "object", "properties": { "x": { "enum": [1, -1] }, "y": { "enum": [1, -1] } } },
+            "certificate": { "type": "object", "required": ["pairs"], "properties": { "eq": { "type": "string" }, "pairs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/hilbertPair" } } } },
+            "primes": { "type": "array", "items": { "type": "string" } },
+            "at_infinity": { "type": "string" },
+            "local": { "type": "array", "items": { "type": "object", "properties": { "p": { "type": "integer" }, "k": { "type": "integer" }, "vecs": { "type": "array", "items": { "type": "string" } } } } } } } },
+        { "if": { "properties": { "kind": { "const": "classification" } } },
+          "then": { "required": ["key", "class", "source"], "properties": { "key": { "type": "string" }, "class": { "type": "string" }, "method": { "type": "string" }, "source": { "type": "string" }, "url": { "type": "string" }, "lean": { "type": ["string", "null"] } } } },
+        { "if": { "properties": { "kind": { "const": "search" } } },
+          "then": { "required": ["bound"], "properties": { "bound": { "type": "integer", "minimum": 0 }, "bounded": { "type": "array", "items": { "type": "string" } }, "solvedFor": { "type": ["string", "null"] }, "rational": { "type": "boolean" }, "projective": { "type": "boolean" }, "theory": { "type": "array", "items": { "type": "string" } } } } },
+        { "if": { "properties": { "kind": { "const": "literature" } } },
+          "then": { "properties": { "refs": { "type": "array", "items": { "type": "string" } } } } }
+      ]
+    },
+    "quadId": {
+      "type": "object",
+      "required": ["H", "T", "U", "V", "d", "E", "G", "c"],
+      "description": "H*T = U^2 + d*V^2 and E*U + G*V (+ J*H + N*T) = c*R modulo the equation, R the product of Rf (1 if absent); nz: K*U + L*V = S with S a polynomial in x without integer roots.",
+      "properties": {
+        "H": { "$ref": "#/$defs/poly" }, "T": { "$ref": "#/$defs/poly" }, "U": { "$ref": "#/$defs/poly" }, "V": { "$ref": "#/$defs/poly" },
+        "d": { "type": ["integer", "string"] }, "E": { "$ref": "#/$defs/poly" }, "G": { "$ref": "#/$defs/poly" },
+        "J": { "$ref": "#/$defs/poly" }, "N": { "$ref": "#/$defs/poly" }, "c": { "type": ["integer", "string"] },
+        "Rf": { "type": "array", "items": { "$ref": "#/$defs/poly" } },
+        "nz": { "type": "object", "required": ["K", "L", "S"], "properties": { "K": { "$ref": "#/$defs/poly" }, "L": { "$ref": "#/$defs/poly" }, "S": { "$ref": "#/$defs/poly" } } }
+      }
+    },
+    "normId": {
+      "type": "object", "required": ["T", "U", "V"],
+      "properties": { "T": { "$ref": "#/$defs/poly" }, "U": { "$ref": "#/$defs/poly" }, "V": { "$ref": "#/$defs/poly" },
+        "bez": { "type": "object", "required": ["E", "G", "c"], "properties": { "E": { "$ref": "#/$defs/poly" }, "G": { "$ref": "#/$defs/poly" }, "c": { "type": ["integer", "string"] } } } }
+    },
+    "hilbertPair": {
+      "type": "object", "required": ["A", "B"],
+      "description": "A*TA = UA^2 - B*VA^2 (ta) and B*TB = UB^2 - A*VB^2 (tb, when B is not constant), modulo the equation; cross: L*A + M*B = c.",
+      "properties": {
+        "A": { "$ref": "#/$defs/poly" }, "B": { "$ref": "#/$defs/poly" },
+        "ta": { "$ref": "#/$defs/normId" }, "tb": { "$ref": "#/$defs/normId" },
+        "cross": { "type": "object", "required": ["L", "M", "c"], "properties": { "L": { "$ref": "#/$defs/poly" }, "M": { "$ref": "#/$defs/poly" }, "c": { "type": ["integer", "string"] } } }
+      }
+    }
+  }
+}

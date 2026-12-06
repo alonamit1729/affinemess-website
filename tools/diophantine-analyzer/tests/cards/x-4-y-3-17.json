@@ -1,5 +1,7 @@
 {
- "format": "Diophantine Analyzer proof card, version 1",
+ "schema_version": "1.0",
+ "schema": "https://affinemess.com/tools/diophantine-analyzer/replay/proof-card.schema.json",
+ "format": "Diophantine Analyzer proof card",
  "created": "2026-12-06T17:25:09.230Z",
  "page": "https://affinemess.com/diophantine-analyzer.html",
  "replay": "python3 replay_card.py card.json   (script: https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py; needs Python 3 and SymPy)",
