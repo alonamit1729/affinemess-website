@@ -81,6 +81,15 @@ This repo is the website. It shows research; it is not where research lives.
   `three-times-around/` (silent, draggable 3D; no audio file). The iMac's `~/Claude/lessons/` keeps only large media and
   older, superseded copies.
 
+## Lego Models live in their own repo
+
+Since 2026-12-05 the Lego Models applet is `alonamit1729/affinemess-lego`, served at **https://lego.affinemess.com**
+(its own `CNAME`; DNS: CNAME `lego` → `alonamit1729.github.io` at Squarespace Domains), so re-rendered pictures no longer
+grow this repo. Here only the Applets tile (`src/master.html`, href `https://lego.affinemess.com/index.html`) and small
+redirect pages at the old paths (`lego-models.html`, `tools/lego-models/{viewer,render}.html`,
+`tools/lego-models/<model>/index.html`, keeping `?scheme=` and `#step-…`) remain. All Lego work goes in that repo
+(read its `CLAUDE.md`); never add Lego files here again. Other big-media applets can follow the same pattern.
+
 ## Large files
 
 GitHub Pages publishes everything on `main`, and every committed version of a file stays in history for every
@@ -94,7 +103,7 @@ clone. So:
 - Rebuild generated data only when its content changed, and commit it only then (the builders write a file only if
   the bytes differ). A 30 MB catalog rewritten on every rebuild adds megabytes to every future clone.
 - The GitHub check `size-check` flags (red X and email) a push that adds or changes a file over 5 MB outside the exceptions; it flags, it does not block.
-- The weekly workflow `repo-size-watch` reads the repo's total size (history included) from GitHub: a warning above 800 MB, a failed run (email) above 900 MB. GitHub's own soft limit is about 1 GB. Most of the history is old versions of `tools/lego-models/` images; avoid rewriting those, and see the split/purge idea before regenerating them.
+- The weekly workflow `repo-size-watch` reads the repo's total size (history included) from GitHub: a warning above 800 MB, a failed run (email) above 900 MB. GitHub's own soft limit is about 1 GB. Most of the history is old versions of `tools/lego-models/` images (from before the Lego split below); never rewrite history to remove them.
 
 ## Before every push
 
