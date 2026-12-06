@@ -7,6 +7,12 @@ def run(card):
     r = subprocess.run([sys.executable, script, f.name, '--bound', '60'], capture_output=True, text=True); os.unlink(f.name)
     return r.returncode, r.stdout
 bad = 0
+# exact integer roots in the bounded search (Dot, 2026-12-06): a rounded numerical root can miss a large integer root
+import sympy as sp
+src = open(script).read(); ns = {}; exec(src[src.index('def int_roots'):src.index('def check_search')], {'sp': sp}, ns)
+y = sp.Symbol('y'); big = 10 ** 40 + 7
+got = ns['int_roots'](sp.expand((y - big) * (y - big - 1) * (2 * y - 1) * (y ** 2 + 1)), y)
+print(('ok  ' if got == [big, big + 1] else 'FAIL'), 'exact integer roots near 10^40:', got); bad += got != [big, big + 1]
 cards = {n: json.load(open(os.path.join(here, 'cards', n))) for n in sorted(os.listdir(os.path.join(here, 'cards')))}
 for n, c in cards.items():
     code, out = run(c); print(('ok  ' if code == 0 else 'FAIL'), n); bad += code != 0

@@ -129,19 +129,11 @@ def check_classification(c):
     report(k == c['key'], f"the equation is class {c['class']} of the cited report (normalized key {k})")
     report(None, f"{c['statement']} Source: {c['source']}" + (f" Lean proof: {c['lean']}" if c.get('lean') else ''))
 
-def int_roots(poly, var):
-    pe = sp.Poly(poly, var)
+def int_roots(poly, var):  # exact: SymPy's ground_roots factors over Q; keep the integer roots
+    pe = sp.Poly(poly, var, domain='QQ')
     if pe.is_zero: return None  # every value
-    cs = [int(x) for x in pe.all_coeffs()]
-    if len(cs) == 1: return []
-    if len(cs) == 2: return [-cs[1] // cs[0]] if cs[1] % cs[0] == 0 else []
-    out = set()
-    for r in sp.Poly(pe, var).nroots(n=30, maxsteps=200):
-        if abs(sp.im(r)) > 1e-6 * (1 + abs(r)): continue
-        r0 = int(sp.floor(sp.re(r)))
-        for t in (r0 - 1, r0, r0 + 1, r0 + 2):
-            if pe.eval(t) == 0: out.add(t)
-    return sorted(out)
+    if pe.degree() <= 0: return []
+    return sorted(int(r) for r in pe.ground_roots() if sp.Rational(r).q == 1)
 
 def check_search(c):
     if dom != 'Z' or c.get('rational') or c.get('projective') or c.get('solvedFor') not in names or any(o not in names for o in c.get('bounded', [])):

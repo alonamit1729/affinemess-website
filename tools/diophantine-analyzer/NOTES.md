@@ -370,3 +370,10 @@ Cross-check (2026-12-06, lookup off, `tests/results/2026-12-06-classification-cr
 from the length-12 ledger. 209 NO (40 "NO mod m": all 40 proved here by the congruence check, which justifies leaving
 them out of the table; 169 others: 43 proved here, 126 left partial), 120 YES (118 with solutions found, 2 parametric
 families). No contradiction: no solution found for a NO class, no "none" for a YES class.
+
+Follow-ups from Dot (2026-12-06, `tests/ui_regress.py`, two new regime-10 cases):
+- `liftFree` with Primitive: the general solution and the verdict now list the finite exceptions (other coordinates all 0,
+  free variable ±1) next to the infinite family, and each family tuple with gcd g > 1 says "z coprime to g" (e.g. (2,2,z)
+  needs z odd). The "all but finitely many values work" sentence is used only without Primitive.
+- Proof cards are built from the analyzed snapshot `S.ran` (input, domain, constraints), not from settings changed since.
+- `replay_card.py` finds integer roots exactly (`Poly.ground_roots` over Q) instead of rounding numerical roots.

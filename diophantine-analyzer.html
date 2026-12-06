@@ -4969,13 +4969,25 @@ function liftFree(P, raw) {
   const plainAny = `${plainF} can be any ${adj.join(' ')}${adj.length ? ' ' : ''}${P.domain === 'Q' ? 'rational' : 'integer'}${free.length > 1 ? 's' : ''}${exS.length ? ' with ' + exS.map(ex => DE.termsText(ex, P.vars).replace(/\*\*/g, '^') + ' ≠ 0').join(' and ') : ''}${S.cons.distinct || S.cons.primitive ? ' (meeting the other constraints)' : ''}`;
   const consW = Object.keys(S.cons).filter(k => S.cons[k] && !(P.domain === 'Q' && k === 'primitive')).map(k => ({ positive: 'positive', nonneg: 'nonnegative', nonzero: 'nonzero', distinct: 'distinct from the other values', primitive: 'keeping the gcd 1' })[k]);
   const anyVal = `${F.length === 1 ? 'any value of' : 'any values of'} ${freeList} in $${dom}$${consW.length ? ' (' + consW.join(', ') + ')' : ''}${conds.length ? ' with ' + conds.join(' and ') : ''}`;
-  const show = good.map(v => U.map(i => v[i])); const list = show.map(t => `$${t.length === 1 ? t[0] : '(' + t.join(', ') + ')'}$`);
+  const show = good.map(v => U.map(i => v[i]));
+  // primitivity: for a tuple whose other coordinates have gcd g, the free values must keep gcd(g, free values) = 1
+  const prim = S.cons.primitive && P.domain === 'Z';
+  const absInt = x => { try { const r = DE.rParse(x); return r.n < 0n ? -r.n : r.n; } catch (e) { return 0n; } };
+  const gOf = t => t.reduce((a, x) => { let u = a, w = absInt(x); while (w) [u, w] = [w, u % w]; return u; }, 0n);
+  const copr = (t, tex) => { const g = gOf(t); if (!prim || g === 1n) return ''; return F.length === 1 ? (tex ? `, with $${F[0]}$ coprime to ${g}` : `, with ${plainF} coprime to ${g}`) : (tex ? `, with $\\gcd(${g}, ${F.join(', ')}) = 1$` : `, with gcd(${g}, ${free.map(i => P.vars[i]).join(', ')}) = 1`); };
+  const tupT = t => t.length === 1 ? t[0] : '(' + t.join(', ') + ')';
+  const list = show.map(t => `$${tupT(t)}$${copr(t, true)}`);
+  const finT = finite.map(w => '(' + w.join(', ') + ')');
+  const finPlain = finT.length ? `; also ${finT.join(' and ')}, where the other coordinates are all 0 and primitivity forces ${plainF} = ±1` : '';
   if (!good.length && finite.length) return { free, usedList, C: { final: true, freeOK: true, verdict: 'complete', noSearch: true, solutions: finite,
     cert: `${freeList} ${F.length === 1 ? 'occurs' : 'occurs'} only in a denominator. The other coordinates are all 0, so a primitive solution needs ${freeList} $= \\pm 1$; each such value was checked.` } };
+  const plainAnyP = plainAny.replace(' (meeting the other constraints)', S.cons.distinct ? ' (distinct from the other values)' : '');
+  const anyValP = anyVal.replace(', keeping the gcd 1', '').replace('keeping the gcd 1, ', '').replace(' (keeping the gcd 1)', '');
   const C = good.length ? { final: true, freeOK: true, verdict: 'infinite', noSearch: true, order: 'sample', solutions: [...finite, ...samples],
-      vtext: `Infinitely many solutions: ${plainU} = ${show.map(t => t.length === 1 ? t[0] : '(' + t.join(', ') + ')').join(' or ')}, and ${plainAny}.`,
-      param: [`P:${usedList} ${good.length === 1 ? 'is' : 'is one of'} ${list.join(', ')}, and ${anyVal}. Every solution has this form.`],
-      cert: `${freeList} ${F.length === 1 ? 'occurs' : 'occur'} only in a denominator, so ${F.length === 1 ? 'it' : 'they'} can take any value that keeps the denominators nonzero and meets the constraints; for each listed value of ${usedList} such values were found, and then all but finitely many values of the same kind work.` }
+      vtext: `Infinitely many solutions: ${show.map(t => `${plainU} = ${tupT(t)}${copr(t, false)}`).join('; or ')}; and ${plainAnyP}${finPlain}.`,
+      param: [`P:${usedList} ${good.length === 1 ? 'is' : 'is one of'} ${list.join('; ')}, and ${anyValP}.${finT.length ? '' : ' Every solution has this form.'}`]
+        .concat(finT.length ? [`P:Also ${finT.map(t => `$${t}$`).join(' and ')}: there the other coordinates are all 0, so primitivity forces ${freeList} $= \\pm 1$. Every solution is of one of these forms.`] : []),
+      cert: `${freeList} ${F.length === 1 ? 'occurs' : 'occur'} only in a denominator, so ${F.length === 1 ? 'it' : 'they'} can take any value that keeps the denominators nonzero and meets the constraints; for each listed value of ${usedList} such values were found. ${prim ? `Then every value with the right signs that keeps the gcd of the whole solution equal to 1 works (coprime to the gcd of ${usedList} where that gcd exceeds 1), except the finitely many zeros of the denominators.` : 'Then all but finitely many values of the same kind work.'}` }
     : { final: true, freeOK: true, verdict: 'none', vtext: 'No solutions.', cert: `${freeList} ${F.length === 1 ? 'occurs' : 'occur'} only in a denominator; no solution of the equation in ${usedList} extends to one meeting the denominators and constraints.` };
   return { free, C, usedList };
 }
@@ -5617,7 +5629,13 @@ function renderVerdict() {
    search up to a bound, not a proof). tools/diophantine-analyzer/replay/replay_card.py replays a card (Python 3, SymPy). */
 const CARD_REPLAY = 'https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py';
 const plainCert = s => String(s || '').replace(/<[^>]+>/g, '').replace(/\$\$?([^$]+)\$\$?/g, '$1').replace(/\\text\{([^}]*)\}/g, '$1').replace(/\\pm\b/g, '±').replace(/\\le(q)?\b/g, '≤').replace(/\\ge(q)?\b/g, '≥').replace(/\\cdot\b/g, '·').replace(/\\sqrt\{([^}]*)\}/g, '√($1)').replace(/\\langle\b/g, '⟨').replace(/\\rangle\b/g, '⟩').replace(/\\(mathbb|mathrm)\{([^}]*)\}/g, '$2').replace(/\\[,;! ]/g, ' ').replace(/\s+/g, ' ').trim();
-function proofCard() {
+function proofCard() { // built from the analyzed snapshot (S.ran), never from settings or text edited since
+  if (!S.ran) return null;
+  const keep = { cons: S.cons, domain: S.domain };
+  S.cons = Object.fromEntries(Object.keys(S.cons).map(k => [k, S.ran.c.includes(k)])); S.domain = S.ran.d;
+  try { return proofCard0(); } finally { S.cons = keep.cons; S.domain = keep.domain; }
+}
+function proofCard0() {
   const P = S.P; if (!P || !P.ok || S.X) return null;
   const v = verdict(); if (!v) return null;
   const T = ts => DE.termsText(ts, P.vars);
@@ -5640,7 +5658,7 @@ function proofCard() {
     created: new Date().toISOString(), page: 'https://affinemess.com/diophantine-analyzer.html',
     replay: `python3 replay_card.py card.json   (script: ${CARD_REPLAY}; needs Python 3 and SymPy)`,
     bases: { verified: 'computed on the Analyzer page; the replay script rechecks what it can independently', cited: 'proved in a cited source or by an outside computation; not rechecked', searched: 'searched up to a bound; not a proof' },
-    problem: { input: S.ran ? S.ran.l : S.lines.filter(l => l.trim()), domain: P.domain, constraints: cons, variables: P.vars, equations: P.eqs.map(e => T(e.terms) + ' = 0'), denominators_nonzero: P.exclusions.map(T) },
+    problem: { input: S.ran.l, domain: P.domain, constraints: cons, variables: P.vars, equations: P.eqs.map(e => T(e.terms) + ' = 0'), denominators_nonzero: P.exclusions.map(T) },
     verdict: { kind: v.b, text: v.t, basis: v.basis || '', basis_meaning: BASIS_LABEL[v.basis] || '', argument: plainCert(v.cert) },
     solutions: sols, claims };
 }
