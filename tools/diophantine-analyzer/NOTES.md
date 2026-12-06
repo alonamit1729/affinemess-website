@@ -442,3 +442,33 @@ script rechecks its identities (signs and local symbols stay page-only). Benchma
   headers) use it. New strings should still write `$...$` directly (see the math-latex-typesetting skill).
 - tests/math_text_scan.py runs every benchmark problem, every Example and the About drawer and flags any text node
   outside KaTeX/code/inputs/buttons with Unicode math, relation signs or x^2-style powers: 153 hits before, 0 after.
+
+## Proven here vs proven via citation (2026-12-06, Alon)
+
+"Proven" meant two things. The headline now says **proven here** (every step computed on the page: a certificate,
+a finished search, a complete algorithm, a found solution that settles existence) or **proven, relies on cited
+results** (a published theorem, the Grechuk–Go reports, the Sage-computed Mordell table), with a "Relies on …" line
+naming the source (`v.relies`, `reliesOf`, `MORDELL_RELIES`, `famRelies`). The proof card carries it as
+`verdict.relies_on` (schema 1.1). The benchmark records `basis` and `relies` per row and splits SOLVED into here /
+cited (`tests/bench_dash.py` builds the page's datasets).
+- Mordell coverage check (2026-12-06) found three mislabels, now fixed: Fermat-type verdicts (`theoremSolver`) carry
+  `basis: 'cited'` on `S.res.complete`, which `verdict()` passes through; exponential equations get proof cards
+  (`expoCard`, `problem.exponent_variables`, schema 1.2; the replay requires exponents ≥ 0); famous entries with
+  `zeroFam: true` (x⁴ ± y⁴ = z²) answer "no solutions" under Positive or ≠ 0. Its 113 cases with a known answer are
+  benchmark regime 14 (14 Mordell-curve "finite" labels with no points corrected to "none").
+
+## Congruent numbers (2026-12-06, Alon)
+
+`congruentForm` recognizes, over ℚ: a² + b² = c² with ab = 2n; y² = x³ − n²x (any common multiple); x² − n = y²,
+x² + n = z². `congruentInfo` reduces n to its squarefree class m and computes: a triangle (search over coprime r > s,
+rs(r² − s²) = m t², or Zagier's for 157, checked exactly); Tunnell's counts; the 2-Selmer rank by Monsky's matrix
+(arXiv 2604.26183 has the matrices); a torsion bound from #E(F_p) = p + 1, p ≡ 3 (mod 4). Verdicts (`cnVerdict`,
+before everything else in `verdict0`):
+- triangle found → infinitely many, **proven here** (the point has y ≠ 0, so infinite order);
+- s(m) = 0 → not congruent, cited (Monsky's formula); Tunnell counts unequal → not congruent, cited
+  (Tunnell + Coates–Wiles); m prime ≡ 5, 7 (mod 8) or 2p with p ≡ 3 (mod 4) → congruent, cited (Heegner, Monsky);
+- Tunnell equal or m ≡ 5, 6, 7 (mod 8), no triangle → partial, new basis **conditional on BSD**.
+The curve form always lists the three points of order 2. The card explains each piece; Compute elsewhere gets Sage code
+(rank, a generator, the triangle from it). Proof card claim `congruent-number` (schema 1.2): the replay recomputes the
+squarefree class, the triangle, Tunnell's counts and s(m). Validated for squarefree n < 1200: Monsky parity ≡ root
+number, s = 0 ⇒ Tunnell unequal. Benchmark regime 13 (16 cases; 137 is congruent but only under BSD here).

@@ -75,7 +75,18 @@ async def main():
         for eqs, d, cs in [(['x^2+y^2+z^2=0'], 'Z', ['positive']), (['y^3+x*y=x^4+x+2'], 'Z', []), (['y^3+x*y-y=x^4+4'], 'Z', []), (['x^3+y^3+z^3=5'], 'Z', []), (['y^2=x^3-2'], 'Q', []), (['x^4-y^3=17'], 'Z', []), (['x^2+y^2+z^2=0'], 'Z', ['positive'])]:
             await pg.evaluate(f"window.__dio.load({_j.dumps(eqs)}, '{d}', {_j.dumps(cs)})"); await settle(pg)
             c = await pg.evaluate('window.__dio.card()'); e = list(V.iter_errors(c)) if c else ['no card']
-            check(not e and c['schema_version'] == '1.0', f'card for {eqs[0]} over {d} matches the schema ' + str([getattr(x, 'message', x) for x in e[:2]]))
+            check(not e and c['schema_version'] == '1.2', f'card for {eqs[0]} over {d} matches the schema ' + str([getattr(x, 'message', x) for x in e[:2]]))
+        import subprocess, tempfile  # congruent numbers: the card's claim validates and replays (triangle, Tunnell, Selmer rank)
+        for eqs, d, want in [(['a^2+b^2=c^2', 'ab=314'], 'Q', 'verified'), (['a^2+b^2=c^2', 'ab=34'], 'Q', 'cited'), (['y^2=x^3-x'], 'Q', 'cited'), (['a^2+b^2=c^2', 'ab=274'], 'Q', 'conditional')]:
+            await pg.evaluate(f"window.__dio.load({_j.dumps(eqs)}, '{d}', [])"); s = await settle(pg)
+            c = await pg.evaluate('window.__dio.card()'); e = list(V.iter_errors(c)) if c else ['no card']
+            cl = [x for x in (c or {}).get('claims', []) if x['kind'] == 'congruent-number']
+            check(not e and cl and c['verdict']['basis'] == want, f"congruent card for {' ; '.join(eqs)}: basis {c and c['verdict']['basis']} (want {want}), schema errors {[getattr(x, 'message', x) for x in e[:2]]}")
+            if want == 'conditional': check('conditional on BSD' in await pg.evaluate("document.querySelector('#verdict').innerText"), 'the headline says conditional on BSD')
+            with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as f: _j.dump(c, f)
+            r = subprocess.run([sys.executable, os.path.join(here, '..', 'replay', 'replay_card.py'), f.name], capture_output=True, text=True)
+            check(r.returncode == 0 and 'Tunnell' in r.stdout, f"replay of the congruent card for {' ; '.join(eqs)}: " + (r.stdout + r.stderr)[-300:])
+        await pg.evaluate("window.__dio.load(['x^2+y^2+z^2=0'], 'Z', ['positive'])"); await settle(pg)
         await tips(pg, 'desktop')
         check(not errs, 'no page errors ' + str(errs[:3]))
         ph = await br.new_page(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)

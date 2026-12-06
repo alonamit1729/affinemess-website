@@ -22,6 +22,7 @@ async def settle(pg):
 async def main():
     cases = json.load(open(os.path.join(here, 'benchmark.json')))['cases']
     if '--quick' in sys.argv: cases = cases[::6]
+    if '--regime' in sys.argv: cases = [c for c in cases if str(c['r']) in sys.argv[sys.argv.index('--regime') + 1].split(',')]
     hits = {}
     async with async_playwright() as p:
         br = await p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])

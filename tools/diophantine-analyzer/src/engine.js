@@ -2342,10 +2342,10 @@ const FAMOUS = [
   { id: 'lindproj', name: 'The Lind–Reichardt quartic (projective form)', eqs: ['x^4 - 17z^4 = 2y^2'], refs: ['lind', 'reichardt', 'aitkenlemm'], sols: [['0', '0', '0']],
     verdict: { Z: ['complete', 'Only the trivial solution (0, 0, 0).'], Q: ['complete', 'Only the trivial solution (0, 0, 0).'] },
     text: 'x⁴ − 17z⁴ = 2y² has only the trivial rational solution, though it is solvable over the reals and over every p-adic field (Lind 1940, Reichardt 1942).' },
-  { id: 'fermatright', name: "Fermat's right-triangle equation", eqs: ['x^4 + y^4 = z^2'], refs: ['niven'], sols: [],
+  { id: 'fermatright', name: "Fermat's right-triangle equation", eqs: ['x^4 + y^4 = z^2'], refs: ['niven'], sols: [], zeroFam: true,
     verdict: { Z: ['complete', 'No solutions with x and y both nonzero; the rest are (0, t, ±t²) and (t, 0, ±t²).'], Q: ['complete', 'No solutions with x and y both nonzero; the rest are (0, t, ±t²) and (t, 0, ±t²).'] },
     text: "Fermat's infinite descent shows x⁴ + y⁴ = z² has no solutions with xy ≠ 0 (equivalently, no right triangle with rational sides has square area). This gives Fermat's Last Theorem for n = 4." },
-  { id: 'fermatright2', name: "Fermat's right-triangle equation (difference form)", eqs: ['x^4 - y^4 = z^2'], refs: ['niven'], sols: [],
+  { id: 'fermatright2', name: "Fermat's right-triangle equation (difference form)", eqs: ['x^4 - y^4 = z^2'], refs: ['niven'], sols: [], zeroFam: true, // every solution has a zero coordinate
     verdict: { Z: ['complete', 'No solutions with y and z both nonzero; the rest are (t, 0, ±t²) and (±t, ±t, 0).'], Q: ['complete', 'No solutions with y and z both nonzero; the rest are (t, 0, ±t²) and (±t, ±t, 0).'] },
     text: "By Fermat's descent, x⁴ − y⁴ = z² has no solutions with yz ≠ 0: no right triangle with integer sides has square area." },
   { id: 'cannonball', name: "Lucas's cannonball problem", eqs: ['6y^2 = 2x^3 + 3x^2 + x'], refs: ['watson', 'anglin'], sols: [['0', '0'], ['-1', '0'], ['1', '1'], ['1', '-1'], ['24', '70'], ['24', '-70']],

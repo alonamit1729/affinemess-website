@@ -64,14 +64,16 @@ async def main():
                 await pg.wait_for_timeout(400)
             s = await pg.evaluate('window.__dio.state()')
             res, why = score(c, s)
-            rows.append({'r': c['r'], 'eq': ' ; '.join(c['eq']), 'd': c.get('d', 'Z'), 'cons': c.get('cons', []), 'res': res, 'why': why, 'verdict': (s['t'] or '')[:90], 'n': s['n'], 'sec': round(time.time() - t0, 1)})
+            rows.append({'r': c['r'], 'eq': ' ; '.join(c['eq']), 'd': c.get('d', 'Z'), 'cons': c.get('cons', []), 'res': res, 'why': why, 'verdict': (s['t'] or '')[:90], 'basis': s.get('basis') or '', 'relies': s.get('relies') or [], 'n': s['n'], 'sec': round(time.time() - t0, 1)})
             print(f"{res:7} r{c['r']:<2} {c.get('d','Z')} {' ; '.join(c['eq'])[:44]:44} {why[:40]}", flush=True)
         await br.close()
-    print('\nregime                         SOLVED FOUND MISS WRONG')
+    print('\nregime                         SOLVED FOUND MISS WRONG  (SOLVED: here/cited)')
     for r, name in B['regimes'].items():
         rr = [x for x in rows if str(x['r']) == r]
-        if rr: print(f"{r:>2} {name:27} " + ' '.join(f"{sum(1 for x in rr if x['res'] == k):5}" for k in ('SOLVED', 'FOUND', 'MISS', 'WRONG')))
+        if rr: print(f"{r:>2} {name:27} " + ' '.join(f"{sum(1 for x in rr if x['res'] == k):5}" for k in ('SOLVED', 'FOUND', 'MISS', 'WRONG')) + f"  {sum(1 for x in rr if x['res'] == 'SOLVED' and x['basis'] != 'cited')}/{sum(1 for x in rr if x['res'] == 'SOLVED' and x['basis'] == 'cited')}")
     tot = {k: sum(1 for x in rows if x['res'] == k) for k in ('SOLVED', 'FOUND', 'MISS', 'WRONG')}
     print('   total                       ' + ' '.join(f'{v:5}' for v in tot.values()), '| page errors:', len(errs))
-    if OUT: json.dump({'when': time.strftime('%Y-%m-%d %H:%M'), 'sec': SEC, 'rows': rows, 'total': tot, 'errors': errs[:20]}, open(OUT, 'w'), indent=1)
+    here = sum(1 for x in rows if x['res'] == 'SOLVED' and x['basis'] != 'cited')
+    print(f"   SOLVED = {here} proven here + {tot['SOLVED'] - here} proven relying on cited results (a found solution proving existence counts as here)")
+    if OUT: json.dump({'when': time.strftime('%Y-%m-%d %H:%M'), 'sec': SEC, 'rows': rows, 'total': tot, 'solved_here': here, 'solved_cited': tot['SOLVED'] - here, 'errors': errs[:20]}, open(OUT, 'w'), indent=1)
 asyncio.run(main())

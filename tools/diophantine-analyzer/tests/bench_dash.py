@@ -19,13 +19,15 @@ for i, (c, r) in enumerate(zip(cases, base['rows'])):
     dom = 'ℤ' if r['d'] == 'Z' else 'ℚ'
     if r['cons']: dom += ', ' + ', '.join(CON.get(k, k) for k in r['cons'])
     rows.append({'id': i + 1, 'family': reg[str(c['r'])], 'equation': ' ; '.join(c['eq']), 'domain': dom, 'known': known,
-                 'analyzer': r['verdict'] or r.get('why', ''), 'result': RES[r['res']]})
+                 'analyzer': r['verdict'] or r.get('why', ''), 'result': ('Proven via citation' if r.get('basis') == 'cited' else 'Proven here') if r['res'] == 'SOLVED' else RES[r['res']],
+                 'relies_on': '; '.join(r.get('relies') or []).replace('$', '')})
 json.dump(rows, open('benchmark-results.json', 'w'), ensure_ascii=False)
 rw = []
 for mode, p in [('As written', sys.argv[1])] + list(zip(['swap', 'scale', 'rename'], sys.argv[2:5])):
-    try: t = json.load(open(p))['total']
+    try: J = json.load(open(p)); t = {k: sum(1 for x in J['rows'] if x['res'] == k) for k in ('SOLVED', 'FOUND', 'MISS', 'WRONG')}  # from the rows, so a patched row counts
     except Exception as e: print('skip', mode, e); continue
     name = {'swap': 'Variables swapped', 'scale': 'Equation scaled', 'rename': 'Variables renamed'}.get(mode, mode)
-    rw.append({'version': name, 'proven': t['SOLVED'], 'correct': t['FOUND'], 'noanswer': t['MISS'], 'wrong': t['WRONG']})
+    cited = sum(1 for x in J['rows'] if x['res'] == 'SOLVED' and x.get('basis') == 'cited')
+    rw.append({'version': name, 'proven_here': t['SOLVED'] - cited, 'proven_cited': cited, 'correct': t['FOUND'], 'noanswer': t['MISS'], 'wrong': t['WRONG']})
 json.dump(rw, open('benchmark-rewrites.json', 'w'), ensure_ascii=False)
 print(len(rows), rw)

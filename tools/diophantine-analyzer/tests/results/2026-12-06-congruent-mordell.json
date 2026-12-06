@@ -1,0 +1,3832 @@
+{
+ "when": "2026-12-06 23:15",
+ "sec": 5,
+ "rows": [
+  {
+   "r": 1,
+   "eq": "x^3 - 6x^2 + 11x - 6 = 0",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 3 solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 3,
+   "sec": 0.6
+  },
+  {
+   "r": 1,
+   "eq": "2x^3 - 3x^2 - 11x + 6 = 0",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 2,
+   "sec": 0.6
+  },
+  {
+   "r": 1,
+   "eq": "2x^3 - 3x^2 - 11x + 6 = 0",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 3 solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 3,
+   "sec": 0.6
+  },
+  {
+   "r": 1,
+   "eq": "x^5 - x - 1 = 0",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 1,
+   "eq": "x^4 - 10x^2 + 1 = 0",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 1,
+   "eq": "6x^2 - 5x + 1 = 0",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 1,
+   "eq": "6x^2 - 5x + 1 = 0",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 2,
+   "sec": 0.6
+  },
+  {
+   "r": 1,
+   "eq": "x^10 = 1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions (1 up to the sign of x).",
+   "basis": "verified",
+   "relies": [],
+   "n": 2,
+   "sec": 6.0
+  },
+  {
+   "r": 1,
+   "eq": "x^7 = 128",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 1 solution.",
+   "basis": "verified",
+   "relies": [],
+   "n": 1,
+   "sec": 0.6
+  },
+  {
+   "r": 2,
+   "eq": "6x + 10y + 15z = 1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 7,
+   "sec": 0.6
+  },
+  {
+   "r": 2,
+   "eq": "3x + 6y = 5",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 2,
+   "eq": "x + y + z = 6 ; x - y = 2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 5,
+   "sec": 0.6
+  },
+  {
+   "r": 2,
+   "eq": "x + y = 5 ; x - y = 1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 1 solution.",
+   "basis": "verified",
+   "relies": [],
+   "n": 1,
+   "sec": 0.6
+  },
+  {
+   "r": 2,
+   "eq": "x + y = 5 ; x - y = 2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 2,
+   "eq": "x + y = 5 ; x - y = 2",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: exactly one rational solution.",
+   "basis": "verified",
+   "relies": [],
+   "n": 1,
+   "sec": 0.6
+  },
+  {
+   "r": 2,
+   "eq": "2x + 3y = 1",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many rational solutions: a line; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 8,
+   "sec": 0.6
+  },
+  {
+   "r": 2,
+   "eq": "3x + 5y = 7",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No positive solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 2,
+   "eq": "3x + 5y = 22",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 1 solution.",
+   "basis": "verified",
+   "relies": [],
+   "n": 1,
+   "sec": 0.6
+  },
+  {
+   "r": 2,
+   "eq": "6x + 9y + 20z = 43",
+   "d": "Z",
+   "cons": [
+    "nonneg"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No nonnegative solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 - 61y^2 = 1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 22,
+   "sec": 5.5
+  },
+  {
+   "r": 3,
+   "eq": "3x^2 - xy - y^2 = 36",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions, in 6 families; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 14,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 + xy + y^2 = 49",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 18 solutions (5 up to a joint sign change of (x, y) and order).",
+   "basis": "verified",
+   "relies": [],
+   "n": 18,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 - y^2 = 36",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 6 solutions (2 up to the signs of x and y).",
+   "basis": "verified",
+   "relies": [],
+   "n": 6,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 - 2xy + y^2 = y",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions, in 1 family; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 14,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "xy = 2x + 3y + 7",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 4 solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 4,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 - 3y^2 = 2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 5.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 + y^2 = 2025",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 12 solutions (2 up to the signs of x and y and order).",
+   "basis": "verified",
+   "relies": [],
+   "n": 12,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 + 3y^2 = 84",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 12 solutions (3 up to the signs of x and y).",
+   "basis": "verified",
+   "relies": [],
+   "n": 12,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 - 5y^2 = -1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 24,
+   "sec": 5.5
+  },
+  {
+   "r": 3,
+   "eq": "x^2 - 34y^2 = -1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 - 6y^2 = 3",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions, in 2 families; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 16,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "3x^2 + 2y^2 = 7",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 - 1000003y^2 = 1000007000013",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions, in 32 families; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 16,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 + y^2 = 3",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 + y^2 = 21",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 + y^2 = 2",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many rational solutions; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 20,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "x^2 - 2y^2 = 7",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many rational solutions; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 16,
+   "sec": 0.6
+  },
+  {
+   "r": 3,
+   "eq": "3x^2 + 5y^2 = 7",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 4,
+   "eq": "x^2 + y^2 + z^2 = 100",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 30 solutions (2 up to signs and order).",
+   "basis": "verified",
+   "relies": [],
+   "n": 30,
+   "sec": 0.6
+  },
+  {
+   "r": 4,
+   "eq": "x^2 + y^2 + z^2 = 7",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 4,
+   "eq": "x^2 + y^2 = z^2 + 1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many integer solutions; an explicit infinite family is below (not all solutions",
+   "basis": "verified",
+   "relies": [],
+   "n": 152,
+   "sec": 0.6
+  },
+  {
+   "r": 4,
+   "eq": "x^2 + y^2 = z^2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many primitive integer solutions; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 12,
+   "sec": 0.6
+  },
+  {
+   "r": 4,
+   "eq": "xy = z^2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many primitive integer solutions; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 17,
+   "sec": 0.6
+  },
+  {
+   "r": 4,
+   "eq": "x^2 + y^2 = 3z^2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Only the trivial solution (0, 0, 0).",
+   "basis": "verified",
+   "relies": [],
+   "n": 1,
+   "sec": 0.6
+  },
+  {
+   "r": 4,
+   "eq": "x^2 + y^2 + z^2 = 7",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 4,
+   "eq": "x^2 + y^2 + z^2 = 3",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many rational solutions; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 29,
+   "sec": 0.6
+  },
+  {
+   "r": 4,
+   "eq": "x^2 + y^2 - z^2 = 5",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many integer solutions; an explicit infinite family is below (not all solutions",
+   "basis": "verified",
+   "relies": [],
+   "n": 170,
+   "sec": 0.6
+  },
+  {
+   "r": 4,
+   "eq": "x^2 + 2y^2 + 3z^2 = 0",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Only the trivial solution (0, 0, 0).",
+   "basis": "verified",
+   "relies": [],
+   "n": 1,
+   "sec": 0.6
+  },
+  {
+   "r": 5,
+   "eq": "x^2 + y^2 + z^2 + w^2 = 30",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 576 solutions (2 up to signs and order).",
+   "basis": "verified",
+   "relies": [],
+   "n": 576,
+   "sec": 0.6
+  },
+  {
+   "r": 5,
+   "eq": "x^2 + y^2 + z^2 = w^2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many primitive integer solutions; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 9,
+   "sec": 0.6
+  },
+  {
+   "r": 5,
+   "eq": "x^2 + y^2 = z^2 + w^2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many primitive integer solutions; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 5,
+   "eq": "a^2 + b^2 + c^2 + d^2 + e^2 = 1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 10 solutions (1 up to the signs of a, b, c, d and e and order).",
+   "basis": "verified",
+   "relies": [],
+   "n": 10,
+   "sec": 0.6
+  },
+  {
+   "r": 5,
+   "eq": "x^2 + y^2 + z^2 + w^2 = 7",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many rational solutions; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 44,
+   "sec": 0.6
+  },
+  {
+   "r": 6,
+   "eq": "y^2 = x^3 + 17",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 16 solutions (8 up to the sign of y).",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 16,
+   "sec": 0.6
+  },
+  {
+   "r": 6,
+   "eq": "y^2 = x^3 - 2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions (1 up to the sign of y).",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 2,
+   "sec": 0.6
+  },
+  {
+   "r": 6,
+   "eq": "y^2 = x^3 + 7",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 6,
+   "eq": "y^2 = x^3 + 1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 5 solutions (3 up to the sign of y).",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 5,
+   "sec": 0.6
+  },
+  {
+   "r": 6,
+   "eq": "y^2 = x^3 + 1",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 5 solutions (3 up to the sign of y).",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 5,
+   "sec": 0.6
+  },
+  {
+   "r": 6,
+   "eq": "y^2 = x^3 - x",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 3 solutions, the points of order 2.",
+   "basis": "cited",
+   "relies": [
+    "Monsky's formula for the 2-Selmer rank of $y^2 = x^3 - n^2x$ (appendix to Heath-Brown 1994): Selmer rank 0 forces rank 0"
+   ],
+   "n": 3,
+   "sec": 5.5
+  },
+  {
+   "r": 6,
+   "eq": "y^2 = x^3 + 2",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many rational solutions: the Mordell\u2013Weil rank is 1.",
+   "basis": "verified",
+   "relies": [],
+   "n": 6,
+   "sec": 5.5
+  },
+  {
+   "r": 6,
+   "eq": "y^2 = x^3 + 4000",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions (1 up to the sign of y).",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 2,
+   "sec": 0.6
+  },
+  {
+   "r": 6,
+   "eq": "y^2 = x^3 - 10000",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions (1 up to the sign of y).",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 2,
+   "sec": 0.6
+  },
+  {
+   "r": 6,
+   "eq": "y^2 = x^3 + 8569",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 8 solutions (4 up to the sign of y).",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 8,
+   "sec": 0.6
+  },
+  {
+   "r": 6,
+   "eq": "x^3 - 2y^3 = 1",
+   "d": "Z",
+   "cons": [],
+   "res": "FOUND",
+   "why": "2 found, not proven complete",
+   "verdict": "2 solutions found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 2,
+   "sec": 5.5
+  },
+  {
+   "r": 6,
+   "eq": "x^3 + y^3 = 1729",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 4 solutions (2 up to order).",
+   "basis": "verified",
+   "relies": [],
+   "n": 4,
+   "sec": 0.6
+  },
+  {
+   "r": 6,
+   "eq": "y^2 = x^3 - 3x + 5",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No integer solutions (cited proof; not checked here).",
+   "basis": "cited",
+   "relies": [
+    "the Grechuk\u2013Go classification reports, class H23-762"
+   ],
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 6,
+   "eq": "3x^3 + 4y^3 + 5z^3 = 0",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Only the trivial solution (0, 0, 0).",
+   "basis": "cited",
+   "relies": [
+    "the published results on Selmer's cubic (references in its card below)"
+   ],
+   "n": 1,
+   "sec": 5.5
+  },
+  {
+   "r": 7,
+   "eq": "y^2 = x^4 + 1",
+   "d": "Z",
+   "cons": [],
+   "res": "FOUND",
+   "why": "2 found, not proven complete",
+   "verdict": "2 solutions (1 up to the signs of x and y) found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 2,
+   "sec": 5.5
+  },
+  {
+   "r": 7,
+   "eq": "2y^2 = x^4 - 17",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "cited",
+   "relies": [
+    "the published results on the Lind\u2013Reichardt quartic (references in its card below)"
+   ],
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 7,
+   "eq": "y^2 = x^4 - 2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 7,
+   "eq": "x^2 + y^2 = z^2 ; x^2 - y^2 = w^2",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "MISS",
+   "why": "not proven",
+   "verdict": "No solutions found (search reached height 183).",
+   "basis": "searched",
+   "relies": [],
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 8,
+   "eq": "x^3 + y^3 + z^3 = 4",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 8,
+   "eq": "x^3 + y^3 + z^3 = 3",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "10 solutions (3 up to order) found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 10,
+   "sec": 5.1
+  },
+  {
+   "r": 8,
+   "eq": "x^3 + y^3 + z^3 = 42",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "6 solutions (1 up to order) found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 6,
+   "sec": 5.1
+  },
+  {
+   "r": 8,
+   "eq": "x^2 + y^2 + z^2 = 3xyz",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 178,
+   "sec": 5.6
+  },
+  {
+   "r": 8,
+   "eq": "a^3 + b^3 + c^3 = d^3",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many nontrivial solutions are known; 101 are listed below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 111,
+   "sec": 1.4
+  },
+  {
+   "r": 8,
+   "eq": "a^3 + b^3 = c^3 + d^3",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many nontrivial solutions are known; 204 are listed below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 211,
+   "sec": 2.3
+  },
+  {
+   "r": 9,
+   "eq": "a^4 + b^4 = c^4 + d^4",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many nontrivial solutions are known; 8 are listed below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 8,
+   "sec": 2.6
+  },
+  {
+   "r": 9,
+   "eq": "a^4 + b^4 + c^4 = d^4",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many nontrivial solutions are known; 2 are listed below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 2,
+   "sec": 1.0
+  },
+  {
+   "r": 9,
+   "eq": "x^4 + y^4 = z^4 + 1",
+   "d": "Z",
+   "cons": [],
+   "res": "FOUND",
+   "why": "156 found",
+   "verdict": "156 solutions (11 up to the signs of x, y and z and swapping x and y) found; completeness ",
+   "basis": "searched",
+   "relies": [],
+   "n": 156,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "3x^3 + 4y^3 + 5z^3 = 0",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Only the trivial solution (0, 0, 0).",
+   "basis": "cited",
+   "relies": [
+    "the published results on Selmer's cubic (references in its card below)"
+   ],
+   "n": 1,
+   "sec": 5.5
+  },
+  {
+   "r": 10,
+   "eq": "n(n+1)(2n+1)/6 = m^2",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions.",
+   "basis": "cited",
+   "relies": [
+    "the published results on Lucas's cannonball problem (references in its card below)"
+   ],
+   "n": 2,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "(x^5 - 1)/(x - 1) = y^2",
+   "d": "Z",
+   "cons": [],
+   "res": "FOUND",
+   "why": "6 found, not proven complete",
+   "verdict": "6 solutions (3 up to the sign of y) found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 6,
+   "sec": 5.5
+  },
+  {
+   "r": 10,
+   "eq": "x^3 + y^3 = z^3",
+   "d": "Z",
+   "cons": [
+    "nonzero"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions: by Euler's theorem, every solution has a zero coordinate, and the constraint",
+   "basis": "cited",
+   "relies": [
+    "Euler's theorem"
+   ],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "a^5 + b^5 + c^5 + d^5 = e^5",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "FOUND",
+   "why": "1 found",
+   "verdict": "1 nontrivial primitive solution, up to order and swapping sides found; completeness not es",
+   "basis": "searched",
+   "relies": [],
+   "n": 1,
+   "sec": 1.4
+  },
+  {
+   "r": 10,
+   "eq": "x^6 + y^6 + z^6 = a^6 + b^6 + c^6",
+   "d": "Z",
+   "cons": [
+    "nonzero"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many nontrivial solutions are known; 8 are listed below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 8,
+   "sec": 2.3
+  },
+  {
+   "r": 10,
+   "eq": "a^2 + b^2 = d^2 ; a^2 + c^2 = e^2 ; b^2 + c^2 = f^2",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many: Saunderson's parametric family alone gives infinitely many primitive Eule",
+   "basis": "cited",
+   "relies": [
+    "the published results on Euler bricks (references in its card below)"
+   ],
+   "n": 6,
+   "sec": 5.1
+  },
+  {
+   "r": 10,
+   "eq": "yz = x^3 + 17 ; y^2 = z^2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 16 solutions.",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 16,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "a/(b+c) + b/(c+a) + c/(a+b) = 4",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many positive solutions. The smallest has 81 digits; it comes from 9P on the el",
+   "basis": "verified",
+   "relies": [],
+   "n": 6,
+   "sec": 1.1
+  },
+  {
+   "r": 10,
+   "eq": "x^4 + y^4 = z^2",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions: every solution has a zero coordinate, and the constraints rule those out.",
+   "basis": "cited",
+   "relies": [
+    "the published results on Fermat's right-triangle equation (references in its card below)"
+   ],
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 11,
+   "eq": "2^n - 7 = x^2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 10 solutions.",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 10,
+   "sec": 0.6
+  },
+  {
+   "r": 11,
+   "eq": "3^x - 2^y = 1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 2,
+   "sec": 0.6
+  },
+  {
+   "r": 11,
+   "eq": "2^x - 3^y = 13",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 2,
+   "sec": 0.6
+  },
+  {
+   "r": 11,
+   "eq": "2^(2n+1) - 3 = y^2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 11,
+   "eq": "y^3 = 2^n - 3",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 3 solutions.",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 3,
+   "sec": 0.6
+  },
+  {
+   "r": 11,
+   "eq": "x^a - y^b = 1",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions: the families below and the sporadic 3\u00b2 \u2212 2\u00b3 = 1 (Mih\u0103ilescu's t",
+   "basis": "cited",
+   "relies": [
+    "Mih\u0103ilescu's theorem (Catalan's conjecture, 2002)"
+   ],
+   "n": 10,
+   "sec": 0.6
+  },
+  {
+   "r": 11,
+   "eq": "3^x + 4^y = 5^z",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "FOUND",
+   "why": "1 found, not proven complete",
+   "verdict": "1 solution found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 1,
+   "sec": 5.1
+  },
+  {
+   "r": 4,
+   "eq": "x^2 + y^2 + z^2 = 7340032",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 4,
+   "eq": "x^2 + y^2 + z^2 = 1000000000",
+   "d": "Z",
+   "cons": [
+    "primitive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions satisfying the constraints.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 5,
+   "eq": "x^2 + y^2 + z^2 + w^2 = 1000003",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 8,000,032 solutions (21018 up to signs and order); one of each is listed.",
+   "basis": "verified",
+   "relies": [],
+   "n": 21018,
+   "sec": 2.4
+  },
+  {
+   "r": 11,
+   "eq": "(-1)^(9007199254740993*n)+2^n=1",
+   "d": "Z",
+   "cons": [],
+   "res": "FOUND",
+   "why": "1 found, not proven complete",
+   "verdict": "1 solution found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 1,
+   "sec": 0.6
+  },
+  {
+   "r": 11,
+   "eq": "2^x+3^y=13",
+   "d": "Z",
+   "cons": [
+    "primitive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 4,
+   "eq": "(x^2+y^2+z^2-3)/(x-y)=0",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions satisfying the constraints.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 4,
+   "eq": "(x^2+y^2+z^2-3)/(x-y)=0",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 4 solutions (1 up to signs and order).",
+   "basis": "verified",
+   "relies": [],
+   "n": 4,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "y^3 - y = x^4 + 2*x - 2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "y^3 + y = x^4 + x + 4",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "y^3 + x*y = x^4 + 4",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "y^3 + x*y = x^4 + x + 2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "y^3 + y^2 + x*y = x^4 + 1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "y^3 + x*y = x^4 + x + 3",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "y^3 + x*y = x^4 - x - 3",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "y^3 + x*y = x^4 + x - 3",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "y^3 + x*y + y = x^4 - x + 1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "y^3 - y^2 = x^4 + 2*x + 2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "y^3 + y^2 = x^4 + 2*x - 2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "y^3 + x*y = x^4 + x + 4",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "y^3 - y^2 + x*y = x^4 + 2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "y^3 + x*y = x^4 - x - 4",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "y^3 + y = x^4 + x + 6",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "y^3 + x*y = x^4 + x^2 + 2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 1.0
+  },
+  {
+   "r": 12,
+   "eq": "y^3 + y = x^4 + x - 6",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "y^3 + 2*y = x^4 + x + 4",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "y^3 + y^2 + y = x^4 + x + 2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "y^3 + y = x^4 + 2*x + 4",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "y^3 + y^2 - y = x^4 + x + 2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "y^3 + y = x^4 + 2*x - 4",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "y^3 - y = x^4 - x^2 + x + 2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "y^3 + y^2 = x^4 + x + 4",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "y^3 - y = x^4 - x^2 + x - 2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 12,
+   "eq": "2*x^4 + x - y^4 + 2*y + 1 = 0",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "x^2+y^2+z^2=x*y*z",
+   "d": "Z",
+   "cons": [
+    "primitive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "x^2+y^2+z^2=5*x*y*z",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 1 solution.",
+   "basis": "verified",
+   "relies": [],
+   "n": 1,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "a^2+b^2+c^2+d^2=a*b*c*d",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 125,
+   "sec": 5.2
+  },
+  {
+   "r": 10,
+   "eq": "a^2+b^2+c^2+d^2+e^2=a*b*c*d*e",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 2460,
+   "sec": 5.3
+  },
+  {
+   "r": 10,
+   "eq": "x^2+y^2+z^2+3*x*y*z=0",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No positive solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "x^2+y^2+z^2+3*x*y*z=0",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 449,
+   "sec": 1.0
+  },
+  {
+   "r": 10,
+   "eq": "(x^2*y+y^3+x^2)/z=0",
+   "d": "Z",
+   "cons": [
+    "primitive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 2,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "(x^2*y+y^3+x^2)/z=0",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions: (x, y) = (0, 0); and z can be any integer with z \u2260 0.",
+   "basis": "verified",
+   "relies": [],
+   "n": 3,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "(x^2*y+y^3+x^2)/(z^2-1)=0",
+   "d": "Z",
+   "cons": [
+    "primitive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "(x^2*y+y^3+x^2)/(z*w)=0",
+   "d": "Z",
+   "cons": [
+    "primitive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions: (x, y) = (0, 0), with gcd(0, w, z) = 1; and w and z can be any ",
+   "basis": "verified",
+   "relies": [],
+   "n": 5,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "(x^3-y^3+3*x*y-13)/z^10=0",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions: (x, y) = (2, 1); or (x, y) = (-1, -2); and z can be any integer",
+   "basis": "verified",
+   "relies": [],
+   "n": 6,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "(x^3-y^3+3*x*y-13)/z^3=0",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions: (x, y) = (2, 1); or (x, y) = (-1, -2); and z can be any integer",
+   "basis": "verified",
+   "relies": [],
+   "n": 6,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "(x^3-y^3+x*y-y)/z=0",
+   "d": "Z",
+   "cons": [
+    "primitive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions: (x, y) = (1, 1); and z can be any integer with z \u2260 0; also (0, ",
+   "basis": "verified",
+   "relies": [],
+   "n": 5,
+   "sec": 0.6
+  },
+  {
+   "r": 10,
+   "eq": "(x^3-y^3+x*y-2*x)/z=0",
+   "d": "Z",
+   "cons": [
+    "primitive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions: (x, y) = (2, 2), with z coprime to 2; and z can be any integer ",
+   "basis": "verified",
+   "relies": [],
+   "n": 5,
+   "sec": 0.6
+  },
+  {
+   "r": 13,
+   "eq": "a^2 + b^2 = c^2 ; ab = 12",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions: $6$ is a congruent number.",
+   "basis": "verified",
+   "relies": [],
+   "n": 8,
+   "sec": 5.5
+  },
+  {
+   "r": 13,
+   "eq": "a^2 + b^2 = c^2 ; ab = 10",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions: $5$ is a congruent number.",
+   "basis": "verified",
+   "relies": [],
+   "n": 8,
+   "sec": 5.5
+  },
+  {
+   "r": 13,
+   "eq": "a^2 + b^2 = c^2 ; ab = 14",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions: $7$ is a congruent number.",
+   "basis": "verified",
+   "relies": [],
+   "n": 8,
+   "sec": 5.2
+  },
+  {
+   "r": 13,
+   "eq": "a^2 + b^2 = c^2 ; ab = 82",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions: $41$ is a congruent number.",
+   "basis": "verified",
+   "relies": [],
+   "n": 8,
+   "sec": 5.5
+  },
+  {
+   "r": 13,
+   "eq": "a^2 + b^2 = c^2 ; ab = 314",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions: $157$ is a congruent number.",
+   "basis": "verified",
+   "relies": [],
+   "n": 8,
+   "sec": 5.5
+  },
+  {
+   "r": 13,
+   "eq": "a^2 + b^2 = c^2 ; ab = 202",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions: $101$ is a congruent number.",
+   "basis": "cited",
+   "relies": [
+    "the theorems of Heegner (1952) and Monsky (1990): primes $p \\equiv 5, 7 \\pmod 8$ and $2p$ with $p \\equiv 3 \\pmod 4$ are congruent"
+   ],
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 13,
+   "eq": "a^2 + b^2 = c^2 ; ab = 274",
+   "d": "Q",
+   "cons": [],
+   "res": "MISS",
+   "why": "none found",
+   "verdict": "No solution found; $137$ is congruent, with infinitely many solutions, if the Birch\u2013Swinne",
+   "basis": "conditional",
+   "relies": [
+    "the Birch\u2013Swinnerton-Dyer conjecture for $y^2 = x^3 - n^2x$ (open)"
+   ],
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 13,
+   "eq": "a^2 + b^2 = c^2 ; ab = 2",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions: $1$ is not a congruent number.",
+   "basis": "cited",
+   "relies": [
+    "Monsky's formula for the 2-Selmer rank of $y^2 = x^3 - n^2x$ (appendix to Heath-Brown 1994): Selmer rank 0 forces rank 0"
+   ],
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 13,
+   "eq": "a^2 + b^2 = c^2 ; ab = 4",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions: $2$ is not a congruent number.",
+   "basis": "cited",
+   "relies": [
+    "Monsky's formula for the 2-Selmer rank of $y^2 = x^3 - n^2x$ (appendix to Heath-Brown 1994): Selmer rank 0 forces rank 0"
+   ],
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 13,
+   "eq": "a^2 + b^2 = c^2 ; ab = 6",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions: $3$ is not a congruent number.",
+   "basis": "cited",
+   "relies": [
+    "Monsky's formula for the 2-Selmer rank of $y^2 = x^3 - n^2x$ (appendix to Heath-Brown 1994): Selmer rank 0 forces rank 0"
+   ],
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 13,
+   "eq": "a^2 + b^2 = c^2 ; ab = 34",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions: $17$ is not a congruent number.",
+   "basis": "cited",
+   "relies": [
+    "Tunnell's theorem (1983) together with Coates\u2013Wiles (1977): if $n$ is congruent, Tunnell's counts satisfy $A = 2B$"
+   ],
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 13,
+   "eq": "y^2 = x^3 - x",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 3 solutions, the points of order 2.",
+   "basis": "cited",
+   "relies": [
+    "Monsky's formula for the 2-Selmer rank of $y^2 = x^3 - n^2x$ (appendix to Heath-Brown 1994): Selmer rank 0 forces rank 0"
+   ],
+   "n": 3,
+   "sec": 5.5
+  },
+  {
+   "r": 13,
+   "eq": "y^2 = x^3 - 289x",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 3 solutions, the points of order 2.",
+   "basis": "cited",
+   "relies": [
+    "Tunnell's theorem (1983) together with Coates\u2013Wiles (1977): if $n$ is congruent, Tunnell's counts satisfy $A = 2B$"
+   ],
+   "n": 3,
+   "sec": 5.5
+  },
+  {
+   "r": 13,
+   "eq": "y^2 = x^3 - 25x",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many rational solutions: $5$ is a congruent number.",
+   "basis": "verified",
+   "relies": [],
+   "n": 63,
+   "sec": 5.6
+  },
+  {
+   "r": 13,
+   "eq": "x^2 - 5 = y^2 ; x^2 + 5 = z^2",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions: $5$ is a congruent number.",
+   "basis": "verified",
+   "relies": [],
+   "n": 8,
+   "sec": 5.5
+  },
+  {
+   "r": 13,
+   "eq": "x^2 - 1 = y^2 ; x^2 + 1 = z^2",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions: $1$ is not a congruent number.",
+   "basis": "cited",
+   "relies": [
+    "Monsky's formula for the 2-Selmer rank of $y^2 = x^3 - n^2x$ (appendix to Heath-Brown 1994): Selmer rank 0 forces rank 0"
+   ],
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + y^2 = 4z + 3",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + 2y^2 = 8z + 5",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^2 - 2y^2 = 8z + 3",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + y^2 + z^2 = 8w + 7",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^3 + y^3 + z^3 = 9w + 4",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^3 + 2y^3 + 4z^3 = 9w^3",
+   "d": "Z",
+   "cons": [
+    "primitive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "x^3 + 2y^3 = 7(z^3 + 2w^3)",
+   "d": "Z",
+   "cons": [
+    "primitive"
+   ],
+   "res": "MISS",
+   "why": "not proven",
+   "verdict": "No solutions found (search reached height 57).",
+   "basis": "searched",
+   "relies": [],
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "x^2 = 5y + 2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + y^2 = 3z^2",
+   "d": "Z",
+   "cons": [
+    "primitive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + y^2 = 2z^2",
+   "d": "Z",
+   "cons": [
+    "primitive"
+   ],
+   "res": "FOUND",
+   "why": "237 found",
+   "verdict": "328 solutions (21 up to the signs of x, y and z and swapping x and y) found; completeness ",
+   "basis": "searched",
+   "relies": [],
+   "n": 237,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + y^2 = 5z^2",
+   "d": "Z",
+   "cons": [
+    "primitive"
+   ],
+   "res": "FOUND",
+   "why": "254 found",
+   "verdict": "400 solutions (25 up to the signs of x, y and z and swapping x and y) found; completeness ",
+   "basis": "searched",
+   "relies": [],
+   "n": 254,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + y^2 = z^2 + w^2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many primitive integer solutions; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + y^2 + z^2 = w^2",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many nontrivial solutions are known; 197 are listed below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 197,
+   "sec": 1.0
+  },
+  {
+   "r": 14,
+   "eq": "x^4 - y^4 = z^2",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions: every solution has a zero coordinate, and the constraints rule those out.",
+   "basis": "cited",
+   "relies": [
+    "the published results on Fermat's right-triangle equation (difference form) (references in its card below)"
+   ],
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "x^4 + y^4 = z^2",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions: every solution has a zero coordinate, and the constraints rule those out.",
+   "basis": "cited",
+   "relies": [
+    "the published results on Fermat's right-triangle equation (references in its card below)"
+   ],
+   "n": 0,
+   "sec": 5.1
+  },
+  {
+   "r": 14,
+   "eq": "x^4 + y^4 = 2z^2",
+   "d": "Z",
+   "cons": [
+    "positive",
+    "primitive"
+   ],
+   "res": "FOUND",
+   "why": "1 found, not proven complete",
+   "verdict": "1 solution found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 1,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "x^4 + x^2*y^2 + y^4 = z^2",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "MISS",
+   "why": "not proven",
+   "verdict": "No solutions found (search reached height 3112).",
+   "basis": "searched",
+   "relies": [],
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "x^4 - x^2*y^2 + y^4 = z^2",
+   "d": "Z",
+   "cons": [
+    "positive",
+    "primitive"
+   ],
+   "res": "FOUND",
+   "why": "1 found, not proven complete",
+   "verdict": "1 solution found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 1,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + z^2 = 2y^2 ; 2z^2 = y^2 + w^2",
+   "d": "Z",
+   "cons": [
+    "positive",
+    "primitive"
+   ],
+   "res": "FOUND",
+   "why": "1 found, not proven complete",
+   "verdict": "1 solution found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 1,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^4 + 1",
+   "d": "Q",
+   "cons": [],
+   "res": "FOUND",
+   "why": "2 found, not proven complete",
+   "verdict": "2 solutions (1 up to the signs of x and y) found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 2,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "x^4 - 2y^4 = z^2",
+   "d": "Z",
+   "cons": [
+    "positive",
+    "primitive"
+   ],
+   "res": "FOUND",
+   "why": "2 found",
+   "verdict": "2 solutions found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 2,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "6x + 10y + 15z = 1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 7,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "3x + 5y + 7z = 100 ; x + y + z = 20",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 5,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "3x^2 + 5y^2 = 7z^2",
+   "d": "Z",
+   "cons": [
+    "nonzero"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + y^2 + z^2 = 7w^2",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Only the trivial solution (0, 0, 0, 0).",
+   "basis": "verified",
+   "relies": [],
+   "n": 1,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + y^2 + z^2 + w^2 = 7v^2",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many primitive integer solutions; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 56,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + y^2 - 3z^2 - 3w^2 = 0",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Only the trivial solution (0, 0, 0, 0).",
+   "basis": "verified",
+   "relies": [],
+   "n": 1,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + y^2 + z^2 + w^2 - 7v^2 = 0",
+   "d": "Z",
+   "cons": [
+    "primitive"
+   ],
+   "res": "FOUND",
+   "why": "1436 found",
+   "verdict": "3072 solutions (8 up to the signs of v, w, x, y and z and the order of w, x, y and z) foun",
+   "basis": "searched",
+   "relies": [],
+   "n": 1436,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^2 - 61y^2 = 1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 22,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "x^2 - 34y^2 = -1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^2 - 5y^2 = -4",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions, in 6 families; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 16,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^2 + 5 ; z^2 = x^2 - 5",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions: $5$ is a congruent number.",
+   "basis": "verified",
+   "relies": [],
+   "n": 8,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^2 + 1 ; z^2 = x^2 - 1",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions: $1$ is not a congruent number.",
+   "basis": "cited",
+   "relies": [
+    "Monsky's formula for the 2-Selmer rank of $y^2 = x^3 - n^2x$ (appendix to Heath-Brown 1994): Selmer rank 0 forces rank 0"
+   ],
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "5x^3 + 9y^3 + 10z^3 + 12w^3 = 0",
+   "d": "Q",
+   "cons": [],
+   "res": "MISS",
+   "why": "none found",
+   "verdict": "No solutions found (search reached height 61).",
+   "basis": "searched",
+   "relies": [],
+   "n": 0,
+   "sec": 5.1
+  },
+  {
+   "r": 14,
+   "eq": "x^3 + y^3 + z^3 = 2",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many rational solutions: Werebrusow's identity gives a one-parameter family (se",
+   "basis": "verified",
+   "relies": [],
+   "n": 249,
+   "sec": 5.2
+  },
+  {
+   "r": 14,
+   "eq": "x^3 + y^3 = 6z^3",
+   "d": "Z",
+   "cons": [
+    "primitive",
+    "nonzero"
+   ],
+   "res": "FOUND",
+   "why": "2 found",
+   "verdict": "4 solutions (1 up to a joint sign change of (x, y, z) and swapping x and y) found; complet",
+   "basis": "searched",
+   "relies": [],
+   "n": 2,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "x^3 + y^3 = 5z^3",
+   "d": "Z",
+   "cons": [
+    "nonzero"
+   ],
+   "res": "MISS",
+   "why": "not proven",
+   "verdict": "No solutions found (search reached height 724).",
+   "basis": "searched",
+   "relies": [],
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "3x^3 + 4y^3 + 5z^3 = 0",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Only the trivial solution (0, 0, 0).",
+   "basis": "cited",
+   "relies": [
+    "the published results on Selmer's cubic (references in its card below)"
+   ],
+   "n": 1,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 - x",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 3 solutions, the points of order 2.",
+   "basis": "cited",
+   "relies": [
+    "Monsky's formula for the 2-Selmer rank of $y^2 = x^3 - n^2x$ (appendix to Heath-Brown 1994): Selmer rank 0 forces rank 0"
+   ],
+   "n": 3,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 - 25x",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many rational solutions: $5$ is a congruent number.",
+   "basis": "verified",
+   "relies": [],
+   "n": 63,
+   "sec": 5.6
+  },
+  {
+   "r": 14,
+   "eq": "x^4 + y^4 = z^4 + w^4",
+   "d": "Z",
+   "cons": [
+    "positive",
+    "distinct"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many nontrivial solutions are known; 8 are listed below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 8,
+   "sec": 2.6
+  },
+  {
+   "r": 14,
+   "eq": "x^4 + y^4 + z^4 = w^4",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many nontrivial solutions are known; 2 are listed below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 2,
+   "sec": 1.4
+  },
+  {
+   "r": 14,
+   "eq": "x^3 + y^3 + z^3 = 1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many integer solutions: Mahler's identity gives a one-parameter family (see Cer",
+   "basis": "verified",
+   "relies": [],
+   "n": 384,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^3 + y^3 + z^3 = 2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many integer solutions: Werebrusow's identity gives a one-parameter family (see",
+   "basis": "verified",
+   "relies": [],
+   "n": 33,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "x^3 + y^3 + z^3 = 3",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "10 solutions (3 up to order) found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 10,
+   "sec": 5.1
+  },
+  {
+   "r": 14,
+   "eq": "x^3 + y^3 + z^3 = 4",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 5.1
+  },
+  {
+   "r": 14,
+   "eq": "x^3 + y^3 + z^3 = 33",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "6 solutions (1 up to order) found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 6,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "x^3 + y^3 + z^3 - 3x*y*z = 1",
+   "d": "Z",
+   "cons": [],
+   "res": "FOUND",
+   "why": "3 found",
+   "verdict": "3 solutions (1 up to order) found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 3,
+   "sec": 5.1
+  },
+  {
+   "r": 14,
+   "eq": "z^3 = x^2 + 2y^2",
+   "d": "Z",
+   "cons": [
+    "primitive"
+   ],
+   "res": "FOUND",
+   "why": "150 found",
+   "verdict": "150 solutions (38 up to the signs of x and y) found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 150,
+   "sec": 2.7
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + y^2 + z^2 = x*y*z",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many solutions; the general solution is below.",
+   "basis": "verified",
+   "relies": [],
+   "n": 130,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 - 2",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions (1 up to the sign of y).",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 2,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + 4 = y^3",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 4 solutions (2 up to the sign of y).",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 4,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + y^2 = z^3",
+   "d": "Z",
+   "cons": [
+    "primitive"
+   ],
+   "res": "FOUND",
+   "why": "204 found",
+   "verdict": "204 solutions (26 up to the signs of x and y and swapping x and y) found; completeness not",
+   "basis": "searched",
+   "relies": [],
+   "n": 204,
+   "sec": 1.4
+  },
+  {
+   "r": 14,
+   "eq": "x^3 + y^3 = 2z^3",
+   "d": "Z",
+   "cons": [
+    "positive",
+    "primitive"
+   ],
+   "res": "FOUND",
+   "why": "1 found, not proven complete",
+   "verdict": "1 solution found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 1,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 - 2x",
+   "d": "Q",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many rational solutions: (-1, 1) has infinite order on the elliptic curve.",
+   "basis": "verified",
+   "relies": [],
+   "n": 33,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^6 + 1",
+   "d": "Z",
+   "cons": [],
+   "res": "FOUND",
+   "why": "2 found, not proven complete",
+   "verdict": "2 solutions (1 up to the signs of x and y) found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 2,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "x^4 + y^4 = 17",
+   "d": "Q",
+   "cons": [],
+   "res": "FOUND",
+   "why": "8 found, not proven complete",
+   "verdict": "8 solutions (1 up to the signs of x and y and order) found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 8,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + y^2 = 65",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 16 solutions (2 up to the signs of x and y and order).",
+   "basis": "verified",
+   "relies": [],
+   "n": 16,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + x*y + y^2 = 7",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 12 solutions (3 up to a joint sign change of (x, y) and order).",
+   "basis": "verified",
+   "relies": [],
+   "n": 12,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "2x^2 + 3y^2 = 35",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 8 solutions (2 up to the signs of x and y).",
+   "basis": "verified",
+   "relies": [],
+   "n": 8,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + 2y^2 + 5z^2 + 5w^2 = 15",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + y^2 + z^2 = 112",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + y^2 + 2z^2 = 14",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^3 + y^3 + z^3 + w^3 = 0",
+   "d": "Z",
+   "cons": [
+    "nonzero",
+    "primitive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many integer solutions meeting the constraints: Ramanujan's identity gives a tw",
+   "basis": "verified",
+   "relies": [],
+   "n": 1230,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + y^2 - z^2 = 7",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many integer solutions; an explicit infinite family is below (not all solutions",
+   "basis": "verified",
+   "relies": [],
+   "n": 164,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x*y + y*z + z*x = 5",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many integer solutions; an explicit infinite family is below (not all solutions",
+   "basis": "verified",
+   "relies": [],
+   "n": 600,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^3 - 2y^3 = 1",
+   "d": "Z",
+   "cons": [],
+   "res": "FOUND",
+   "why": "2 found, not proven complete",
+   "verdict": "2 solutions found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 2,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "x^3 - 3x*y^2 - y^3 = 1",
+   "d": "Z",
+   "cons": [],
+   "res": "FOUND",
+   "why": "6 found, not proven complete",
+   "verdict": "6 solutions found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 6,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "x^3 + 2y^3 = 1",
+   "d": "Z",
+   "cons": [],
+   "res": "FOUND",
+   "why": "2 found, not proven complete",
+   "verdict": "2 solutions found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 2,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "x^4 - 2y^4 = 1",
+   "d": "Z",
+   "cons": [],
+   "res": "FOUND",
+   "why": "2 found, not proven complete",
+   "verdict": "2 solutions (1 up to the signs of x and y) found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 2,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "x^4 - 8y^4 = 1",
+   "d": "Z",
+   "cons": [],
+   "res": "FOUND",
+   "why": "2 found, not proven complete",
+   "verdict": "2 solutions (1 up to the signs of x and y) found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 2,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "x^5 - 2y^5 = 1",
+   "d": "Z",
+   "cons": [],
+   "res": "FOUND",
+   "why": "2 found, not proven complete",
+   "verdict": "2 solutions found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 2,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + 7 = 2^n",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 10 solutions.",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 10,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "z^2 = x^3 + y^3",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Infinitely many integer solutions meeting the constraints: Scaling a sum of two cubes give",
+   "basis": "verified",
+   "relies": [],
+   "n": 276,
+   "sec": 1.5
+  },
+  {
+   "r": 14,
+   "eq": "2y^2 = x^4 - 17",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "cited",
+   "relies": [
+    "the published results on the Lind\u2013Reichardt quartic (references in its card below)"
+   ],
+   "n": 0,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "3y^2 = 2x^4 + 1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "4 solutions (1 up to the signs of x and y) found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 4,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 + (-432)",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions (1 up to the sign of y).",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 2,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 + (-144)",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 + (-105)",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 + (-78)",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 + (-69)",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 + (-48)",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 4 solutions (2 up to the sign of y).",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 4,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 + (-42)",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 + (-33)",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 + (-31)",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 + (-24)",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 + (-15)",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions (1 up to the sign of y).",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 2,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 + (-7)",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 4 solutions (2 up to the sign of y).",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 4,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 + (-4)",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 4 solutions (2 up to the sign of y).",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 4,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 + (-2)",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions (1 up to the sign of y).",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 2,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 + (1)",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 5 solutions (3 up to the sign of y).",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 5,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 + (7)",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 + (17)",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 16 solutions (8 up to the sign of y).",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 16,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 + (34)",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 + (45)",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 + (58)",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x^3 + (70)",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions.",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "y(y + 1) = x(x + 1)(x + 2)",
+   "d": "Z",
+   "cons": [],
+   "res": "FOUND",
+   "why": "10 found, not proven complete",
+   "verdict": "10 solutions found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 10,
+   "sec": 5.9
+  },
+  {
+   "r": 14,
+   "eq": "6y^2 = x(x + 1)(2x + 1)",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions.",
+   "basis": "cited",
+   "relies": [
+    "the published results on Lucas's cannonball problem (references in its card below)"
+   ],
+   "n": 2,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "3y(y + 1) = x(x + 1)(x + 2)",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "FOUND",
+   "why": "5 found, not proven complete",
+   "verdict": "5 solutions found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 5,
+   "sec": 8.3
+  },
+  {
+   "r": 14,
+   "eq": "(x(x - 1)/2)^2 = y(y - 1)/2",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "FOUND",
+   "why": "3 found, not proven complete",
+   "verdict": "3 solutions found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 3,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x(x + 1)(x + 2)(x + 3)",
+   "d": "Z",
+   "cons": [],
+   "res": "FOUND",
+   "why": "4 found, not proven complete",
+   "verdict": "4 solutions found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 4,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "y^2 = x(x + 1)(x + 2)",
+   "d": "Z",
+   "cons": [],
+   "res": "FOUND",
+   "why": "3 found, not proven complete",
+   "verdict": "3 solutions found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 3,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "y^2 + 1 = x^5",
+   "d": "Z",
+   "cons": [],
+   "res": "FOUND",
+   "why": "1 found, not proven complete",
+   "verdict": "1 solution found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 1,
+   "sec": 5.5
+  },
+  {
+   "r": 14,
+   "eq": "y^2 - 1 = x^3",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 5 solutions (3 up to the sign of y).",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 5,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^3 - y^2 = 1",
+   "d": "Z",
+   "cons": [],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 1 solution.",
+   "basis": "cited",
+   "relies": [
+    "the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell\u2013Weil bases by mwrank, integral points by elliptic logarithms)"
+   ],
+   "n": 1,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^5 + y^5 = z^5",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions: by Dirichlet and Legendre (1825), every solution has a zero coordinate, and ",
+   "basis": "cited",
+   "relies": [
+    "Dirichlet and Legendre (1825)"
+   ],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^7 + y^7 = z^7",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "No solutions: by Lam\u00e9 (1839), every solution has a zero coordinate, and the constraints ru",
+   "basis": "cited",
+   "relies": [
+    "Lam\u00e9 (1839)"
+   ],
+   "n": 0,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "4/7 = 1/x + 1/y + 1/z",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 36 solutions in positive integers (7 up to order).",
+   "basis": "verified",
+   "relies": [],
+   "n": 36,
+   "sec": 0.6
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + y^2 + 1 = x*y*z",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "FOUND",
+   "why": "17 found",
+   "verdict": "17 solutions (9 up to swapping x and y) found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 17,
+   "sec": 5.1
+  },
+  {
+   "r": 14,
+   "eq": "x^2 + y^2 + x + y + 1 = x*y*z",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "FOUND",
+   "why": "11 found",
+   "verdict": "11 solutions (6 up to swapping x and y) found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 11,
+   "sec": 5.1
+  },
+  {
+   "r": 14,
+   "eq": "(x^2 + y^2)/(x*y + 1) = z",
+   "d": "Z",
+   "cons": [
+    "positive"
+   ],
+   "res": "FOUND",
+   "why": "45 found",
+   "verdict": "45 solutions (23 up to swapping x and y) found; completeness not established.",
+   "basis": "searched",
+   "relies": [],
+   "n": 45,
+   "sec": 5.1
+  },
+  {
+   "r": 14,
+   "eq": "2^x + 1 = 3^y",
+   "d": "Z",
+   "cons": [
+    "nonneg"
+   ],
+   "res": "SOLVED",
+   "why": "",
+   "verdict": "Complete: 2 solutions.",
+   "basis": "verified",
+   "relies": [],
+   "n": 2,
+   "sec": 0.6
+  }
+ ],
+ "total": {
+  "SOLVED": 230,
+  "FOUND": 37,
+  "MISS": 6,
+  "WRONG": 0
+ },
+ "solved_here": 166,
+ "solved_cited": 64,
+ "errors": []
+}

@@ -49,6 +49,7 @@ P = lambda s: sp.expand(sp.sympify(s.replace('^', '**'), locals=loc))
 eqs = [P(e.split('=')[0]) - P(e.split('=')[1]) for e in prob['equations']]
 dens = [P(d) for d in prob.get('denominators_nonzero', [])]
 cons = set(prob.get('constraints', []))
+expv = [loc[v] for v in prob.get('exponent_variables', [])]  # since 1.2: variables in exponents range over n >= 0
 dom = prob['domain']
 fails = 0
 def report(ok, what):
@@ -62,6 +63,7 @@ def ok_point(vals):
     if any(e.subs(sub) != 0 for e in eqs): return 'an equation fails'
     if any(d.subs(sub) == 0 for d in dens): return 'a denominator vanishes'
     if dom == 'Z' and any(v.q != 1 for v in vals): return 'not an integer'
+    if any(sub[x] < 0 for x in expv): return 'a negative exponent'
     if 'positive' in cons and any(v <= 0 for v in vals): return 'not positive'
     if 'nonneg' in cons and any(v < 0 for v in vals): return 'negative'
     if 'nonzero' in cons and any(v == 0 for v in vals): return 'a zero'
@@ -190,13 +192,76 @@ def check_search(c):
     report(not missing, f"search over |{', '.join(c['bounded'])}| <= {B}, {c['solvedFor']} solved exactly: {found} solution(s), all on the card's list" if not missing else f'solutions missing from the card: {missing[:5]}')
     if B < int(c['bound']): print(f"    (the page searched to {c['bound']}; rerun with --bound {c['bound']} for the full box)")
 
+def legendre(a, p):
+    a %= p
+    return 0 if a == 0 else (1 if pow(a, (p - 1) // 2, p) == 1 else -1)
+
+def monsky_selmer(m):  # 2-Selmer rank of y^2 = x^3 - m^2 x, m squarefree (Monsky's matrix, appendix to Heath-Brown 1994)
+    odd = [p for p in sp.primefactors(m) if p != 2]; k = len(odd); even = m % 2 == 0
+    if not k: return 0
+    bit = lambda a, p: 1 if legendre(a, p) == -1 else 0
+    E = [[0 if i == j else bit(pj, pi) for j, pj in enumerate(odd)] for i, pi in enumerate(odd)]
+    for i in range(k): E[i][i] = sum(E[i][j] for j in range(k) if j != i) % 2
+    D2, Dm1, Dm2 = [bit(2, p) for p in odd], [bit(-1, p) for p in odd], [bit(-2, p) for p in odd]
+    M = [[0] * (2 * k) for _ in range(2 * k)]
+    for i in range(k):
+        for j in range(k):
+            d = i == j
+            M[i][j] = D2[i] if d else 0
+            M[i][k + j] = E[i][j] ^ (D2[i] if d else 0)
+            M[k + i][j] = (E[j][i] if even else E[i][j]) ^ ((D2[i] if even else Dm2[i]) if d else 0)
+            M[k + i][k + j] = (Dm1[i] if even else D2[i]) if d else 0
+    rank, A = 0, [r[:] for r in M]
+    for c in range(2 * k):
+        piv = next((r for r in range(rank, 2 * k) if A[r][c]), None)
+        if piv is None: continue
+        A[rank], A[piv] = A[piv], A[rank]
+        for r in range(2 * k):
+            if r != rank and A[r][c]: A[r] = [x ^ y for x, y in zip(A[r], A[rank])]
+        rank += 1
+    return 2 * k - rank
+
+def tunnell_counts(m):  # (A, B): representations of m (odd) or m/2 (even) by Tunnell's ternary forms
+    even = m % 2 == 0; N = m // 2 if even else m; a = 4 if even else 2; A = B = 0
+    z = 0
+    while 8 * z * z <= N:
+        y = 0
+        while a * y * y + 8 * z * z <= N:
+            r = N - a * y * y - 8 * z * z; x = math.isqrt(r)
+            if x * x == r:
+                w = (2 if x else 1) * (2 if y else 1) * (2 if z else 1); A += w
+                if z % 2 == 0: B += w
+            y += 1
+        z += 1
+    return A, B
+
+def check_congruent(c):
+    n = Fraction(c['n']); m = int(c['m'])
+    core = sp.factorint(n.numerator * n.denominator); kern = 1
+    for q, e in core.items():
+        if e % 2: kern *= q
+    report(kern == m, f'the squarefree class of n = {n} is m = {m}')
+    t = c.get('triangle')
+    if t:
+        a, b, h = (Fraction(t[k]) for k in ('a', 'b', 'c'))
+        report(a * a + b * b == h * h and a * b / 2 == n, f'the triangle has a^2 + b^2 = c^2 and area ab/2 = {n} (exact)')
+    if 'tunnell' in c:
+        if m > 10 ** 9: report(None, 'Tunnell counts not recounted (m too large)')
+        else:
+            A, B = tunnell_counts(m)
+            report(A == c['tunnell']['A'] and B == c['tunnell']['B'], f"Tunnell's counts recounted: A = {A}, B = {B} ({'equal: A = 2B' if A == 2 * B else 'unequal'})")
+    if 'selmer_rank' in c:
+        s = monsky_selmer(m)
+        report(s == c['selmer_rank'], f"2-Selmer rank by Monsky's matrix: s(m) = {s}")
+    print('    (the theorems that turn these numbers into a verdict are cited, not replayed: ' + '; '.join(c.get('relies_on', [])) + ')' if c.get('relies_on') else '    (no cited theorem needed: an explicit triangle settles it)')
+
 print(f"Problem ({dom}{', ' + ', '.join(sorted(cons)) if cons else ''}): " + '; '.join(prob['equations']))
 v = card['verdict']
 print(f"Verdict: {v['text']}  [{v.get('basis_meaning') or v.get('basis')}]")
 for c in card['claims']:
     print(f"- {c['kind']} ({c['basis']}): {c['statement']}")
     fn = {'solutions': check_solutions, 'congruence': check_congruence, 'quadratic-certificate': check_quadratic, 'reciprocity-certificate': check_reciprocity,
-          'classification': check_classification, 'search': check_search}.get(c['kind'])
+          'classification': check_classification, 'search': check_search, 'congruent-number': check_congruent}.get(c['kind'])
     if fn: fn(c)
     else: report(None, c.get('replayed') or 'not replayable: ' + c['basis'])
 print('FAILED' if fails else 'All replayed checks passed.')

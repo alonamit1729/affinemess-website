@@ -19,6 +19,7 @@
       "properties": {
         "input": { "type": "array", "items": { "type": "string" }, "description": "The equations as the user typed them." },
         "domain": { "enum": ["Z", "Q"], "description": "Z: integer solutions; Q: rational solutions." },
+        "exponent_variables": { "type": "array", "items": { "type": "string" }, "description": "Since 1.2: variables that occur in exponents; they range over the nonnegative integers." },
         "constraints": { "type": "array", "items": { "enum": ["positive", "nonneg", "nonzero", "distinct", "primitive"] }, "uniqueItems": true },
         "variables": { "type": "array", "items": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$" }, "minItems": 1, "uniqueItems": true },
         "equations": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/equation" }, "description": "Polynomial equations after clearing denominators, 'lhs = 0' in SymPy syntax (** or ^ for powers)." },
@@ -33,6 +34,7 @@
         "text": { "type": "string" },
         "basis": { "$ref": "#/$defs/basis" },
         "basis_meaning": { "type": "string" },
+        "relies_on": { "type": "array", "items": { "type": "string" }, "description": "Since 1.1: for a cited verdict (and, since 1.2, a conditional one), the results or conjectures it relies on that the page does not reproduce." },
         "argument": { "type": "string" }
       }
     },
@@ -50,7 +52,7 @@
     "claims": { "type": "array", "items": { "$ref": "#/$defs/claim" } }
   },
   "$defs": {
-    "basis": { "enum": ["verified", "cited", "searched", ""] },
+    "basis": { "enum": ["verified", "cited", "searched", "conditional", ""], "description": "conditional (since 1.2): follows from a named conjecture (BSD), not proven." },
     "poly": { "type": "string", "minLength": 1 },
     "equation": { "type": "string", "pattern": "=" },
     "rational": { "type": "string", "pattern": "^-?[0-9]+(/[0-9]+)?$" },
@@ -60,11 +62,13 @@
       "required": ["basis", "kind", "statement"],
       "properties": {
         "basis": { "$ref": "#/$defs/basis" },
-        "kind": { "type": "string", "description": "solutions, congruence, quadratic-certificate, reciprocity-certificate, classification, search, computation, reference, literature; readers report other kinds as not replayable." },
+        "kind": { "type": "string", "description": "solutions, congruence, quadratic-certificate, reciprocity-certificate, classification, search, computation, reference, literature, congruent-number (since 1.2); readers report other kinds as not replayable." },
         "statement": { "type": "string" },
         "replayed": { "type": "string", "description": "What a replay can recheck (informative)." }
       },
       "allOf": [
+        { "if": { "properties": { "kind": { "const": "congruent-number" } } },
+          "then": { "required": ["n", "m"], "properties": { "n": { "$ref": "#/$defs/rational" }, "m": { "type": "integer", "minimum": 1 }, "selmer_rank": { "type": "integer", "minimum": 0 }, "tunnell": { "type": "object", "required": ["A", "B"] }, "triangle": { "type": "object", "required": ["a", "b", "c"], "properties": { "a": { "$ref": "#/$defs/rational" }, "b": { "$ref": "#/$defs/rational" }, "c": { "$ref": "#/$defs/rational" } } }, "relies_on": { "type": "array", "items": { "type": "string" } } } } },
         { "if": { "properties": { "kind": { "const": "congruence" } } },
           "then": { "required": ["modulus", "prime"], "properties": { "modulus": { "type": "integer", "minimum": 2 }, "prime": { "type": "integer", "minimum": 2 }, "primitive": { "type": "boolean" }, "homogenized": { "type": "boolean" } } } },
         { "if": { "properties": { "kind": { "const": "quadratic-certificate" } } },
