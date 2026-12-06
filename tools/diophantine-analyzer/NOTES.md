@@ -298,7 +298,7 @@ an API key behind a small server.
   Table 2's certificate for y³ + xy = x⁴ + x − 3 fails here (common zero mod 13; the paper must argue more), the search's works.
 - Optional J·H + N·T in the prime-support identity (2026-12-06, Dot's certificate for Prop 8, `certs/prop8.py` -> `extra.json`):
   then a nonvanishing identity K·U + L·V ≡ S (mod F), S in x with no integer root (`ggNoIntRoot`), shows U, V never vanish together.
-- Result: 22 of the 25 non-† Table 1 equations and Proposition 10 proven on the page. Missing: Prop 9 and the two "coupled" ones (d depends on another H), and the
+- Result: 22 of the 25 non-† Table 1 equations and Proposition 10 proven on the page by single identities; the other three (Prop 9 and the two "coupled" ones) by the Hilbert-symbol checker below. Still missing: the
   five † equations (cubic reciprocity, Section 5).
 - tests/grechuk_test.js: every catalog equation verifies (renamed and swapped variables too); tampered certificates (c, T, U, d,
   E/2) fail; brute force |x| ≤ 120, |y| ≤ 800. Benchmark regime 12 "higher genus curves" (26 cases, 22 solved).
@@ -377,3 +377,23 @@ Follow-ups from Dot (2026-12-06, `tests/ui_regress.py`, two new regime-10 cases)
   needs z odd). The "all but finitely many values work" sentence is used only without Primitive.
 - Proof cards are built from the analyzed snapshot `S.ran` (input, domain, constraints), not from settings changed since.
 - `replay_card.py` finds integer roots exactly (`Poly.ground_roots` over Q) instead of rounding numerical roots.
+
+## Coupled reciprocity: Hilbert-symbol certificates (2026-12-06, Dot's item 3)
+
+One rule covers Proposition 9 and the two coupled gaps of Table 1 (d of one identity is another identity's H). A certificate
+(`certs/hilbert.py` -> `certs/hilbert.json` and `HILBERT_CERTS` in engine.js) is a list of pairs (A, B), integer polynomials
+or nonzero constants, with A·TA ≡ UA² − B·VA² (mod F), B·TB ≡ UB² − A·VB² when B is not constant, L·A + M·B ≡ c when both
+are polynomials, and for each identity a Bézout identity E·U + G·V ≡ c or a constant V. `hilbertVerify` checks: the
+identities (exact reduction mod F); the signs of A and B on all integer solutions (`ggPositive`, `ggSignLinear`), which give
+(A, B)_∞; S = {2} ∪ primes of every constant, c and constant V, outside which every (A, B)_p = 1 (the "good prime" lemma);
+at p ∈ S, the Hilbert symbol at every solution modulo p^k, read from the classes (valuation parity, unit mod p or mod 8) of
+A, B, or of TA, TB via the norm identities, or 1 when an entry is a unit square, lifting a solution one power further
+where nothing can be read; and finally that no product of one local vector per prime equals the vector at ∞ (Hilbert's
+product formula). The certificates are transcribed from the self-contained proofs E851604_1 (three pairs, S = {2, 3, 37}),
+E6550800_1 (two pairs, S = {2, 3, 5, 13, 19}) and E245655_16 (Proposition 9, one pair, S = {2, 3, 83}) in
+II-eugene-II/diophantine-certificates; the page recomputes every sign, S and every local table itself (for E851604_1 the
+2-adic vectors agree with the proof's table). Matching allows swapped variables and sign changes (x -> -x, y -> -y).
+Result: all 25 non-† Table 1 equations proven on the page. `tests/hilbert_test.js`: variants verify, tamperings fail
+(including dropping a pair, which leaves no contradiction), the Hilbert symbol satisfies the product formula for all
+0 < |a|, |b| <= 60, brute force |x| <= 400, |y| <= 3000. Proof cards carry a `reciprocity-certificate` claim; the replay
+script rechecks its identities (signs and local symbols stay page-only). Benchmark 134 solved / 8 found / 2 miss / 0 wrong of 144.

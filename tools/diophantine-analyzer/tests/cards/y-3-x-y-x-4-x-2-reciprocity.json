@@ -1,0 +1,142 @@
+{
+ "format": "Diophantine Analyzer proof card, version 1",
+ "created": "2026-12-06T20:03:13.884Z",
+ "page": "https://affinemess.com/diophantine-analyzer.html",
+ "replay": "python3 replay_card.py card.json   (script: https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py; needs Python 3 and SymPy)",
+ "bases": {
+  "verified": "computed on the Analyzer page; the replay script rechecks what it can independently",
+  "cited": "proved in a cited source or by an outside computation; not rechecked",
+  "searched": "searched up to a bound; not a proof"
+ },
+ "problem": {
+  "input": [
+   "y^3 + x*y = x^4 + x + 2"
+  ],
+  "domain": "Z",
+  "constraints": [],
+  "variables": [
+   "x",
+   "y"
+  ],
+  "equations": [
+   "x**4 - y**3 - x*y + x + 2 = 0"
+  ],
+  "denominators_nonzero": []
+ },
+ "verdict": {
+  "kind": "none",
+  "text": "No solutions.",
+  "basis": "verified",
+  "basis_meaning": "verified here",
+  "argument": "Proof by a reciprocity certificate (Grechuk\u2013Go): on an integer solution the Hilbert symbols of 3 pairs of polynomial values would violate the product formula. Each step is checked under Certificates & checks."
+ },
+ "solutions": [],
+ "claims": [
+  {
+   "basis": "verified",
+   "kind": "reciprocity-certificate",
+   "statement": "No integer solutions: the Hilbert symbols of the certificate pairs would violate the product formula; every step was checked on this page.",
+   "source": "Grechuk\u2013Go, Table 1 (three Hilbert symbols; repository proof h_le_34/E851604_1)",
+   "variables": {
+    "x": "x",
+    "y": "y"
+   },
+   "signs": {
+    "x": 1,
+    "y": -1
+   },
+   "certificate": {
+    "eq": "x^4 + x*y + x + y^3 + 2 = 0",
+    "pairs": [
+     {
+      "A": "-x + y",
+      "B": "-x**2 - x + 3*y",
+      "ta": {
+       "T": "-5*x**2 - 2*x*y - 8*x - 2*y**2 - 3",
+       "U": "x**2 + x + 2",
+       "V": "x + 1",
+       "bez": {
+        "E": "1",
+        "G": "-x",
+        "c": "2"
+       }
+      },
+      "tb": {
+       "T": "-9*x**4 - 28*x**3 - 2*x**2*y - 32*x**2 - 2*x*y - 22*x - 6*y**2 - 3",
+       "U": "3*x**3 + 2*x**2 - x - 6",
+       "V": "5*x**2 + 8*x + 3",
+       "bez": {
+        "E": "-35*x - 146",
+        "G": "21*x**2 + 68*x - 70",
+        "c": "666"
+       }
+      },
+      "cross": {
+       "L": "60*x**3 + 15*x**2*y + 22*x**2 + 15*x*y**2 - 32*x*y - 5*x - 32*y**2 + 3",
+       "M": "-15*x**3 - 13*x**2 - 9*x - 1",
+       "c": "64"
+      }
+     },
+     {
+      "A": "-y - 1",
+      "B": "-1",
+      "ta": {
+       "T": "x + y**2 - y + 1",
+       "U": "x**2",
+       "V": "1"
+      }
+     },
+     {
+      "A": "-y - 1",
+      "B": "-2",
+      "ta": {
+       "T": "x + y**2 - y + 1",
+       "U": "x**2 - 1",
+       "V": "x",
+       "bez": {
+        "E": "-1",
+        "G": "x",
+        "c": "1"
+       }
+      }
+     }
+    ]
+   },
+   "primes": [
+    "2",
+    "3",
+    "37"
+   ],
+   "at_infinity": "(\u22121, 1, 1)",
+   "local": [
+    {
+     "p": 2,
+     "k": 4,
+     "vecs": [
+      "(1, 1, 1)",
+      "(1, \u22121, 1)",
+      "(\u22121, \u22121, 1)",
+      "(1, 1, \u22121)",
+      "(1, \u22121, \u22121)",
+      "(\u22121, \u22121, \u22121)"
+     ]
+    },
+    {
+     "p": 3,
+     "k": 1,
+     "vecs": [
+      "(1, 1, 1)"
+     ]
+    },
+    {
+     "p": 37,
+     "k": 1,
+     "vecs": [
+      "(1, 1, 1)"
+     ]
+    }
+   ],
+   "replayed": "the polynomial identities (A\u00b7TA \u2261 UA\u00b2 \u2212 B\u00b7VA\u00b2, B\u00b7TB \u2261 UB\u00b2 \u2212 A\u00b7VB\u00b2, the B\u00e9zout and cross identities, modulo the equation); the signs and the local Hilbert symbols are rechecked only on this page"
+  }
+ ]
+}

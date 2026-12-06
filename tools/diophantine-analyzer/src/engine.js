@@ -946,6 +946,134 @@ function ggVerify(P, cert, ren) {
   const mods = perPrime.map(q => q.p + (q.a > 1 ? '^' + q.a : ''));
   return { ok: true, mods, combos, ids: ids.map(I => ({ d: Number(I.d), c: I.cc.toString(), primes: I.primes.map(String), sign: I.sign, signHow: I.signHow, X0: I.X0 != null ? I.X0.toString() : null, R: (I.c.Rf || []).length > 0, used: used.has(I.k) })) };
 }
+/* ================= Coupled reciprocity: Hilbert-symbol certificates =================
+   For F(x, y) = 0 a certificate is a list of pairs (A, B) of integer polynomials (or nonzero constants) with
+     A·TA ≡ UA² − B·VA² (mod F)   and, when B is not constant,   B·TB ≡ UB² − A·VB² (mod F),
+   plus, when both are polynomials, L·A + M·B ≡ c (mod F), and for each identity either a constant V or a Bézout identity
+   E·U + G·V ≡ c (mod F). On an integer solution with A, B ≠ 0 the Hilbert symbols (A, B)_v satisfy ∏_v (A, B)_v = 1.
+   (1) Signs: A and B have a fixed sign on every integer solution (positive definite, or ggSignLinear), which gives
+       (A, B)_∞. (2) An odd prime p outside S (2, and the primes of every constant, c and constant V) has (A, B)_p = 1:
+       if p | A then p ∤ B (cross identity, or B constant), p does not divide both UA and VA, and A·TA = UA² − B·VA²
+       makes B a square mod p (Lemma "good" of the Grechuk–Go proofs); the same with A and B exchanged.
+   (3) At p in S, the solutions modulo p^k give the classes (valuation parity, unit mod p or mod 8) of A, B, TA, TB, hence
+       (A, B)_p, also as (TA, B)_p or (A, TB)_p (A·TA = UA² − B·VA² ≠ 0 is a norm from Q(√B)), or 1 when one entry is a unit
+       square; a solution where nothing can be read is lifted to p^(k+1). (4) No choice of the local vectors at the primes of
+       S multiplies to the vector at ∞: a contradiction, so there is no integer solution.                                */
+function hbClass(val, p, k) { // val = X mod p^k (Number, nonzero): { v, u } with u the unit mod p (odd) or mod 8, or null if unreadable
+  if (val === 0) return null; let v = 0, t = val; while (t % p === 0) { t /= p; v++; }
+  if (p === 2) { if (v > k - 3) return null; return { v, u: t % 8 }; }
+  return { v, u: t % p };
+}
+function hbClassInt(n, p) { // exact class of a nonzero BigInt
+  let v = 0; while (n % BigInt(p) === 0n) { n /= BigInt(p); v++; } const m = BigInt(p === 2 ? 8 : p); return { v, u: Number(((n % m) + m) % m) };
+}
+const hbLeg = (u, p) => Number(jacobi(BigInt(u), BigInt(p)));
+const hbUnitSquare = (c, p) => c.v === 0 && (p === 2 ? c.u === 1 : hbLeg(c.u, p) === 1);
+function hbSymbol(a, b, p) { // Hilbert symbol from the classes (Serre, Ch. III, Th. 1)
+  if (p === 2) { const e = u => ((u - 1) / 2) % 2, w = u => ((u * u - 1) / 8) % 2; return ((e(a.u) * e(b.u) + a.v * w(b.u) + b.v * w(a.u)) % 2) ? -1 : 1; }
+  let s = (a.v * b.v * ((p - 1) / 2)) % 2 ? -1 : 1; if (b.v % 2) s *= hbLeg(a.u, p); if (a.v % 2) s *= hbLeg(b.u, p); return s;
+}
+function hilbertVerify(P, cert, ren, sg = { x: 1, y: 1 }) {
+  const fail = why => ({ ok: false, why });
+  if (P.eqs.length !== 1 || P.vars.length !== 2 || P.domain !== 'Z') return fail('needs one equation in two variables over Z');
+  const xv = ren.x, yv = ren.y;
+  const F = new Map(P.eqs[0].terms.map(t => [monoToKey(Object.fromEntries(P.vars.map((v, i) => [v, t.e[i]]))), R(t.c)]));
+  const Fc = ggCompile(F, xv, yv);
+  const flip = p => { const o = new Map(); for (const [k, c] of p) { const m = keyToMono(k); const s = ((m[xv] || 0) % 2 && sg.x < 0 ? -1 : 1) * ((m[yv] || 0) % 2 && sg.y < 0 ? -1 : 1); o.set(k, s < 0 ? rneg(c) : c); } return o; };
+  const Q = s => flip(polyOf(s, ren));
+  const isC = p => pIsConst(p), cval = p => { const r = pConstVal(p); if (r.d !== 1n) throw new Error('constants must be integers'); return r.n; };
+  const integral = p => [...p.values()].every(c => c.d === 1n);
+  const zero = (p, what) => { if (reduceModF(p, F, yv).size) throw new Error(what + ' is not a multiple of the equation'); };
+  const S = new Set([2n]); const addP = n => { for (const q of ggPrimes(n)) S.add(q); };
+  const pairs = [];
+  try {
+    for (const [j, pr] of (cert.pairs || []).entries()) {
+      const tag = cert.pairs.length > 1 ? ' (pair ' + (j + 1) + ')' : '';
+      const A = Q(pr.A), B = Q(pr.B); if (![A, B].every(integral)) return fail('A and B must have integer coefficients' + tag);
+      const side = (X, Y, id, nm) => { // X·T ≡ U² − Y·V² (mod F), and U, V never both divisible by a prime outside S
+        if (!id) return null; const [T, U, V] = ['T', 'U', 'V'].map(k => Q(id[k])); if (![T, U, V].every(integral)) throw new Error('integer coefficients' + tag);
+        zero(padd(padd(pmul(X, T), pneg(pmul(U, U))), pmul(Y, pmul(V, V))), nm + '·T' + nm + ' − U² + ' + (nm === 'A' ? 'B' : 'A') + '·V²' + tag);
+        if (id.bez) { const [E, G] = ['E', 'G'].map(k => Q(id.bez[k])); const c = BigInt(id.bez.c); if (!c) throw new Error('c = 0');
+          zero(padd(padd(pmul(E, U), pmul(G, V)), pneg(pconst(R(c)))), 'E·U + G·V − c' + tag); addP(c); }
+        else if (isC(V) && cval(V) !== 0n) addP(cval(V)); else throw new Error('U and V need a Bézout identity' + tag);
+        return { T, Tc: ggCompile(T, xv, yv) };
+      };
+      for (const [X, nm] of [[A, 'A'], [B, 'B']]) if (isC(X)) { if (cval(X) === 0n) return fail(nm + ' = 0' + tag); addP(cval(X)); }
+      if (!isC(A) && !pr.ta) return fail('A is not constant: the identity for A is required' + tag);
+      if (!isC(B) && !pr.tb) return fail('B is not constant: the identity for B is required' + tag);
+      if (isC(A) && isC(B)) return fail('a pair of constants carries no information' + tag);
+      const ta = side(A, B, pr.ta, 'A'), tb = side(B, A, pr.tb, 'B');
+      if (!isC(A) && !isC(B)) { if (!pr.cross) return fail('A and B are both polynomials: a cross identity L·A + M·B ≡ c is required' + tag);
+        const [L, M] = ['L', 'M'].map(k => Q(pr.cross[k])); const c = BigInt(pr.cross.c); if (!c) return fail('cross c = 0' + tag);
+        zero(padd(padd(pmul(L, A), pmul(M, B)), pneg(pconst(R(c)))), 'L·A + M·B − c' + tag); addP(c); }
+      const sign = X => { if (isC(X)) return cval(X) > 0n ? 1 : -1; if (ggPositive(X, xv, yv)) return 1; if (ggPositive(pneg(X), xv, yv)) return -1; const s = ggSignLinear(F, X, xv, yv); return s ? s.sign : 0; };
+      const sA = sign(A), sB = sign(B); if (!sA || !sB) return fail('the sign of ' + (!sA ? 'A' : 'B') + ' on the curve is not determined' + tag);
+      const txt = q => termsTextOf(Q(q), xv, yv), sideTxt = id => id && { T: txt(id.T), U: txt(id.U), V: txt(id.V) };
+      const shown = { A: txt(pr.A), B: txt(pr.B), ta: sideTxt(pr.ta), tb: sideTxt(pr.tb), cross: pr.cross && { c: pr.cross.c } };
+      pairs.push({ shown, j, A, B, Ac: isC(A) ? null : ggCompile(A, xv, yv), Bc: isC(B) ? null : ggCompile(B, xv, yv), Aint: isC(A) ? cval(A) : null, Bint: isC(B) ? cval(B) : null, ta, tb, sA, sB });
+    }
+  } catch (e) { return fail(e.message); }
+  if (!pairs.length) return fail('no pairs');
+  const inf = pairs.reduce((m, q, i) => m | (q.sA < 0 && q.sB < 0 ? 1 << i : 0), 0);
+  const primes = [...S].sort((a, b) => (a < b ? -1 : 1)); if (primes.some(p => p > 2000n)) return fail('a prime of S is too large to check here');
+  const local = [];
+  for (const pb of primes) {
+    const p = Number(pb), k0 = p === 2 ? 4 : 1, maxK = Math.max(k0 + 1, Math.floor(25 / Math.log2(p)));
+    const sols = ggSolsMod(Fc, p, k0); if (!sols) return fail('too many solutions modulo ' + p);
+    if (!sols.length) return fail('no solutions modulo ' + p + ' (a congruence obstruction settles it elsewhere)');
+    const vecs = new Set(); let work = 0, deepest = k0;
+    const symAt = (q, x, y, k, m) => { // (A, B)_p at a solution mod p^k, or 0 if it cannot be read there
+      const cl = (int, cp) => int != null ? hbClassInt(int, p) : hbClass(ggEv(cp, x, y, m), p, k);
+      const a = cl(q.Aint, q.Ac), b = cl(q.Bint, q.Bc);
+      if ((a && hbUnitSquare(a, p)) || (b && hbUnitSquare(b, p))) return 1; // A, B ≠ 0 on the curve (signs)
+      if (a && b) return hbSymbol(a, b, p);
+      if (q.ta) { const t = hbClass(ggEv(q.ta.Tc, x, y, m), p, k); if (t && hbUnitSquare(t, p)) return 1; if (t && b) return hbSymbol(t, b, p); }
+      if (q.tb) { const t = hbClass(ggEv(q.tb.Tc, x, y, m), p, k); if (t && hbUnitSquare(t, p)) return 1; if (t && a) return hbSymbol(a, t, p); }
+      return 0;
+    };
+    const visit = (x, y, k) => {
+      const m = p ** k; const s = pairs.map(q => symAt(q, x, y, k, m));
+      if (s.some(v => v === 0)) {
+        if (k >= maxK || ++work > 300000) throw new Error('a Hilbert symbol at ' + p + ' is not determined modulo ' + p + '^' + k);
+        deepest = Math.max(deepest, k + 1); const M = m * p;
+        for (let i = 0; i < p; i++) for (let j = 0; j < p; j++) { const X = x + i * m, Y = y + j * m; if (ggEv(Fc, X, Y, M) === 0) visit(X, Y, k + 1); }
+        return;
+      }
+      vecs.add(s.reduce((acc, v, i) => acc | (v < 0 ? 1 << i : 0), 0));
+    };
+    try { for (const [x, y] of sols) visit(x, y, k0); } catch (e) { return fail(e.message); }
+    local.push({ p, k: deepest, vecs: [...vecs].sort((a, b) => a - b) });
+  }
+  let reach = new Set([0]); for (const L of local) { const nx = new Set(); for (const r of reach) for (const v of L.vecs) nx.add(r ^ v); reach = nx; }
+  if (reach.has(inf)) return fail('the product formula is consistent with the local symbols: no contradiction');
+  const vec = m => '(' + pairs.map((_, i) => (m >> i) & 1 ? '−1' : '1').join(', ') + ')';
+  return { ok: true, kind: 'hilbert', S: primes.map(String), inf: vec(inf), local: local.map(L => ({ p: L.p, k: L.k, vecs: L.vecs.map(vec) })),
+    pairs: pairs.map(q => Object.assign({ sA: q.sA, sB: q.sB }, q.shown)) };
+}
+function termsTextOf(p, xv, yv) { const ts = [...p].map(([k, c]) => { const m = keyToMono(k); return { c: c.n, e: [m[xv] || 0, m[yv] || 0] }; }); return termsText(sortTerms(ts), [xv, yv]); }
+const HILBERT_CERTS = [ // generated by certs/hilbert.py
+  {"eq": "x^4 + x*y + x + y^3 + 2 = 0", "name": "E851604_1", "src": "Grechuk–Go, Table 1 (three Hilbert symbols; repository proof h_le_34/E851604_1)", "pairs": [{"A": "-x + y", "B": "-x**2 - x + 3*y", "ta": {"T": "-5*x**2 - 2*x*y - 8*x - 2*y**2 - 3", "U": "x**2 + x + 2", "V": "x + 1", "bez": {"E": "1", "G": "-x", "c": "2"}}, "tb": {"T": "-9*x**4 - 28*x**3 - 2*x**2*y - 32*x**2 - 2*x*y - 22*x - 6*y**2 - 3", "U": "3*x**3 + 2*x**2 - x - 6", "V": "5*x**2 + 8*x + 3", "bez": {"E": "-35*x - 146", "G": "21*x**2 + 68*x - 70", "c": "666"}}, "cross": {"L": "60*x**3 + 15*x**2*y + 22*x**2 + 15*x*y**2 - 32*x*y - 5*x - 32*y**2 + 3", "M": "-15*x**3 - 13*x**2 - 9*x - 1", "c": "64"}}, {"A": "-y - 1", "B": "-1", "ta": {"T": "x + y**2 - y + 1", "U": "x**2", "V": "1"}}, {"A": "-y - 1", "B": "-2", "ta": {"T": "x + y**2 - y + 1", "U": "x**2 - 1", "V": "x", "bez": {"E": "-1", "G": "x", "c": "1"}}}]},
+  {"eq": "x^4 + x + y^3 + 2*y + 4 = 0", "name": "E6550800_1", "src": "Grechuk–Go, Table 1 (two Hilbert symbols; repository proof h_le_34/E6550800_1)", "pairs": [{"A": "-4*x - y - 5", "B": "-15*y - 15", "ta": {"T": "256*x**4 - 64*x**3*y - 16512*x**3 + 16*x**2*y**2 + 4208*x**2*y - 54672*x**2 - 1072*x*y**2 + 8416*x*y - 59504*x - 764*y**2 + 3820*y - 23163", "U": "-4*x**3 + 262*x**2 + 580*x + 332", "V": "13"}, "tb": {"T": "60*y**2 - 60*y + 165", "U": "30*x**2", "V": "15"}, "cross": {"L": "15*x**3 - 15*x**2 - 240*x*y - 225*x + 60*y**2 - 300*y - 360", "M": "-x**3 + 65*x**2 + 175*x + 132", "c": "60"}}, {"A": "-x - y + 6", "B": "3*y + 6", "ta": {"T": "x**4 - x**3*y - 15*x**3 + x**2*y**2 + 9*x**2*y + 59*x**2 - 3*x*y**2 - 3*x*y + 66*x - 15*y**2 - 90*y + 513", "U": "-x**3 + 2*x**2 - x + 72", "V": "19"}, "tb": {"T": "-3*y**2 + 6*y - 15", "U": "3*x**2", "V": "3"}, "cross": {"L": "3*x**3 + 24*x**2 - 3*x*y + 186*x + 3*y**2 + 18*y + 1563", "M": "x**3 + 7*x**2 + 74*x + 483", "c": "12288"}}]},
+  {"eq": "x^4 + 2*x + y^3 + y - 4 = 0", "name": "E245655_16", "src": "Grechuk–Go, Proposition 9 (one Hilbert symbol; repository proof h_le_34/E245655_16)", "pairs": [{"A": "6*x + 3*y - 12", "B": "3*x + 6*y - 15", "ta": {"T": "-108*x**4 + 54*x**3*y + 1296*x**3 - 27*x**2*y**2 - 540*x**2*y - 7371*x**2 + 216*x*y**2 + 2592*x*y + 17496*x - 864*y**2 - 3456*y - 19296", "U": "-9*x**3 + 72*x**2 - 360*x + 432", "V": "48"}, "tb": {"T": "-216*x**4 + 432*x**3*y + 6075*x**3 - 864*x**2*y**2 - 9990*x**2*y - 62937*x**2 + 15660*x*y**2 + 74196*x*y + 288765*x - 70092*y**2 - 175230*y - 1004175", "U": "-72*x**3 + 657*x**2 - 72*x + 1215", "V": "996"}, "cross": {"L": "-2*x**3 + 2*x**2 + 6*x*y - 34*x - 3*y**2 - 12*y + 59", "M": "x**3 - 7*x**2 + 41*x - 55", "c": "81"}}]},
+];
+let HB_P = null;
+function hilbertMatch(P) { // a Hilbert-symbol certificate for this equation, up to swapping the variables and changing their signs
+  if (P.eqs.length !== 1 || P.vars.length !== 2 || P.domain !== 'Z') return null;
+  if (!HB_P) HB_P = HILBERT_CERTS.map(c => ({ c, P: buildProblem([c.eq], { domain: 'Z' }) }));
+  let last = null;
+  for (const { c, P: Q } of HB_P) {
+    if (!Q.ok) continue;
+    for (const [u, w] of [[0, 1], [1, 0]]) for (const sx of [1, -1]) for (const sy of [1, -1]) {
+      const mapped = Q.eqs[0].terms.map(t => { const e = [0, 0]; e[u] = t.e[0]; e[w] = t.e[1]; const s = (t.e[0] % 2 && sx < 0 ? -1n : 1n) * (t.e[1] % 2 && sy < 0 ? -1n : 1n); return { c: t.c * s, e }; });
+      if (!sameTerms(mapped, P.eqs[0].terms)) continue;
+      const ren = { x: P.vars[u], y: P.vars[w] };
+      let r; try { r = hilbertVerify(P, c, ren, { x: sx, y: sy }); } catch (e) { r = { ok: false, why: e.message }; }
+      const out = Object.assign({ cert: c, ren, sg: { x: sx, y: sy } }, r);
+      if (r.ok) return out; last = out;
+    }
+  }
+  return last;
+}
 let GG_P = null;
 function grechukMatch(P) { // a catalog certificate for this equation (variables matched in either order), verified
   if (P.eqs.length !== 1 || P.vars.length !== 2 || P.domain !== 'Z') return null;
@@ -962,6 +1090,7 @@ function grechukMatch(P) { // a catalog certificate for this equation (variables
       if (r.ok) return out; last = out;
     }
   }
+  const hb = hilbertMatch(P); if (hb && (hb.ok || !last)) return hb;
   return last;
 }
 
@@ -3730,7 +3859,7 @@ return {
   classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, verify, parseAssignment, checkConstraints,
   solveLinearZ, pellFundamental, pellBySquare, log10Big, cattleHerd, CATTLE_V, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
   KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,
-  grechukMatch, ggVerify, GRECHUK_CERTS, hurwitzData, hurwitzTree, twoSquaresAll, sumSquaresReps, jacobiR4, gaussForm,
+  grechukMatch, ggVerify, GRECHUK_CERTS, hilbertVerify, hilbertMatch, HILBERT_CERTS, hurwitzData, hurwitzTree, twoSquaresAll, sumSquaresReps, jacobiR4, gaussForm,
   buildExpo, xVal, xVerify, xSearch, xLocal, xPillai, xPillaiShape, xMordellPlan, xMordellSolve, xCatalan, xNotes, xCodeFor, xTex, xText,
   curveForm, smoothCheck, cubicAnalysis, cubicThird, cubicGroup, cubicWeierstrass, shTorsion, fEval, primT, cubicReport, weierTex, cubicSlices,
 };

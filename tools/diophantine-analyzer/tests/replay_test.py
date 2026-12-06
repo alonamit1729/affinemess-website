@@ -22,6 +22,7 @@ for n, c in cards.items():
         if cl['kind'] == 'congruence': x['modulus'] = x['prime'] = 7
         elif cl['kind'] == 'classification': t['problem']['equations'] = [t['problem']['equations'][0].replace(' = 0', ' + 2 = 0')]
         elif cl['kind'] == 'quadratic-certificate': I = (x['certificate'].get('ids') or [x['certificate']])[0]; I['c'] = str(int(I['c']) + 1)
+        elif cl['kind'] == 'reciprocity-certificate': q = next(q for q in x['certificate']['pairs'] if q.get('cross')); q['cross']['c'] = str(int(q['cross']['c']) + 1)
         elif cl['kind'] == 'search' and len(t['solutions']) > 1: t['solutions'] = t['solutions'][1:]
         elif cl['kind'] == 'solutions': t['solutions'][0]['values'][0] = str(int(t['solutions'][0]['values'][0]) + 1)
         else: continue

@@ -924,7 +924,7 @@ function quickSolvers() {
   S.gg = null;
   if (!C.final && P.eqs.length === 1 && P.vars.length === 2 && P.domain === 'Z') { // a quadratic certificate from the catalog, verified here
     try { S.gg = DE.grechukMatch(P); } catch (e) { console.warn('certificate', e); }
-    if (S.gg && S.gg.ok) Object.assign(C, { final: true, verdict: 'none', cert: `Proof by a quadratic certificate (Grechuk–Go): every integer solution would force an odd prime that does not exist. Each step is checked under Certificates & checks.` });
+    if (S.gg && S.gg.ok) Object.assign(C, { final: true, verdict: 'none', cert: S.gg.kind === 'hilbert' ? `Proof by a reciprocity certificate (Grechuk–Go): on an integer solution the Hilbert symbols of ${S.gg.pairs.length === 1 ? 'a pair' : S.gg.pairs.length + ' pairs'} of polynomial values would violate the product formula. Each step is checked under Certificates & checks.` : `Proof by a quadratic certificate (Grechuk–Go): every integer solution would force an odd prime that does not exist. Each step is checked under Certificates & checks.` });
   }
   if (C.final) C.freeOK = true; // these hold whatever the other variables are
   if (!C.final && (S.cons.positive || S.cons.nonneg)) { // sign obstruction: every term has the same sign on positive (nonnegative) values
@@ -1571,6 +1571,9 @@ function proofCard0() {
   const C = S.res.complete, r = S.res, gc = S.ggc;
   if (v.basis === 'cited' && gc && (v.b === 'none' || v.b === 'open')) claims.push({ basis: 'cited', kind: 'classification', statement: v.b === 'none' ? 'The equation has no integer solutions.' : 'Open: no integer solution is known.',
     source: plainCert(ggcCite(gc)), class: gc.id, method: gc.m, key: ggClassKey(P), url: GG_REPO, lean: gc.lean ? `${GG_REPO}/tree/main/${gc.lean.dir}` : null });
+  else if (v.b === 'none' && S.gg && S.gg.ok && S.gg.kind === 'hilbert' && C && C.final && /reciprocity certificate/.test(C.cert || '')) claims.push({ basis: 'verified', kind: 'reciprocity-certificate', statement: 'No integer solutions: the Hilbert symbols of the certificate pairs would violate the product formula; every step was checked on this page.',
+    source: S.gg.cert.src, variables: S.gg.ren, signs: S.gg.sg, certificate: { eq: S.gg.cert.eq, pairs: S.gg.cert.pairs }, primes: S.gg.S, at_infinity: S.gg.inf, local: S.gg.local,
+    replayed: 'the polynomial identities (A·TA ≡ UA² − B·VA², B·TB ≡ UB² − A·VB², the Bézout and cross identities, modulo the equation); the signs and the local Hilbert symbols are rechecked only on this page' });
   else if (v.b === 'none' && S.gg && S.gg.ok && C && C.final && /quadratic certificate/.test(C.cert || '')) claims.push({ basis: 'verified', kind: 'quadratic-certificate', statement: 'No integer solutions: a quadratic certificate (Grechuk–Go) whose every step was checked on this page.',
     source: S.gg.cert.src || 'Grechuk–Go, arXiv:2610.18916', variables: S.gg.ren, certificate: Object.fromEntries(Object.entries(S.gg.cert).filter(([k]) => k !== 'src')),
     replayed: 'the polynomial identities (H·T ≡ U² + dV², the Bézout identity and any nonvanishing identity, modulo the equation); the sign of H and the residue checks are rechecked only on this page' });
@@ -2105,8 +2108,28 @@ function claudeReportHtml(c) {
   if (code) parts.push(`<div class="card">${code}</div>`);
   return parts.join('');
 }
+function hbCard() { // a coupled reciprocity (Hilbert-symbol) certificate, verified by DE.hilbertVerify
+  const g = S.gg, c = g.cert, ren = g.ren, sg = g.sg || { x: 1, y: 1 }; const nm = v => DE.varTex(ren[v] || v);
+  const pt = s => safeExprTex(String(s).replace(/\*\*/g, '^')); // already in the equation's own variables (DE.hilbertVerify)
+  if (!g.ok) return `<div class="card"><h4>Reciprocity certificate ${badge('partial', 'not verified')}</h4><p>The catalog has a certificate for this equation (${esc(c.src)}), but it did not pass the checks here: ${esc(g.why)}.</p></div>`;
+  const many = c.pairs.length > 1;
+  const parts = g.pairs.map((pr, k) => {
+    const r = pr, s = many ? `_${k + 1}` : '', A = 'A' + s, B = 'B' + s;
+    const li = (n, v) => `<li>${tex(n)} = ${pt(v)}</li>`;
+    const idA = pr.ta ? `<p>${richInline(`$${A}\\,T_{${A}} = U_{${A}}^2 - ${B}\\,V_{${A}}^2$ on the curve, with`)}</p><ul class="steps" style="overflow-x:auto">${li(`T_{${A}}`, pr.ta.T)}${li(`U_{${A}}`, pr.ta.U)}${li(`V_{${A}}`, pr.ta.V)}</ul>` : '';
+    const idB = pr.tb ? `<p>${richInline(`$${B}\\,T_{${B}} = U_{${B}}^2 - ${A}\\,V_{${B}}^2$ on the curve, with`)}</p><ul class="steps" style="overflow-x:auto">${li(`T_{${B}}`, pr.tb.T)}${li(`U_{${B}}`, pr.tb.U)}${li(`V_{${B}}`, pr.tb.V)}</ul>` : '';
+    const cr = pr.cross ? `<p>${richInline(`And $L\\,${A} + M\\,${B} = ${pr.cross.c}$ on the curve, so a prime outside $S$ divides at most one of $${A}$, $${B}$.`)}</p>` : '';
+    return `<p>${many ? `<b>Pair ${k + 1}.</b> ` : ''}${richInline(`$${A} = $`)} ${pt(pr.A)}, ${richInline(`$${B} = $`)} ${pt(pr.B)}${richInline(`; on every integer solution $${A} ${r.sA > 0 ? '>' : '<'} 0$ and $${B} ${r.sB > 0 ? '>' : '<'} 0$.`)}</p>` + idA + idB + cr;
+  });
+  const loc = g.local.map(L => `<li>${richInline(`$p = ${L.p}$ (solutions modulo $${L.p}^{${L.k}}$, lifted further where needed): ${L.vecs.join(', ')}`)}</li>`).join('');
+  return `<div class="card"><h4>Reciprocity certificate ${badge('none', 'proof')}</h4>` + parts.join('') +
+    '<p><b>Hilbert symbols.</b></p>' + rich(`On an integer solution all these values are nonzero, and $\\prod_v (A, B)_v = 1$ over the primes and $\\infty$ (Hilbert reciprocity). At $\\infty$ the vector of symbols is ${g.inf}. For an odd prime outside $S = \\{${g.S.join(', ')}\\}$ every symbol is 1: if $p \\mid A$ then $p \\nmid B$, $p$ does not divide both $U_A$ and $V_A$ (Bézout or a constant $V_A$), and $A\\,T_A = U_A^2 - B\\,V_A^2$ makes $B$ a square modulo $p$; the same with $A$ and $B$ exchanged. At the primes of $S$ the symbols are read from the solutions modulo powers of $p$, also as $(T_A, B)_p$ or $(A, T_B)_p$; the possible vectors are:`) +
+    `<ul class="steps" style="overflow-x:auto">${loc}</ul>` + rich(`No choice of one vector per prime multiplies to ${g.inf}, so there is no integer solution.`) +
+    `<p class="note">Source: ${esc(c.src)}. Every step is re-checked on this page.</p><ul class="refs">${refItem('grechukgo26')}${refItem('ggreports')}</ul></div>`;
+}
 function ggCard() {
   const g = S.gg; if (!g) return '';
+  if (g.cert && g.cert.pairs) return hbCard();
   const c = g.cert, ren = g.ren; const nm = v => DE.varTex(ren[v] || v);
   const pt = s => { const t = String(s).replace(/\*\*/g, '^').replace(/\b([xy])\b/g, (m, v) => '\u0000' + v + '\u0000').replace(/\u0000([xy])\u0000/g, (m, v) => ren[v] || v); return safeExprTex(t); };
   if (!g.ok) return `<div class="card"><h4>Quadratic certificate ${badge('partial', 'not verified')}</h4><p>The catalog has a certificate for this equation (${esc(c.src)}), but it did not pass the checks here: ${esc(g.why)}.</p></div>`;

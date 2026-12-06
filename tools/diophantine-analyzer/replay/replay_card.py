@@ -11,6 +11,7 @@ from scratch. Every claim carries a basis:
 What is rechecked:
   solutions               every listed solution satisfies the equations, the denominators and the constraints
   congruence              no solution (primitive, or after homogenizing, where the card says so) modulo m
+  reciprocity-certificate the identities A*TA = UA^2 - B*VA^2, B*TB = UB^2 - A*VB^2, the Bezout and cross identities
   quadratic-certificate   the polynomial identities H*T = U^2 + d*V^2, the Bezout identity E*U + G*V (+ J*H + N*T) = c*R
                           and any nonvanishing identity K*U + L*V = S, each modulo the equation (exact division);
                           the sign of H and the residue checks of the certificate are not rechecked here
@@ -109,6 +110,26 @@ def check_quadratic(c):
             report(roots is not None and not any(sp.Integer(r) == r for r in roots), f'S = {S} has no integer root{tag}')
     report(None, 'the sign of H and the residue checks (Jacobi symbols on the solutions modulo p^a): rechecked on the page only')
 
+def check_reciprocity(c):
+    if len(eqs) != 1 or len(X) != 2: report(False, 'a reciprocity certificate needs one equation in two variables'); return
+    F = eqs[0]; ren = c['variables']; sg = c.get('signs') or {'x': 1, 'y': 1}
+    cx, cy = sp.symbols('x y')
+    sub = {cx: sg['x'] * loc[ren['x']], cy: sg['y'] * loc[ren['y']]}
+    Q = lambda s: sp.expand(sp.sympify(str(s).replace('^', '**'), locals={'x': cx, 'y': cy}).subs(sub, simultaneous=True))
+    pairs = c['certificate']['pairs']
+    for k, pr in enumerate(pairs, 1):
+        tag = f' (pair {k})' if len(pairs) > 1 else ''
+        A, B = Q(pr['A']), Q(pr['B'])
+        for nm, Xp, Yp, side in (('A', A, B, pr.get('ta')), ('B', B, A, pr.get('tb'))):
+            if not side: continue
+            T, U, V = Q(side['T']), Q(side['U']), Q(side['V'])
+            report(divisible(Xp * T - U ** 2 + Yp * V ** 2, F), f'{nm}*T{nm} - U{nm}^2 + {"B" if nm == "A" else "A"}*V{nm}^2 is a multiple of the equation{tag}')
+            if side.get('bez'):
+                b = side['bez']; report(int(b['c']) != 0 and divisible(Q(b['E']) * U + Q(b['G']) * V - int(b['c']), F), f'Bezout E*U{nm} + G*V{nm} = {b["c"]} on the curve{tag}')
+        if pr.get('cross'):
+            cr = pr['cross']; report(int(cr['c']) != 0 and divisible(Q(cr['L']) * A + Q(cr['M']) * B - int(cr['c']), F), f'L*A + M*B = {cr["c"]} on the curve{tag}')
+    report(None, f"signs of A and B and the local Hilbert symbols at S = {{{', '.join(c.get('primes', []))}}}: rechecked on the page only")
+
 def class_key(f):
     pe = sp.Poly(f, *X); terms = [(int(co), m[0], m[1]) for m, co in pe.terms()]
     g = 0
@@ -162,7 +183,7 @@ v = card['verdict']
 print(f"Verdict: {v['text']}  [{v.get('basis_meaning') or v.get('basis')}]")
 for c in card['claims']:
     print(f"- {c['kind']} ({c['basis']}): {c['statement']}")
-    fn = {'solutions': check_solutions, 'congruence': check_congruence, 'quadratic-certificate': check_quadratic,
+    fn = {'solutions': check_solutions, 'congruence': check_congruence, 'quadratic-certificate': check_quadratic, 'reciprocity-certificate': check_reciprocity,
           'classification': check_classification, 'search': check_search}.get(c['kind'])
     if fn: fn(c)
     else: report(None, c.get('replayed') or 'not replayable: ' + c['basis'])
