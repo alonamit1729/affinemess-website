@@ -1,0 +1,3323 @@
+[
+{
+"id": "L2816-007425",
+"st": "NO",
+"m": "mod",
+"eq": "1*x^3*y^0 + 1*x^2*y^0 + 1*x^1*y^0 + 11*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L1792-002862",
+"st": "NO",
+"m": "mod",
+"eq": "2*x^2*y^1 + 7*x^1*y^1 + 1*x^0*y^2 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3072-055596",
+"st": "NO",
+"m": "mod",
+"eq": "2*x^1*y^2 - 2*x^2*y^0 + 2*x^0*y^2 + 3*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L0896-002961",
+"st": "NO",
+"m": "mod",
+"eq": "1*x^2*y^3 + 1*x^0*y^2 + 7*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L1144-000018",
+"st": "NO",
+"m": "mod",
+"eq": "-13*x^2*y^0 + 11*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3840-024145",
+"st": "NO",
+"m": "mod",
+"eq": "10*x^1*y^3 + 2*x^0*y^2 + 3*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L1296-000181",
+"st": "NO",
+"m": "mod",
+"eq": "-9*x^2*y^0 + 9*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3072-028633",
+"st": "NO",
+"m": "mod",
+"eq": "1*x^0*y^3 + 2*x^2*y^0 - 3*x^0*y^2 + 2*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L4096-029562",
+"st": "NO",
+"m": "mod",
+"eq": "1*x^0*y^6 + 1*x^0*y^3 + 2*x^1*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L1024-006183",
+"st": "NO",
+"m": "mod",
+"eq": "-1*x^4*y^0 + 1*x^3*y^0 + 2*x^0*y^2 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3712-003330",
+"st": "NO",
+"m": "mod",
+"eq": "-1*x^2*y^1 + 1*x^0*y^2 + 2*x^0*y^1 + 29*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L2112-001170",
+"st": "NO",
+"m": "mod",
+"eq": "2*x^1*y^1 + 33*x^0*y^2 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L0768-006369",
+"st": "NO",
+"m": "mod",
+"eq": "4*x^0*y^3 - 3*x^2*y^0 + 2*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L1280-002972",
+"st": "NO",
+"m": "mod",
+"eq": "8*x^1*y^2 + 5*x^0*y^2 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3328-003445",
+"st": "NO",
+"m": "mod",
+"eq": "-1*x^0*y^4 + 13*x^2*y^1 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3200-002679",
+"st": "NO",
+"m": "mod",
+"eq": "-2*x^2*y^0 + 25*x^0*y^2 + 2*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L1088-000373",
+"st": "NO",
+"m": "mod",
+"eq": "-34*x^2*y^0 + 2*x^0*y^2 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L2304-012291",
+"st": "NO",
+"m": "mod",
+"eq": "2*x^1*y^4 + 18*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L1280-007249",
+"st": "NO",
+"m": "mod",
+"eq": "4*x^2*y^2 + 5*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3840-038368",
+"st": "NO",
+"m": "mod",
+"eq": "-5*x^2*y^0 - 1*x^0*y^2 + 1*x^0*y^1 + 24*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3200-008246",
+"st": "NO",
+"m": "mod",
+"eq": "1*x^2*y^0 + 2*x^0*y^2 + 100*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L1024-006934",
+"st": "NO",
+"m": "mod",
+"eq": "1*x^0*y^4 - 8*x^2*y^0 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L4032-003098",
+"st": "NO",
+"m": "mod",
+"eq": "-28*x^2*y^0 + 18*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L1536-018743",
+"st": "NO",
+"m": "mod",
+"eq": "1*x^0*y^4 - 3*x^2*y^0 + 2*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L2200-000020",
+"st": "NO",
+"m": "mod",
+"eq": "55*x^1*y^1 + 5*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L4096-074132",
+"st": "NO",
+"m": "mod",
+"eq": "1*x^3*y^1 - 1*x^2*y^2 + 2*x^0*y^2 + 2*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L4096-072072",
+"st": "NO",
+"m": "mod",
+"eq": "2*x^5*y^2 + 1*x^1*y^2 + 2*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L4096-029723",
+"st": "NO",
+"m": "mod",
+"eq": "-16*x^4*y^0 + 4*x^1*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L1024-010612",
+"st": "NO",
+"m": "mod",
+"eq": "2*x^2*y^1 + 4*x^1*y^1 + 2*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L4096-025685",
+"st": "NO",
+"m": "mod",
+"eq": "2*x^5*y^0 + 1*x^2*y^2 - 1*x^2*y^0 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L4096-031061",
+"st": "NO",
+"m": "mod",
+"eq": "1*x^2*y^2 + 8*x^1*y^2 + 1*x^0*y^2 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3072-057910",
+"st": "NO",
+"m": "mod",
+"eq": "1*x^0*y^3 - 4*x^2*y^0 + 1*x^0*y^2 + 1*x^0*y^1 + 3*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L0928-000350",
+"st": "NO",
+"m": "mod",
+"eq": "-2*x^2*y^0 + 2*x^0*y^1 + 29*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L2176-001683",
+"st": "NO",
+"m": "mod",
+"eq": "17*x^1*y^1 - 1*x^0*y^2 + 4*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L0896-001503",
+"st": "NO",
+"m": "mod",
+"eq": "1*x^3*y^0 + 7*x^0*y^2 + 1*x^1*y^0 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3936-001150",
+"st": "NO",
+"m": "mod",
+"eq": "2*x^2*y^0 + 2*x^0*y^1 + 123*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L1592-000008",
+"st": "NO",
+"m": "mod",
+"eq": "398*x^1*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L2560-023752",
+"st": "NO",
+"m": "mod",
+"eq": "-1*x^2*y^2 + 1*x^1*y^1 + 1*x^0*y^2 + 1*x^0*y^1 + 5*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3200-003481",
+"st": "NO",
+"m": "mod",
+"eq": "10*x^2*y^2 + 10*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L1728-001560",
+"st": "NO",
+"m": "mod",
+"eq": "-12*x^2*y^1 + 9*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L4096-077934",
+"st": "NO",
+"m": "NO; A.",
+"eq": "1*x^0*y^4 + 1*x^3*y^0 + 2*x^2*y^0 + 1*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 844927).",
+"n": 0
+},
+{
+"id": "L3072-027460",
+"st": "NO",
+"m": "NO; A.",
+"eq": "-1*x^4*y^0 + 6*x^0*y^3 + 1*x^1*y^0 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 805119).",
+"n": 0
+},
+{
+"id": "L4096-078957",
+"st": "NO",
+"m": "NO; A.",
+"eq": "1*x^0*y^4 + 1*x^3*y^0 + 2*x^1*y^1 + 1*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 896383).",
+"n": 0
+},
+{
+"id": "L4096-041968",
+"st": "NO",
+"m": "NO; A.",
+"eq": "2*x^0*y^4 - 2*x^3*y^0 + 1*x^1*y^1 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 844159).",
+"n": 0
+},
+{
+"id": "L2560-026808",
+"st": "NO",
+"m": "NO; H:H30-7479.",
+"eq": "-1*x^0*y^3 - 2*x^2*y^0 + 2*x^0*y^1 + 10*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 3058175).",
+"n": 0
+},
+{
+"id": "L2880-004998",
+"st": "NO",
+"m": "NO; H:H35-43180.",
+"eq": "5*x^2*y^0 + 1*x^0*y^2 + 1*x^1*y^0 + 3*x^0*y^1 + 3*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3072-067001",
+"st": "NO",
+"m": "NO; H:H28-2470.",
+"eq": "1*x^0*y^3 - 1*x^2*y^0 - 2*x^0*y^2 + 1*x^0*y^1 + 6*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 3044863).",
+"n": 0
+},
+{
+"id": "L0960-001658",
+"st": "NO",
+"m": "NO; H:H33-19308.",
+"eq": "2*x^2*y^1 + 3*x^1*y^0 + 5*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 5641471).",
+"n": 0
+},
+{
+"id": "L1280-009792",
+"st": "NO",
+"m": "NO; H:H34-4595.",
+"eq": "1*x^3*y^1 + 2*x^0*y^2 + 10*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2566399).",
+"n": 0
+},
+{
+"id": "L1024-009040",
+"st": "NO",
+"m": "NO; H:H25-596.",
+"eq": "1*x^3*y^0 + 1*x^0*y^3 - 1*x^1*y^1 + 1*x^1*y^0 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L0576-002486",
+"st": "NO",
+"m": "NO; H:H21-1315.",
+"eq": "1*x^2*y^0 + 1*x^0*y^2 + 2*x^0*y^1 + 9*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3584-027093",
+"st": "NO",
+"m": "NO; H:H34-38728.",
+"eq": "1*x^2*y^0 + 2*x^0*y^2 + 4*x^0*y^1 + 14*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L2880-006242",
+"st": "NO",
+"m": "NO; H:H31-15424.",
+"eq": "1*x^1*y^2 + 3*x^2*y^0 + 3*x^0*y^1 + 5*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2851455).",
+"n": 0
+},
+{
+"id": "L2496-003391",
+"st": "NO",
+"m": "NO; H:H35-45267.",
+"eq": "2*x^2*y^0 + 3*x^0*y^2 + 1*x^0*y^1 + 13*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3072-052814",
+"st": "NO",
+"m": "NO; H:H30-6327.",
+"eq": "-1*x^0*y^3 - 1*x^2*y^0 + 1*x^0*y^2 + 6*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 3319551).",
+"n": 0
+},
+{
+"id": "L2560-014719",
+"st": "NO",
+"m": "NO; H:H29-7870.",
+"eq": "-1*x^1*y^2 + 1*x^2*y^0 + 1*x^0*y^2 + 1*x^1*y^0 + 5*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2518911).",
+"n": 0
+},
+{
+"id": "L2560-026056",
+"st": "NO",
+"m": "NO; H:H34-3916.",
+"eq": "1*x^3*y^1 - 1*x^2*y^0 + 1*x^1*y^1 + 10*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 4586495).",
+"n": 0
+},
+{
+"id": "L0576-001712",
+"st": "NO",
+"m": "NO; H:H35-42884.",
+"eq": "2*x^2*y^0 + 6*x^0*y^2 + 3*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L4032-006244",
+"st": "NO",
+"m": "NO; H:H35-44233.",
+"eq": "1*x^2*y^0 + 3*x^1*y^1 + 3*x^0*y^2 + 7*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3072-064944",
+"st": "NO",
+"m": "NO; H:H34-5159.",
+"eq": "1*x^2*y^2 + 1*x^3*y^0 + 3*x^0*y^1 + 4*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 3168895).",
+"n": 0
+},
+{
+"id": "L1440-002139",
+"st": "NO",
+"m": "NO; H:H33-28255.",
+"eq": "1*x^2*y^0 + 3*x^0*y^2 + 1*x^0*y^1 + 15*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L1536-019124",
+"st": "NO",
+"m": "NO; H:H28-7961.",
+"eq": "2*x^2*y^0 + 3*x^0*y^2 + 1*x^1*y^0 + 2*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L1024-017702",
+"st": "NO",
+"m": "NO; H:H30-488.",
+"eq": "1*x^4*y^0 + 1*x^0*y^2 + 1*x^0*y^1 + 8*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L2304-020067",
+"st": "NO",
+"m": "NO; H:H28-8009.",
+"eq": "3*x^2*y^0 + 1*x^0*y^2 + 1*x^1*y^0 + 3*x^0*y^1 + 4*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3072-020526",
+"st": "NO",
+"m": "NO; axis divisor.",
+"eq": "1*x^3*y^1 + 1*x^1*y^1 - 6*x^0*y^2 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2409599).",
+"n": 0
+},
+{
+"id": "L4096-034037",
+"st": "NO",
+"m": "NO; axis divisor.",
+"eq": "-1*x^2*y^2 + 1*x^2*y^1 - 4*x^0*y^2 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 4030847).",
+"n": 0
+},
+{
+"id": "L1664-001258",
+"st": "NO",
+"m": "NO; axis divisor.",
+"eq": "13*x^2*y^1 + 1*x^0*y^3 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L2816-008303",
+"st": "NO",
+"m": "NO; axis divisor.",
+"eq": "1*x^1*y^4 - 2*x^2*y^0 + 11*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 1910143).",
+"n": 0
+},
+{
+"id": "L1792-005110",
+"st": "NO",
+"m": "NO; cached complete elliptic integral pu",
+"eq": "1*x^4*y^0 + 1*x^0*y^3 + 7*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 1054207).",
+"n": 0
+},
+{
+"id": "L2304-016537",
+"st": "NO",
+"m": "NO; cached complete elliptic integral pu",
+"eq": "1*x^4*y^0 - 3*x^0*y^3 + 1*x^0*y^1 + 3*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 1009023).",
+"n": 0
+},
+{
+"id": "L4096-101511",
+"st": "NO",
+"m": "NO; cached complete elliptic integral pu",
+"eq": "-1*x^0*y^3 + 2*x^2*y^0 + 2*x^0*y^1 + 16*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 3352191).",
+"n": 0
+},
+{
+"id": "L3840-024749",
+"st": "NO",
+"m": "NO; cached complete elliptic integral pu",
+"eq": "5*x^4*y^0 + 1*x^0*y^3 + 1*x^0*y^1 + 3*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 1017471).",
+"n": 0
+},
+{
+"id": "L2048-022580",
+"st": "NO",
+"m": "NO; centered biquadratic rank zero.",
+"eq": "1*x^4*y^0 - 8*x^0*y^2 + 2*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2833663).",
+"n": 0
+},
+{
+"id": "L3328-002762",
+"st": "NO",
+"m": "NO; centered biquadratic rank zero.",
+"eq": "1*x^0*y^4 - 13*x^2*y^0 + 1*x^0*y^2 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2360703).",
+"n": 0
+},
+{
+"id": "L3072-044972",
+"st": "NO",
+"m": "NO; centered biquadratic rank zero.",
+"eq": "-6*x^4*y^0 + 1*x^1*y^1 + 1*x^0*y^2 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2538623).",
+"n": 0
+},
+{
+"id": "L3072-066826",
+"st": "NO",
+"m": "NO; centered biquadratic rank zero.",
+"eq": "-2*x^4*y^0 + 1*x^1*y^1 + 1*x^0*y^2 + 6*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2536703).",
+"n": 0
+},
+{
+"id": "L1664-002463",
+"st": "NO",
+"m": "NO; certified quadratic norm orbits.",
+"eq": "-1*x^2*y^0 + 26*x^0*y^2 + 1*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3072-047785",
+"st": "NO",
+"m": "NO; certified quadratic norm orbits.",
+"eq": "-8*x^2*y^0 + 6*x^0*y^2 + 1*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3672-000129",
+"st": "YES",
+"w": [
+-3,
+-11
+],
+"eq": "1*x^1*y^0 + 9*x^0*y^1 + 102*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below.",
+"n": 5
+},
+{
+"id": "L3840-025796",
+"st": "YES",
+"w": [
+0,
+-1
+],
+"eq": "5*x^3*y^0 - 1*x^0*y^2 + 1*x^1*y^0 + 2*x^0*y^1 + 3*x^0*y^0 = 0",
+"b": "partial",
+"t": "4 solutions found; completeness not established.",
+"n": 4
+},
+{
+"id": "L4096-017283",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "1*x^2*y^1 + 1*x^1*y^1 + 8*x^0*y^2 + 2*x^0*y^1 = 0",
+"b": "partial",
+"t": "150 solutions found; completeness not established.",
+"n": 150
+},
+{
+"id": "L4096-015273",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "-1*x^4*y^0 - 2*x^2*y^1 + 1*x^2*y^0 + 2*x^0*y^1 = 0",
+"b": "partial",
+"t": "151 solutions (76 up to the sign of x) found; completeness not established.",
+"n": 150
+},
+{
+"id": "L1536-011272",
+"st": "YES",
+"w": [
+0,
+1
+],
+"eq": "-3*x^0*y^4 - 2*x^2*y^0 + 2*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "1 solution found; completeness not established.",
+"n": 1
+},
+{
+"id": "L1440-000706",
+"st": "YES",
+"w": [
+-5,
+31
+],
+"eq": "-5*x^2*y^0 + 1*x^1*y^1 + 9*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "complete",
+"t": "Complete: 12 solutions.",
+"n": 12
+},
+{
+"id": "L0512-005242",
+"st": "YES",
+"w": [
+-1,
+0
+],
+"eq": "2*x^1*y^2 + 1*x^1*y^0 + 8*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "3 solutions found; completeness not established.",
+"n": 3
+},
+{
+"id": "L3328-003912",
+"st": "YES",
+"w": [
+-14,
+1
+],
+"eq": "-1*x^0*y^3 + 1*x^1*y^1 + 13*x^0*y^2 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "2 solutions found; completeness not established.",
+"n": 2
+},
+{
+"id": "L3072-048021",
+"st": "YES",
+"w": [
+-1,
+-2
+],
+"eq": "-4*x^3*y^0 - 3*x^2*y^0 + 1*x^1*y^0 + 1*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below.",
+"n": 10
+},
+{
+"id": "L2304-007582",
+"st": "YES",
+"w": [
+-1,
+0
+],
+"eq": "6*x^1*y^2 + 3*x^0*y^2 + 1*x^1*y^0 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "1 solution found; completeness not established.",
+"n": 1
+},
+{
+"id": "L2048-000352",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "2*x^1*y^3 + 1*x^2*y^1 + 1*x^0*y^3 = 0",
+"b": "partial",
+"t": "8 solutions found; completeness not established.",
+"n": 8
+},
+{
+"id": "L1152-000352",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "3*x^0*y^3 + 6*x^1*y^1 + 1*x^0*y^1 = 0",
+"b": "partial",
+"t": "6 solutions found; completeness not established.",
+"n": 6
+},
+{
+"id": "L3840-023739",
+"st": "YES",
+"w": [
+3,
+-1
+],
+"eq": "-2*x^2*y^2 + 5*x^1*y^2 + 3*x^0*y^0 = 0",
+"b": "partial",
+"t": "2 solutions (1 up to the sign of y) found; completeness not established.",
+"n": 2
+},
+{
+"id": "L1344-000137",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "84*x^1*y^2 + 1*x^0*y^1 = 0",
+"b": "partial",
+"t": "7 solutions (4 up to a joint sign change of (x, y)) found; completeness not established.",
+"n": 6
+},
+{
+"id": "L2560-013548",
+"st": "YES",
+"w": [
+5,
+-1
+],
+"eq": "1*x^0*y^5 + 1*x^1*y^2 + 5*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "2 solutions found; completeness not established.",
+"n": 2
+},
+{
+"id": "L0416-000077",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "1*x^2*y^0 + 2*x^1*y^0 + 13*x^0*y^1 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below (2 residue classes modulo 13).",
+"n": 2
+},
+{
+"id": "L2560-019394",
+"st": "YES",
+"w": [
+-1,
+-1
+],
+"eq": "-4*x^0*y^3 - 1*x^2*y^0 + 5*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "4 solutions (2 up to the sign of y) found; completeness not established.",
+"n": 4
+},
+{
+"id": "L4096-000431",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "1*x^1*y^5 + 1*x^2*y^1 + 1*x^1*y^2 = 0",
+"b": "partial",
+"t": "150 solutions found; completeness not established.",
+"n": 150
+},
+{
+"id": "L2560-000685",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "5*x^1*y^4 + 4*x^0*y^2 = 0",
+"b": "partial",
+"t": "6 solutions found; completeness not established.",
+"n": 6
+},
+{
+"id": "L1024-009521",
+"st": "YES",
+"w": [
+-1,
+0
+],
+"eq": "-2*x^1*y^2 - 1*x^1*y^1 + 1*x^0*y^2 + 1*x^1*y^0 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "1 solution found; completeness not established.",
+"n": 1
+},
+{
+"id": "L2048-007348",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "-1*x^1*y^3 + 1*x^1*y^2 + 1*x^0*y^2 + 2*x^0*y^1 = 0",
+"b": "partial",
+"t": "8 solutions found; completeness not established.",
+"n": 8
+},
+{
+"id": "L0384-003039",
+"st": "YES",
+"w": [
+0,
+-3
+],
+"eq": "-1*x^3*y^0 - 1*x^2*y^0 + 1*x^1*y^0 + 1*x^0*y^1 + 3*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below.",
+"n": 10
+},
+{
+"id": "L3072-022150",
+"st": "YES",
+"w": [
+-1,
+0
+],
+"eq": "-1*x^0*y^4 + 3*x^0*y^3 - 1*x^2*y^0 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "6 solutions (3 up to the sign of y) found; completeness not established.",
+"n": 6
+},
+{
+"id": "L2496-003995",
+"st": "YES",
+"w": [
+-39,
+0
+],
+"eq": "-1*x^1*y^2 + 1*x^1*y^0 + 2*x^0*y^1 + 39*x^0*y^0 = 0",
+"b": "partial",
+"t": "1 solution found; completeness not established.",
+"n": 1
+},
+{
+"id": "L2848-000381",
+"st": "YES",
+"w": [
+0,
+-178
+],
+"eq": "2*x^2*y^0 + 1*x^0*y^1 + 178*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below.",
+"n": 10
+},
+{
+"id": "L4096-049842",
+"st": "YES",
+"w": [
+0,
+-1
+],
+"eq": "-1*x^1*y^3 - 1*x^3*y^0 + 2*x^1*y^1 + 1*x^1*y^0 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "1 solution found; completeness not established.",
+"n": 1
+},
+{
+"id": "L3840-021371",
+"st": "YES",
+"w": [
+1,
+2
+],
+"eq": "-10*x^3*y^0 + 1*x^1*y^1 + 3*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "20 solutions found; completeness not established.",
+"n": 20
+},
+{
+"id": "L2048-040341",
+"st": "YES",
+"w": [
+-4,
+0
+],
+"eq": "2*x^3*y^1 + 1*x^0*y^2 + 1*x^1*y^0 + 1*x^0*y^1 + 4*x^0*y^0 = 0",
+"b": "partial",
+"t": "2 solutions found; completeness not established.",
+"n": 2
+},
+{
+"id": "L3920-000472",
+"st": "YES",
+"w": [
+-3,
+14
+],
+"eq": "-7*x^2*y^0 + 2*x^0*y^1 + 35*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below (1 residue class modulo 2).",
+"n": 5
+},
+{
+"id": "L2176-000693",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "2*x^0*y^3 + 2*x^1*y^0 + 17*x^0*y^1 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below (1 residue class modulo 2).",
+"n": 5
+},
+{
+"id": "L3072-016805",
+"st": "YES",
+"w": [
+1,
+0
+],
+"eq": "-1*x^5*y^0 + 12*x^1*y^2 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "1 solution found; completeness not established.",
+"n": 1
+},
+{
+"id": "L3496-000017",
+"st": "YES",
+"w": [
+0,
+-1
+],
+"eq": "437*x^1*y^1 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "complete",
+"t": "Complete: 1 solution.",
+"n": 1
+},
+{
+"id": "L4096-009788",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "2*x^3*y^2 + 1*x^3*y^0 + 1*x^0*y^2 + 1*x^0*y^1 = 0",
+"b": "partial",
+"t": "2 solutions found; completeness not established.",
+"n": 2
+},
+{
+"id": "L2656-000395",
+"st": "YES",
+"w": [
+0,
+-166
+],
+"eq": "1*x^1*y^0 + 2*x^0*y^1 + 332*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below.",
+"n": 5
+},
+{
+"id": "L4096-001078",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "2*x^1*y^4 + 1*x^1*y^3 + 1*x^1*y^1 = 0",
+"b": "partial",
+"t": "150 solutions found; completeness not established.",
+"n": 150
+},
+{
+"id": "L2916-000013",
+"st": "YES",
+"w": [
+0,
+-729
+],
+"eq": "1*x^1*y^0 + 1*x^0*y^1 + 729*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below.",
+"n": 10
+},
+{
+"id": "L2184-000155",
+"st": "YES",
+"w": [
+4,
+-7
+],
+"eq": "3*x^1*y^1 + 1*x^0*y^1 + 91*x^0*y^0 = 0",
+"b": "complete",
+"t": "Complete: 4 solutions.",
+"n": 4
+},
+{
+"id": "L1024-012020",
+"st": "YES",
+"w": [
+-1,
+0
+],
+"eq": "1*x^5*y^0 + 1*x^0*y^2 + 4*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "2 solutions found; completeness not established.",
+"n": 2
+},
+{
+"id": "L2112-001397",
+"st": "YES",
+"w": [
+1,
+14
+],
+"eq": "-44*x^2*y^0 + 1*x^1*y^0 + 3*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below (1 residue class modulo 3).",
+"n": 3
+},
+{
+"id": "L3456-005885",
+"st": "YES",
+"w": [
+-1,
+1
+],
+"eq": "4*x^1*y^1 + 6*x^1*y^0 + 9*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "complete",
+"t": "Complete: 3 solutions.",
+"n": 3
+},
+{
+"id": "L1024-000765",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "1*x^4*y^0 + 1*x^0*y^3 + 2*x^0*y^2 = 0",
+"b": "partial",
+"t": "2 solutions found; completeness not established.",
+"n": 2
+},
+{
+"id": "L2560-025280",
+"st": "YES",
+"w": [
+-2,
+-1
+],
+"eq": "2*x^1*y^1 - 1*x^0*y^2 + 8*x^0*y^1 + 5*x^0*y^0 = 0",
+"b": "complete",
+"t": "Complete: 4 solutions.",
+"n": 4
+},
+{
+"id": "L3776-000247",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "2*x^1*y^1 + 2*x^1*y^0 + 59*x^0*y^1 = 0",
+"b": "complete",
+"t": "Complete: 4 solutions.",
+"n": 4
+},
+{
+"id": "L4096-052183",
+"st": "YES",
+"w": [
+-1,
+-1
+],
+"eq": "1*x^4*y^0 + 2*x^1*y^1 - 2*x^0*y^2 + 2*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "2 solutions found; completeness not established.",
+"n": 2
+},
+{
+"id": "L0768-009517",
+"st": "YES",
+"w": [
+0,
+-1
+],
+"eq": "2*x^0*y^2 + 1*x^1*y^0 + 6*x^0*y^1 + 4*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below.",
+"n": 10
+},
+{
+"id": "L3584-005359",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "-1*x^4*y^0 + 2*x^0*y^2 + 14*x^0*y^1 = 0",
+"b": "partial",
+"t": "6 solutions (4 up to the sign of y) found; completeness not established.",
+"n": 6
+},
+{
+"id": "L1728-003758",
+"st": "YES",
+"w": [
+-9,
+0
+],
+"eq": "6*x^1*y^2 + 1*x^1*y^0 + 1*x^0*y^1 + 9*x^0*y^0 = 0",
+"b": "partial",
+"t": "2 solutions found; completeness not established.",
+"n": 2
+},
+{
+"id": "L2184-000050",
+"st": "YES",
+"w": [
+-11,
+-4
+],
+"eq": "3*x^2*y^0 + 91*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below (4 residue classes modulo 91).",
+"n": 0
+},
+{
+"id": "L2048-015016",
+"st": "YES",
+"w": [
+0,
+1
+],
+"eq": "-2*x^6*y^0 - 2*x^0*y^2 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "1 solution found; completeness not established.",
+"n": 1
+},
+{
+"id": "L1152-002250",
+"st": "YES",
+"w": [
+0,
+-1
+],
+"eq": "36*x^2*y^0 + 1*x^1*y^1 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "complete",
+"t": "Complete: 4 solutions.",
+"n": 4
+},
+{
+"id": "L2944-003583",
+"st": "YES",
+"w": [
+-46,
+0
+],
+"eq": "4*x^0*y^2 + 1*x^1*y^0 + 1*x^0*y^1 + 46*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below.",
+"n": 10
+},
+{
+"id": "L2592-000308",
+"st": "YES",
+"w": [
+0,
+-1
+],
+"eq": "-81*x^2*y^2 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "1 solution found; completeness not established.",
+"n": 1
+},
+{
+"id": "L1536-005154",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "-4*x^2*y^1 + 1*x^1*y^1 + 6*x^0*y^1 = 0",
+"b": "partial",
+"t": "150 solutions found; completeness not established.",
+"n": 150
+},
+{
+"id": "L2304-009473",
+"st": "YES",
+"w": [
+-1,
+0
+],
+"eq": "-1*x^2*y^1 - 3*x^1*y^2 + 1*x^1*y^0 + 3*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "1 solution found; completeness not established.",
+"n": 1
+},
+{
+"id": "L3840-032257",
+"st": "YES",
+"w": [
+0,
+-1
+],
+"eq": "1*x^2*y^0 - 1*x^0*y^2 + 3*x^1*y^0 + 4*x^0*y^1 + 5*x^0*y^0 = 0",
+"b": "complete",
+"t": "Complete: 8 solutions.",
+"n": 8
+},
+{
+"id": "L2304-021838",
+"st": "YES",
+"w": [
+-2,
+4
+],
+"eq": "1*x^2*y^0 + 3*x^1*y^1 + 3*x^0*y^1 + 8*x^0*y^0 = 0",
+"b": "complete",
+"t": "Complete: 2 solutions.",
+"n": 2
+},
+{
+"id": "L3080-000017",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "5*x^1*y^1 + 77*x^0*y^1 = 0",
+"b": "complete",
+"t": "Infinitely many solutions, in 1 family; the general solution is below.",
+"n": 15
+},
+{
+"id": "L1024-017965",
+"st": "YES",
+"w": [
+-2,
+4
+],
+"eq": "4*x^1*y^1 + 1*x^0*y^2 + 16*x^0*y^0 = 0",
+"b": "complete",
+"t": "Complete: 2 solutions (1 up to a joint sign change of (x, y)).",
+"n": 2
+},
+{
+"id": "L3072-068125",
+"st": "YES",
+"w": [
+0,
+-6
+],
+"eq": "-1*x^4*y^0 - 1*x^3*y^0 + 1*x^1*y^0 + 1*x^0*y^1 + 6*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below.",
+"n": 10
+},
+{
+"id": "L2304-018881",
+"st": "YES",
+"w": [
+-1,
+-1
+],
+"eq": "-3*x^2*y^1 + 2*x^1*y^0 + 4*x^0*y^1 + 3*x^0*y^0 = 0",
+"b": "partial",
+"t": "2 solutions found; completeness not established.",
+"n": 2
+},
+{
+"id": "L1280-001739",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "-1*x^3*y^0 + 1*x^0*y^3 + 1*x^1*y^0 + 5*x^0*y^1 = 0",
+"b": "complete",
+"t": "Complete: 5 solutions (3 up to a joint sign change of (x, y)).",
+"n": 5
+},
+{
+"id": "L1248-000290",
+"st": "NO",
+"m": "NO; certified quadratic norm orbits.",
+"eq": "1*x^2*y^0 - 39*x^0*y^2 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L2496-000907",
+"st": "NO",
+"m": "NO; certified quadratic norm orbits.",
+"eq": "-52*x^2*y^0 + 3*x^0*y^2 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3072-047698",
+"st": "NO",
+"m": "NO; coercive separable lower bound.",
+"eq": "4*x^4*y^0 + 3*x^0*y^2 + 1*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L4032-007256",
+"st": "NO",
+"m": "NO; coercive separable lower bound.",
+"eq": "1*x^2*y^0 + 14*x^0*y^2 + 1*x^0*y^1 + 9*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L1600-001454",
+"st": "NO",
+"m": "NO; coercive separable lower bound.",
+"eq": "1*x^2*y^0 + 25*x^0*y^2 + 1*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L1920-006670",
+"st": "NO",
+"m": "NO; coercive separable lower bound.",
+"eq": "-1*x^2*y^0 - 30*x^0*y^2 + 1*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L4096-029153",
+"st": "NO",
+"m": "NO; complete elliptic desboves pullback.",
+"eq": "2*x^3*y^0 + 8*x^0*y^3 + 1*x^1*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 928767).",
+"n": 0
+},
+{
+"id": "L2560-006843",
+"st": "NO",
+"m": "NO; complete elliptic desboves pullback.",
+"eq": "-2*x^3*y^0 + 5*x^0*y^3 + 1*x^1*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 910591).",
+"n": 0
+},
+{
+"id": "L4096-029142",
+"st": "NO",
+"m": "NO; complete elliptic desboves pullback.",
+"eq": "-2*x^3*y^0 + 8*x^0*y^3 + 1*x^1*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 909311).",
+"n": 0
+},
+{
+"id": "L4096-076355",
+"st": "NO",
+"m": "NO; complete elliptic monomial power pul",
+"eq": "1*x^6*y^0 - 2*x^0*y^3 + 1*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 845311).",
+"n": 0
+},
+{
+"id": "L4096-039887",
+"st": "NO",
+"m": "NO; complete elliptic monomial power pul",
+"eq": "2*x^4*y^0 - 1*x^2*y^1 + 1*x^0*y^3 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 816383).",
+"n": 0
+},
+{
+"id": "L3840-036955",
+"st": "NO",
+"m": "NO; complete elliptic monomial power pul",
+"eq": "-1*x^4*y^0 + 1*x^0*y^3 + 1*x^0*y^1 + 15*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 944511).",
+"n": 0
+},
+{
+"id": "L4096-027767",
+"st": "NO",
+"m": "NO; complete elliptic monomial power pul",
+"eq": "2*x^4*y^0 - 1*x^2*y^1 + 2*x^0*y^3 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 920575).",
+"n": 0
+},
+{
+"id": "L4096-042538",
+"st": "NO",
+"m": "NO; complete rational cubic direction.",
+"eq": "-8*x^3*y^0 + 1*x^0*y^3 + 1*x^1*y^1 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L4096-073707",
+"st": "NO",
+"m": "NO; complete rational cubic direction.",
+"eq": "8*x^3*y^0 + 1*x^0*y^3 + 1*x^0*y^2 + 2*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L4096-037851",
+"st": "NO",
+"m": "NO; complete rational cubic direction.",
+"eq": "4*x^3*y^0 + 1*x^1*y^2 - 1*x^0*y^3 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L4096-063217",
+"st": "NO",
+"m": "NO; complete rational cubic direction.",
+"eq": "8*x^3*y^0 - 1*x^0*y^3 + 4*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L2816-007201",
+"st": "NO",
+"m": "NO; discriminant divisors.",
+"eq": "1*x^4*y^0 - 1*x^0*y^2 + 11*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2652287).",
+"n": 0
+},
+{
+"id": "L4096-024640",
+"st": "NO",
+"m": "NO; discriminant divisors.",
+"eq": "1*x^0*y^4 - 4*x^2*y^0 + 1*x^1*y^1 - 1*x^0*y^2 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2339839).",
+"n": 0
+},
+{
+"id": "L4096-033548",
+"st": "NO",
+"m": "NO; discriminant divisors.",
+"eq": "-2*x^4*y^0 + 1*x^1*y^1 + 8*x^0*y^2 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2360063).",
+"n": 0
+},
+{
+"id": "L3200-002758",
+"st": "NO",
+"m": "NO; discriminant divisors.",
+"eq": "1*x^2*y^0 - 25*x^0*y^2 + 4*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L4096-052211",
+"st": "NO",
+"m": "NO; discriminant gap.",
+"eq": "1*x^1*y^2 - 8*x^2*y^0 - 1*x^0*y^2 + 2*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2350335).",
+"n": 0
+},
+{
+"id": "L2816-005465",
+"st": "NO",
+"m": "NO; discriminant gap.",
+"eq": "2*x^1*y^2 - 1*x^2*y^0 + 1*x^1*y^0 + 11*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2645503).",
+"n": 0
+},
+{
+"id": "L4096-091156",
+"st": "NO",
+"m": "NO; discriminant gap.",
+"eq": "1*x^3*y^0 + 1*x^2*y^1 + 4*x^0*y^2 + 4*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2646655).",
+"n": 0
+},
+{
+"id": "L3072-044879",
+"st": "NO",
+"m": "NO; discriminant gap.",
+"eq": "6*x^3*y^0 + 1*x^2*y^1 + 1*x^0*y^2 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2282751).",
+"n": 0
+},
+{
+"id": "L3072-020495",
+"st": "NO",
+"m": "NO; factorwise congruence obstruction.",
+"eq": "-2*x^2*y^1 + 1*x^2*y^0 - 6*x^0*y^2 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2581119).",
+"n": 0
+},
+{
+"id": "L1536-013112",
+"st": "NO",
+"m": "NO; integer affine proof transport.",
+"eq": "8*x^0*y^3 + 1*x^2*y^0 + 3*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2943359).",
+"n": 0
+},
+{
+"id": "L4096-082158",
+"st": "NO",
+"m": "NO; integer affine proof transport.",
+"eq": "4*x^3*y^0 + 1*x^1*y^1 + 1*x^0*y^2 + 1*x^1*y^0 + 1*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2815743).",
+"n": 0
+},
+{
+"id": "L4096-064433",
+"st": "NO",
+"m": "NO; integer affine proof transport.",
+"eq": "1*x^0*y^3 + 1*x^2*y^0 + 4*x^1*y^1 + 4*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2936703).",
+"n": 0
+},
+{
+"id": "L0512-002536",
+"st": "NO",
+"m": "NO; integer affine proof transport.",
+"eq": "4*x^3*y^0 + 1*x^1*y^1 + 1*x^0*y^2 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 3322367).",
+"n": 0
+},
+{
+"id": "L2560-008860",
+"st": "NO",
+"m": "NO; integer power pullback to decided NO",
+"eq": "-5*x^4*y^0 + 1*x^0*y^4 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 508159).",
+"n": 0
+},
+{
+"id": "L4096-073691",
+"st": "NO",
+"m": "NO; integer power pullback to decided NO",
+"eq": "-1*x^6*y^0 + 1*x^0*y^3 + 1*x^0*y^2 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 798847).",
+"n": 0
+},
+{
+"id": "L3072-057127",
+"st": "NO",
+"m": "NO; integer power pullback to decided NO",
+"eq": "1*x^6*y^0 + 1*x^0*y^3 + 1*x^0*y^1 + 3*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 962815).",
+"n": 0
+},
+{
+"id": "L4096-039901",
+"st": "NO",
+"m": "NO; integer power pullback to decided NO",
+"eq": "1*x^4*y^0 - 1*x^2*y^2 + 1*x^0*y^3 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 528639).",
+"n": 0
+},
+{
+"id": "L3216-000212",
+"st": "NO",
+"m": "NO; linear constant.",
+"eq": "-1*x^2*y^0 + 134*x^0*y^1 + 3*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3296-000284",
+"st": "NO",
+"m": "NO; linear constant.",
+"eq": "1*x^2*y^0 + 206*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L1328-000070",
+"st": "NO",
+"m": "NO; linear constant.",
+"eq": "1*x^2*y^0 + 166*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3152-000079",
+"st": "NO",
+"m": "NO; linear constant.",
+"eq": "1*x^2*y^0 + 197*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L1792-004983",
+"st": "NO",
+"m": "NO; linear divisors.",
+"eq": "2*x^2*y^1 - 2*x^2*y^0 + 7*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 4819839).",
+"n": 0
+},
+{
+"id": "L3136-001059",
+"st": "NO",
+"m": "NO; linear divisors.",
+"eq": "7*x^2*y^1 + 2*x^1*y^0 + 7*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 5163263).",
+"n": 0
+},
+{
+"id": "L3072-029712",
+"st": "NO",
+"m": "NO; linear divisors.",
+"eq": "-8*x^2*y^1 + 3*x^2*y^0 + 2*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 4431615).",
+"n": 0
+},
+{
+"id": "L2560-009964",
+"st": "NO",
+"m": "NO; linear divisors.",
+"eq": "2*x^2*y^1 + 5*x^2*y^0 + 1*x^0*y^2 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2280959).",
+"n": 0
+},
+{
+"id": "L3840-027402",
+"st": "NO",
+"m": "NO; magma complete elliptic integral pul",
+"eq": "1*x^3*y^0 - 1*x^0*y^2 + 20*x^0*y^1 + 3*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 3155967).",
+"n": 0
+},
+{
+"id": "L2688-003841",
+"st": "NO",
+"m": "NO; magma complete elliptic integral pul",
+"eq": "21*x^0*y^3 + 1*x^2*y^0 + 2*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2809599).",
+"n": 0
+},
+{
+"id": "L2048-020370",
+"st": "NO",
+"m": "NO; magma complete elliptic integral pul",
+"eq": "-2*x^3*y^0 + 1*x^1*y^1 + 4*x^0*y^2 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2754431).",
+"n": 0
+},
+{
+"id": "L1536-017558",
+"st": "NO",
+"m": "NO; magma complete elliptic integral pul",
+"eq": "1*x^3*y^0 - 12*x^0*y^2 + 1*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 3322367).",
+"n": 0
+},
+{
+"id": "L3072-059739",
+"st": "NO",
+"m": "NO; magma genus two complete rational po",
+"eq": "2*x^4*y^0 + 1*x^1*y^2 + 2*x^0*y^1 + 3*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2845695).",
+"n": 0
+},
+{
+"id": "L3584-022012",
+"st": "NO",
+"m": "NO; magma genus two complete rational po",
+"eq": "1*x^0*y^5 - 1*x^2*y^0 - 1*x^0*y^2 + 7*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 3005823).",
+"n": 0
+},
+{
+"id": "L3840-024568",
+"st": "NO",
+"m": "NO; magma genus two complete rational po",
+"eq": "-5*x^0*y^5 - 1*x^2*y^0 + 1*x^0*y^1 + 3*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2899967).",
+"n": 0
+},
+{
+"id": "L4096-067022",
+"st": "NO",
+"m": "NO; magma genus two complete rational po",
+"eq": "-1*x^2*y^2 + 1*x^3*y^0 + 2*x^1*y^0 + 4*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2715775).",
+"n": 0
+},
+{
+"id": "L4096-052711",
+"st": "NO",
+"m": "NO; magma genus two trivial jacobian.",
+"eq": "-2*x^5*y^0 + 1*x^1*y^1 - 1*x^0*y^2 + 2*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2392703).",
+"n": 0
+},
+{
+"id": "L4096-046497",
+"st": "NO",
+"m": "NO; magma genus two trivial jacobian.",
+"eq": "1*x^0*y^5 + 1*x^2*y^0 + 4*x^0*y^2 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2592639).",
+"n": 0
+},
+{
+"id": "L2560-018360",
+"st": "NO",
+"m": "NO; magma genus two trivial jacobian.",
+"eq": "1*x^5*y^0 + 5*x^0*y^2 + 1*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2963967).",
+"n": 0
+},
+{
+"id": "L3328-008746",
+"st": "NO",
+"m": "NO; magma genus two trivial jacobian.",
+"eq": "1*x^0*y^5 - 1*x^2*y^0 + 1*x^0*y^1 + 13*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2133887).",
+"n": 0
+},
+{
+"id": "L2048-038772",
+"st": "NO",
+"m": "NO; magma genus two two torsion.",
+"eq": "1*x^5*y^0 - 1*x^2*y^0 + 1*x^0*y^2 + 4*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2916095).",
+"n": 0
+},
+{
+"id": "L4096-043898",
+"st": "NO",
+"m": "NO; magma genus two two torsion.",
+"eq": "-1*x^0*y^5 + 1*x^2*y^0 + 4*x^1*y^1 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 3143679).",
+"n": 0
+},
+{
+"id": "L4096-090940",
+"st": "NO",
+"m": "NO; magma genus two two torsion.",
+"eq": "1*x^5*y^0 + 2*x^1*y^1 + 1*x^0*y^2 + 4*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2860543).",
+"n": 0
+},
+{
+"id": "L4096-034085",
+"st": "NO",
+"m": "NO; magma genus two two torsion.",
+"eq": "-1*x^0*y^5 + 1*x^2*y^0 - 4*x^0*y^2 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2690431).",
+"n": 0
+},
+{
+"id": "L3072-023362",
+"st": "NO",
+"m": "NO; magma higher genus small torsion.",
+"eq": "3*x^0*y^7 + 1*x^2*y^0 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2358911).",
+"n": 0
+},
+{
+"id": "L4096-073753",
+"st": "NO",
+"m": "NO; magma higher genus small torsion.",
+"eq": "1*x^0*y^7 + 1*x^2*y^0 + 1*x^0*y^2 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2080767).",
+"n": 0
+},
+{
+"id": "L4096-083585",
+"st": "NO",
+"m": "NO; magma higher genus small torsion.",
+"eq": "-1*x^0*y^7 + 1*x^2*y^0 + 2*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2147583).",
+"n": 0
+},
+{
+"id": "L1920-009921",
+"st": "NO",
+"m": "NO; magma integral quartic pullback.",
+"eq": "-3*x^0*y^4 + 1*x^2*y^0 + 1*x^0*y^1 + 5*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2037631).",
+"n": 0
+},
+{
+"id": "L3328-005688",
+"st": "NO",
+"m": "NO; magma integral quartic pullback.",
+"eq": "-1*x^2*y^3 + 2*x^1*y^0 + 13*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2277759).",
+"n": 0
+},
+{
+"id": "L3840-013783",
+"st": "NO",
+"m": "NO; magma integral quartic pullback.",
+"eq": "-5*x^3*y^2 + 2*x^1*y^0 + 3*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2547327).",
+"n": 0
+},
+{
+"id": "L3072-021937",
+"st": "NO",
+"m": "NO; magma integral quartic pullback.",
+"eq": "12*x^0*y^4 - 2*x^2*y^0 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2262783).",
+"n": 0
+},
+{
+"id": "L3968-002031",
+"st": "NO",
+"m": "NO; mixed product bound.",
+"eq": "-1*x^2*y^2 + 2*x^1*y^0 + 31*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 3510143).",
+"n": 0
+},
+{
+"id": "L3840-022362",
+"st": "NO",
+"m": "NO; mixed product bound.",
+"eq": "-2*x^2*y^2 + 3*x^1*y^0 + 5*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 3461119).",
+"n": 0
+},
+{
+"id": "L3072-053243",
+"st": "NO",
+"m": "NO; mixed product bound.",
+"eq": "1*x^2*y^2 + 4*x^1*y^0 + 6*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 3308927).",
+"n": 0
+},
+{
+"id": "L2112-001701",
+"st": "NO",
+"m": "NO; mixed product bound.",
+"eq": "-1*x^2*y^2 + 3*x^1*y^0 + 11*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 3341311).",
+"n": 0
+},
+{
+"id": "L1088-000429",
+"st": "NO",
+"m": "NO; pari elliptic rank zero pullback.",
+"eq": "1*x^0*y^3 - 17*x^2*y^0 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2846847).",
+"n": 0
+},
+{
+"id": "L3328-010095",
+"st": "NO",
+"m": "NO; pari elliptic rank zero pullback.",
+"eq": "1*x^0*y^3 + 1*x^2*y^0 + 2*x^0*y^1 + 26*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 3353855).",
+"n": 0
+},
+{
+"id": "L1792-007798",
+"st": "NO",
+"m": "NO; pari elliptic rank zero pullback.",
+"eq": "1*x^0*y^3 - 7*x^2*y^0 + 1*x^0*y^1 + 4*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 3085823).",
+"n": 0
+},
+{
+"id": "L3584-009530",
+"st": "NO",
+"m": "NO; pari elliptic rank zero pullback.",
+"eq": "-1*x^0*y^3 + 14*x^2*y^0 + 1*x^1*y^1 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 3953407).",
+"n": 0
+},
+{
+"id": "L3840-019797",
+"st": "NO",
+"m": "NO; pari thue complete.",
+"eq": "1*x^3*y^0 + 30*x^0*y^3 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 838399).",
+"n": 0
+},
+{
+"id": "L4096-072348",
+"st": "NO",
+"m": "NO; pari thue complete.",
+"eq": "1*x^3*y^0 + 4*x^1*y^2 + 1*x^0*y^3 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 930047).",
+"n": 0
+},
+{
+"id": "L3840-007638",
+"st": "NO",
+"m": "NO; pari thue complete.",
+"eq": "4*x^3*y^0 + 15*x^0*y^3 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 924543).",
+"n": 0
+},
+{
+"id": "L4096-028005",
+"st": "NO",
+"m": "NO; pari thue complete.",
+"eq": "-2*x^3*y^0 + 1*x^1*y^2 + 4*x^0*y^3 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 886527).",
+"n": 0
+},
+{
+"id": "L1536-015403",
+"st": "NO",
+"m": "NO; positive quadratic factor.",
+"eq": "1*x^0*y^5 + 1*x^2*y^0 + 6*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2518911).",
+"n": 0
+},
+{
+"id": "L2176-002112",
+"st": "NO",
+"m": "NO; positive quadratic factor.",
+"eq": "1*x^0*y^3 + 1*x^2*y^0 + 34*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 3412607).",
+"n": 0
+},
+{
+"id": "L3456-006691",
+"st": "NO",
+"m": "NO; positive quadratic factor.",
+"eq": "1*x^0*y^3 + 1*x^2*y^0 + 54*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 3276287).",
+"n": 0
+},
+{
+"id": "L3072-033823",
+"st": "NO",
+"m": "NO; positive quadratic factor.",
+"eq": "1*x^0*y^7 + 1*x^2*y^0 + 3*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 1770751).",
+"n": 0
+},
+{
+"id": "L2432-003485",
+"st": "NO",
+"m": "NO; positive.",
+"eq": "1*x^2*y^2 + 1*x^0*y^2 + 38*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L1664-003028",
+"st": "NO",
+"m": "NO; positive.",
+"eq": "1*x^2*y^2 + 2*x^0*y^2 + 13*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3968-003485",
+"st": "NO",
+"m": "NO; positive.",
+"eq": "1*x^2*y^2 + 1*x^0*y^2 + 62*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L2752-001025",
+"st": "NO",
+"m": "NO; positive.",
+"eq": "1*x^2*y^2 + 1*x^0*y^2 + 43*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L4096-048989",
+"st": "NO",
+"m": "NO; proof",
+"eq": "-1*x^4*y^0 + 4*x^0*y^4 + 1*x^1*y^0 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 445823).",
+"n": 0
+},
+{
+"id": "L4096-065535",
+"st": "NO",
+"m": "NO; proof",
+"eq": "1*x^3*y^3 - 1*x^2*y^0 + 1*x^1*y^0 + 4*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 1068287).",
+"n": 0
+},
+{
+"id": "L1536-012950",
+"st": "NO",
+"m": "NO; proof",
+"eq": "-1*x^1*y^3 + 2*x^3*y^0 + 3*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 735487).",
+"n": 0
+},
+{
+"id": "L3072-057219",
+"st": "NO",
+"m": "NO; proof",
+"eq": "-1*x^0*y^7 + 1*x^2*y^0 + 1*x^0*y^1 + 3*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2274047).",
+"n": 0
+},
+{
+"id": "L3072-063971",
+"st": "NO",
+"m": "NO; quadratic class torsion thue.",
+"eq": "1*x^5*y^0 + 3*x^0*y^2 + 1*x^0*y^1 + 4*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2700415).",
+"n": 0
+},
+{
+"id": "L2304-006127",
+"st": "NO",
+"m": "NO; quadratic discriminant finite.",
+"eq": "-18*x^2*y^0 + 1*x^1*y^1 - 1*x^0*y^2 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3840-018511",
+"st": "NO",
+"m": "NO; quadratic discriminant finite.",
+"eq": "1*x^3*y^2 + 2*x^1*y^0 + 15*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 4227199).",
+"n": 0
+},
+{
+"id": "L2048-025724",
+"st": "NO",
+"m": "NO; quadratic discriminant finite.",
+"eq": "-4*x^3*y^0 - 1*x^1*y^2 + 1*x^1*y^0 + 2*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L4096-041425",
+"st": "NO",
+"m": "NO; quadratic discriminant finite.",
+"eq": "-4*x^0*y^4 - 2*x^2*y^0 + 1*x^1*y^1 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 3580927).",
+"n": 0
+},
+{
+"id": "L3072-066343",
+"st": "NO",
+"m": "NO; quadratic ideal thue descent.",
+"eq": "1*x^0*y^7 - 1*x^2*y^0 + 6*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2068991).",
+"n": 0
+},
+{
+"id": "L2816-009745",
+"st": "NO",
+"m": "NO; quadratic ideal thue descent.",
+"eq": "1*x^0*y^5 - 1*x^2*y^0 + 22*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 3019135).",
+"n": 0
+},
+{
+"id": "L3072-058225",
+"st": "NO",
+"m": "NO; quadratic ideal thue descent.",
+"eq": "2*x^5*y^0 + 2*x^0*y^2 + 1*x^0*y^1 + 3*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 3107583).",
+"n": 0
+},
+{
+"id": "L3840-007152",
+"st": "NO",
+"m": "NO; quadratic ideal thue descent.",
+"eq": "2*x^0*y^5 - 15*x^2*y^0 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 3007743).",
+"n": 0
+},
+{
+"id": "L3072-066736",
+"st": "NO",
+"m": "NO; quadratic norm power descent.",
+"eq": "1*x^7*y^0 + 1*x^0*y^2 + 6*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2542975).",
+"n": 0
+},
+{
+"id": "L2176-003010",
+"st": "NO",
+"m": "NO; quadratic norm power descent.",
+"eq": "1*x^5*y^0 + 1*x^0*y^2 + 17*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2918783).",
+"n": 0
+},
+{
+"id": "L2048-038792",
+"st": "NO",
+"m": "NO; quadratic norm power descent.",
+"eq": "1*x^7*y^0 + 1*x^0*y^2 + 4*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2462719).",
+"n": 0
+},
+{
+"id": "L1280-009767",
+"st": "NO",
+"m": "NO; quadratic norm power descent.",
+"eq": "1*x^5*y^0 + 1*x^0*y^2 + 10*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 3405311).",
+"n": 0
+},
+{
+"id": "L3840-020707",
+"st": "NO",
+"m": "NO; quadratic positive.",
+"eq": "3*x^2*y^0 + 1*x^1*y^1 + 5*x^0*y^2 + 1*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L4096-080313",
+"st": "NO",
+"m": "NO; quadratic positive.",
+"eq": "4*x^2*y^0 + 1*x^1*y^1 + 4*x^0*y^2 + 1*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3840-010587",
+"st": "NO",
+"m": "NO; quadratic positive.",
+"eq": "5*x^2*y^0 + 3*x^1*y^1 + 2*x^0*y^2 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3840-008924",
+"st": "NO",
+"m": "NO; quadratic positive.",
+"eq": "2*x^2*y^0 + 1*x^1*y^1 + 30*x^0*y^2 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3584-021076",
+"st": "NO",
+"m": "NO; quartic covariant rank zero.",
+"eq": "-1*x^0*y^4 + 7*x^2*y^0 + 1*x^0*y^1 + 4*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2751231).",
+"n": 0
+},
+{
+"id": "L2048-042025",
+"st": "NO",
+"m": "NO; quartic covariant rank zero.",
+"eq": "-2*x^0*y^4 + 1*x^2*y^0 + 1*x^0*y^1 + 8*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2515711).",
+"n": 0
+},
+{
+"id": "L4096-079502",
+"st": "NO",
+"m": "NO; quartic covariant rank zero.",
+"eq": "-2*x^4*y^0 + 1*x^3*y^0 + 1*x^0*y^2 + 1*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2109183).",
+"n": 0
+},
+{
+"id": "L3840-012807",
+"st": "NO",
+"m": "NO; quartic covariant rank zero.",
+"eq": "-2*x^0*y^4 + 5*x^2*y^0 + 3*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2316799).",
+"n": 0
+},
+{
+"id": "L2560-021005",
+"st": "NO",
+"m": "NO; rank one finite flex.",
+"eq": "5*x^3*y^0 - 1*x^0*y^3 + 1*x^0*y^1 + 4*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 967423).",
+"n": 0
+},
+{
+"id": "L3584-018769",
+"st": "NO",
+"m": "NO; rank one finite flex.",
+"eq": "1*x^3*y^0 - 7*x^0*y^3 + 2*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 970879).",
+"n": 0
+},
+{
+"id": "L3072-027573",
+"st": "NO",
+"m": "NO; rank one finite flex.",
+"eq": "1*x^3*y^0 + 3*x^0*y^3 + 1*x^1*y^1 + 1*x^1*y^0 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 1130751).",
+"n": 0
+},
+{
+"id": "L4096-040080",
+"st": "NO",
+"m": "NO; rank one finite flex.",
+"eq": "2*x^3*y^0 - 1*x^2*y^1 + 2*x^0*y^3 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 969855).",
+"n": 0
+},
+{
+"id": "L3072-048396",
+"st": "NO",
+"m": "NO; rank one quartic branch obstruction.",
+"eq": "-6*x^4*y^0 + 1*x^0*y^2 + 1*x^1*y^0 + 1*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2389503).",
+"n": 0
+},
+{
+"id": "L4096-091780",
+"st": "NO",
+"m": "NO; rank one quartic branch obstruction.",
+"eq": "4*x^0*y^4 - 2*x^2*y^0 + 1*x^0*y^1 + 4*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2664575).",
+"n": 0
+},
+{
+"id": "L4096-092636",
+"st": "NO",
+"m": "NO; rank one quartic branch obstruction.",
+"eq": "-4*x^0*y^4 + 2*x^2*y^0 + 1*x^0*y^1 + 4*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2538751).",
+"n": 0
+},
+{
+"id": "L3072-068271",
+"st": "NO",
+"m": "NO; rank one quartic branch obstruction.",
+"eq": "-2*x^4*y^0 + 1*x^0*y^2 + 1*x^1*y^0 + 1*x^0*y^1 + 6*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2431871).",
+"n": 0
+},
+{
+"id": "L4096-049353",
+"st": "NO",
+"m": "NO; rank zero finite flex.",
+"eq": "1*x^3*y^0 + 1*x^2*y^1 + 2*x^0*y^3 + 1*x^1*y^0 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 1036159).",
+"n": 0
+},
+{
+"id": "L3840-026371",
+"st": "NO",
+"m": "NO; rank zero finite flex.",
+"eq": "1*x^3*y^0 + 2*x^0*y^3 + 5*x^0*y^1 + 3*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 1159039).",
+"n": 0
+},
+{
+"id": "L2048-029359",
+"st": "NO",
+"m": "NO; rank zero finite flex.",
+"eq": "2*x^3*y^0 + 1*x^0*y^3 + 8*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 1090047).",
+"n": 0
+},
+{
+"id": "L4096-077530",
+"st": "NO",
+"m": "NO; rank zero finite flex.",
+"eq": "-1*x^3*y^0 + 1*x^1*y^2 + 2*x^0*y^3 + 1*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 894335).",
+"n": 0
+},
+{
+"id": "L4096-055061",
+"st": "NO",
+"m": "NO; scaled discriminant gap.",
+"eq": "1*x^1*y^5 + 4*x^2*y^0 + 2*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 1574271).",
+"n": 0
+},
+{
+"id": "L4096-079667",
+"st": "NO",
+"m": "NO; scaled discriminant gap.",
+"eq": "4*x^3*y^1 + 1*x^2*y^0 + 1*x^0*y^2 + 1*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2106751).",
+"n": 0
+},
+{
+"id": "L4096-058740",
+"st": "NO",
+"m": "NO; scaled discriminant gap.",
+"eq": "-1*x^1*y^3 - 8*x^2*y^0 + 1*x^1*y^0 + 2*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2553983).",
+"n": 0
+},
+{
+"id": "L3456-004057",
+"st": "NO",
+"m": "NO; scaled discriminant gap.",
+"eq": "1*x^1*y^3 - 9*x^2*y^0 + 3*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2535551).",
+"n": 0
+},
+{
+"id": "L3840-024227",
+"st": "NO",
+"m": "NO; shear finite.",
+"eq": "1*x^3*y^0 + 1*x^0*y^3 + 5*x^0*y^2 + 3*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L4096-073181",
+"st": "NO",
+"m": "NO; shear finite.",
+"eq": "1*x^3*y^0 + 1*x^0*y^3 + 8*x^1*y^1 + 2*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L4096-049309",
+"st": "NO",
+"m": "NO; shear finite.",
+"eq": "-1*x^3*y^0 - 1*x^1*y^2 + 2*x^0*y^3 + 1*x^1*y^0 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L4096-068078",
+"st": "NO",
+"m": "NO; shear finite.",
+"eq": "1*x^3*y^0 + 1*x^0*y^3 + 1*x^2*y^0 + 8*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "none",
+"t": "No solutions.",
+"n": 0
+},
+{
+"id": "L3072-045572",
+"st": "NO",
+"m": "NO; split quadratic norm thue.",
+"eq": "1*x^5*y^0 - 6*x^0*y^2 + 1*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "No solutions found (search reached height 2877823).",
+"n": 0
+},
+{
+"id": "L2176-003048",
+"st": "YES",
+"w": [
+-21,
+-1
+],
+"eq": "1*x^1*y^2 + 4*x^0*y^2 + 17*x^0*y^0 = 0",
+"b": "partial",
+"t": "2 solutions (1 up to the sign of y) found; completeness not established.",
+"n": 2
+},
+{
+"id": "L2560-001685",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "-1*x^2*y^2 + 5*x^2*y^0 + 1*x^1*y^1 + 1*x^0*y^1 = 0",
+"b": "partial",
+"t": "1 solution found; completeness not established.",
+"n": 1
+},
+{
+"id": "L4032-000984",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "2*x^0*y^2 + 7*x^1*y^0 + 18*x^0*y^1 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below (2 residue classes modulo 7).",
+"n": 3
+},
+{
+"id": "L2048-001555",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "1*x^2*y^2 + 1*x^0*y^4 + 2*x^0*y^2 = 0",
+"b": "partial",
+"t": "7 solutions (4 up to the signs of x and y) found; completeness not established.",
+"n": 6
+},
+{
+"id": "L2048-037551",
+"st": "YES",
+"w": [
+-1,
+0
+],
+"eq": "-1*x^4*y^0 - 1*x^0*y^2 + 1*x^1*y^0 + 4*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "2 solutions found; completeness not established.",
+"n": 2
+},
+{
+"id": "L2088-000076",
+"st": "YES",
+"w": [
+0,
+-29
+],
+"eq": "9*x^2*y^0 + 1*x^0*y^1 + 29*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below.",
+"n": 10
+},
+{
+"id": "L3072-027290",
+"st": "YES",
+"w": [
+-1,
+0
+],
+"eq": "1*x^1*y^3 + 3*x^0*y^4 + 1*x^1*y^0 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "1 solution found; completeness not established.",
+"n": 1
+},
+{
+"id": "L0448-001024",
+"st": "YES",
+"w": [
+-3,
+-1
+],
+"eq": "1*x^2*y^1 + 2*x^0*y^2 + 7*x^0*y^0 = 0",
+"b": "partial",
+"t": "2 solutions (1 up to the sign of x) found; completeness not established.",
+"n": 2
+},
+{
+"id": "L1024-000719",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "4*x^3*y^0 - 1*x^2*y^0 + 2*x^0*y^2 = 0",
+"b": "partial",
+"t": "1 solution found; completeness not established.",
+"n": 1
+},
+{
+"id": "L4096-080875",
+"st": "YES",
+"w": [
+-1,
+0
+],
+"eq": "-1*x^2*y^1 - 2*x^1*y^2 - 1*x^2*y^0 + 1*x^1*y^0 + 1*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "6 solutions found; completeness not established.",
+"n": 6
+},
+{
+"id": "L3840-006422",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "1*x^3*y^1 + 4*x^1*y^0 + 15*x^0*y^1 = 0",
+"b": "partial",
+"t": "2 solutions found; completeness not established.",
+"n": 2
+},
+{
+"id": "L1408-002175",
+"st": "YES",
+"w": [
+7,
+5
+],
+"eq": "-1*x^0*y^3 + 2*x^1*y^0 + 22*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below (1 residue class modulo 2).",
+"n": 5
+},
+{
+"id": "L4096-060035",
+"st": "YES",
+"w": [
+-1,
+0
+],
+"eq": "1*x^3*y^0 - 2*x^1*y^2 + 1*x^2*y^0 + 1*x^1*y^0 + 2*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "5 solutions found; completeness not established.",
+"n": 5
+},
+{
+"id": "L3232-000158",
+"st": "YES",
+"w": [
+101,
+-1
+],
+"eq": "1*x^1*y^1 + 101*x^0*y^2 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "complete",
+"t": "Complete: 2 solutions.",
+"n": 2
+},
+{
+"id": "L0560-000255",
+"st": "YES",
+"w": [
+-7,
+0
+],
+"eq": "-1*x^1*y^1 + 1*x^1*y^0 + 5*x^0*y^1 + 7*x^0*y^0 = 0",
+"b": "complete",
+"t": "Complete: 12 solutions.",
+"n": 12
+},
+{
+"id": "L2048-020690",
+"st": "YES",
+"w": [
+0,
+-1
+],
+"eq": "1*x^2*y^3 - 1*x^2*y^0 - 1*x^1*y^1 + 1*x^1*y^0 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "2 solutions found; completeness not established.",
+"n": 2
+},
+{
+"id": "L3552-000437",
+"st": "YES",
+"w": [
+14,
+-445
+],
+"eq": "6*x^3*y^0 + 37*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below (3 residue classes modulo 37).",
+"n": 0
+},
+{
+"id": "L1920-006007",
+"st": "YES",
+"w": [
+-1,
+0
+],
+"eq": "1*x^1*y^2 - 1*x^0*y^2 + 1*x^1*y^0 + 15*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "1 solution found; completeness not established.",
+"n": 1
+},
+{
+"id": "L1536-026174",
+"st": "YES",
+"w": [
+-9,
+-1
+],
+"eq": "1*x^1*y^2 + 4*x^0*y^2 + 1*x^0*y^1 + 6*x^0*y^0 = 0",
+"b": "partial",
+"t": "6 solutions found; completeness not established.",
+"n": 6
+},
+{
+"id": "L2048-004992",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "1*x^3*y^1 + 1*x^0*y^3 + 2*x^0*y^2 + 1*x^0*y^1 = 0",
+"b": "partial",
+"t": "150 solutions found; completeness not established.",
+"n": 150
+},
+{
+"id": "L3600-000027",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "15*x^2*y^0 + 3*x^1*y^0 + 5*x^0*y^1 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below (1 residue class modulo 5).",
+"n": 2
+},
+{
+"id": "L3424-000175",
+"st": "YES",
+"w": [
+-1,
+0
+],
+"eq": "-107*x^1*y^1 + 1*x^1*y^0 + 2*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "complete",
+"t": "Complete: 1 solution.",
+"n": 1
+},
+{
+"id": "L4096-078884",
+"st": "YES",
+"w": [
+-1,
+0
+],
+"eq": "2*x^3*y^0 - 1*x^2*y^1 + 2*x^1*y^1 + 1*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "7 solutions found; completeness not established.",
+"n": 7
+},
+{
+"id": "L1344-002130",
+"st": "YES",
+"w": [
+0,
+-2
+],
+"eq": "42*x^1*y^2 + 1*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "1 solution found; completeness not established.",
+"n": 1
+},
+{
+"id": "L2304-018143",
+"st": "YES",
+"w": [
+2,
+-1
+],
+"eq": "1*x^1*y^2 + 2*x^0*y^3 + 3*x^0*y^1 + 3*x^0*y^0 = 0",
+"b": "partial",
+"t": "2 solutions found; completeness not established.",
+"n": 2
+},
+{
+"id": "L3840-012058",
+"st": "YES",
+"w": [
+-1,
+1
+],
+"eq": "5*x^3*y^0 - 3*x^1*y^1 + 1*x^1*y^0 + 2*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "4 solutions found; completeness not established.",
+"n": 4
+},
+{
+"id": "L3456-012318",
+"st": "YES",
+"w": [
+5,
+-1
+],
+"eq": "1*x^1*y^3 - 3*x^0*y^2 + 1*x^0*y^1 + 9*x^0*y^0 = 0",
+"b": "partial",
+"t": "2 solutions found; completeness not established.",
+"n": 2
+},
+{
+"id": "L4096-082656",
+"st": "YES",
+"w": [
+-1,
+1
+],
+"eq": "-2*x^0*y^4 - 1*x^2*y^0 - 1*x^0*y^2 + 2*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "2 solutions (1 up to the sign of y) found; completeness not established.",
+"n": 2
+},
+{
+"id": "L3616-000165",
+"st": "YES",
+"w": [
+-1,
+0
+],
+"eq": "226*x^1*y^1 + 1*x^1*y^0 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "complete",
+"t": "Complete: 2 solutions (1 up to order).",
+"n": 2
+},
+{
+"id": "L3072-008618",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "12*x^2*y^1 + 1*x^1*y^1 + 1*x^1*y^0 + 2*x^0*y^1 = 0",
+"b": "partial",
+"t": "1 solution found; completeness not established.",
+"n": 1
+},
+{
+"id": "L3200-007013",
+"st": "YES",
+"w": [
+-1,
+-1
+],
+"eq": "-10*x^2*y^0 + 1*x^1*y^1 + 1*x^0*y^1 + 10*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions, in 2 families; the general solution is below.",
+"n": 14
+},
+{
+"id": "L3072-059169",
+"st": "YES",
+"w": [
+-2,
+1
+],
+"eq": "-1*x^2*y^3 + 2*x^0*y^2 + 1*x^1*y^0 + 1*x^0*y^1 + 3*x^0*y^0 = 0",
+"b": "partial",
+"t": "3 solutions found; completeness not established.",
+"n": 3
+},
+{
+"id": "L1536-011819",
+"st": "YES",
+"w": [
+-1,
+0
+],
+"eq": "1*x^3*y^0 + 3*x^1*y^1 + 1*x^0*y^2 + 2*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "7 solutions found; completeness not established.",
+"n": 7
+},
+{
+"id": "L2816-004972",
+"st": "YES",
+"w": [
+-1,
+0
+],
+"eq": "-1*x^2*y^1 - 1*x^2*y^0 - 1*x^0*y^2 + 11*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "8 solutions (4 up to the sign of x) found; completeness not established.",
+"n": 8
+},
+{
+"id": "L1536-026963",
+"st": "YES",
+"w": [
+-8,
+0
+],
+"eq": "3*x^1*y^1 + 1*x^0*y^2 + 1*x^1*y^0 + 1*x^0*y^1 + 8*x^0*y^0 = 0",
+"b": "complete",
+"t": "Complete: 8 solutions.",
+"n": 8
+},
+{
+"id": "L0384-000745",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "2*x^3*y^0 + 1*x^1*y^0 + 6*x^0*y^1 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below (3 residue classes modulo 6).",
+"n": 5
+},
+{
+"id": "L3840-027846",
+"st": "YES",
+"w": [
+-1,
+4
+],
+"eq": "5*x^3*y^0 - 3*x^2*y^0 + 1*x^0*y^1 + 4*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below.",
+"n": 10
+},
+{
+"id": "L3456-006844",
+"st": "YES",
+"w": [
+215,
+-1
+],
+"eq": "1*x^1*y^2 + 216*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "2 solutions found; completeness not established.",
+"n": 2
+},
+{
+"id": "L3816-000076",
+"st": "YES",
+"w": [
+0,
+-53
+],
+"eq": "9*x^2*y^0 + 1*x^0*y^1 + 53*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below.",
+"n": 10
+},
+{
+"id": "L4096-045197",
+"st": "YES",
+"w": [
+-1,
+0
+],
+"eq": "-4*x^2*y^1 - 1*x^2*y^0 + 1*x^1*y^1 + 1*x^0*y^2 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "4 solutions found; completeness not established.",
+"n": 4
+},
+{
+"id": "L3192-000076",
+"st": "YES",
+"w": [
+5,
+-1
+],
+"eq": "7*x^1*y^0 + 38*x^0*y^1 + 3*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below.",
+"n": 5
+},
+{
+"id": "L2688-000969",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "-7*x^2*y^1 + 1*x^0*y^3 + 3*x^0*y^1 = 0",
+"b": "partial",
+"t": "47 solutions (24 up to the sign of x) found; completeness not established.",
+"n": 46
+},
+{
+"id": "L3072-049857",
+"st": "YES",
+"w": [
+-2,
+0
+],
+"eq": "48*x^0*y^2 + 1*x^1*y^0 + 2*x^0*y^1 + 2*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below.",
+"n": 10
+},
+{
+"id": "L2048-021567",
+"st": "YES",
+"w": [
+-1,
+0
+],
+"eq": "1*x^1*y^4 + 2*x^0*y^3 + 1*x^1*y^0 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "4 solutions found; completeness not established.",
+"n": 4
+},
+{
+"id": "L3840-013348",
+"st": "YES",
+"w": [
+-1,
+3
+],
+"eq": "-1*x^3*y^0 - 10*x^2*y^0 + 1*x^1*y^0 + 3*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below (2 residue classes modulo 3).",
+"n": 7
+},
+{
+"id": "L3376-000019",
+"st": "YES",
+"w": [
+0,
+0
+],
+"eq": "2*x^2*y^0 + 211*x^0*y^1 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below (1 residue class modulo 211).",
+"n": 1
+},
+{
+"id": "L4096-049028",
+"st": "YES",
+"w": [
+-1,
+0
+],
+"eq": "-1*x^4*y^0 - 1*x^3*y^0 + 1*x^1*y^2 + 1*x^1*y^0 + 1*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "7 solutions found; completeness not established.",
+"n": 7
+},
+{
+"id": "L4096-027766",
+"st": "YES",
+"w": [
+-2,
+1
+],
+"eq": "1*x^0*y^5 - 1*x^2*y^1 + 2*x^0*y^3 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "2 solutions (1 up to the sign of x) found; completeness not established.",
+"n": 2
+},
+{
+"id": "L1552-000040",
+"st": "YES",
+"w": [
+98,
+-1
+],
+"eq": "1*x^1*y^1 + 97*x^0*y^2 + 1*x^0*y^0 = 0",
+"b": "complete",
+"t": "Complete: 2 solutions (1 up to a joint sign change of (x, y)).",
+"n": 2
+},
+{
+"id": "L3200-008286",
+"st": "YES",
+"w": [
+-100,
+0
+],
+"eq": "1*x^0*y^2 + 1*x^1*y^0 + 2*x^0*y^1 + 100*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below.",
+"n": 10
+},
+{
+"id": "L4096-062446",
+"st": "YES",
+"w": [
+-1,
+-1
+],
+"eq": "-1*x^2*y^2 + 4*x^0*y^2 + 2*x^1*y^0 + 2*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "2 solutions found; completeness not established.",
+"n": 2
+},
+{
+"id": "L1216-000574",
+"st": "YES",
+"w": [
+-1,
+0
+],
+"eq": "19*x^2*y^1 + 1*x^1*y^0 + 2*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "partial",
+"t": "1 solution found; completeness not established.",
+"n": 1
+},
+{
+"id": "L3072-038308",
+"st": "YES",
+"w": [
+-1,
+0
+],
+"eq": "-3*x^0*y^4 - 1*x^0*y^2 + 1*x^1*y^0 + 4*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below.",
+"n": 10
+},
+{
+"id": "L4096-089697",
+"st": "YES",
+"w": [
+-1,
+-1
+],
+"eq": "-1*x^4*y^0 + 1*x^2*y^1 - 2*x^2*y^0 + 4*x^0*y^0 = 0",
+"b": "partial",
+"t": "4 solutions (2 up to the sign of x) found; completeness not established.",
+"n": 4
+},
+{
+"id": "L2256-000315",
+"st": "YES",
+"w": [
+-17,
+7
+],
+"eq": "-1*x^2*y^0 + 1*x^0*y^1 + 282*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below.",
+"n": 10
+},
+{
+"id": "L3984-000307",
+"st": "YES",
+"w": [
+-15,
+-12
+],
+"eq": "-1*x^2*y^0 + 2*x^0*y^1 + 249*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below (1 residue class modulo 2).",
+"n": 5
+},
+{
+"id": "L3040-000459",
+"st": "YES",
+"w": [
+-1,
+0
+],
+"eq": "5*x^0*y^3 + 1*x^1*y^0 + 19*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "complete",
+"t": "Infinitely many solutions; the general solution is below.",
+"n": 10
+},
+{
+"id": "L3840-014093",
+"st": "YES",
+"w": [
+1,
+5
+],
+"eq": "3*x^2*y^0 - 5*x^1*y^1 + 1*x^1*y^0 + 4*x^0*y^1 + 1*x^0*y^0 = 0",
+"b": "complete",
+"t": "Complete: 2 solutions.",
+"n": 2
+},
+{
+"id": "L4096-071549",
+"st": "YES",
+"w": [
+-1,
+0
+],
+"eq": "-1*x^0*y^6 + 1*x^3*y^0 - 1*x^2*y^0 + 2*x^0*y^0 = 0",
+"b": "partial",
+"t": "1 solution found; completeness not established.",
+"n": 1
+}
+]

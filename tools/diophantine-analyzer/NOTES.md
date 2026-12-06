@@ -366,3 +366,7 @@ the class key, and an exhaustive search to min(card bound, --bound). The sign of
 quadratic certificate are not replayed in Python yet. In the artifact the card is saved through the `downloads`
 capability (declared 2026-12-06); if that is unavailable it is shown in a text box to copy. `tests/replay_test.py`
 replays the sample cards in `tests/cards/` and tampered copies (each tampering must fail).
+Cross-check (2026-12-06, lookup off, `tests/results/2026-12-06-classification-crosscheck.json`): 329 classes sampled
+from the length-12 ledger. 209 NO (40 "NO mod m": all 40 proved here by the congruence check, which justifies leaving
+them out of the table; 169 others: 43 proved here, 126 left partial), 120 YES (118 with solutions found, 2 parametric
+families). No contradiction: no solution found for a NO class, no "none" for a YES class.
