@@ -1,4 +1,4 @@
-# affinemess-applets
+# affinemess-website
 
 Everything behind [affinemess.com](https://affinemess.com), served by GitHub Pages at
 apps.affinemess.com.

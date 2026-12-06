@@ -502,7 +502,7 @@ def bundle():
 
 if __name__ == "__main__":
     if not (SRC / "two-shapes.ipynb").exists():
-        sys.exit(f"no notebook at {SRC}: clone alonamit1729/planar-distance-sets next to affinemess-applets")
+        sys.exit(f"no notebook at {SRC}: clone alonamit1729/planar-distance-sets next to affinemess-website")
     nb = json.loads((SRC / "two-shapes.ipynb").read_text(encoding="utf-8"))
     body, sections = render_notebook(nb)
     write_if_changed(ROOT / f"{SLUG}.html", page(body, sections))

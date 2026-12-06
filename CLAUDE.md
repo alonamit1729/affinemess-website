@@ -1,4 +1,4 @@
-# affinemess-applets: rules for every Claude session
+# affinemess-website: rules for every Claude session
 
 This repo is the **master copy of everything on affinemess.com**, and GitHub
 Pages serves it directly at **https://affinemess.com** (since 2026-10-25; the
@@ -9,6 +9,19 @@ plus each applet's own tools folder), Quora answers (`quora/`) and papers
 repo `alonamit1729/apps-redirect`, which forwards every path to the same path
 on affinemess.com. Squarespace no longer hosts anything. Several chats and
 Claude Projects push here; these rules keep them from overwriting each other.
+
+**This repo replaced `alonamit1729/affinemess-applets` on 2026-12-05.** Its history is that repo's,
+minus old versions of the Lego pictures, so every commit id changed (`history/README.md`,
+`history/commit-map.txt` maps old ids to new). The old repo is archived (read-only) and stays readable:
+links to old commit ids, such as the pinned commit in `tools/fixed-distances/fetch_data.py`, point there
+and keep working; don't repoint them. Never push to the old repo or try to unarchive it.
+
+## Push straight to `main`
+
+Alon doesn't review pull requests (decided 2026-12-05), so don't open them. Follow "Before every push"
+below and push your commits straight to `main`. If your session was started on its own branch
+(`claude/…`) and can't push to `main`, open a pull request and merge it yourself once the checks pass,
+then delete the branch. Don't leave branches behind.
 
 ## The website: edit `src/`, never `index.html` or `site/`
 
@@ -103,7 +116,7 @@ clone. So:
 - Rebuild generated data only when its content changed, and commit it only then (the builders write a file only if
   the bytes differ). A 30 MB catalog rewritten on every rebuild adds megabytes to every future clone.
 - The GitHub check `size-check` flags (red X and email) a push that adds or changes a file over 5 MB outside the exceptions; it flags, it does not block.
-- The weekly workflow `repo-size-watch` reads the repo's total size (history included) from GitHub: a warning above 800 MB, a failed run (email) above 900 MB. GitHub's own soft limit is about 1 GB. Most of the history is old versions of `tools/lego-models/` images (from before the Lego split below); never rewrite history to remove them.
+- The weekly workflow `repo-size-watch` reads the repo's total size (history included) from GitHub: a warning above 800 MB, a failed run (email) above 900 MB. GitHub's own soft limit is about 1 GB. The repo started at about 76 MB (2026-12-05, after the move described at the top). Never rewrite history or force-push: GitHub keeps the old objects anyway, so it saves nothing, and it breaks every clone. If the repo ever grows too big, Alon decides; the fix is a fresh repo, as on 2026-12-05.
 
 ## Before every push
 

@@ -8,7 +8,9 @@ the tree (2026-11-06). Nothing was lost: each file is still in git history, byte
     python3 tools/fixed-distances/fetch_data.py cells/rigid_6_6.json
     python3 tools/fixed-distances/fetch_data.py --list
 
-The restored files are git-ignored. Rule used: files over 1 MB that no page fetches. Browse them at
+The restored files are git-ignored. Rule used: files over 1 MB that no page fetches. The pinned commit is in the
+archived repo `alonamit1729/affinemess-applets` (this site's repo until 2026-12-05; see `history/README.md`), which
+stays readable, so the pointer keeps working; don't change it to this repo. Browse them at
 <https://github.com/alonamit1729/affinemess-applets/tree/ba9fb77dc1f62e81d4d550a6bc5405a674aa97c3/tools/fixed-distances>.
 
 | file | size | SHA-256 | made by | used by |
