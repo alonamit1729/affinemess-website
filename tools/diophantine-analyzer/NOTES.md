@@ -296,8 +296,9 @@ an API key behind a small server.
   H = q y² + (b1 x + b0) y + C(x), class filter vectorized with numpy, a cheap norm-signature filter on Res_y(F, H)(x0), then
   sympy factorization over Q(√−d)). An equation may have several certificates; `grechukMatch` uses the first that verifies.
   Table 2's certificate for y³ + xy = x⁴ + x − 3 fails here (common zero mod 13; the paper must argue more), the search's works.
-- Result: 21 of the 25 non-† Table 1 equations and Proposition 10 proven on the page. Missing: Prop 8 (common factor A(x) with
-  the wrong square class: needs the paper's ad hoc case), Prop 9 and the two "coupled" ones (d depends on another H), and the
+- Optional J·H + N·T in the prime-support identity (2026-12-06, Dot's certificate for Prop 8, `certs/prop8.py` -> `extra.json`):
+  then a nonvanishing identity K·U + L·V ≡ S (mod F), S in x with no integer root (`ggNoIntRoot`), shows U, V never vanish together.
+- Result: 22 of the 25 non-† Table 1 equations and Proposition 10 proven on the page. Missing: Prop 9 and the two "coupled" ones (d depends on another H), and the
   five † equations (cubic reciprocity, Section 5).
 - tests/grechuk_test.js: every catalog equation verifies (renamed and swapped variables too); tampered certificates (c, T, U, d,
   E/2) fail; brute force |x| ≤ 120, |y| ≤ 800. Benchmark regime 12 "higher genus curves" (26 cases, 22 solved).

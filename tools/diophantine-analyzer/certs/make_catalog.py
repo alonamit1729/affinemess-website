@@ -1,13 +1,13 @@
 # Writes the certificate catalog into src/engine.js (between the GRECHUK markers).
-#   python3 certs/make_catalog.py      (sources: paper.json, table2.json from table2.py, found.json from grechuk_search.py)
+#   python3 certs/make_catalog.py      (sources: paper.json, extra.json from prop8.py, table2.json from table2.py, found.json from grechuk_search.py)
 # An equation may have several certificates; the page uses the first that verifies.
 # The page re-verifies every certificate (ggVerify); this only collects them.
 import json, os, re
 here = os.path.dirname(os.path.abspath(__file__))
 def norm(s): return s.replace('**', '^').replace(' ', '')
 rows, seen = [], set()
-def clean(r): return {k: (norm(r[k]) if k in 'HTUVEG' else r[k]) for k in ['H', 'T', 'U', 'V', 'd', 'E', 'G', 'c', 'Rf'] if k in r}
-for f in ['paper.json', 'table2.json', 'found.json']:
+def clean(r): return {k: (norm(r[k]) if k in 'HTUVEGJN' else {q: norm(w) for q, w in r[k].items()} if k == 'nz' else r[k]) for k in ['H', 'T', 'U', 'V', 'd', 'E', 'G', 'J', 'N', 'c', 'Rf', 'nz'] if k in r}
+for f in ['paper.json', 'extra.json', 'table2.json', 'found.json']:
     p = os.path.join(here, f)
     if not os.path.exists(p): continue
     for r in json.load(open(p)):
