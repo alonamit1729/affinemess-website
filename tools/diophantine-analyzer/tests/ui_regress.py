@@ -46,6 +46,8 @@ async def tips(pg, tag):
     await (b.tap() if tag == 'phone' else b.click()); await pg.wait_for_timeout(150)
     await pg.click('.am-tip-pop .am-tip-more'); await pg.wait_for_timeout(600)
     check(await pg.evaluate('document.getElementById("am-about").classList.contains("open") && document.getElementById("g-constraints") !== null'), f'{tag}: More opens the glossary in About')
+    more = await pg.evaluate('[...document.querySelectorAll("#glossary dt")].every(dt => { const k = dt.id.slice(2), dd = dt.nextElementSibling; return dd.innerText.length > 1.5 * (window.amTipContent(k).html.replace(/<[^>]+>/g, "").length); })')
+    check(more, f'{tag}: every About glossary entry says more than its popover')
     await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
 async def main():
     async with async_playwright() as p:

@@ -410,6 +410,8 @@ script rechecks its identities (signs and local symbols stay page-only). Benchma
 - `GLOSSARY` in app.js is the one source: the popovers, the About drawer's Glossary (`#glossary`, ids `g-<key>`) and
   the verdict tags (`BASIS_LABEL`) read it. Keys: basis-verified/cited/searched, proof-card, domain, constraints,
   congruences, quadratic-certificate, reciprocity-certificate. Keep each under ~50 words.
+- `GLOSSARY_MORE` holds the longer About form of each entry (Alon, 2026-12-06: "More in About" must say more; the
+  bases section explains computed vs cited proof vs bounded search). ui_regress checks each About entry is longer.
 - Placed at: the ℤ/ℚ switch, the Constraints label, each verdict tag, Download proof card, and the headings of the
   Congruences, Quadratic certificate and Reciprocity certificate cards. tests/ui_regress.py checks desktop and phone.
 - Cited NO verdicts now read "No integer solutions (cited proof; not checked here)." (Dot, 2026-12-06).
