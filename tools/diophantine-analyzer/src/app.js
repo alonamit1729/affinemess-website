@@ -601,6 +601,7 @@ function run() {
   try { S.ggc = ggcLookup(S.P); } catch (e) { S.ggc = null; console.warn('classification', e); }
   try { S.cong = congruentInfo(S.P); } catch (e) { S.cong = null; console.warn('congruent', e); }
   if (S.cong && S.code) S.code = Object.assign({}, S.code, { sage: cnSageCode(S.cong), magma: cnMagmaCode(S.cong), about: CN_ABOUT });
+  if (S.code && S.code.sage) S.code = Object.assign({}, S.code, { sage: stampSage(S.P, S.code.sage) });
   try { quickSolvers(); } catch (e) { console.warn('quick solver', e); }
   try { identityVerdict(); } catch (e) { console.warn('identity verdict', e); }
   freeDemote();
@@ -981,6 +982,17 @@ function egyptSolver(P, C, r) {
   const sols = r.sols.map(v => v.map(String));
   if (r.timeout) { Object.assign(C, { solutions: sols }); S.res.bqTimeout = r.greedy ? 'the exhaustive count (the solution shown comes from the greedy expansion)' : `the exhaustive count (${show(r.count, 'solution')} found so far)`; return; }
   const ordered = r.ordered, upTo = r.count;
+  const extra = ['distinct', 'primitive'].filter(k => S.cons[k]); // the search counts positive solutions only; other constraints filter its list
+  if (extra.length) {
+    const okv = v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } };
+    if (r.capped || n > 7) { Object.assign(C, { solutions: sols.filter(okv) }); return; } // the list is cut short (or too many orders): no count under the constraints
+    const perms = a => a.length <= 1 ? [a] : a.flatMap((x, i) => perms(a.slice(0, i).concat(a.slice(i + 1))).map(q => [x, ...q]));
+    const seen = new Set(), kept = []; for (const v of sols) for (const q of perms(v)) { const k = q.join(','); if (!seen.has(k)) { seen.add(k); if (okv(q)) kept.push(q); } }
+    Object.assign(C, { final: true, verdict: kept.length ? 'complete' : 'none', solutions: kept, src: 'complete', egypt: { ordered: kept.length, upTo: null, listed: kept.length },
+      vtext: kept.length ? `Complete: ${kept.length.toLocaleString('en-US')} solution${kept.length === 1 ? '' : 's'} in positive integers that are ${extra.map(k => k === 'distinct' ? 'distinct' : 'coprime (gcd 1)').join(' and ')}.` : `No solutions in positive integers that are ${extra.map(k => k === 'distinct' ? 'distinct' : 'coprime (gcd 1)').join(' and ')}.`,
+      cert: `Certificate: the exhaustive search below lists all ${ordered.toLocaleString('en-US')} positive solutions; the Analyzer kept the ${kept.length.toLocaleString('en-US')} that meet the constraints (each checked by substitution).` });
+    return;
+  }
   const cert = `Certificate: exhaustive search, ordered so each term is at least as large as the next among equal weights. The largest of the remaining $m$ terms is at least $1/m$ of what is left, which bounds its denominator from above, and the terms before it bound it from below; the last two terms come from the divisors of $q^2ab$ in $(px - qa)(py - qb) = q^2ab$. The search visited ${r.nodes.toLocaleString('en-US')} branches; the largest denominator is ${r.maxDen}.`;
   Object.assign(C, { final: true, verdict: upTo ? 'complete' : 'none', solutions: sols, src: 'complete', egypt: { ordered, upTo, listed: sols.length },
     vtext: upTo ? `Complete: ${ordered.toLocaleString('en-US')} solution${ordered === 1 ? '' : 's'} in positive integers (${upTo.toLocaleString('en-US')} up to order${r.capped ? `; the first ${sols.length.toLocaleString('en-US')} are listed` : ''}).` : 'No solutions in positive integers.', cert });
@@ -1769,7 +1781,8 @@ function allSolutions0() {
   const seen = new Map(); const add = (vals, src, extra = {}) => { const key = vals.join(','); if (seen.has(key)) { seen.get(key).src.add(src); return; } seen.set(key, Object.assign({ vals, src: new Set([src]) }, extra)); };
   const C = S.res.complete; if (C && C.solutions) C.solutions.forEach(v => add(v.map(String), C.src || (C.final ? 'complete' : 'engine')));
   { const o = S.res.local && S.res.local.obstruction; if (o && o.primitive && P.eqs.every(e => DE.isHomog(e))) { const z = P.vars.map(() => '0'); try { if (DE.verify(P, rationalTuple(z)).ok) add(z, 'complete'); } catch (e) { /* no */ } } } // "only the trivial solution": list it
-  const cert = certFor(P); if (cert) cert.values.forEach(v => { try { if (DE.verify(P, rationalTuple(v)).ok) add(v.map(String), 'Sage'); } catch (e) { /* skip */ } });
+  { const ek = DE.eqKey(P); const lists = (S.sessionCerts || []).concat(kbView().filter(k => k.kind === 'certificate' && Array.isArray(k.values))).filter(c => c.eqKey === ek).map(c => c.values).concat((S.sessionSols || []).filter(x => x.eqKey === ek).map(x => [x.values]));
+    for (const vs of lists) vs.forEach(v => { try { if (DE.verify(P, rationalTuple(v)).ok) add(v.map(String), 'Sage'); } catch (e) { /* skip */ } }); }
   if (S.res.box && S.res.box.res) S.res.box.res.solutions.forEach(v => add(v, 'complete'));
   if (S.res.search) S.res.search.solutions.forEach(v => add(v, 'search'));
   if (S.res.known) S.res.known.sols.forEach(s => add(s.vals, 'literature', { by: s.by, ref: s.ref }));
@@ -1787,9 +1800,24 @@ function allSolutions0() {
 }
 function eslpFam() { const f = S.cls && S.cls.fam.find(f => f.id === 'eslp'); return f ? f.data : null; }
 
-function certFor(P) {
-  if (!P || !P.ok || P.domain !== 'Z') return null; const key = DE.eqKey(P);
-  return (S.sessionCerts || []).find(c => c.eqKey === key) || kbView().find(k => k.kind === 'certificate' && k.eqKey === key && Array.isArray(k.values)) || null;
+/* A Sage certificate proves completeness only for the exact problem whose code produced it (Dot, 2026-12-07: a list
+   certified under Positive was reused after Positive was turned off). The key binds the equation, domain, constraints,
+   denominator exclusions and the generated Sage code; the code prints it, so pasted output carries it too. */
+const bigJSON = x => JSON.stringify(x, (k, v) => typeof v === 'bigint' ? v.toString() + 'n' : v);
+function sageCodeBody(code) { return String(code || '').replace(/\nprint\("PROBLEM [a-z0-9]+"\)[^\n]*$/, ''); }
+function problemKey(P, code) {
+  if (!P || !P.ok) return null;
+  const cons = Object.keys(P.constraints || {}).filter(k => P.constraints[k]).sort().join(',');
+  return DE.hashKey([DE.eqKey(P), P.domain, cons, bigJSON(P.exclusions || []), DE.hashKey(sageCodeBody(code))].join('|'));
+}
+function stampSage(P, code) { // append the problem key to Sage code that prints a SOLUTIONS line
+  if (!code || !/SOLUTIONS/.test(code)) return code;
+  const body = sageCodeBody(code);
+  return body + `\nprint("PROBLEM ${problemKey(P, body)}")   # ties this output to the exact problem (equation, domain, constraints) and this code`;
+}
+function certFor(P) { // a certificate of completeness for exactly this problem and this code
+  if (!P || !P.ok || P.domain !== 'Z' || !S.code) return null; const key = problemKey(P, S.code.sage);
+  return (S.sessionCerts || []).find(c => c.problemKey === key && c.complete) || kbView().find(k => k.kind === 'certificate' && k.problemKey === key && k.complete && Array.isArray(k.values)) || null;
 }
 /* ± symmetry: variables that occur only to even powers, and a joint sign flip of the rest */
 function symmetry() { if (!S.P || !S.P.ok || S.cons.positive || S.cons.nonneg) return null; const s = DE.signSymmetry(S.P); return (s.even.length || s.joint) ? s : null; }
@@ -2938,7 +2966,7 @@ async function runInSage() { // SageMathCell's stateless service: POST the code,
     if (!j.success) { say('Sage reported an error: ' + String((j.stderr || j.stdout || '').split('\n').filter(Boolean).slice(-1)[0] || 'unknown').slice(0, 200), true); btn.disabled = false; return; }
     const out = String(j.stdout || ''); const line = out.split('\n').find(l => l.startsWith('SOLUTIONS'));
     if (!line) { say('Sage ran, but printed no SOLUTIONS line (it may have hit its time limit).', true); btn.disabled = false; return; }
-    $('#sageOut').value = line; await certifyFromSage();
+    const pl = out.split('\n').find(l => l.startsWith('PROBLEM')); $('#sageOut').value = line + (pl ? '\n' + pl : ''); await certifyFromSage();
   } catch (err) { if (runId !== S.runId) return; say('Could not reach SageMathCell from here (' + (err.name === 'AbortError' ? 'timed out' : 'blocked or offline') + '). Use Open in SageMathCell and paste the SOLUTIONS line.', true); }
   const b2 = $('#runSage'); if (b2) b2.disabled = false;
 }
@@ -2952,7 +2980,15 @@ async function certifyFromSage() {
   const set = new Set(tuples.map(t => t.join(',')));
   const missing = allSolutions().filter(s => !set.has(s.vals.join(',')));
   if (missing.length) { say(`The pasted list misses (${missing[0].vals.join(', ')}), which is a verified solution, so it cannot be the complete list for this equation.`, true); return; }
-  const entry = { kind: 'certificate', eqKey: DE.eqKey(P), eqTex: P.src.join(',\\ '), domain: 'Z', values: tuples, status: 'verified', by: 'Sage', source: 'Sage (generated code, output pasted by you)', text: `${today()}: Sage certified the complete list of ${tuples.length} integer solution${tuples.length === 1 ? '' : 's'}; each re-verified by exact substitution.` };
+  const key = problemKey(P, S.code && S.code.sage), pk = (txt.match(/PROBLEM ([a-z0-9]+)/) || [])[1];
+  if (pk !== key) { // a list that does not name this exact problem: its solutions are checked, but it proves nothing about completeness
+    S.sessionSols = (S.sessionSols || []).concat(tuples.map(t => ({ eqKey: DE.eqKey(P), values: t })));
+    allSolutions.memo = null; renderAll(); plotFit();
+    const m2 = $('#certMsg'); if (m2) { m2.textContent = `All ${tuples.length} listed solution${tuples.length === 1 ? '' : 's'} verified by substitution, but ${pk ? 'this output was produced for a different problem (the equation, domain, constraints or code differ)' : 'the output has no PROBLEM line naming this problem'}, so it does not show the list is complete. Run the code shown here and paste both the SOLUTIONS and PROBLEM lines.`; m2.className = 'msg bad'; }
+    return;
+  }
+  const cons = Object.keys(P.constraints || {}).filter(k => P.constraints[k]);
+  const entry = { kind: 'certificate', eqKey: DE.eqKey(P), problemKey: key, complete: true, constraints: cons, eqTex: P.src.join(',\\ '), domain: 'Z', values: tuples, status: 'verified', by: 'Sage', source: 'Sage (the Analyzer\'s generated code for this exact problem)', text: `${today()}: Sage certified the complete list of ${tuples.length} integer solution${tuples.length === 1 ? '' : 's'}${cons.length ? ' (constraints: ' + cons.join(', ') + ')' : ''}; each re-verified by exact substitution.` };
   S.sessionCerts = (S.sessionCerts || []).concat([Object.assign({ created: today() }, entry)]);
   try { const r = (db || !IN_CLAUDE) ? await addKB(entry) : null; say(IN_CLAUDE ? 'Certified and ' + savedWord(r) + '.' : 'Certified for this visit.'); } catch (err) { say('Certified for this session; not logged: ' + err.message, true); }
   renderAll(); plotFit();
@@ -3614,7 +3650,7 @@ function fmt(v) {
 /* ---------------- 3D view: one equation in three unknowns (or homogeneous in four, chart w = 1) ---------------- */
 const V3 = { on: false, chart: -1, B: 1, mode: '', key: '', rotX: -0.42, rotY: 0.75, dist: 6.9, auto: true, raf: 0, dirty: true, pts: [], hoverI: -1 };
 window.__V3 = V3; // for tests
-window.__dio = { view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), noCite: on => { S.noCite = !!on; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !S.res || !S.res.local, timeout: S.res && S.res.bqTimeout }; } }; // for the benchmark
+window.__dio = { cert: () => !!certFor(S.P), view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), noCite: on => { S.noCite = !!on; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !S.res || !S.res.local, timeout: S.res && S.res.bqTimeout }; } }; // for the benchmark
 const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 function loadThree() {
   if (window.THREE) return Promise.resolve(window.THREE);

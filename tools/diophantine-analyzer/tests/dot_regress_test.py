@@ -25,8 +25,8 @@ CASES = [
     ('x^3+y^3+z^3=2', 'Z', ['positive'], lambda st: 'Infinitely many' not in (st['t'] or ''), "Werebrusow's family is never all positive: no infinite claim"),
     ('x^2+y^2+3=0', 'Z', ['nonneg'], lambda st: st['b'] == 'none', 'sign obstruction, nonnegative with a constant term'),
     ('(x^3-y^3+3xy-13)/z=0', 'Z', [], lambda st: st['b'] == 'complete' and ('2', '1', '1') in sols_set(st) and ('-1', '-2', '1') in sols_set(st)
-        and 'z can be any integer with z ≠ 0' in st['t'] and '(2, 1) or (-1, -2)' in st['t'], 'Dot 2: (2, 1) or (-1, -2), any nonzero z'),
-    ('(x^3-y^3+3xy-13)/z=0', 'Z', ['positive'], lambda st: st['b'] == 'complete' and '(x, y) = (2, 1), and z can be any positive integer' in st['t'], 'Dot 2 with Positive'),
+        and 'z can be any integer with z ≠ 0' in st['t'] and '(2, 1)' in st['t'] and '(-1, -2)' in st['t'], 'Dot 2: (2, 1) or (-1, -2), any nonzero z'),
+    ('(x^3-y^3+3xy-13)/z=0', 'Z', ['positive'], lambda st: st['b'] == 'complete' and '(x, y) = (2, 1)' in st['t'] and 'z can be any positive integer' in st['t'] and '(-1, -2)' not in st['t'], 'Dot 2 with Positive'),
     ('(x^3-y^3+3xy-13)/(z-x)=0', 'Z', [], lambda st: st['b'] == 'complete' and ('2', '1', '2') not in sols_set(st) and ('2', '1', '1') in sols_set(st), 'a denominator mixing free and used variables'),
     ('(x^2+y^2-5)/z=0', 'Z', [], lambda st: st['b'] == 'complete' and st['t'].count(' or ') == 7, 'ellipse with a free variable: the 8 points, any nonzero z'),
     ('(x^2+y^2-3)/z=0', 'Z', [], lambda st: st['b'] == 'none', 'no solutions in (x, y): none, whatever z is'),
