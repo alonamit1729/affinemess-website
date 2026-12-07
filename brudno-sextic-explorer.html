@@ -127,6 +127,13 @@ input[type=range] { accent-color:var(--accent); }
 body{font-size:17px}
 .am-main{position:absolute;inset:0;overflow:auto;padding:18px 18px 48px}
 .am-main-in{max-width:1280px;margin:0 auto}
+/* wide frame (CLAUDE.md "Applet layout"): above 1400px use the whole width; on a tall desktop frame the
+   pictures grow with the frame's height instead of staying at a fixed 520px / 380px */
+@media (min-width:1400px){.am-main-in{max-width:none}}
+@media (min-width:900px) and (min-height:760px){
+  .layout .stage{height:clamp(520px,calc(100vh - 370px),1000px)!important}
+  .two .stage{height:clamp(380px,calc(100vh - 420px),760px)!important}
+}
 h1,h2,h3{font-weight:500;line-height:1.15;margin:0}
 h2{font-style:italic;font-weight:400;font-variation-settings:"opsz" 144,"SOFT" 80;letter-spacing:-.01em}
 h1{font-size:clamp(26px,3.6vw,40px);letter-spacing:-0.01em}
