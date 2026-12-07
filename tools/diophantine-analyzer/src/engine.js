@@ -481,6 +481,20 @@ function localCheck(P, opts = {}) {
   }
   ms.sort((a, b) => a.m - b.m);
   const checked = [], skipped = [];
+  // a separable equation (every term in at most one variable): the residues of the sum mod m are a convolution of
+  // per-variable residue sets, so moduli far beyond the brute-force limit are cheap (14 fourth powers mod 16, ...)
+  if (!primitive && !rational && P.eqs.length === 1 && P.eqs[0].terms.every(t => t.e.filter(Boolean).length <= 1)) {
+    const eq = P.eqs[0]; const done = new Set(ms.map(x => x.m));
+    for (const p of PRIMES.slice(0, 12)) for (let pk = p, k = 1; pk <= 4096; pk *= p, k++) { if (done.has(pk)) continue;
+      const M = BigInt(pk); let reach = new Uint8Array(pk); let c0 = 0n;
+      for (const t of eq.terms) if (!t.e.some(Boolean)) c0 += t.c;
+      reach[Number(((c0 % M) + M) % M)] = 1;
+      for (let i = 0; i < n; i++) { const ts = eq.terms.filter(t => t.e[i]); if (!ts.length) continue;
+        const vals = new Set(); for (let x = 0n; x < M; x++) { let v = 0n; for (const t of ts) v += t.c * x ** BigInt(t.e[i]); vals.add(Number(((v % M) + M) % M)); }
+        const nx = new Uint8Array(pk); for (let r = 0; r < pk; r++) if (reach[r]) for (const v of vals) nx[(r + v) % pk] = 1; reach = nx; }
+      if (!reach[0]) return { obstruction: { m: pk, p, k, primitive: false, homogenized: false, separable: true }, checked: [...checked, pk], skipped };
+      checked.push(pk); }
+  }
   for (const { m, p, k } of ms) {
     if (Date.now() - t0 > budget) { skipped.push(m); continue; }
     const r = solvableMod(sys, m, primitive ? p : 0);
@@ -1411,6 +1425,19 @@ function evenQuarticShape(P) { // z^2 = a x^4 + b x^2 y^2 + c y^4 (3 variables, 
     if (!ok || !F.a || !F.c) continue;
     return { zi, xi: others[0], yi: n === 3 ? others[1] : -1, a: F.a, b: F.b, c: F.c, s }; // w = s z: w^2 = a x^4 + b x^2 y^2 + c y^4
   }
+  return null;
+}
+// gamma1 u^2 = a1 x^2 + b1 y^2, gamma2 v^2 = a2 x^2 + b2 y^2 (four variables): (gamma1 gamma2 u v)^2 = gamma1 gamma2 Q1 Q2 is an even quartic
+function twoQuadricShape(P) {
+  if (P.domain !== 'Z' || P.eqs.length !== 2 || P.vars.length !== 4) return null;
+  const sq = (t, i) => t.e[i] === 2 && t.e.every((k, q) => q === i || !k);
+  const one = eq => { const own = []; for (let i = 0; i < 4; i++) { const ts = eq.terms.filter(t => t.e[i]); if (ts.length === 1 && sq(ts[0], i)) own.push(i); } return own; };
+  const o1 = one(P.eqs[0]), o2 = one(P.eqs[1]);
+  for (const u of o1) for (const v of o2) { if (u === v) continue; const xy = [0, 1, 2, 3].filter(q => q !== u && q !== v); const [x, y] = xy;
+    const coef = (eq, w) => { const g = -eq.terms.find(t => t.e[w]).c; let a = 0n, b = 0n, ok = true; for (const t of eq.terms) { if (t.e[w]) continue; if (sq(t, x)) a += t.c; else if (sq(t, y)) b += t.c; else ok = false; } return ok && a && b ? { g, a, b } : null; };
+    const A = coef(P.eqs[0], u), B = coef(P.eqs[1], v); if (!A || !B) continue;
+    if (P.eqs[0].terms.some(t => t.e[v]) || P.eqs[1].terms.some(t => t.e[u])) continue;
+    return { x, y, u, v, A: { g: String(A.g), a: String(A.a), b: String(A.b) }, B: { g: String(B.g), a: String(B.a), b: String(B.b) } }; } // A.g u^2 + (A.a x^2 + A.b y^2) = 0 with g = -coef of u^2
   return null;
 }
 function evenQuartic(P) {
@@ -4835,7 +4862,7 @@ return {
   // parsing & problems
   parseEquation, buildProblem, eqTex, termsTex, termsText, varTex, tdeg, isHomog, grechukSize, formPlusConst, usedVars,
   // analysis
-  classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, definiteBox, formSplit, sturmAbove, realRootBound, twoIsogenyDescent, evenQuartic, orderBound, lineFamily, prodSplit, familyFinder, upResultant, xFamily, fpToTerms, binomialThue, xLebesgueNagell, linSplit, qrProductObstruction, gfShape, gfStatus, gfCandidates, verify, parseAssignment, checkConstraints,
+  classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, definiteBox, formSplit, sturmAbove, realRootBound, twoIsogenyDescent, evenQuartic, orderBound, lineFamily, prodSplit, familyFinder, upResultant, xFamily, fpToTerms, binomialThue, xLebesgueNagell, linSplit, qrProductObstruction, twoQuadricShape, bgcd, isqrt, gfShape, gfStatus, gfCandidates, verify, parseAssignment, checkConstraints,
   solveLinearZ, pellFundamental, pellBySquare, log10Big, cattleHerd, CATTLE_V, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
   xFactBound, xFactNotes, xFactSum, factBig, kempner,
   KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,

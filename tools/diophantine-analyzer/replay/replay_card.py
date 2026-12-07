@@ -91,6 +91,15 @@ def check_congruence(c):
             polys.append(sp.expand(sum(co * sp.prod([v ** k for v, k in zip(X, mon)]) * z ** (D - sum(mon)) for mon, co in pe.terms())))
         n += 1
     else: vs = list(X)
+    sep = not c.get('primitive') and not c.get('homogenized') and len(polys) == 1 and all(sum(1 for k in mon if k) <= 1 for mon in sp.Poly(polys[0], *vs).monoms())
+    if sep:  # separable: the residues of a sum of one-variable polynomials are a convolution of per-variable residue sets
+        pe = sp.Poly(polys[0], *vs); reach = {int(pe.coeff_monomial(1)) % m}
+        for i, v in enumerate(vs):
+            gi = sum(co * v ** mon[i] for mon, co in pe.terms() if mon[i])
+            if gi == 0: continue
+            vals = {int(gi.subs(v, x)) % m for x in range(m)}; reach = {(r + w) % m for r in reach for w in vals}
+        report(0 not in reach, f'no solution modulo {m}: the equation is a sum of one-variable polynomials, and adding their residue sets never reaches 0' if 0 not in reach else f'0 is reachable modulo {m}')
+        return
     if m ** n > WORK: report(None, f'modulus {m} in {n} variables: {m ** n} residue tuples exceed --max-work'); return
     fs = [sp.lambdify(vs, e, 'math') for e in polys]
     for t in itertools.product(range(m), repeat=n):

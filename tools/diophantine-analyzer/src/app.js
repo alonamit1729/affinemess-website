@@ -671,6 +671,12 @@ function run() {
       if (S.res.complete && S.res.complete.final && S.res.complete.egypt) { renderAll(); plotFit(); return; }
       const box = await jobs.run('box', P, { timeMs: Math.max(4000, S.searchSec * 1000), blocks: symBlocks() }); if (id !== S.runId) return;
       if (box && box.res) { S.res.box = box; renderAll(); plotFit(); return; }
+      if (P.eqs.length > 1 && P.domain === 'Z') for (let k = 0; k < P.eqs.length; k++) { // one equation alone may already have finitely many solutions
+        const Pk = DE.buildProblem([DE.termsText(P.eqs[k].terms, P.vars).replace(/\*\*/g, '^') + ' = 0'], { domain: P.domain, constraints: S.cons });
+        if (!Pk.ok || Pk.expo || Pk.vars.length !== P.vars.length || Pk.vars.some((v, i) => v !== P.vars[i])) continue;
+        const bk = await jobs.run('box', Pk, { timeMs: Math.max(3000, S.searchSec * 600) }); if (id !== S.runId) return;
+        if (bk && bk.res && bk.res.complete !== false) { const sols = bk.res.solutions.filter(v => { try { return DE.verify(P, rationalTuple(v.map(String))).ok; } catch (e) { return false; } });
+          S.res.box = { box: Object.assign({}, bk.box, { kind: 'sub', sub: k, subKind: bk.box.kind, subCount: bk.res.solutions.length }), res: { solutions: sols, complete: true } }; renderAll(); plotFit(); return; } }
       if (S.res.complete && (S.res.complete.final || S.res.complete.noSearch)) { renderAll(); plotFit(); return; }
       S.res.searching = true; renderAll();
       const useEslp = S.cls.fam.some(f => f.id === 'eslp') && P.domain === 'Z';
@@ -1336,6 +1342,23 @@ function quickSolvers() {
     if (ls) { const V = P.vars.map(DE.varTex); const Lt = DE.termsTex(ls.L.map((c, q) => ({ c: BigInt(c), e: [0, 1, 2].map(r => r === q ? 1 : 0) })).filter(t => t.c), P.vars);
       Object.assign(C, { final: true, verdict: ls.solutions.length ? 'complete' : 'none', solutions: ls.solutions, linSplit: ls,
         cert: `The left side has the linear factor $${Lt}$ (substituting $${Lt} = 0$ makes it vanish identically), and the right side is $${ls.c} \\ne 0$. So $${Lt}$ is a divisor of $${ls.c}$: one of ${ls.divisors.map(d => '$' + d + '$').join(', ')}. For each, solving $${Lt} = d$ for $${V[ls.k]}$ and substituting leaves a quadratic equation in the other two variables, whose integer points are found completely (by bounding when it is definite, otherwise by the binary-quadratic algorithm). Every solution found was checked by substitution.` }); } }
+  if (!C.final && !C.verdict && P.domain === 'Z' && (S.cons.positive || S.cons.primitive || S.cons.distinct)) { let tq = null, eq4 = null;
+    try { tq = DE.twoQuadricShape(P); if (tq) { const g1 = BigInt(tq.A.g), g2 = BigInt(tq.B.g); // g1 u^2 = a1 X^2 + b1 Y^2 etc.
+        const P4 = DE.buildProblem([`w^2 = ${g1 * g2}*(${tq.A.a}*p^2 + ${tq.A.b}*q^2)*(${tq.B.a}*p^2 + ${tq.B.b}*q^2)`], { domain: 'Z' }); if (P4.ok) eq4 = DE.evenQuartic(P4); if (eq4) eq4.P4 = P4; } } catch (e) { console.warn('two quadrics', e); }
+    if (tq && eq4 && eq4.rank === 0) { const V = P.vars.map(DE.varTex); const Q = eq4.shape, P4 = eq4.P4; const okV = v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } };
+      const g1 = BigInt(tq.A.g), g2 = BigInt(tq.B.g), a1 = BigInt(tq.A.a), b1 = BigInt(tq.A.b), a2 = BigInt(tq.B.a), b2 = BigInt(tq.B.b);
+      const rsq = (num, den) => { if (den < 0n) { num = -num; den = -den; } if (num < 0n) return null; if (num === 0n) return [0n, 1n]; const g = DE.bgcd ? DE.bgcd(num, den) : 1n; const nn = num / g, dd = den / g; const sn = DE.isqrt ? DE.isqrt(nn) : BigInt(Math.round(Math.sqrt(Number(nn)))), sd = DE.isqrt ? DE.isqrt(dd) : BigInt(Math.round(Math.sqrt(Number(dd)))); return sn * sn === nn && sd * sd === dd ? [sn, sd] : null; };
+      const pq = eq4.points.map(p => p.map(BigInt)).map(([M, e]) => P4.vars.indexOf('p') === Q.xi ? [M, e] : [e, M]);
+      const sols = [], inf = []; const lcm = (a, b) => a / (DE.bgcd ? DE.bgcd(a, b) : 1n) * b;
+      for (const [X, Y] of pq) for (const [sx, sy] of [[1n, 1n], [1n, -1n], [-1n, 1n], [-1n, -1n]]) { const x0 = sx * X, y0 = sy * Y;
+        const r1 = rsq(-(a1 * x0 * x0 + b1 * y0 * y0), g1 === 0n ? 1n : -g1), r2 = rsq(-(a2 * x0 * x0 + b2 * y0 * y0), -g2); if (!r1 || !r2) continue;
+        const dn = lcm(r1[1], r2[1]); const mk = (g, su, sv) => { const v = ['0', '0', '0', '0']; v[tq.x] = String(g * x0); v[tq.y] = String(g * y0); v[tq.u] = String(su * g * r1[0] / r1[1]); v[tq.v] = String(sv * g * r2[0] / r2[1]); return v; };
+        for (const su of [1n, -1n]) for (const sv of [1n, -1n]) { if (S.cons.primitive) { const v = mk(dn, su, sv); if (okV(v) && !sols.some(w => w.join() === v.join())) sols.push(v); }
+          else { const big = dn * 1000003n; if (okV(mk(big, su, sv)) && okV(mk(big + dn, su, sv))) inf.push([x0, y0]); } } }
+      const pre = `Multiplying the equations, $(${g1 * g2 === 1n ? '' : g1 * g2 === -1n ? '-' : g1 * g2}${V[tq.u]}${V[tq.v]})^2$ is a quartic in $${V[tq.x]}, ${V[tq.y]}$: with $W = ${g1 * g2}${V[tq.u]}${V[tq.v]}$, $W^2 = ${g1 * g2}(${DE.termsTex([{ c: a1, e: [2, 0] }, { c: b1, e: [0, 2] }], [P.vars[tq.x], P.vars[tq.y]])})(${DE.termsTex([{ c: a2, e: [2, 0] }, { c: b2, e: [0, 2] }], [P.vars[tq.x], P.vars[tq.y]])})$. Its rational points map to an elliptic curve whose rank a 2-isogeny descent proves to be 0, so they are finitely many: up to scaling, $(${V[tq.x]} : ${V[tq.y]}) $ is one of ${pq.map(([X, Y]) => `$(${X} : ${Y})$`).join(', ')}`;
+      if (!S.cons.primitive && inf.length) { /* infinitely many: leave it to the other methods */ }
+      else Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, 
+        cert: `${pre}. Every solution has $(${V[tq.x]}, ${V[tq.y]})$ a multiple of one of these; ${S.cons.primitive ? 'with gcd 1 the multiple is fixed by the denominators, and checking each candidate leaves the solutions listed' : 'for none of them do the remaining variables give a solution meeting the constraints, for any multiple'}.` }); } }
   if (!C.final && !C.verdict && P.domain === 'Z' && !S.cons.primitive) { let eqq = null; try { eqq = DE.evenQuartic(P); } catch (e) { console.warn('even quartic', e); }
     if (eqq && eqq.rank === 0) { const Q = eqq.shape, sQ = BigInt(Q.s), n = P.vars.length; const okV = v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } };
       const pts = eqq.points.map(p => p.map(BigInt)); const V = P.vars.map(DE.varTex);
@@ -2099,7 +2122,7 @@ function verdict0() {
   if (C && C.verdict === 'infinite') return { b: 'complete', t: C.vtext || 'Infinitely many solutions; the general solution is below.', cert: C.param ? '' : C.cert };
   if (C && C.verdict === 'rank0') return n === C.expected ? { b: 'complete', t: `Complete: ${n} rational solution${n === 1 ? '' : 's'}.`, cert: C.cert } : { b: 'partial', t: `Exactly ${C.expected} rational solution${C.expected === 1 ? '' : 's'}; ${n} found so far.`, cert: C.cert };
   if (C && C.final) return { b: 'complete', t: `Complete: ${countText(groupInfo(allSolutions()))}.`, cert: C.cert };
-  if (r.box && r.box.res) return { b: n ? 'complete' : 'none', t: n ? `Complete: ${countText(groupInfo(allSolutions()))}.` : 'No solutions.', cert: r.box.box.kind === 'split' ? `Complete by splitting: ${r.box.box.reason}.` : r.box.box.kind === 'order' ? `Complete: ${r.box.box.reason}.` : `The region is bounded (${r.box.box.reason}); every point was checked exactly.` };
+  if (r.box && r.box.res) return { b: n ? 'complete' : 'none', t: n ? `Complete: ${countText(groupInfo(allSolutions()))}.` : 'No solutions.', cert: r.box.box.kind === 'sub' ? `Equation ${r.box.box.sub + 1} alone has finitely many solutions meeting the constraints (${r.box.box.subKind === 'order' ? '' : 'bounded region: '}${r.box.box.reason}): all ${r.box.box.subCount} of them were found, and those that also satisfy the other equation${P.eqs.length > 2 ? 's' : ''} are the solutions.` : r.box.box.kind === 'split' ? `Complete by splitting: ${r.box.box.reason}.` : r.box.box.kind === 'order' ? `Complete: ${r.box.box.reason}.` : `The region is bounded (${r.box.box.reason}); every point was checked exactly.` };
   if (known.notes.some(x => x.status === 'open') && !n) return { b: 'open', t: 'Open problem: no solution is known.', cert: '' };
   if (r.solving) return { b: '', t: 'Solving exactly…', cert: '' };
   if (r.searching) return { b: '', t: 'Searching…', cert: '' };
