@@ -661,7 +661,8 @@ necessary condition (a monomial vanishes); a rule that does not fire proves noth
   seven tamperings rejected; solved families equal brute force on a box under five constraint sets). Benchmark regime 20
   (21 cases).
 - Benchmark 545 (regime 20 added; old build run on the same file as the baseline): 505 proven (400 by the Analyzer, 105
-  cited), 31 correct, 9 no answer, 0 wrong; the old build: 501 / 30 / 11 / 3 wrong (the Fermat right-triangle text under
+  cited), 31 correct, 9 no answer, 0 wrong (`tests/results/2026-12-07-proof-rules.json`); swap, scale and rename: 506
+  proven each, 0 wrong. The old build: 501 / 30 / 11 / 3 wrong (the Fermat right-triangle text under
   Nonneg, Distinct and renamed variables). Gains: Andreescu 2.2 X6 ($x^2 + y^2 = z^2$, $xy = 2w^2$, positive), the
   row-mixed Dec 5 system, the three wrong verdicts. Six infinite cases move from "by the Analyzer" (one explicit family)
   to "cited" (all solutions described, which rests on the theorem). The Dec 5 Grechuk set: 129 of 130 both before and
