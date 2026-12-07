@@ -61,7 +61,7 @@ function mathAlpha(html) {
 function tex(s, display) {
   if (window.katex) { try { // KaTeX's own HTML once its stylesheet is in (window.__katexCss); browser MathML until then
     const h = katex.renderToString(String(s), { output: window.__katexCss ? 'html' : 'mathml', throwOnError: false, displayMode: !!display });
-    return window.__katexCss ? h : mathAlpha(h); } catch (e) { /* fall through */ } }
+    return (window.__katexCss ? h : mathAlpha(h)).replace(/\n/g, ' '); /* no raw newlines: prose turns them into <br>, which breaks the SVG paths of sqrt */ } catch (e) { /* fall through */ } }
   const plain = String(s).replace(/\\left|\\right|\\[,; ]|\\ /g, '').replace(/\\tfrac\{([^}]*)\}\{([^}]*)\}/g, '$1/$2').replace(/\\cdot/g, '·').replace(/\\mathbb\{([A-Za-z])\}/g, (m, c) => mathAlpha(`<mi mathvariant="double-struck">${c}</mi>`).replace(/<[^>]+>/g, '')).replace(/[{}]/g, '').replace(/\\/g, '');
   return '<span class="mv">' + esc(plain) + '</span>';
 }
@@ -1411,17 +1411,17 @@ function quickSolvers() {
       const Ftex = `${Q.a}X^4 ${BigInt(Q.b) < 0n ? '- ' + (-BigInt(Q.b)) + 'X^2Y^2' : BigInt(Q.b) ? '+ ' + Q.b + 'X^2Y^2' : ''} ${BigInt(Q.c) < 0n ? '-' : '+'} ${BigInt(Q.c) < 0n ? -BigInt(Q.c) : Q.c}Y^4`;
       const D = eqq.descent; D.quartic = { x: P.vars[Q.xi], y: n === 3 ? P.vars[Q.yi] : null, z: P.vars[Q.zi], s: String(Q.s), a: String(Q.a), b: String(Q.b), c: String(Q.c), torsion: eqq.torsion, points: eqq.points }; const pre = `With $W = ${sQ === 1n ? '' : sQ === -1n ? '-' : sQ}${V[Q.zi]}$ the equation reads $W^2 = ${Ftex.replace(/X/g, V[Q.xi]).replace(/Y/g, n === 3 ? V[Q.yi] : '1')}$. Its rational points $(X : Y : W)$ map to the elliptic curve $E: v^2 = u^3 ${BigInt(D.A) ? (BigInt(D.A) < 0n ? '- ' + (-BigInt(D.A)) : '+ ' + D.A) + 'u^2' : ''} ${BigInt(D.B) < 0n ? '-' : '+'} ${BigInt(D.B) < 0n ? -BigInt(D.B) : D.B}u$ by $u = ${Q.a}X^2/Y^2$, $v = ${Q.a}XW/Y^3$. A 2-isogeny descent proves $E$ has rank 0 (see the proof card), so every point of $E$ is one of its ${eqq.torsion.length + 1} torsion points (Nagell–Lutz), and pulling them back gives ${pts.length} points $(X : Y : W)$ up to scaling`;
       if (n === 2 && P.domain === 'Q') { const sols = []; for (const [M, e, N] of pts) { if (!e) continue; const den = sQ * e * e; const v = P.vars.map(() => '0'); v[Q.xi] = DE.rstr(DE.R ? DE.R(M, e) : { n: M, d: e }); v[Q.zi] = DE.rstr(DE.R ? DE.R(N, den) : { n: N, d: den }); if (okV(v) && !sols.some(w => w.join() === v.join())) sols.push(v); }
-        Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, descentData: D, cert: `${pre}; the rational solutions are $${V[Q.xi]} = X/Y$, $${V[Q.zi]} = W/(${sQ === 1n ? '' : sQ}Y^2)$ for the points with $Y \ne 0$.` }); }
+        Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, descentData: D, cert: `${pre}; the rational solutions are $${V[Q.xi]} = X/Y$, $${V[Q.zi]} = W/(${sQ === 1n ? '' : sQ}Y^2)$ for the points with $Y \\ne 0$.` }); }
       else if (n === 3 && S.cons.primitive && (sQ < 0n ? -sQ : sQ) < 16n) { const sols = []; for (const p of pts) for (const sg of [1n, -1n]) for (const sz of [1n, -1n]) { const [M, e, N] = [sg * p[0], p[1], sz * p[2]]; if (N % sQ) continue; const v = P.vars.map(() => '0'); v[Q.xi] = String(M); v[Q.yi] = String(e); v[Q.zi] = String(N / sQ); if (okV(v) && !sols.some(w => w.join() === v.join())) sols.push(v); }
         Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, descentData: D, cert: `${pre}. With gcd 1, $(${V[Q.xi]}, ${V[Q.yi]})$ is one of these primitive points itself (a common factor $g$ of $${V[Q.xi]}, ${V[Q.yi]}$ would divide $${V[Q.zi]}$ too), so checking them and their signs gives every solution.` }); }
       else if (n === 2) { const sols = []; for (const [M, e, N] of pts) { if (e !== 1n && e !== -1n) continue; if (N % sQ) continue; const v = P.vars.map(() => '0'); v[Q.xi] = String(M * e); v[Q.zi] = String(N / sQ); if (okV(v) && !sols.some(w => w.join() === v.join())) sols.push(v); }
-        Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, descentData: D, cert: `${pre}; the integer solutions are those with $Y = \pm 1$.` }); }
+        Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, descentData: D, cert: `${pre}; the integer solutions are those with $Y = \\pm 1$.` }); }
       else { const mk = (p, g) => { const [M, e, N] = p; const v = P.vars.map(() => '0'); v[Q.xi] = String(g * M); v[Q.yi] = String(g * e); const w = g * g * N; if (w % sQ) return null; v[Q.zi] = String(w / sQ); return v; };
         const inf = []; for (const p of pts) for (const sg of [1n, -1n]) { const q = [sg * p[0], sg * p[1], p[2]]; const g0 = 10n ** 6n * (sQ < 0n ? -sQ : sQ); const a1 = mk(q, g0), a2 = mk(q, g0 + (sQ < 0n ? -sQ : sQ)); if (a1 && a2 && okV(a1) && okV(a2)) inf.push(q); }
         const zero = P.vars.map(() => '0');
         if (inf.length) { const smp = []; for (const q of inf) for (let g = 1n; g <= 6n; g++) { const v = mk(q, g); if (v && okV(v) && !smp.some(w => w.join() === v.join())) smp.push(v); }
           Object.assign(C, { verdict: 'infinite', order: 'sample', solutions: smp, descentData: D, vtext: `Infinitely many solutions${Object.values(S.cons).some(Boolean) ? ' meeting the constraints' : ''}, all of the form $(gX, gY, g^2 Z)$ with $g \\ge 1$ and $(X, Y, Z)$ one of ${inf.length} primitive points${inf.length <= 8 ? ': ' + inf.map(q => { const zq = q[2] % sQ === 0n ? String(q[2] / sQ) : (sQ < 0n ? '-' : '') + '\\tfrac{' + q[2] + '}{' + (sQ < 0n ? -sQ : sQ) + '}'; return '$(' + q[0] + ', ' + q[1] + ', ' + zq + ')$'; }).join(', ') : ''}.`, cert: `${pre}. Every integer solution is $g$ times one of them (with $${V[Q.zi]}$ scaled by $g^2$), and these meet the constraints for every large $g$.` }); }
-        else Object.assign(C, { final: true, verdict: okV(zero) ? 'complete' : 'none', solutions: okV(zero) ? [zero] : [], descentData: D, vtext: okV(zero) ? 'Complete: only the zero solution.' : 'No solutions.', cert: `${pre}; every integer solution is a multiple of one of these, scaled by $g$ (and $${V[Q.zi]}$ by $g^2$), and none of them meets the constraints for any $g$ (the constraints do not depend on $g \ge 1$).` }); }
+        else Object.assign(C, { final: true, verdict: okV(zero) ? 'complete' : 'none', solutions: okV(zero) ? [zero] : [], descentData: D, vtext: okV(zero) ? 'Complete: only the zero solution.' : 'No solutions.', cert: `${pre}; every integer solution is a multiple of one of these, scaled by $g$ (and $${V[Q.zi]}$ by $g^2$), and none of them meets the constraints for any $g$ (the constraints do not depend on $g \\ge 1$).` }); }
     } }
   if (!C.final && !C.verdict && P.eqs.every(e => e.deg >= 1)) { let lf = null; try { lf = DE.lineFamily(P); } catch (e) { console.warn('line family', e); }
     if (lf) { const anyC = Object.values(S.cons).some(Boolean); const fr = lf.free.map(v => '$' + DE.varTex(v) + '$');
@@ -1443,7 +1443,7 @@ function hurwitzSolver(P, hz, C) {
   const exists = fund.length && (!odd || signsOK);
   const put = t => { const v = P.vars.map(() => '0'); used.forEach((i, j) => { v[i] = t[j].toString(); }); return v; };
   const fundTxt = hz.fund.length ? `the fundamental solutions are ${hz.fund.map(t => '$(' + t.join(', ') + ')$').join(', ')}` : 'there are no fundamental solutions';
-  const proof = `Vieta jumping (Hurwitz 1907): replacing one coordinate by the other root of the quadratic in it, $x_j \mapsto ${A === 1n ? '' : A}\prod_{i \ne j} x_i - x_j$, gives another solution. A positive solution with $x_1 \le \dots \le x_n$ whose largest coordinate can be lowered this way descends; one where it cannot is fundamental, and then $(aQ - 2)\,x_{n-1}^2 \le x_1^2 + \dots + x_{n-2}^2$ and $3 \le aQ \le n$ with $Q = x_1 \cdots x_{n-2}$ (here $a = ${A}$, $n = ${n}$), a finite search: ${fundTxt}.`;
+  const proof = `Vieta jumping (Hurwitz 1907): replacing one coordinate by the other root of the quadratic in it, $x_j \\mapsto ${A === 1n ? '' : A}\\prod_{i \\ne j} x_i - x_j$, gives another solution. A positive solution with $x_1 \\le \\dots \\le x_n$ whose largest coordinate can be lowered this way descends; one where it cannot is fundamental, and then $(aQ - 2)\\,x_{n-1}^2 \\le x_1^2 + \\dots + x_{n-2}^2$ and $3 \\le aQ \\le n$ with $Q = x_1 \\cdots x_{n-2}$ (here $a = ${A}$, $n = ${n}$), a finite search: ${fundTxt}.`;
   const zeroNote = zeroOK ? ' A coordinate equal to 0 forces all of them to be 0.' : '';
   if (!exists) {
     const sols = zeroOK ? [put(used.map(() => 0n))] : [];
@@ -1998,14 +1998,15 @@ function congruentInfo(P) {
   // a triangle with area n: found here, or Zagier's for the class of 157
   let tri = cnTriangle(m);
   if (!tri && m === CN_ZAGIER.n && cnCheck(CN_ZAGIER, [157n, 1n])) tri = { a: CN_ZAGIER.a, b: CN_ZAGIER.b, c: CN_ZAGIER.c, how: 'Zagier' };
-  if (tri) { // scale from area m to area n = m k^2, k = den * sqrt(N/m) / den^2 ... n = N/den^2 and N/m is a square
-    const k = [DE.isqrt(N / m), den]; tri = { ...tri, a: cnMul(tri.a, k), b: cnMul(tri.b, k), c: cnMul(tri.c, k) };
-    tri.ok = cnCheck(tri, F.n);
-  }
-  info.tri = tri && tri.ok ? tri : null;
+  info.tri = tri ? cnScale(tri, info) : null;
   info.torsion = cnTorsionBound(m);
   info.verdict = info.tri ? 'congruent' : info.selmer === 0 ? 'not-selmer' : info.tunnell && !info.tunnell.equal ? 'not-tunnell' : info.heegner ? 'congruent-heegner' : info.tunnell ? 'bsd' : info.rootOdd ? 'bsd-parity' : 'unknown';
   return info;
+}
+function cnScale(tri, info) { // a triangle with area m (squarefree part) -> area n = num/den: n = N/den^2, N/m a square
+  const [num, den] = info.n, k = [DE.isqrt(num * den / info.m), den];
+  const t = { ...tri, a: cnMul(tri.a, k), b: cnMul(tri.b, k), c: cnMul(tri.c, k) };
+  return cnCheck(t, info.n) ? t : null;
 }
 function congruentSolutions(info) { // the user's variables, from the triangle
   const F = info.F, t = info.tri;
@@ -2038,6 +2039,7 @@ const CN_RELIES = {
   selmer: "Monsky's formula for the 2-Selmer rank of $y^2 = x^3 - n^2x$ (appendix to Heath-Brown 1994): Selmer rank 0 forces rank 0",
   heegner: 'the theorems of Heegner (1952) and Monsky (1990): primes $p \\equiv 5, 7 \\pmod 8$ and $2p$ with $p \\equiv 3 \\pmod 4$ are congruent',
   bsd: 'the Birch–Swinnerton-Dyer conjecture for $y^2 = x^3 - n^2x$ (open)',
+  sage: 'a Sage computation (run on SageMathCell from the Analyzer): the rank of $y^2 = x^3 - n^2x$ is 0',
 };
 function cnVerdict() {
   const I = S.cong; if (!I || I.verdict === 'unknown') return null;
@@ -2047,9 +2049,10 @@ function cnVerdict() {
     : { b: 'none', t: `No solutions: $${N}$ is not a congruent number.`, basis: 'cited', relies: [rel], cert: why };
   const inf = curve ? 'Infinitely many rational solutions' : 'Infinitely many solutions';
   switch (I.verdict) {
-    case 'congruent': return { b: 'complete', t: `${inf}: $${N}$ is a congruent number.`, basis: 'verified', cert: `A right triangle with rational sides and area $${N}$ was ${I.tri.how === 'Zagier' ? "taken from Zagier's computation" : 'found by the Analyzer'} and checked exactly. It gives a point of infinite order on $y^2 = x^3 - n^2x$ with $n = ${N}$, so there are infinitely many; see the congruent number card.` };
+    case 'congruent': return { b: 'complete', t: `${inf}: $${N}$ is a congruent number.`, basis: 'verified', cert: `A right triangle with rational sides and area $${N}$ was ${I.tri.how === 'Zagier' ? "taken from Zagier's computation" : I.tri.how === 'Sage' ? 'returned by Sage (from a generator of $E(\\mathbb{Q})$)' : 'found by the Analyzer'} and checked exactly by the Analyzer. It gives a point of infinite order on $y^2 = x^3 - n^2x$ with $n = ${N}$, so there are infinitely many; see the congruent number card.` };
+    case 'not-sage': return none(CN_RELIES.sage, `Sage computed the rank of $y^2 = x^3 - ${I.m}^2x$ to be 0 (${I.sage.how === 'proven' ? "mwrank's 2-descent, a proof" : 'its analytic rank, 0, which makes the rank 0 by Coates–Wiles'}), so the curve has only its four torsion points.`);
     case 'not-selmer': return none(CN_RELIES.selmer, `the 2-Selmer rank of $y^2 = x^3 - ${I.m}^2x$ is 0 (computed by the Analyzer with Monsky's formula), so the curve has rank 0.`);
-    case 'not-tunnell': return none(CN_RELIES.tunnell, `Tunnell's criterion fails ($A_m = ${I.tunnell.A}$, $2B_m = ${2 * I.tunnell.B}$), which rules it out unconditionally.`);
+    case 'not-tunnell': return none(CN_RELIES.tunnell, `Tunnell's criterion fails ($A_{${I.m}} = ${I.tunnell.A}$, $2B_{${I.m}} = ${2 * I.tunnell.B}$), which rules it out unconditionally.`);
     case 'congruent-heegner': return { b: 'complete', t: `${inf}: $${N}$ is a congruent number.`, basis: 'cited', relies: [CN_RELIES.heegner], cert: `${I.heegner === 'prime' ? `$${I.m}$ is a prime $\\equiv ${I.r8} \\pmod 8$` : `$${I.m} = 2 \\cdot ${I.m / 2n}$ with $${I.m / 2n} \\equiv 3 \\pmod 4$`}, so it is congruent by a theorem; the Analyzer did not find a triangle (its sides can be enormous).` };
     case 'bsd': case 'bsd-parity': {
       const sols = curve ? `${countText(groupInfo(allSolutions()))} known (the points of order 2)` : 'No solution found';
@@ -2071,11 +2074,14 @@ function cnSageCode(I) {
     `print("Step 2. The rank of E(Q). E.rank() runs mwrank's 2-descent; it raises an error rather than guess when the descent is inconclusive.")`,
     `try:`,
     `    r = E.rank(only_use_mwrank=False)`,
+    `    how = "proven"`,
     `    print("        rank =", r, "(proven)")`,
     `except (RuntimeError, ValueError) as err:`,
     `    print("        mwrank could not settle the rank:", err)`,
     `    r = E.analytic_rank()`,
+    `    how = "analytic"`,
     `    print("        analytic rank =", r, "(a theorem when it is 0 or 1, by Gross-Zagier-Kolyvagin; otherwise a guess)")`,
+    `print("RANK", r, how)   # one line for the Analyzer to read back`,
     `if r == 0:`,
     `    print("Step 3. Rank 0: E(Q) is just the 4 torsion points, so there is no triangle with area", n, "and", n, "is NOT congruent.")`,
     `else:`,
@@ -2092,6 +2098,7 @@ function cnSageCode(I) {
     `    print("  2. b =", b)`,
     `    print("  3. c =", c)`,
     `    print("Check: a^2 + b^2 == c^2 is", a^2 + b^2 == c^2, "; area a*b/2 ==", n, "is", a*b/2 == n)`,
+    `    print("TRIANGLE", a, b, c)   # one line for the Analyzer to read back and recheck`,
     `    print("Every multiple k*P (k = 2, 3, ...) gives another triangle, so there are infinitely many.")`,
     `    print("Canonical height of P (bigger means bigger numbers):", P.height())`,
   ].join('\n');
@@ -2121,24 +2128,28 @@ const CN_ABOUT = 'The congruent number curve. The Sage code computes the rank of
 function congruentCard() {
   const I = S.cong; if (!I) return '';
   const N = cnNTex(I), F = I.F, m = I.m, sameM = I.n[1] === 1n && I.n[0] === m;
-  const red = F.form === 'triangle' ? `The system asks for a right triangle with rational sides and area $${N}$; a number that is such an area is called congruent. With $n = ${sameM ? m : 'n'}$ and $E: y^2 = x^3 - n^2x$, a triangle with legs $a, b$ and hypotenuse $c$ (all positive) gives the point $(x, y) = ((c/2)^2, (a^2 - b^2)c/8)$, and then $x$, $x - n$ and $x + n$ are the squares of $c/2$, $(a - b)/2$ and $(a + b)/2$. Conversely, a rational point with $y \\ne 0$ whose $x$, $x - n$, $x + n$ are all squares gives back the legs $\\sqrt{x + n} \\pm \\sqrt{x - n}$ and $c = 2\\sqrt{x}$; swapping the legs changes the sign of $y$. Those points are exactly the doubles $2Q$ of rational points other than the torsion points $O$, $(0, 0)$, $(\\pm n, 0)$, so they are the non-torsion points of $2E(\\mathbb{Q})$. Hence triangles exist exactly when $E$ has a point of infinite order (positive rank), and then there are infinitely many. Rank 0 means that $E(\\mathbb{Q})$ consists of those four torsion points only, so there is no triangle.`
+  const red = F.form === 'triangle' ? `The system asks for a right triangle with rational sides and area $${N}$; a number that is such an area is called congruent. With $n = ${m}$${sameM ? '' : ` (the squarefree part of $${N}$: multiplying a triangle's sides by $k$ multiplies its area by $k^2$, so $${N}$ has the same answer as $${m}$)`} and $E: y^2 = x^3 - n^2x$, a triangle with legs $a, b$ and hypotenuse $c$ (all positive) gives the point $(x, y) = ((c/2)^2, (a^2 - b^2)c/8)$, and then $x$, $x - n$ and $x + n$ are the squares of $c/2$, $(a - b)/2$ and $(a + b)/2$. Conversely, a rational point with $y \\ne 0$ whose $x$, $x - n$, $x + n$ are all squares gives back the legs $\\sqrt{x + n} \\pm \\sqrt{x - n}$ and $c = 2\\sqrt{x}$; swapping the legs changes the sign of $y$. Those points are exactly the doubles $2Q$ of rational points other than the torsion points $O$, $(0, 0)$, $(\\pm n, 0)$, so they are the non-torsion points of $2E(\\mathbb{Q})$. Hence triangles exist exactly when $E$ has a point of infinite order (positive rank), and then there are infinitely many. Rank 0 means that $E(\\mathbb{Q})$ consists of those four torsion points only, so there is no triangle.`
     : F.form === 'ap' ? `This asks for three rational squares $x^2 - ${N}$, $x^2$, $x^2 + ${N}$ in arithmetic progression with common difference $${N}$. They exist exactly when $${N}$ is a congruent number (the area of a right triangle with rational sides $a, b, c$: take $x = c/2$), and then there are infinitely many.`
     : `This is the congruent number curve. Besides its points of order 2, $(0, 0)$ and $(\\pm ${N}, 0)$, it has rational points exactly when $${N}$ is a congruent number (the area of a right triangle with rational sides), and then infinitely many.`;
-  const scale = sameM ? '' : `Multiplying a triangle's sides by $k$ multiplies its area by $k^2$, so $${N}$ has the same answer as its squarefree part $m = ${m}$.`;
+  const scale = sameM || F.form === 'triangle' ? '' : `Multiplying a triangle's sides by $k$ multiplies its area by $k^2$, so $${N}$ has the same answer as its squarefree part $n = ${m}$; below, $E$ is $y^2 = x^3 - n^2x$ with $n = ${m}$.`;
   const P = [red, scale];
   if (I.tri) {
     const t = I.tri, big = [t.a, t.b, t.c].some(x => cnDigits(x) > 30);
-    P.push(`**A triangle.** $a = ${cnFracTex(t.a)}$, $b = ${cnFracTex(t.b)}$, $c = ${cnFracTex(t.c)}$${big ? ` (numbers of up to ${cnDigits(t.c)} digits, shown abbreviated)` : ''}. ${t.how === 'Zagier' ? "This is Zagier's triangle for $157$, as given in Koblitz's book; the Analyzer" : `Found by the Analyzer from $${t.how.replace(/ /g, '\\ ')}$ (legs $r^2 - s^2$, $2rs$, scaled), and the Analyzer`} checked $a^2 + b^2 = c^2$ and $ab/2 = ${N}$ exactly. The point it gives has $y \\ne 0$, so it has infinite order: the torsion subgroup's order divides $\\#E(\\mathbb{F}_p) = p + 1$ for each prime $p \\equiv 3 \\pmod 4$ not dividing $2m$ (here $p = ${I.torsion.ps.join(', ')}$, with gcd $${I.torsion.g}$), and the four points with $y = 0$ already account for it.`);
+    P.push(`**A triangle.** $a = ${cnFracTex(t.a)}$, $b = ${cnFracTex(t.b)}$, $c = ${cnFracTex(t.c)}$${big ? ` (numbers of up to ${cnDigits(t.c)} digits, shown abbreviated)` : ''}. ${t.how === 'Zagier' ? "This is Zagier's triangle for $157$, as given in Koblitz's book; the Analyzer" : t.how === 'Sage' ? 'Returned by Sage (the triangle of a generator of $E(\\mathbb{Q})$), and the Analyzer' : `Found by the Analyzer from $${t.how.replace(/ /g, '\\ ')}$ (legs $r^2 - s^2$, $2rs$, scaled), and the Analyzer`} checked $a^2 + b^2 = c^2$ and $ab/2 = ${N}$ exactly. The point it gives has $y \\ne 0$, so it has infinite order: the torsion subgroup's order divides $\\#E(\\mathbb{F}_p) = p + 1$ for each prime $p \\equiv 3 \\pmod 4$ not dividing $2n$ (here $p = ${I.torsion.ps.join(', ')}$, with gcd $${I.torsion.g}$), and the four points with $y = 0$ already account for it.`);
   }
   const T = I.tunnell;
-  if (T) P.push(`**Tunnell's test.** For squarefree ${T.even ? 'even' : 'odd'} $m$, let $A_m$ and $B_m$ count the integer solutions of $${T.form1} = ${T.even ? 'm/2' : 'm'}$ and $${T.form2} = ${T.even ? 'm/2' : 'm'}$. Here $m = ${m}$, and $A_{${m}} = ${T.A}$, $B_{${m}} = ${T.B}$. If $m$ is congruent then $A_m = 2B_m$: this direction is a theorem (Tunnell, using Coates–Wiles). The converse, $A_m = 2B_m \\Rightarrow m$ congruent, holds if the Birch–Swinnerton-Dyer conjecture holds for $E$. ${T.equal ? (I.tri || I.heegner ? 'So $A_m = 2B_m$, as it must be.' : 'So $A_m = 2B_m$, and $m$ is congruent if BSD holds.') : 'So $A_m \\ne 2B_m$, and $m$ is <i>not</i> congruent; no conjecture needed.'}`);
+  if (T) P.push(`**Tunnell's test.** For squarefree ${T.even ? 'even' : 'odd'} $n$, let $A_n$ and $B_n$ count the integer solutions of $${T.form1} = ${T.even ? 'n/2' : 'n'}$ and $${T.form2} = ${T.even ? 'n/2' : 'n'}$. Here $n = ${m}$, and $A_{${m}} = ${T.A}$, $B_{${m}} = ${T.B}$. If $n$ is congruent then $A_n = 2B_n$: this direction is a theorem (Tunnell, using Coates–Wiles). The converse, $A_n = 2B_n \\Rightarrow n$ congruent, holds if the Birch–Swinnerton-Dyer conjecture holds for $E$. ${T.equal ? (I.tri || I.heegner ? 'So $A_n = 2B_n$, as it must be.' : 'So $A_n = 2B_n$, and $n$ is congruent if BSD holds.') : 'So $A_n \\ne 2B_n$, and $n$ is <i>not</i> congruent; no conjecture needed.'}`);
   else P.push(`**Tunnell's test.** Counting representations of $${m}$ by Tunnell's ternary forms is too large for the Analyzer.`);
-  if (I.selmer != null) P.push(`**2-Selmer rank.** $s(m) = ${I.selmer}$, computed by the Analyzer from Monsky's matrix of Legendre symbols. The rank of $E$ is at most $s(m)$, and has the same parity if BSD holds. ${I.selmer === 0 ? 'Since $s(m) = 0$, the rank is 0 and $m$ is not congruent; this is unconditional.' : `$m \\equiv ${I.r8} \\pmod 8$, so the root number of $E$ is $${I.rootOdd ? '-1' : '+1'}$${I.rootOdd ? ': under BSD the rank is odd, so positive, and every squarefree $m \\equiv 5, 6, 7 \\pmod 8$ would be congruent' : ''}.`}`);
-  P.push(`**What is known unconditionally.** Primes $p \\equiv 3 \\pmod 8$ are not congruent (Genocchi, 1855). Primes $p \\equiv 5, 7 \\pmod 8$ and $2p$ for $p \\equiv 3 \\pmod 4$ are congruent (Heegner 1952, Monsky 1990), by Heegner points. Tian (2014) proved that every residue class $5, 6, 7 \\pmod 8$ contains infinitely many squarefree congruent numbers with any given number of prime factors. That every $n \\equiv 5, 6, 7 \\pmod 8$ is congruent is a consequence of BSD and is open in general. Triangles can be enormous: for $157$ the simplest one (Zagier) has a hypotenuse whose numerator has $48$ digits.${I.heegner ? ` For this $m$, the Heegner/Monsky theorem applies, so $m$ is congruent.` : ''}`);
-  P.push('Sage code that computes the rank and a triangle is under Compute elsewhere.');
+  if (I.selmer != null) P.push(`**2-Selmer rank.** $s(n) = ${I.selmer}$, computed by the Analyzer from Monsky's matrix of Legendre symbols. The rank of $E$ is at most $s(n)$, and has the same parity if BSD holds. ${I.selmer === 0 ? 'Since $s(n) = 0$, the rank is 0 and $n$ is not congruent; this is unconditional.' : `$n \\equiv ${I.r8} \\pmod 8$, so the root number of $E$ is $${I.rootOdd ? '-1' : '+1'}$${I.rootOdd ? ': under BSD the rank is odd, so positive, and every squarefree $n \\equiv 5, 6, 7 \\pmod 8$ would be congruent' : ''}.`}`);
+  P.push(`**What is known unconditionally.** Primes $p \\equiv 3 \\pmod 8$ are not congruent (Genocchi, 1855). Primes $p \\equiv 5, 7 \\pmod 8$ and $2p$ for $p \\equiv 3 \\pmod 4$ are congruent (Heegner 1952, Monsky 1990), by Heegner points. Tian (2014) proved that every residue class $5, 6, 7 \\pmod 8$ contains infinitely many squarefree congruent numbers with any given number of prime factors. That every $n \\equiv 5, 6, 7 \\pmod 8$ is congruent is a consequence of BSD and is open in general. Triangles can be enormous: for $157$ the simplest one (Zagier) has a hypotenuse whose numerator has $48$ digits.${I.heegner ? ` For $n = ${m}$, the Heegner/Monsky theorem applies, so $n$ is congruent.` : ''}`);
+  const G = I.sage || {};
+  if (G.state === 'done' && G.rank != null) P.push(`**Sage.** SageMathCell computed the rank of $E$: $${G.rank}$ (${G.how === 'proven' ? "mwrank's 2-descent, a proof" : 'the analytic rank; a theorem when it is 0 or 1'}).${G.rank === 0 ? ` So $E(\\mathbb{Q})$ is the four torsion points and $n = ${m}$ is not congruent.` : G.bad ? ' Its triangle did not check, so the Analyzer ignored it.' : I.tri && I.tri.how === 'Sage' ? ' The triangle above came from its generator.' : ''}`);
+  const sageMsg = G.state === 'running' ? 'Running in SageMathCell (this can take a minute)…' : G.state === 'error' ? G.msg : '';
+  P.push(`${G.state === 'done' ? 'The' : 'Run in Sage computes the rank of $E$ and, when it is positive, a triangle from a generator, on the public SageMathCell server (only when you click); the Analyzer rechecks the triangle exactly. The'} Sage code is under Compute elsewhere.`);
+  const btn = G.state === 'done' ? '' : `<div class="row"><button class="am-btn" id="runCnSage"${G.state === 'running' ? ' disabled' : ''}>Run in Sage</button><span class="msg${G.state === 'error' ? ' bad' : ''}">${esc(sageMsg)}</span></div>`;
   const refs = (`<ul class="refs">${['tunnell', 'coateswiles', 'heathbrown94', 'heegner52', 'monsky90', 'tian14', 'koblitz'].map(refItem).join('')}</ul>`);
-  const lab = { congruent: ['complete', 'congruent'], 'congruent-heegner': ['complete', 'congruent'], 'not-selmer': ['none', 'not congruent'], 'not-tunnell': ['none', 'not congruent'], bsd: ['partial', 'congruent under BSD'], 'bsd-parity': ['partial', 'congruent under BSD'], unknown: ['partial', 'undecided'] }[I.verdict];
-  return `<div class="card" data-x="congruent"><h4>Congruent number problem${tipBtn('congruent')} ${badge(lab[0], lab[1])}</h4>${P.filter(Boolean).map(t => `<p>${richInline(t)}</p>`).join('')}${refs}</div>`;
+  const lab = { 'not-sage': ['none', 'not congruent'], congruent: ['complete', 'congruent'], 'congruent-heegner': ['complete', 'congruent'], 'not-selmer': ['none', 'not congruent'], 'not-tunnell': ['none', 'not congruent'], bsd: ['partial', 'congruent under BSD'], 'bsd-parity': ['partial', 'congruent under BSD'], unknown: ['partial', 'undecided'] }[I.verdict];
+  return `<div class="card" data-x="congruent"><h4>Congruent number problem${tipBtn('congruent')} ${badge(lab[0], lab[1])}</h4>${P.filter(Boolean).map(t => `<p>${richInline(t)}</p>`).join('')}${btn}${refs}</div>`;
 }
 
 /* ---------------- verdict ---------------- */
@@ -2348,7 +2359,7 @@ function proofCard() { // built from the analyzed snapshot (S.ran), never from s
 }
 function cnClaim(v) { // the congruent-number claim on the proof card: the numbers the replay script recomputes
   const I = S.cong, c = { basis: v.basis || 'verified', kind: 'congruent-number', statement: plainCert(v.t + ' ' + (v.cert || '')), n: cnFrac(I.n), m: Number(I.m) };
-  if (I.tri) c.triangle = { a: cnFrac(I.tri.a), b: cnFrac(I.tri.b), c: cnFrac(I.tri.c), source: I.tri.how === 'Zagier' ? "Zagier (in Koblitz's book), checked exactly" : `found by the Analyzer (${I.tri.how})` };
+  if (I.tri) c.triangle = { a: cnFrac(I.tri.a), b: cnFrac(I.tri.b), c: cnFrac(I.tri.c), source: I.tri.how === 'Zagier' ? "Zagier (in Koblitz's book), checked exactly" : I.tri.how === 'Sage' ? 'returned by Sage from a generator, checked exactly by the Analyzer' : `found by the Analyzer (${I.tri.how})` };
   if (I.tunnell) c.tunnell = { A: I.tunnell.A, B: I.tunnell.B, forms: [I.tunnell.form1, I.tunnell.form2], N: I.tunnell.N };
   if (I.selmer != null) c.selmer_rank = I.selmer;
   c.relies_on = (v.reliesOn || []).map(plainCert);
@@ -2855,7 +2866,7 @@ function renderExpo() {
 function expoElsewhere() {
   const c = S.code, el = $('#elsewhere'); if (!c) { el.innerHTML = ''; return; }
   const pyBtn = PY.state === 'ready' ? '<button class="am-btn" id="runPy">Run SymPy here</button>' : PY.state === 'loading' ? '<span class="note">Loading Python…</span>' : PY.state === 'failed' ? '<span class="note">Python could not load here.</span>' : '<button class="am-btn" id="loadPy">Load Python (≈15 MB)</button>';
-  el.innerHTML = `<div class="sec" data-x="elsewhere"><span class="am-label">Compute elsewhere</span></div><div class="card">${c.about ? `<p class="about-code">${proseHtml(c.about)}</p>` : ''}
+  el.innerHTML = `<div class="sec" data-x="elsewhere"><span class="am-label">Compute elsewhere</span></div><div class="card">${c.about ? `<p class="about-code">${richInline(c.about)}</p>` : ''}
     ${codeBlock('codeSage', 'Sage', c.sage, `<a class="am-btn" href="${esc(sagecellUrl(c.sage))}" target="_blank" rel="noopener">Open in SageMathCell</a>`)}
     ${codeBlock('codeMagma', 'Magma', c.magma, `<a class="am-btn" href="http://magma.maths.usyd.edu.au/calc/" target="_blank" rel="noopener">Magma calculator</a>`)}
     ${codeBlock('codePy', 'SymPy (runs in your browser)', c.sympy, pyBtn)}<pre id="pyOut" hidden></pre></div>`;
@@ -2873,7 +2884,7 @@ function renderElsewhere() {
   const P = S.P, el = $('#elsewhere'); if (!P || !P.ok || !S.code) { el.innerHTML = ''; return; }
   const c = S.code; const pyBtn = PY.state === 'ready' ? '<button class="am-btn" id="runPy">Run SymPy here</button>' : PY.state === 'loading' ? '<span class="note">Loading Python…</span>' : PY.state === 'failed' ? `<span class="note">Python could not load here${PY.err ? ': ' + esc(PY.err) : ''}.</span>` : '<button class="am-btn" id="loadPy">Load Python (≈15 MB)</button>';
   el.innerHTML = `<div class="sec" data-x="elsewhere"><span class="am-label">Compute elsewhere</span></div><div class="card">
-    ${c.about ? `<p class="about-code">${proseHtml(c.about)}</p>` : ''}
+    ${c.about ? `<p class="about-code">${richInline(c.about)}</p>` : ''}
     ${codeBlock('codeSage', 'Sage', c.sage, `<a class="am-btn" href="${esc(sagecellUrl(c.sage))}" target="_blank" rel="noopener">Open in SageMathCell</a>`)}
     ${/SOLUTIONS/.test(c.sage) && S.domain === 'Z' ? (certFor(P) ? certDoneHtml(certFor(P)) : `<div class="form" id="certBox"><span class="note">This Sage code proves its answer. To certify the complete list here:</span><ol class="note certsteps"><li>Run the code: click <em>Open in SageMathCell</em> and press <em>Evaluate</em> there (the code is already filled in), or run it in your own Sage.</li><li>Copy the line of output that starts with <code>SOLUTIONS</code>.</li><li>Paste it below and click <em>Certify</em>.</li></ol><textarea class="am-input" id="sageOut" placeholder="SOLUTIONS [(...), ...]" style="font-family:var(--mono);font-size:13px;min-height:60px"></textarea><div class="row"><button class="am-btn" id="runSage">Run in Sage</button><button class="am-btn" id="certify">Certify</button><span class="msg" id="certMsg"></span></div><p class="note">Run in Sage sends this code to the public SageMathCell server (sagecell.sagemath.org), only when you click, and certifies from its output.</p></div>`) : ''}
     ${codeBlock('codeMagma', 'Magma', c.magma, `<a class="am-btn" href="http://magma.maths.usyd.edu.au/calc/" target="_blank" rel="noopener">Magma calculator</a>`)}
@@ -2888,9 +2899,33 @@ document.addEventListener('click', async e => {
   if (e.target.id === 'toggleTrivial') { S.showTrivial = !S.showTrivial; renderSolutions(); renderVerdict(); return; }
   if (e.target.id === 'certify') { certifyFromSage(); return; }
   if (e.target.id === 'runSage') { runInSage(); return; }
+  if (e.target.id === 'runCnSage') { runCnSage(); return; }
   if (e.target.id === 'runPy') { const out = $('#pyOut'); out.hidden = false; out.textContent = 'Running…'; try { out.textContent = await py(S.code.sympy, 60000) || '(no output)'; } catch (err) { out.textContent = String(err.message); } }
 });
 
+async function runCnSage() { // the congruent number card: rank and a triangle from SageMathCell, triangle rechecked exactly
+  const I = S.cong; if (!I || (I.sage && I.sage.state === 'running')) return; const runId = S.runId;
+  const fail = msg => { I.sage = { state: 'error', msg }; };
+  I.sage = { state: 'running' }; renderAll();
+  try {
+    const body = new URLSearchParams({ code: cnSageCode(I), accepted_tos: 'true' });
+    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 180000);
+    const r = await fetch('https://sagecell.sagemath.org/service', { method: 'POST', body, signal: ctl.signal }); clearTimeout(timer);
+    const j = await r.json(); if (runId !== S.runId || S.cong !== I) return;
+    const out = String(j.stdout || ''), rk = out.match(/^RANK (\d+) (proven|analytic)/m), tr = out.match(/^TRIANGLE (\S+) (\S+) (\S+)/m);
+    if (!j.success && !rk) fail('Sage reported an error: ' + String((j.stderr || j.stdout || '').split('\n').filter(Boolean).slice(-1)[0] || 'unknown').slice(0, 200));
+    else if (!rk) fail('Sage ran, but did not report the rank (it may have hit its time limit).');
+    else {
+      I.sage = { state: 'done', rank: Number(rk[1]), how: rk[2] };
+      const q = x => { const [a, b = '1'] = x.split('/'); return cnRed([BigInt(a), BigInt(b)]); };
+      if (tr) { let t = null; try { t = { a: q(tr[1]), b: q(tr[2]), c: q(tr[3]), how: 'Sage' }; } catch (e) { t = null; }
+        const ok = t && cnCheck(t, [I.m, 1n]) && cnScale(t, I);
+        if (ok) { if (!I.tri) { I.tri = ok; I.verdict = 'congruent'; } } else I.sage.bad = true; }
+      else if (I.sage.rank === 0 && !I.tri && (I.sage.how === 'proven' || I.verdict !== 'congruent-heegner')) I.verdict = 'not-sage';
+    }
+  } catch (err) { if (runId !== S.runId) return; fail('Could not reach SageMathCell from here (' + (err.name === 'AbortError' ? 'timed out' : 'blocked or offline') + '). Use Open in SageMathCell under Compute elsewhere.'); }
+  allSolutions.memo = null; renderAll(); plotFit();
+}
 async function runInSage() { // SageMathCell's stateless service: POST the code, read stdout (on click only)
   const msg = $('#certMsg'), btn = $('#runSage'); const say = (t, bad) => { msg.textContent = t; msg.className = 'msg' + (bad ? ' bad' : ''); };
   const code = S.code && S.code.sage; if (!code) return; const runId = S.runId;

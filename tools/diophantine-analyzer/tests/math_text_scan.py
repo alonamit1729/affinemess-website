@@ -1,7 +1,9 @@
 # Flags mathematics written as plain text in what the page shows (Alon, 2026-12-06: every formula goes through
 # LaTeX/KaTeX). Runs the benchmark problems and the Examples menu on the artifact build, opens About, and looks at
 # every text node outside KaTeX output, code, inputs and buttons for Unicode math: super/subscripts, relation
-# signs, radicals, or x^2-style powers.
+# signs, radicals, or x^2-style powers. Also flags $...$ TeX that was shown with its dollar signs instead of typeset
+# (prose rendered without the $-aware renderer, e.g. a Compute elsewhere blurb), and KaTeX radicals whose SVG path
+# was broken by a <br> (a raw newline in KaTeX output turned into a line break by the prose renderer).
 #   python3 src/build.py && python3 tests/math_text_scan.py [--quick]   (exit 1 if anything is flagged)
 import asyncio, json, os, re, sys
 from playwright.async_api import async_playwright
@@ -12,7 +14,12 @@ SCAN = r'''(() => {
   const RAW = /[²³⁴⁵⁶⁷⁸⁹⁰¹ⁿ₀₁₂₃₄₅₆₇₈₉≤≥≡≢≠√∑∏∞⌊⌋]|\b[a-zA-Z]\s?\^\s?[0-9a-z({]|\b\d+\^\d/;
   const skip = el => el.closest('.katex, .mv, code, pre, textarea, input, select, option, button, .am-btn, script, style, .bigeq, [data-raw-ok]');
   const out = new Set(), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  for (let n; (n = w.nextNode());) { const p = n.parentElement; if (!p || skip(p)) continue; const t = n.textContent; const m = RAW.exec(t); if (m) { const i = Math.max(0, m.index - 70); out.add((i ? '…' : '') + t.slice(i, m.index + 90).trim()); } }
+  const DOLLAR = /\$(?=[A-Za-z\\{(0-9^_])|(?<=[A-Za-z0-9}^_)])\$/;
+  const isK = el => el && el.nodeType === 1 && (el.classList.contains('katex') || el.classList.contains('mv') || !!el.querySelector('.katex'));
+  for (let n; (n = w.nextNode());) { const p = n.parentElement; if (!p || skip(p)) continue; const t = n.textContent; const m = RAW.exec(t); if (m) { const i = Math.max(0, m.index - 70); out.add((i ? '…' : '') + t.slice(i, m.index + 90).trim()); }
+    const d = DOLLAR.exec(t) || (/\$\s*$/.test(t) && isK(n.nextSibling) ? { index: t.lastIndexOf('$') } : null) || (/^\s*\$/.test(t) && isK(n.previousSibling) ? { index: t.indexOf('$') } : null);
+    if (d) { const i = Math.max(0, d.index - 70); out.add('LITERAL $: ' + (i ? '…' : '') + t.slice(i, d.index + 90).trim()); } }
+  document.querySelectorAll('.katex svg path').forEach(pa => { if (/</.test(pa.getAttribute('d') || '')) out.add('BROKEN SVG in KaTeX: ' + (pa.closest('.katex').textContent || '').slice(0, 80)); });
   return [...out];
 })()'''
 async def settle(pg):
