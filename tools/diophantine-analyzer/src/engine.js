@@ -962,7 +962,7 @@ function famCongruence(cl, n) {
   return null;
 }
 function famFromClosure(P, cl, opts) { // eqs empty: free variables are parameters; restrict to a ray, check the constraints
-  const n = P.vars.length; const free = [...Array(n).keys()].filter(i => !cl.assign[i]);
+  const n = P.vars.length; const free = [...Array(n).keys()].filter(i => !cl.assign[i] || (cl.param || []).includes(i));
   const coord = [...Array(n).keys()].map(i => cl.assign[i] || fpVar(n, i));
   if (!free.length) return null;
   const f0 = free[0], m = Math.min(free.length, 4);
@@ -981,7 +981,7 @@ function famFromClosure(P, cl, opts) { // eqs empty: free variables are paramete
 // substitution candidates: x_j = k, x_j = a x_i + b
 function famSubs(n, wide) {
   const out = [];
-  for (let j = 0; j < n; j++) for (const k of [0n, 1n, -1n, 2n, -2n, 3n, -3n]) out.push({ j, k });
+  for (let j = 0; j < n; j++) for (const k of [0n, 1n, -1n, 2n, -2n, 3n, -3n, 4n, 5n, 6n, -4n, -5n, -6n]) out.push({ j, k });
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (i !== j) for (const a of [1n, -1n, 2n, -2n]) for (const b of [0n, 1n, -1n, 2n, -2n, 3n, -3n]) out.push({ j, i, a, b });
   return out;
 }
@@ -995,15 +995,16 @@ function famPell(P, cl, deadline) {
   const n = P.vars.length; if (cl.eqs.length !== 1) return null; const E = cl.eqs[0]; const us = fpUsed(E, n); if (us.length !== 2 || fpDeg(E) !== 2) return null;
   const [i, j] = us; const co = (a, b) => { const e = Array(n).fill(0); e[i] = a; e[j] = b; return E.get(fpKey(e)) || 0n; };
   const dat = { a: co(2, 0), b: co(1, 1), c: co(0, 2), d: co(1, 0), e: co(0, 1), f: co(0, 0) }; dat.D = dat.b * dat.b - 4n * dat.a * dat.c;
-  if (dat.D <= 0n || isSquare(dat.D)) return null;
-  const res = solveBinQuad(dat, { deadline }); if (!res || res.timeout || !res.families || !res.families.length) return null;
+  if (dat.D < 0n || (dat.D > 0n && isSquare(dat.D))) return null;
+  const res = solveBinQuad(dat, { deadline, X: varTex(P.vars[i]), Y: varTex(P.vars[j]) }); if (!res || res.timeout || !res.families || !res.families.length) return null;
   const others = [...Array(n).keys()].filter(q => q !== i && q !== j && !cl.assign[q]);
   const lift = (xy, extra) => { const x = Array(n).fill(0n); x[i] = xy[0]; x[j] = xy[1]; others.forEach((q, k) => { x[q] = extra + BigInt(k); }); return [...Array(n).keys()].map(q => cl.assign[q] ? fpEval(cl.assign[q], x) : x[q]); };
-  for (const fm of res.families) { if (fm.type !== 'orbit') continue;
+  for (const fm of res.families) { const orb = fm.type === 'orbit';
     for (const dir of [1, -1]) for (const extra of [0n, 1n, 5n, 1000n]) {
-      const vs = [25, 26, 27].map(k => lift(bqAt(res, fm, dir * k), extra)); if (!vs.every(v => verify(P, v.map(x => R(x))).ok)) continue;
-      const smp = []; for (let k = 0; k <= 6; k++) { try { const v = lift(bqAt(res, fm, dir * k), extra); if (verify(P, v.map(x => R(x))).ok && !smp.some(w => w.join() === v.join())) smp.push(v); } catch (e) { /* skip */ } }
-      return { pell: { i, j, dat: Object.fromEntries(Object.entries(dat).map(([k, v]) => [k, String(v)])), unit: res.EL.map(String), seed: bqAt(res, fm, 0).map(String), dir, extra: String(extra), others }, sample: smp.map(v => v.map(String)), coord: [...Array(n).keys()].map(q => cl.assign[q] || null) };
+      const far = orb ? [25, 26, 27].map(k => dir * k) : [1000000n, 1000001n, 1000002n].map(k => BigInt(dir) * k);
+      let vs; try { vs = far.map(k => lift(bqAt(res, fm, k), extra)); } catch (e) { continue; } if (!vs.every(v => verify(P, v.map(x => R(x))).ok)) continue;
+      const smp = []; for (let k = 0; k <= 30 && smp.length < 7; k++) { try { const v = lift(bqAt(res, fm, orb ? dir * k : BigInt(dir * k)), extra); if (verify(P, v.map(x => R(x))).ok && !smp.some(w => w.join() === v.join())) smp.push(v); } catch (e) { /* skip */ } }
+      return { pell: { orbit: orb, tex: fm.tex || '', i, j, dat: Object.fromEntries(Object.entries(dat).map(([k, v]) => [k, String(v)])), unit: orb && res.EL ? res.EL.map(String) : null, seed: bqAt(res, fm, orb ? 0 : 0n).map(String), dir, extra: String(extra), others }, sample: smp.map(v => v.map(String)), coord: [...Array(n).keys()].map(q => cl.assign[q] || null) };
     }
   }
   return null;
@@ -1013,7 +1014,9 @@ function famScale(P, seeds) {
   if (P.eqs.length !== 1 || (P.constraints || {}).primitive) return null; const n = P.vars.length; const ts = P.eqs[0].terms; if (ts.length < 2 || n > 6) return null;
   let W = null; const w = Array(n).fill(1);
   const rec = q => { if (W) return; if (q === n) { const d0 = ts[0].e.reduce((s, e, i) => s + e * w[i], 0); if (ts.every(t => t.e.reduce((s, e, i) => s + e * w[i], 0) === d0) && d0 > 0) W = w.slice(); return; } for (let x = 1; x <= 30; x++) { w[q] = x; rec(q + 1); } };
-  if (Math.pow(30, n) > 3e6) return null; rec(0); if (!W) return null;
+  const maxW = Math.max(2, Math.min(30, Math.floor(Math.pow(3e6, 1 / n))));
+  const rec2 = q => { if (W) return; if (q === n) { const d0 = ts[0].e.reduce((s, e, i) => s + e * w[i], 0); if (ts.every(t => t.e.reduce((s, e, i) => s + e * w[i], 0) === d0) && d0 > 0) W = w.slice(); return; } for (let x = 1; x <= maxW; x++) { w[q] = x; rec2(q + 1); } };
+  rec2(0); if (!W) return null;
   for (const s of seeds) { const sv = s.map(BigInt); if (sv.every(x => !x)) continue; const U = sv.map((x, i) => { const c = Array(W[i] + 1).fill(0n); c[W[i]] = x; return upTrim(c); });
     const ck = famCheckUni(P, U); if (!ck) continue; const mem = famMembers(U, 0n, 1n, [2n, 3n, 1000001n]); if (!mem.every(v => verify(P, v.map(x => R(x))).ok)) continue;
     return { scale: { w: W, seed: s.map(String) }, U: U.map(u => u.map(String)), t0: '0', step: '1' }; }
@@ -1051,22 +1054,97 @@ function famQuadric(P, seeds) {
   }
   return null;
 }
+// N(x + y t + z t^2) = x^3 + m y^3 + m^2 z^3 - 3m xyz (t^3 = m, m not a cube) = c: multiplying by a unit of norm 1 maps solutions to solutions
+function famCubicNorm(P, seeds) {
+  if (P.eqs.length !== 1 || P.vars.length !== 3) return null; const n = 3; const E = fpFromTerms(P.eqs[0].terms);
+  const g = e => E.get(fpKey(e)) || 0n; const c3 = g([3, 0, 0]); if (c3 !== 1n && c3 !== -1n) return null; const sg = c3;
+  for (const [i, j, k] of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
+    const e = (a, b, c) => { const v = [0, 0, 0]; v[i] = a; v[j] = b; v[k] = c; return v; };
+    if (g(e(3, 0, 0)) !== sg) continue; const m = g(e(0, 3, 0)) * sg; if (!m || g(e(0, 0, 3)) * sg !== m * m || g(e(1, 1, 1)) * sg !== -3n * m) continue;
+    if (E.size !== 5 || !fpIsConst(new Map([...E].filter(([kk]) => ![e(3, 0, 0), e(0, 3, 0), e(0, 0, 3), e(1, 1, 1)].some(v => fpKey(v) === kk))))) continue;
+    const r = iroot(m < 0n ? -m : m, 3); if (r * r * r === (m < 0n ? -m : m)) continue; // m a cube: the form factors
+    const N = (a, b, c) => a ** 3n + m * b ** 3n + m * m * c ** 3n - 3n * m * a * b * c;
+    let unit = null; for (let a = -6n; a <= 6n && !unit; a++) for (let b = -6n; b <= 6n && !unit; b++) for (let c = -6n; c <= 6n && !unit; c++) if ((b || c) && N(a, b, c) === 1n) unit = [a, b, c];
+    if (!unit) continue;
+    const mul = ([a, b, c], [d, f, h]) => [a * d + m * (b * h + c * f), a * f + b * d + m * c * h, a * h + b * f + c * d];
+    const toV = ([a, b, c]) => { const v = [0n, 0n, 0n]; v[i] = a; v[j] = b; v[k] = c; return v; };
+    for (const s of seeds) { const sv = s.map(BigInt); const q = [sv[i], sv[j], sv[k]]; if (!verify(P, sv.map(x => R(x))).ok) continue;
+      const out = []; let cur = q; for (let t = 0; t < 8; t++) { out.push(toV(cur).map(String)); cur = mul(cur, unit); }
+      if (!out.every(v => verify(P, v.map(x => R(BigInt(x)))).ok)) continue;
+      if (new Set(out.map(v => v.join())).size < out.length) continue;
+      return { cnorm: { m: String(m), order: [i, j, k], unit: unit.map(String), seed: s.map(String) }, sample: out };
+    }
+  }
+  return null;
+}
+// x^2 + y^2 = F(z): put z = g(s) so that every factor of F(g(s)) is a polynomial sum of two squares, then multiply (Brahmagupta–Fibonacci)
+function famTwoSq(P) {
+  if (P.eqs.length !== 1 || P.vars.length !== 3) return null; const n = 3; const E = fpFromTerms(P.eqs[0].terms);
+  const ex = v => { const e = [0, 0, 0]; v.forEach(([i, d]) => { e[i] = d; }); return fpKey(e); };
+  for (const [i, j, k] of [[0, 1, 2], [0, 2, 1], [1, 2, 0]]) {
+    const c = E.get(ex([[i, 2]])); if (c !== 1n && c !== -1n || E.get(ex([[j, 2]])) !== c) continue;
+    const F = new Map(); let ok = true; for (const [kk, v] of E) { if (kk === ex([[i, 2]]) || kk === ex([[j, 2]])) continue; const e = fpExp(kk); if (e[i] || e[j]) { ok = false; break; } F.set(kk, -v * c); }
+    if (!ok || !F.size || fpIsConst(F)) continue;
+    const Fu = fpToUni(F, k); let a = 0; while (a < Fu.length && !Fu[a]) a++; const Qu = Fu.slice(a);
+    const uni = u => { const m = new Map(); u.forEach((x, d) => { if (x) { const e = [0, 0, 0]; e[k] = d; m.set(fpKey(e), x); } }); return m; };
+    const rep = f => { for (let b = 0n; b <= 6n; b++) { const r = fpAdd(f, fpConst(n, -b * b)); if (!r.size) return [fpConst(n, 0n), fpConst(n, b)]; const A = fpSqrt(r, n); if (A && A.size) return [A, fpConst(n, b)]; } return null; };
+    const gauss = ([A, B], [C, D]) => [fpAdd(fpMul(A, C), fpMul(B, D), -1n), fpAdd(fpMul(A, D), fpMul(B, C))];
+    for (const [gname, g] of [['s', fpVar(n, k)], ['s^2+1', fpAdd(fpMul(fpVar(n, k), fpVar(n, k)), fpConst(n, 1n))], ['s^2+4', fpAdd(fpMul(fpVar(n, k), fpVar(n, k)), fpConst(n, 4n))]]) {
+      const sub = [null, null, null]; sub[k] = g; const Q = fpSubst(uni(Qu), n, sub);
+      const rq = rep(Q); if (!rq) continue; let cur = rq;
+      if (a) { const rg = rep(g); if (!rg) continue; for (let q = 0; q < a; q++) cur = gauss(cur, rg); }
+      const assign = [null, null, null]; assign[i] = cur[0]; assign[j] = cur[1]; assign[k] = g;
+      const chk = fpAdd(fpAdd(fpMul(cur[0], cur[0]), fpMul(cur[1], cur[1])), fpSubst(F, n, sub), -1n); if (chk.size) continue;
+      return { assign, eqs: [], param: [k], twosq: { x: P.vars[i], y: P.vars[j], z: P.vars[k], g: gname, a } };
+    }
+  }
+  return null;
+}
+// A v^2 + w^2 G(w) = 0: with v = u w the equation becomes A u^2 + G(w) = 0 (a Pell equation when G is quadratic)
+function famDivide(P, cl) {
+  const n = P.vars.length; if (cl.eqs.length !== 1) return null; const E = cl.eqs[0]; const us = fpUsed(E, n); if (us.length !== 2) return null;
+  for (const [v, w] of [[us[0], us[1]], [us[1], us[0]]]) { if (cl.assign[v] || cl.assign[w]) continue;
+    let A = 0n, ok = true, hi = false; const G = new Map();
+    for (const [kk, c] of E) { const e = fpExp(kk); if (e[v]) { if (e[v] === 2 && !e[w]) { A += c; continue; } ok = false; break; }
+      if (e[w] < 2) { ok = false; break; } if (e[w] > 2) hi = true; const e2 = e.slice(); e2[w] -= 2; G.set(fpKey(e2), c); }
+    if (!ok || !A || !hi) continue;
+    const E2 = fpAdd(G, new Map([[fpKey(Array(n).fill(0).map((x, q) => q === v ? 2 : 0)), A]]));
+    const sub = Array(n).fill(null); sub[v] = fpMul(fpVar(n, v), fpVar(n, w)); const assign = cl.assign.map(a => a ? fpSubst(a, n, sub) : a); assign[v] = sub[v];
+    return { assign, eqs: [E2], divide: { v, w } };
+  }
+  return null;
+}
+// A v^2 + B w^3 + C w^2 = 0 with B = +-1: a nodal cubic, v = s w, w = -(A s^2 + C)/B
+function famNodal(P, cl) {
+  const n = P.vars.length; if (cl.eqs.length !== 1) return null; const E = cl.eqs[0]; const us = fpUsed(E, n); if (us.length !== 2) return null;
+  for (const [v, w] of [[us[0], us[1]], [us[1], us[0]]]) { if (cl.assign[v] || cl.assign[w]) continue;
+    const g = (a, b) => { const e = Array(n).fill(0); e[v] = a; e[w] = b; return E.get(fpKey(e)) || 0n; };
+    const A = g(2, 0), B = g(0, 3), C = g(0, 2); if (!A || (B !== 1n && B !== -1n) || E.size !== (C ? 3 : 2)) continue;
+    const W = fpAdd(fpScale(new Map([[fpKey(Array(n).fill(0).map((x, q) => q === v ? 2 : 0)), A]]), -B), fpConst(n, -B * C)); // -(A s^2 + C)/B with s in v's slot
+    const assign = cl.assign.slice(); const sub = Array(n).fill(null); sub[w] = W; sub[v] = fpMul(fpVar(n, v), W); for (let q = 0; q < n; q++) if (assign[q]) assign[q] = fpSubst(assign[q], n, sub);
+    assign[w] = W; assign[v] = sub[v]; return { assign, eqs: [], param: [v], nodal: { v: P.vars[v], w: P.vars[w] } };
+  }
+  return null;
+}
 function familyFinder(P, opts = {}) {
   if (!P || !P.ok || P.domain !== 'Z' || P.expo) return null; const n = P.vars.length; if (n < 2 || n > 6) return null;
   const deadline = Date.now() + (opts.timeMs || 4000); const seeds = (opts.seeds || []).slice(0, 60);
   const sc = famScale(P, seeds); if (sc) return Object.assign({ method: 'scale' }, sc);
   const np = famNormPower(P); if (np) return Object.assign({ method: 'norm' }, np);
+  const qd0 = famQuadric(P, seeds); if (qd0) return Object.assign({ method: 'quadric' }, qd0);
+  const cn = famCubicNorm(P, seeds); if (cn) return Object.assign({ method: 'cnorm' }, cn);
+  const ts = famTwoSq(P); if (ts) { const f = famFromClosure(P, ts, opts); if (f) return Object.assign({ method: 'affine', depth: 0, twosq: ts.twosq }, f); }
   const eqs0 = P.eqs.map(e => fpFromTerms(e.terms)); const as0 = Array(n).fill(null);
   const tryCl = (cl, depth) => { if (!cl) return null;
     if (!cl.eqs.length) { const f = famFromClosure(P, cl, opts); if (f) return Object.assign({ method: 'affine', depth }, f); }
     const cg = famCongruence(cl, n); if (cg) { const f = famFromClosure(P, cg, opts); if (f) return Object.assign({ method: 'affine', depth, reparam: cg.reparam.map(r => ({ v: P.vars[r.i], C: String(r.C), r: String(r.r) })) }, f); }
     const pl = famPell(P, cl, Math.min(deadline, Date.now() + 400)); if (pl) return Object.assign({ method: 'pell', depth }, pl);
+    const nd = famNodal(P, cl); if (nd) { const f = famFromClosure(P, nd, opts); if (f) return Object.assign({ method: 'affine', depth, nodal: nd.nodal }, f); }
+    const dv = famDivide(P, cl); if (dv) { const pd = famPell(P, dv, Math.min(deadline, Date.now() + 400)); if (pd) return Object.assign({ method: 'pell', depth, divide: dv.divide }, pd); }
     return null; };
   let hit = tryCl(famClose(eqs0, n, as0), 0); if (hit) return hit;
   const subs = famSubs(n);
   for (const s1 of subs) { if (Date.now() > deadline) break; const a1 = famApplySub(eqs0, as0, n, s1); if (!a1) continue; const c1 = famClose(a1.eqs, n, a1.assign); hit = tryCl(c1, 1); if (hit) return Object.assign(hit, { subs: [s1] }); }
-  for (const s1 of subs) { if (Date.now() > deadline) break; const a1 = famApplySub(eqs0, as0, n, s1); if (!a1) continue;
-    for (const s2 of subs) { if (Date.now() > deadline) break; if (s2.j === s1.j) continue; const a2 = famApplySub(a1.eqs, a1.assign, n, s2); if (!a2) continue; hit = tryCl(famClose(a2.eqs, n, a2.assign), 2); if (hit) return Object.assign(hit, { subs: [s1, s2] }); } }
   { // x_i^d + x_j^d with equal coefficients (d odd): x_j = b - x_i lowers the degree; two such pairs can leave a Pell equation
     const E0 = eqs0.length === 1 ? eqs0[0] : null; const dmax = E0 ? fpDeg(E0) : 0;
     if (E0 && dmax === 3) { const pc = i => { const e = Array(n).fill(0); e[i] = 3; return E0.get(fpKey(e)) || 0n; }; const pairs = [];
@@ -1076,6 +1154,8 @@ function familyFinder(P, opts = {}) {
           const as = as0.slice(); as[j] = sub[j]; as[l] = sub[l]; const cl = famClose([fpSubst(E0, n, sub)], n, as); if (!cl || cl.eqs.length !== 1 || fpDeg(cl.eqs[0]) !== 2) continue;
           const pl = famPell(P, cl, Date.now() + 150); if (pl) return Object.assign({ method: 'pell', depth: 2, subs: [{ j, i, a: -1n, b: b1 }, { j: l, i: k, a: -1n, b: b2 }] }, pl); } } }
   }
+  for (const s1 of subs) { if (Date.now() > deadline) break; const a1 = famApplySub(eqs0, as0, n, s1); if (!a1) continue;
+    for (const s2 of subs) { if (Date.now() > deadline) break; if (s2.j === s1.j) continue; const a2 = famApplySub(a1.eqs, a1.assign, n, s2); if (!a2) continue; hit = tryCl(famClose(a2.eqs, n, a2.assign), 2); if (hit) return Object.assign(hit, { subs: [s1, s2] }); } }
   const qd = famQuadric(P, seeds); if (qd) return Object.assign({ method: 'quadric' }, qd);
   return null;
 }
@@ -1106,8 +1186,8 @@ function xFamily(X, opts = {}) {
   const okv = v => { try { return xVerify(X, v).ok; } catch (e) { return false; } };
   // (1) c * b^(m z) + (weighted-homogeneous polynomial) = 0: x_i -> b^(m w_i s) x_i, z -> z + d s
   const ex = X.terms.filter(t => t.f.length);
-  if (!cons.primitive && ex.length === 1 && ex[0].f.length === 1 && ex[0].p.every(x => !x) && ex[0].f[0].b !== undefined && !ex[0].f[0].fact && babs(ex[0].f[0].b) > 1n) {
-    const z = ex[0].f[0].n, m = ex[0].f[0].m, b = ex[0].f[0].b; const poly = X.terms.filter(t => !t.f.length);
+  if (!cons.primitive && ex.length === 1 && ex[0].f.length >= 1 && ex[0].p.every(x => !x) && ex[0].f.every(g => g.b !== undefined && !g.fact && g.b > 1n && g.n === ex[0].f[0].n)) {
+    const z = ex[0].f[0].n, m = 1, b = ex[0].f.reduce((a, g) => a * g.b ** BigInt(g.m), 1n); const poly = X.terms.filter(t => !t.f.length);
     if (poly.length && poly.every(t => !t.p[z])) { const vs = [...Array(n).keys()].filter(i => i !== z); let W = null; const w = Array(n).fill(0);
       const rec = q => { if (W) return; if (q === vs.length) { const d0 = poly[0].p.reduce((s, e, i) => s + e * w[i], 0); if (d0 > 0 && poly.every(t => t.p.reduce((s, e, i) => s + e * w[i], 0) === d0)) W = { w: w.slice(), d: d0 }; return; } for (let x = 1; x <= 12; x++) { w[vs[q]] = x; rec(q + 1); } };
       if (Math.pow(12, vs.length) < 3e6) rec(0);
@@ -1150,6 +1230,27 @@ function xFamily(X, opts = {}) {
     }
   }
   return null;
+}
+// A x^n + B y^n = m with |m| = 1 after dividing by gcd(A, B), n >= 3. Bennett (2001): |a X^n - b Y^n| = 1 has at most one
+// solution in positive integers, so once a search finds it, the list is complete. With a = b = 1 there is none (consecutive n-th powers).
+function binomialThue(P, maxY = 200000) {
+  if (P.domain !== 'Z' || P.eqs.length !== 1 || P.vars.length !== 2) return null;
+  let A = 0n, B = 0n, m = 0n, n = 0;
+  for (const t of P.eqs[0].terms) { const [p, q] = t.e; if (!p && !q) { m -= t.c; continue; } if (p && q) return null;
+    const d = p || q; if (n && d !== n) return null; n = d; if (p) { if (A) return null; A = t.c; } else { if (B) return null; B = t.c; } }
+  if (n < 3 || !A || !B) return null;
+  const ab = x => x < 0n ? -x : x; const g = bgcd(A, B);
+  if (m % g) return { solutions: [], indivisible: true, n, A: String(A), B: String(B), m: String(m) };
+  A /= g; B /= g; m /= g; if (m !== 1n && m !== -1n) return null;
+  const a = ab(A), b = ab(B), N = BigInt(n);
+  const pos = []; // positive X, Y with |a X^n - b Y^n| = 1
+  if (!(a === 1n && b === 1n)) for (let Y = 1n; Y <= BigInt(maxY) && pos.length < 2; Y++) { const bY = b * Y ** N;
+    for (const r of [bY + 1n, bY - 1n]) { if (r <= 0n || r % a) continue; const X = iroot(r / a, n); if (X > 0n && X ** N === r / a) pos.push([X, Y]); } }
+  if (pos.length > 1) return null; // cannot happen by Bennett's theorem; refuse rather than guess
+  if (!pos.length && !(a === 1n && b === 1n)) return null; // none found: the one allowed solution could lie beyond the search
+  const cand = [[1n, 0n], [-1n, 0n], [0n, 1n], [0n, -1n]]; if (pos.length) { const [X, Y] = pos[0]; for (const sx of [1n, -1n]) for (const sy of [1n, -1n]) cand.push([sx * X, sy * Y]); }
+  const sols = []; for (const [x, y] of cand) if (A * x ** N + B * y ** N === m && verify(P, [R(x), R(y)]).ok && !sols.some(v => v[0] === String(x) && v[1] === String(y))) sols.push([String(x), String(y)]);
+  return { solutions: sols, n, A: String(A), B: String(B), m: String(m), g: String(g), positive: pos.length ? pos[0].map(String) : null, trivialAB: a === 1n && b === 1n, maxY };
 }
 function prodSplit(P) { // f = 0 with C^(n-1) (f + s) = prod_v F_v(x_v): every F_v(x_v) divides N = s C^(n-1)
   if (P.domain !== 'Z' || P.eqs.length !== 1) return null; const n = P.vars.length; if (n < 2 || n > 6) return null;
@@ -2895,6 +2996,27 @@ function xPillai(X, opts = {}) {
 }
 /* y^2 = c A^n + d and y^3 = c A^n + d (Ramanujan–Nagell type): n mod 3 (resp. mod 2) turns each case into a
    Mordell curve Y^2 = X^3 + k; the Analyzer's Mordell table (proven integral points) then gives every solution. */
+// x^2 + D = y^(n + c), 2 <= D <= 100, n >= 0 an exponent variable, c >= 2: every solution with exponent >= 3 is in the table of
+// Bugeaud–Mignotte–Siksek (2006, Theorem 1; |x|, |y|, exponent); exponent 2 is (y - x)(y + x) = D.
+const LN_TABLE = (() => { const m = new Map(); for (const part of '2:5.3.3;4:2.2.3,11.5.3;7:1.2.3,181.32.3,3.2.4,5.2.5,181.8.5,11.2.7,181.2.15;8:0.2.3;11:4.3.3,58.15.3;12:2.2.4;13:70.17.3;15:7.4.3,1.2.4,7.2.6;16:0.2.4,4.2.5;17:8.3.4;18:3.3.3,15.3.5;19:18.7.3,22434.55.5;20:14.6.3;23:2.3.3,3.2.5,45.2.11;25:10.5.3;26:1.3.3,207.35.3;27:0.3.3;28:6.4.3,22.8.3,225.37.3,2.2.5,6.2.6,10.2.7,22.2.9,362.2.17;31:15.4.4,1.2.5,15.2.8;32:7.3.4,0.2.5,88.6.5;35:36.11.3;39:5.4.3,31.10.3,103.22.3,5.2.6;40:52.14.3;44:9.5.3;45:96.21.3,6.3.4;47:13.6.3,41.12.3,500.63.3,14.3.5,9.2.7;48:4.4.3,148.28.3,4.2.6;49:524.65.3,24.5.4;53:26.9.3,156.29.3,26.3.6;54:17.7.3;55:3.4.3,419.56.3,3.2.6;56:76.18.3,5.3.4;60:2.4.3,1586.136.3,14.4.4,50354.76.5,2.2.6,14.2.8;61:8.5.3;63:1.4.3,13537.568.3,31.4.5,1.2.6,31.2.10;64:0.4.3,0.2.6,8.2.7;65:4.3.4;67:110.23.3;71:21.8.3,35.6.4,46.3.7,21.2.9;72:12.6.3,3.3.4;74:985.99.3,13.3.5;76:7.5.3,1015.101.3;77:2.3.4;79:89.20.3,7.2.7;80:1.3.4;81:46.13.3,0.3.4;83:140.27.3;87:16.7.3,13.4.4,13.2.8;89:6.5.3;92:6.2.7,90.2.13;95:11.6.3,529.6.7;96:23.5.4;97:48.7.4;99:12.3.5;100:5.5.3,30.10.3,198.34.3,55.5.5'.split(';')) { const [d, rs] = part.split(':'); m.set(BigInt(d), rs.split(',').map(r => r.split('.').map(BigInt))); } return m; })();
+function xLebesgueNagell(X) {
+  if (X.vars.length !== 3 || X.ev.filter(Boolean).length !== 1) return null; const n = X.ev.findIndex(Boolean);
+  let ty = null, tx = null, K = 0n, xi = -1, yi = -1;
+  for (const t of X.terms) {
+    if (t.f.length) { if (ty || t.f.length !== 1 || t.f[0].v === undefined || t.f[0].n !== n || t.f[0].m !== 1 || t.p[n]) return null; ty = t; yi = t.f[0].v; }
+    else if (t.p.some(Boolean)) { if (tx) return null; tx = t; }
+    else K += t.c;
+  }
+  if (!ty || !tx) return null; const c = ty.p[yi]; if (ty.p.some((e, i) => i !== yi && e)) return null;
+  xi = tx.p.findIndex(Boolean); if (xi === yi || xi === n || tx.p[xi] !== 2 || tx.p.some((e, i) => i !== xi && e)) return null;
+  const s = ty.c; if ((s !== 1n && s !== -1n) || tx.c !== -s) return null;
+  const Dv = -K * s; if (Dv < 2n || Dv > 100n || c < 2) return null;
+  const sols = []; const push = v => { if (xVerify(X, v).ok && !sols.some(w => w.join() === v.join())) sols.push(v); };
+  const mk = (x, y, e) => { const v = [0n, 0n, 0n]; v[n] = BigInt(e - c); v[xi] = x; v[yi] = y; return v; };
+  if (c === 2) for (let d1 = 1n; d1 * d1 <= Dv; d1++) { if (Dv % d1) continue; const d2 = Dv / d1; if ((d1 + d2) % 2n) continue; const y = (d1 + d2) / 2n, x = (d2 - d1) / 2n; for (const sx of [1n, -1n]) for (const sy of [1n, -1n]) push(mk(sx * x, sy * y, 2)); }
+  for (const [x, y, e] of LN_TABLE.get(Dv) || []) { if (Number(e) < c) continue; for (const sx of [1n, -1n]) for (const sy of (e % 2n ? [1n] : [1n, -1n])) push(mk(sx * x, sy * y, Number(e))); }
+  return { D: String(Dv), c, n, x: xi, y: yi, solutions: sols.map(v => v.map(String)) };
+}
 function xMordellPlan(X) {
   if (X.vars.length !== 2) return null;
   const n = X.ev.findIndex(Boolean), y = X.ev.findIndex(e => !e); if (n < 0 || y < 0 || X.ev.filter(Boolean).length !== 1) return null;
@@ -4649,7 +4771,7 @@ return {
   // parsing & problems
   parseEquation, buildProblem, eqTex, termsTex, termsText, varTex, tdeg, isHomog, grechukSize, formPlusConst, usedVars,
   // analysis
-  classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, definiteBox, formSplit, sturmAbove, realRootBound, twoIsogenyDescent, evenQuartic, orderBound, lineFamily, prodSplit, familyFinder, upResultant, xFamily, gfShape, gfStatus, gfCandidates, verify, parseAssignment, checkConstraints,
+  classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, definiteBox, formSplit, sturmAbove, realRootBound, twoIsogenyDescent, evenQuartic, orderBound, lineFamily, prodSplit, familyFinder, upResultant, xFamily, fpToTerms, binomialThue, xLebesgueNagell, gfShape, gfStatus, gfCandidates, verify, parseAssignment, checkConstraints,
   solveLinearZ, pellFundamental, pellBySquare, log10Big, cattleHerd, CATTLE_V, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
   xFactBound, xFactNotes, xFactSum, factBig, kempner,
   KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,

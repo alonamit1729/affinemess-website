@@ -2085,8 +2085,10 @@
     "x^3 + y^3 + z^3 - 3x*y*z = 1"
    ],
    "d": "Z",
-   "truth": "infinite",
-   "ch": 13
+   "truth": "finite",
+   "n": 3,
+   "ch": 13,
+   "note": "(x+y+z)(x^2+y^2+z^2-xy-yz-zx) = 1 forces x+y+z = 1 and the second factor 1: the permutations of (1, 0, 0); relabeled from infinite 2026-12-07"
   },
   {
    "r": 14,

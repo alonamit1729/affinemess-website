@@ -1,0 +1,2382 @@
+{
+ "schema_version": "1.5",
+ "schema": "https://affinemess.com/tools/diophantine-analyzer/replay/proof-card.schema.json",
+ "format": "Diophantine Analyzer proof card",
+ "created": "2026-12-07T00:00:00.000Z",
+ "page": "https://affinemess.com/diophantine-analyzer.html",
+ "replay": "python3 replay_card.py card.json   (script: https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py; needs Python 3 and SymPy)",
+ "bases": {
+  "verified": "computed on the Analyzer page; the replay script rechecks what it can independently",
+  "cited": "proved in a cited source or by an outside computation; not rechecked",
+  "searched": "searched up to a bound; not a proof",
+  "conditional": "follows from a named conjecture (the Birch\u2013Swinnerton-Dyer conjecture); not proven"
+ },
+ "problem": {
+  "input": [
+   "x^2 + y^2 = 2z^2"
+  ],
+  "domain": "Z",
+  "constraints": [
+   "primitive"
+  ],
+  "variables": [
+   "x",
+   "y",
+   "z"
+  ],
+  "equations": [
+   "x**2 + y**2 - 2*z**2 = 0"
+  ],
+  "denominators_nonzero": []
+ },
+ "verdict": {
+  "kind": "complete",
+  "text": "Infinitely many solutions: a nonsingular quadratic form in 3 variables with the solution $(1, -1, -1)$.",
+  "basis": "verified",
+  "basis_meaning": "proven by the Analyzer",
+  "relies_on": [],
+  "argument": ""
+ },
+ "solutions": [
+  {
+   "values": [
+    "1",
+    "-1",
+    "-1"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1",
+    "1",
+    "1"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1",
+    "-1",
+    "1"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1",
+    "1",
+    "-1"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "7",
+    "-1",
+    "-5"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "7",
+    "1",
+    "5"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "7",
+    "1",
+    "-5"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "7",
+    "-1",
+    "5"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1",
+    "-7",
+    "-5"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1",
+    "7",
+    "5"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1",
+    "-7",
+    "5"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1",
+    "7",
+    "-5"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "17",
+    "-7",
+    "-13"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "17",
+    "7",
+    "13"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "17",
+    "7",
+    "-13"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "17",
+    "-7",
+    "13"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "7",
+    "-17",
+    "-13"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "7",
+    "17",
+    "13"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "7",
+    "-17",
+    "13"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "7",
+    "17",
+    "-13"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "23",
+    "-7",
+    "-17"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "23",
+    "7",
+    "17"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "23",
+    "7",
+    "-17"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "23",
+    "-7",
+    "17"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "7",
+    "-23",
+    "-17"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "7",
+    "23",
+    "17"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "7",
+    "-23",
+    "17"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "7",
+    "23",
+    "-17"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "31",
+    "-17",
+    "-25"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "31",
+    "17",
+    "25"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "31",
+    "17",
+    "-25"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "31",
+    "-17",
+    "25"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "41",
+    "-1",
+    "-29"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "41",
+    "1",
+    "29"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "41",
+    "1",
+    "-29"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "41",
+    "-1",
+    "29"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "17",
+    "-31",
+    "-25"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "17",
+    "31",
+    "25"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "17",
+    "-31",
+    "25"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "17",
+    "31",
+    "-25"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "47",
+    "-23",
+    "-37"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "47",
+    "23",
+    "37"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "47",
+    "23",
+    "-37"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "47",
+    "-23",
+    "37"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1",
+    "-41",
+    "-29"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1",
+    "41",
+    "29"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1",
+    "-41",
+    "29"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1",
+    "41",
+    "-29"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "49",
+    "-31",
+    "-41"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "49",
+    "31",
+    "41"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "49",
+    "31",
+    "-41"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "49",
+    "-31",
+    "41"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "23",
+    "-47",
+    "-37"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "23",
+    "47",
+    "37"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "23",
+    "-47",
+    "37"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "23",
+    "47",
+    "-37"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "31",
+    "-49",
+    "-41"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "31",
+    "49",
+    "41"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "31",
+    "-49",
+    "41"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "31",
+    "49",
+    "-41"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "73",
+    "-17",
+    "-53"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "73",
+    "17",
+    "53"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "73",
+    "17",
+    "-53"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "73",
+    "-17",
+    "53"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "71",
+    "-49",
+    "-61"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "71",
+    "49",
+    "61"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "71",
+    "49",
+    "-61"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "71",
+    "-49",
+    "61"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "79",
+    "-47",
+    "-65"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "79",
+    "47",
+    "65"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "89",
+    "-23",
+    "-65"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "89",
+    "23",
+    "65"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "89",
+    "23",
+    "-65"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "89",
+    "-23",
+    "65"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "79",
+    "47",
+    "-65"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "79",
+    "-47",
+    "65"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "49",
+    "-71",
+    "-61"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "49",
+    "71",
+    "61"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "49",
+    "-71",
+    "61"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "49",
+    "71",
+    "-61"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "17",
+    "-73",
+    "-53"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "17",
+    "73",
+    "53"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "17",
+    "-73",
+    "53"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "17",
+    "73",
+    "-53"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "103",
+    "-7",
+    "-73"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "103",
+    "7",
+    "73"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "103",
+    "7",
+    "-73"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "103",
+    "-7",
+    "73"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "47",
+    "-79",
+    "-65"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "47",
+    "79",
+    "65"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "47",
+    "-79",
+    "65"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "47",
+    "79",
+    "-65"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "97",
+    "-71",
+    "-85"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "97",
+    "71",
+    "85"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "113",
+    "-41",
+    "-85"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "113",
+    "41",
+    "85"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "113",
+    "41",
+    "-85"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "113",
+    "-41",
+    "85"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "97",
+    "71",
+    "-85"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "97",
+    "-71",
+    "85"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "23",
+    "-89",
+    "-65"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "23",
+    "89",
+    "65"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "23",
+    "-89",
+    "65"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "23",
+    "89",
+    "-65"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "119",
+    "-41",
+    "-89"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "119",
+    "41",
+    "89"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "119",
+    "41",
+    "-89"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "119",
+    "-41",
+    "89"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "71",
+    "-97",
+    "-85"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "71",
+    "97",
+    "85"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "71",
+    "-97",
+    "85"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "71",
+    "97",
+    "-85"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "137",
+    "-7",
+    "-97"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "137",
+    "7",
+    "97"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "137",
+    "7",
+    "-97"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "137",
+    "-7",
+    "97"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "119",
+    "-79",
+    "-101"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "119",
+    "79",
+    "101"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "119",
+    "79",
+    "-101"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "119",
+    "-79",
+    "101"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "7",
+    "-103",
+    "-73"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "7",
+    "103",
+    "73"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "7",
+    "-103",
+    "73"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "7",
+    "103",
+    "-73"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "151",
+    "-31",
+    "-109"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "151",
+    "31",
+    "109"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "151",
+    "31",
+    "-109"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "151",
+    "-31",
+    "109"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "41",
+    "-113",
+    "-85"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "41",
+    "113",
+    "85"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "41",
+    "-113",
+    "85"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "41",
+    "113",
+    "-85"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "127",
+    "-97",
+    "-113"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "127",
+    "97",
+    "113"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "127",
+    "97",
+    "-113"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "127",
+    "-97",
+    "113"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "79",
+    "-119",
+    "-101"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "79",
+    "119",
+    "101"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "41",
+    "-119",
+    "-89"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "41",
+    "119",
+    "89"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "41",
+    "-119",
+    "89"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "41",
+    "119",
+    "-89"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "79",
+    "-119",
+    "101"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "79",
+    "119",
+    "-101"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "161",
+    "-73",
+    "-125"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "161",
+    "73",
+    "125"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "161",
+    "73",
+    "-125"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "161",
+    "-73",
+    "125"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "97",
+    "-127",
+    "-113"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "97",
+    "127",
+    "113"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-1",
+    "1",
+    "-1"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-1",
+    "1",
+    "1"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-1",
+    "7",
+    "-5"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-1",
+    "7",
+    "5"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-7",
+    "1",
+    "-5"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-7",
+    "1",
+    "5"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-7",
+    "17",
+    "-13"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-7",
+    "17",
+    "13"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-17",
+    "7",
+    "-13"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-17",
+    "7",
+    "13"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-7",
+    "23",
+    "-17"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-7",
+    "23",
+    "17"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-23",
+    "7",
+    "-17"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-23",
+    "7",
+    "17"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-17",
+    "31",
+    "-25"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-17",
+    "31",
+    "25"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-1",
+    "41",
+    "-29"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-1",
+    "41",
+    "29"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-31",
+    "17",
+    "-25"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-31",
+    "17",
+    "25"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-23",
+    "47",
+    "-37"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-23",
+    "47",
+    "37"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-41",
+    "1",
+    "-29"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-41",
+    "1",
+    "29"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-31",
+    "49",
+    "-41"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-31",
+    "49",
+    "41"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-47",
+    "23",
+    "-37"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-47",
+    "23",
+    "37"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-49",
+    "31",
+    "-41"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-49",
+    "31",
+    "41"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-17",
+    "73",
+    "-53"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-17",
+    "73",
+    "53"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-49",
+    "71",
+    "-61"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-49",
+    "71",
+    "61"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-47",
+    "79",
+    "-65"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-23",
+    "89",
+    "-65"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-23",
+    "89",
+    "65"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-47",
+    "79",
+    "65"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-71",
+    "49",
+    "-61"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-71",
+    "49",
+    "61"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-73",
+    "17",
+    "-53"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-73",
+    "17",
+    "53"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-7",
+    "103",
+    "-73"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-7",
+    "103",
+    "73"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-79",
+    "47",
+    "-65"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-79",
+    "47",
+    "65"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-71",
+    "97",
+    "-85"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-41",
+    "113",
+    "-85"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-41",
+    "113",
+    "85"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-71",
+    "97",
+    "85"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-89",
+    "23",
+    "-65"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-89",
+    "23",
+    "65"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-41",
+    "119",
+    "-89"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-41",
+    "119",
+    "89"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-97",
+    "71",
+    "-85"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-97",
+    "71",
+    "85"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-7",
+    "137",
+    "-97"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "7",
+    "137",
+    "97"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "7",
+    "137",
+    "-97"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-7",
+    "137",
+    "97"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-79",
+    "119",
+    "-101"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-79",
+    "119",
+    "101"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-103",
+    "7",
+    "-73"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-103",
+    "7",
+    "73"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-31",
+    "151",
+    "-109"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "31",
+    "151",
+    "109"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "31",
+    "151",
+    "-109"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-31",
+    "151",
+    "109"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-113",
+    "41",
+    "-85"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-113",
+    "41",
+    "85"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-97",
+    "127",
+    "-113"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "97",
+    "127",
+    "-113"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-97",
+    "127",
+    "113"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-119",
+    "79",
+    "-101"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-119",
+    "41",
+    "-89"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-119",
+    "41",
+    "89"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-119",
+    "79",
+    "101"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-73",
+    "161",
+    "-125"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "73",
+    "161",
+    "125"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "73",
+    "161",
+    "-125"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-73",
+    "161",
+    "125"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-127",
+    "97",
+    "-113"
+   ],
+   "sources": [
+    "search"
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "basis": "verified",
+   "kind": "solutions",
+   "statement": "Each of the 232 listed solutions satisfies the equations, the constraints and the denominators."
+  },
+  {
+   "basis": "verified",
+   "kind": "family",
+   "statement": "Infinitely many solutions: a nonsingular quadratic form in 3 variables with the solution (1, -1, -1). The equation is a quadratic form in 3 variables with nonzero determinant (-16), so the quadric is smooth. It has the rational point (1:-1:-1), so it is rational (project from that point) and its rational points are dense near it in the real topology. The constraints hold on an open neighbourhood of that point, so infinitely many rational points satisfy them, and each gives a different primitive integer solution.",
+   "method": "quadric",
+   "determinant": "-16",
+   "seed": [
+    "1",
+    "-1",
+    "-1"
+   ],
+   "replayed": "the quadratic form is nonsingular and the seed is a solution; the density of rational points on a smooth quadric with a point is a theorem, not rechecked"
+  }
+ ]
+}

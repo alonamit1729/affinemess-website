@@ -16,6 +16,8 @@ What is rechecked:
                           and any nonvanishing identity K*U + L*V = S, each modulo the equation (exact division);
                           the sign of H and the residue checks of the certificate are not rechecked here
   classification          the equation's normalized form is the one the card cites (the key of the cited class)
+  family                  an explicit family: the coordinates satisfy the equations identically and meet the
+                          constraints for all large parameters (Pell: the unit's norm; norm forms: the norm identity)
   search                  an exhaustive search over the bounded variables up to min(card bound, --bound), solving
                           exactly for the remaining variable; every solution found must be on the card's list
 Exit status 1 if any check fails. The format is specified in SPEC.md and proof-card.schema.json beside this script;
@@ -417,6 +419,53 @@ def check_product_split(c):  # C^(n-1) (f + s) = prod F_v(x_v): each factor valu
         if key not in listed: missing.append(key)
     report(not missing and kept == len(listed), f'running through the divisors of {N} gives {len(sols)} integer solutions, {kept} meeting the constraints, and they are exactly the ones on the card' if not missing and kept == len(listed) else f'mismatch: {len(missing)} missing, {kept} found vs {len(listed)} listed')
 
+def check_family(c):  # infinitely many solutions from an explicit family
+    m = c.get('method')
+    if 'coordinates' in c:
+        sv = sp.Symbol('s'); t = int(c['t0']) + int(c['step']) * sv
+        U = [sp.expand(sum(int(a) * t**k for k, a in enumerate(u))) for u in c['coordinates']]
+        sub = dict(zip(X, U)); zero = all(sp.expand(e.subs(sub, simultaneous=True)) == 0 for e in eqs)
+        report(zero, f'({", ".join(map(str, U))}) satisfies every equation identically in s')
+        if not zero: return
+        report(any(sp.degree(u, sv) > 0 for u in U), 'some coordinate is nonconstant, so the family is infinite')
+        lc = lambda u: sp.Poly(u, sv).LC() if u != 0 else 0
+        if 'positive' in cons or 'nonneg' in cons: report(all(lc(u) > 0 or (u.is_number and u >= (1 if 'positive' in cons else 0)) for u in U), 'each coordinate has positive leading coefficient (or is a constant meeting the sign constraint), so the sign constraints hold for all large s')
+        if 'nonzero' in cons: report(all(u != 0 for u in U), 'no coordinate is the zero polynomial')
+        if 'distinct' in cons: report(all(sp.expand(a - b) != 0 for a, b in itertools.combinations(U, 2)), 'no two coordinates are equal polynomials')
+        if 'primitive' in cons and dom == 'Z':
+            if any(u.is_number and abs(u) == 1 for u in U): report(True, 'a coordinate is the constant 1 or -1, so every member is primitive'); return
+            done = False
+            for a, b in itertools.combinations(U, 2):
+                R = sp.resultant(a, b, sv) if not (a.is_number or b.is_number) else None
+                if not R: continue
+                ok = all(any((a.subs(sv, r) % p, b.subs(sv, r) % p) != (0, 0) for r in [r0]) for p in sp.primefactors(R) for r0 in range(p))
+                if ok: report(True, f'the coordinates {a} and {b} have resultant {R}, and for each of its prime factors p they are never both divisible by p, so every member is primitive'); done = True; break
+            if not done: report(False, 'no pair of coordinates certifies primitivity')
+        return
+    if m in ('pell', 'divide'):
+        D, u = int(c['quadratic']['D']), [int(x) for x in c['unit']] if c.get('unit') else None
+        if u: report(u[0] ** 2 - D * u[1] ** 2 == 4, f'the unit ({u[0]} + {u[1]}*sqrt({D}))/2 has norm 1')
+        report(None, 'the reduction to the binary quadratic equation (fixed coordinates: ' + (', '.join(c.get('fixed') or []) or 'none') + ') is rechecked only by the Analyzer')
+        return
+    if m == 'cnorm':
+        mm = int(c['m']); a, b, d = [loc[v] for v in c['order']]
+        Nf = lambda x, y, z: x**3 + mm * y**3 + mm**2 * z**3 - 3 * mm * x * y * z
+        e = eqs[0]; const = sp.expand(e - Nf(a, b, d)); const2 = sp.expand(e + Nf(a, b, d))
+        report(len(eqs) == 1 and (const.is_number or const2.is_number), f'the equation is N(x + y*t + z*t^2) = constant with t^3 = {mm}')
+        u = [int(x) for x in c['unit']]; report(Nf(*u) == 1 and any(u[1:]), f'the unit {tuple(u)} has norm 1 and is not rational, so its powers are all different')
+        p, q = sp.symbols('p0:3'), sp.symbols('q0:3')
+        mul = (p[0]*q[0] + mm*(p[1]*q[2] + p[2]*q[1]), p[0]*q[1] + p[1]*q[0] + mm*p[2]*q[2], p[0]*q[2] + p[1]*q[1] + p[2]*q[0])
+        report(sp.expand(Nf(*mul) - Nf(*p) * Nf(*q)) == 0, 'the norm is multiplicative (checked as a polynomial identity)')
+        report(ok_point([sp.Integer(int(x)) for x in c['seed']]) is None, f'the seed {tuple(c["seed"])} is a solution')
+        return
+    if m == 'quadric':
+        if len(eqs) != 1: report(None, 'not a single equation'); return
+        H = sp.hessian(eqs[0], X); report(sp.Matrix(H).det() != 0 and sp.Poly(eqs[0], *X).is_homogeneous, 'the equation is a quadratic form with nonzero determinant')
+        sd = [sp.Integer(int(x)) for x in c['seed']]; report(any(sd) and eqs[0].subs(dict(zip(X, sd))) == 0, f'the seed {tuple(c["seed"])} is a nonzero point of the quadric')
+        report(None, 'the density of rational points near a smooth point is a theorem, not rechecked')
+        return
+    report(None, f'family method {m} is not replayed')
+
 def check_order_bound(c):  # bounding by size: rerun the whole case tree with SymPy
     if dom != 'Z' or len(eqs) != 1: report(None, 'not a single integer equation'); return
     f = eqs[0]; order = [loc[v] for v in c['order']]; lo = int(c['lower']); n = len(order)
@@ -487,7 +536,7 @@ for c in card['claims']:
     print(f"- {c['kind']} ({c['basis']}): {c['statement']}")
     fn = {'solutions': check_solutions, 'congruence': check_congruence, 'quadratic-certificate': check_quadratic, 'reciprocity-certificate': check_reciprocity,
           'classification': check_classification, 'search': check_search, 'congruent-number': check_congruent,
-          'bounded-region': check_bounded_region, 'two-isogeny-descent': check_descent, 'order-bound': check_order_bound, 'product-split': check_product_split, 'form-split': check_form_split}.get(c['kind'])
+          'bounded-region': check_bounded_region, 'two-isogeny-descent': check_descent, 'order-bound': check_order_bound, 'product-split': check_product_split, 'family': check_family, 'form-split': check_form_split}.get(c['kind'])
     if fn: fn(c)
     else: report(None, c.get('replayed') or 'not replayable: ' + c['basis'])
 print('FAILED' if fails else 'All replayed checks passed.')

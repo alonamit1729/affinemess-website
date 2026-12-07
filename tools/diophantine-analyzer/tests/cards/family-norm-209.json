@@ -1,0 +1,1656 @@
+{
+ "schema_version": "1.5",
+ "schema": "https://affinemess.com/tools/diophantine-analyzer/replay/proof-card.schema.json",
+ "format": "Diophantine Analyzer proof card",
+ "created": "2026-12-07T00:00:00.000Z",
+ "page": "https://affinemess.com/diophantine-analyzer.html",
+ "replay": "python3 replay_card.py card.json   (script: https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py; needs Python 3 and SymPy)",
+ "bases": {
+  "verified": "computed on the Analyzer page; the replay script rechecks what it can independently",
+  "cited": "proved in a cited source or by an outside computation; not rechecked",
+  "searched": "searched up to a bound; not a proof",
+  "conditional": "follows from a named conjecture (the Birch\u2013Swinnerton-Dyer conjecture); not proven"
+ },
+ "problem": {
+  "input": [
+   "z^3 = x^2 + 2y^2"
+  ],
+  "domain": "Z",
+  "constraints": [
+   "primitive"
+  ],
+  "variables": [
+   "x",
+   "y",
+   "z"
+  ],
+  "equations": [
+   "z**3 - x**2 - 2*y**2 = 0"
+  ],
+  "denominators_nonzero": []
+ },
+ "verdict": {
+  "kind": "complete",
+  "text": "Infinitely many solutions: $(x, y, z) = (t^{3} - 6t,\\ 3t^{2} - 2,\\ t^{2} + 2)$.",
+  "basis": "verified",
+  "basis_meaning": "proven by the Analyzer",
+  "relies_on": [],
+  "argument": "Write (t + \u221a(-2))^{3} = X + Y\u221a(-2). Taking norms, X^2 + 2Y^2 = (t^2 + 2)^{3}, which gives the family above (up to signs). It is an identity in t. For every large t of the form t = 1 + 512s the members meet the constraints: each coordinate is a nonzero polynomial in t, and two of them have resultant \\pm512 and are coprime at t = 1, so they are coprime all along the progression."
+ },
+ "solutions": [
+  {
+   "values": [
+    "135002619",
+    "789505",
+    "263171"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "1076884475",
+    "3151873",
+    "1050627"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "3630951931",
+    "7087105",
+    "2362371"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "8602511355",
+    "12595201",
+    "4198403"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "16796869115",
+    "19676161",
+    "6558723"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "29019331579",
+    "28329985",
+    "9443331"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "46075205115",
+    "38556673",
+    "12852227"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "68769796091",
+    "50356225",
+    "16785411"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "-1",
+    "0",
+    "1"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1",
+    "0",
+    "1"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-5",
+    "-1",
+    "3"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "5",
+    "-1",
+    "3"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-5",
+    "1",
+    "3"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "5",
+    "1",
+    "3"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-23",
+    "-10",
+    "9"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "23",
+    "-10",
+    "9"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-23",
+    "10",
+    "9"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "23",
+    "10",
+    "9"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-9",
+    "-25",
+    "11"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "9",
+    "-25",
+    "11"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-9",
+    "25",
+    "11"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "9",
+    "25",
+    "11"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-45",
+    "-38",
+    "17"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "45",
+    "-38",
+    "17"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-45",
+    "38",
+    "17"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "45",
+    "38",
+    "17"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-261",
+    "-20",
+    "41"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "261",
+    "-20",
+    "41"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-261",
+    "20",
+    "41"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "261",
+    "20",
+    "41"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-53",
+    "-45",
+    "19"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "53",
+    "-45",
+    "19"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-53",
+    "45",
+    "19"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "53",
+    "45",
+    "19"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-95",
+    "-73",
+    "27"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "95",
+    "-73",
+    "27"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-95",
+    "73",
+    "27"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "95",
+    "73",
+    "27"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-955",
+    "-18",
+    "97"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "955",
+    "-18",
+    "97"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-955",
+    "18",
+    "97"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "955",
+    "18",
+    "97"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-423",
+    "-115",
+    "59"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "423",
+    "-115",
+    "59"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-423",
+    "115",
+    "59"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "423",
+    "115",
+    "59"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-95",
+    "-116",
+    "33"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "95",
+    "-116",
+    "33"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-95",
+    "116",
+    "33"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "95",
+    "116",
+    "33"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-5",
+    "-134",
+    "33"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "5",
+    "-134",
+    "33"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-5",
+    "134",
+    "33"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "5",
+    "134",
+    "33"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-301",
+    "-145",
+    "51"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "301",
+    "-145",
+    "51"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-301",
+    "145",
+    "51"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "301",
+    "145",
+    "51"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-1345",
+    "-161",
+    "123"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1345",
+    "-161",
+    "123"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-1345",
+    "161",
+    "123"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1345",
+    "161",
+    "123"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-145",
+    "-171",
+    "43"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "145",
+    "-171",
+    "43"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-145",
+    "171",
+    "43"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "145",
+    "171",
+    "43"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-355",
+    "-172",
+    "57"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "355",
+    "-172",
+    "57"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-355",
+    "172",
+    "57"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "355",
+    "172",
+    "57"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-2345",
+    "-152",
+    "177"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "2345",
+    "-152",
+    "177"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-2345",
+    "152",
+    "177"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "2345",
+    "152",
+    "177"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-3059",
+    "-135",
+    "211"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "3059",
+    "-135",
+    "211"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-3059",
+    "135",
+    "211"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "3059",
+    "135",
+    "211"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-149",
+    "-235",
+    "51"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "149",
+    "-235",
+    "51"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-149",
+    "235",
+    "51"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "149",
+    "235",
+    "51"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-675",
+    "-241",
+    "83"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "675",
+    "-241",
+    "83"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-675",
+    "241",
+    "83"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "675",
+    "241",
+    "83"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-175",
+    "-278",
+    "57"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "175",
+    "-278",
+    "57"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-175",
+    "278",
+    "57"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "175",
+    "278",
+    "57"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-5805",
+    "-11",
+    "323"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "5805",
+    "-11",
+    "323"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-5805",
+    "11",
+    "323"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "5805",
+    "11",
+    "323"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-1265",
+    "-361",
+    "123"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1265",
+    "-361",
+    "123"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-1265",
+    "361",
+    "123"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1265",
+    "361",
+    "123"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-35",
+    "-387",
+    "67"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "35",
+    "-387",
+    "67"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-35",
+    "387",
+    "67"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "35",
+    "387",
+    "67"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-215",
+    "-414",
+    "73"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "215",
+    "-414",
+    "73"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-215",
+    "414",
+    "73"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "215",
+    "414",
+    "73"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-1795",
+    "-424",
+    "153"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1795",
+    "-424",
+    "153"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-1795",
+    "424",
+    "153"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1795",
+    "424",
+    "153"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-4671",
+    "-430",
+    "281"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "4671",
+    "-430",
+    "281"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-4671",
+    "430",
+    "281"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "4671",
+    "430",
+    "281"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-1169",
+    "-450",
+    "121"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1169",
+    "-450",
+    "121"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-1169",
+    "450",
+    "121"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1169",
+    "450",
+    "121"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-9823",
+    "-325",
+    "459"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "9823",
+    "-325",
+    "459"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-9823",
+    "325",
+    "459"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "9823",
+    "325",
+    "459"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-329",
+    "-460",
+    "81"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "329",
+    "-460",
+    "81"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-329",
+    "460",
+    "81"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "329",
+    "460",
+    "81"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-513",
+    "-470",
+    "89"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "513",
+    "-470",
+    "89"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-513",
+    "470",
+    "89"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "513",
+    "470",
+    "89"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-707",
+    "-485",
+    "99"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "707",
+    "-485",
+    "99"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-707",
+    "485",
+    "99"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "707",
+    "485",
+    "99"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-855",
+    "-497",
+    "107"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "855",
+    "-497",
+    "107"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-855",
+    "497",
+    "107"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "855",
+    "497",
+    "107"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-2119",
+    "-505",
+    "171"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "2119",
+    "-505",
+    "171"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-2119",
+    "505",
+    "171"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "2119",
+    "505",
+    "171"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-11605",
+    "-406",
+    "513"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "11605",
+    "-406",
+    "513"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-11605",
+    "406",
+    "513"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "11605",
+    "406",
+    "513"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-3857",
+    "-530",
+    "249"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "3857",
+    "-530",
+    "249"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-3857",
+    "530",
+    "249"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "3857",
+    "530",
+    "249"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-293",
+    "-665",
+    "99"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "293",
+    "-665",
+    "99"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-293",
+    "665",
+    "99"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "293",
+    "665",
+    "99"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-3285",
+    "-673",
+    "227"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "3285",
+    "-673",
+    "227"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-3285",
+    "673",
+    "227"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "3285",
+    "673",
+    "227"
+   ],
+   "sources": [
+    "search"
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "basis": "verified",
+   "kind": "solutions",
+   "statement": "Each of the 158 listed solutions satisfies the equations, the constraints and the denominators."
+  },
+  {
+   "basis": "verified",
+   "kind": "family",
+   "statement": "Infinitely many solutions: (x, y, z) = (t^{3} - 6t, 3t^{2} - 2, t^{2} + 2). Write (t + \u221a(-2))^{3} = X + Y\u221a(-2). Taking norms, X^2 + 2Y^2 = (t^2 + 2)^{3}, which gives the family above (up to signs). It is an identity in t. For every large t of the form t = 1 + 512s the members meet the constraints: each coordinate is a nonzero polynomial in t, and two of them have resultant \\pm512 and are coprime at t = 1, so they are coprime all along the progression.",
+   "method": "norm",
+   "coordinates": [
+    [
+     "0",
+     "-6",
+     "0",
+     "1"
+    ],
+    [
+     "-2",
+     "0",
+     "3"
+    ],
+    [
+     "2",
+     "0",
+     "1"
+    ]
+   ],
+   "t0": "1",
+   "step": "512",
+   "replayed": "substituting the coordinates (polynomials in t, with t = t0 + step*s) makes every equation vanish identically; the constraints hold for all large s (leading coefficients, nonzero differences, and for gcd = 1 a resultant check modulo each of its primes)"
+  }
+ ]
+}

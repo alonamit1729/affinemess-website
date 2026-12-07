@@ -26,6 +26,9 @@ for n, c in cards.items():
         elif cl['kind'] == 'search' and len(t['solutions']) > 1: t['solutions'] = t['solutions'][1:]
         elif cl['kind'] in ('bounded-region', 'form-split', 'order-bound', 'product-split') and t['solutions']: t['solutions'] = t['solutions'][1:]
         elif cl['kind'] == 'two-isogeny-descent': x['rank'] = x['rank'] + 1
+        elif cl['kind'] == 'family' and 'coordinates' in x: x['coordinates'][0][0] = str(int(x['coordinates'][0][0]) + 1)
+        elif cl['kind'] == 'family' and x.get('unit'): x['unit'][0] = str(int(x['unit'][0]) + 1)
+        elif cl['kind'] == 'family' and x['method'] == 'quadric': x['seed'][0] = str(int(x['seed'][0]) + 1)
         elif cl['kind'] == 'solutions': t['solutions'][0]['values'][0] = str(int(t['solutions'][0]['values'][0]) + 1)
         else: continue
         tampered.append((cl['kind'], t))
@@ -37,7 +40,7 @@ import jsonschema
 schema = json.load(open(os.path.join(here, '..', 'replay', 'proof-card.schema.json')))
 jsonschema.Draft202012Validator.check_schema(schema); V = jsonschema.Draft202012Validator(schema)
 for n, c in cards.items():
-    e = list(V.iter_errors(c)); v = c.get('schema_version'); print(('ok  ' if not e and v in ('1.0', '1.3', '1.4') else 'FAIL'), n, f'matches the schema, version {v}'); bad += bool(e) or v not in ('1.0', '1.3', '1.4')
+    e = list(V.iter_errors(c)); v = c.get('schema_version'); print(('ok  ' if not e and v in ('1.0', '1.3', '1.4', '1.5') else 'FAIL'), n, f'matches the schema, version {v}'); bad += bool(e) or v not in ('1.0', '1.3', '1.4', '1.5')
 c0 = cards['x-3-y-3-z-3-5.json']
 for what, mod in [('version 2.0', lambda t: t.update(schema_version='2.0')), ('domain R', lambda t: t['problem'].update(domain='R')),
                   ('solution 1.5', lambda t: t['solutions'].append({'values': ['1.5', '0', '0']})), ('congruence without modulus', lambda t: t['claims'][0].pop('modulus'))]:

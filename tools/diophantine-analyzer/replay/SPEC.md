@@ -8,10 +8,10 @@ The format is our own, not a standard.
 
 ## Versioning
 
-- `schema_version` is `"MAJOR.MINOR"`, now `"1.4"`. `schema` is the schema's URL. 1.1 added `verdict.relies_on`; 1.2 added the
+- `schema_version` is `"MAJOR.MINOR"`, now `"1.5"`. `schema` is the schema's URL. 1.1 added `verdict.relies_on`; 1.2 added the
   `conditional` basis and the `congruent-number` claim; 1.3 added the `bounded-region`, `form-split` and
   `two-isogeny-descent` claims; 1.4 added the `order-bound` and `product-split` claims and the `quartic` field of
-  `two-isogeny-descent`.
+  `two-isogeny-descent`; 1.5 added the `family` claim.
 - A minor bump adds optional fields or new claim kinds. A 1.x reader ignores fields it does not know and reports an unknown
   claim kind as not replayable.
 - A major bump means a 1.x reader could misread the card (a field renamed, its meaning changed). `replay_card.py` refuses
@@ -61,6 +61,7 @@ Every claim has `basis`, `kind` and `statement`; `replayed` (optional) says what
 | `two-isogeny-descent` (1.3) | `model` `{A, B}`, `isogenous` `{A, B}`, `image`, `image_isogenous` (rows `{d, in, point \| obstruction}`), `rank`, `weierstrass`, `torsion`, `torsion_points` | the two curves y² = x³ + Ax² + Bx are 2-isogenous; the rows are exactly the squarefree divisors d of B; each d in the image has a point (M, e, N) on N² = dM⁴ + AM²e² + (B/d)e⁴; each other d has no real point or no p-primitive (M, e) making the quartic a square mod p^k; and 2^(rank+2) is the product of the image sizes. The change of model and the torsion group are not replayed, except with `quartic` (1.4: `x`, `y`, `z`, `s`, `a`, `b`, `c`, `torsion`, `points`): with W = s·z the equation is W² = aX⁴ + bX²Y² + cY⁴ (Y = 1 when `y` is null), the curve is A = b, B = ac, the affine torsion points are exactly `torsion` (Nagell–Lutz), and their pullbacks are exactly `points` (X : Y : W) |
 | `order-bound` (1.4) | `order`, `blocks`, `lower`, `cases` | one equation, every variable ≥ `lower`, symmetric in each block (variables of a block taken in increasing order); for each variable in `order`, given the earlier values, substituting x = B + s (later ones: their lower bound + t) leaves a polynomial whose coefficients all have the sign of its nonzero constant, so x < B; every case of the tree is rerun with SymPy, the last variable solved exactly, and every solution (with the block symmetries) is on the card |
 | `product-split` (1.4) | `vars`, `factors` (coefficient lists, constant first), `N` | the product of the one-variable factors minus N is a nonzero constant times the equation; each factor value divides N, so running through the divisors of N (both signs) and the integer roots of each factor minus a divisor gives every integer solution; those meeting the constraints are exactly the card's |
+| `family` (1.5) | `method`; with `coordinates` (one coefficient list per variable, constant first, in a parameter t), `t0`, `step`; or `quadratic`, `unit`, `seed`, `fixed` (Pell), `m`, `order`, `unit`, `seed` (cubic norm form), `determinant`, `seed` (quadric) | infinitely many solutions: with t = t0 + step·s the coordinates satisfy every equation identically in s, some coordinate is nonconstant, and the constraints hold for all large s (leading coefficients; nonzero differences; for gcd = 1 a resultant whose primes never divide two coordinates at once). Pell: the unit has norm 1 (the reduction is rechecked only by the Analyzer). Norm form: the norm is multiplicative and the unit has norm 1. Quadric: nonzero determinant and a point; density of rational points is cited |
 | `computation`, `reference`, `literature` | `refs` (literature) | printed, not replayed |
 
 Polynomials are strings in SymPy syntax over the card's variables (`^` and `**` both mean a power). In certificates, `x`

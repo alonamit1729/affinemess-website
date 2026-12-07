@@ -1,0 +1,1507 @@
+{
+ "schema_version": "1.5",
+ "schema": "https://affinemess.com/tools/diophantine-analyzer/replay/proof-card.schema.json",
+ "format": "Diophantine Analyzer proof card",
+ "created": "2026-12-07T00:00:00.000Z",
+ "page": "https://affinemess.com/diophantine-analyzer.html",
+ "replay": "python3 replay_card.py card.json   (script: https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py; needs Python 3 and SymPy)",
+ "bases": {
+  "verified": "computed on the Analyzer page; the replay script rechecks what it can independently",
+  "cited": "proved in a cited source or by an outside computation; not rechecked",
+  "searched": "searched up to a bound; not a proof",
+  "conditional": "follows from a named conjecture (the Birch\u2013Swinnerton-Dyer conjecture); not proven"
+ },
+ "problem": {
+  "input": [
+   "x^3 + y^3 + z^3 = x^2 + y^2 + z^2"
+  ],
+  "domain": "Z",
+  "constraints": [],
+  "variables": [
+   "x",
+   "y",
+   "z"
+  ],
+  "equations": [
+   "x**3 + y**3 + z**3 - x**2 - y**2 - z**2 = 0"
+  ],
+  "denominators_nonzero": []
+ },
+ "verdict": {
+  "kind": "complete",
+  "text": "Infinitely many solutions: $(x, y, z) = (-2t^{3} - t,\\ 2t^{3} + t,\\ 2t^{2} + 1)$ for every integer $t$.",
+  "basis": "verified",
+  "basis_meaning": "proven by the Analyzer",
+  "relies_on": [],
+  "argument": "Setting x = -y leaves a cubic curve in y, z with a node at the origin: only y^2, z^2 and z^3 occur. A line y = tz through the node meets the curve in one more point, whose coordinates are polynomials in t. This gives the family above, and substituting it makes the equation vanish identically in t."
+ },
+ "solutions": [
+  {
+   "values": [
+    "-3",
+    "3",
+    "3"
+   ],
+   "sources": [
+    "engine",
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-18",
+    "18",
+    "9"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "-57",
+    "57",
+    "19"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "-132",
+    "132",
+    "33"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "-255",
+    "255",
+    "51"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "-438",
+    "438",
+    "73"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "-693",
+    "693",
+    "99"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "-1032",
+    "1032",
+    "129"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "0",
+    "0",
+    "0"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1",
+    "0",
+    "0"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "2",
+    "-1",
+    "-1"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "0",
+    "1",
+    "1"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1",
+    "1",
+    "1"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "0",
+    "0",
+    "1"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1",
+    "0",
+    "1"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-1",
+    "-1",
+    "2"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "4",
+    "-3",
+    "-2"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "3",
+    "-3",
+    "3"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-2",
+    "-3",
+    "4"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-3",
+    "-2",
+    "4"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "13",
+    "-11",
+    "-8"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-8",
+    "-11",
+    "13"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-11",
+    "-8",
+    "13"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "18",
+    "-18",
+    "9"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "9",
+    "-18",
+    "18"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-18",
+    "9",
+    "18"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "31",
+    "-29",
+    "-15"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-15",
+    "-29",
+    "31"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-29",
+    "-15",
+    "31"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "57",
+    "-57",
+    "19"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "19",
+    "-57",
+    "57"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-57",
+    "19",
+    "57"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "61",
+    "-59",
+    "-24"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-24",
+    "-59",
+    "61"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-59",
+    "-24",
+    "61"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-95",
+    "76",
+    "76"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "76",
+    "-95",
+    "76"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "99",
+    "-98",
+    "-21"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-21",
+    "-98",
+    "99"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-98",
+    "-21",
+    "99"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "106",
+    "-104",
+    "-35"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-35",
+    "-104",
+    "106"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-104",
+    "-35",
+    "106"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "132",
+    "-132",
+    "33"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "33",
+    "-132",
+    "132"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-132",
+    "33",
+    "132"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "169",
+    "-167",
+    "-48"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-48",
+    "-167",
+    "169"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-167",
+    "-48",
+    "169"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "253",
+    "-251",
+    "-63"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-63",
+    "-251",
+    "253"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-251",
+    "-63",
+    "253"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "255",
+    "-255",
+    "51"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "51",
+    "-255",
+    "255"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-255",
+    "51",
+    "255"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-332",
+    "123",
+    "327"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "385",
+    "-330",
+    "-275"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "327",
+    "-332",
+    "123"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "123",
+    "-332",
+    "327"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "361",
+    "-359",
+    "-80"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-80",
+    "-359",
+    "361"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-359",
+    "-80",
+    "361"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-275",
+    "-330",
+    "385"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-330",
+    "-275",
+    "385"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "438",
+    "-438",
+    "73"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "73",
+    "-438",
+    "438"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-438",
+    "73",
+    "438"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "496",
+    "-494",
+    "-99"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-99",
+    "-494",
+    "496"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-494",
+    "-99",
+    "496"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "661",
+    "-659",
+    "-120"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-120",
+    "-659",
+    "661"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-659",
+    "-120",
+    "661"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "693",
+    "-693",
+    "99"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "99",
+    "-693",
+    "693"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-693",
+    "99",
+    "693"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "859",
+    "-857",
+    "-143"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-143",
+    "-857",
+    "859"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-857",
+    "-143",
+    "859"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "3",
+    "3",
+    "-3"
+   ],
+   "sources": [
+    "engine",
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "18",
+    "9",
+    "-18"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "9",
+    "18",
+    "-18"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "57",
+    "19",
+    "-57"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "19",
+    "57",
+    "-57"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "132",
+    "33",
+    "-132"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "33",
+    "132",
+    "-132"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "255",
+    "51",
+    "-255"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "51",
+    "255",
+    "-255"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "438",
+    "73",
+    "-438"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "73",
+    "438",
+    "-438"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "693",
+    "99",
+    "-693"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "99",
+    "693",
+    "-693"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "1032",
+    "-1032",
+    "129"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "1032",
+    "129",
+    "-1032"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "-1032",
+    "129",
+    "1032"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "129",
+    "-1032",
+    "1032"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "129",
+    "1032",
+    "-1032"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "0",
+    "1",
+    "0"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-1",
+    "2",
+    "-1"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1",
+    "1",
+    "0"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-3",
+    "4",
+    "-2"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "4",
+    "-2",
+    "-3"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-2",
+    "4",
+    "-3"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-11",
+    "13",
+    "-8"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "13",
+    "-8",
+    "-11"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-8",
+    "13",
+    "-11"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-29",
+    "31",
+    "-15"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "31",
+    "-15",
+    "-29"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-15",
+    "31",
+    "-29"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-59",
+    "61",
+    "-24"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "61",
+    "-24",
+    "-59"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-24",
+    "61",
+    "-59"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "76",
+    "76",
+    "-95"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-98",
+    "99",
+    "-21"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "99",
+    "-21",
+    "-98"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-21",
+    "99",
+    "-98"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-104",
+    "106",
+    "-35"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "106",
+    "-35",
+    "-104"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-35",
+    "106",
+    "-104"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-167",
+    "169",
+    "-48"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "169",
+    "-48",
+    "-167"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-48",
+    "169",
+    "-167"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-251",
+    "253",
+    "-63"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "253",
+    "-63",
+    "-251"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-63",
+    "253",
+    "-251"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "123",
+    "327",
+    "-332"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-332",
+    "327",
+    "123"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "327",
+    "123",
+    "-332"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-330",
+    "385",
+    "-275"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "385",
+    "-275",
+    "-330"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-275",
+    "385",
+    "-330"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-359",
+    "361",
+    "-80"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "361",
+    "-80",
+    "-359"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-80",
+    "361",
+    "-359"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-494",
+    "496",
+    "-99"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "496",
+    "-99",
+    "-494"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-99",
+    "496",
+    "-494"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-659",
+    "661",
+    "-120"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "661",
+    "-120",
+    "-659"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-120",
+    "661",
+    "-659"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-857",
+    "859",
+    "-143"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "859",
+    "-143",
+    "-857"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "-143",
+    "859",
+    "-857"
+   ],
+   "sources": [
+    "search"
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "basis": "verified",
+   "kind": "solutions",
+   "statement": "Each of the 143 listed solutions satisfies the equations, the constraints and the denominators."
+  },
+  {
+   "basis": "verified",
+   "kind": "family",
+   "statement": "Infinitely many solutions: (x, y, z) = (-2t^{3} - t, 2t^{3} + t, 2t^{2} + 1) for every integer t. Setting x = -y leaves a cubic curve in y, z with a node at the origin: only y^2, z^2 and z^3 occur. A line y = tz through the node meets the curve in one more point, whose coordinates are polynomials in t. This gives the family above, and substituting it makes the equation vanish identically in t.",
+   "method": "nodal",
+   "coordinates": [
+    [
+     "0",
+     "-1",
+     "0",
+     "-2"
+    ],
+    [
+     "0",
+     "1",
+     "0",
+     "2"
+    ],
+    [
+     "1",
+     "0",
+     "2"
+    ]
+   ],
+   "t0": "0",
+   "step": "1",
+   "replayed": "substituting the coordinates (polynomials in t, with t = t0 + step*s) makes every equation vanish identically; the constraints hold for all large s (leading coefficients, nonzero differences, and for gcd = 1 a resultant check modulo each of its primes)"
+  }
+ ]
+}

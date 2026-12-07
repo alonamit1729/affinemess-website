@@ -201,7 +201,7 @@ function proseHtml(t) {
 // a title, label or citation: formulas typeset, nothing linked
 const mathText = t => uniMathSplit(String(t == null ? '' : t)).map(q => q.math ? tex(q.s) : esc(q.s)).join('');
 /* author names in prose become links to the cited work */
-const NAME_LINKS = [['Ratcliffe–Grechuk', 'ratcliffegrechuk'], ['Conrad\'s note', 'conradx3'], ['Berndt–Galway 2000', 'berndtgalway'], ['Overholt 1993', 'overholt93'], ['Erdős–Selfridge 1975', 'erdosselfridge'], ['Heath-Brown 1994', 'heathbrown94'], ['Coates–Wiles', 'coateswiles'], ['Heegner 1952', 'heegner52'], ['Monsky 1990', 'monsky90'], ['Tian (2014)', 'tian14'], ["Koblitz's book", 'koblitz'], ['format is specified here', 'cardspec'], ['arXiv:2610.18916', 'grechukgo26'], ['replay_card.py', 'replaycard'], ['Grechuk–Go classification reports', 'ggreports'], ['The Ladies’ Diary', 'ryley1825'], ['Rowland (2005)', 'rowland05'], ['Richmond (1930)', 'richmond30'], ['Elsholtz–Tao', 'elsholtztao'], ['Stewart (1954)', 'stewart54'], ['Salez (2014)', 'salez14'], ['Mihnea–Dumitru (2025)', 'mihneadumitru25'], ['A002966', 'oeisA002966'], ['A002967', 'oeisA002967'], ['Bennett–Ghadermarzi', 'bennettghad'], ['Booker–Sutherland', 'boosuth'], ['Booker & Sutherland', 'boosuth'], ['Conrad I', 'conrad1'], ['Lander–Parkin–Selfridge', 'lps'], ['Brudno (1970, 1976)', 'brudno70'], ['Bremner (1981)', 'bremner81'], ['Amit (2026)', 'amit2610'], ['OEIS A359314', 'oeis359314'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ['Elsenhans & Jahnel', 'elsenhans'], ['Huisman', 'huisman'], ['Bruin–Stoll', 'bruinstoll'], ['Epoch AI', 'epoch114'], ['Bremner–Macleod', 'bmcorr'], ['Grechuk–Ratcliffe', 'shortestcubic'], ['SymPy', 'sympydio'], ['PARI', 'pari'], ['LMFDB', 'lmfdb'], ['Selmer (1951)', 'selmer51'], ['Lectures on Elliptic Curves §18', 'cassels'], ["Selmer's example", 'selmerconrad'], ['MathOverflow discussion', 'mo2779'], ['Reichardt 1942', 'reichardt'], ['Elkies (1988)', 'elkies88'], ['Lander and Parkin, 1966', 'lp66'], ["Tunnell's theorem", 'tunnell'], ["Robertson's LMM algorithm", 'robertson'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ["Mihăilescu's theorem", 'metsankyla'], ['Darmon–Granville', 'darmongranville'], ['Gebel–Pethő–Zimmer', 'gpz'], ['Tzanakis–de Weger', 'tzanakisdeweger'], ["Archimedes' cattle problem", 'cattlewiki'], ['Williams, German and Zarnke (1965)', 'wgz65'], ['Lenstra (2002)', 'lenstrapell'], ['Vardi (1998)', 'vardi98']];
+const NAME_LINKS = [['Bugeaud–Mignotte–Siksek (2006)', 'bms2006'], ['Bennett\'s theorem (2001)', 'bennett01b'], ['Ratcliffe–Grechuk', 'ratcliffegrechuk'], ['Conrad\'s note', 'conradx3'], ['Berndt–Galway 2000', 'berndtgalway'], ['Overholt 1993', 'overholt93'], ['Erdős–Selfridge 1975', 'erdosselfridge'], ['Heath-Brown 1994', 'heathbrown94'], ['Coates–Wiles', 'coateswiles'], ['Heegner 1952', 'heegner52'], ['Monsky 1990', 'monsky90'], ['Tian (2014)', 'tian14'], ["Koblitz's book", 'koblitz'], ['format is specified here', 'cardspec'], ['arXiv:2610.18916', 'grechukgo26'], ['replay_card.py', 'replaycard'], ['Grechuk–Go classification reports', 'ggreports'], ['The Ladies’ Diary', 'ryley1825'], ['Rowland (2005)', 'rowland05'], ['Richmond (1930)', 'richmond30'], ['Elsholtz–Tao', 'elsholtztao'], ['Stewart (1954)', 'stewart54'], ['Salez (2014)', 'salez14'], ['Mihnea–Dumitru (2025)', 'mihneadumitru25'], ['A002966', 'oeisA002966'], ['A002967', 'oeisA002967'], ['Bennett–Ghadermarzi', 'bennettghad'], ['Booker–Sutherland', 'boosuth'], ['Booker & Sutherland', 'boosuth'], ['Conrad I', 'conrad1'], ['Lander–Parkin–Selfridge', 'lps'], ['Brudno (1970, 1976)', 'brudno70'], ['Bremner (1981)', 'bremner81'], ['Amit (2026)', 'amit2610'], ['OEIS A359314', 'oeis359314'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ['Elsenhans & Jahnel', 'elsenhans'], ['Huisman', 'huisman'], ['Bruin–Stoll', 'bruinstoll'], ['Epoch AI', 'epoch114'], ['Bremner–Macleod', 'bmcorr'], ['Grechuk–Ratcliffe', 'shortestcubic'], ['SymPy', 'sympydio'], ['PARI', 'pari'], ['LMFDB', 'lmfdb'], ['Selmer (1951)', 'selmer51'], ['Lectures on Elliptic Curves §18', 'cassels'], ["Selmer's example", 'selmerconrad'], ['MathOverflow discussion', 'mo2779'], ['Reichardt 1942', 'reichardt'], ['Elkies (1988)', 'elkies88'], ['Lander and Parkin, 1966', 'lp66'], ["Tunnell's theorem", 'tunnell'], ["Robertson's LMM algorithm", 'robertson'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ["Mihăilescu's theorem", 'metsankyla'], ['Darmon–Granville', 'darmongranville'], ['Gebel–Pethő–Zimmer', 'gpz'], ['Tzanakis–de Weger', 'tzanakisdeweger'], ["Archimedes' cattle problem", 'cattlewiki'], ['Williams, German and Zarnke (1965)', 'wgz65'], ['Lenstra (2002)', 'lenstrapell'], ['Vardi (1998)', 'vardi98']];
 function linkNames(html) {
   for (const [name, id] of NAME_LINKS) { const r = REFS[id]; if (!r || !/^https:\/\//.test(r.u || '')) continue; const e = esc(name); if (html.includes(e)) html = html.split(e).join(`<a href="${esc(r.u)}" target="_blank" rel="noopener">${e}</a>`); }
   return html;
@@ -219,6 +219,8 @@ const REFS = {
   cohn93: { c: 'J. H. E. Cohn, The Diophantine equation x² + C = yⁿ, Acta Arith. 65 (1993) 367–381.', u: 'https://doi.org/10.4064/aa-65-4-367-381' },
   beukers81: { c: 'F. Beukers, On the generalized Ramanujan–Nagell equation I, Acta Arith. 38 (1981) 389–410.', u: 'https://doi.org/10.4064/aa-38-4-389-410' },
   pillai31: { c: 'S. S. Pillai, On the inequality 0 < aˣ − bʸ ≤ n, J. Indian Math. Soc. 19 (1931) 1–11.' },
+  bms2006: { c: 'Y. Bugeaud, M. Mignotte and S. Siksek, Classical and modular approaches to exponential Diophantine equations II. The Lebesgue–Nagell equation, Compositio Math. 142 (2006) 31–62.', u: 'https://arxiv.org/abs/math/0405220' },
+  bennett01b: { c: 'M. A. Bennett, Rational approximation to algebraic numbers of small height: the Diophantine equation |axⁿ − byⁿ| = 1, J. reine angew. Math. 535 (2001) 1–49.', u: 'https://doi.org/10.1515/crll.2001.044' },
   bennett01: { c: 'M. A. Bennett, On some exponential equations of S. S. Pillai, Canad. J. Math. 53 (2001) 897–922.', u: 'https://doi.org/10.4153/CJM-2001-036-6' },
   scottstyer: { c: 'R. Scott and R. Styer, On pˣ − qʸ = c and related three term exponential Diophantine equations with prime bases, J. Number Theory 105 (2004) 212–234.', u: 'https://doi.org/10.1016/j.jnt.2003.11.008' },
   sierpinski55: { c: 'W. Sierpiński, O równaniu 3ˣ + 4ʸ = 5ᶻ, Wiadom. Mat. 1 (1955/56) 194–195.' },
@@ -529,6 +531,8 @@ else if(op==='search')out=DE.search(P,opts);
 else if(op==='xlocal')out=DE.xLocal(P,opts);
 else if(op==='xpillai')out=DE.xPillai(P,opts);
 else if(op==='xsearch')out=DE.xSearch(P,opts);
+else if(op==='family')out=DE.familyFinder(P,opts);
+else if(op==='xfamily')out=DE.xFamily(P,opts);
 else if(op==='xfact')out=DE.xFactBound(P,opts);
 else if(op==='cubic')out=DE.cubicReport(P,opts);
 else if(op==='eslp')out=DE.eslpSearch(P,DE.eslpData(P),opts);
@@ -672,6 +676,9 @@ function run() {
       const useEslp = S.cls.fam.some(f => f.id === 'eslp') && P.domain === 'Z';
       S.res.search = await jobs.run(useEslp ? 'eslp' : 'search', P, useEslp ? { timeMs: Math.min(4500, S.searchSec * 1000), cap: S.searchSec >= 60 ? 6000000 : S.searchSec >= 15 ? 3000000 : 1500000 } : { timeMs: S.searchSec * 1000, max: 150, blocks: symBlocks() }); S.res.searching = false; if (id !== S.runId) return;
       renderAll(); plotFit();
+      { const C0 = S.res.complete; const sols = (S.res.search && S.res.search.solutions) || [];
+        if (!(C0 && (C0.final || (C0.verdict && !(C0.verdict === 'param' && Object.values(S.cons).some(Boolean))))) && P.domain === 'Z' && !S.X) { const fam = await jobs.run('family', P, { seeds: sols.slice(0, 60), timeMs: Math.min(6000, 1500 + S.searchSec * 300) }); if (id !== S.runId) return;
+          if (fam) { const C = S.res.complete || (S.res.complete = {}); try { familyApply(P, C, fam); } catch (e) { console.warn('family text', e); } renderAll(); plotFit(); } } }
       const cu = S.res.cubic; if (cu && cu.points && S.res.search && S.res.search.solutions) { // feed the search's points to the group-law analysis
         const known = new Set(cu.points.filter(q => q.user).map(q => q.user.join(','))); const extra = S.res.search.solutions.filter(v => !known.has(v.join(',')));
         if (extra.length) { const out = await jobs.run('cubic', P, { ms: 1500, extra: extra.slice(0, 40) }); if (id !== S.runId) return; if (out && out.points) { S.res.cubic = out; cubicApply(P); renderAll(); plotFit(); } }
@@ -680,6 +687,63 @@ function run() {
   })();
 }
 const rationalTuple = vals => vals.map(v => DE.rParse(v));
+/* "infinitely many" from an explicit family (engine: familyFinder, xFamily) */
+const famPolyTex = (m, vars) => { const ts = DE.fpToTerms(m); return ts.length ? DE.termsTex(ts, vars) : '0'; };
+const uniTex = (u, t = 't') => { const c = u.map(BigInt); const parts = []; for (let k = c.length - 1; k >= 0; k--) { const a = c[k]; if (!a) continue; const mag = a < 0n ? -a : a; const mono = k === 0 ? '' : k === 1 ? t : `${t}^{${k}}`; parts.push((a < 0n ? '-' : '+') + ' ' + (mono && mag === 1n ? '' : String(mag)) + mono); } if (!parts.length) return '0'; let s = parts.join(' '); if (s.startsWith('+ ')) s = s.slice(2); else s = '-' + s.slice(2); return s; };
+function familyConsText(P, fam) {
+  const on = Object.entries(S.cons).filter(([, v]) => v).map(([k]) => k); if (!on.length) return '';
+  const prim = fam.t0 !== undefined && fam.step !== undefined && BigInt(fam.step) !== 1n;
+  return ` For every large $t$${prim ? ` of the form $t = ${fam.t0} + ${fam.step}s$` : ''} the members meet the constraints: ${on.includes('positive') || on.includes('nonneg') ? 'each coordinate is a polynomial in $t$ with positive leading coefficient' : 'each coordinate is a nonzero polynomial in $t$'}${on.includes('distinct') ? ', any two differ by a nonzero polynomial' : ''}${on.includes('primitive') ? (prim ? `, and two of them have resultant $\\pm${fam.step}$ and are coprime at $t = ${fam.t0}$, so they are coprime all along the progression` : ', and one coordinate is the constant $\\pm 1$') : ''}.`;
+}
+function familyApply(P, C, fam) {
+  const V = P.vars.map(DE.varTex), n = P.vars.length; const ok = v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } };
+  const uniSample = () => { const out = []; const U = fam.U.map(u => u.map(BigInt)); const t0 = BigInt(fam.t0), st = BigInt(fam.step); for (let s = 1n; s <= 40n && out.length < 8; s++) { const v = U.map(u => u.reduceRight((a, c) => a * (t0 + st * s) + c, 0n).toString()); if (ok(v) && !out.some(w => w.join() === v.join())) out.push(v); } return out; };
+  let vtext = '', cert = '', sample = [], param = null;
+  if (fam.method === 'scale') { const w = fam.scale.w; sample = uniSample();
+    const lam = (x, c) => { const L = x === 1 ? '\\lambda' : `\\lambda^{${x}}`; return c === '1' ? L : c === '-1' ? '-' + L : c === '0' ? '0' : `${c}${L}`; };
+    vtext = `Infinitely many solutions: $(${V.join(', ')}) = (${w.map((x, i) => lam(x, fam.scale.seed[i])).join(', ')})$ for every integer $\\lambda \\ge 1$.`;
+    cert = `With weight ${w.map((x, i) => `$${x}$ for $${V[i]}$`).join(', ')}, every term has the same weighted degree, so $(${V.join(', ')}) \\mapsto (${w.map((x, i) => `\\lambda^{${x}}${V[i]}`).join(', ')})$ multiplies the whole equation by a power of $\\lambda$ and maps solutions to solutions. Starting from the solution $(${fam.scale.seed.join(', ')})$ this gives a different solution for each $\\lambda$.` + familyConsText(P, fam); }
+  else if (fam.method === 'norm') { const { d, k, xi, yi, zi } = fam.norm; sample = uniSample();
+    vtext = `Infinitely many solutions: $(${V.join(', ')}) = (${fam.U.map(u => uniTex(u)).join(',\\ ')})$.`;
+    cert = `Write $(t + \\sqrt{-${d}})^{${k}} = X + Y\\sqrt{-${d}}$. Taking norms, $X^2 + ${d === '1' ? '' : d}Y^2 = (t^2 + ${d})^{${k}}$, which gives the family above (up to signs). It is an identity in $t$.` + familyConsText(P, fam); }
+  else if (fam.method === 'affine' && fam.twosq) { sample = uniSample(); const q = fam.twosq; const X = DE.varTex(q.x), Y = DE.varTex(q.y), Z = DE.varTex(q.z); const g = q.g.replace('s', 't');
+    vtext = `Infinitely many solutions: $(${V.join(', ')}) = (${fam.U.map(u => uniTex(u)).join(',\\ ')})$ for every integer $t$${Object.values(S.cons).some(Boolean) ? ' (large enough to meet the constraints)' : ''}.`;
+    cert = `The equation says $${X}^2 + ${Y}^2$ equals a polynomial in $${Z}$. With $${Z} = ${g}$, ${q.a ? `$${Z}$ itself and the rest of that polynomial are` : 'that polynomial is'} sums of two squares of polynomials in $t$, and the product of sums of two squares is again one: $(a^2 + b^2)(c^2 + d^2) = (ac - bd)^2 + (ad + bc)^2$. This gives the family above, and substituting it makes the equation vanish identically in $t$.` + familyConsText(P, fam); }
+  else if (fam.method === 'affine' && fam.nodal) { sample = uniSample(); const subT = (fam.subs || []).map(q0 => ({ j: q0.j, i: q0.i, k: String(q0.k), a: String(q0.a), b: String(q0.b) })).map(q => `$${V[q.j]} = ${q.i === undefined ? q.k : `${q.a === '1' ? '' : q.a === '-1' ? '-' : q.a}${V[q.i]}${q.b === '0' ? '' : (q.b.startsWith('-') ? ' - ' + q.b.slice(1) : ' + ' + q.b)}`}$`).join(' and ');
+    const v = DE.varTex(fam.nodal.v), w = DE.varTex(fam.nodal.w);
+    vtext = `Infinitely many solutions: $(${V.join(', ')}) = (${fam.U.map(u => uniTex(u)).join(',\\ ')})$ for every integer $t$${Object.values(S.cons).some(Boolean) ? ' (large enough to meet the constraints)' : ''}.`;
+    cert = `${subT ? 'Setting ' + subT + ' leaves' : 'The equation is'} a cubic curve in $${v}, ${w}$ with a node at the origin: only $${v}^2$, $${w}^2$ and $${w}^3$ occur. A line $${v} = t${w}$ through the node meets the curve in one more point, whose coordinates are polynomials in $t$. This gives the family above, and substituting it makes the equation vanish identically in $t$.` + familyConsText(P, fam); }
+  else if (fam.method === 'affine') { sample = uniSample(); const fr = fam.free.map(i => V[i]);
+    const lines = fam.coord.map((m, i) => fam.free.includes(i) && !(fam.reparam || []).some(r => r.v === P.vars[i]) ? null : `${V[i]} = ${famPolyTex(m, P.vars)}`).filter(Boolean);
+    const rp = (fam.reparam || []).map(r => `$${DE.varTex(r.v)}$ replaced by $${r.C}${DE.varTex(r.v)} + ${r.r}$`).join(', ');
+    vtext = `Infinitely many solutions: $${lines.join(',\\ ')}$ for every integer value of $${fr.join(', ')}$${Object.values(S.cons).some(Boolean) ? ' (large enough to meet the constraints)' : ''}.`;
+    cert = `Substituting ${rp ? rp + ' and ' : ''}$${lines.join(',\\ ')}$ makes every equation vanish identically. Along $${fam.ray.map(r => `${DE.varTex(r.v)} = ${r.a === '1' ? '' : r.a === '-1' ? '-' : r.a}t${r.b !== '0' ? ' + ' + r.b : ''}`).join(',\\ ')}$ the solutions are $(${V.join(', ')}) = (${fam.U.map(u => uniTex(u)).join(',\\ ')})$.` + familyConsText(P, fam); }
+  else if (fam.method === 'pell') { const pl = fam.pell; sample = fam.sample; const d = pl.dat; const X = V[pl.i], Y = V[pl.j];
+    const q = DE.termsTex([[d.a, [2, 0]], [d.b, [1, 1]], [d.c, [0, 2]], [d.d, [1, 0]], [d.e, [0, 1]], [d.f, [0, 0]]].map(([c, e]) => ({ c: BigInt(c), e })).filter(t => t.c), [pl.i, pl.j].map(q => fam.divide && q === fam.divide.v ? 'u' : P.vars[q]));
+    const dvT = fam.divide ? `Writing $${V[fam.divide.v]} = u${V[fam.divide.w]}$ and dividing by $${V[fam.divide.w]}^2$ (every other term contains it), ` : '';
+    const fixed = fam.coord.map((m, i) => m && i !== pl.i && i !== pl.j ? `${V[i]} = ${famPolyTex(m, P.vars)}` : null).filter(Boolean);
+    if (!pl.orbit) { vtext = `Infinitely many solutions: ${dvT ? 'w' + dvT.slice(1) : `with $${fixed.join(',\\ ')}$ `}the equation becomes $${q} = 0$, which has the family $${pl.tex}$.`; cert = `Setting $${fixed.join(',\\ ')}$ leaves $${q} = 0$ (discriminant $${d.D}$), solved completely by the binary-quadratic algorithm; one of its families is $${pl.tex}$, for every integer $t$. Members with large $t$ were checked to meet the constraints.`; }
+    else { vtext = `Infinitely many solutions: ${dvT ? 'w' + dvT.slice(1) : `with $${fixed.join(',\\ ')}$ `}the equation becomes $${q} = 0$, a Pell-type equation with infinitely many solutions.`;
+    cert = `${dvT ? dvT + 'the equation becomes' : `Setting $${fixed.join(',\\ ')}$ leaves`} $${q} = 0$, whose discriminant $${d.D}$ is positive and not a square. It has the solution $(${X}, ${Y}) = (${pl.seed.join(', ')})$, and the unit $(${pl.unit[0]} + ${pl.unit[1] === '1' ? '' : pl.unit[1]}\\sqrt{${d.D}})/2$ of norm 1 generates infinitely many more (Lagrange). Members far out along the orbit were checked to meet the constraints.`; } }
+  else if (fam.method === 'quadric') { const qd = fam.quadric; sample = [];
+    vtext = `Infinitely many solutions: a nonsingular quadratic form in ${n} variables with the solution $(${qd.seed.join(', ')})$.`;
+    cert = `The equation is a quadratic form in ${n} variables with nonzero determinant (${qd.det}), so the quadric is smooth. It has the rational point $(${qd.seed.join(':')})$, so it is rational (project from that point) and its rational points are dense near it in the real topology. The constraints hold on an open neighbourhood of that point, so infinitely many rational points satisfy them, and each gives a different primitive integer solution.`; }
+  else if (fam.method === 'cnorm') { const cn = fam.cnorm; sample = fam.sample; const [i, j, k] = cn.order.map(q => V[q]); const m = cn.m;
+    const th = `\\sqrt[3]{${m}}`; const el = (a, b, c) => `${a} ${b.startsWith('-') ? '-' : '+'} ${b.replace('-', '')}\\theta ${c.startsWith('-') ? '-' : '+'} ${c.replace('-', '')}\\theta^2`;
+    vtext = `Infinitely many solutions: the equation says that $${i} + ${j}\\theta + ${k}\\theta^2$ has a fixed norm, where $\\theta = ${th}$, and multiplying by a unit of norm 1 keeps it.`;
+    cert = `With $\\theta = ${th}$, the norm of $${i} + ${j}\\theta + ${k}\\theta^2$ is $${i}^3 ${BigInt(m) < 0n ? '-' : '+'} ${BigInt(m) < 0n ? -BigInt(m) : m}${j}^3 + ${BigInt(m) * BigInt(m)}${k}^3 ${BigInt(m) < 0n ? '+' : '-'} ${3n * (BigInt(m) < 0n ? -BigInt(m) : BigInt(m))}${i}${j}${k}$, so the equation fixes the norm. The element $u = ${el(...cn.unit)}$ has norm $1$ (checked exactly), and it is not a root of unity, so multiplying the solution $(${cn.seed.join(', ')})$ by $u, u^2, u^3, \\dots$ gives infinitely many different solutions, each checked by substitution.`; }
+  if (!vtext) return;
+  Object.assign(C, { verdict: 'infinite', order: 'sample', solutions: sample, family: fam, vtext, cert });
+}
+function xFamilyText(E) {
+  const f = E.fam, V = E.X.vars.map(DE.varTex); const vi = v => DE.varTex(v);
+  if (f.kind === 'scale') { const z = V[f.z]; return `if $(${V.join(', ')})$ is a solution, so is the tuple with ${V.map((x, i) => i === f.z ? null : `$${x}$ times $${f.b}^{${f.m * f.w[i]}}$`).filter(Boolean).join(', ')} and $${z}$ increased by $${f.d}$ (every polynomial term has weighted degree ${f.d}); starting from $(${f.seed.join(', ')})$ this never repeats.`; }
+  if (f.kind === 'identity') return `with $${vi(f.sub.v)} = ${vi(f.sub.to)}$ the equation holds identically, for every value of the other variable${E.X.vars.length > 2 ? 's' : ''}.`;
+  if (f.kind === 'solve') return `with $${vi(f.sub.v)} = ${vi(f.sub.to)}$, the equation can be solved for $${vi(f.solved)}$, which is then an integer meeting the constraints for every large value of the other variable${E.X.vars.length > 3 ? 's' : ''}.`;
+  if (f.kind === 'poly') return `with $${vi(f.sub.v)} = ${vi(f.sub.to)}$ the equation is a polynomial one with the family $(${V.join(', ')}) = (${f.fam.U.map(u => uniTex(u)).join(',\\ ')})$.`;
+  return '';
+}
+
 function methodText(m) {
   if (m === 'pari') return "PARI's ellrank (matching unconditional rank bounds) plus saturation";
   if (m === 'analytic rank 0') return 'the analytic rank, which is 0, so the rank is 0 (Gross–Zagier–Kolyvagin)';
@@ -1255,6 +1319,14 @@ function quickSolvers() {
       const how = ps.zero ? `none of the factors has an integer root, so the product is never $0$` : ps.indivisible ? `the factors have integer coefficients with a common content that does not divide the right side, so there are no integer solutions` : `each factor is an integer dividing $${ps.N}$, so running through the divisors of $${ps.N}$ (and the integer roots of each factor minus a divisor) gives all ${ps.all} integer solution${ps.all === 1 ? '' : 's'}${anyC || el ? `, of which ${ps.solutions.length} meet${ps.solutions.length === 1 ? 's' : ''} the constraints` : ''}`;
       Object.assign(C, { final: true, verdict: ps.solutions.length ? 'complete' : 'none', solutions: ps.solutions, prodSplit: el ? null : { vars: P.vars.slice(), factors: ps.factors, N: ps.N, shift: ps.shift },
         cert: `${el ? el.pre : ''}Factor and split: adding $${ps.shift}$ to both sides${BigInt(ps.C) ** BigInt(PP.vars.length - 1) === 1n ? '' : ' and rescaling'}, the equation becomes $${fac} = ${ps.N}$, a product of one-variable factors. Then ${how}.` }); } }
+  if (!C.final && !C.verdict && P.domain === 'Z') { let bt = null; try { bt = DE.binomialThue(P); } catch (e) { console.warn('binomial Thue', e); }
+    if (bt) { const V = P.vars.map(DE.varTex), nn = bt.n; const F = `${bt.A === '1' ? '' : bt.A === '-1' ? '-' : bt.A}${V[0]}^{${nn}} ${bt.B.startsWith('-') ? '-' : '+'} ${bt.B.replace('-', '') === '1' ? '' : bt.B.replace('-', '')}${V[1]}^{${nn}} = ${bt.m}`;
+      const cnt = bt.solutions.length;
+      if (bt.indivisible) Object.assign(C, { final: true, verdict: 'none', solutions: [], cert: `The coefficients of $${V[0]}^{${nn}}$ and $${V[1]}^{${nn}}$ have a common factor that does not divide the right side.` });
+      else Object.assign(C, { final: true, verdict: cnt ? 'complete' : 'none', solutions: bt.solutions, basis: bt.trivialAB ? undefined : 'cited', relies: bt.trivialAB ? undefined : ['Bennett\'s theorem (2001): $|aX^n - bY^n| = 1$ has at most one solution in positive integers'],
+        cert: `${bt.g !== '1' ? `Dividing by $${bt.g}$, the` : 'The'} equation is $${F}$. A solution with ${V[0]} and ${V[1]} both nonzero gives positive integers $X = |${V[0]}|$, $Y = |${V[1]}|$ with $|${bt.A.replace('-', '')}X^{${nn}} - ${bt.B.replace('-', '')}Y^{${nn}}| = 1$ (if the two terms had the same sign, the left side would be at least 2). ` +
+          (bt.trivialAB ? `Two different positive $${nn}$th powers differ by more than $1$, so there is no such solution.` : `By Bennett's theorem this has at most one solution in positive integers, and the Analyzer found it: $(X, Y) = (${bt.positive.join(', ')})$. So the solutions are the sign choices of $(${bt.positive.join(', ')})$ that satisfy the equation, together with those having a zero coordinate.`) });
+    } }
   if (!C.final && !C.verdict && P.domain === 'Z' && !S.cons.primitive) { let eqq = null; try { eqq = DE.evenQuartic(P); } catch (e) { console.warn('even quartic', e); }
     if (eqq && eqq.rank === 0) { const Q = eqq.shape, sQ = BigInt(Q.s), n = P.vars.length; const okV = v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } };
       const pts = eqq.points.map(p => p.map(BigInt)); const V = P.vars.map(DE.varTex);
@@ -2099,6 +2171,15 @@ const XREF = [['the congruent number card', 'congruent'], ['the classification c
 const XREF_RE = new RegExp(XREF.map(([p]) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi');
 const xrefKey = s => (XREF.find(([p]) => p.toLowerCase() === s.toLowerCase()) || [])[1];
 const xrefTarget = k => document.querySelector(`#report [data-x~="${k}"]`);
+// Scroll only the Analyzer's own scrolling pane (the report, or the stage on phones), never the window: scrollIntoView would also
+// scroll the page that frames the Analyzer (affinemess.com, claude.ai) and boxes with overflow:hidden.
+function xrefScroll(t) {
+  let p = t.parentElement; while (p && p !== document.body && p !== document.documentElement) { const oy = getComputedStyle(p).overflowY; if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight + 1) break; p = p.parentElement; }
+  if (!p || p === document.body || p === document.documentElement) return;
+  const pr = p.getBoundingClientRect(), tr = t.getBoundingClientRect(); const tall = tr.height > pr.height * 0.6 || t.classList.contains('sec');
+  const top = p.scrollTop + (tr.top - pr.top) - (tall ? 12 : (pr.height - tr.height) / 2);
+  p.scrollTo({ top: Math.max(0, Math.min(top, p.scrollHeight - p.clientHeight)), behavior: 'smooth' });
+}
 function xrefPass() {
   const root = document.getElementById('report'); if (!root) return;
   root.querySelectorAll('a.xref').forEach(a => { if (!xrefTarget(a.dataset.xref)) a.replaceWith(document.createTextNode(a.textContent)); });
@@ -2113,7 +2194,7 @@ function xrefPass() {
   const rep = document.getElementById('report'); if (rep) ob.observe(rep, { childList: true, subtree: true, characterData: true }); }
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a.xref'); if (!a) return; e.preventDefault();
   const t = xrefTarget(a.dataset.xref); if (!t) return; const d = t.closest('details'); if (d) d.open = true;
-  t.scrollIntoView({ behavior: 'smooth', block: t.getBoundingClientRect().height > innerHeight * 0.6 || t.classList.contains('sec') ? 'start' : 'center' }); t.classList.remove('xflash'); void t.offsetWidth; t.classList.add('xflash');
+  xrefScroll(t); t.classList.remove('xflash'); void t.offsetWidth; t.classList.add('xflash');
   if (t.tagName === 'BUTTON') t.focus({ preventScroll: true }); });
 function renderAll() { if (S.X) { renderExpo(); return; } renderVerdict(); renderClasses(); renderChecks(); renderSolutions(); renderClaudePanel(); renderElsewhere(); renderContribute(); }
 const badge = (b, label) => b ? `<span class="badge ${b}">${mathText(label || ({ complete: 'settled', none: 'no solutions', partial: 'partial', open: 'open', finite: 'finitely many', infinite: 'infinitely many' }[b] || b))}</span>` : '';
@@ -2141,7 +2222,7 @@ function renderVerdict() {
    where it can), 'cited' (a published proof or an outside computation; the card gives the reference), 'searched' (a
    search up to a bound, not a proof). tools/diophantine-analyzer/replay/replay_card.py replays a card (Python 3, SymPy). */
 const CARD_REPLAY = 'https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py';
-const CARD_SCHEMA = 'https://affinemess.com/tools/diophantine-analyzer/replay/proof-card.schema.json', CARD_SCHEMA_VERSION = '1.4'; // replay/SPEC.md
+const CARD_SCHEMA = 'https://affinemess.com/tools/diophantine-analyzer/replay/proof-card.schema.json', CARD_SCHEMA_VERSION = '1.5'; // replay/SPEC.md
 const plainCert = s => String(s || '').replace(/<[^>]+>/g, '').replace(/\$\$?([^$]+)\$\$?/g, '$1').replace(/\\text\{([^}]*)\}/g, '$1').replace(/\\pm\b/g, '±').replace(/\\le(q)?\b/g, '≤').replace(/\\ge(q)?\b/g, '≥').replace(/\\cdot\b/g, '·').replace(/\\sqrt\{([^}]*)\}/g, '√($1)').replace(/\\langle\b/g, '⟨').replace(/\\rangle\b/g, '⟩').replace(/\\(mathbb|mathrm)\{([^}]*)\}/g, '$2').replace(/\\[,;! ]/g, ' ').replace(/\s+/g, ' ').trim();
 function proofCard() { // built from the analyzed snapshot (S.ran), never from settings or text edited since
   if (!S.ran) return null;
@@ -2202,6 +2283,13 @@ function proofCard0() {
     ...(C.descentData ? { quartic: C.descentData.quartic } : { weierstrass: r.cubic.min.a, torsion: r.cubic.tors.struct, torsion_points: r.cubic.tors.pts.map(t => t.user).filter(Boolean) }),
     replayed: C.descentData ? 'the link from the equation to the curve, the points on the quartics, the local obstructions, the rank formula, the torsion points and their pullbacks' : 'the points on the quartics, the local obstructions and the rank formula; not the change of model or the torsion computation' }); }
   else if (r.box && r.box.res && r.box.box.kind === 'definite') claims.push({ basis: 'verified', kind: 'bounded-region', statement: plainCert(v.cert), bounds: r.box.box.bounds, method: 'definite top form; the extremes of each coordinate are real roots of a resultant, bounded by a Sturm count' });
+  else if (C && C.family && v.b === 'complete') { const f = C.family; const shape = f.nodal ? 'nodal' : f.twosq ? 'two-squares' : f.divide ? 'divide' : f.method;
+    const cl = { basis: 'verified', kind: 'family', statement: plainCert(v.t + ' ' + (C.cert || '')), method: shape };
+    if (f.U) Object.assign(cl, { coordinates: f.U, t0: String(f.t0), step: String(f.step), replayed: 'substituting the coordinates (polynomials in t, with t = t0 + step*s) makes every equation vanish identically; the constraints hold for all large s (leading coefficients, nonzero differences, and for gcd = 1 a resultant check modulo each of its primes)' });
+    else if (f.method === 'pell') Object.assign(cl, { quadratic: f.pell.dat, unit: f.pell.unit, seed: f.pell.seed, fixed: f.coord.map((m, i) => m && i !== f.pell.i && i !== f.pell.j ? P.vars[i] + ' = ' + DE.termsText(DE.fpToTerms(m), P.vars) : null).filter(Boolean), divide: f.divide ? { v: P.vars[f.divide.v], w: P.vars[f.divide.w] } : null, replayed: 'the unit has norm 1 and the listed solutions satisfy the equation; the reduction to the binary quadratic is rechecked only by the Analyzer' });
+    else if (f.method === 'cnorm') Object.assign(cl, { m: f.cnorm.m, order: f.cnorm.order.map(i => P.vars[i]), unit: f.cnorm.unit, seed: f.cnorm.seed, replayed: 'the equation is a norm form, the unit has norm 1 (and is not a root of unity), the norm is multiplicative, and the seed is a solution' });
+    else if (f.method === 'quadric') Object.assign(cl, { determinant: String(f.quadric.det), seed: f.quadric.seed, replayed: 'the quadratic form is nonsingular and the seed is a solution; the density of rational points on a smooth quadric with a point is a theorem, not rechecked' });
+    claims.push(cl); }
   else if (C && C.prodSplit) claims.push({ basis: 'verified', kind: 'product-split', statement: plainCert(v.cert), vars: C.prodSplit.vars, factors: C.prodSplit.factors, N: C.prodSplit.N });
   else if (r.box && r.box.res && r.box.box.kind === 'order') claims.push({ basis: 'verified', kind: 'order-bound', statement: plainCert(v.cert), order: r.box.box.order, blocks: r.box.box.blocks, lower: r.box.box.lo, cases: r.box.box.nodes });
   else if (r.box && r.box.res && r.box.box.kind === 'split') claims.push({ basis: 'verified', kind: 'form-split', statement: plainCert(v.cert), factor: r.box.box.factor, m: r.box.box.m, lines: r.box.box.lines });
@@ -2377,7 +2465,7 @@ function renderSolutions() {
 // (S.P.ok is false); renderAll, verdict and allSolutions hand over to the functions below.
 function runExpo(X) {
   if (X.hasFact) { runFact(X); return; }
-  const E = S.X = { X, cat: DE.xCatalan(X), mplan: DE.xMordellPlan(X), pshape: DE.xPillaiShape(X) };
+  const E = S.X = { X, cat: DE.xCatalan(X), mplan: DE.xMordellPlan(X), pshape: DE.xPillaiShape(X), ln: DE.xLebesgueNagell(X) };
   E.mres = expoMordell(E);
   E.notes = DE.xNotes(X, { mordell: E.mplan, catalan: !!E.cat, pillai: E.pshape ? { shape: E.pshape } : null });
   S.code = DE.xCodeFor(X, { mordell: E.mplan });
@@ -2396,6 +2484,7 @@ function runExpo(X) {
       S.res.searching = true; renderAll();
       E.search = await jobs.run('xsearch', X, { timeMs: S.searchSec * 1000 }); if (id !== S.runId) return;
       S.res.searching = false; renderAll();
+      if (!expoSettled()) { E.fam = await jobs.run('xfamily', X, { seeds: (E.search && E.search.solutions || []).slice(0, 40) }); if (id !== S.runId) return; renderAll(); }
     } catch (e) { if (e.message !== 'cancelled') { S.res.jobError = e.message; S.res.searching = S.res.solving = false; renderAll(); } }
   })();
 }
@@ -2474,15 +2563,17 @@ function expoMordell(E) {
   for (const c of E.mplan.cases) { const k = BigInt(c.K), a = k < 0n ? -k : k; if (a > 0n && a <= BigInt(MT.N) && MT.d[c.K]) rows[c.K] = MT.d[c.K][3]; }
   return DE.xMordellSolve(E.X, E.mplan, rows);
 }
-const expoSettled = () => { const E = S.X; return !!(E && ((E.cat && E.cat.settles) || (S.res.local && S.res.local.obstruction) || (E.mres && E.mres.solutions) || (E.pillai && E.pillai.done) || (E.fbound && E.fbound.done))); };
+const expoSettled = () => { const E = S.X; return !!(E && ((E.cat && E.cat.settles) || (S.res.local && S.res.local.obstruction) || (E.mres && E.mres.solutions) || E.ln || (E.pillai && E.pillai.done) || (E.fbound && E.fbound.done))); };
 function expoSolutions() {
   const E = S.X; if (!E) return [];
   const seen = new Map(); const add = (v, src) => { const k = v.join(','); if (seen.has(k)) { seen.get(k).src.add(src); return; } if (DE.xVerify(E.X, v).ok) seen.set(k, { vals: v.map(String), src: new Set([src]) }); };
   if (E.cat) E.cat.sample.forEach(v => add(v, 'theorem'));
   if (E.mres && E.mres.solutions) E.mres.solutions.forEach(v => add(v, 'complete'));
+  if (E.ln) E.ln.solutions.forEach(v => add(v, 'complete'));
   if (E.pillai && E.pillai.sols) E.pillai.sols.forEach(v => add(v, 'complete'));
   if (E.fbound && E.fbound.done) E.fbound.sols.forEach(v => add(v, 'complete'));
   if (E.search) E.search.solutions.forEach(v => add(v, 'search'));
+  if (E.fam && E.fam.sample) E.fam.sample.forEach(v => add(v, 'complete'));
   return [...seen.values()];
 }
 const nSol = n => `${n} solution${n === 1 ? '' : 's'}`;
@@ -2516,10 +2607,14 @@ function expoVerdict() {
   if (E.cat && E.cat.settles) return { b: 'complete', basis: 'cited', relies: ["Mihăilescu's theorem (Catalan's conjecture, 2002)"], t: `Infinitely many solutions: the families below and the sporadic 3² − 2³ = 1 (Mihăilescu's theorem).`, cert: '' };
   if (r.local && r.local.obstruction) { const o = r.local.obstruction; return { b: 'none', t: 'No solutions.', cert: `Certificate: there is no solution modulo ${o.m}, whatever the exponents (powers modulo ${o.m} repeat with period dividing ${o.lam} once the exponent is at least ${o.pre}, and every case was checked).` }; }
   if (E.mres && E.mres.solutions) return { b: n ? 'complete' : 'none', basis: 'cited', relies: [MORDELL_RELIES], t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: `Proof: writing $${DE.varTex(E.X.vars[E.mplan.n])} = ${E.mplan.period}m + r$ turns the equation into ${E.mplan.period} Mordell curves, whose integral points are known exactly; see Certificates & checks.` };
+  if (E.ln && !(r.local && r.local.obstruction)) { const L = E.ln, V = E.X.vars.map(DE.varTex); const e = L.c ? `${V[L.n]} + ${L.c}` : V[L.n];
+    return { b: n ? 'complete' : 'none', basis: 'cited', relies: ['Bugeaud–Mignotte–Siksek (2006): every solution of $x^2 + D = y^k$ with $k \\ge 3$ and $1 \\le D \\le 100$'], t: n ? `Complete: ${nSol(n)}.` : 'No solutions.',
+      cert: `This is the Lebesgue–Nagell equation $${V[L.x]}^2 + ${L.D} = ${V[L.y]}^k$ with $k = ${e}$. For $k \\ge 3$ every solution is in the table of Bugeaud–Mignotte–Siksek (2006), who solved it for all $1 \\le D \\le 100$ by combining linear forms in logarithms with the modular method${L.c === 2 ? `; for $k = 2$, $(${V[L.y]} - ${V[L.x]})(${V[L.y]} + ${V[L.x]}) = ${L.D}$ leaves finitely many cases, all checked` : ''}. Each listed solution was checked by substitution.` }; }
   if (E.pillai && E.pillai.done) return { b: n ? 'complete' : 'none', basis: 'verified', t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: 'Proof: ' + expoPillaiText(E) };
   if (E.fbound && E.fbound.done) return { b: n ? 'complete' : 'none', basis: 'verified', t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: 'Proof: ' + factBoundText(E) };
   if (E.fsum && E.search) { const f = E.fsum; return { b: 'complete', basis: 'verified', t: `Complete: ${nSol(n)}.`, cert: `Proof: say $${f.x} \\le ${f.y}$. Since $${f.z}! > ${f.y}!$, $${f.z} \\ge ${f.y} + 1$, so $${f.z}! \\ge (${f.y} + 1)\\,${f.y}!$, while $${f.x}! + ${f.y}! \\le 2 \\cdot ${f.y}!$. Hence $${f.y} \\le 1$, so $${f.z}! = ${f.x}! + ${f.y}! = 2$ and $${f.z} = 2$; the search covered these values.` }; }
   if (E.notes && E.notes.some(x => x.id === 'factsq') && E.search) return { b: 'complete', basis: 'cited', relies: ["Bertrand's postulate (a prime between n/2 and n)"], t: `Complete: ${nSol(n)}.`, cert: 'For $n \\ge 2$ a prime $p$ with $n/2 < p \\le n$ divides $n!$ exactly once, so $n!$ is not a square; the solutions with $n \\le 1$ are listed.' };
+  if (E.fam) return { b: 'complete', basis: 'verified', t: 'Infinitely many solutions: ' + xFamilyText(E), cert: '' };
   if (r.solving) return { b: '', t: 'Solving exactly…', cert: '' };
   if (r.searching) return { b: '', t: 'Searching…', cert: '' };
   const s = E.search;

@@ -1,0 +1,199 @@
+{
+ "schema_version": "1.5",
+ "schema": "https://affinemess.com/tools/diophantine-analyzer/replay/proof-card.schema.json",
+ "format": "Diophantine Analyzer proof card",
+ "created": "2026-12-07T00:00:00.000Z",
+ "page": "https://affinemess.com/diophantine-analyzer.html",
+ "replay": "python3 replay_card.py card.json   (script: https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py; needs Python 3 and SymPy)",
+ "bases": {
+  "verified": "computed on the Analyzer page; the replay script rechecks what it can independently",
+  "cited": "proved in a cited source or by an outside computation; not rechecked",
+  "searched": "searched up to a bound; not a proof",
+  "conditional": "follows from a named conjecture (the Birch\u2013Swinnerton-Dyer conjecture); not proven"
+ },
+ "problem": {
+  "input": [
+   "3*n^2*(n^2 - 4) = 16*a^2"
+  ],
+  "domain": "Z",
+  "constraints": [
+   "positive"
+  ],
+  "variables": [
+   "x",
+   "y"
+  ],
+  "equations": [
+   "3*x**4 - 12*x**2 - 16*y**2 = 0"
+  ],
+  "denominators_nonzero": []
+ },
+ "verdict": {
+  "kind": "complete",
+  "text": "Infinitely many solutions: writing $y = ux$ and dividing by $x^2$ (every other term contains it), the equation becomes $3x^{2} - 16u^{2} - 12 = 0$, a Pell-type equation with infinitely many solutions.",
+  "basis": "verified",
+  "basis_meaning": "proven by the Analyzer",
+  "relies_on": [],
+  "argument": "Writing y = ux and dividing by x^2 (every other term contains it), the equation becomes 3x^{2} - 16u^{2} - 12 = 0, whose discriminant 192 is positive and not a square. It has the solution (x, y) = (2, 0), and the unit (14 + \u221a(192))/2 of norm 1 generates infinitely many more (Lagrange). Members far out along the orbit were checked to meet the constraints."
+ },
+ "solutions": [
+  {
+   "values": [
+    "14",
+    "84"
+   ],
+   "sources": [
+    "engine",
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "194",
+    "16296"
+   ],
+   "sources": [
+    "engine",
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "2702",
+    "3161340"
+   ],
+   "sources": [
+    "engine",
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "37634",
+    "613283664"
+   ],
+   "sources": [
+    "engine",
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "524174",
+    "118973869476"
+   ],
+   "sources": [
+    "engine",
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "7300802",
+    "23080317394680"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "101687054",
+    "4477462600698444"
+   ],
+   "sources": [
+    "engine"
+   ]
+  },
+  {
+   "values": [
+    "4",
+    "6"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "52",
+    "1170"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "724",
+    "226974"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "10084",
+    "44031786"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "140452",
+    "8541939510"
+   ],
+   "sources": [
+    "search"
+   ]
+  },
+  {
+   "values": [
+    "1956244",
+    "1657092233154"
+   ],
+   "sources": [
+    "search"
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "basis": "verified",
+   "kind": "solutions",
+   "statement": "Each of the 13 listed solutions satisfies the equations, the constraints and the denominators."
+  },
+  {
+   "basis": "verified",
+   "kind": "family",
+   "statement": "Infinitely many solutions: writing y = ux and dividing by x^2 (every other term contains it), the equation becomes 3x^{2} - 16u^{2} - 12 = 0, a Pell-type equation with infinitely many solutions. Writing y = ux and dividing by x^2 (every other term contains it), the equation becomes 3x^{2} - 16u^{2} - 12 = 0, whose discriminant 192 is positive and not a square. It has the solution (x, y) = (2, 0), and the unit (14 + \u221a(192))/2 of norm 1 generates infinitely many more (Lagrange). Members far out along the orbit were checked to meet the constraints.",
+   "method": "divide",
+   "quadratic": {
+    "a": "3",
+    "b": "0",
+    "c": "-16",
+    "d": "0",
+    "e": "0",
+    "f": "-12",
+    "D": "192"
+   },
+   "unit": [
+    "14",
+    "1"
+   ],
+   "seed": [
+    "2",
+    "0"
+   ],
+   "fixed": [],
+   "divide": {
+    "v": "y",
+    "w": "x"
+   },
+   "replayed": "the unit has norm 1 and the listed solutions satisfy the equation; the reduction to the binary quadratic is rechecked only by the Analyzer"
+  }
+ ]
+}
