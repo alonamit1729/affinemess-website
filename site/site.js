@@ -461,6 +461,7 @@
       if (deep) history.replaceState(history.state, '', '#' + key);
       viewer.hidden = false;
       root.classList.add('am-viewing');
+      root.classList.toggle('am-wide', tab !== 'quora');
       if (overlayMQ.matches) document.documentElement.classList.add('am-lock');
       else root.scrollIntoView({ block: 'start' });   // the list may have been scrolled far down; start at the top of the item
       document.title = name + ' · ' + siteTitle;
@@ -471,7 +472,7 @@
     function closeViewerUI(restore) {
       if (viewer.hidden && !currentKey) return;
       viewer.hidden = true;
-      root.classList.remove('am-viewing');
+      root.classList.remove('am-viewing', 'am-wide');
       document.documentElement.classList.remove('am-lock');
       unmountFrame();                        // destroys the applet / stops the video
       vNote.hidden = true;

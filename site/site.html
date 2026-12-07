@@ -1,5 +1,8 @@
 <!-- =========================================================
-  VERSION 2026-12-06b
+  VERSION 2026-12-07a
+    a: Wide applet frame: an open applet (any tab but Quora) fills the window width, up to 1960px, with 32px
+       margins; header, footer and all reading pages keep the 1100px column
+  PREVIOUS 2026-12-06b
     b: Papers: the seven-distance paper links to v3 on Hexagon (2610.00534v3)
   PREVIOUS 2026-12-06a
     a: Papers: the seven-distance paper's credit now names its models (with Claude Fable 5.2 and Claude Opus 5.5), as on its Hexagon page
@@ -795,6 +798,13 @@
   @media (min-width: 701px) and (min-height: 601px) {
     .am-root.am-viewing .am-container { height: 100vh; height: 100dvh; min-height: 560px; }
     .am-root.am-viewing main { display: none; }
+    /* Wide frame: an open applet, graph or video (not a Quora answer, which is reading text) gets the
+       whole window width less the usual 32px margins, capped at 1960px; header and footer stay in the
+       1100px reading column so nothing jumps. Inside the frame, applets follow the shared breakpoints
+       in CLAUDE.md ("Applet layout"). */
+    .am-root.am-viewing.am-wide .am-container { max-width: 1960px; }
+    .am-root.am-viewing.am-wide .site-head,
+    .am-root.am-viewing.am-wide .site-foot { width: 100%; max-width: 1036px; margin-left: auto; margin-right: auto; }
   }
   /* Phone (or very short window): full-screen overlay */
   @media (max-width: 700px), (max-height: 600px) {
@@ -848,7 +858,7 @@
   }
 </style>
 
-<div class="am-root" data-version="2026-12-06b">
+<div class="am-root" data-version="2026-12-07a">
   <div class="am-container">
 
     <header class="site-head">
