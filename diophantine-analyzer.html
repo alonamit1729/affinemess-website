@@ -1727,6 +1727,61 @@ function linSplit(P, timeMs = 3000) {
   }
   return null;
 }
+// Runge (squeeze between consecutive squares): a Y^2 + b Y + G(x) = 0 with Y = y^k; then W = 2aY + b has W^2 = Q(x) = b^2 - 4aG(x).
+// If deg Q = 2m and its leading coefficient is a square, the polynomial part T of sqrt(Q) has d^2 Q - (dT)^2 = Rm of degree < m
+// (d clears denominators). If (dW)^2 != (dT)^2 then |Rm(x)| >= |dT(x)|, false for |x| > X0; if equal, Rm(x) = 0. So x is in
+// [-X0, X0] or a root of Rm, all checked exactly.
+function rungeSquares(P, maxRange = 400000) {
+  if (P.domain !== 'Z' || P.eqs.length !== 1 || P.vars.length !== 2) return null;
+  let Fm = fpFromTerms(P.eqs[0].terms);
+  for (const ex of P.exclusions || []) { // divide out a denominator x_i - r (its zeros are excluded anyway)
+    if (ex.length > 2) continue; const lin = ex.find(t => t.e.reduce((a, b) => a + b, 0) === 1); const cst = ex.find(t => t.e.every(z => !z));
+    if (!lin || (lin.c !== 1n && lin.c !== -1n) || ex.length !== (cst ? 2 : 1)) continue; const i = lin.e.indexOf(1); const r0 = cst ? -cst.c * lin.c : 0n;
+    const Qd = fpDivLin(Fm, 2, i, fpConst(2, r0)); if (!Qd) continue; const back = fpAdd(fpMul(Qd, fpAff(2, i, 1n, -r0)), Fm, -1n); if (!back.size) Fm = Qd; }
+  const F = fpToTerms(Fm);
+  for (const [iy, ix] of [[0, 1], [1, 0]]) {
+    // y-terms: only pure powers of y; x-terms: pure powers of x; no mixed terms
+    if (F.some(t => t.e[ix] && t.e[iy])) return null;
+    const ye = F.filter(t => t.e[iy]).map(t => t.e[iy]); if (!ye.length) continue;
+    const top = Math.max(...ye); if (top % 2) continue; const k = top / 2;
+    if (ye.some(e => e !== top && e !== k)) continue;
+    let a = 0n, b = 0n; const G = []; for (const t of F) { if (t.e[iy] === top) a += t.c; else if (t.e[iy] === k) b += t.c; else G[t.e[ix]] = (G[t.e[ix]] || 0n) + t.c; }
+    if (!a) continue; for (let i = 0; i < G.length; i++) G[i] = G[i] || 0n;
+    const Q = upTrim(G.map(c => -4n * a * c)); Q[0] = (Q[0] || 0n) + b * b; const Qt = upTrim(Q);
+    const deg = Qt.length - 1; if (deg < 2 || deg % 2) continue; const lead = Qt[deg]; if (lead <= 0n || isqrt(lead) ** 2n !== lead) continue;
+    const m = deg / 2;
+    // T = sum t_i x^i, i = m..0, matching the top m + 1 coefficients of Q (rationals)
+    const t = new Array(m + 1).fill(null); t[m] = R(isqrt(lead));
+    for (let i = m - 1; i >= 0; i--) { // coefficient of x^(m + i) in T^2: 2 t_m t_i + sum_{j + l = m + i, i < j, l < m} t_j t_l
+      let acc = R(Qt[m + i]); for (let j = i + 1; j < m; j++) { const l = m + i - j; if (l > i && l < m + 1 && l !== m && t[l]) acc = rsub(acc, rmul(t[j], t[l])); }
+      t[i] = rdiv(acc, rmul(R(2n), t[m])); }
+    let d = 1n; for (const c of t) d = blcm(d, c.d); const dT = t.map(c => c.n * (d / c.d));
+    // Rm = d^2 Q - (dT)^2
+    const sq = new Array(2 * m + 1).fill(0n); for (let i = 0; i <= m; i++) for (let j = 0; j <= m; j++) sq[i + j] += dT[i] * dT[j];
+    const Rm = upTrim(Qt.map((c, i) => d * d * c - sq[i]).concat(sq.slice(Qt.length).map(c => -c)));
+    if (!Rm.length) return null; // Q is a square: infinitely many (another method)
+    if (Rm.length - 1 >= m) continue;
+    // X0: |dT(x)| > |Rm(x)| for |x| > X0, via the polynomial dT^2 - Rm^2 (positive leading coefficient, degree 2m)
+    const P2 = sq.slice(); const r2 = new Array(2 * Rm.length).fill(0n); for (let i = 0; i < Rm.length; i++) for (let j = 0; j < Rm.length; j++) r2[i + j] += Rm[i] * Rm[j];
+    for (let i = 0; i < r2.length; i++) P2[i] -= r2[i];
+    const L = P2[2 * m]; let mx = 0n; for (let i = 0; i < 2 * m; i++) { const c = P2[i] < 0n ? -P2[i] : P2[i]; const q = (c + L - 1n) / L; if (q > mx) mx = q; }
+    const X0 = mx + 1n; if (X0 > BigInt(maxRange)) return null;
+    const xs = new Set(); for (let x = -X0; x <= X0; x++) xs.add(x);
+    for (const r of uIntRoots(Rm, true).roots) xs.add(r);
+    const sols = [];
+    for (const x of [...xs].sort((u, v) => (u < v ? -1 : u > v ? 1 : 0))) { const q = upEval(Qt, x); if (q < 0n) continue; const w = isqrt(q); if (w * w !== q) continue;
+      for (const W of w ? [w, -w] : [0n]) { const num = W - b; if (num % (2n * a)) continue; const Y = num / (2n * a);
+        for (const y of kthRoots(Y, k)) { const v = [0n, 0n]; v[ix] = x; v[iy] = y; if (verify(P, v.map(z => R(z))).ok && !sols.some(s2 => s2[0] === v[0] && s2[1] === v[1])) sols.push(v); } } }
+    return { ix, iy, k, a: String(a), b: String(b), Q: Qt.map(String), T: t.map(rstr), d: String(d), Rm: Rm.map(String), X0: String(X0), solutions: sols.map(v => v.map(String)) };
+  }
+  return null;
+}
+function kthRoots(Y, k) { // integers y with y^k = Y
+  if (k === 1) return [Y]; if (Y === 0n) return [0n];
+  if (Y < 0n && k % 2 === 0) return []; const A = Y < 0n ? -Y : Y;
+  let lo = 0n, hi = 1n; while (hi ** BigInt(k) < A) hi *= 2n; while (lo < hi) { const mid = (lo + hi) / 2n; if (mid ** BigInt(k) < A) lo = mid + 1n; else hi = mid; }
+  if (lo ** BigInt(k) !== A) return []; return k % 2 === 0 ? [lo, -lo] : [Y < 0n ? -lo : lo];
+}
 // Discriminant: the equation is A v^2 + B v + C = 0 with A a nonzero monomial (all variables nonzero), so B^2 - 4AC must be a
 // square. When it is c X^2 G(w) with X a monomial and G a quadratic in one variable w whose square values are finitely many,
 // w lies in a finite set; if the constraints exclude every value there are no solutions.
@@ -5352,7 +5407,7 @@ return {
   // parsing & problems
   parseEquation, buildProblem, eqTex, termsTex, termsText, varTex, tdeg, isHomog, grechukSize, formPlusConst, usedVars,
   // analysis
-  classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, definiteBox, formSplit, sturmAbove, realRootBound, twoIsogenyDescent, evenQuartic, orderBound, lineFamily, prodSplit, familyFinder, upResultant, xFamily, fpToTerms, binomialThue, xLebesgueNagell, linSplit, qrProductObstruction, padicDescent, discSquare, twoQuadricShape, bgcd, isqrt, gfShape, gfStatus, gfCandidates, verify, parseAssignment, checkConstraints,
+  classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, definiteBox, formSplit, sturmAbove, realRootBound, twoIsogenyDescent, evenQuartic, orderBound, lineFamily, prodSplit, familyFinder, upResultant, xFamily, fpToTerms, binomialThue, xLebesgueNagell, linSplit, qrProductObstruction, padicDescent, discSquare, rungeSquares, twoQuadricShape, bgcd, isqrt, gfShape, gfStatus, gfCandidates, verify, parseAssignment, checkConstraints,
   solveLinearZ, pellFundamental, pellBySquare, log10Big, cattleHerd, CATTLE_V, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
   xFactBound, xFactNotes, xFactSum, factBig, kempner,
   KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,
@@ -5982,6 +6037,14 @@ function run() {
         let out = null; try { out = await jobs.run('cubic', P, { ms: 3000 }); } catch (e) { if (e.message === 'cancelled') throw e; console.warn('cubic', e); }
         if (id !== S.runId) return; S.cubicPending = false; S.res.cubic = out; cubicApply(P); renderAll(); plotDraw();
       }
+      if (!S.res.cubic && P.domain === 'Z' && P.eqs.length === 1 && (S.cons.positive || S.cons.nonzero) && !(S.res.complete && (S.res.complete.final || S.res.complete.verdict))) { // x^2, y^2 in place of x, y: maybe a cubic form
+        const g = P.vars.map((_, i) => { let d = 0; for (const t of P.eqs[0].terms) { let a = t.e[i], b = d; while (b) [a, b] = [b, a % b]; d = a; } return d; });
+        const opts = g.map(k => { const r = []; for (let d = 1; d <= Math.max(1, k); d++) if (!k || k % d === 0) r.push(d); return r; }); let best = null;
+        const rec = (i, acc) => { if (best) return; if (i === g.length) { if (acc.some(d => d >= 2) && P.eqs[0].terms.every(t => t.e.reduce((a, k, j) => a + k / acc[j], 0) === 3)) best = acc.slice(); return; } for (const d of opts[i]) { acc.push(d); rec(i + 1, acc); acc.pop(); } };
+        rec(0, []); g.splice(0, g.length, ...(best || g.map(() => 1)));
+        if (best) { let P2 = null; try { P2 = DE.buildProblem([DE.termsText(P.eqs[0].terms.map(t => ({ c: t.c, e: t.e.map((k, i) => g[i] ? k / g[i] : k) })), P.vars) + ' = 0'], { domain: 'Z' }); } catch (e) { P2 = null; }
+          if (P2 && P2.vars.length === P.vars.length && cubicEligible(P2)) { let out = null; try { out = await jobs.run('cubic', P2, { ms: 3000 }); } catch (e) { if (e.message === 'cancelled') throw e; }
+            if (id !== S.runId) return; if (out) { powCubicApply(P, P2, g, out); renderAll(); } } } }
       if (S.bmJob && S.bm) { // the smallest positive solution of a/(b+c) + b/(c+a) + c/(a+b) = N, computed exactly
         S.res.solving = true; renderAll(); const sm = S.bmJob;
         const tr = await jobs.run('bmsmall', P, { N: S.bm.N, row: { gens: S.bm.row.gens }, k: sm.k, T: sm.T, timeMs: 120000 }); if (id !== S.runId) return;
@@ -6701,6 +6764,14 @@ function quickSolvers() {
         cert: `${bt.g !== '1' ? `Dividing by $${bt.g}$, the` : 'The'} equation is $${F}$. A solution with ${V[0]} and ${V[1]} both nonzero gives positive integers $X = |${V[0]}|$, $Y = |${V[1]}|$ with $|${bt.A.replace('-', '')}X^{${nn}} - ${bt.B.replace('-', '')}Y^{${nn}}| = 1$ (if the two terms had the same sign, the left side would be at least 2). ` +
           (bt.trivialAB ? `Two different positive $${nn}$th powers differ by more than $1$, so there is no such solution.` : `By Bennett's theorem this has at most one solution in positive integers, and the Analyzer found it: $(X, Y) = (${bt.positive.join(', ')})$. So the solutions are the sign choices of $(${bt.positive.join(', ')})$ that satisfy the equation, together with those having a zero coordinate.`) });
     } }
+  if (!C.final && !C.verdict && P.domain === 'Z' && P.eqs.length === 1 && P.vars.length === 2) { let rg = null; try { rg = DE.rungeSquares(P); } catch (e) { console.warn('Runge', e); }
+    if (rg) { const V = P.vars.map(DE.varTex), x = V[rg.ix], y = V[rg.iy]; const Yt = rg.k === 1 ? y : `${y}^{${rg.k}}`;
+      const poly = cs => DE.termsTex(cs.map((c, i) => ({ c: BigInt(c), e: P.vars.map((_, j) => j === rg.ix ? i : 0) })).filter(t => t.c).reverse(), P.vars);
+      const Tt = rg.T.map((c, i) => ({ c, i })).filter(z => z.c !== '0').reverse().map((z, j) => { const neg = z.c.startsWith('-'); const a = neg ? z.c.slice(1) : z.c; const fr = a.includes('/') ? `\\tfrac{${a.split('/')[0]}}{${a.split('/')[1]}}` : a; const body = z.i === 0 ? fr : (a === '1' ? '' : fr) + (z.i === 1 ? x : `${x}^{${z.i}}`); return (j ? (neg ? ' - ' : ' + ') : neg ? '-' : '') + body; }).join('');
+      const a = BigInt(rg.a), b = BigInt(rg.b); const W = (a === 1n && !b ? Yt : `${2n * a === 1n ? '' : 2n * a}${Yt}${b ? (b > 0n ? ' + ' + b : ' - ' + -b) : ''}`);
+      const n = rg.solutions.length;
+      Object.assign(C, { final: true, verdict: n ? 'complete' : 'none', solutions: rg.solutions, runge: rg,
+        cert: `Runge's method (squeezing between consecutive squares). With $W = ${W}$ the equation reads $W^2 = ${poly(rg.Q)}$. The polynomial part of its square root is $T = ${Tt}$, and with $d = ${rg.d}$ the difference $d^2(${poly(rg.Q)}) - (dT)^2 = ${poly(rg.Rm)}$ has lower degree than $T$. Both $dW$ and $dT$ are integers, so if $|dW| \\ne |dT|$ then $|${poly(rg.Rm)}| = |(dW)^2 - (dT)^2| \\ge |dW| + |dT| \\ge |dT|$, which fails once $|${x}| > ${rg.X0}$ (a root bound for $(dT)^2 - (${poly(rg.Rm)})^2$); and $|dW| = |dT|$ would make $(dW)^2 - (dT)^2 = ${poly(rg.Rm)}$ vanish. So $|${x}| \\le ${rg.X0}$${rg.Rm.length > 1 ? ` or $${x}$ is a root of $${poly(rg.Rm)}$` : ''}; every such $${x}$ was checked exactly${n ? `, giving the ${n} solution${n === 1 ? '' : 's'} listed` : ', and none gives a solution'}.` }); } }
   if (!C.final && !C.verdict && P.domain === 'Z' && (S.cons.positive || S.cons.nonzero)) { let ds = null; try { ds = DE.discSquare(P); } catch (e) { console.warn('discriminant', e); }
     if (ds) { const V = P.vars.map(DE.varTex), v = V[ds.v], w = V[ds.w];
       const Dtex = DE.termsTex(ds.D.map(t => ({ c: BigInt(t.c), e: t.e })), P.vars);
@@ -7719,6 +7790,7 @@ function proofCard0() {
     else if (f.method === 'cnorm') Object.assign(cl, { m: f.cnorm.m, order: f.cnorm.order.map(i => P.vars[i]), unit: f.cnorm.unit, seed: f.cnorm.seed, replayed: 'the equation is a norm form, the unit has norm 1 (and is not a root of unity), the norm is multiplicative, and the seed is a solution' });
     else if (f.method === 'quadric') Object.assign(cl, { determinant: String(f.quadric.det), seed: f.quadric.seed, replayed: 'the quadratic form is nonsingular and the seed is a solution; the density of rational points on a smooth quadric with a point is a theorem, not rechecked' });
     claims.push(cl); }
+  else if (C && C.runge) claims.push({ basis: 'verified', kind: 'runge', statement: plainCert(v.cert), x: P.vars[C.runge.ix], y: P.vars[C.runge.iy], k: C.runge.k, a: C.runge.a, b: C.runge.b, T: C.runge.T, d: C.runge.d, X0: C.runge.X0 });
   else if (C && C.padic) claims.push({ basis: 'verified', kind: 'padic-descent', statement: plainCert(v.cert), p: C.padic.p, K: C.padic.K, T: C.padic.T });
   else if (C && C.prodSplit) claims.push({ basis: 'verified', kind: 'product-split', statement: plainCert(v.cert), vars: C.prodSplit.vars, factors: C.prodSplit.factors, N: C.prodSplit.N });
   else if (r.box && r.box.res && r.box.box.kind === 'order') claims.push({ basis: 'verified', kind: 'order-bound', statement: plainCert(v.cert), order: r.box.box.order, blocks: r.box.box.blocks, lower: r.box.box.lo, cases: r.box.box.nodes });
@@ -7760,6 +7832,19 @@ function mordellKOf(c) { // j = 0: the Mordell curve y^2 = x^3 + k (k free of si
   let k = -54n * (-b2 * b2 * b2 + 36n * b2 * b4 - 216n * b6); if (k === 0n) return null;
   for (let p = 2n; p <= 97n; p++) { const p6 = p ** 6n; while (k % p6 === 0n) k /= p6; }
   return k;
+}
+function powCubicApply(P, P2, g, c) { // the reduced equation (u = x^g) is a ternary cubic form of rank 0
+  if (!c || !c.homog || c.rankLB || !c.tors || !c.tors.pts) return; const C = S.res.complete || (S.res.complete = {}); if (C.final || C.verdict) return;
+  const mtK = mordellKOf(c); const mtRow = mtK !== null && MT && MT.d[String(mtK)]; const viaDesc = !!(c.descent && c.descent.rank === 0);
+  if (!viaDesc && !(mtRow && mtRow[0] === 0)) return;
+  const neg = v => v.map(x => (x.startsWith('-') ? x.slice(1) : x === '0' ? '0' : '-' + x));
+  const pts = [c.O.user, ...c.tors.pts.map(t => t.user)].filter(u => u && u.some(x => x !== '0'));
+  const fine = v => v.every(x => S.cons.positive ? !x.startsWith('-') && x !== '0' : x !== '0');
+  if (pts.some(q => fine(q) || fine(neg(q)))) return;
+  const V = P.vars.map(DE.varTex); const subs = g.map((k, i) => k >= 2 ? `$${V[i]}^{${k}}$` : null).filter(Boolean);
+  const T2 = DE.eqTex(P2.eqs[0], P2.vars);
+  Object.assign(C, { final: true, verdict: 'none', solutions: [], src: viaDesc ? undefined : 'Sage table',
+    cert: `The equation involves ${subs.length === 1 ? 'its variable' : 'these variables'} only through ${subs.join(', ')}; calling ${subs.length === 1 ? 'that power' : 'each power'} by its variable's name turns it into the cubic form $${T2}$, and a solution of the equation gives a solution of it with every coordinate ${S.cons.positive ? 'positive' : 'nonzero'}. That cubic defines a smooth curve with a rational point, an elliptic curve whose rank is 0 (${viaDesc ? 'by a 2-isogeny descent' : `isomorphic over $\\mathbb{Q}$ to $y^2 = x^3 ${mtK < 0n ? '-' : '+'} ${mtK < 0n ? -mtK : mtK}$, rank 0 by the Analyzer's Sage table`}), so its rational points are the torsion points: up to sign ${pts.map(q => '$(' + q.join(', ') + ')$').join(', ')}. Every integer solution of the cubic is a multiple of one of them, and ${S.cons.positive ? 'no multiple has all coordinates positive' : 'each has a zero coordinate'}. So there are no solutions.` });
 }
 function cubicApply(P) { // verdicts and extra solutions from the group law
   const c = S.res.cubic; if (!c || !c.points) return;

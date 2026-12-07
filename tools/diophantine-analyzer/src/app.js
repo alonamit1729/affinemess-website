@@ -615,6 +615,14 @@ function run() {
         let out = null; try { out = await jobs.run('cubic', P, { ms: 3000 }); } catch (e) { if (e.message === 'cancelled') throw e; console.warn('cubic', e); }
         if (id !== S.runId) return; S.cubicPending = false; S.res.cubic = out; cubicApply(P); renderAll(); plotDraw();
       }
+      if (!S.res.cubic && P.domain === 'Z' && P.eqs.length === 1 && (S.cons.positive || S.cons.nonzero) && !(S.res.complete && (S.res.complete.final || S.res.complete.verdict))) { // x^2, y^2 in place of x, y: maybe a cubic form
+        const g = P.vars.map((_, i) => { let d = 0; for (const t of P.eqs[0].terms) { let a = t.e[i], b = d; while (b) [a, b] = [b, a % b]; d = a; } return d; });
+        const opts = g.map(k => { const r = []; for (let d = 1; d <= Math.max(1, k); d++) if (!k || k % d === 0) r.push(d); return r; }); let best = null;
+        const rec = (i, acc) => { if (best) return; if (i === g.length) { if (acc.some(d => d >= 2) && P.eqs[0].terms.every(t => t.e.reduce((a, k, j) => a + k / acc[j], 0) === 3)) best = acc.slice(); return; } for (const d of opts[i]) { acc.push(d); rec(i + 1, acc); acc.pop(); } };
+        rec(0, []); g.splice(0, g.length, ...(best || g.map(() => 1)));
+        if (best) { let P2 = null; try { P2 = DE.buildProblem([DE.termsText(P.eqs[0].terms.map(t => ({ c: t.c, e: t.e.map((k, i) => g[i] ? k / g[i] : k) })), P.vars) + ' = 0'], { domain: 'Z' }); } catch (e) { P2 = null; }
+          if (P2 && P2.vars.length === P.vars.length && cubicEligible(P2)) { let out = null; try { out = await jobs.run('cubic', P2, { ms: 3000 }); } catch (e) { if (e.message === 'cancelled') throw e; }
+            if (id !== S.runId) return; if (out) { powCubicApply(P, P2, g, out); renderAll(); } } } }
       if (S.bmJob && S.bm) { // the smallest positive solution of a/(b+c) + b/(c+a) + c/(a+b) = N, computed exactly
         S.res.solving = true; renderAll(); const sm = S.bmJob;
         const tr = await jobs.run('bmsmall', P, { N: S.bm.N, row: { gens: S.bm.row.gens }, k: sm.k, T: sm.T, timeMs: 120000 }); if (id !== S.runId) return;
@@ -1334,6 +1342,14 @@ function quickSolvers() {
         cert: `${bt.g !== '1' ? `Dividing by $${bt.g}$, the` : 'The'} equation is $${F}$. A solution with ${V[0]} and ${V[1]} both nonzero gives positive integers $X = |${V[0]}|$, $Y = |${V[1]}|$ with $|${bt.A.replace('-', '')}X^{${nn}} - ${bt.B.replace('-', '')}Y^{${nn}}| = 1$ (if the two terms had the same sign, the left side would be at least 2). ` +
           (bt.trivialAB ? `Two different positive $${nn}$th powers differ by more than $1$, so there is no such solution.` : `By Bennett's theorem this has at most one solution in positive integers, and the Analyzer found it: $(X, Y) = (${bt.positive.join(', ')})$. So the solutions are the sign choices of $(${bt.positive.join(', ')})$ that satisfy the equation, together with those having a zero coordinate.`) });
     } }
+  if (!C.final && !C.verdict && P.domain === 'Z' && P.eqs.length === 1 && P.vars.length === 2) { let rg = null; try { rg = DE.rungeSquares(P); } catch (e) { console.warn('Runge', e); }
+    if (rg) { const V = P.vars.map(DE.varTex), x = V[rg.ix], y = V[rg.iy]; const Yt = rg.k === 1 ? y : `${y}^{${rg.k}}`;
+      const poly = cs => DE.termsTex(cs.map((c, i) => ({ c: BigInt(c), e: P.vars.map((_, j) => j === rg.ix ? i : 0) })).filter(t => t.c).reverse(), P.vars);
+      const Tt = rg.T.map((c, i) => ({ c, i })).filter(z => z.c !== '0').reverse().map((z, j) => { const neg = z.c.startsWith('-'); const a = neg ? z.c.slice(1) : z.c; const fr = a.includes('/') ? `\\tfrac{${a.split('/')[0]}}{${a.split('/')[1]}}` : a; const body = z.i === 0 ? fr : (a === '1' ? '' : fr) + (z.i === 1 ? x : `${x}^{${z.i}}`); return (j ? (neg ? ' - ' : ' + ') : neg ? '-' : '') + body; }).join('');
+      const a = BigInt(rg.a), b = BigInt(rg.b); const W = (a === 1n && !b ? Yt : `${2n * a === 1n ? '' : 2n * a}${Yt}${b ? (b > 0n ? ' + ' + b : ' - ' + -b) : ''}`);
+      const n = rg.solutions.length;
+      Object.assign(C, { final: true, verdict: n ? 'complete' : 'none', solutions: rg.solutions, runge: rg,
+        cert: `Runge's method (squeezing between consecutive squares). With $W = ${W}$ the equation reads $W^2 = ${poly(rg.Q)}$. The polynomial part of its square root is $T = ${Tt}$, and with $d = ${rg.d}$ the difference $d^2(${poly(rg.Q)}) - (dT)^2 = ${poly(rg.Rm)}$ has lower degree than $T$. Both $dW$ and $dT$ are integers, so if $|dW| \\ne |dT|$ then $|${poly(rg.Rm)}| = |(dW)^2 - (dT)^2| \\ge |dW| + |dT| \\ge |dT|$, which fails once $|${x}| > ${rg.X0}$ (a root bound for $(dT)^2 - (${poly(rg.Rm)})^2$); and $|dW| = |dT|$ would make $(dW)^2 - (dT)^2 = ${poly(rg.Rm)}$ vanish. So $|${x}| \\le ${rg.X0}$${rg.Rm.length > 1 ? ` or $${x}$ is a root of $${poly(rg.Rm)}$` : ''}; every such $${x}$ was checked exactly${n ? `, giving the ${n} solution${n === 1 ? '' : 's'} listed` : ', and none gives a solution'}.` }); } }
   if (!C.final && !C.verdict && P.domain === 'Z' && (S.cons.positive || S.cons.nonzero)) { let ds = null; try { ds = DE.discSquare(P); } catch (e) { console.warn('discriminant', e); }
     if (ds) { const V = P.vars.map(DE.varTex), v = V[ds.v], w = V[ds.w];
       const Dtex = DE.termsTex(ds.D.map(t => ({ c: BigInt(t.c), e: t.e })), P.vars);
@@ -2352,6 +2368,7 @@ function proofCard0() {
     else if (f.method === 'cnorm') Object.assign(cl, { m: f.cnorm.m, order: f.cnorm.order.map(i => P.vars[i]), unit: f.cnorm.unit, seed: f.cnorm.seed, replayed: 'the equation is a norm form, the unit has norm 1 (and is not a root of unity), the norm is multiplicative, and the seed is a solution' });
     else if (f.method === 'quadric') Object.assign(cl, { determinant: String(f.quadric.det), seed: f.quadric.seed, replayed: 'the quadratic form is nonsingular and the seed is a solution; the density of rational points on a smooth quadric with a point is a theorem, not rechecked' });
     claims.push(cl); }
+  else if (C && C.runge) claims.push({ basis: 'verified', kind: 'runge', statement: plainCert(v.cert), x: P.vars[C.runge.ix], y: P.vars[C.runge.iy], k: C.runge.k, a: C.runge.a, b: C.runge.b, T: C.runge.T, d: C.runge.d, X0: C.runge.X0 });
   else if (C && C.padic) claims.push({ basis: 'verified', kind: 'padic-descent', statement: plainCert(v.cert), p: C.padic.p, K: C.padic.K, T: C.padic.T });
   else if (C && C.prodSplit) claims.push({ basis: 'verified', kind: 'product-split', statement: plainCert(v.cert), vars: C.prodSplit.vars, factors: C.prodSplit.factors, N: C.prodSplit.N });
   else if (r.box && r.box.res && r.box.box.kind === 'order') claims.push({ basis: 'verified', kind: 'order-bound', statement: plainCert(v.cert), order: r.box.box.order, blocks: r.box.box.blocks, lower: r.box.box.lo, cases: r.box.box.nodes });
@@ -2393,6 +2410,19 @@ function mordellKOf(c) { // j = 0: the Mordell curve y^2 = x^3 + k (k free of si
   let k = -54n * (-b2 * b2 * b2 + 36n * b2 * b4 - 216n * b6); if (k === 0n) return null;
   for (let p = 2n; p <= 97n; p++) { const p6 = p ** 6n; while (k % p6 === 0n) k /= p6; }
   return k;
+}
+function powCubicApply(P, P2, g, c) { // the reduced equation (u = x^g) is a ternary cubic form of rank 0
+  if (!c || !c.homog || c.rankLB || !c.tors || !c.tors.pts) return; const C = S.res.complete || (S.res.complete = {}); if (C.final || C.verdict) return;
+  const mtK = mordellKOf(c); const mtRow = mtK !== null && MT && MT.d[String(mtK)]; const viaDesc = !!(c.descent && c.descent.rank === 0);
+  if (!viaDesc && !(mtRow && mtRow[0] === 0)) return;
+  const neg = v => v.map(x => (x.startsWith('-') ? x.slice(1) : x === '0' ? '0' : '-' + x));
+  const pts = [c.O.user, ...c.tors.pts.map(t => t.user)].filter(u => u && u.some(x => x !== '0'));
+  const fine = v => v.every(x => S.cons.positive ? !x.startsWith('-') && x !== '0' : x !== '0');
+  if (pts.some(q => fine(q) || fine(neg(q)))) return;
+  const V = P.vars.map(DE.varTex); const subs = g.map((k, i) => k >= 2 ? `$${V[i]}^{${k}}$` : null).filter(Boolean);
+  const T2 = DE.eqTex(P2.eqs[0], P2.vars);
+  Object.assign(C, { final: true, verdict: 'none', solutions: [], src: viaDesc ? undefined : 'Sage table',
+    cert: `The equation involves ${subs.length === 1 ? 'its variable' : 'these variables'} only through ${subs.join(', ')}; calling ${subs.length === 1 ? 'that power' : 'each power'} by its variable's name turns it into the cubic form $${T2}$, and a solution of the equation gives a solution of it with every coordinate ${S.cons.positive ? 'positive' : 'nonzero'}. That cubic defines a smooth curve with a rational point, an elliptic curve whose rank is 0 (${viaDesc ? 'by a 2-isogeny descent' : `isomorphic over $\\mathbb{Q}$ to $y^2 = x^3 ${mtK < 0n ? '-' : '+'} ${mtK < 0n ? -mtK : mtK}$, rank 0 by the Analyzer's Sage table`}), so its rational points are the torsion points: up to sign ${pts.map(q => '$(' + q.join(', ') + ')$').join(', ')}. Every integer solution of the cubic is a multiple of one of them, and ${S.cons.positive ? 'no multiple has all coordinates positive' : 'each has a zero coordinate'}. So there are no solutions.` });
 }
 function cubicApply(P) { // verdicts and extra solutions from the group law
   const c = S.res.cubic; if (!c || !c.points) return;

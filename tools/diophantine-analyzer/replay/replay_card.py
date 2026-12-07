@@ -394,6 +394,40 @@ def check_descent(c):  # 2-isogeny descent: y^2 = x^3 + A x^2 + B x and y^2 = x^
     claimedp = {tuple(int(t) for t in p) for p in q['points']}
     report(pts == claimedp, f'pulling back gives exactly the points (X : Y : W) = {sorted(pts)}, primitive in (X, Y)')
 
+def check_runge(c):  # W = 2aY + b, Y = y^k: W^2 = Q(x); T = polynomial part of sqrt(Q); squeeze bound X0
+    if dom != 'Z' or len(eqs) != 1: report(None, 'not a single integer equation'); return
+    x, y = loc[c['x']], loc[c['y']]; k, a, b, d, X0 = int(c['k']), int(c['a']), int(c['b']), int(c['d']), int(c['X0'])
+    f = eqs[0]
+    for dn in dens:  # a denominator that divides the equation: its zeros are excluded, so divide it out
+        q_, r_ = sp.div(sp.Poly(f, *X), sp.Poly(dn, *X))
+        if r_.is_zero: f = q_.as_expr(); report(True, f'the excluded denominator {dn} divides the equation; dividing it out')
+    G = sp.expand(f - a * y**(2 * k) - b * y**k)
+    if y in G.free_symbols: f = -f; G = sp.expand(f - a * y**(2 * k) - b * y**k)
+    report(sp.Poly(G, x, y).degree(y) <= 0 and a != 0, f'the equation is {a}*Y^2 + {b}*Y + G({c["x"]}) = 0 with Y = {c["y"]}^{k}')
+    Q = sp.expand(b * b - 4 * a * G)
+    T = sum(sp.Rational(t) * x**i for i, t in enumerate(c['T']))
+    Rm = sp.expand(d * d * Q - (d * T)**2); m = sp.Poly(T, x).degree()
+    report(all(sp.Rational(cf).q == 1 for cf in sp.Poly(d * T, x).all_coeffs()) and (Rm == 0 or sp.Poly(Rm, x).degree() < m), f'd*T has integer coefficients and d^2 Q - (dT)^2 = {Rm} has degree below {m}')
+    if Rm == 0: report(False, 'Q is a square'); return
+    H = sp.Poly(sp.expand((d * T)**2 - Rm**2), x); cs = H.all_coeffs(); L = cs[0]
+    bound = max([-(-abs(int(cc)) // int(L)) for cc in cs[1:]] + [0]) + 1
+    report(L > 0 and bound <= X0, f'(dT)^2 - Rm^2 has positive leading coefficient and no real root beyond {bound} <= {X0}, so |dT| > |Rm| for |x| > {X0}')
+    xs = set(range(-X0, X0 + 1)) | {int(r) for r in sp.Poly(Rm, x).ground_roots() if r.is_integer}
+    found = set()
+    for xv in xs:
+        q = int(Q.subs(x, xv))
+        if q < 0: continue
+        w = math.isqrt(q)
+        if w * w != q: continue
+        for W in {w, -w}:
+            if (W - b) % (2 * a): continue
+            Yval = (W - b) // (2 * a)
+            for yv in {r for r in range(-abs(Yval) - 1, abs(Yval) + 2)} if k > 1 and abs(Yval) < 10**6 else ([Yval] if k == 1 else []):
+                if yv**k == Yval:
+                    vals = [sp.Integer(xv) if s_ == x else sp.Integer(yv) for s_ in X]
+                    if ok_point(vals) is None: found.add(tuple(str(v) for v in vals))
+    report(found == listed_set(), f'every x with |x| <= {X0} or Rm(x) = 0 was checked: {len(found)} solutions meeting the constraints, exactly those on the card')
+
 def check_padic(c):  # infinite descent at p: F_t = sum c p^(t (d - dmin)) m; solutions of F_t mod p^K are all divisible by p
     if dom != 'Z': report(None, 'the descent claim needs integer equations'); return
     p, K, T = int(c['p']), int(c['K']), int(c['T']); M = p**K
@@ -568,7 +602,7 @@ for c in card['claims']:
     print(f"- {c['kind']} ({c['basis']}): {c['statement']}")
     fn = {'solutions': check_solutions, 'congruence': check_congruence, 'quadratic-certificate': check_quadratic, 'reciprocity-certificate': check_reciprocity,
           'classification': check_classification, 'search': check_search, 'congruent-number': check_congruent,
-          'bounded-region': check_bounded_region, 'two-isogeny-descent': check_descent, 'order-bound': check_order_bound, 'product-split': check_product_split, 'padic-descent': check_padic, 'family': check_family, 'form-split': check_form_split}.get(c['kind'])
+          'bounded-region': check_bounded_region, 'two-isogeny-descent': check_descent, 'order-bound': check_order_bound, 'product-split': check_product_split, 'padic-descent': check_padic, 'runge': check_runge, 'family': check_family, 'form-split': check_form_split}.get(c['kind'])
     if fn: fn(c)
     else: report(None, c.get('replayed') or 'not replayable: ' + c['basis'])
 print('FAILED' if fails else 'All replayed checks passed.')

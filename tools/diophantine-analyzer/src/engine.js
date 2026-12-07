@@ -1322,6 +1322,61 @@ function linSplit(P, timeMs = 3000) {
   }
   return null;
 }
+// Runge (squeeze between consecutive squares): a Y^2 + b Y + G(x) = 0 with Y = y^k; then W = 2aY + b has W^2 = Q(x) = b^2 - 4aG(x).
+// If deg Q = 2m and its leading coefficient is a square, the polynomial part T of sqrt(Q) has d^2 Q - (dT)^2 = Rm of degree < m
+// (d clears denominators). If (dW)^2 != (dT)^2 then |Rm(x)| >= |dT(x)|, false for |x| > X0; if equal, Rm(x) = 0. So x is in
+// [-X0, X0] or a root of Rm, all checked exactly.
+function rungeSquares(P, maxRange = 400000) {
+  if (P.domain !== 'Z' || P.eqs.length !== 1 || P.vars.length !== 2) return null;
+  let Fm = fpFromTerms(P.eqs[0].terms);
+  for (const ex of P.exclusions || []) { // divide out a denominator x_i - r (its zeros are excluded anyway)
+    if (ex.length > 2) continue; const lin = ex.find(t => t.e.reduce((a, b) => a + b, 0) === 1); const cst = ex.find(t => t.e.every(z => !z));
+    if (!lin || (lin.c !== 1n && lin.c !== -1n) || ex.length !== (cst ? 2 : 1)) continue; const i = lin.e.indexOf(1); const r0 = cst ? -cst.c * lin.c : 0n;
+    const Qd = fpDivLin(Fm, 2, i, fpConst(2, r0)); if (!Qd) continue; const back = fpAdd(fpMul(Qd, fpAff(2, i, 1n, -r0)), Fm, -1n); if (!back.size) Fm = Qd; }
+  const F = fpToTerms(Fm);
+  for (const [iy, ix] of [[0, 1], [1, 0]]) {
+    // y-terms: only pure powers of y; x-terms: pure powers of x; no mixed terms
+    if (F.some(t => t.e[ix] && t.e[iy])) return null;
+    const ye = F.filter(t => t.e[iy]).map(t => t.e[iy]); if (!ye.length) continue;
+    const top = Math.max(...ye); if (top % 2) continue; const k = top / 2;
+    if (ye.some(e => e !== top && e !== k)) continue;
+    let a = 0n, b = 0n; const G = []; for (const t of F) { if (t.e[iy] === top) a += t.c; else if (t.e[iy] === k) b += t.c; else G[t.e[ix]] = (G[t.e[ix]] || 0n) + t.c; }
+    if (!a) continue; for (let i = 0; i < G.length; i++) G[i] = G[i] || 0n;
+    const Q = upTrim(G.map(c => -4n * a * c)); Q[0] = (Q[0] || 0n) + b * b; const Qt = upTrim(Q);
+    const deg = Qt.length - 1; if (deg < 2 || deg % 2) continue; const lead = Qt[deg]; if (lead <= 0n || isqrt(lead) ** 2n !== lead) continue;
+    const m = deg / 2;
+    // T = sum t_i x^i, i = m..0, matching the top m + 1 coefficients of Q (rationals)
+    const t = new Array(m + 1).fill(null); t[m] = R(isqrt(lead));
+    for (let i = m - 1; i >= 0; i--) { // coefficient of x^(m + i) in T^2: 2 t_m t_i + sum_{j + l = m + i, i < j, l < m} t_j t_l
+      let acc = R(Qt[m + i]); for (let j = i + 1; j < m; j++) { const l = m + i - j; if (l > i && l < m + 1 && l !== m && t[l]) acc = rsub(acc, rmul(t[j], t[l])); }
+      t[i] = rdiv(acc, rmul(R(2n), t[m])); }
+    let d = 1n; for (const c of t) d = blcm(d, c.d); const dT = t.map(c => c.n * (d / c.d));
+    // Rm = d^2 Q - (dT)^2
+    const sq = new Array(2 * m + 1).fill(0n); for (let i = 0; i <= m; i++) for (let j = 0; j <= m; j++) sq[i + j] += dT[i] * dT[j];
+    const Rm = upTrim(Qt.map((c, i) => d * d * c - sq[i]).concat(sq.slice(Qt.length).map(c => -c)));
+    if (!Rm.length) return null; // Q is a square: infinitely many (another method)
+    if (Rm.length - 1 >= m) continue;
+    // X0: |dT(x)| > |Rm(x)| for |x| > X0, via the polynomial dT^2 - Rm^2 (positive leading coefficient, degree 2m)
+    const P2 = sq.slice(); const r2 = new Array(2 * Rm.length).fill(0n); for (let i = 0; i < Rm.length; i++) for (let j = 0; j < Rm.length; j++) r2[i + j] += Rm[i] * Rm[j];
+    for (let i = 0; i < r2.length; i++) P2[i] -= r2[i];
+    const L = P2[2 * m]; let mx = 0n; for (let i = 0; i < 2 * m; i++) { const c = P2[i] < 0n ? -P2[i] : P2[i]; const q = (c + L - 1n) / L; if (q > mx) mx = q; }
+    const X0 = mx + 1n; if (X0 > BigInt(maxRange)) return null;
+    const xs = new Set(); for (let x = -X0; x <= X0; x++) xs.add(x);
+    for (const r of uIntRoots(Rm, true).roots) xs.add(r);
+    const sols = [];
+    for (const x of [...xs].sort((u, v) => (u < v ? -1 : u > v ? 1 : 0))) { const q = upEval(Qt, x); if (q < 0n) continue; const w = isqrt(q); if (w * w !== q) continue;
+      for (const W of w ? [w, -w] : [0n]) { const num = W - b; if (num % (2n * a)) continue; const Y = num / (2n * a);
+        for (const y of kthRoots(Y, k)) { const v = [0n, 0n]; v[ix] = x; v[iy] = y; if (verify(P, v.map(z => R(z))).ok && !sols.some(s2 => s2[0] === v[0] && s2[1] === v[1])) sols.push(v); } } }
+    return { ix, iy, k, a: String(a), b: String(b), Q: Qt.map(String), T: t.map(rstr), d: String(d), Rm: Rm.map(String), X0: String(X0), solutions: sols.map(v => v.map(String)) };
+  }
+  return null;
+}
+function kthRoots(Y, k) { // integers y with y^k = Y
+  if (k === 1) return [Y]; if (Y === 0n) return [0n];
+  if (Y < 0n && k % 2 === 0) return []; const A = Y < 0n ? -Y : Y;
+  let lo = 0n, hi = 1n; while (hi ** BigInt(k) < A) hi *= 2n; while (lo < hi) { const mid = (lo + hi) / 2n; if (mid ** BigInt(k) < A) lo = mid + 1n; else hi = mid; }
+  if (lo ** BigInt(k) !== A) return []; return k % 2 === 0 ? [lo, -lo] : [Y < 0n ? -lo : lo];
+}
 // Discriminant: the equation is A v^2 + B v + C = 0 with A a nonzero monomial (all variables nonzero), so B^2 - 4AC must be a
 // square. When it is c X^2 G(w) with X a monomial and G a quadratic in one variable w whose square values are finitely many,
 // w lies in a finite set; if the constraints exclude every value there are no solutions.
@@ -4947,7 +5002,7 @@ return {
   // parsing & problems
   parseEquation, buildProblem, eqTex, termsTex, termsText, varTex, tdeg, isHomog, grechukSize, formPlusConst, usedVars,
   // analysis
-  classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, definiteBox, formSplit, sturmAbove, realRootBound, twoIsogenyDescent, evenQuartic, orderBound, lineFamily, prodSplit, familyFinder, upResultant, xFamily, fpToTerms, binomialThue, xLebesgueNagell, linSplit, qrProductObstruction, padicDescent, discSquare, twoQuadricShape, bgcd, isqrt, gfShape, gfStatus, gfCandidates, verify, parseAssignment, checkConstraints,
+  classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, definiteBox, formSplit, sturmAbove, realRootBound, twoIsogenyDescent, evenQuartic, orderBound, lineFamily, prodSplit, familyFinder, upResultant, xFamily, fpToTerms, binomialThue, xLebesgueNagell, linSplit, qrProductObstruction, padicDescent, discSquare, rungeSquares, twoQuadricShape, bgcd, isqrt, gfShape, gfStatus, gfCandidates, verify, parseAssignment, checkConstraints,
   solveLinearZ, pellFundamental, pellBySquare, log10Big, cattleHerd, CATTLE_V, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
   xFactBound, xFactNotes, xFactSum, factBig, kempner,
   KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,
