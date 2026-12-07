@@ -189,6 +189,11 @@ ul.idents { padding-left:18px; margin:6px 0 0; } ul.idents > li { margin:0 0 14p
 .facts b { font-family:var(--mono); font-weight:500; font-size:12.5px; color:var(--ink); }
 .card { background:var(--paper-card); border:1px solid var(--line-soft); border-radius:4px; padding:12px 14px; margin:8px 0; }
 .card h4 { font-family:var(--serif); font-style:italic; font-weight:450; font-size:18.5px; margin:0 0 6px; line-height:1.25; display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
+a.xref { color:var(--accent-deep); text-decoration:underline; text-decoration-style:dotted; text-underline-offset:3px; cursor:pointer; }
+a.xref:hover { color:var(--accent); text-decoration-style:solid; }
+.xflash { animation:xflash 2s ease-out; }
+#report .card, #report .sec { scroll-margin-top:12px; }
+@keyframes xflash { 0%, 35% { box-shadow:0 0 0 3px var(--accent); background-color:var(--paper-hover); } 100% { box-shadow:0 0 0 3px transparent; } }
 .card p { margin:0 0 8px; font-size:15.5px; }
 .refs { margin:4px 0 0; padding-left:18px; font-size:14px; color:var(--ink-soft); }
 .refs li { margin:2px 0; }
@@ -5936,7 +5941,7 @@ function identityCard() {
   const one = m => { const ps = m.params.join(', '); const dom = S.P.domain === 'Q' ? '\\mathbb{Q}' : '\\mathbb{Z}';
     const check = m.params.length === 1 ? `Proof: substituting gives a polynomial identity in ${m.params[0]} of degree at most ${m.deg}${m.dval ? ' (after clearing denominators)' : ''}; it was checked at ${m.checked} values of ${m.params[0]}, so it holds for all ${m.params[0]}.` : `Proof: substituting gives a polynomial in ${ps} of degree at most ${m.deg} in each; it was checked on a ${m.deg + 1} × ${m.deg + 1} grid, so it holds identically.`;
     return `<li><b>${mathText(m.name)}</b>${m.mu !== '1' ? ` (scaled by ${esc(m.mu)})` : ''}<div class="idcoords">${m.coordsTex.map((c, i) => `<div>${tex(V[i] + ' = ' + c)}</div>`).join('')}</div>${m.dval ? `<p class="note">with ${tex('d = ' + m.dval)}, for every ${tex(ps + ' \\in ' + dom)} away from the poles.</p>` : `<p class="note">for every ${tex(ps + ' \\in ' + dom)}${m.renamed ? ` (the parameters ${m.renamed.join(', ')} of the source are called ${m.params.join(', ')} here, to keep them apart from the unknowns)` : ''}.</p>`}<p>${proseHtml(m.text)}</p>${consNote(m)}${instances(m)}<p class="note">${esc(check)}</p>${m.refs.length ? `<ul class="refs">${m.refs.map(id => `<li>${mathText(REFS[id].c)} ${httpsLink(REFS[id].u)}</li>`).join('')}</ul>` : ''}</li>`; };
-  return `<div class="card"><h4>Polynomial identities ${badge('complete', ids.length === 1 ? '1 family' : ids.length + ' families')}</h4><p>Known parametric families of solutions, matched to this equation (up to renaming, signs${ids.some(m => m.mu !== '1') ? ' and scaling' : ''}):</p><ul class="idents">${ids.map(one).join('')}</ul></div>`;
+  return `<div class="card" data-x="identities"><h4>Polynomial identities ${badge('complete', ids.length === 1 ? '1 family' : ids.length + ' families')}</h4><p>Known parametric families of solutions, matched to this equation (up to renaming, signs${ids.some(m => m.mu !== '1') ? ' and scaling' : ''}):</p><ul class="idents">${ids.map(one).join('')}</ul></div>`;
 }
 // unit fractions: complete list in positive integers, or an infinite family with signs
 function egyptSolver(P, C, r) {
@@ -7004,7 +7009,7 @@ function congruentCard() {
   P.push('Sage code that computes the rank and a triangle is under Compute elsewhere.');
   const refs = (`<ul class="refs">${['tunnell', 'coateswiles', 'heathbrown94', 'heegner52', 'monsky90', 'tian14', 'koblitz'].map(refItem).join('')}</ul>`);
   const lab = { congruent: ['complete', 'congruent'], 'congruent-heegner': ['complete', 'congruent'], 'not-selmer': ['none', 'not congruent'], 'not-tunnell': ['none', 'not congruent'], bsd: ['partial', 'congruent under BSD'], 'bsd-parity': ['partial', 'congruent under BSD'], unknown: ['partial', 'undecided'] }[I.verdict];
-  return `<div class="card"><h4>Congruent number problem${tipBtn('congruent')} ${badge(lab[0], lab[1])}</h4>${P.filter(Boolean).map(t => `<p>${richInline(t)}</p>`).join('')}${refs}</div>`;
+  return `<div class="card" data-x="congruent"><h4>Congruent number problem${tipBtn('congruent')} ${badge(lab[0], lab[1])}</h4>${P.filter(Boolean).map(t => `<p>${richInline(t)}</p>`).join('')}${refs}</div>`;
 }
 
 /* ---------------- verdict ---------------- */
@@ -7144,6 +7149,31 @@ function coverText(s) {
   return `Every solution with ${o.length > 1 ? 'all of ' : ''}${lst} at most ${s.radius} in absolute value${s.rational ? ' (rational points in lowest terms, by numerators and denominator)' : ''} has been found; $${DE.varTex(s.solvedFor === 'the denominator' ? 'd' : s.solvedFor)}$ was solved for exactly.`
 }
 /* ---------------- rendering ---------------- */
+/* Cross-references: phrases in the report that name another card or section ("see the congruent number card",
+   "under Certificates & checks") become links that scroll to that card and flash it. Targets carry data-x keys;
+   a phrase is linked only while its target is shown. tests/xref_test.py checks that every link resolves. */
+const XREF = [['the congruent number card', 'congruent'], ['the classification card', 'classification'], ['the equal-sums card', 'equal-sums'],
+  ['the elliptic-curve card', 'elliptic'], ['the identity card below', 'identities'], ['the identity card', 'identities'], ['the proof card', 'proofcard'],
+  ['its card below', 'classification'], ['Certificates & checks', 'checks'], ['Classification & methods', 'classes'], ['Compute elsewhere', 'elsewhere']];
+const XREF_RE = new RegExp(XREF.map(([p]) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi');
+const xrefKey = s => (XREF.find(([p]) => p.toLowerCase() === s.toLowerCase()) || [])[1];
+const xrefTarget = k => document.querySelector(`#report [data-x~="${k}"]`);
+function xrefPass() {
+  const root = document.getElementById('report'); if (!root) return;
+  root.querySelectorAll('a.xref').forEach(a => { if (!xrefTarget(a.dataset.xref)) a.replaceWith(document.createTextNode(a.textContent)); });
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('.katex, a, button, .sec, textarea, script, style, h4, input') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  const todo = []; for (let n; (n = w.nextNode());) { XREF_RE.lastIndex = 0; if (XREF_RE.test(n.data)) todo.push(n); }
+  for (const n of todo) { const frag = document.createDocumentFragment(); let last = 0; XREF_RE.lastIndex = 0;
+    for (let m; (m = XREF_RE.exec(n.data));) { const k = xrefKey(m[0]); if (!k || !xrefTarget(k)) continue;
+      frag.append(n.data.slice(last, m.index)); const a = document.createElement('a'); a.className = 'xref'; a.href = '#'; a.dataset.xref = k; a.textContent = m[0]; frag.append(a); last = m.index + m[0].length; }
+    if (last) { frag.append(n.data.slice(last)); n.replaceWith(frag); } }
+}
+{ let queued = false; const ob = new MutationObserver(() => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; xrefPass(); ob.takeRecords(); }); });
+  const rep = document.getElementById('report'); if (rep) ob.observe(rep, { childList: true, subtree: true, characterData: true }); }
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a.xref'); if (!a) return; e.preventDefault();
+  const t = xrefTarget(a.dataset.xref); if (!t) return; const d = t.closest('details'); if (d) d.open = true;
+  t.scrollIntoView({ behavior: 'smooth', block: t.getBoundingClientRect().height > innerHeight * 0.6 || t.classList.contains('sec') ? 'start' : 'center' }); t.classList.remove('xflash'); void t.offsetWidth; t.classList.add('xflash');
+  if (t.tagName === 'BUTTON') t.focus({ preventScroll: true }); });
 function renderAll() { if (S.X) { renderExpo(); return; } renderVerdict(); renderClasses(); renderChecks(); renderSolutions(); renderClaudePanel(); renderElsewhere(); renderContribute(); }
 const badge = (b, label) => b ? `<span class="badge ${b}">${mathText(label || ({ complete: 'settled', none: 'no solutions', partial: 'partial', open: 'open', finite: 'finitely many', infinite: 'infinitely many' }[b] || b))}</span>` : '';
 const squash = s => String(s).replace(/\\cdot|\s+/g, '');
@@ -7161,7 +7191,7 @@ function renderVerdict() {
     <div class="bigeq">${tex(P.src.length > 1 ? `\\left\\{\\begin{array}{l}${P.src.join('\\\\')}\\end{array}\\right.` : P.src[0], true)}</div>
     ${v ? `<div class="vline">${badge(v.b)}${v.basis ? ` <span class="basis ${v.basis}">${basisLabel(v)}</span>${tipBtn('basis-' + v.basis, 'What does ' + basisLabel(v) + ' mean?')}` : ''} ${richInline(v.t)}</div>${(v.reliesOn || []).length ? `<div class="note relies">Relies on ${v.reliesOn.map(x => rich(x).replace(/^<p>|<\/p>$/g, '')).join('; ')}.</div>` : ''}${v.cert ? `<div class="note">${rich(v.cert)}</div>` : ''}` : ''}
     ${S.res.search && S.res.search.kind !== 'eslp' && S.res.search.stopped === 'time' && !(v && (v.b === 'complete' || v.b === 'none')) ? `<div class="row" style="margin-top:8px">${S.res.searchingMore ? '<span class="note">Searching further…</span>' : `<button class="am-btn" id="moreSearch">Keep searching (${S.searchSec} s)</button>`}</div>` : ''}
-    ${v && v.b && !S.X ? `<div class="row cardrow"><button class="am-btn" id="cardBtn" title="A JSON record of this verdict: the problem, the solutions and every claim with what it rests on, replayable with a short Python script">Download proof card</button>${tipBtn('proof-card', 'What is a proof card?')}</div><div id="cardOut" hidden><p class="note">Downloads are unavailable here; copy the card (selected) and save it as a .json file.</p><textarea readonly rows="8" style="width:100%;font-family:var(--mono);font-size:11px"></textarea></div>` : ''}
+    ${v && v.b && !S.X ? `<div class="row cardrow"><button class="am-btn" id="cardBtn" data-x="proofcard" title="A JSON record of this verdict: the problem, the solutions and every claim with what it rests on, replayable with a short Python script">Download proof card</button>${tipBtn('proof-card', 'What is a proof card?')}</div><div id="cardOut" hidden><p class="note">Downloads are unavailable here; copy the card (selected) and save it as a .json file.</p><textarea readonly rows="8" style="width:100%;font-family:var(--mono);font-size:11px"></textarea></div>` : ''}
     <ul class="steps">${normSame(P) ? '' : `<li>Normal form: ${tex(P.eqs.length > 1 ? `\\left\\{\\begin{array}{l}${P.eqs.map(e => DE.eqTex(e, P.vars)).join('\\\\')}\\end{array}\\right.` : eqs)}</li>`}${P.steps.map(s => `<li>${proseHtml(s)}</li>`).join('')}${excl}</ul>
     <div class="facts">${facts}</div></div>`;
 }
@@ -7301,9 +7331,9 @@ function descentTex(D) {
 }
 function cubicCard() {
   const P = S.P, c = S.res && S.res.cubic;
-  if (!c) return S.cubicPending ? `<div class="card"><h4>Elliptic curve ${badge('partial', 'computing')}</h4><p class="note">Looking for rational points, a Weierstrass model and the group structure…</p></div>` : '';
+  if (!c) return S.cubicPending ? `<div class="card" data-x="elliptic"><h4>Elliptic curve ${badge('partial', 'computing')}</h4><p class="note">Looking for rational points, a Weierstrass model and the group structure…</p></div>` : '';
   if (!c.smooth) return '';
-  if (c.noPoint) return `<div class="card"><h4>Genus 1, no rational point found ${badge('partial', 'no point yet')}</h4><p>No rational point with projective coordinates up to 12 in absolute value. Without one the curve is a genus-1 curve but not (yet) an elliptic curve, and it may have no rational points at all: Selmer's cubic $3x^3 + 4y^3 + 5z^3 = 0$ has points over the reals and every p-adic field, yet none over ℚ. A descent decides it; the Sage code below tries.</p><ul class="refs">${['selmer51', 'cassels'].map(refItem).join('')}</ul></div>`.replace(/\$([^$]+)\$/g, (_, t) => tex(t));
+  if (c.noPoint) return `<div class="card" data-x="elliptic"><h4>Genus 1, no rational point found ${badge('partial', 'no point yet')}</h4><p>No rational point with projective coordinates up to 12 in absolute value. Without one the curve is a genus-1 curve but not (yet) an elliptic curve, and it may have no rational points at all: Selmer's cubic $3x^3 + 4y^3 + 5z^3 = 0$ has points over the reals and every p-adic field, yet none over ℚ. A descent decides it; the Sage code below tries.</p><ul class="refs">${['selmer51', 'cassels'].map(refItem).join('')}</ul></div>`.replace(/\$([^$]+)\$/g, (_, t) => tex(t));
   if (c.fail || !c.min) return '';
   const T = x => tex(x), D = x => `<div class="bigeq param">${tex(x, true)}</div>`;
   const others = c.points.filter(q => q.order !== 1);
@@ -7330,7 +7360,7 @@ function cubicCard() {
   const dsc = c.descent && c.descent.rank != null ? c.descent : null;
   if (dsc) h += descentTex(dsc);
   else if (c.descent && c.descent.undecided) h += `<p class="note">A 2-isogeny descent was tried (the curve has a point of order 2) but did not settle the rank: for ${T('d = ' + c.descent.undecided)} the quartic ${T('N^2 = dM^4 + \\dots')} has neither a small point nor a local obstruction (an element of the Selmer group that may come from Sha). Sage's ${T('\\texttt{E.rank()}')} below goes further.</p>`;
-  return `<div class="card"><h4>Elliptic curve ${dsc ? badge(dsc.rank ? 'infinite' : 'complete', `rank ${dsc.rank}`) : c.rankLB ? badge('infinite', r > 1 ? `rank ≥ ${r}?` : 'rank ≥ 1') : badge('partial', 'elliptic curve')}</h4>${h}<ul class="refs">${['silverman', 'mazur77', 'cremona', 'lmfdb'].map(refItem).join('')}</ul></div>`;
+  return `<div class="card" data-x="elliptic"><h4>Elliptic curve ${dsc ? badge(dsc.rank ? 'infinite' : 'complete', `rank ${dsc.rank}`) : c.rankLB ? badge('infinite', r > 1 ? `rank ≥ ${r}?` : 'rank ≥ 1') : badge('partial', 'elliptic curve')}</h4>${h}<ul class="refs">${['silverman', 'mazur77', 'cremona', 'lmfdb'].map(refItem).join('')}</ul></div>`;
 }
 function renderClasses() {
   const P = S.P; const el = $('#classes'); if (!P || !P.ok) { el.innerHTML = ''; return; }
@@ -7338,7 +7368,7 @@ function renderClasses() {
   const splitCard = S.split ? `<div class="card"><h4>Splits into cases ${badge('complete', 'reduction')}</h4><p>Equation ${S.split.eqIndex + 1} is a product of linear factors in ${tex(DE.varTex(S.split.vars[0]))} and ${tex(DE.varTex(S.split.vars[1]))}, so each solution satisfies one of:</p><ul class="steps">${S.split.branches.map(b => { const mo = b.cls.fam.find(f => f.id === 'mordell'); return `<li>${tex(b.rel)}: ${mo ? tex(mordellTexFor(b.sub, mo)) + ', a Mordell equation' : tex(b.sub.eqs.map(e => DE.eqTex(e, b.sub.vars)).join(',\\ ')) + (b.cls.fam[0] ? ' (' + esc(b.cls.fam[0].title.split('  ')[0]) + ')' : '')}</li>`; }).join('')}</ul></div>` : '';
   const famCards = splitCard + (S.famous || []).map(m => `<div class="card"><h4>${mathText(m.f.name)} ${badge('complete', 'famous equation')}</h4><p>${proseHtml(m.f.text)}</p>${m.f.param ? m.f.param.map(paramLine).join('') : ''}${m.f.live === 'cattle' ? cattleLines(m) : ''}<ul class="refs">${m.f.refs.map(refItem).join('')}</ul></div>`).join('');
   const famShown = fam.some(f => f.settles) ? fam.filter(f => f.id !== 'homog') : fam;
-  el.innerHTML = `<div class="sec"><span class="am-label">Classification &amp; methods</span></div>` + famCards + (famShown.length ? famShown.map(f => `<div class="card"><h4>${mathText(f.title)} ${badge(f.status === 'complete' || f.status === 'theorem' ? 'complete' : f.status === 'none' ? 'none' : f.status === 'open' ? 'open' : f.status === 'finite' ? 'finite' : f.status === 'infinite' ? 'infinite' : 'partial', { complete: 'algorithm exists', theorem: 'settled', none: 'no solutions', open: 'no general method', finite: 'finitely many', infinite: 'infinitely many', partial: 'partial theory' }[f.status] || f.status)}</h4><p>${proseHtml(f.text)}${f.id === 'eslp' ? idPointer() : ''}</p>${(f.refs || []).length ? `<ul class="refs">${f.refs.map(refItem).join('')}</ul>` : ''}</div>`).join('') : '<p class="empty">No special structure recognized.</p>') + cubicCard();
+  el.innerHTML = `<div class="sec" data-x="classes"><span class="am-label">Classification &amp; methods</span></div>` + famCards + (famShown.length ? famShown.map(f => `<div class="card" data-x="classification${f.id === 'eslp' ? ' equal-sums' : ''}"><h4>${mathText(f.title)} ${badge(f.status === 'complete' || f.status === 'theorem' ? 'complete' : f.status === 'none' ? 'none' : f.status === 'open' ? 'open' : f.status === 'finite' ? 'finite' : f.status === 'infinite' ? 'infinite' : 'partial', { complete: 'algorithm exists', theorem: 'settled', none: 'no solutions', open: 'no general method', finite: 'finitely many', infinite: 'infinitely many', partial: 'partial theory' }[f.status] || f.status)}</h4><p>${proseHtml(f.text)}${f.id === 'eslp' ? idPointer() : ''}</p>${(f.refs || []).length ? `<ul class="refs">${f.refs.map(refItem).join('')}</ul>` : ''}</div>`).join('') : '<p class="empty">No special structure recognized.</p>') + cubicCard();
 }
 function renderChecks() {
   const P = S.P, el = $('#checks'); if (!P || !P.ok) { el.innerHTML = ''; return; }
@@ -7362,7 +7392,7 @@ function renderChecks() {
   else if (!solvedElse) items.push(`<div class="card"><h4>Congruences${tipBtn('congruences')}</h4><p class="note">Checking small moduli…</p></div>`);
   if (r.known && r.known.notes.length) items.push(...r.known.notes.map(nt => `<div class="card"><h4>From the literature ${nt.status ? badge(nt.status) : ''}</h4><p>${proseHtml(nt.html)}</p>${(nt.refs || []).length ? `<ul class="refs">${nt.refs.map(refItem).join('')}</ul>` : ''}</div>`));
   if (r.jobError) items.push(`<div class="card"><p class="msg bad">${esc(r.jobError)}</p></div>`);
-  el.innerHTML = `<div class="sec"><span class="am-label">Certificates &amp; checks</span></div>` + items.join('');
+  el.innerHTML = `<div class="sec" data-x="checks"><span class="am-label">Certificates &amp; checks</span></div>` + items.join('');
 }
 function solChip(s) {
   const srcs = [...s.src]; const lit = s.by ? ` · ${s.by}` : '';
@@ -7573,7 +7603,7 @@ function renderExpo() {
     <div class="facts"><span>${X.hasFact ? 'factorial' : 'exponent'} variables <b>${esc(X.vars.filter((_, i) => X.ev[i]).join(', '))}</b></span><span>terms <b>${X.terms.length}</b></span></div></div>`;
   const card = (title, b, label, body, refs) => `<div class="card"><h4>${mathText(title)} ${badge(b, label)}</h4>${body}${(refs || []).length ? `<ul class="refs">${refs.map(refItem).join('')}</ul>` : ''}</div>`;
   const stat = { complete: ['complete', 'algorithm exists'], theorem: ['complete', 'settled'], finite: ['finite', 'finitely many'], partial: ['partial', 'partial theory'], open: ['open', 'open'] };
-  $('#classes').innerHTML = `<div class="sec"><span class="am-label">Classification &amp; methods</span></div>` +
+  $('#classes').innerHTML = `<div class="sec" data-x="classes"><span class="am-label">Classification &amp; methods</span></div>` +
     (E.fact ? card('Factorial Diophantine equation', 'partial', 'no general method', `<p>Some variables occur in factorials (they range over ${tex('n \\ge 0')}). No general method is known. The Analyzer tries: congruences, using that ${tex('m \\mid n!')} once ${tex('n')} reaches the least ${tex('N')} with ${tex('m \\mid N!')}, so the factorial terms vanish modulo ${tex('m')} and, if the rest has no root modulo ${tex('m')}, ${tex('n < N')}; a growth argument for ${tex('x! + y! = z!')}; and a bounded search, solving exactly for the remaining variable.</p>`, ['dabrowski96']) :
     card('Exponential Diophantine equation', 'partial', 'no general method', `<p>Some variables are exponents. No algorithm is known that solves every exponential Diophantine equation; families are settled by special methods. The Analyzer tries: congruences over a full period of the exponents; for a square or cube equal to ${tex('c \\cdot A^n + d')}, the reduction of ${tex('n')} modulo 3 or 2 to Mordell curves; a modular sieve for two-term equations ${tex('c_1A^x + c_2B^y = c')}; Mihăilescu's theorem for Catalan's equation; and a bounded search.</p>`, ['bugeaudexp'])) +
     E.notes.map(nt => card(nt.title, (stat[nt.status] || stat.partial)[0], (stat[nt.status] || stat.partial)[1], `<p>${proseHtml(nt.text)}</p>`, nt.refs)).join('');
@@ -7589,7 +7619,7 @@ function renderExpo() {
   else if (E.pillai && !E.pillai.done) items.push(card('Modular sieve', 'partial', 'no proof yet', `<p>${E.pillai.fail ? esc('Not applicable: ' + E.pillai.fail + '.') : 'The sieve found no combination of moduli that closes within the time limit. Linear forms in logarithms (Baker) bound the exponents in principle; the search below looks for solutions.'}</p>`));
   if (E.search) items.push(card('Search', 'partial', 'bounded', `<p>${richInline(expoCover(E.search))}${E.search.families.length ? ` For some exponents every value of the last variable works, e.g. at (${esc(E.search.families[0].map((z, i) => z === null ? X.vars[i] : X.vars[i] + ' = ' + z).join(', '))}).` : ''}</p>`));
   if (r.jobError) items.push(`<div class="card"><p class="msg bad">${esc(r.jobError)}</p></div>`);
-  $('#checks').innerHTML = `<div class="sec"><span class="am-label">Certificates &amp; checks</span></div>` + items.join('');
+  $('#checks').innerHTML = `<div class="sec" data-x="checks"><span class="am-label">Certificates &amp; checks</span></div>` + items.join('');
   const sols = expoSolutions();
   $('#solutions').innerHTML = `<div class="sec"><span class="am-label">Solutions</span><span class="note">${tex('(' + V.join(', ') + ')')}</span></div>` + (sols.length
     ? `<div class="note rich">${rich(E.cat && E.cat.settles ? 'Infinitely many solutions. Here are some from each family; the general solution under Certificates & checks gives them all.' : v.b === 'complete' ? `All ${nSol(sols.length)}.` : `${nSol(sols.length)} found.`)}</div><div class="sols">${sols.slice(0, 160).map(solChip).join('')}</div>${sols.length > 160 ? `<p class="note">…and ${sols.length - 160} more.</p>` : ''}`
@@ -7599,7 +7629,7 @@ function renderExpo() {
 function expoElsewhere() {
   const c = S.code, el = $('#elsewhere'); if (!c) { el.innerHTML = ''; return; }
   const pyBtn = PY.state === 'ready' ? '<button class="am-btn" id="runPy">Run SymPy here</button>' : PY.state === 'loading' ? '<span class="note">Loading Python…</span>' : PY.state === 'failed' ? '<span class="note">Python could not load here.</span>' : '<button class="am-btn" id="loadPy">Load Python (≈15 MB)</button>';
-  el.innerHTML = `<div class="sec"><span class="am-label">Compute elsewhere</span></div><div class="card">${c.about ? `<p class="about-code">${proseHtml(c.about)}</p>` : ''}
+  el.innerHTML = `<div class="sec" data-x="elsewhere"><span class="am-label">Compute elsewhere</span></div><div class="card">${c.about ? `<p class="about-code">${proseHtml(c.about)}</p>` : ''}
     ${codeBlock('codeSage', 'Sage', c.sage, `<a class="am-btn" href="${esc(sagecellUrl(c.sage))}" target="_blank" rel="noopener">Open in SageMathCell</a>`)}
     ${codeBlock('codeMagma', 'Magma', c.magma, `<a class="am-btn" href="http://magma.maths.usyd.edu.au/calc/" target="_blank" rel="noopener">Magma calculator</a>`)}
     ${codeBlock('codePy', 'SymPy (runs in your browser)', c.sympy, pyBtn)}<pre id="pyOut" hidden></pre></div>`;
@@ -7616,7 +7646,7 @@ function renderElsewhere() {
   if (S.X) { expoElsewhere(); return; }
   const P = S.P, el = $('#elsewhere'); if (!P || !P.ok || !S.code) { el.innerHTML = ''; return; }
   const c = S.code; const pyBtn = PY.state === 'ready' ? '<button class="am-btn" id="runPy">Run SymPy here</button>' : PY.state === 'loading' ? '<span class="note">Loading Python…</span>' : PY.state === 'failed' ? `<span class="note">Python could not load here${PY.err ? ': ' + esc(PY.err) : ''}.</span>` : '<button class="am-btn" id="loadPy">Load Python (≈15 MB)</button>';
-  el.innerHTML = `<div class="sec"><span class="am-label">Compute elsewhere</span></div><div class="card">
+  el.innerHTML = `<div class="sec" data-x="elsewhere"><span class="am-label">Compute elsewhere</span></div><div class="card">
     ${c.about ? `<p class="about-code">${proseHtml(c.about)}</p>` : ''}
     ${codeBlock('codeSage', 'Sage', c.sage, `<a class="am-btn" href="${esc(sagecellUrl(c.sage))}" target="_blank" rel="noopener">Open in SageMathCell</a>`)}
     ${/SOLUTIONS/.test(c.sage) && S.domain === 'Z' ? (certFor(P) ? certDoneHtml(certFor(P)) : `<div class="form" id="certBox"><span class="note">This Sage code proves its answer. To certify the complete list here:</span><ol class="note certsteps"><li>Run the code: click <em>Open in SageMathCell</em> and press <em>Evaluate</em> there (the code is already filled in), or run it in your own Sage.</li><li>Copy the line of output that starts with <code>SOLUTIONS</code>.</li><li>Paste it below and click <em>Certify</em>.</li></ol><textarea class="am-input" id="sageOut" placeholder="SOLUTIONS [(...), ...]" style="font-family:var(--mono);font-size:13px;min-height:60px"></textarea><div class="row"><button class="am-btn" id="certify">Certify</button><span class="msg" id="certMsg"></span></div></div>`) : ''}

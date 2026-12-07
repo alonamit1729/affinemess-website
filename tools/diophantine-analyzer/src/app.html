@@ -189,6 +189,11 @@ ul.idents { padding-left:18px; margin:6px 0 0; } ul.idents > li { margin:0 0 14p
 .facts b { font-family:var(--mono); font-weight:500; font-size:12.5px; color:var(--ink); }
 .card { background:var(--paper-card); border:1px solid var(--line-soft); border-radius:4px; padding:12px 14px; margin:8px 0; }
 .card h4 { font-family:var(--serif); font-style:italic; font-weight:450; font-size:18.5px; margin:0 0 6px; line-height:1.25; display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
+a.xref { color:var(--accent-deep); text-decoration:underline; text-decoration-style:dotted; text-underline-offset:3px; cursor:pointer; }
+a.xref:hover { color:var(--accent); text-decoration-style:solid; }
+.xflash { animation:xflash 2s ease-out; }
+#report .card, #report .sec { scroll-margin-top:12px; }
+@keyframes xflash { 0%, 35% { box-shadow:0 0 0 3px var(--accent); background-color:var(--paper-hover); } 100% { box-shadow:0 0 0 3px transparent; } }
 .card p { margin:0 0 8px; font-size:15.5px; }
 .refs { margin:4px 0 0; padding-left:18px; font-size:14px; color:var(--ink-soft); }
 .refs li { margin:2px 0; }
