@@ -9,7 +9,7 @@ const fams = P => E.classify(P).fam.map(f => f.id);
 let p = E.parseEquation('6x^3-8x^2y=4'); ok(p.ok, 'parse 6x^3-8x^2y=4: ' + p.latex);
 p = E.parseEquation('x² + y² = z²'); ok(p.ok && /x\^\{2\}/.test(p.latex), 'unicode superscripts: ' + p.latex);
 p = E.parseEquation('2^x = y'); ok(p.ok && p.expo, 'variable exponent: exponential equation');
-p = E.parseEquation('n! = y^2'); ok(!p.ok && p.scope, 'factorial rejected');
+{ const Pf = E.buildProblem(['n! = y^2'], { domain: 'Z', constraints: {} }); ok(Pf.expo && Pf.expo.hasFact, 'factorial accepted (exponent/factorial pipeline, since 2026-12-07)'); }
 p = E.parseEquation('sqrt(x)=2'); ok(!p.ok && p.scope, 'function rejected');
 p = E.parseEquation('(x+1)(x-1) = y'); ok(p.ok, 'implicit paren mult: ' + p.latex);
 p = E.parseEquation('x1 + x_2 = 3'); ok(p.ok && /x_\{1\}/.test(p.latex), 'subscripts: ' + p.latex);

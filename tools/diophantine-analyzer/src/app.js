@@ -732,6 +732,7 @@ function familyApply(P, C, fam) {
     const th = `\\sqrt[3]{${m}}`; const el = (a, b, c) => `${a} ${b.startsWith('-') ? '-' : '+'} ${b.replace('-', '')}\\theta ${c.startsWith('-') ? '-' : '+'} ${c.replace('-', '')}\\theta^2`;
     vtext = `Infinitely many solutions: the equation says that $${i} + ${j}\\theta + ${k}\\theta^2$ has a fixed norm, where $\\theta = ${th}$, and multiplying by a unit of norm 1 keeps it.`;
     cert = `With $\\theta = ${th}$, the norm of $${i} + ${j}\\theta + ${k}\\theta^2$ is $${i}^3 ${BigInt(m) < 0n ? '-' : '+'} ${BigInt(m) < 0n ? -BigInt(m) : m}${j}^3 + ${BigInt(m) * BigInt(m)}${k}^3 ${BigInt(m) < 0n ? '+' : '-'} ${3n * (BigInt(m) < 0n ? -BigInt(m) : BigInt(m))}${i}${j}${k}$, so the equation fixes the norm. The element $u = ${el(...cn.unit)}$ has norm $1$ (checked exactly), and it is not a root of unity, so multiplying the solution $(${cn.seed.join(', ')})$ by $u, u^2, u^3, \\dots$ gives infinitely many different solutions, each checked by substitution.`; }
+  if (fam.factored && cert) cert = 'After the substitutions the remaining equation has a linear factor; the other factor is used below, and its solutions are solutions of the original equation. ' + cert;
   if (!vtext) return;
   Object.assign(C, { verdict: 'infinite', order: 'sample', solutions: sample, family: fam, vtext, cert });
 }
@@ -1327,6 +1328,14 @@ function quickSolvers() {
         cert: `${bt.g !== '1' ? `Dividing by $${bt.g}$, the` : 'The'} equation is $${F}$. A solution with ${V[0]} and ${V[1]} both nonzero gives positive integers $X = |${V[0]}|$, $Y = |${V[1]}|$ with $|${bt.A.replace('-', '')}X^{${nn}} - ${bt.B.replace('-', '')}Y^{${nn}}| = 1$ (if the two terms had the same sign, the left side would be at least 2). ` +
           (bt.trivialAB ? `Two different positive $${nn}$th powers differ by more than $1$, so there is no such solution.` : `By Bennett's theorem this has at most one solution in positive integers, and the Analyzer found it: $(X, Y) = (${bt.positive.join(', ')})$. So the solutions are the sign choices of $(${bt.positive.join(', ')})$ that satisfy the equation, together with those having a zero coordinate.`) });
     } }
+  if (!C.final && !C.verdict && P.domain === 'Z' && S.cons.positive) { let qo = null; try { qo = DE.qrProductObstruction(P); } catch (e) { console.warn('qr obstruction', e); }
+    if (qo) { const [x, y, z] = [qo.x, qo.y, qo.z].map(DE.varTex), A = qo.A;
+      Object.assign(C, { final: true, verdict: 'none', solutions: [], qrObstruction: qo,
+        cert: `Multiply by $${A}$: $(${A}${x} - 1)(${A}${y} - 1) = ${A}${z}^2 + 1$. A prime $p$ dividing $${A}${z}^2 + 1$ does not divide $${A}${z}$, and $-${A}${z}^2 \\equiv 1 \\pmod p$, so $-${A} \\equiv (${z}^{-1})^2$ is a square modulo $p$: the Legendre symbol $(-${A}/p)$ is $1$. Hence the Jacobi symbol $(-${A}/m)$ is $1$ for every divisor $m$ of $${A}${z}^2 + 1$, in particular for $m = ${A}${x} - 1 \\ge ${BigInt(A) - 1n}$. But $m \\equiv -1 \\pmod{${A}}$, and the Jacobi symbol $(-${A}/m)$ depends only on $m$ modulo $${4n * BigInt(A)}$: for $m \\equiv ${qo.residues.join(', ')} \\pmod{${4n * BigInt(A)}}$ it is $-1$ (computed exactly). So there are no solutions in positive integers.` }); } }
+  if (!C.final && !C.verdict && P.domain === 'Z') { let ls = null; try { ls = DE.linSplit(P); } catch (e) { console.warn('linear factor', e); }
+    if (ls) { const V = P.vars.map(DE.varTex); const Lt = DE.termsTex(ls.L.map((c, q) => ({ c: BigInt(c), e: [0, 1, 2].map(r => r === q ? 1 : 0) })).filter(t => t.c), P.vars);
+      Object.assign(C, { final: true, verdict: ls.solutions.length ? 'complete' : 'none', solutions: ls.solutions, linSplit: ls,
+        cert: `The left side has the linear factor $${Lt}$ (substituting $${Lt} = 0$ makes it vanish identically), and the right side is $${ls.c} \\ne 0$. So $${Lt}$ is a divisor of $${ls.c}$: one of ${ls.divisors.map(d => '$' + d + '$').join(', ')}. For each, solving $${Lt} = d$ for $${V[ls.k]}$ and substituting leaves a quadratic equation in the other two variables, whose integer points are found completely (by bounding when it is definite, otherwise by the binary-quadratic algorithm). Every solution found was checked by substitution.` }); } }
   if (!C.final && !C.verdict && P.domain === 'Z' && !S.cons.primitive) { let eqq = null; try { eqq = DE.evenQuartic(P); } catch (e) { console.warn('even quartic', e); }
     if (eqq && eqq.rank === 0) { const Q = eqq.shape, sQ = BigInt(Q.s), n = P.vars.length; const okV = v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } };
       const pts = eqq.points.map(p => p.map(BigInt)); const V = P.vars.map(DE.varTex);
@@ -2172,7 +2181,7 @@ const XREF_RE = new RegExp(XREF.map(([p]) => p.replace(/[.*+?^${}()|[\]\\]/g, '\
 const xrefKey = s => (XREF.find(([p]) => p.toLowerCase() === s.toLowerCase()) || [])[1];
 const xrefTarget = k => document.querySelector(`#report [data-x~="${k}"]`);
 // Scroll only the Analyzer's own scrolling pane (the report, or the stage on phones), never the window: scrollIntoView would also
-// scroll the page that frames the Analyzer (affinemess.com, claude.ai) and boxes with overflow:hidden.
+// scroll the site that frames the Analyzer (affinemess.com, claude.ai) and boxes with overflow:hidden.
 function xrefScroll(t) {
   let p = t.parentElement; while (p && p !== document.body && p !== document.documentElement) { const oy = getComputedStyle(p).overflowY; if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight + 1) break; p = p.parentElement; }
   if (!p || p === document.body || p === document.documentElement) return;
@@ -3152,6 +3161,43 @@ const cv = $('#plot'), ctx2 = cv.getContext('2d');
 const V = { mode: 'shape', cx: 0, cy: 0, sx: 24, sy: 24, ok: false, ax: 0, ay: 1, z: -1, feats: [] };
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const Tf = v => V.mode === 'all' ? Math.asinh(v) : v, Ti = u => V.mode === 'all' ? Math.sinh(u) : u;
+// Excluded points on the curve (a denominator vanishes there), computed once per problem and chart from the equations
+// themselves, not from the pixel grid, so the hollow circles do not depend on the zoom. For a denominator G linear in one
+// coordinate, G = g1 u + g0 with u that coordinate: substitute u = -g0/g1 into F (times g1^deg) and take the real roots of
+// the resulting polynomial in the other coordinate. Returns null when some pair cannot be done this way.
+const upMul = (A, B) => { const r = Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => { r[i + j] += a * b; })); return r; };
+const upAdd = (A, B) => { const r = Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => { r[i] += a; }); B.forEach((b, i) => { r[i] += b; }); return r; };
+const upPow = (A, k) => { let r = [1]; for (let i = 0; i < k; i++) r = upMul(r, A); return r; };
+function upRealRoots(c) { // real roots of sum c[i] t^i (Durand–Kerner, then Newton polish)
+  c = c.slice(); while (c.length && Math.abs(c[c.length - 1]) < 1e-12 * Math.max(1, ...c.map(Math.abs))) c.pop();
+  const n = c.length - 1; if (n < 1) return []; const lead = c[n]; const a = c.map(x => x / lead);
+  let z = Array.from({ length: n }, (_, k) => [Math.cos(2 * Math.PI * k / n + 0.4) * (1 + Math.max(...a.map(Math.abs))), Math.sin(2 * Math.PI * k / n + 0.4) * (1 + Math.max(...a.map(Math.abs)))]);
+  const mul = (p, q) => [p[0] * q[0] - p[1] * q[1], p[0] * q[1] + p[1] * q[0]], div = (p, q) => { const d = q[0] * q[0] + q[1] * q[1] || 1e-300; return [(p[0] * q[0] + p[1] * q[1]) / d, (p[1] * q[0] - p[0] * q[1]) / d]; };
+  const ev = w => { let r = [1, 0]; for (let i = n - 1; i >= 0; i--) { r = mul(r, w); r[0] += a[i]; } return r; };
+  for (let it = 0; it < 500; it++) { let mv = 0; z = z.map((w, i) => { let den = [1, 0]; z.forEach((v, j) => { if (j !== i) den = mul(den, [w[0] - v[0], w[1] - v[1]]); }); const d = div(ev(w), den); mv = Math.max(mv, Math.hypot(d[0], d[1])); return [w[0] - d[0], w[1] - d[1]]; }); if (mv < 1e-14) break; }
+  const f = t => c.reduceRight((s, x) => s * t + x, 0), df = t => c.reduceRight((s, x, i) => i ? s * t + i * x : s, 0) / t || c.slice(1).reduceRight((s, x, i) => s * t + (i + 1) * x, 0);
+  const out = [];
+  for (const [re, im] of z) { if (Math.abs(im) > 1e-6 * (1 + Math.abs(re))) continue; let t = re; for (let k = 0; k < 30; k++) { const d1 = c.slice(1).reduceRight((s, x, i) => s * t + (i + 1) * x, 0); if (!d1) break; const st = f(t) / d1; t -= st; if (Math.abs(st) < 1e-15 * (1 + Math.abs(t))) break; } if (!out.some(u => Math.abs(u - t) < 1e-9 * (1 + Math.abs(t)))) out.push(t); }
+  return out;
+}
+let HOLES_CACHE = { key: null, pts: null };
+function exactHoles(P) {
+  const key = (S.ranLines || '') + '|' + V.ax + ',' + V.ay + ',' + V.z; if (HOLES_CACHE.key === key) return HOLES_CACHE.pts;
+  let pts = [];
+  try {
+    for (const ex of P.exclusions) { const G = plotTerms({ terms: ex }); if (!G.length) continue;
+      const dA = Math.max(...G.map(t => t.a)), dB = Math.max(...G.map(t => t.b)); const lin = dA === 1 ? 'a' : dB === 1 ? 'b' : null; if (!lin) { pts = null; break; }
+      const oth = lin === 'a' ? 'b' : 'a';
+      let g1 = [0], g0 = [0]; for (const t of G) { const mono = Array(t[oth] + 1).fill(0); mono[t[oth]] = t.c; if (t[lin]) g1 = upAdd(g1, mono); else g0 = upAdd(g0, mono); }
+      for (const eq of P.eqs) { const F = plotTerms(eq); if (!F.length) continue; const d = Math.max(...F.map(t => t[lin]));
+        let H = [0]; for (const t of F) { const mono = Array(t[oth] + 1).fill(0); mono[t[oth]] = t.c; H = upAdd(H, upMul(mono, upMul(upPow(g0.map(x => -x), t[lin]), upPow(g1, d - t[lin])))); }
+        const sc = Math.max(1, ...H.map(Math.abs)); if (H.every(x => Math.abs(x) < 1e-9 * sc)) { pts = null; break; }
+        for (const r of upRealRoots(H)) { const v1 = g1.reduceRight((s, x) => s * r + x, 0), v0 = g0.reduceRight((s, x) => s * r + x, 0); if (Math.abs(v1) < 1e-12) continue;
+          const u = -v0 / v1; const pt = lin === 'a' ? [u, r] : [r, u]; if (!pts.some(q => Math.hypot(q[0] - pt[0], q[1] - pt[1]) < 1e-7 * (1 + Math.hypot(...pt)))) pts.push(pt); } }
+      if (pts === null) break; }
+  } catch (e) { pts = null; }
+  HOLES_CACHE = { key, pts }; return pts;
+}
 function plotTerms(eq) { // numeric terms in the two plotted coordinates (chart z = 1 for projective curves)
   return eq.terms.map(t => ({ c: Number(t.c), a: t.e[V.ax] || 0, b: t.e[V.ay] || 0, rest: t.e.some((k, i) => k && i !== V.ax && i !== V.ay && i !== V.z) })).filter(t => !t.rest);
 }
@@ -3314,7 +3360,9 @@ function plotDraw() {
     ctx2.stroke();
   });
   // excluded points on the curve (a denominator vanishes there): hollow circles
-  const shown = []; for (const [hx, hy] of holes) { if (shown.some(([sx, sy]) => Math.hypot(sx - hx, sy - hy) < 7)) continue; shown.push([hx, hy]);
+  const exact = P.exclusions.length ? exactHoles(P) : []; if (exact) { holes.length = 0; for (const [hx, hy] of exact) { const X = toX(hx), Y = toY(hy); if (X > -10 && X < W + 10 && Y > -10 && Y < H + 10) holes.push([X, Y]); } }
+  S.drawnHoles = []; S.lastView = [fromX(0), fromX(W), fromY(H), fromY(0)]; const shown = []; for (const [hx, hy] of holes) { if (shown.some(([sx, sy]) => Math.hypot(sx - hx, sy - hy) < 7)) continue; shown.push([hx, hy]);
+    S.drawnHoles = shown.map(([X, Y]) => [fromX(X), fromY(Y)]);
     ctx2.beginPath(); ctx2.arc(hx, hy, 3.4, 0, 7); ctx2.fillStyle = css('--paper-card'); ctx2.fill(); ctx2.lineWidth = 1.4; ctx2.strokeStyle = css('--ink'); ctx2.stroke(); }
   // solutions
   for (const p of plotPoints()) { const X = toX(p.x), Y = toY(p.y); if (X < -10 || X > W + 10 || Y < -10 || Y > H + 10) continue; ctx2.beginPath(); ctx2.arc(X, Y, 4.6, 0, 7); ctx2.fillStyle = p.lit ? css('--accent-deep') : css('--accent'); ctx2.fill(); ctx2.lineWidth = 1.5; ctx2.strokeStyle = css('--paper-card'); ctx2.stroke(); }
@@ -3333,7 +3381,7 @@ function fmt(v) {
 /* ---------------- 3D view: one equation in three unknowns (or homogeneous in four, chart w = 1) ---------------- */
 const V3 = { on: false, chart: -1, B: 1, mode: '', key: '', rotX: -0.42, rotY: 0.75, dist: 6.9, auto: true, raf: 0, dirty: true, pts: [], hoverI: -1 };
 window.__V3 = V3; // for tests
-window.__dio = { debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), noCite: on => { S.noCite = !!on; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !S.res || !S.res.local, timeout: S.res && S.res.bqTimeout }; } }; // for the benchmark
+window.__dio = { view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), noCite: on => { S.noCite = !!on; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !S.res || !S.res.local, timeout: S.res && S.res.bqTimeout }; } }; // for the benchmark
 const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 function loadThree() {
   if (window.THREE) return Promise.resolve(window.THREE);
