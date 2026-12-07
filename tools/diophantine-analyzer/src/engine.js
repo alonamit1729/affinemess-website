@@ -1322,6 +1322,89 @@ function linSplit(P, timeMs = 3000) {
   }
   return null;
 }
+// Discriminant: the equation is A v^2 + B v + C = 0 with A a nonzero monomial (all variables nonzero), so B^2 - 4AC must be a
+// square. When it is c X^2 G(w) with X a monomial and G a quadratic in one variable w whose square values are finitely many,
+// w lies in a finite set; if the constraints exclude every value there are no solutions.
+function discSquare(P) {
+  if (P.domain !== 'Z' || !(P.constraints.positive || P.constraints.nonzero)) return null;
+  const n = P.vars.length; let F = null, elim = null;
+  if (P.eqs.length === 1) F = fpFromTerms(P.eqs[0].terms);
+  else if (P.eqs.length === 2) { // one equation is +-u + R with u not in R: substitute u
+    for (let j = 0; j < 2 && !F; j++) { const E0 = fpFromTerms(P.eqs[j].terms);
+      for (let u = 0; u < n && !F; u++) { const ku = fpKey(Array(n).fill(0).map((_, i) => i === u ? 1 : 0)); const cu = E0.get(ku); if (cu !== 1n && cu !== -1n) continue;
+        if ([...E0.keys()].some(k => k !== ku && fpExp(k)[u])) continue;
+        const Rr = new Map(E0); Rr.delete(ku); const sub = fpScale(Rr, -cu); // u = -cu * R
+        const subs = Array(n).fill(null); subs[u] = sub; F = fpSubst(fpFromTerms(P.eqs[1 - j].terms), n, subs); elim = { u, sub, eq: j }; } }
+    if (!F) return null;
+  } else return null;
+  for (let v = 0; v < n; v++) {
+    if (elim && v === elim.u) continue;
+    const parts = [new Map(), new Map(), new Map()]; let bad = false;
+    for (const [k, c] of F) { const e = fpExp(k); if (e[v] > 2) { bad = true; break; } const e2 = e.slice(); e2[v] = 0; fpAddTo(parts[e[v]], fpKey(e2), c); }
+    if (bad || parts[2].size !== 1) continue;
+    const [A, B, C] = [parts[2], parts[1], parts[0]];
+    const D = fpAdd(fpMul(B, B), fpScale(fpMul(A, C), 4n), -1n); if (!D.size) continue;
+    const ex = [...D.keys()].map(fpExp); const lo = Array(n).fill(0).map((_, i) => Math.min(...ex.map(e => e[i])));
+    const half = lo.map(x => x - (x % 2)); let g = 0n; for (const c of D.values()) g = bgcd(g, c < 0n ? -c : c);
+    let sq = 1n; { const { f } = factor(g, 300); for (const [q, k] of f) sq *= q ** BigInt(Math.floor(k / 2)); }
+    const G = new Map(); for (const [k, c] of D) { const e = fpExp(k).map((x, i) => x - half[i]); G.set(fpKey(e), c / (sq * sq)); }
+    const used = fpUsed(G, n); if (used.length !== 1 || used[0] === v) continue; const w = used[0];
+    const uni = fpToUni(G, w); const dg = uni.length - 1; if (dg < 2) continue; const lead = uni[dg];
+    const isSq = t => t >= 0n && isqrt(t) ** 2n === t;
+    let W = null, how = '';
+    if (lead < 0n && dg % 2 === 0) { // negative outside a bounded range (Cauchy's bound)
+      let mx = 0n; for (let k = 0; k < dg; k++) { const a = uni[k] < 0n ? -uni[k] : uni[k]; const q = (a + (-lead) - 1n) / (-lead); if (q > mx) mx = q; }
+      const Bd = mx + 1n; if (Bd > 200000n) continue; W = []; for (let t = -Bd; t <= Bd; t++) if (isSq(upEval(uni, t))) W.push(t); how = 'bounded';
+    } else if (dg === 2 && lead > 0n && isSq(lead)) { // (2a w + b)^2 - 4a s^2 = b^2 - 4ac
+      const [c0, b0, a0] = uni; const N = b0 * b0 - 4n * a0 * c0; if (N === 0n) continue; const aN = N < 0n ? -N : N; if (aN > 10n ** 14n) continue;
+      W = []; for (let d = 1n; d * d <= aN; d++) { if (aN % d) continue; for (const [p1, p2] of [[d, N / d], [-d, -N / d], [N / d, d], [-N / d, -d]]) { if ((p1 + p2) % 2n) continue; const t = (p1 + p2) / 2n - b0; if (t % (2n * a0)) continue; const ww = t / (2n * a0); if (isSq(upEval(uni, ww)) && !W.includes(ww)) W.push(ww); } }
+      how = 'factor';
+    } else continue;
+    const excluded = t => P.constraints.positive ? t <= 0n : t === 0n;
+    // the values of w that survive: substitute; the rest must be one variable (v), whose integer roots are found exactly
+    const sols = []; let fail = false;
+    for (const t of W) { if (excluded(t)) continue;
+      const subs = Array(n).fill(null); subs[w] = fpConst(n, t); const Fw = fpSubst(F, n, subs);
+      const us = fpUsed(Fw, n); if (us.some(i => i !== v)) { fail = true; break; }
+      const others = Array(n).fill(0).map((_, i) => i).filter(i => i !== v && i !== w && !(elim && i === elim.u)); if (others.length) { fail = true; break; }
+      if (!Fw.size) { fail = true; break; } // identically zero: v free
+      const rr = uIntRoots(fpToUni(Fw, v), true); if (!rr.exact && fpToUni(Fw, v).length > 3) { fail = true; break; }
+      for (const r of rr.roots) { const x = Array(n).fill(0n); x[w] = t; x[v] = r; if (elim) x[elim.u] = fpEval(elim.sub, x);
+        if (verify(P, x.map(q => R(q))).ok && !sols.some(y => y.join() === x.join())) sols.push(x); } }
+    if (fail) continue;
+    return { v, w, elim: elim ? { u: elim.u, eq: elim.eq } : null, D: fpToTerms(D).map(t => ({ c: String(t.c), e: t.e })), mono: half, c: String(sq * sq), G: uni.map(String), how, W: W.map(String), solutions: sols.map(x => x.map(String)) };
+  }
+  return null;
+}
+// p-adic infinite descent: no constant terms; F_t = sum c p^(t (deg - dmin)) m, so F_t(p x) = p^dmin F_(t+1)(x). If for every t
+// each solution of F_t = 0 mod p^K has all coordinates divisible by p (F_t mod p^K is constant from t = T on), a nonzero integer
+// solution would be divisible by every power of p: only the zero solution exists.
+function padicDescent(P, maxCells = 300000) {
+  if (P.domain !== 'Z') return null; const n = P.vars.length;
+  const eqs = P.eqs.map(eq => { const ts = eq.terms.map(t => ({ c: t.c, e: t.e, d: t.e.reduce((a, b) => a + b, 0) })); return ts; });
+  if (eqs.some(ts => !ts.length || ts.some(t => t.d === 0))) return null;
+  const dmin = eqs.map(ts => Math.min(...ts.map(t => t.d)));
+  let gap = Infinity; eqs.forEach((ts, i) => ts.forEach(t => { if (t.d > dmin[i]) gap = Math.min(gap, t.d - dmin[i]); }));
+  if (gap === Infinity) return null; // homogeneous: the primitive local check covers it
+  const coefPrimes = new Set([2, 3, 5, 7]);
+  for (const ts of eqs) for (const t of ts) { const a = t.c < 0n ? -t.c : t.c; for (const q of [2, 3, 5, 7, 11, 13]) if (a % BigInt(q) === 0n) coefPrimes.add(q); }
+  for (const p of [...coefPrimes].sort((a, b) => a - b)) {
+    for (let K = 1; K <= 6; K++) {
+      const M = p ** K; if (Math.pow(M, n) > maxCells) break;
+      const T = Math.ceil(K / gap); let good = true;
+      for (let t = 0; t <= T && good; t++) {
+        const red = eqs.map((ts, i) => ts.map(tm => { const sc = BigInt(p) ** BigInt(t * (tm.d - dmin[i])); return { c: Number((((tm.c * sc) % BigInt(M)) + BigInt(M)) % BigInt(M)), e: tm.e }; }).filter(tm => tm.c));
+        const pw = []; for (let r = 0; r < M; r++) { const row = [1]; for (let k = 1; k <= 12; k++) row.push((row[k - 1] * r) % M); pw.push(row); }
+        const x = new Array(n).fill(0);
+        const evalAll = () => red.every(ts => { let v = 0; for (const tm of ts) { let m = tm.c; for (let j = 0; j < n && m; j++) if (tm.e[j]) m = (m * (tm.e[j] <= 12 ? pw[x[j]][tm.e[j]] : Number((BigInt(x[j]) ** BigInt(tm.e[j])) % BigInt(M)))) % M; v = (v + m) % M; } return v === 0; });
+        const rec = j => { if (!good) return; if (j === n) { if (x.some(v => v % p) && evalAll()) good = false; return; } for (let r = 0; r < M && good; r++) { x[j] = r; rec(j + 1); } };
+        rec(0);
+      }
+      if (good) return { p, K, T, dmin, gap };
+    }
+  }
+  return null;
+}
 // A xy - x - y = z^2 (A even, x, y >= 1): (Ax - 1)(Ay - 1) = A z^2 + 1, and every prime p | A z^2 + 1 has (-A/p) = 1, so the
 // Jacobi symbol (-A/(Ax - 1)) would be 1; it depends only on Ax - 1 mod 4A, and when it is -1 on every class = -1 mod A there is no solution.
 function qrProductObstruction(P) {
@@ -4864,7 +4947,7 @@ return {
   // parsing & problems
   parseEquation, buildProblem, eqTex, termsTex, termsText, varTex, tdeg, isHomog, grechukSize, formPlusConst, usedVars,
   // analysis
-  classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, definiteBox, formSplit, sturmAbove, realRootBound, twoIsogenyDescent, evenQuartic, orderBound, lineFamily, prodSplit, familyFinder, upResultant, xFamily, fpToTerms, binomialThue, xLebesgueNagell, linSplit, qrProductObstruction, twoQuadricShape, bgcd, isqrt, gfShape, gfStatus, gfCandidates, verify, parseAssignment, checkConstraints,
+  classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, definiteBox, formSplit, sturmAbove, realRootBound, twoIsogenyDescent, evenQuartic, orderBound, lineFamily, prodSplit, familyFinder, upResultant, xFamily, fpToTerms, binomialThue, xLebesgueNagell, linSplit, qrProductObstruction, padicDescent, discSquare, twoQuadricShape, bgcd, isqrt, gfShape, gfStatus, gfCandidates, verify, parseAssignment, checkConstraints,
   solveLinearZ, pellFundamental, pellBySquare, log10Big, cattleHerd, CATTLE_V, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
   xFactBound, xFactNotes, xFactSum, factBig, kempner,
   KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,

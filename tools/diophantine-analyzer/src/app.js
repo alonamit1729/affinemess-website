@@ -1334,6 +1334,27 @@ function quickSolvers() {
         cert: `${bt.g !== '1' ? `Dividing by $${bt.g}$, the` : 'The'} equation is $${F}$. A solution with ${V[0]} and ${V[1]} both nonzero gives positive integers $X = |${V[0]}|$, $Y = |${V[1]}|$ with $|${bt.A.replace('-', '')}X^{${nn}} - ${bt.B.replace('-', '')}Y^{${nn}}| = 1$ (if the two terms had the same sign, the left side would be at least 2). ` +
           (bt.trivialAB ? `Two different positive $${nn}$th powers differ by more than $1$, so there is no such solution.` : `By Bennett's theorem this has at most one solution in positive integers, and the Analyzer found it: $(X, Y) = (${bt.positive.join(', ')})$. So the solutions are the sign choices of $(${bt.positive.join(', ')})$ that satisfy the equation, together with those having a zero coordinate.`) });
     } }
+  if (!C.final && !C.verdict && P.domain === 'Z' && (S.cons.positive || S.cons.nonzero)) { let ds = null; try { ds = DE.discSquare(P); } catch (e) { console.warn('discriminant', e); }
+    if (ds) { const V = P.vars.map(DE.varTex), v = V[ds.v], w = V[ds.w];
+      const Dtex = DE.termsTex(ds.D.map(t => ({ c: BigInt(t.c), e: t.e })), P.vars);
+      const mono = ds.mono.map((k, i) => k ? (k === 2 ? V[i] : `${V[i]}^{${k / 2}}`) : '').join('');
+      const Gtex = DE.termsTex(ds.G.map((c, k) => ({ c: BigInt(c), e: P.vars.map((_, i) => i === ds.w ? k : 0) })).filter(t => t.c).reverse(), P.vars);
+      const sq = DE.isqrt(BigInt(ds.c)); const pre = (sq === 1n ? '' : String(sq)) + mono;
+      const excl = ds.W.filter(t => S.cons.positive ? BigInt(t) <= 0n : BigInt(t) === 0n), keep = ds.W.filter(t => !excl.includes(t));
+      const nS = ds.solutions.length; const u = ds.elim ? V[ds.elim.u] : null;
+      Object.assign(C, { final: true, verdict: nS ? 'complete' : 'none', solutions: ds.solutions, discSquare: ds,
+        cert: (u ? `Equation ${ds.elim.eq + 1} gives $${u}$ in terms of the other variables; substituting it into the other equation leaves one equation. ` : '') +
+          `As an equation in $${v}$ it is quadratic with a leading coefficient that cannot vanish (the variables are nonzero), so its discriminant $${Dtex}$ must be a perfect square. ` +
+          (pre ? `That discriminant is $(${pre})^2 (${Gtex})$${mono ? `, and $${mono} \\ne 0$` : ''}, so $${Gtex}$ must be a square. ` : '') +
+          `That happens only for $${w} \\in \\{${ds.W.join(', ')}\\}$ (found exactly: ${ds.how === 'bounded' ? `$${Gtex}$ is negative once $|${w}|$ exceeds Cauchy's root bound, and every value in between was checked` : `with a square leading coefficient, $${Gtex} = s^2$ factors as a difference of squares`}). ` +
+          (excl.length ? `The constraints rule out $${w} = ${excl.join(', ')}$. ` : '') +
+          (keep.length ? `For $${w} = ${keep.join(', ')}$ the equation becomes a polynomial in $${v}$ alone, whose integer roots were found exactly${u ? `, and $${u}$ follows` : ''}; every candidate was checked by substitution. ` : '') +
+          (nS ? `That leaves the ${nS} solution${nS === 1 ? '' : 's'} listed.` : 'No solution survives.') }); } }
+  if (!C.final && !C.verdict && P.domain === 'Z') { let pd = null; try { pd = DE.padicDescent(P); } catch (e) { console.warn('p-adic descent', e); }
+    if (pd) { const zero = P.vars.map(() => '0'); const z = DE.verify(P, zero.map(v => DE.rParse(v))).ok; const p = pd.p, M = p ** pd.K;
+      Object.assign(C, { final: true, verdict: z ? 'complete' : 'none', solutions: z ? [zero] : [], padic: pd,
+        vtext: z ? 'Complete: only the zero solution.' : 'No solutions meeting the constraints (only the zero solution exists).',
+        cert: `Infinite descent at $${p}$. No term is constant; multiply each term of degree $d$ by $${p}^{t(d - d_{\\min})}$ to get the equation $F_t$ (so $F_0$ is the given one). Substituting $${p}\\mathbf{x}$ into $F_t$ gives $${p}^{d_{\\min}}$ times $F_{t+1}$, so if $\\mathbf{x}$ solves $F_t$ and every coordinate is divisible by $${p}$, then $\\mathbf{x}/${p}$ solves $F_{t+1}$. The Analyzer checked every residue class modulo $${M}$ for $t = 0, \\dots, ${pd.T}$ (from $t = ${pd.T}$ on, $F_t$ is the same modulo $${M}$): every solution of $F_t \\equiv 0 \\pmod{${M}}$ has all coordinates divisible by $${p}$. So a solution of $F_0$ is divisible by $${p}$, then by $${p}^2$, and so on: only the zero solution exists${z ? '' : ', and the constraints rule it out'}.` }); } }
   if (!C.final && !C.verdict && P.domain === 'Z' && S.cons.positive) { let qo = null; try { qo = DE.qrProductObstruction(P); } catch (e) { console.warn('qr obstruction', e); }
     if (qo) { const [x, y, z] = [qo.x, qo.y, qo.z].map(DE.varTex), A = qo.A;
       Object.assign(C, { final: true, verdict: 'none', solutions: [], qrObstruction: qo,
@@ -2091,7 +2112,7 @@ function basisLabel(v) {
 function basisOf(v) {
   if (v.b === 'partial') return 'searched';
   if (v.b === 'open') return 'cited';
-  if (v.b === 'none' || v.b === 'complete' || v.b === 'finite' || v.b === 'infinite') { const C = S.res && S.res.complete; return C && C.final && /Sage table/.test(C.src || '') ? 'cited' : 'verified'; }
+  if (v.b === 'none' || v.b === 'complete' || v.b === 'finite' || v.b === 'infinite') { const C = S.res && S.res.complete; return C && (C.final || C.verdict === 'infinite') && /Sage table/.test(C.src || '') ? 'cited' : 'verified'; }
   return '';
 }
 const BASIS_LABEL = { verified: GLOSSARY['basis-verified'].tag, cited: GLOSSARY['basis-cited'].tag, searched: GLOSSARY['basis-searched'].tag, conditional: GLOSSARY['basis-conditional'].tag };
@@ -2263,7 +2284,7 @@ function renderVerdict() {
    where it can), 'cited' (a published proof or an outside computation; the card gives the reference), 'searched' (a
    search up to a bound, not a proof). tools/diophantine-analyzer/replay/replay_card.py replays a card (Python 3, SymPy). */
 const CARD_REPLAY = 'https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py';
-const CARD_SCHEMA = 'https://affinemess.com/tools/diophantine-analyzer/replay/proof-card.schema.json', CARD_SCHEMA_VERSION = '1.5'; // replay/SPEC.md
+const CARD_SCHEMA = 'https://affinemess.com/tools/diophantine-analyzer/replay/proof-card.schema.json', CARD_SCHEMA_VERSION = '1.6'; // replay/SPEC.md
 const plainCert = s => String(s || '').replace(/<[^>]+>/g, '').replace(/\$\$?([^$]+)\$\$?/g, '$1').replace(/\\text\{([^}]*)\}/g, '$1').replace(/\\pm\b/g, '±').replace(/\\le(q)?\b/g, '≤').replace(/\\ge(q)?\b/g, '≥').replace(/\\cdot\b/g, '·').replace(/\\sqrt\{([^}]*)\}/g, '√($1)').replace(/\\langle\b/g, '⟨').replace(/\\rangle\b/g, '⟩').replace(/\\(mathbb|mathrm)\{([^}]*)\}/g, '$2').replace(/\\[,;! ]/g, ' ').replace(/\s+/g, ' ').trim();
 function proofCard() { // built from the analyzed snapshot (S.ran), never from settings or text edited since
   if (!S.ran) return null;
@@ -2331,6 +2352,7 @@ function proofCard0() {
     else if (f.method === 'cnorm') Object.assign(cl, { m: f.cnorm.m, order: f.cnorm.order.map(i => P.vars[i]), unit: f.cnorm.unit, seed: f.cnorm.seed, replayed: 'the equation is a norm form, the unit has norm 1 (and is not a root of unity), the norm is multiplicative, and the seed is a solution' });
     else if (f.method === 'quadric') Object.assign(cl, { determinant: String(f.quadric.det), seed: f.quadric.seed, replayed: 'the quadratic form is nonsingular and the seed is a solution; the density of rational points on a smooth quadric with a point is a theorem, not rechecked' });
     claims.push(cl); }
+  else if (C && C.padic) claims.push({ basis: 'verified', kind: 'padic-descent', statement: plainCert(v.cert), p: C.padic.p, K: C.padic.K, T: C.padic.T });
   else if (C && C.prodSplit) claims.push({ basis: 'verified', kind: 'product-split', statement: plainCert(v.cert), vars: C.prodSplit.vars, factors: C.prodSplit.factors, N: C.prodSplit.N });
   else if (r.box && r.box.res && r.box.box.kind === 'order') claims.push({ basis: 'verified', kind: 'order-bound', statement: plainCert(v.cert), order: r.box.box.order, blocks: r.box.box.blocks, lower: r.box.box.lo, cases: r.box.box.nodes });
   else if (r.box && r.box.res && r.box.box.kind === 'split') claims.push({ basis: 'verified', kind: 'form-split', statement: plainCert(v.cert), factor: r.box.box.factor, m: r.box.box.m, lines: r.box.box.lines });
@@ -2364,10 +2386,56 @@ function cubicEligible(P) {
   const pc = cl.fam.find(f => (f.id === 'planecurve' || f.id === 'homog') && f.data);
   return pc ? !!pc.data.cubic : !!DE.smoothCheck(cf.F, 3).smooth;
 }
+function mordellKOf(c) { // j = 0: the Mordell curve y^2 = x^3 + k (k free of sixth powers) isomorphic over Q to the cubic's model, else null
+  if (!c || !c.min) return null; const [a1, a2, a3, a4, a6] = c.min.a.map(BigInt);
+  const b2 = a1 * a1 + 4n * a2, b4 = 2n * a4 + a1 * a3, b6 = a3 * a3 + 4n * a6;
+  if (b2 * b2 - 24n * b4 !== 0n) return null;
+  let k = -54n * (-b2 * b2 * b2 + 36n * b2 * b4 - 216n * b6); if (k === 0n) return null;
+  for (let p = 2n; p <= 97n; p++) { const p6 = p ** 6n; while (k % p6 === 0n) k /= p6; }
+  return k;
+}
 function cubicApply(P) { // verdicts and extra solutions from the group law
   const c = S.res.cubic; if (!c || !c.points) return;
   const anyCons = Object.values(S.cons).some(Boolean);
   const ok = v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } };
+  const mtK = mordellKOf(c); const mtRow = mtK !== null && MT && MT.d[String(mtK)];
+  const tabRank0 = !!(mtRow && mtRow[0] === 0);
+  if (!c.rankLB && c.homog && c.tors && c.tors.pts && ((c.descent && c.descent.rank === 0) || tabRank0)) { // ternary cubic form, rank 0: finitely many projective points
+    const C = S.res.complete || (S.res.complete = {}); if (C.final || C.verdict) return;
+    const prim = v => { const b = v.map(x => BigInt(x)); const gg = (a, x) => { a = a < 0n ? -a : a; x = x < 0n ? -x : x; while (x) [a, x] = [x, a % x]; return a; }; const g = b.reduce(gg, 0n) || 1n; return b.map(x => (x / g).toString()); };
+    const neg = v => v.map(x => (x.startsWith('-') ? x.slice(1) : x === '0' ? '0' : '-' + x));
+    const pts = []; for (const u of [c.O.user, ...c.tors.pts.map(t => t.user)]) { if (!u || u.every(x => x === '0')) continue; const q = prim(u); if (!pts.some(r => r.join() === q.join() || r.join() === neg(q).join())) pts.push(q); }
+    const viaTab = !(c.descent && c.descent.rank === 0);
+    const rankWhy = viaTab ? `Its Weierstrass model is isomorphic over $\\mathbb{Q}$ to the Mordell curve $y^2 = x^3 ${mtK < 0n ? '-' : '+'} ${mtK < 0n ? -mtK : mtK}$ (it has $j = 0$), whose rank is 0 by the Analyzer's Sage table (Mordell–Weil bases by mwrank)` : 'A 2-isogeny descent (see the elliptic-curve card) proves its rank is 0';
+    const ptsTex = pts.map(q => '$(' + q.join(', ') + ')$').join(', ');
+    const head = `The equation is a homogeneous cubic in three variables and the projective curve it defines is smooth with a rational point, so it is an elliptic curve. ${rankWhy}, so every rational point has finite order: up to sign, the curve has exactly ${pts.length} rational point${pts.length === 1 ? '' : 's'}: ${ptsTex} (torsion group $${c.tors.struct.replace(/×/g, '\\times').replace(/Z\//g, '\\mathbb{Z}/')}$, found by Nagell–Lutz). Every integer solution is an integer multiple of one of them.`;
+    const base = { final: true, descent: !viaTab, src: viaTab ? 'Sage table' : undefined };
+    const zero = P.vars.map(() => '0');
+    if (S.cons.primitive) {
+      const sols = []; for (const q of pts) for (const v of [q, neg(q)]) if (ok(v) && !sols.some(w => w.join() === v.join())) sols.push(v);
+      Object.assign(C, base, { verdict: sols.length ? 'complete' : 'none', solutions: sols, vtext: sols.length ? `Complete: ${sols.length} primitive solution${sols.length === 1 ? '' : 's'}.` : 'No primitive solutions meeting the constraints.', cert: head + ' The primitive solutions are these points and their negatives' + (anyCons ? ', kept when they meet the constraints.' : '.') });
+      return;
+    }
+    const fams = []; for (const q of pts) { const v = ok(q) ? q : ok(neg(q)) ? neg(q) : null; if (v) fams.push(v); }
+    if (!fams.length) {
+      const z = ok(zero);
+      Object.assign(C, base, { verdict: z ? 'complete' : 'none', solutions: z ? [zero] : [], vtext: z ? 'Complete: only the zero solution.' : 'No solutions meeting the constraints.', cert: head + ` A multiple $\\lambda P$ meets the constraints only if $P$ or $-P$ does (they are unchanged by positive scaling), and none of these points does${z ? ', so only the zero solution remains' : ''}.` });
+      return;
+    }
+    Object.assign(C, base, { final: false, verdict: 'infinite', order: 'sample', solutions: fams, sampleNote: 'every solution is an integer multiple of one of these.',
+      vtext: `Infinitely many: exactly the multiples $\\lambda P$ (integer $\\lambda$${anyCons ? ' of the right sign' : ''}) of ${fams.length} primitive solution${fams.length === 1 ? '' : 's'} $P$.`,
+      cert: head + (anyCons ? ' The constraints are unchanged by positive scaling, so the solutions meeting them are the positive multiples of the points listed.' : '') });
+    return;
+  }
+  if (!c.rankLB && (tabRank0 || (c.descent && c.descent.rank === 0)) && c.tors && c.tors.pts && !c.homog && !(c.descent && c.descent.rank === 0)) { // rank 0 from the Mordell table (j = 0)
+    const C = S.res.complete || (S.res.complete = {}); if (C.final || C.verdict) return;
+    const pts = [c.O.user, ...c.tors.pts.map(t => t.user)].filter(Boolean); const sols = pts.filter(ok);
+    const what = P.domain === 'Q' ? 'rational' : 'integer';
+    Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, src: 'Sage table',
+      vtext: sols.length ? `Complete: ${sols.length} ${what} solution${sols.length === 1 ? '' : 's'}.` : `No ${what} solutions${anyCons ? ' meeting the constraints' : ''}.`,
+      cert: `The curve is a smooth cubic with a rational point, so it is an elliptic curve with $j = 0$, isomorphic over $\\mathbb{Q}$ to the Mordell curve $y^2 = x^3 ${mtK < 0n ? '-' : '+'} ${mtK < 0n ? -mtK : mtK}$, whose rank is 0 by the Analyzer's Sage table. So every rational point has finite order: the rational points are the ${c.tors.pts.length + 1} torsion points, ${pts.length} of them affine. ${P.domain === 'Z' ? 'The integer solutions are those with integer coordinates' : 'They are the solutions'}${anyCons ? ' meeting the constraints' : ''}.` });
+    return;
+  }
   if (!c.rankLB && c.descent && c.descent.rank === 0 && c.tors && c.tors.pts && !c.homog) { // rank 0: every rational point is torsion
     const C = S.res.complete || (S.res.complete = {}); if (C.final || C.verdict) return;
     const pts = [c.O.user, ...c.tors.pts.map(t => t.user)].filter(Boolean); const sols = pts.filter(ok);

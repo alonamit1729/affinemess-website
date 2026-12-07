@@ -394,6 +394,29 @@ def check_descent(c):  # 2-isogeny descent: y^2 = x^3 + A x^2 + B x and y^2 = x^
     claimedp = {tuple(int(t) for t in p) for p in q['points']}
     report(pts == claimedp, f'pulling back gives exactly the points (X : Y : W) = {sorted(pts)}, primitive in (X, Y)')
 
+def check_padic(c):  # infinite descent at p: F_t = sum c p^(t (d - dmin)) m; solutions of F_t mod p^K are all divisible by p
+    if dom != 'Z': report(None, 'the descent claim needs integer equations'); return
+    p, K, T = int(c['p']), int(c['K']), int(c['T']); M = p**K
+    if not sp.isprime(p) or K < 1 or M ** len(X) > 2_000_000: report(False, f'p = {p}, K = {K}: not a prime or too large to replay'); return
+    fams = []
+    for f in eqs:
+        terms = sp.Poly(f, *X).terms(); ds = [sum(e) for e, _ in terms]; dmin = min(ds)
+        if dmin == 0: report(False, 'an equation has a constant term'); return
+        fams.append((terms, dmin))
+    gaps = [d - dm for terms, dm in fams for d in (sum(e) for e, _ in terms) if d > dm]
+    report(bool(gaps) and T * min(gaps) >= K, f'from t = {T} on every higher-degree term has a coefficient divisible by {p}^{K}, so F_t mod {M} no longer changes')
+    import itertools
+    bad = None
+    for t in range(T + 1):
+        red = [[(int(cf) * p**(t * (sum(e) - dm)) % M, e) for e, cf in terms] for terms, dm in fams]
+        red = [[(cf, e) for cf, e in r if cf] for r in red]
+        for x in itertools.product(range(M), repeat=len(X)):
+            if all(v % p == 0 for v in x): continue
+            if all(sum(cf * math.prod(pow(xi, k, M) for xi, k in zip(x, e)) for cf, e in r) % M == 0 for r in red): bad = (t, x); break
+        if bad: break
+    report(bad is None, f'for t = 0..{T}, every solution of F_t = 0 mod {M} has all coordinates divisible by {p}' + (f' (counterexample t = {bad[0]}, x = {bad[1]})' if bad else ''))
+    report(not card['solutions'] or all(all(int(v) == 0 for v in s['values']) for s in card['solutions']), 'so the only solution is zero, and the card lists nothing else')
+
 def check_product_split(c):  # C^(n-1) (f + s) = prod F_v(x_v): each factor value divides N
     if dom != 'Z' or len(eqs) != 1: report(None, 'not a single integer equation'); return
     f = eqs[0]; N = int(c['N']); vs = [loc[v] for v in c['vars']]
@@ -545,7 +568,7 @@ for c in card['claims']:
     print(f"- {c['kind']} ({c['basis']}): {c['statement']}")
     fn = {'solutions': check_solutions, 'congruence': check_congruence, 'quadratic-certificate': check_quadratic, 'reciprocity-certificate': check_reciprocity,
           'classification': check_classification, 'search': check_search, 'congruent-number': check_congruent,
-          'bounded-region': check_bounded_region, 'two-isogeny-descent': check_descent, 'order-bound': check_order_bound, 'product-split': check_product_split, 'family': check_family, 'form-split': check_form_split}.get(c['kind'])
+          'bounded-region': check_bounded_region, 'two-isogeny-descent': check_descent, 'order-bound': check_order_bound, 'product-split': check_product_split, 'padic-descent': check_padic, 'family': check_family, 'form-split': check_form_split}.get(c['kind'])
     if fn: fn(c)
     else: report(None, c.get('replayed') or 'not replayable: ' + c['basis'])
 print('FAILED' if fails else 'All replayed checks passed.')

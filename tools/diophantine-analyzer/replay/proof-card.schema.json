@@ -62,7 +62,7 @@
       "required": ["basis", "kind", "statement"],
       "properties": {
         "basis": { "$ref": "#/$defs/basis" },
-        "kind": { "type": "string", "description": "solutions, congruence, quadratic-certificate, reciprocity-certificate, classification, search, computation, reference, literature, congruent-number (since 1.2), bounded-region, form-split, two-isogeny-descent (since 1.3), order-bound, product-split (since 1.4), family (since 1.5); readers report other kinds as not replayable." },
+        "kind": { "type": "string", "description": "solutions, congruence, quadratic-certificate, reciprocity-certificate, classification, search, computation, reference, literature, congruent-number (since 1.2), bounded-region, form-split, two-isogeny-descent (since 1.3), order-bound, product-split (since 1.4), family (since 1.5), padic-descent (since 1.6); readers report other kinds as not replayable." },
         "statement": { "type": "string" },
         "replayed": { "type": "string", "description": "What a replay can recheck (informative)." }
       },
@@ -81,6 +81,8 @@
           "then": { "required": ["order", "lower"], "properties": { "order": { "type": "array", "items": { "type": "string" } }, "blocks": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } }, "lower": { "type": ["string", "integer"] }, "cases": { "type": "integer" } } } },
         { "if": { "properties": { "kind": { "const": "product-split" } } },
           "then": { "required": ["vars", "factors", "N"], "properties": { "vars": { "type": "array", "items": { "type": "string" } }, "factors": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } }, "N": { "type": "string" } } } },
+        { "if": { "properties": { "kind": { "const": "padic-descent" } } },
+          "then": { "required": ["p", "K", "T"], "properties": { "p": { "type": "integer", "minimum": 2 }, "K": { "type": "integer", "minimum": 1 }, "T": { "type": "integer", "minimum": 0 } } } },
         { "if": { "properties": { "kind": { "const": "family" } } },
           "then": { "required": ["method"], "properties": { "method": { "type": "string" }, "coordinates": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } }, "t0": { "type": "string" }, "step": { "type": "string" }, "unit": { "type": ["array", "null"], "items": { "type": "string" } }, "seed": { "type": "array", "items": { "type": "string" } } } } },
         { "if": { "properties": { "kind": { "const": "congruence" } } },
