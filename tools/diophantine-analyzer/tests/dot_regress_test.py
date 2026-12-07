@@ -34,6 +34,14 @@ CASES = [
     # Alon 2026-12-07: x = 1 makes gcd = 1 automatic, so the complete parametrization (1, t^2, t) must survive the constraint
     (['x=1', 'y=z^2'], 'Z', ['primitive'], lambda st: st['b'] == 'complete' and 'general solution' in st['t'] and 'large enough' not in st['t']
         and {('1', '0', '0'), ('1', '1', '-1'), ('1', '4', '2')} <= sols_set(st), 'x = 1 makes gcd 1 automatic: general solution, every z'),
+    # the exact set of parameter values under constraints (Alon 2026-12-07)
+    (['x=1', 'y=z^2'], 'Z', ['primitive', 'positive'], lambda st: st['b'] == 'complete' and 'z \\ge 1$' in st['t'] and 'large enough' not in st['t'], 'positive: every z >= 1'),
+    (['x=2', 'y=z^2'], 'Z', ['primitive'], lambda st: st['b'] == 'complete' and 'every odd integer $z$' in st['t'] and ('2', '1', '-1') in sols_set(st) and not any(int(v[2]) % 2 == 0 for v in st['sols']), 'gcd 1 with x = 2: every odd z'),
+    (['x=6', 'y=z^2+z'], 'Z', ['primitive'], lambda st: st['b'] == 'complete' and '\\equiv 1, 5 \\pmod{6}' in st['t'], 'gcd 1 with x = 6: z = 1, 5 mod 6'),
+    (['x=z^2-4', 'y=z+1'], 'Z', ['nonzero'], lambda st: st['b'] == 'complete' and 'except $z = -2, -1, 0, 2$' in st['t'], 'nonzero: finitely many exceptions'),
+    (['x=z^2-4', 'y=z+1'], 'Z', ['positive', 'distinct'], lambda st: st['b'] == 'complete' and 'z \\ge 3$' in st['t'], 'positive and distinct: z >= 3'),
+    (['x=z^2-4', 'y=z'], 'Z', ['distinct'], lambda st: st['b'] == 'none', 'y = z always: no distinct solutions'),
+    (['x=5-z^2', 'y=z'], 'Z', ['positive'], lambda st: st['b'] == 'complete' and sols_set(st) == {('4', '1', '1'), ('1', '2', '2')}, 'positive: only z = 1, 2'),
 ]
 
 async def main():

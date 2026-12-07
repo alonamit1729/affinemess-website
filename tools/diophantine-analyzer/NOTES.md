@@ -672,6 +672,19 @@ necessary condition (a monomial vanishes); a rule that does not fire proves noth
 - Next rules for the registry: other theorems with checkable certificates (divisibility, bounds), more non-congruent
   shapes (twists $y^2 = x^3 - n x$ with $n$ not a square via 2-isogeny), Stage A with scaled templates.
 
+## Exact parameter sets under constraints (2026-12-07, Alon)
+
+- `consSetUni` (app.js) decides exactly which integer values of a one-parameter family meet the constraints.
+  Beyond a Cauchy bound B of every coordinate (and every difference, for Distinct) nothing changes sign or vanishes,
+  and membership is periodic mod M = lcm(D, N), N a nonzero resultant of two numerators (the gcd of the
+  coordinates divides it). Checking |t| <= B + M directly settles every t; gives up when B or M exceeds 3000.
+  `consSetTex` words it: "every odd integer z", "every integer z >= 3", "every integer z with z = 1, 5 (mod 6)",
+  "every integer z except z = ...", or a finite list.
+- Used by linElimSolver (one free variable, no kernel): the verdict is now final under constraints, with the exact
+  set, or "none" / a finite list. A variable fixed at +-1 makes gcd 1 automatic (no hedge). Also used by
+  familyApply (replaces "large enough to meet the constraints") and the quadric-surface plane family.
+- Tests: tests/dot_regress_test.py (x = 1, y = z^2 and six more). Benchmark 545: unchanged, 0 wrong.
+
 ## Scope and design choices (revisitable)
 
 - **No Fibonacci or Lucas input (Alon, 2026-12-07).** The current Analyzer deliberately does not accept explicit

@@ -6553,8 +6553,22 @@ const famPolyTex = (m, vars) => { const ts = DE.fpToTerms(m); return ts.length ?
 const uniTex = (u, t = 't') => { const c = u.map(BigInt); const parts = []; for (let k = c.length - 1; k >= 0; k--) { const a = c[k]; if (!a) continue; const mag = a < 0n ? -a : a; const mono = k === 0 ? '' : k === 1 ? t : `${t}^{${k}}`; parts.push((a < 0n ? '-' : '+') + ' ' + (mono && mag === 1n ? '' : String(mag)) + mono); } if (!parts.length) return '0'; let s = parts.join(' '); if (s.startsWith('+ ')) s = s.slice(2); else s = '-' + s.slice(2); return s; };
 // the only constraint is gcd = 1 and one coordinate is the constant +-1: every member meets it, not just large ones
 const famAllT = fam => { const on = Object.entries(S.cons).filter(([, v]) => v).map(([k]) => k); return on.length === 1 && on[0] === 'primitive' && !!fam.U && fam.U.some(u => u.length && u.slice(1).every(c => BigInt(c) === 0n) && (BigInt(u[0]) === 1n || BigInt(u[0]) === -1n)); };
+// exactly which members of a one-parameter family meet the constraints (null without constraints or out of reach)
+function famExact(P, fam) {
+  if (fam._exact !== undefined) return fam._exact;
+  fam._exact = null; if (!Object.values(S.cons).some(Boolean) || !fam.U || P.domain !== 'Z') return null;
+  const U = fam.U.map(u => u.map(BigInt)); const ev = t => U.map(u => u.reduceRight((a, c) => a * t + c, 0n));
+  const member = t => { try { return DE.verify(P, ev(t).map(x => DE.R(x))).ok; } catch (e) { return false; } };
+  return (fam._exact = consSetUni(U.map(u => ({ num: u, den: 1n })), member));
+}
+const famHedge = fam => famAllT(fam) ? '' : Object.values(S.cons).some(Boolean) ? ' (large enough to meet the constraints)' : '';
+const famForT = fam => { const R = famExact(S.P, fam); return R && !R.finite ? `for ${consSetTex(R, 't')}` : `for every integer $t$${famHedge(fam)}`; };
+const famForFree = (fam, fr) => { const R = famExact(S.P, fam); const r = fam.ray && fam.ray.length === 1 ? fam.ray[0] : null;
+  if (R && !R.finite && fr.length === 1 && r && r.a === '1' && r.b === '0') return `for ${consSetTex(R, fr[0])}`;
+  return `for every integer value of $${fr.join(', ')}$${famHedge(fam)}`; };
 function familyConsText(P, fam) {
   const on = Object.entries(S.cons).filter(([, v]) => v).map(([k]) => k); if (!on.length) return '';
+  { const R = famExact(P, fam); if (R && !R.finite) return ` Exactly the members with ${consSetTex(R, 't')} meet the constraints: ${consSetWhy(R, 't')}`; }
   if (famAllT(fam)) return ' Every member meets the constraint gcd $= 1$: one coordinate is the constant $\\pm 1$.';
   const prim = fam.t0 !== undefined && fam.step !== undefined && BigInt(fam.step) !== 1n;
   return ` For every large $t$${prim ? ` of the form $t = ${fam.t0} + ${fam.step}s$` : ''} the members meet the constraints: ${on.includes('positive') || on.includes('nonneg') ? 'each coordinate is a polynomial in $t$ with positive leading coefficient' : 'each coordinate is a nonzero polynomial in $t$'}${on.includes('distinct') ? ', any two differ by a nonzero polynomial' : ''}${on.includes('primitive') ? (prim ? `, and two of them have resultant $\\pm${fam.step}$ and are coprime at $t = ${fam.t0}$, so they are coprime all along the progression` : ', and one coordinate is the constant $\\pm 1$') : ''}.`;
@@ -6571,16 +6585,16 @@ function familyApply(P, C, fam) {
     vtext = `Infinitely many solutions: $(${V.join(', ')}) = (${fam.U.map(u => uniTex(u)).join(',\\ ')})$.`;
     cert = `Write $(t + \\sqrt{-${d}})^{${k}} = X + Y\\sqrt{-${d}}$. Taking norms, $X^2 + ${d === '1' ? '' : d}Y^2 = (t^2 + ${d})^{${k}}$, which gives the family above (up to signs). It is an identity in $t$.` + familyConsText(P, fam); }
   else if (fam.method === 'affine' && fam.twosq) { sample = uniSample(); const q = fam.twosq; const X = DE.varTex(q.x), Y = DE.varTex(q.y), Z = DE.varTex(q.z); const g = q.g.replace('s', 't');
-    vtext = `Infinitely many solutions: $(${V.join(', ')}) = (${fam.U.map(u => uniTex(u)).join(',\\ ')})$ for every integer $t$${famAllT(fam) ? '' : Object.values(S.cons).some(Boolean) ? ' (large enough to meet the constraints)' : ''}.`;
+    vtext = `Infinitely many solutions: $(${V.join(', ')}) = (${fam.U.map(u => uniTex(u)).join(',\\ ')})$ ${famForT(fam)}.`;
     cert = `The equation says $${X}^2 + ${Y}^2$ equals a polynomial in $${Z}$. With $${Z} = ${g}$, ${q.a ? `$${Z}$ itself and the rest of that polynomial are` : 'that polynomial is'} sums of two squares of polynomials in $t$, and the product of sums of two squares is again one: $(a^2 + b^2)(c^2 + d^2) = (ac - bd)^2 + (ad + bc)^2$. This gives the family above, and substituting it makes the equation vanish identically in $t$.` + familyConsText(P, fam); }
   else if (fam.method === 'affine' && fam.nodal) { sample = uniSample(); const subT = (fam.subs || []).map(q0 => ({ j: q0.j, i: q0.i, k: String(q0.k), a: String(q0.a), b: String(q0.b) })).map(q => `$${V[q.j]} = ${q.i === undefined ? q.k : `${q.a === '1' ? '' : q.a === '-1' ? '-' : q.a}${V[q.i]}${q.b === '0' ? '' : (q.b.startsWith('-') ? ' - ' + q.b.slice(1) : ' + ' + q.b)}`}$`).join(' and ');
     const v = DE.varTex(fam.nodal.v), w = DE.varTex(fam.nodal.w);
-    vtext = `Infinitely many solutions: $(${V.join(', ')}) = (${fam.U.map(u => uniTex(u)).join(',\\ ')})$ for every integer $t$${famAllT(fam) ? '' : Object.values(S.cons).some(Boolean) ? ' (large enough to meet the constraints)' : ''}.`;
+    vtext = `Infinitely many solutions: $(${V.join(', ')}) = (${fam.U.map(u => uniTex(u)).join(',\\ ')})$ ${famForT(fam)}.`;
     cert = `${subT ? 'Setting ' + subT + ' leaves' : 'The equation is'} a cubic curve in $${v}, ${w}$ with a node at the origin: only $${v}^2$, $${w}^2$ and $${w}^3$ occur. A line $${v} = t${w}$ through the node meets the curve in one more point, whose coordinates are polynomials in $t$. This gives the family above, and substituting it makes the equation vanish identically in $t$.` + familyConsText(P, fam); }
   else if (fam.method === 'affine') { sample = uniSample(); const fr = fam.free.map(i => V[i]);
     const lines = fam.coord.map((m, i) => fam.free.includes(i) && !(fam.reparam || []).some(r => r.v === P.vars[i]) ? null : `${V[i]} = ${famPolyTex(m, P.vars)}`).filter(Boolean);
     const rp = (fam.reparam || []).map(r => `$${DE.varTex(r.v)}$ replaced by $${r.C}${DE.varTex(r.v)} + ${r.r}$`).join(', ');
-    vtext = `Infinitely many solutions: $${lines.join(',\\ ')}$ for every integer value of $${fr.join(', ')}$${famAllT(fam) ? '' : Object.values(S.cons).some(Boolean) ? ' (large enough to meet the constraints)' : ''}.`;
+    vtext = `Infinitely many solutions: $${lines.join(',\\ ')}$ ${famForFree(fam, fr)}.`;
     cert = `Substituting ${rp ? rp + ' and ' : ''}$${lines.join(',\\ ')}$ makes every equation vanish identically. Along $${fam.ray.map(r => `${DE.varTex(r.v)} = ${r.a === '1' ? '' : r.a === '-1' ? '-' : r.a}t${r.b !== '0' ? ' + ' + r.b : ''}`).join(',\\ ')}$ the solutions are $(${V.join(', ')}) = (${fam.U.map(u => uniTex(u)).join(',\\ ')})$.` + familyConsText(P, fam); }
   else if (fam.method === 'pell') { const pl = fam.pell; sample = fam.sample; const d = pl.dat; const X = V[pl.i], Y = V[pl.j];
     const q = DE.termsTex([[d.a, [2, 0]], [d.b, [1, 1]], [d.c, [0, 2]], [d.d, [1, 0]], [d.e, [0, 1]], [d.f, [0, 0]]].map(([c, e]) => ({ c: BigInt(c), e })).filter(t => t.c), [pl.i, pl.j].map(q => fam.divide && q === fam.divide.v ? 'u' : P.vars[q]));
@@ -6728,6 +6742,60 @@ function setupReduction(P, L, C) {
   S.sub = { P: P2, lift, elimTex, pre: `$${L.pure.map(i => V[i]).join(', ')}$ occur${L.pure.length === 1 ? 's' : ''} only linearly${L.pure.length === 1 ? '' : ', with a unimodular coefficient matrix'}: $${elimTex}$. Substituting leaves one equation in $${L.free.map(i => V[i]).join(', ')}$:`, reducedTex: DE.eqTex(P2.eqs[0], P2.vars) };
   S.bqPending = bq.data;
 }
+/* Exactly which integer values of a one-parameter family's parameter meet the constraints.
+   coords: each coordinate as { num: BigInt[] (coefficients, low degree first), den: BigInt }; member(t) decides one value.
+   Beyond the Cauchy bound B of every coordinate (and difference, for Distinct) no sign changes and no zeros occur, and
+   membership is periodic modulo M = lcm(D, N), where N is a nonzero resultant of two numerators (the gcd of the
+   coordinates divides it). So checking |t| <= B + M directly settles every t. Returns null when out of reach. */
+function consSetUni(coords, member, D = 1n) {
+  const babs = a => a < 0n ? -a : a, gcd = (a, b) => { a = babs(a); b = babs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const trim = c => { c = c.slice(); while (c.length && !c[c.length - 1]) c.pop(); return c; };
+  const cauchy = c => { c = trim(c); if (c.length < 2) return 0n; const lc = babs(c[c.length - 1]); let m = 0n; for (let k = 0; k < c.length - 1; k++) { const q = (babs(c[k]) + lc - 1n) / lc; if (q > m) m = q; } return m + 1n; };
+  const polys = coords.map(c => trim(c.num));
+  if (S.cons.distinct) for (let i = 0; i < coords.length; i++) for (let j = i + 1; j < coords.length; j++) { const a = coords[i], b = coords[j], L = Math.max(a.num.length, b.num.length);
+    polys.push(trim([...Array(L).keys()].map(k => (a.num[k] || 0n) * b.den - (b.num[k] || 0n) * a.den))); }
+  let B = 0n; for (const c of polys) { const b = cauchy(c); if (b > B) B = b; }
+  let M = D;
+  if (S.cons.primitive) { let N = 0n;
+    for (let i = 0; i < polys.length && i < coords.length; i++) for (let j = i + 1; j < coords.length; j++) { const r = babs(DE.upResultant(polys[i], polys[j])); if (r && (!N || r < N)) N = r; }
+    for (const c of polys.slice(0, coords.length)) if (c.length === 1 && (!N || babs(c[0]) < N)) N = babs(c[0]);
+    if (!N) return null; M = M / gcd(M, N) * N; }
+  if (B > 3000n || M > 3000n) return null;
+  const b = Number(B), m = Number(M), mod = t => ((t % m) + m) % m, memo = new Map();
+  const f = t => { if (!memo.has(t)) { let ok = false; try { ok = !!member(BigInt(t)); } catch (e) { ok = false; } memo.set(t, ok); } return memo.get(t); };
+  const Cp = new Set(), Cn = new Set();
+  for (let t = b + 1; t <= b + m; t++) if (f(t)) Cp.add(mod(t));
+  for (let t = -b - m; t < -b; t++) if (f(t)) Cn.add(mod(t));
+  let zp = b + 1; while (zp - 1 >= -b - 1 && f(zp - 1) === Cp.has(mod(zp - 1))) zp--;
+  let zn = -b - 1; while (zn + 1 <= b + 1 && f(zn + 1) === Cn.has(mod(zn + 1))) zn++;
+  zn = Math.min(zn, zp - 1);
+  const mid = []; for (let t = zn + 1; t < zp; t++) if (f(t)) mid.push(t);
+  // the smallest period of a residue set
+  const per = C => { for (let d = 1; d <= m; d++) { if (m % d) continue; let ok = true; for (let r = 0; r < m && ok; r++) if (C.has(r) !== C.has(r % d)) ok = false; if (ok) return { d, cls: [...Array(d).keys()].filter(r => C.has(r)) }; } return { d: m, cls: [...C].sort((x, y) => x - y) }; };
+  const same = Cp.size === Cn.size && [...Cp].every(r => Cn.has(r));
+  const out = { pos: Cp.size ? Object.assign(per(Cp), { from: (() => { let t = zp; while (!f(t)) t++; return t; })() }) : null,
+    neg: Cn.size ? Object.assign(per(Cn), { to: (() => { let t = zn; while (!f(t)) t--; return t; })() }) : null, mid, B: b, M: m, same };
+  if (same && Cp.size) { // one pattern on both sides: list the exceptions instead
+    const exc = [], ext = []; for (let t = -b - m; t <= b + m; t++) { const want = Cp.has(mod(t)); if (want && !f(t)) exc.push(t); if (!want && f(t)) ext.push(t); }
+    if (exc.length + ext.length <= 12) Object.assign(out, { all: per(Cp), exc, ext }); }
+  if (mid.length > 12 && !out.all) return null;
+  out.empty = !Cp.size && !Cn.size && !mid.length; out.finite = !Cp.size && !Cn.size;
+  return out;
+}
+// "every odd integer $t \ge 3$, or $t = 0$": the set consSetUni found, in words
+function consSetTex(R, t) {
+  const listT = a => a.map(String).join(', ');
+  const cls = (p, sign) => p.d === 1 ? 'every integer' : p.d === 2 ? (p.cls[0] === 1 ? 'every odd integer' : 'every even integer') : 'every integer';
+  const congr = p => p.d <= 2 ? '' : ` with $${t} \\equiv ${listT(p.cls)} \\pmod{${p.d}}$`;
+  if (R.all) { const p = R.all; let s = `${cls(p)} $${t}$${congr(p)}`;
+    if (R.exc.length) s += ` except $${t} = ${listT(R.exc)}$`; if (R.ext.length) s += `, and also $${t} = ${listT(R.ext)}$`; return s; }
+  const parts = [];
+  if (R.pos) parts.push(`${cls(R.pos)} $${t} \\ge ${R.pos.from}$${congr(R.pos)}`);
+  if (R.neg) parts.push(`${cls(R.neg)} $${t} \\le ${R.neg.to}$${congr(R.neg)}`);
+  if (R.mid.length) parts.push(`$${t} = ${listT(R.mid)}$`);
+  return parts.join(', or ');
+}
+const consSetWhy = (R, t) => `beyond $|${t}| > ${R.B}$ (a Cauchy bound for every coordinate${S.cons.distinct ? ' and every difference of two' : ''}) no coordinate changes sign or vanishes${S.cons.primitive || R.M > 1 ? `, and membership repeats with period ${R.M}${S.cons.primitive ? ' (the gcd of the coordinates divides a resultant of two of them, so it depends only on the residue)' : ''}` : ''}; every $${t}$ with $|${t}| \\le ${R.B + R.M}$ was checked directly.`;
 // variables that occur only linearly (with constant coefficients) are eliminated exactly: a complete parametrization
 function linElimSolver(P, C) {
   const L = DE.linearElim(P); if (!L || L.tooMany) return;
@@ -6765,6 +6833,21 @@ function linElimSolver(P, C) {
   Object.assign(C, { final: !anyCons, noSearch: !anyCons, verdict: anyCons ? 'param' : 'infinite', order: 'sample', solutions: sols, src: 'complete', param,
     vtext: `Infinitely many solutions; the general solution is below${D1 || P.domain === 'Q' ? '' : ` (${L.good.length} residue class${L.good.length === 1 ? '' : 'es'} modulo ${L.D})`}.`,
     cert: `The system is linear in ${list(Lv)} with constant coefficients, so ${Lv.length === 1 ? 'it' : 'they'} can be eliminated exactly: with the Smith normal form $UAV = \\mathrm{diag}(${L.d.join(', ')})$ of the coefficient matrix, ${P.domain === 'Q' ? 'every rational choice of the other variables gives exactly one solution' + (L.kern ? ' for each value of the free parameters' : '') : D1 ? `the coefficient matrix is unimodular, so every integer choice of ${list(F)} gives exactly one integer solution` + (L.kern ? ' for each value of the free parameters' : '') : `a choice of ${list(F)} gives integer values exactly when it satisfies the congruences mod ${L.D}, found by checking all ${L.classes} residue classes`}. Every solution arises exactly once.${primNote}` });
+  // one free variable under constraints: find exactly which of its values give solutions meeting them
+  if (anyCons && P.domain === 'Z' && L.free.length === 1 && !L.kern) {
+    const z = L.free[0], zT = V[z];
+    const coords = P.vars.map((_, i) => { if (i === z) return { num: [0n, 1n], den: 1n }; const j = L.pure.indexOf(i), e = L.ell[j]; const c = [];
+      for (const tm of e.num) { const k = tm.e[z] || 0; while (c.length <= k) c.push(0n); c[k] += tm.c; } return { num: c, den: e.den }; });
+    const at = t => L.at([t], []), member = t => { const v = at(t); return v.every(x => x.d === 1n) && DE.verify(P, v).ok; };
+    const R = consSetUni(coords, member, BigInt(L.D || 1n));
+    if (R) { const why = ' With the constraints: ' + consSetWhy(R, zT);
+      const pick = []; for (let k = 0; k < 400 && pick.length < 14; k++) { const t = BigInt(k % 2 ? (k + 1) / 2 : -k / 2); if (member(t)) pick.push(at(t).map(DE.rstr)); }
+      const base = C.cert;
+      if (R.empty) Object.assign(C, { final: true, noSearch: true, verdict: 'none', solutions: [], param: undefined, vtext: undefined, cert: base + why + ' No value of $' + zT + '$ meets them.' });
+      else if (R.finite) Object.assign(C, { final: true, noSearch: true, verdict: 'complete', order: 'sample', solutions: R.mid.map(t => at(BigInt(t)).map(DE.rstr)), param: undefined, vtext: undefined, cert: base + why + ` Only $${zT} = ${R.mid.join(', ')}$ meet${R.mid.length === 1 ? 's' : ''} them.` });
+      else Object.assign(C, { final: true, noSearch: true, verdict: 'infinite', solutions: pick, param: [param[0], `P:for ${consSetTex(R, zT)}, and no other values.`],
+        vtext: `Infinitely many solutions meeting the constraints; the general solution is below, for ${consSetTex(R, zT)}.`, cert: base + why }); }
+  }
 }
 // parametric identities: infinitely many solutions, with explicit families (not all of them)
 function identityVerdict() {
@@ -6861,7 +6944,10 @@ function qsurfSolver(P, C, fam) {
   const pT = p => { const g0 = [p.c[0], p.c[1], p.c[2], p.dn].reduce((g, x) => DE.bgcd(g, x), 0n) || 1n; let [A, B, Cc] = p.c.map(x => x / g0), dn = p.dn / g0; if (dn < 0n) { A = -A; B = -B; Cc = -Cc; dn = -dn; }
     let s = ''; for (const [co, v] of [[A, 't^2'], [B, 't'], [Cc, '']]) { if (co === 0n) continue; const a1 = co < 0n ? -co : co; s += (s ? (co < 0n ? ' - ' : ' + ') : (co < 0n ? '-' : '')) + (a1 === 1n && v ? '' : a1) + v; } s = s || '0'; return dn === 1n ? s : `\\frac{${s}}{${dn}}`; };
   const param = [];
-  if (fam.type === 'poly' || fam.type === 'plane') { const ps = DE.qsFamilyPolys(fam); param.push(`P:For example, on the plane $${nTex}$ every integer $t$ gives a solution:`); if (ps) param.push(`(${V.join(', ')}) = \\left(${ps.map(pT).join(',\\ ')}\\right)`); param.push('P:This is one family, not the general solution.'); }
+  if (fam.type === 'poly' || fam.type === 'plane') { const ps = DE.qsFamilyPolys(fam);
+    // under constraints, say exactly which t give members that meet them
+    const R = ps && Object.values(S.cons).some(Boolean) && P.domain === 'Z' ? consSetUni(ps.map(p => ({ num: [p.c[2], p.c[1], p.c[0]], den: p.dn })), t => ps.every(p => (p.c[0] * t * t + p.c[1] * t + p.c[2]) % p.dn === 0n) && ok(DE.qsFamilyAt(fam, Number(t))), ps.reduce((l, p) => { const g = DE.bgcd(l, p.dn); return l / g * p.dn; }, 1n)) : null;
+    param.push(R && !R.finite ? `P:For example, on the plane $${nTex}$ ${consSetTex(R, 't')} gives a solution meeting the constraints, and no other $t$ does:` : `P:For example, on the plane $${nTex}$ every integer $t$ gives a solution:`); if (ps) param.push(`(${V.join(', ')}) = \\left(${ps.map(pT).join(',\\ ')}\\right)`); param.push('P:This is one family, not the general solution.'); }
   else param.push(`P:For example, on the plane $${nTex}$ the equation becomes a Pell-type binary quadratic with infinitely many solutions, such as ${sols.slice(0, 3).map(v => '$(' + v.join(', ') + ')$').join(', ')}, …; this is one family, not the general solution.`);
   if (!far) { Object.assign(C, { solutions: sols }); return; }
   Object.assign(C, { verdict: 'infinite', familyOnly: true, solutions: sols, order: 'sample', param, vtext: 'Infinitely many integer solutions; an explicit infinite family is below (not all solutions).',
