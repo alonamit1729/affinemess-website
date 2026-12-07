@@ -229,6 +229,8 @@ input[type=range] { accent-color:var(--accent); }
   #fd-catalog{ padding:12px 10px 24px; }
 }
 @media (prefers-reduced-motion: reduce){ .am-about{ transition:none; } }
+/* wide frame (CLAUDE.md "Applet layout"): above 1400px a catalog uses the frame's full width, more cards per row */
+@media (min-width:1400px){ .fd-cathead, .fd-cards, .fd-filter, .fd-more{ max-width:none; } }
 </style></head>
 <body>
 <div class="am-app">
