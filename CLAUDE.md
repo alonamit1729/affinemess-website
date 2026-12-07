@@ -90,6 +90,23 @@ if (framed) document.addEventListener("click", e => {
 - Links between an applet's own pages are relative (`../../<slug>.html`, `tools/<slug>/...`), so they work both
   on affinemess.com and on a local server.
 
+## Applet layout: the wide frame and shared breakpoints (since 2026-12-07)
+
+- On a desktop window (wider than 700px and taller than 600px) an open applet gets a **wide frame**: the window
+  width less 32px margins, capped at 1960px. The site header and footer, and every reading page (Home, tile
+  grids, Papers, Quora answers, About), keep the 1100px column. Smaller windows get the full-screen overlay
+  viewer as before. So design an applet to use whatever width it is given; don't cap the whole page at a
+  reading width. Cap only prose (about 70ch per paragraph) and let charts, tables and panes take the rest.
+- Inside an applet, lay out in steps by the frame's width, with the same breakpoints in every applet:
+  - **wide, above 1400px:** up to three panes side by side where it helps (for an analyzer: inputs, results,
+    chart);
+  - **medium, 900 to 1400px:** two panes;
+  - **narrow, below 900px:** one stacked column, in the order inputs, results, then chart or visuals.
+  Each applet decides its own panes. Use plain `@media (min-width: 1400px)` / `(max-width: 899px)` queries:
+  inside the frame they measure the iframe, which is the frame's width.
+- No horizontal scroll at any width; test at 390, 800, 1024, 1440 and 2560px, framed and standalone.
+- Existing applets adopt this when they are next worked on; there's no need to restyle one only for this.
+
 ## Testing
 
 - Serve the repo root locally (`python3 -m http.server 8765`) and test in headless Chromium (Playwright):
