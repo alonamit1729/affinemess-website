@@ -484,8 +484,10 @@ function localCheck(P, opts = {}) {
   // a separable equation (every term in at most one variable): the residues of the sum mod m are a convolution of
   // per-variable residue sets, so moduli far beyond the brute-force limit are cheap (14 fourth powers mod 16, ...)
   if (!primitive && !rational && P.eqs.length === 1 && P.eqs[0].terms.every(t => t.e.filter(Boolean).length <= 1)) {
-    const eq = P.eqs[0]; const done = new Set(ms.map(x => x.m));
-    for (const p of PRIMES.slice(0, 12)) for (let pk = p, k = 1; pk <= 4096; pk *= p, k++) { if (done.has(pk)) continue;
+    const eq = P.eqs[0]; const pks = [];
+    for (const p of PRIMES.slice(0, 12)) for (let pk = p, k = 1; pk <= 4096; pk *= p, k++) pks.push({ pk, p, k });
+    pks.sort((a, b) => a.pk - b.pk);   // smallest obstructing modulus first
+    for (const { pk, p, k } of pks) {
       const M = BigInt(pk); let reach = new Uint8Array(pk); let c0 = 0n;
       for (const t of eq.terms) if (!t.e.some(Boolean)) c0 += t.c;
       reach[Number(((c0 % M) + M) % M)] = 1;
@@ -1444,7 +1446,7 @@ function evenQuartic(P) {
   const Q = evenQuarticShape(P); if (!Q) return null;
   const { a, b, c } = Q; const A = b, B = a * c; if (B === 0n || A * A - 4n * B === 0n) return null;
   const I1 = descentImage(A, B); if (!I1 || I1.undecided) return null; const I2 = descentImage(-2n * A, A * A - 4n * B); if (!I2 || I2.undecided) return null;
-  let r = -2; for (let x = I1.n * I2.n; x > 1; x /= 2) r++; if (r !== 0) return { rank: r };
+  let r = -2; for (let x = I1.n * I2.n; x > 1; x /= 2) r++; if (r !== 0) return { rank: r, shape: { xi: Q.xi, yi: Q.yi, zi: Q.zi, a: String(a), b: String(b), c: String(c), s: String(Q.s) } };
   const tors = a2Torsion(A, B); if (!tors) return null;
   // projective points (M : e : N), primitive in (M, e)
   const pts = []; const add = (M, e, N) => { if (!pts.some(p => p[0] === M && p[1] === e && p[2] === N)) pts.push([M, e, N]); };

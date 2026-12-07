@@ -889,8 +889,10 @@ function localCheck(P, opts = {}) {
   // a separable equation (every term in at most one variable): the residues of the sum mod m are a convolution of
   // per-variable residue sets, so moduli far beyond the brute-force limit are cheap (14 fourth powers mod 16, ...)
   if (!primitive && !rational && P.eqs.length === 1 && P.eqs[0].terms.every(t => t.e.filter(Boolean).length <= 1)) {
-    const eq = P.eqs[0]; const done = new Set(ms.map(x => x.m));
-    for (const p of PRIMES.slice(0, 12)) for (let pk = p, k = 1; pk <= 4096; pk *= p, k++) { if (done.has(pk)) continue;
+    const eq = P.eqs[0]; const pks = [];
+    for (const p of PRIMES.slice(0, 12)) for (let pk = p, k = 1; pk <= 4096; pk *= p, k++) pks.push({ pk, p, k });
+    pks.sort((a, b) => a.pk - b.pk);   // smallest obstructing modulus first
+    for (const { pk, p, k } of pks) {
       const M = BigInt(pk); let reach = new Uint8Array(pk); let c0 = 0n;
       for (const t of eq.terms) if (!t.e.some(Boolean)) c0 += t.c;
       reach[Number(((c0 % M) + M) % M)] = 1;
@@ -1849,7 +1851,7 @@ function evenQuartic(P) {
   const Q = evenQuarticShape(P); if (!Q) return null;
   const { a, b, c } = Q; const A = b, B = a * c; if (B === 0n || A * A - 4n * B === 0n) return null;
   const I1 = descentImage(A, B); if (!I1 || I1.undecided) return null; const I2 = descentImage(-2n * A, A * A - 4n * B); if (!I2 || I2.undecided) return null;
-  let r = -2; for (let x = I1.n * I2.n; x > 1; x /= 2) r++; if (r !== 0) return { rank: r };
+  let r = -2; for (let x = I1.n * I2.n; x > 1; x /= 2) r++; if (r !== 0) return { rank: r, shape: { xi: Q.xi, yi: Q.yi, zi: Q.zi, a: String(a), b: String(b), c: String(c), s: String(Q.s) } };
   const tors = a2Torsion(A, B); if (!tors) return null;
   // projective points (M : e : N), primitive in (M, e)
   const pts = []; const add = (M, e, N) => { if (!pts.some(p => p[0] === M && p[1] === e && p[2] === N)) pts.push([M, e, N]); };
@@ -6641,12 +6643,21 @@ function quickSolvers() {
       if (!S.cons.primitive && inf.length) { /* infinitely many: leave it to the other methods */ }
       else Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, 
         cert: `${pre}. Every solution has $(${V[tq.x]}, ${V[tq.y]})$ a multiple of one of these; ${S.cons.primitive ? 'with gcd 1 the multiple is fixed by the denominators, and checking each candidate leaves the solutions listed' : 'for none of them do the remaining variables give a solution meeting the constraints, for any multiple'}.` }); } }
-  if (!C.final && !C.verdict && P.domain === 'Z' && !S.cons.primitive) { let eqq = null; try { eqq = DE.evenQuartic(P); } catch (e) { console.warn('even quartic', e); }
+  if (!C.final && !C.verdict && (P.domain === 'Z' || P.vars.length === 2)) { let eqq = null; try { eqq = DE.evenQuartic(P.domain === 'Q' ? Object.assign({}, P, { domain: 'Z' }) : P); } catch (e) { console.warn('even quartic', e); }
+    const isSq = t => { t = BigInt(t); if (t < 0n) return false; const r = DE.isqrt(t); return r * r === t; };
+    if (eqq && eqq.rank > 0 && P.vars.length === 3 && P.domain === 'Z' && (isSq(eqq.shape.a) || isSq(eqq.shape.c))) { const Q = eqq.shape, V = P.vars.map(DE.varTex);
+      const sq = isSq(Q.a) ? 'a' : 'c'; const pt = sq === 'a' ? `(1 : 0 : ${DE.isqrt(BigInt(Q.a))})` : `(0 : 1 : ${DE.isqrt(BigInt(Q.c))})`;
+      Object.assign(C, { verdict: 'infinite', order: 'sample', solutions: [], vtext: `Infinitely many ${S.cons.primitive ? 'primitive ' : ''}solutions${Object.values(S.cons).some(Boolean) ? ' meeting the constraints' : ''}: the quartic curve has a rational point and positive rank.`,
+        cert: `With $W = ${Q.s === '1' ? '' : Q.s === '-1' ? '-' : Q.s}${V[Q.zi]}$ the equation reads $W^2 = ${Q.a}X^4 ${BigInt(Q.b) < 0n ? '-' : '+'} ${BigInt(Q.b) < 0n ? -BigInt(Q.b) : Q.b}X^2Y^2 ${BigInt(Q.c) < 0n ? '-' : '+'} ${BigInt(Q.c) < 0n ? -BigInt(Q.c) : Q.c}Y^4$ with $X = ${V[Q.xi]}$, $Y = ${V[Q.yi]}$. This curve has the rational point $${pt}$, so it is an elliptic curve, isogenous to $v^2 = u^3 + ${Q.b}u^2 + ${BigInt(Q.a) * BigInt(Q.c)}u$; a 2-isogeny descent (with explicit points for the image) proves the rank is ${eqq.rank} > 0. So there are infinitely many rational points $(X : Y : W)$, each giving a primitive integer solution, and only finitely many have a zero coordinate or two equal ones; the signs of $X, Y, W$ are free, so the constraints hold for all but finitely many.` }); }
     if (eqq && eqq.rank === 0) { const Q = eqq.shape, sQ = BigInt(Q.s), n = P.vars.length; const okV = v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } };
       const pts = eqq.points.map(p => p.map(BigInt)); const V = P.vars.map(DE.varTex);
       const Ftex = `${Q.a}X^4 ${BigInt(Q.b) < 0n ? '- ' + (-BigInt(Q.b)) + 'X^2Y^2' : BigInt(Q.b) ? '+ ' + Q.b + 'X^2Y^2' : ''} ${BigInt(Q.c) < 0n ? '-' : '+'} ${BigInt(Q.c) < 0n ? -BigInt(Q.c) : Q.c}Y^4`;
       const D = eqq.descent; D.quartic = { x: P.vars[Q.xi], y: n === 3 ? P.vars[Q.yi] : null, z: P.vars[Q.zi], s: String(Q.s), a: String(Q.a), b: String(Q.b), c: String(Q.c), torsion: eqq.torsion, points: eqq.points }; const pre = `With $W = ${sQ === 1n ? '' : sQ === -1n ? '-' : sQ}${V[Q.zi]}$ the equation reads $W^2 = ${Ftex.replace(/X/g, V[Q.xi]).replace(/Y/g, n === 3 ? V[Q.yi] : '1')}$. Its rational points $(X : Y : W)$ map to the elliptic curve $E: v^2 = u^3 ${BigInt(D.A) ? (BigInt(D.A) < 0n ? '- ' + (-BigInt(D.A)) : '+ ' + D.A) + 'u^2' : ''} ${BigInt(D.B) < 0n ? '-' : '+'} ${BigInt(D.B) < 0n ? -BigInt(D.B) : D.B}u$ by $u = ${Q.a}X^2/Y^2$, $v = ${Q.a}XW/Y^3$. A 2-isogeny descent proves $E$ has rank 0 (see the proof card), so every point of $E$ is one of its ${eqq.torsion.length + 1} torsion points (Nagell–Lutz), and pulling them back gives ${pts.length} points $(X : Y : W)$ up to scaling`;
-      if (n === 2) { const sols = []; for (const [M, e, N] of pts) { if (e !== 1n && e !== -1n) continue; if (N % sQ) continue; const v = P.vars.map(() => '0'); v[Q.xi] = String(M * e); v[Q.zi] = String(N / sQ); if (okV(v) && !sols.some(w => w.join() === v.join())) sols.push(v); }
+      if (n === 2 && P.domain === 'Q') { const sols = []; for (const [M, e, N] of pts) { if (!e) continue; const den = sQ * e * e; const v = P.vars.map(() => '0'); v[Q.xi] = DE.rstr(DE.R ? DE.R(M, e) : { n: M, d: e }); v[Q.zi] = DE.rstr(DE.R ? DE.R(N, den) : { n: N, d: den }); if (okV(v) && !sols.some(w => w.join() === v.join())) sols.push(v); }
+        Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, descentData: D, cert: `${pre}; the rational solutions are $${V[Q.xi]} = X/Y$, $${V[Q.zi]} = W/(${sQ === 1n ? '' : sQ}Y^2)$ for the points with $Y \ne 0$.` }); }
+      else if (n === 3 && S.cons.primitive && (sQ < 0n ? -sQ : sQ) < 16n) { const sols = []; for (const p of pts) for (const sg of [1n, -1n]) for (const sz of [1n, -1n]) { const [M, e, N] = [sg * p[0], p[1], sz * p[2]]; if (N % sQ) continue; const v = P.vars.map(() => '0'); v[Q.xi] = String(M); v[Q.yi] = String(e); v[Q.zi] = String(N / sQ); if (okV(v) && !sols.some(w => w.join() === v.join())) sols.push(v); }
+        Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, descentData: D, cert: `${pre}. With gcd 1, $(${V[Q.xi]}, ${V[Q.yi]})$ is one of these primitive points itself (a common factor $g$ of $${V[Q.xi]}, ${V[Q.yi]}$ would divide $${V[Q.zi]}$ too), so checking them and their signs gives every solution.` }); }
+      else if (n === 2) { const sols = []; for (const [M, e, N] of pts) { if (e !== 1n && e !== -1n) continue; if (N % sQ) continue; const v = P.vars.map(() => '0'); v[Q.xi] = String(M * e); v[Q.zi] = String(N / sQ); if (okV(v) && !sols.some(w => w.join() === v.join())) sols.push(v); }
         Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, descentData: D, cert: `${pre}; the integer solutions are those with $Y = \pm 1$.` }); }
       else { const mk = (p, g) => { const [M, e, N] = p; const v = P.vars.map(() => '0'); v[Q.xi] = String(g * M); v[Q.yi] = String(g * e); const w = g * g * N; if (w % sQ) return null; v[Q.zi] = String(w / sQ); return v; };
         const inf = []; for (const p of pts) for (const sg of [1n, -1n]) { const q = [sg * p[0], sg * p[1], p[2]]; const g0 = 10n ** 6n * (sQ < 0n ? -sQ : sQ); const a1 = mk(q, g0), a2 = mk(q, g0 + (sQ < 0n ? -sQ : sQ)); if (a1 && a2 && okV(a1) && okV(a2)) inf.push(q); }
