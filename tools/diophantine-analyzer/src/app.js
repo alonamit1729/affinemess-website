@@ -367,7 +367,7 @@ const GLOSSARY = {
 /* the About drawer's longer forms (paragraphs separated by a blank line); the popover shows the short form x */
 const GLOSSARY_MORE = {
   'basis-conditional': '"Conditional on BSD" means the verdict is what the Birch–Swinnerton-Dyer conjecture predicts, and the Analyzer says so instead of calling it proven. BSD relates the rank of an elliptic curve to the order of vanishing of its L-function at $s = 1$; it is one of the Millennium Prize problems, proved in many special cases (rank 0 and 1, by Gross–Zagier and Kolyvagin) but open in general.\n\nFor congruent numbers it enters like this: if Tunnell\'s counts satisfy $A = 2B$ (and always when $n \\equiv 5, 6, 7 \\pmod 8$, where the root number is $-1$), BSD says the curve $y^2 = x^3 - n^2x$ has positive rank, so $n$ is congruent. Finding an actual triangle turns such a verdict into a proof; the opposite direction (unequal counts, so not congruent) is a theorem and needs no conjecture.',
-  congruent: 'The congruent number problem asks which $n$ are areas of rational right triangles. The triangles with area $n$ correspond one to one to the rational points with $y \\ne 0$ on $E_n: y^2 = x^3 - n^2x$, so $n$ is congruent exactly when $E_n$ has positive rank, and then there are infinitely many triangles. Only the squarefree part of $n$ matters.\n\nThe Analyzer (1) searches for a triangle from primitive Pythagorean triples and checks it exactly; (2) runs Tunnell\'s test: for odd squarefree $n$, $A = \\#\\{x^2 + 2y^2 + 8z^2 = n\\}$ and $B = \\#\\{x^2 + 2y^2 + 32z^2 = n\\}$ (with $4y^2$ and $n/2$ for even $n$); unequal counts prove $n$ is not congruent, equal counts make it congruent under BSD; (3) computes the 2-Selmer rank by Monsky\'s matrix, where rank 0 proves $n$ is not congruent. Proven unconditionally: primes $p \\equiv 3 \\pmod 8$ are not congruent; primes $p \\equiv 5, 7 \\pmod 8$ and $2p$ with $p \\equiv 3 \\pmod 4$ are (Heegner, Monsky). Triangles can be huge: Zagier\'s for $157$ has a 48-digit hypotenuse numerator.',
+  congruent: 'The congruent number problem asks which $n$ are areas of rational right triangles. A triangle with legs $a, b$, hypotenuse $c$ and area $n$ gives the point $((c/2)^2, (a^2 - b^2)c/8)$ on $E_n: y^2 = x^3 - n^2x$, and the points arising this way are exactly the doubles $2Q$ of the points of infinite order (the torsion points are $O$, $(0, 0)$, $(\\pm n, 0)$). So $n$ is congruent exactly when $E_n$ has positive rank, and then there are infinitely many triangles. Only the squarefree part of $n$ matters.\n\nThe Analyzer (1) searches for a triangle from primitive Pythagorean triples and checks it exactly; (2) runs Tunnell\'s test: for odd squarefree $n$, $A_n = \\#\\{x^2 + 2y^2 + 8z^2 = n\\}$ and $B_n = \\#\\{x^2 + 2y^2 + 32z^2 = n\\}$ (with $4y^2$ and $n/2$ for even $n$); $A_n \\ne 2B_n$ proves $n$ is not congruent, and $A_n = 2B_n$ makes it congruent under BSD; (3) computes the 2-Selmer rank by Monsky\'s matrix, where rank 0 proves $n$ is not congruent. Proven unconditionally: primes $p \\equiv 3 \\pmod 8$ are not congruent; primes $p \\equiv 5, 7 \\pmod 8$ and $2p$ with $p \\equiv 3 \\pmod 4$ are (Heegner, Monsky). Triangles can be huge: Zagier\'s for $157$ has a 48-digit hypotenuse numerator.',
   'basis-verified': '"Proven by the Analyzer" means the Analyzer proved the verdict itself, end to end, by its own exact computation: no floating point, no step taken on trust. The proof depends on the equation: a complete algorithm run to the end, a congruence with no solutions, or a certificate whose identities are checked exactly. The steps are shown under Certificates & checks.\n\nMost of these proofs can also be rechecked away from the Analyzer: download the proof card and run replay_card.py, which recomputes the solutions, the congruences and the certificate identities with SymPy. Where a step is rechecked only by the Analyzer (for example the local Hilbert symbols of a reciprocity certificate), the card says so.',
   'basis-cited': '"Proven, relies on cited results" means the verdict is a theorem, but at least one step rests on a proof the Analyzer did not carry out (each such step is named under the verdict): a published theorem, a classification such as the Grechuk–Go classification reports, or an outside computation such as a Sage table. The Analyzer recognizes that the equation is the one the source covers (up to renaming variables and signs), checks every solution it lists, and names the source; the source\'s argument itself is taken on trust.\n\nThat is a different kind of evidence from "proven by the Analyzer", though usually a very good one: refereed papers, proofs formalized in Lean 4 (as some Grechuk–Go proofs are), or reproducible computations. The proof card records the reference and, for a classification, the normalized key of the cited class, so anyone can confirm it is the same equation and look the proof up.',
   'basis-searched': 'There is no proof, only a search. The Analyzer looked for solutions in a box (the bound is stated) and lists what it found. Every listed solution is checked exactly, so the list is right as far as it goes, but it says nothing about solutions outside the box.\n\nSolutions can hide far out: the smallest solution of $x^3 + y^3 + z^3 = 42$, found by Booker–Sutherland, has 17-digit numbers. For many equations finiteness is known in principle (Siegel, Faltings) without any usable bound, and for others nothing is known. A searched verdict is a statement about the box, not about the equation; the proof card records the bound, and replay_card.py can rerun the search.',
@@ -600,7 +600,7 @@ function run() {
   S.bqPending = null; S.sub = null; S.bm = null; S.bmJob = null; S.qdPending = false; S.qsPending = false; S.pg = DE.permGroup(Pn); try { S.idents = DE.matchIdentities(Pn); } catch (e) { S.idents = []; console.warn('identities', e); } S.egPending = Pn.domain === 'Z' && !!DE.unitFractionForm(Pn); S.cubicPending = cubicEligible(Pn); S.res.bqTimeout = null;
   try { S.ggc = ggcLookup(S.P); } catch (e) { S.ggc = null; console.warn('classification', e); }
   try { S.cong = congruentInfo(S.P); } catch (e) { S.cong = null; console.warn('congruent', e); }
-  if (S.cong && S.code) S.code = Object.assign({}, S.code, { sage: cnSageCode(S.cong) });
+  if (S.cong && S.code) S.code = Object.assign({}, S.code, { sage: cnSageCode(S.cong), magma: cnMagmaCode(S.cong), about: CN_ABOUT });
   try { quickSolvers(); } catch (e) { console.warn('quick solver', e); }
   try { identityVerdict(); } catch (e) { console.warn('identity verdict', e); }
   freeDemote();
@@ -2049,11 +2049,11 @@ function cnVerdict() {
   switch (I.verdict) {
     case 'congruent': return { b: 'complete', t: `${inf}: $${N}$ is a congruent number.`, basis: 'verified', cert: `A right triangle with rational sides and area $${N}$ was ${I.tri.how === 'Zagier' ? "taken from Zagier's computation" : 'found by the Analyzer'} and checked exactly. It gives a point of infinite order on $y^2 = x^3 - n^2x$ with $n = ${N}$, so there are infinitely many; see the congruent number card.` };
     case 'not-selmer': return none(CN_RELIES.selmer, `the 2-Selmer rank of $y^2 = x^3 - ${I.m}^2x$ is 0 (computed by the Analyzer with Monsky's formula), so the curve has rank 0.`);
-    case 'not-tunnell': return none(CN_RELIES.tunnell, `Tunnell's counts are unequal ($A = ${I.tunnell.A}$, $2B = ${2 * I.tunnell.B}$), which rules it out unconditionally.`);
+    case 'not-tunnell': return none(CN_RELIES.tunnell, `Tunnell's criterion fails ($A_m = ${I.tunnell.A}$, $2B_m = ${2 * I.tunnell.B}$), which rules it out unconditionally.`);
     case 'congruent-heegner': return { b: 'complete', t: `${inf}: $${N}$ is a congruent number.`, basis: 'cited', relies: [CN_RELIES.heegner], cert: `${I.heegner === 'prime' ? `$${I.m}$ is a prime $\\equiv ${I.r8} \\pmod 8$` : `$${I.m} = 2 \\cdot ${I.m / 2n}$ with $${I.m / 2n} \\equiv 3 \\pmod 4$`}, so it is congruent by a theorem; the Analyzer did not find a triangle (its sides can be enormous).` };
     case 'bsd': case 'bsd-parity': {
       const sols = curve ? `${countText(groupInfo(allSolutions()))} known (the points of order 2)` : 'No solution found';
-      return { b: 'partial', basis: 'conditional', relies: [CN_RELIES.bsd], t: `${sols}; $${N}$ is congruent, with infinitely many solutions, if the Birch–Swinnerton-Dyer conjecture holds.`, cert: I.verdict === 'bsd' ? `Tunnell's counts are equal ($A = 2B = ${I.tunnell.A}$), which makes $${N}$ congruent under BSD. The Analyzer's search found no triangle.` : `$${I.m} \\equiv ${I.r8} \\pmod 8$, so the curve's root number is $-1$ and its rank is odd under BSD, hence positive. The Analyzer's search found no triangle.` };
+      return { b: 'partial', basis: 'conditional', relies: [CN_RELIES.bsd], t: `${sols}; $${N}$ is congruent, with infinitely many solutions, if the Birch–Swinnerton-Dyer conjecture holds.`, cert: I.verdict === 'bsd' ? `Tunnell's criterion holds ($A_m = 2B_m = ${I.tunnell.A}$), which makes $${N}$ congruent under BSD. The Analyzer's search found no triangle.` : `$${I.m} \\equiv ${I.r8} \\pmod 8$, so the curve's root number is $-1$ and its rank is odd under BSD, hence positive. The Analyzer's search found no triangle.` };
     }
   }
   return null;
@@ -2061,33 +2061,67 @@ function cnVerdict() {
 function cnSageCode(I) {
   const m = I.m;
   return [
-    `# Is n = ${m} a congruent number? (the area of a right triangle with rational sides)`,
+    `# Is n = ${m} a congruent number, i.e. the area of a right triangle with rational sides a, b, c?`,
+    `# A triangle gives the point ((c/2)^2, (a^2 - b^2) c/8) on the curve E: y^2 = x^3 - n^2 x, and the points that arise`,
+    `# are the doubles of the points of infinite order. So n is congruent exactly when E has positive rank.`,
     `n = ${m}`,
-    `E = EllipticCurve([-n^2, 0])   # the congruent number curve y^2 = x^3 - n^2 x`,
-    `print("Curve E:", E)`,
-    `print("n is congruent exactly when E has positive rank.")`,
-    `print("Analytic rank (unconditional only when it is 0 or 1):", E.analytic_rank())`,
-    `P = E.gens(proof=False)   # generators of E(Q) mod torsion; may be slow for large n`,
-    `if not P:`,
-    `    print("No point of infinite order: n is not congruent (if the search above is complete).")`,
+    `E = EllipticCurve(QQ, [-n^2, 0])`,
+    `print("Step 1. The congruent number curve E:", E)`,
+    `print("        conductor", E.conductor(), "; torsion subgroup", E.torsion_subgroup().invariants(), "(always Z/2 x Z/2: O, (0,0), (n,0), (-n,0))")`,
+    `print("Step 2. The rank of E(Q). E.rank() runs mwrank's 2-descent; it raises an error rather than guess when the descent is inconclusive.")`,
+    `try:`,
+    `    r = E.rank(only_use_mwrank=False)`,
+    `    print("        rank =", r, "(proven)")`,
+    `except (RuntimeError, ValueError) as err:`,
+    `    print("        mwrank could not settle the rank:", err)`,
+    `    r = E.analytic_rank()`,
+    `    print("        analytic rank =", r, "(a theorem when it is 0 or 1, by Gross-Zagier-Kolyvagin; otherwise a guess)")`,
+    `if r == 0:`,
+    `    print("Step 3. Rank 0: E(Q) is just the 4 torsion points, so there is no triangle with area", n, "and", n, "is NOT congruent.")`,
     `else:`,
-    `    x, y = P[0][0], P[0][1]`,
-    `    print("A point of infinite order: x =", x, " y =", y)`,
-    `    a = abs((x^2 - n^2) / y)   # legs and hypotenuse from the point`,
+    `    G = E.gens(proof=False)   # generators of E(Q) modulo torsion`,
+    `    P = G[0]`,
+    `    print("Step 3. Rank", r, "> 0, so", n, "is congruent. A generator of infinite order: P =", P)`,
+    `    x, y = P[0], P[1]`,
+    `    # Legs and hypotenuse from any point with y != 0 (the standard map back from E to triangles):`,
+    `    a = abs((x^2 - n^2) / y)`,
     `    b = abs(2*n*x / y)`,
     `    c = abs((x^2 + n^2) / y)`,
-    `    print("Triangle with area n:")`,
+    `    print("Step 4. The triangle from P (a, b legs, c hypotenuse):")`,
     `    print("  1. a =", a)`,
     `    print("  2. b =", b)`,
     `    print("  3. c =", c)`,
-    `    print("Check: a^2 + b^2 == c^2 is", a^2 + b^2 == c^2, " and a*b/2 == n is", a*b/2 == n)`,
-    `    print("Height of the point (larger means bigger numbers):", P[0].height())`,
+    `    print("Check: a^2 + b^2 == c^2 is", a^2 + b^2 == c^2, "; area a*b/2 ==", n, "is", a*b/2 == n)`,
+    `    print("Every multiple k*P (k = 2, 3, ...) gives another triangle, so there are infinitely many.")`,
+    `    print("Canonical height of P (bigger means bigger numbers):", P.height())`,
   ].join('\n');
 }
+function cnMagmaCode(I) {
+  const m = I.m;
+  return [
+    `// Is n = ${m} a congruent number? Exactly when E: y^2 = x^3 - n^2 x has positive rank.`,
+    `n := ${m};`,
+    `E := EllipticCurve([-n^2, 0]);`,
+    `printf "E: %o\\n", E;`,
+    `r, exact := Rank(E);   // exact is true when Magma proved the rank`,
+    `printf "rank %o (proven: %o)\\n", r, exact;`,
+    `if r eq 0 then`,
+    `  printf "rank 0: only the 4 torsion points, so %o is not congruent\\n", n;`,
+    `else`,
+    `  P := Generators(E)[1];`,
+    `  if Order(P) ne 0 then P := [Q : Q in Generators(E) | Order(Q) eq 0][1]; end if;`,
+    `  x := P[1]/P[3]; y := P[2]/P[3];`,
+    `  a := Abs((x^2 - n^2)/y); b := Abs(2*n*x/y); c := Abs((x^2 + n^2)/y);`,
+    `  printf "triangle: a = %o, b = %o, c = %o\\n", a, b, c;`,
+    `  printf "check: %o and %o\\n", a^2 + b^2 eq c^2, a*b/2 eq n;`,
+    `end if;`,
+  ].join('\n');
+}
+const CN_ABOUT = 'The congruent number curve. The Sage code computes the rank of $y^2 = x^3 - n^2x$ (mwrank\'s descent, proven; the analytic rank as a fallback), and when it is positive maps a generator back to a triangle with area $n$ and checks it. Magma does the same with Rank and Generators. Rank 0 proves there is no triangle.';
 function congruentCard() {
   const I = S.cong; if (!I) return '';
   const N = cnNTex(I), F = I.F, m = I.m, sameM = I.n[1] === 1n && I.n[0] === m;
-  const red = F.form === 'triangle' ? `The system asks for a right triangle with rational sides and area $${N}$; a number that is such an area is called congruent. The triangles correspond one to one to the rational points $(x, y)$ with $y \\ne 0$ on the curve $E: y^2 = x^3 - ${sameM ? m + '^2' : 'n^2'}x$, by $x = (c/2)^2$, $y = (a^2 - b^2)c/8$. So there are either none or infinitely many: none exactly when $E$ has rank 0.`
+  const red = F.form === 'triangle' ? `The system asks for a right triangle with rational sides and area $${N}$; a number that is such an area is called congruent. With $n = ${sameM ? m : 'n'}$ and $E: y^2 = x^3 - n^2x$, a triangle with legs $a, b$ and hypotenuse $c$ (all positive) gives the point $(x, y) = ((c/2)^2, (a^2 - b^2)c/8)$, and then $x$, $x - n$ and $x + n$ are the squares of $c/2$, $(a - b)/2$ and $(a + b)/2$. Conversely, a rational point with $y \\ne 0$ whose $x$, $x - n$, $x + n$ are all squares gives back the legs $\\sqrt{x + n} \\pm \\sqrt{x - n}$ and $c = 2\\sqrt{x}$; swapping the legs changes the sign of $y$. Those points are exactly the doubles $2Q$ of rational points other than the torsion points $O$, $(0, 0)$, $(\\pm n, 0)$, so they are the non-torsion points of $2E(\\mathbb{Q})$. Hence triangles exist exactly when $E$ has a point of infinite order (positive rank), and then there are infinitely many. Rank 0 means that $E(\\mathbb{Q})$ consists of those four torsion points only, so there is no triangle.`
     : F.form === 'ap' ? `This asks for three rational squares $x^2 - ${N}$, $x^2$, $x^2 + ${N}$ in arithmetic progression with common difference $${N}$. They exist exactly when $${N}$ is a congruent number (the area of a right triangle with rational sides $a, b, c$: take $x = c/2$), and then there are infinitely many.`
     : `This is the congruent number curve. Besides its points of order 2, $(0, 0)$ and $(\\pm ${N}, 0)$, it has rational points exactly when $${N}$ is a congruent number (the area of a right triangle with rational sides), and then infinitely many.`;
   const scale = sameM ? '' : `Multiplying a triangle's sides by $k$ multiplies its area by $k^2$, so $${N}$ has the same answer as its squarefree part $m = ${m}$.`;
@@ -2097,7 +2131,7 @@ function congruentCard() {
     P.push(`**A triangle.** $a = ${cnFracTex(t.a)}$, $b = ${cnFracTex(t.b)}$, $c = ${cnFracTex(t.c)}$${big ? ` (numbers of up to ${cnDigits(t.c)} digits, shown abbreviated)` : ''}. ${t.how === 'Zagier' ? "This is Zagier's triangle for $157$, as given in Koblitz's book; the Analyzer" : `Found by the Analyzer from $${t.how.replace(/ /g, '\\ ')}$ (legs $r^2 - s^2$, $2rs$, scaled), and the Analyzer`} checked $a^2 + b^2 = c^2$ and $ab/2 = ${N}$ exactly. The point it gives has $y \\ne 0$, so it has infinite order: the torsion subgroup's order divides $\\#E(\\mathbb{F}_p) = p + 1$ for each prime $p \\equiv 3 \\pmod 4$ not dividing $2m$ (here $p = ${I.torsion.ps.join(', ')}$, with gcd $${I.torsion.g}$), and the four points with $y = 0$ already account for it.`);
   }
   const T = I.tunnell;
-  if (T) P.push(`**Tunnell's test.** For squarefree ${T.even ? 'even' : 'odd'} $m$, count $A = \\#\\{${T.form1} = ${T.N}\\}$ and $B = \\#\\{${T.form2} = ${T.N}\\}$ (integer solutions${T.even ? ', with $m/2$ on the right' : ''}). Here $A = ${T.A}$ and $B = ${T.B}$. If $m$ is congruent then $A = 2B$: this direction is a theorem (Tunnell, using Coates–Wiles). The converse, $A = 2B \\Rightarrow m$ congruent, holds if the Birch–Swinnerton-Dyer conjecture holds for $E$. ${T.equal ? (I.tri || I.heegner ? 'The counts are equal, as they must be.' : 'The counts are equal, so $m$ is congruent if BSD holds.') : 'The counts are unequal, so $m$ is <i>not</i> congruent; no conjecture needed.'}`);
+  if (T) P.push(`**Tunnell's test.** For squarefree ${T.even ? 'even' : 'odd'} $m$, let $A_m$ and $B_m$ count the integer solutions of $${T.form1} = ${T.even ? 'm/2' : 'm'}$ and $${T.form2} = ${T.even ? 'm/2' : 'm'}$. Here $m = ${m}$, and $A_{${m}} = ${T.A}$, $B_{${m}} = ${T.B}$. If $m$ is congruent then $A_m = 2B_m$: this direction is a theorem (Tunnell, using Coates–Wiles). The converse, $A_m = 2B_m \\Rightarrow m$ congruent, holds if the Birch–Swinnerton-Dyer conjecture holds for $E$. ${T.equal ? (I.tri || I.heegner ? 'So $A_m = 2B_m$, as it must be.' : 'So $A_m = 2B_m$, and $m$ is congruent if BSD holds.') : 'So $A_m \\ne 2B_m$, and $m$ is <i>not</i> congruent; no conjecture needed.'}`);
   else P.push(`**Tunnell's test.** Counting representations of $${m}$ by Tunnell's ternary forms is too large for the Analyzer.`);
   if (I.selmer != null) P.push(`**2-Selmer rank.** $s(m) = ${I.selmer}$, computed by the Analyzer from Monsky's matrix of Legendre symbols. The rank of $E$ is at most $s(m)$, and has the same parity if BSD holds. ${I.selmer === 0 ? 'Since $s(m) = 0$, the rank is 0 and $m$ is not congruent; this is unconditional.' : `$m \\equiv ${I.r8} \\pmod 8$, so the root number of $E$ is $${I.rootOdd ? '-1' : '+1'}$${I.rootOdd ? ': under BSD the rank is odd, so positive, and every squarefree $m \\equiv 5, 6, 7 \\pmod 8$ would be congruent' : ''}.`}`);
   P.push(`**What is known unconditionally.** Primes $p \\equiv 3 \\pmod 8$ are not congruent (Genocchi, 1855). Primes $p \\equiv 5, 7 \\pmod 8$ and $2p$ for $p \\equiv 3 \\pmod 4$ are congruent (Heegner 1952, Monsky 1990), by Heegner points. Tian (2014) proved that every residue class $5, 6, 7 \\pmod 8$ contains infinitely many squarefree congruent numbers with any given number of prime factors. That every $n \\equiv 5, 6, 7 \\pmod 8$ is congruent is a consequence of BSD and is open in general. Triangles can be enormous: for $157$ the simplest one (Zagier) has a hypotenuse whose numerator has $48$ digits.${I.heegner ? ` For this $m$, the Heegner/Monsky theorem applies, so $m$ is congruent.` : ''}`);

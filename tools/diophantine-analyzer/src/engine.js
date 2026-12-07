@@ -2704,6 +2704,55 @@ function cattleCode() {
     'printf "Step 7. Higher powers of x1 + t1*sqrt(%o) give the larger herds: infinitely many.\\n", Dp;'].join('\n');
   return { sage, sympy, magma, about: "Archimedes' cattle problem, solved: the code finds the one-parameter family from the seven linear relations, turns the square and triangular conditions into the Pell equation x² − 410286423278424t² = 1, builds its 103,273-digit fundamental solution as the 2329th power of the one for x² − 4729494y² = 1, and prints the smallest herd abbreviated, with an exact check of all nine conditions." };
 }
+// Family-specific Sage code for recognized families that the general code generator does not solve.
+function familyCode(P, cls, poly) {
+  const fam = id => cls.fam.find(f => f.id === id); const vars = P.vars, n = vars.length; const eq = P.eqs[0];
+  const sq = poly.replace(/\*\*/g, '^');
+  const tupleOf = names => n === 1 ? `(${names[0]},)` : `(${names.join(', ')})`;
+  if (fam('univariate') && P.eqs.length === 1 && n === 1) {
+    return { about: 'One unknown: the Sage code finds the integer roots of the polynomial exactly (the rational root theorem, done by factoring).',
+      sage: `R.<${vars[0]}> = ZZ[]\nf = ${sq}\nprint("f =", f, "=", f.factor())\nroots = f.roots(ZZ, multiplicities=False)\nprint("Integer roots (every integer solution):", roots)\nprint("SOLUTIONS", [(r,) for r in roots])` };
+  }
+  // positive definite diagonal form = N: a finite box
+  if (P.eqs.length === 1 && P.domain === 'Z' && eq.terms.every(t => { const d = t.e.reduce((a, b) => a + b, 0); return d === 0 || (d === 2 && t.e.some(e => e === 2) && t.c > 0n); })) {
+    const N = -eq.terms.filter(t => t.e.every(e => !e)).reduce((a, t) => a + t.c, 0n);
+    const co = vars.map((_, i) => { const t = eq.terms.find(u => u.e[i] === 2); return t ? t.c : 0n; });
+    if (N > 0n && N < 10n ** 7n && co.every(c => c > 0n) && n <= 5) {
+      const rs = co.map(c => isqrt(N / c));
+      return { about: 'A positive definite form equal to a constant has finitely many solutions, all in a box. The Sage code checks every point of the box and lists them; its SOLUTIONS line can certify the list.',
+        sage: `# ${sq} = 0 with every coefficient positive: |${vars[0]}| <= sqrt(N / coefficient), and so on\nN = ${N}\nsols = []\n` +
+          vars.map((v, i) => `${'    '.repeat(i)}for ${v} in range(-${rs[i]}, ${rs[i]} + 1):`).join('\n') + `\n${'    '.repeat(n)}if ${sq} == 0:\n${'    '.repeat(n + 1)}sols.append(${tupleOf(vars)})\nprint("Every point of the box was checked;", len(sols), "solutions:")\nfor i, s in enumerate(sols):\n    print("  %s.  %s" % (i + 1, s))\nprint("SOLUTIONS", sols)` };
+    }
+  }
+  if (fam('egypt') && P.constraints.positive) { const u = unitFractionForm(P);
+    if (u && u.a.every(x => x === u.a[0])) { const a = u.a[0], r = u.r[1] === '1' || u.r[1] === 1n ? `${u.r[0]}` : `${u.r[0]}/${u.r[1]}`;
+      return { about: 'Unit fractions in positive integers: ordering the unknowns, the smallest one is at most $k/t$ ($k$ terms left, $t$ the remaining sum), so the search is finite. The Sage code runs it, lists every ordered solution and all their rearrangements.',
+        sage: `# sum of 1/x_i over ${n} unknowns equals ${r}/${a}\nfrom itertools import permutations\ntarget = QQ(${r}) / ${a}\ndef search(t, k, lo):\n    # all x_1 <= ... <= x_k with 1/x_1 + ... + 1/x_k = t, x_1 >= lo\n    if t <= 0: return\n    if k == 1:\n        if t.numerator() == 1 and t.denominator() >= lo: yield [t.denominator()]\n        return\n    for x in range(max(lo, ceil(1/t)), floor(k/t) + 1):\n        for rest in search(t - QQ(1)/x, k - 1, x):\n            yield [x] + rest\nsorted_sols = list(search(target, ${n}, 1))\nprint("Solutions with ${vars.join(' <= ')}:", len(sorted_sols))\nfor i, s in enumerate(sorted_sols):\n    print("  %s.  %s" % (i + 1, s))\nsols = sorted(set(p for s in sorted_sols for p in permutations(s)))\nprint("SOLUTIONS", sols)` }; } }
+  const gf = fam('genfermat');
+  if (P.eqs.length === 1 && n === 3 && eq.deg === 4) { // a X^4 + b X^2 Y^2 + c Y^4 = s Z^2
+    const g = (e0, e1, e2) => eq.terms.filter(t => t.e[0] === e0 && t.e[1] === e1 && t.e[2] === e2).reduce((a, t) => a + t.c, 0n);
+    const perms = [[0, 1, 2], [0, 2, 1], [1, 2, 0]];
+    for (const [ix, iy, iz] of perms) { const ex = (a, b, c) => { const e = [0, 0, 0]; e[ix] = a; e[iy] = b; e[iz] = c; return e; };
+      const A = g(...ex(4, 0, 0)), B = g(...ex(2, 2, 0)), C = g(...ex(0, 4, 0)), Sz = -g(...ex(0, 0, 2));
+      if (!Sz || eq.terms.length !== [A, B, C, Sz].filter(Boolean).length) continue;
+      const a2 = Sz * A, b2 = Sz * B, c2 = Sz * C; const X = vars[ix], Y = vars[iy], Z = vars[iz];
+      const Wt = `${Sz === 1n ? '' : Sz === -1n ? '-' : Sz}${varTex(Z)}`, Qt = termsTex([{ c: a2, e: [4, 0] }, { c: b2, e: [2, 2] }, { c: c2, e: [0, 4] }].filter(t => t.c), ['X', 'Y']), Et = weierTex({ a1: 0n, a2: b2, a3: 0n, a4: a2 * c2, a6: 0n }, 'u', 'v');
+      return { about: `A quartic of genus 1: with $W = ${Wt}$, $X = ${varTex(X)}$, $Y = ${varTex(Y)}$ it reads $W^2 = ${Qt}$, which maps to the elliptic curve $${Et}$. The Sage code computes its rank and torsion: rank 0 means finitely many rational points, which it lists.`,
+        sage: `# ${sq} = 0. Put X = ${X}, Y = ${Y}, W = ${Sz}*${Z}: W^2 = (${a2}) X^4 + (${b2}) X^2 Y^2 + (${c2}) Y^4.\n# (X : Y : W) -> (u, v) = (a X^2 / Y^2, a X W / Y^3) with a = ${a2} maps it to E: v^2 = u^3 + b u^2 + a c u.\nE = EllipticCurve([0, ${b2}, 0, ${a2 * c2}, 0])\nprint("E:", E)\nr = E.rank()\nprint("rank of E(Q):", r, "(mwrank, proven)")\nT = E.torsion_points()\nprint("torsion points:", T)\nif r == 0:\n    print("Rank 0: E(Q) is finite, so the quartic has finitely many rational points (X : Y : W),")\n    print("the pullbacks of these torsion points; every integer solution is a multiple of one of them.")\nelse:\n    print("Positive rank: if the quartic has one rational point it has infinitely many. Generators:", E.gens())` }; }
+  }
+  const mk = fam('markov');
+  if (mk && mk.data) { const a = mk.data.a, fund = mk.data.fund || [];
+    return { about: `A Markov–Hurwitz equation: every positive solution descends by Vieta jumping (replace one coordinate by $${a}$ times the product of the others, minus that coordinate) to a fundamental solution; the Analyzer found those. The Sage code grows the tree of solutions from them and prints the smallest.`,
+      sage: `# ${sq} = 0. Vieta jumping: x_i -> ${a} * (product of the others) - x_i maps solutions to solutions.\nfund = [${fund.map(f => '(' + f.join(', ') + ')').join(', ')}]\nprint("Fundamental solutions (every positive solution descends to one of these):", fund)\nseen = set(tuple(sorted(f)) for f in fund); todo = list(seen)\nwhile todo and len(seen) < 60:\n    s = todo.pop(0)\n    for i in range(len(s)):\n        others = prod(s[j] for j in range(len(s)) if j != i)\n        t = list(s); t[i] = ${a} * others - s[i]\n        t = tuple(sorted(t))\n        if min(t) > 0 and t not in seen:\n            seen.add(t); todo.append(t)\nfor i, s in enumerate(sorted(seen, key=max)[:40]):\n    print("  %s.  %s" % (i + 1, s))\nprint("The tree is infinite when a fundamental solution has a coordinate that can jump upward.")` }; }
+  if (fam('threecubes')) { const N = -eq.terms.filter(t => t.e.every(e => !e)).reduce((a, t) => a + t.c, 0n);
+    return { about: 'Sums of three cubes: no algorithm is known. The Sage code searches $|x|, |y|$ up to a bound and tests whether $N - x^3 - y^3$ is a cube; Booker and Sutherland found $33$ and $42$ this way with bounds near $10^{16}$ using far better algorithms.',
+      sage: `# x^3 + y^3 + z^3 = ${N}: for each x, y check whether N - x^3 - y^3 is a perfect cube\nN = ${N}\nB = 2000\nsols = set()\nfor x in range(-B, B + 1):\n    for y in range(x, B + 1):\n        r = N - x^3 - y^3\n        z = ZZ(r).nth_root(3, truncate_mode=True)[0] if r >= 0 else -ZZ(-r).nth_root(3, truncate_mode=True)[0]\n        if z^3 == r:\n            sols.add(tuple(sorted((x, y, z))))\nprint("Solutions with |x|, |y| <= %s (up to order):" % B, sorted(sols))\nprint("A search only: it proves nothing about larger solutions.")` }; }
+  const es = fam('eslp');
+  if (es && es.data) { const k = es.data.k;
+    return { about: 'Equal sums of like powers: the Sage code searches small values and prints the solutions it finds (the nontrivial ones, where the two sides are not rearrangements of each other). It proves nothing about completeness; parametric families are listed in the classification card.',
+      sage: `# ${sq} = 0, searched with all unknowns in [0, B]\nfrom itertools import combinations_with_replacement as cwr\nB = 60; k = ${k}; L = ${es.data.L.length}; Rn = ${es.data.R.length}\nsums = {}\nfor t in cwr(range(B + 1), L):\n    sums.setdefault(sum(v^k for v in t), []).append(t)\nfound = []\nfor t in cwr(range(B + 1), Rn):\n    for l in sums.get(sum(v^k for v in t), []):\n        if sorted(l) != sorted(t):\n            found.append((l, t))\nprint(len(found), "nontrivial solutions with entries up to", B, "; the first 20:")\nfor i, (l, t) in enumerate(found[:20]):\n    print("  %s.  %s and %s" % (i + 1, l, t))` }; }
+  return null;
+}
 function codeFor(P, cls) {
   if (matchFamous(P).some(m => m.f.id === 'cattlesys')) return cattleCode();
   const vars = P.vars; const eq = P.eqs[0]; const poly = termsText(eq.terms, vars);
@@ -2836,6 +2885,7 @@ function codeFor(P, cls) {
     if (used.length === 2) { sage = `R.<${used.join(',')}> = QQ[]\nf = ${poly.replace(/\*\*/g, '^')}\nC = Curve(f)\nprint("genus:", C.genus())\nprint("singular points:", C.singular_points())`; magma = `A<${used.join(',')}> := AffineSpace(Rationals(), 2);\nC := Curve(A, ${poly.replace(/\*\*/g, '^')});\nGenus(C);\nSingularPoints(C);`; }
     else { sage = `R.<${vlist}> = QQ[]\nf = ${poly.replace(/\*\*/g, '^')}\nprint(f.factor())\nprint(f.is_homogeneous())`; magma = `R<${vlist}> := PolynomialRing(Rationals(), ${vars.length});\nf := ${poly.replace(/\*\*/g, '^')};\nFactorization(f);`; }
   }
+  if (!about) { let fc = null; try { fc = familyCode(P, cls, poly); } catch (e) { fc = null; } if (fc) { if (!/SOLUTIONS/.test(sage)) { sage = fc.sage; magma = fc.magma || magma; } about = fc.about; } }
   if (!about) { const used = usedVars(eq);
     about = used.length === 2 && P.eqs.length === 1 ? 'Only geometry: the Sage and Magma code compute the genus and the singular points of the curve. That tells which theory applies (genus 0: parametrize; genus 1: elliptic curves; genus 2 or more: finitely many rational points, by Faltings), but the code does not solve the equation.'
       : 'Only structure: the Sage and Magma code factor the polynomial. This can split the problem, but the code does not solve the equation.';
