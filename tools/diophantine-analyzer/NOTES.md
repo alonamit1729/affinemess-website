@@ -524,3 +524,13 @@ Three complete methods for two-variable integer equations, and an exact rank for
 - Not done: Thue equations with an irreducible form (still: finitely many, cited, plus PARI's thue code), Runge's method,
   full 2-descent without a 2-torsion point, integral points on genus-1 curves (elliptic logarithms).
 - Benchmark regime 17 (19 cases).
+
+## Scope and design choices (revisitable)
+
+- **No Fibonacci or Lucas input (Alon, 2026-12-07).** The current Analyzer deliberately does not accept explicit
+  F_n or L_n (Fibonacci and Lucas numbers as functions of a variable index). Supporting them would open a whole
+  area (linear recurrences, the Bugeaud–Mignotte–Siksek results on perfect powers in recurrences, and more) that the
+  engine does not handle yet. Users can rewrite such problems as polynomial equations: n is a Fibonacci number iff
+  5n² + 4 or 5n² − 4 is a square, so for example "F_n is a perfect square" becomes 5x⁴ ± 4 = y². We may revisit this later.
+- Truly Diophantine problems only (Alon, 2026-12-05): linear systems with sign constraints are handled, but not
+  general inequalities, linear programming or integer programming.
