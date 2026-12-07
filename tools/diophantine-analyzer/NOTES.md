@@ -472,3 +472,55 @@ The curve form always lists the three points of order 2. The card explains each 
 (rank, a generator, the triangle from it). Proof card claim `congruent-number` (schema 1.2): the replay recomputes the
 squarefree class, the triangle, Tunnell's counts and s(m). Validated for squarefree n < 1200: Monsky parity ≡ root
 number, s = 0 ⇒ Tunnell unequal. Benchmark regime 13 (16 cases; 137 is congruent but only under BSD here).
+
+## Unit fractions (2026-12-07, roadmap family 4)
+
+The Egyptian-fraction solver (`egyptianSolve`, `twoTerm`) already listed every positive solution of a fixed number of
+terms (Stewart's bound: the largest remaining term is at least 1/m of what is left; the last two terms come from the
+divisors of q²ab). New:
+- **Scaling rule** (`scaleFamily`, app): if every equation and every denominator is homogeneous of positive degree, k·v is
+  a solution for every k ≥ 1, and the constraints positive, ≥ 0, ≠ 0 and distinct survive (primitive does not). One
+  solution with a nonzero coordinate then proves infinitely many: verdict infinite, proven here. It also settles
+  1/x + 1/y = 1/z, 1/x² + 1/y² = 1/z² and a⁵ + b⁵ + c⁵ + d⁵ = e⁵ (Positive).
+- **Identities**: `harmonic` (x = a(a + b), y = b(a + b), z = ab, Dickson vol. 2), `invpyth` (x = 2ab(a² + b²),
+  y = (a² − b²)(a² + b²), z = 2ab(a² − b²)), `erdosstraus3` (n = 4m + 3, x = m + 1, y = z = 2(m + 1)(4m + 3); the
+  Erdős–Straus conjecture itself is open, Elsholtz–Tao in the notes).
+- Benchmark regime 15 (16 cases): all settled.
+
+## Factorials (2026-12-07, roadmap family 5)
+
+`n!` parses as a postfix factorial (`n!=720` reads as n! = 720, not ≠). In the exponential framework a factor
+`{fact: true, n, m}` stands for (n!)^m, monomial key `F~n`; factorial variables range over n ≥ 0.
+- **Kempner bound** (`kempner`, `xFactBound`): K(m) is the least N with m | N!. For n ≥ K(m) every n! term vanishes mod m;
+  if the rest has no root mod m then n < K(m), and each smaller n is solved exactly for the other variable. Complete,
+  proven here (e.g. n! + 3 = y², n! + 5 = y³).
+- **Growth** (`xFactSum`): x! + y! = z! is settled by a growth argument (z! outgrows x! + y! once z exceeds both by enough).
+- **Cited**: x! = y² (Erdős–Selfridge, via Bertrand's postulate); Brocard n! + 1 = m² is open (Berndt–Galway to 10⁹,
+  Overholt: finite under abc); n! + A = y² (Dąbrowski).
+- Cards: "Factorial Diophantine equation" classification, "Factorials vanish modulo m", "Factorial bound".
+- Benchmark regime 16 (11 cases): 10 settled; n! + 1 = 2^k is found (n = 0, 1) but not proved complete.
+
+## Harder curves (2026-12-07, roadmap family 6)
+
+Three complete methods for two-variable integer equations, and an exact rank for elliptic curves with a 2-torsion point:
+- **Definite top form** (`definiteBox`, called from `boundedBox`): P(x, y) = 0 of even degree 4–8 whose top-degree form F
+  is definite (F(t, 1) has no real root by an exact Sturm count over ℚ, F(1, 0) ≠ 0). The real curve is compact; x is
+  extreme only where ∂P/∂y = 0, so at real roots of Res_y(P, ∂P/∂y) (interpolated from d(d − 1) + 1 integer resultants,
+  checked at one more point). `realRootBound` takes a float estimate and proves it with Sturm counts on both sides.
+  Then `enumerateBox`. Claim `bounded-region`, replayed with SymPy (count_roots, resultant).
+- **Split binary forms** (`formSplit`, via the box job): F(x, y) = m, F a form of degree ≥ 3 with a rational linear
+  factor L = ax + by: L divides m; on each line L = k (one integer parameter t) the equation is a polynomial in t, solved
+  exactly. Settles x⁴ − y⁴ = c, x³y + xy³ = c, x⁵ − y⁵ = c, … Claim `form-split`, replayed.
+- **Delaunay–Nagell** (`delaunayNagell`, app): x³ + dy³ = 1 (d ≠ 0) has at most one solution besides (1, 0); once the
+  search finds it the list is complete, cited (Conrad's note has a modern proof).
+- **2-isogeny descent** (`twoIsogenyDescent`, in `cubicReport`): from the minimal model, move a 2-torsion point to (0, 0):
+  Y² = X³ + AX² + BX, isogenous to A' = −2A, B' = A² − 4B. For each squarefree d | B (both signs) either a point on
+  N² = dM⁴ + AM²e² + (B/d)e⁴ (height ≤ 40) puts d in the image, or a local obstruction (real, or: no p-primitive (M, e)
+  makes the quartic a square mod p^k, p^k ≤ 2·10⁵, p | 2·d·(B/d)·(A² − 4B)) keeps it out; any undecided d (Sha, or a
+  large point) and we give up. 2^(r+2) = n·n' then gives the rank exactly. Rank 0 makes the rational points the torsion
+  points (Nagell–Lutz, already computed): verdict complete over ℚ, and over ℤ for non-homogeneous cubics. Checked on
+  y² = x³ − n²x, n ≤ 60: every decided n matches the congruent-number ranks (34 and 41: rank 2); undecided 17, 32, 37,
+  47, 53, 55. Claim `two-isogeny-descent` (schema 1.3), replayed except the change of model and the torsion group.
+- Not done: Thue equations with an irreducible form (still: finitely many, cited, plus PARI's thue code), Runge's method,
+  full 2-descent without a 2-torsion point, integral points on genus-1 curves (elliptic logarithms).
+- Benchmark regime 17 (19 cases).

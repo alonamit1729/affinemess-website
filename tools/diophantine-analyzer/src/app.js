@@ -201,7 +201,7 @@ function proseHtml(t) {
 // a title, label or citation: formulas typeset, nothing linked
 const mathText = t => uniMathSplit(String(t == null ? '' : t)).map(q => q.math ? tex(q.s) : esc(q.s)).join('');
 /* author names in prose become links to the cited work */
-const NAME_LINKS = [['Heath-Brown 1994', 'heathbrown94'], ['Coates–Wiles', 'coateswiles'], ['Heegner 1952', 'heegner52'], ['Monsky 1990', 'monsky90'], ['Tian (2014)', 'tian14'], ["Koblitz's book", 'koblitz'], ['format is specified here', 'cardspec'], ['arXiv:2610.18916', 'grechukgo26'], ['replay_card.py', 'replaycard'], ['Grechuk–Go classification reports', 'ggreports'], ['The Ladies’ Diary', 'ryley1825'], ['Rowland (2005)', 'rowland05'], ['Richmond (1930)', 'richmond30'], ['Elsholtz–Tao', 'elsholtztao'], ['Stewart (1954)', 'stewart54'], ['Salez (2014)', 'salez14'], ['Mihnea–Dumitru (2025)', 'mihneadumitru25'], ['A002966', 'oeisA002966'], ['A002967', 'oeisA002967'], ['Bennett–Ghadermarzi', 'bennettghad'], ['Booker–Sutherland', 'boosuth'], ['Booker & Sutherland', 'boosuth'], ['Conrad I', 'conrad1'], ['Lander–Parkin–Selfridge', 'lps'], ['Brudno (1970, 1976)', 'brudno70'], ['Bremner (1981)', 'bremner81'], ['Amit (2026)', 'amit2610'], ['OEIS A359314', 'oeis359314'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ['Elsenhans & Jahnel', 'elsenhans'], ['Huisman', 'huisman'], ['Bruin–Stoll', 'bruinstoll'], ['Epoch AI', 'epoch114'], ['Bremner–Macleod', 'bmcorr'], ['Grechuk–Ratcliffe', 'shortestcubic'], ['SymPy', 'sympydio'], ['PARI', 'pari'], ['LMFDB', 'lmfdb'], ['Selmer (1951)', 'selmer51'], ['Lectures on Elliptic Curves §18', 'cassels'], ["Selmer's example", 'selmerconrad'], ['MathOverflow discussion', 'mo2779'], ['Reichardt 1942', 'reichardt'], ['Elkies (1988)', 'elkies88'], ['Lander and Parkin, 1966', 'lp66'], ["Tunnell's theorem", 'tunnell'], ["Robertson's LMM algorithm", 'robertson'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ["Mihăilescu's theorem", 'metsankyla'], ['Darmon–Granville', 'darmongranville'], ['Gebel–Pethő–Zimmer', 'gpz'], ['Tzanakis–de Weger', 'tzanakisdeweger'], ["Archimedes' cattle problem", 'cattlewiki'], ['Williams, German and Zarnke (1965)', 'wgz65'], ['Lenstra (2002)', 'lenstrapell'], ['Vardi (1998)', 'vardi98']];
+const NAME_LINKS = [['Ratcliffe–Grechuk', 'ratcliffegrechuk'], ['Conrad\'s note', 'conradx3'], ['Berndt–Galway 2000', 'berndtgalway'], ['Overholt 1993', 'overholt93'], ['Erdős–Selfridge 1975', 'erdosselfridge'], ['Heath-Brown 1994', 'heathbrown94'], ['Coates–Wiles', 'coateswiles'], ['Heegner 1952', 'heegner52'], ['Monsky 1990', 'monsky90'], ['Tian (2014)', 'tian14'], ["Koblitz's book", 'koblitz'], ['format is specified here', 'cardspec'], ['arXiv:2610.18916', 'grechukgo26'], ['replay_card.py', 'replaycard'], ['Grechuk–Go classification reports', 'ggreports'], ['The Ladies’ Diary', 'ryley1825'], ['Rowland (2005)', 'rowland05'], ['Richmond (1930)', 'richmond30'], ['Elsholtz–Tao', 'elsholtztao'], ['Stewart (1954)', 'stewart54'], ['Salez (2014)', 'salez14'], ['Mihnea–Dumitru (2025)', 'mihneadumitru25'], ['A002966', 'oeisA002966'], ['A002967', 'oeisA002967'], ['Bennett–Ghadermarzi', 'bennettghad'], ['Booker–Sutherland', 'boosuth'], ['Booker & Sutherland', 'boosuth'], ['Conrad I', 'conrad1'], ['Lander–Parkin–Selfridge', 'lps'], ['Brudno (1970, 1976)', 'brudno70'], ['Bremner (1981)', 'bremner81'], ['Amit (2026)', 'amit2610'], ['OEIS A359314', 'oeis359314'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ['Elsenhans & Jahnel', 'elsenhans'], ['Huisman', 'huisman'], ['Bruin–Stoll', 'bruinstoll'], ['Epoch AI', 'epoch114'], ['Bremner–Macleod', 'bmcorr'], ['Grechuk–Ratcliffe', 'shortestcubic'], ['SymPy', 'sympydio'], ['PARI', 'pari'], ['LMFDB', 'lmfdb'], ['Selmer (1951)', 'selmer51'], ['Lectures on Elliptic Curves §18', 'cassels'], ["Selmer's example", 'selmerconrad'], ['MathOverflow discussion', 'mo2779'], ['Reichardt 1942', 'reichardt'], ['Elkies (1988)', 'elkies88'], ['Lander and Parkin, 1966', 'lp66'], ["Tunnell's theorem", 'tunnell'], ["Robertson's LMM algorithm", 'robertson'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ["Mihăilescu's theorem", 'metsankyla'], ['Darmon–Granville', 'darmongranville'], ['Gebel–Pethő–Zimmer', 'gpz'], ['Tzanakis–de Weger', 'tzanakisdeweger'], ["Archimedes' cattle problem", 'cattlewiki'], ['Williams, German and Zarnke (1965)', 'wgz65'], ['Lenstra (2002)', 'lenstrapell'], ['Vardi (1998)', 'vardi98']];
 function linkNames(html) {
   for (const [name, id] of NAME_LINKS) { const r = REFS[id]; if (!r || !/^https:\/\//.test(r.u || '')) continue; const e = esc(name); if (html.includes(e)) html = html.split(e).join(`<a href="${esc(r.u)}" target="_blank" rel="noopener">${e}</a>`); }
   return html;
@@ -231,6 +231,8 @@ const REFS = {
   grechuk: { c: 'B. Grechuk, Polynomial Diophantine Equations: A Systematic Approach, Springer, 2024.', u: 'https://link.springer.com/book/10.1007/978-3-031-62949-5' },
   grechukarxiv: { c: 'B. Grechuk, Diophantine equations: a systematic approach, arXiv:2108.08705.', u: 'https://arxiv.org/abs/2108.08705' },
   grechukopen: { c: 'B. Grechuk, A systematic approach to Diophantine equations: open problems (updated list), arXiv:2404.08518.', u: 'https://arxiv.org/abs/2404.08518' },
+  ratcliffegrechuk: { c: 'A. Ratcliffe and B. Grechuk, Generalised Fermat equation: a survey of solved cases, arXiv:2412.11933 (v2, 2025).', u: 'https://arxiv.org/abs/2412.11933' },
+  beukers98: { c: 'F. Beukers, The Diophantine equation Ax^p + By^q = Cz^r, Duke Math. J. 91 (1998) 61–88.' },
   ratcliffe: { c: 'A. Ratcliffe, A systematic approach to Diophantine equations: two thousand solved examples, arXiv:2404.08719.', u: 'https://arxiv.org/abs/2404.08719' },
   threemono: { c: 'B. Grechuk et al., Diophantine equations with three monomials, arXiv:2307.02513.', u: 'https://arxiv.org/abs/2307.02513' },
   shortestcubic: { c: 'B. Grechuk and A. Ratcliffe, On the shortest open cubic equations, arXiv:2603.29831 (2026).', u: 'https://arxiv.org/abs/2603.29831' },
@@ -322,6 +324,14 @@ const REFS = {
   monsky90: { c: 'P. Monsky, Mock Heegner points and congruent numbers, Math. Z. 204 (1990) 45–67.', u: 'https://doi.org/10.1007/BF02570859' },
   tian14: { c: 'Y. Tian, Congruent numbers and Heegner points, Cambridge J. Math. 2 (2014) 117–161.', u: 'https://doi.org/10.4310/CJM.2014.v2.n1.a4' },
   koblitz: { c: 'N. Koblitz, Introduction to Elliptic Curves and Modular Forms, 2nd ed., GTM 97, Springer (1993), Chapter I (Zagier\'s triangle for 157).', u: 'https://doi.org/10.1007/978-1-4612-0909-6' },
+  delaunay16: { c: 'B. N. Delaunay, La solution générale de l\'équation X³ρ + Y³ = 1, C. R. Acad. Sci. Paris 162 (1916) 150–151.' },
+  nagell25: { c: 'T. Nagell, Solution complète de quelques équations cubiques à deux indéterminées, J. Math. Pures Appl. 4 (1925) 209–270.' },
+  conradx3: { c: 'K. Conrad, The equation x³ − 2y³ = 1 (expository note; proof of the Delaunay–Nagell theorem).', u: 'https://kconrad.math.uconn.edu/blurbs/gradnumthy/x3-2y3=1.pdf' },
+  berndtgalway: { c: 'B. C. Berndt and W. F. Galway, On the Brocard–Ramanujan Diophantine equation n! + 1 = m², Ramanujan J. 4 (2000) 41–42.', u: 'https://doi.org/10.1023/A:1009873805276' },
+  overholt93: { c: 'M. Overholt, The Diophantine equation n! + 1 = m², Bull. London Math. Soc. 25 (1993) 104.', u: 'https://doi.org/10.1112/blms/25.2.104' },
+  dabrowski96: { c: 'A. Dąbrowski, On the Diophantine equation x! + A = y², Nieuw Arch. Wisk. (4) 14 (1996) 321–324.' },
+  erdosselfridge: { c: 'P. Erdős and J. L. Selfridge, The product of consecutive integers is never a power, Illinois J. Math. 19 (1975) 292–301.', u: 'https://doi.org/10.1215/ijm/1256050816' },
+  dickson2: { c: 'L. E. Dickson, History of the Theory of Numbers, Vol. II: Diophantine Analysis, Carnegie Institution of Washington (1920), Chapter XXI (sums of reciprocals).' },
   tunnell: { c: 'J. B. Tunnell, A classical Diophantine problem and modular forms of weight 3/2, Invent. Math. 72 (1983) 323–334.', u: 'https://doi.org/10.1007/BF01389327' },
   mihailescu: { c: 'P. Mihăilescu, Primary cyclotomic units and a proof of Catalan\'s conjecture, J. reine angew. Math. 572 (2004) 167–195.' },
   lps: { c: 'L. J. Lander, T. R. Parkin and J. L. Selfridge, A survey of equal sums of like powers, Math. Comp. 21 (1967) 446–459.', u: 'https://doi.org/10.1090/S0025-5718-1967-0222008-0' },
@@ -514,11 +524,12 @@ const engineSrc = makeEngine.toString();
 const workerUrl = URL.createObjectURL(new Blob([`const DE=(${engineSrc})();
 onmessage=(e)=>{const {id,op,P,opts}=e.data;try{let out;
 if(op==='local')out=DE.localCheck(P,opts);
-else if(op==='box'){const b=DE.boundedBox(P);out=b?{box:{lo:b.lo.map(String),hi:b.hi.map(String),reason:b.reason},res:DE.enumerateBox(P,b,opts)}:null;}
+else if(op==='box'){const b=DE.boundedBox(P);if(b)out={box:{lo:b.lo.map(String),hi:b.hi.map(String),reason:b.reason,kind:b.kind||'',bounds:b.bounds||null},res:DE.enumerateBox(P,b,opts)};else{const fs=DE.formSplit(P);out=fs?{box:{kind:'split',reason:fs.reason,factor:fs.factor,m:fs.m,lines:fs.lines},res:{solutions:fs.solutions,complete:true}}:null;}}
 else if(op==='search')out=DE.search(P,opts);
 else if(op==='xlocal')out=DE.xLocal(P,opts);
 else if(op==='xpillai')out=DE.xPillai(P,opts);
 else if(op==='xsearch')out=DE.xSearch(P,opts);
+else if(op==='xfact')out=DE.xFactBound(P,opts);
 else if(op==='cubic')out=DE.cubicReport(P,opts);
 else if(op==='eslp')out=DE.eslpSearch(P,DE.eslpData(P),opts);
 else if(op==='bmsmall'){out=DE.bmEvalA(opts.N,opts.row,opts.k,opts.T);out=out&&out.map(String);}
@@ -1496,6 +1507,8 @@ function knownData() {
   const P = S.P, cls = S.cls, out = { sols: [], notes: [] };
   for (const m of S.idents || []) m.members.forEach(v => out.sols.push({ vals: v, by: m.name.replace(/ \(\d{4}\).*$/, '') }));
   for (const m of S.famous || []) (m.f.sols || []).forEach((v, i) => { try { const u = m.toUser(v); if (DE.verify(P, rationalTuple(u)).ok) out.sols.push({ vals: u, by: (m.f.solBy && m.f.solBy[i]) || m.f.name, ref: m.f.refs[0] }); } catch (e) { /* skip */ } });
+  { const gf = cls.fam.find(f => f.id === 'genfermat' && f.data && f.data.status); const G = gf ? DE.gfShape(P) : null;
+    if (G) for (const v of DE.gfCandidates(P, G)) if (v.filter(x => x !== '0').some(x => x !== '1' && x !== '-1')) out.sols.push({ vals: v, by: 'known primitive solution (Ratcliffe–Grechuk, Table 1.2)', ref: 'ratcliffegrechuk' }); }
   const g1 = cls.fam.find(f => f.id === 'genus1');
   if (g1 && g1.data.fx.length === 4 && !S.cong) { const f = g1.data.fx.map(c => c * g1.data.alpha); if (f[0] === 0n && f[2] === 0n && f[3] === 1n && f[1] < 0n && DE.isSquare(-f[1])) { const nn = DE.isqrt(-f[1]); out.notes.push({ html: `This is the congruent number curve for n = ${nn}: ${nn} is a congruent number (the area of a right triangle with rational sides) exactly when the curve has a rational point with y ≠ 0, i.e. positive rank. Tunnell's theorem gives a criterion that decides it, one direction assuming the Birch–Swinnerton-Dyer conjecture.`, refs: ['tunnell'] }); } }
   const moK = cls.fam.find(f => f.id === 'mordell');
@@ -1917,6 +1930,7 @@ function verdict0() {
   const n = allSolutions().length;
   const known = r.known || { notes: [] };
   { const cv = cnVerdict(); if (cv) return cv; }
+  { const gv = gfVerdict(); if (gv) return gv; }
   if (C && C.final && C.verdict === 'none') return { b: 'none', t: C.vtext || 'No solutions.', cert: C.cert || C.text };
   if (C && C.final && C.egypt) return { b: 'complete', t: C.vtext, cert: C.cert };
   if (C && C.final && C.vtext && C.verdict === 'complete') return { b: 'complete', t: C.vtext, cert: C.cert };
@@ -1937,10 +1951,12 @@ function verdict0() {
   if (C && C.verdict === 'infinite') return { b: 'complete', t: C.vtext || 'Infinitely many solutions; the general solution is below.', cert: C.param ? '' : C.cert };
   if (C && C.verdict === 'rank0') return n === C.expected ? { b: 'complete', t: `Complete: ${n} rational solution${n === 1 ? '' : 's'}.`, cert: C.cert } : { b: 'partial', t: `Exactly ${C.expected} rational solution${C.expected === 1 ? '' : 's'}; ${n} found so far.`, cert: C.cert };
   if (C && C.final) return { b: 'complete', t: `Complete: ${countText(groupInfo(allSolutions()))}.`, cert: C.cert };
-  if (r.box && r.box.res) return { b: n ? 'complete' : 'none', t: n ? `Complete: ${countText(groupInfo(allSolutions()))}.` : 'No solutions.', cert: `The region is bounded (${r.box.box.reason}); every point was checked exactly.` };
+  if (r.box && r.box.res) return { b: n ? 'complete' : 'none', t: n ? `Complete: ${countText(groupInfo(allSolutions()))}.` : 'No solutions.', cert: r.box.box.kind === 'split' ? `Complete by splitting: ${r.box.box.reason}.` : `The region is bounded (${r.box.box.reason}); every point was checked exactly.` };
   if (known.notes.some(x => x.status === 'open') && !n) return { b: 'open', t: 'Open problem: no solution is known.', cert: '' };
   if (r.solving) return { b: '', t: 'Solving exactly…', cert: '' };
   if (r.searching) return { b: '', t: 'Searching…', cert: '' };
+  { const sc = scaleFamily(n); if (sc) return sc; }
+  { const dn = delaunayNagell(); if (dn) return dn; }
   const s = r.search;
   const ed = eslpFam();
   if (s && s.kind === 'eslp' && ed && ed.infinite) { const g = groupInfo(allSolutions()); return { b: 'complete', t: `Infinitely many nontrivial solutions are known; ${g.groups.length} ${g.groups.length === 1 ? 'is' : 'are'} listed below.`, cert: coverText(s) + ((S.idents || []).some(m => !m.trivial) ? idPointer('parametric') : ' See the classification card for the parametric families.') }; }
@@ -1953,6 +1969,52 @@ function verdict0() {
   return { b: '', t: 'Analyzing…', cert: '' };
 }
 
+/* x^p + y^q = z^r (coefficients 1) with gcd(x, y, z) = 1: in a solved hyperbolic signature the primitive solutions are the
+   known ones (Ratcliffe–Grechuk, Tables 1.1 and 1.2), plus those with a zero coordinate. */
+function gfVerdict() {
+  const P = S.P; if (!P || P.domain !== 'Z' || !S.cons.primitive) return null;
+  const gf = (S.cls.fam || []).find(f => f.id === 'genfermat' && f.data && f.data.status); if (!gf) return null;
+  const st = gf.data.status; if (st.kind !== 'hyperbolic') return null;
+  const G = DE.gfShape(P); const cand = DE.gfCandidates(P, G);
+  const sig = `(${gf.data.sig.join(', ')})`;
+  if (!st.solved) {
+    const n = allSolutions().length;
+    return { b: 'partial', basis: 'cited', relies: ['Darmon–Granville (1995): finitely many primitive solutions'], t: `Finitely many primitive solutions (Darmon–Granville); ${n ? countText(groupInfo(allSolutions())) + ' known' : 'none known with xyz ≠ 0'}; the signature ${sig} is open.`,
+      cert: `For 1/p + 1/q + 1/r < 1 Darmon and Granville proved there are finitely many primitive solutions. The signature ${sig} is not among the solved cases listed by Ratcliffe–Grechuk.${st.beal ? ' All exponents are at least 3, so the Beal conjecture predicts that every primitive solution has a zero coordinate.' : ''}` };
+  }
+  const n = cand.length;
+  return { b: n ? 'complete' : 'none', basis: st.grh ? 'conditional' : 'cited', relies: [`the solution of signature ${st.row} (as surveyed by Ratcliffe–Grechuk, Table 1.1)${st.grh ? ', which assumes GRH' : ''}`],
+    t: n ? `Complete: ${countText(groupInfo(allSolutions().filter(x => cand.some(c => c.join(',') === x.vals.join(',')))))}.` : 'No primitive solutions.',
+    cert: `A generalized Fermat equation of signature ${sig}, hyperbolic since 1/p + 1/q + 1/r < 1. This signature is solved (${st.row}${st.grh ? '; the proof assumes the generalized Riemann hypothesis' : ''}), so its primitive solutions are the ones with a zero coordinate and the known ones with xyz ≠ 0 (Ratcliffe–Grechuk, Table 1.2, with signs and sides rearranged where an odd exponent allows); each was checked exactly here.` };
+}
+/* x^3 + d y^3 = 1 (d != 0, either variable first): by Delaunay (1916) and Nagell (1925) there is at most one solution
+   besides the trivial one; once the search has found it, the list is complete. */
+function delaunayNagell() {
+  const P = S.P, r = S.res; if (!P || P.domain !== 'Z' || P.vars.length !== 2 || P.eqs.length !== 1 || !r.search || r.searching || Object.values(S.cons).some(Boolean)) return null;
+  const ts = P.eqs[0].terms; if (ts.length !== 3) return null;
+  const c0 = ts.find(t => t.e[0] === 0 && t.e[1] === 0), cx = ts.find(t => t.e[0] === 3 && t.e[1] === 0), cy = ts.find(t => t.e[0] === 0 && t.e[1] === 3);
+  if (!c0 || !cx || !cy) return null;
+  const i = cx.c === -c0.c ? 0 : cy.c === -c0.c ? 1 : -1; if (i < 0 || (i === 0 ? cy.c : cx.c) % c0.c !== 0n) return null; // this variable's cube has coefficient 1 after dividing
+  const sols = allSolutions().map(s => s.vals); const triv = sols.filter(v => v[1 - i] === '0'), non = sols.filter(v => v[1 - i] !== '0');
+  if (non.length !== 1) return null;
+  const a = DE.varTex(P.vars[i]), b = DE.varTex(P.vars[1 - i]); const dd = (i === 0 ? cy.c : cx.c) / -c0.c, ad = dd < 0n ? -dd : dd;
+  return { b: 'complete', basis: 'cited', relies: ['the Delaunay–Nagell theorem (Delaunay 1916, Nagell 1925)'], t: `Complete: ${countText(groupInfo(allSolutions()))}.`,
+    cert: `Dividing by the constant, this is $${a}^3 ${dd < 0n ? '-' : '+'} ${ad === 1n ? '' : ad}${b}^3 = 1$. By the Delaunay–Nagell theorem such an equation has at most one integer solution besides $(${a}, ${b}) = (1, 0)$ (Conrad's note gives a modern proof, via units of $\\mathbb{Z}[\\sqrt[3]{d}]$). The search found ${triv.length ? 'the trivial solution and ' : ''}one other, so the list is complete.` };
+}
+/* homogeneous equations: if v is a solution so is k·v (k >= 1), denominators and the constraints positive, >= 0, != 0,
+   distinct included. One solution with a nonzero coordinate then gives infinitely many (not the primitive ones). */
+function scaleFamily(n) {
+  const P = S.P, r = S.res; if (!n || !r.search || r.searching || S.cons.primitive) return null;
+  const tdeg = t => t.e.reduce((a, b) => a + b, 0);
+  const homog = ts => ts.length > 0 && ts.every(t => tdeg(t) === tdeg(ts[0]));
+  if (!P.eqs.every(e => DE.isHomog(e) && e.deg > 0) || !P.exclusions.every(homog)) return null;
+  const sols = allSolutions(); const v = sols.map(s => s.vals).find(w => w.some(x => x !== '0')); if (!v) return null;
+  const k2 = v.map(x => { const q = DE.rParse(x); return DE.R(2n * q.n, q.d); });
+  let ok = false; try { ok = DE.verify(P, k2).ok; } catch (e) { /* no */ } if (!ok) return null; // the scaling argument, checked on one multiple
+  const any = Object.values(S.cons).some(Boolean);
+  return { b: 'complete', basis: 'verified', t: `Infinitely many solutions${any ? ' meeting the constraints' : ''}: the equation is homogeneous, so every multiple of a solution is one (${countText(groupInfo(sols))} listed; not all solutions).`,
+    cert: `After clearing denominators every equation is homogeneous of positive degree, and so is every denominator, so if $v$ is a solution then so is $k \\cdot v$ for each integer $k \\ge 1$${any ? ', and the constraints in force still hold' : ''}. For example $k \\cdot ${DE.solTex(v)}$.` };
+}
 function coverText(s) {
   if (s.kind === 'eslp') return s.radius == null ? 'The search found too many solutions to list completely; these are some of them.' : `Every primitive solution with all values at most ${s.radius}${s.nonnegOnly ? ' (nonnegative values)' : ' in absolute value'} has been found, by matching the sums on the two sides (meet in the middle).`;
   const o = (s.others || []).map(v => v === 'denominator' ? 'the denominator' : '$' + DE.varTex(v) + '$');
@@ -1987,7 +2049,7 @@ function renderVerdict() {
    where it can), 'cited' (a published proof or an outside computation; the card gives the reference), 'searched' (a
    search up to a bound, not a proof). tools/diophantine-analyzer/replay/replay_card.py replays a card (Python 3, SymPy). */
 const CARD_REPLAY = 'https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py';
-const CARD_SCHEMA = 'https://affinemess.com/tools/diophantine-analyzer/replay/proof-card.schema.json', CARD_SCHEMA_VERSION = '1.2'; // replay/SPEC.md
+const CARD_SCHEMA = 'https://affinemess.com/tools/diophantine-analyzer/replay/proof-card.schema.json', CARD_SCHEMA_VERSION = '1.3'; // replay/SPEC.md
 const plainCert = s => String(s || '').replace(/<[^>]+>/g, '').replace(/\$\$?([^$]+)\$\$?/g, '$1').replace(/\\text\{([^}]*)\}/g, '$1').replace(/\\pm\b/g, '±').replace(/\\le(q)?\b/g, '≤').replace(/\\ge(q)?\b/g, '≥').replace(/\\cdot\b/g, '·').replace(/\\sqrt\{([^}]*)\}/g, '√($1)').replace(/\\langle\b/g, '⟨').replace(/\\rangle\b/g, '⟩').replace(/\\(mathbb|mathrm)\{([^}]*)\}/g, '$2').replace(/\\[,;! ]/g, ' ').replace(/\s+/g, ' ').trim();
 function proofCard() { // built from the analyzed snapshot (S.ran), never from settings or text edited since
   if (!S.ran) return null;
@@ -2044,6 +2106,11 @@ function proofCard0() {
     source: S.gg.cert.src || 'Grechuk–Go, arXiv:2610.18916', variables: S.gg.ren, certificate: Object.fromEntries(Object.entries(S.gg.cert).filter(([k]) => k !== 'src')),
     replayed: 'the polynomial identities (H·T ≡ U² + dV², the Bézout identity and any nonvanishing identity, modulo the equation); the sign of H and the residue checks are rechecked only on this page' });
   else if (v.b === 'none' && r.local && r.local.obstruction && !(C && C.final)) { const o = r.local.obstruction; claims.push({ basis: 'verified', kind: 'congruence', statement: `No ${o.primitive ? 'primitive ' : ''}solution modulo ${o.m}${o.homogenized ? ' after homogenizing' : ''}.`, modulus: o.m, prime: o.p, primitive: !!o.primitive, homogenized: !!o.homogenized }); }
+  else if (C && C.descent && r.cubic && r.cubic.descent) { const D = r.cubic.descent; claims.push({ basis: 'verified', kind: 'two-isogeny-descent', statement: plainCert(v.cert), model: { A: D.A, B: D.B }, isogenous: { A: D.A2, B: D.B2 }, image: D.rows1, image_isogenous: D.rows2, rank: D.rank,
+    weierstrass: r.cubic.min.a, torsion: r.cubic.tors.struct, torsion_points: r.cubic.tors.pts.map(t => t.user).filter(Boolean),
+    replayed: 'the points on the quartics, the local obstructions and the rank formula; not the change of model or the torsion computation' }); }
+  else if (r.box && r.box.res && r.box.box.kind === 'definite') claims.push({ basis: 'verified', kind: 'bounded-region', statement: plainCert(v.cert), bounds: r.box.box.bounds, method: 'definite top form; the extremes of each coordinate are real roots of a resultant, bounded by a Sturm count' });
+  else if (r.box && r.box.res && r.box.box.kind === 'split') claims.push({ basis: 'verified', kind: 'form-split', statement: plainCert(v.cert), factor: r.box.box.factor, m: r.box.box.m, lines: r.box.box.lines });
   else if (v.basis === 'searched' && r.search && r.search.kind !== 'eslp') { const s = r.search; claims.push({ basis: 'searched', kind: 'search', statement: plainCert(v.cert) || 'A search up to a bound.', bound: s.radius, bounded: s.others, solvedFor: s.solvedFor, rational: !!s.rational, projective: !!s.projective, theory: (S.cls.fam || []).filter(f => f.status === 'finite').map(f => f.title) }); }
   else if (v.cert || (C && C.cert)) claims.push({ basis: v.basis || 'verified', kind: v.basis === 'cited' ? 'reference' : 'computation', statement: plainCert(v.cert || C.cert), replayed: v.basis === 'cited' ? 'the reference is given; the proof is not rechecked' : 'rerun the Analyzer on the problem; this card records the argument, not a replay' });
   (r.known ? r.known.notes : []).filter(x => x.text).slice(0, 6).forEach(x => claims.push({ basis: 'cited', kind: 'literature', statement: plainCert(x.title + ': ' + x.text), refs: (x.refs || []).map(id => REFS[id] ? REFS[id].c : id) }));
@@ -2075,9 +2142,19 @@ function cubicEligible(P) {
   return pc ? !!pc.data.cubic : !!DE.smoothCheck(cf.F, 3).smooth;
 }
 function cubicApply(P) { // verdicts and extra solutions from the group law
-  const c = S.res.cubic; if (!c || !c.points || !c.rankLB) return;
+  const c = S.res.cubic; if (!c || !c.points) return;
   const anyCons = Object.values(S.cons).some(Boolean);
   const ok = v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } };
+  if (!c.rankLB && c.descent && c.descent.rank === 0 && c.tors && c.tors.pts && !c.homog) { // rank 0: every rational point is torsion
+    const C = S.res.complete || (S.res.complete = {}); if (C.final || C.verdict) return;
+    const pts = [c.O.user, ...c.tors.pts.map(t => t.user)].filter(Boolean); const sols = pts.filter(ok);
+    const what = P.domain === 'Q' ? 'rational' : 'integer';
+    Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, descent: true,
+      vtext: sols.length ? `Complete: ${sols.length} ${what} solution${sols.length === 1 ? '' : 's'}.` : `No ${what} solutions${Object.values(S.cons).some(Boolean) ? ' meeting the constraints' : ''}.`,
+      cert: `The curve is a smooth cubic with a rational point, so it is an elliptic curve. A 2-isogeny descent (see the elliptic-curve card) proves its rank is 0, so every rational point has finite order: the rational points are the ${c.tors.pts.length + 1} torsion points (torsion group $${c.tors.struct.replace(/×/g, '\\times').replace(/Z\//g, '\\mathbb{Z}/')}$, found by Nagell–Lutz), ${pts.length} of them affine. ${P.domain === 'Z' ? 'The integer solutions are those with integer coordinates' : 'They are the solutions'}${Object.values(S.cons).some(Boolean) ? ' meeting the constraints' : ''}.` });
+    return;
+  }
+  if (!c.rankLB) return;
   const infinite = P.domain === 'Q' || c.homog;
   if (infinite && !anyCons) {
     const C = S.res.complete || (S.res.complete = {}); if (C.final || C.verdict) return;
@@ -2092,6 +2169,13 @@ function cubicApply(P) { // verdicts and extra solutions from the group law
   }
 }
 const fracTex = v => { const m = String(v).match(/^(-?)(\d+)\/(\d+)$/); return m ? `${m[1]}\\tfrac{${m[2]}}{${m[3]}}` : String(v); };
+function descentTex(D) {
+  const T = x => tex(x);
+  const ins = rows => rows.filter(w => w.in).map(w => w.d), outs = rows => rows.filter(w => !w.in);
+  const obs = w => w.obstruction.p === 'inf' ? '\\infty' : w.obstruction.k > 1 ? `${w.obstruction.p}^{${w.obstruction.k}}` : String(w.obstruction.p);
+  const side = (rows, A, B, nm) => { const o = outs(rows); return `${T(nm + ': ' + 'd \\in \\{' + ins(rows).join(', ') + '\\}')}${o.length ? ` (each with a point); the other ${o.length} fail locally (${o.slice(0, 8).map(w => T(`d = ${w.d}`) + ' at ' + T(obs(w))).join(', ')}${o.length > 8 ? ', …' : ''})` : ' (each with a point)'}`; };
+  return `<p><b>Rank ${D.rank}, by 2-isogeny descent.</b> The curve has a rational point of order 2. Moving it to ${T('(0,0)')} gives ${T(`Y^2 = X^3 ${D.A === '0' ? '' : (D.A.startsWith('-') ? '- ' + D.A.slice(1) : '+ ' + D.A) + 'X^2'} ${D.B.startsWith('-') ? '- ' + D.B.slice(1) : '+ ' + D.B}X`)}, which is 2-isogenous to ${T(`Y^2 = X^3 ${D.A2 === '0' ? '' : (D.A2.startsWith('-') ? '- ' + D.A2.slice(1) : '+ ' + D.A2) + 'X^2'} ${D.B2.startsWith('-') ? '- ' + D.B2.slice(1) : '+ ' + D.B2}X`)}. For each, the descent map sends a point to a squarefree ${T('d \\mid B')}, and ${T('d')} is in the image exactly when ${T('N^2 = dM^4 + AM^2e^2 + (B/d)e^4')} has a rational point. The images are ${side(D.rows1, D.A, D.B, '\\alpha')} and ${side(D.rows2, D.A2, D.B2, "\\alpha'")}. A local failure means: no real point, or no ${T('M, e')} (not both divisible by ${T('p')}) making the quartic a square modulo ${T('p^k')}. So the images have ${D.n1} and ${D.n2} elements, and ${T(`2^{r+2} = ${D.n1} \\cdot ${D.n2}`)} gives ${T('r = ' + D.rank)}.</p>`;
+}
 function cubicCard() {
   const P = S.P, c = S.res && S.res.cubic;
   if (!c) return S.cubicPending ? `<div class="card"><h4>Elliptic curve ${badge('partial', 'computing')}</h4><p class="note">Looking for rational points, a Weierstrass model and the group structure…</p></div>` : '';
@@ -2119,8 +2203,11 @@ function cubicCard() {
     const big = c.gens.filter(g => g.digits >= 6 && !g.how.startsWith('-')).sort((a, b) => b.digits - a.digits).slice(0, 1);
     if (big.length) h += `<p>Combinations reach points no search would find, for example ${big.map(g => `${T(g.how.replace(/^\+/, ''))} with ${g.digits}-digit coordinates`).join(' and ')}${P.domain === 'Q' || c.homog ? '; the solutions list shows the small ones' : ''}.</p>`;
     if (P.domain === 'Z' && !c.homog) { const ig = c.gens.filter(g => g.integral); h += `<p class="note">Integer solutions: finitely many (Siegel). ${ig.length ? `Integral combinations: ${ig.slice(0, 6).map(g => T(DE.solTex(g.user)) + ' = ' + T(g.how)).join(', ')}.` : ''} ${S.res.complete && S.res.complete.slices ? 'The list above is complete: see the certificate under the verdict (slicing along the asymptote).' : 'Proving the list complete needs more: integral points of the cubic are not integral points of the Weierstrass model (the map has denominators), so Sage’s E.integral_points() does not settle it.'}</p>`; }
-  } else if (others.length) h += `<p><b>Rank:</b> every point found has finite order. That does not show the rank is 0: generators can be large (on ${T('x^3 + y^3 = 6')} the smallest is ${T('(\\tfrac{17}{21}, \\tfrac{37}{21})')}). A descent decides it (Sage code below).</p>`;
-  return `<div class="card"><h4>Elliptic curve ${c.rankLB ? badge('infinite', r > 1 ? `rank ≥ ${r}?` : 'rank ≥ 1') : badge('partial', 'elliptic curve')}</h4>${h}<ul class="refs">${['silverman', 'mazur77', 'cremona', 'lmfdb'].map(refItem).join('')}</ul></div>`;
+  } else if (others.length && !(c.descent && c.descent.rank === 0)) h += `<p><b>Rank:</b> every point found has finite order. That does not show the rank is 0: generators can be large (on ${T('x^3 + y^3 = 6')} the smallest is ${T('(\\tfrac{17}{21}, \\tfrac{37}{21})')}). A descent decides it (Sage code below).</p>`;
+  const dsc = c.descent && c.descent.rank != null ? c.descent : null;
+  if (dsc) h += descentTex(dsc);
+  else if (c.descent && c.descent.undecided) h += `<p class="note">A 2-isogeny descent was tried (the curve has a point of order 2) but did not settle the rank: for ${T('d = ' + c.descent.undecided)} the quartic ${T('N^2 = dM^4 + \\dots')} has neither a small point nor a local obstruction (an element of the Selmer group that may come from Sha). Sage's ${T('\\texttt{E.rank()}')} below goes further.</p>`;
+  return `<div class="card"><h4>Elliptic curve ${dsc ? badge(dsc.rank ? 'infinite' : 'complete', `rank ${dsc.rank}`) : c.rankLB ? badge('infinite', r > 1 ? `rank ≥ ${r}?` : 'rank ≥ 1') : badge('partial', 'elliptic curve')}</h4>${h}<ul class="refs">${['silverman', 'mazur77', 'cremona', 'lmfdb'].map(refItem).join('')}</ul></div>`;
 }
 function renderClasses() {
   const P = S.P; const el = $('#classes'); if (!P || !P.ok) { el.innerHTML = ''; return; }
@@ -2195,6 +2282,7 @@ function renderSolutions() {
 // S.X = { X (the engine's problem), cat, mplan, mres, pshape, pillai, notes, search }. The polynomial pipeline is off
 // (S.P.ok is false); renderAll, verdict and allSolutions hand over to the functions below.
 function runExpo(X) {
+  if (X.hasFact) { runFact(X); return; }
   const E = S.X = { X, cat: DE.xCatalan(X), mplan: DE.xMordellPlan(X), pshape: DE.xPillaiShape(X) };
   E.mres = expoMordell(E);
   E.notes = DE.xNotes(X, { mordell: E.mplan, catalan: !!E.cat, pillai: E.pshape ? { shape: E.pshape } : null });
@@ -2217,18 +2305,89 @@ function runExpo(X) {
     } catch (e) { if (e.message !== 'cancelled') { S.res.jobError = e.message; S.res.searching = S.res.solving = false; renderAll(); } }
   })();
 }
+/* factorials: n! with n >= 0. A congruence modulo m with n! = 0 (mod m) for n >= K(m) bounds n; x! + y! = z! by growth */
+function runFact(X) {
+  const E = S.X = { X, fact: true, cat: null, mplan: null, pshape: null, mres: null, notes: DE.xFactNotes(X), fsum: DE.xFactSum(X) };
+  S.code = factCode(X); S.cls = null;
+  renderAll(); plotSetup();
+  const id = S.runId;
+  (async () => {
+    try {
+      S.res.local = await jobs.run('xlocal', X, { timeMs: 2500 }); if (id !== S.runId) return; renderAll();
+      if (!S.res.local.obstruction) {
+        S.res.solving = true; renderAll();
+        E.fbound = await jobs.run('xfact', X, { timeMs: Math.max(3000, S.searchSec * 1000) }); if (id !== S.runId) return;
+        S.res.solving = false; renderAll();
+      }
+      if (expoSettled()) return;
+      S.res.searching = true; renderAll();
+      E.search = await jobs.run('xsearch', X, { timeMs: S.searchSec * 1000, maxExp: 120 }); if (id !== S.runId) return;
+      S.res.searching = false; renderAll();
+    } catch (e) { if (e.message !== 'cancelled') { S.res.jobError = e.message; S.res.searching = S.res.solving = false; renderAll(); } }
+  })();
+}
+function factCode(X) {
+  const V = X.vars, ev = V.filter((_, i) => X.fv[i]), Q = V.filter((_, i) => !X.fv[i]);
+  if (ev.length !== 1 || Q.length > 1 || X.ev.some((e, i) => e && !X.fv[i])) return null;
+  const n = ev[0], y = Q[0], eq = DE.xText(X), eqS = eq.replace(/\*\*/g, '^');
+  const sage = y ? `# Integer solutions of ${eqS} = 0 with ${n} >= 0: for each ${n}, solve exactly for ${y}.
+N = 60   # how far to look; the Analyzer's congruence argument (if any) says where to stop
+R.<${y}> = ZZ[]
+print("Equation: ${eqS} = 0, ${n} >= 0")
+count = 0
+for ${n} in range(0, N + 1):
+    f = R(${eqS})          # a polynomial in ${y} once ${n} is fixed
+    for r in f.roots(ZZ, multiplicities=False):
+        count += 1
+        print("%d. ${n} = %d, ${y} = %d   (check: %s)" % (count, ${n}, r, f(r) == 0))
+print("Solutions with ${n} <= %d: %d" % (N, count))` : `# Solutions of ${eqS} = 0 with ${n} >= 0
+N = 200
+sols = [${n} for ${n} in range(0, N + 1) if ${eqS} == 0]
+print("Values of ${n} <= %d that solve it:" % N)
+for i, s in enumerate(sols, 1):
+    print("%d. ${n} = %d" % (i, s))`;
+  const sympy = y ? `from sympy import symbols, factorial, Poly, roots
+${y} = symbols('${y}')
+N = 60
+print("Equation: ${eqS} = 0, ${n} >= 0; for each ${n} up to", N, "solve exactly for ${y}")
+count = 0
+for ${n} in range(0, N + 1):
+    p = Poly(${eq}, ${y})
+    for r in roots(p, filter='Z'):
+        count += 1
+        print(f"{count}. ${n} = {${n}}, ${y} = {r}")
+print("Solutions found:", count)` : `from sympy import factorial
+N = 200
+sols = [${n} for ${n} in range(0, N + 1) if ${eq} == 0]
+print("Values of ${n} <= %d that solve it:" % N, sols)`;
+  const magma = y ? `// Integer solutions of ${eqS} = 0 with ${n} >= 0
+R<${y}> := PolynomialRing(Integers());
+N := 60;
+for ${n} in [0..N] do
+  f := ${eqS.replace(/factorial\((\w+)\)/g, 'Factorial($1)')};
+  for r in Roots(f) do printf "${n} = %o, ${y} = %o\\n", ${n}, r[1]; end for;
+end for;` : `// ${eqS} = 0 with ${n} >= 0
+print [${n} : ${n} in [0..200] | ${eqS.replace(/factorial\((\w+)\)/g, 'Factorial($1)')} eq 0];`;
+  return { about: `Factorials grow too fast for most general methods; these scripts search ${n} up to a bound and solve exactly for the rest.`, sage, magma, sympy };
+}
+function factBoundText(E) {
+  const b = E.fbound, X = E.X;
+  const ys = b.y ? `$${DE.varTex(b.y)}$` : '';
+  return `If $${b.n} \\ge ${b.K}$ then $${b.m} \\mid ${b.n}!$ (${b.K} is the least $N$ with $${b.m} \\mid N!$), so every factorial term vanishes modulo ${b.m}, and the rest of the equation has no solution modulo ${b.m}${ys ? ' for any ' + ys : ''}. So $${b.n} \\le ${b.K - 1}$, and for each such $${b.n}$ the page solved ${ys ? 'exactly for ' + ys : 'the equation directly'}.`;
+}
 function expoMordell(E) {
   if (!E.mplan || !MT) return null; const rows = {};
   for (const c of E.mplan.cases) { const k = BigInt(c.K), a = k < 0n ? -k : k; if (a > 0n && a <= BigInt(MT.N) && MT.d[c.K]) rows[c.K] = MT.d[c.K][3]; }
   return DE.xMordellSolve(E.X, E.mplan, rows);
 }
-const expoSettled = () => { const E = S.X; return !!(E && ((E.cat && E.cat.settles) || (S.res.local && S.res.local.obstruction) || (E.mres && E.mres.solutions) || (E.pillai && E.pillai.done))); };
+const expoSettled = () => { const E = S.X; return !!(E && ((E.cat && E.cat.settles) || (S.res.local && S.res.local.obstruction) || (E.mres && E.mres.solutions) || (E.pillai && E.pillai.done) || (E.fbound && E.fbound.done))); };
 function expoSolutions() {
   const E = S.X; if (!E) return [];
   const seen = new Map(); const add = (v, src) => { const k = v.join(','); if (seen.has(k)) { seen.get(k).src.add(src); return; } if (DE.xVerify(E.X, v).ok) seen.set(k, { vals: v.map(String), src: new Set([src]) }); };
   if (E.cat) E.cat.sample.forEach(v => add(v, 'theorem'));
   if (E.mres && E.mres.solutions) E.mres.solutions.forEach(v => add(v, 'complete'));
   if (E.pillai && E.pillai.sols) E.pillai.sols.forEach(v => add(v, 'complete'));
+  if (E.fbound && E.fbound.done) E.fbound.sols.forEach(v => add(v, 'complete'));
   if (E.search) E.search.solutions.forEach(v => add(v, 'search'));
   return [...seen.values()];
 }
@@ -2264,6 +2423,9 @@ function expoVerdict() {
   if (r.local && r.local.obstruction) { const o = r.local.obstruction; return { b: 'none', t: 'No solutions.', cert: `Certificate: there is no solution modulo ${o.m}, whatever the exponents (powers modulo ${o.m} repeat with period dividing ${o.lam} once the exponent is at least ${o.pre}, and every case was checked).` }; }
   if (E.mres && E.mres.solutions) return { b: n ? 'complete' : 'none', basis: 'cited', relies: [MORDELL_RELIES], t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: `Proof: writing $${DE.varTex(E.X.vars[E.mplan.n])} = ${E.mplan.period}m + r$ turns the equation into ${E.mplan.period} Mordell curves, whose integral points are known exactly; see Certificates & checks.` };
   if (E.pillai && E.pillai.done) return { b: n ? 'complete' : 'none', basis: 'verified', t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: 'Proof: ' + expoPillaiText(E) };
+  if (E.fbound && E.fbound.done) return { b: n ? 'complete' : 'none', basis: 'verified', t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: 'Proof: ' + factBoundText(E) };
+  if (E.fsum && E.search) { const f = E.fsum; return { b: 'complete', basis: 'verified', t: `Complete: ${nSol(n)}.`, cert: `Proof: say $${f.x} \\le ${f.y}$. Since $${f.z}! > ${f.y}!$, $${f.z} \\ge ${f.y} + 1$, so $${f.z}! \\ge (${f.y} + 1)\\,${f.y}!$, while $${f.x}! + ${f.y}! \\le 2 \\cdot ${f.y}!$. Hence $${f.y} \\le 1$, so $${f.z}! = ${f.x}! + ${f.y}! = 2$ and $${f.z} = 2$; the search covered these values.` }; }
+  if (E.notes && E.notes.some(x => x.id === 'factsq') && E.search) return { b: 'complete', basis: 'cited', relies: ["Bertrand's postulate (a prime between n/2 and n)"], t: `Complete: ${nSol(n)}.`, cert: 'For $n \\ge 2$ a prime $p$ with $n/2 < p \\le n$ divides $n!$ exactly once, so $n!$ is not a square; the solutions with $n \\le 1$ are listed.' };
   if (r.solving) return { b: '', t: 'Solving exactly…', cert: '' };
   if (r.searching) return { b: '', t: 'Searching…', cert: '' };
   const s = E.search;
@@ -2284,20 +2446,23 @@ function renderExpo() {
     <div class="am-label">Integer solutions · ${mathText(evs.join(', ') + ' ≥ 0')}${cons.length ? ' · ' + mathText(cons.join(', ')) : ''}</div>
     <div class="bigeq">${tex(X.src[0], true)}</div>
     <div class="vline">${badge(v.b)}${v.basis ? ` <span class="basis ${v.basis}">${basisLabel(v)}</span>${tipBtn('basis-' + v.basis, 'What does ' + basisLabel(v) + ' mean?')}` : ''} ${richInline(v.t)}</div>${(v.reliesOn || []).length ? `<div class="note relies">Relies on ${v.reliesOn.map(x => rich(x).replace(/^<p>|<\/p>$/g, '')).join('; ')}.</div>` : ''}${v.cert ? `<div class="note">${rich(v.cert)}</div>` : ''}
-    <ul class="steps">${same ? '' : `<li>Normal form: ${tex(X.tex)}</li>`}<li>${tex(evs.join(', '))} ${evs.length === 1 ? 'is an exponent, so it ranges' : 'are exponents, so they range'} over the nonnegative integers${others.length ? `; ${tex(others.join(', '))} over the integers` : ''}.</li>${X.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
-    <div class="facts"><span>exponent variables <b>${esc(X.vars.filter((_, i) => X.ev[i]).join(', '))}</b></span><span>terms <b>${X.terms.length}</b></span></div></div>`;
+    <ul class="steps">${same ? '' : `<li>Normal form: ${tex(X.tex)}</li>`}<li>${tex(evs.join(', '))} ${X.hasFact ? (evs.length === 1 ? 'occurs in a factorial or an exponent, so it ranges' : 'occur in factorials or exponents, so they range') : evs.length === 1 ? 'is an exponent, so it ranges' : 'are exponents, so they range'} over the nonnegative integers${others.length ? `; ${tex(others.join(', '))} over the integers` : ''}.</li>${X.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
+    <div class="facts"><span>${X.hasFact ? 'factorial' : 'exponent'} variables <b>${esc(X.vars.filter((_, i) => X.ev[i]).join(', '))}</b></span><span>terms <b>${X.terms.length}</b></span></div></div>`;
   const card = (title, b, label, body, refs) => `<div class="card"><h4>${mathText(title)} ${badge(b, label)}</h4>${body}${(refs || []).length ? `<ul class="refs">${refs.map(refItem).join('')}</ul>` : ''}</div>`;
   const stat = { complete: ['complete', 'algorithm exists'], theorem: ['complete', 'settled'], finite: ['finite', 'finitely many'], partial: ['partial', 'partial theory'], open: ['open', 'open'] };
   $('#classes').innerHTML = `<div class="sec"><span class="am-label">Classification &amp; methods</span></div>` +
-    card('Exponential Diophantine equation', 'partial', 'no general method', `<p>Some variables are exponents. No algorithm is known that solves every exponential Diophantine equation; families are settled by special methods. The Analyzer tries: congruences over a full period of the exponents; for a square or cube equal to ${tex('c \\cdot A^n + d')}, the reduction of ${tex('n')} modulo 3 or 2 to Mordell curves; a modular sieve for two-term equations ${tex('c_1A^x + c_2B^y = c')}; Mihăilescu's theorem for Catalan's equation; and a bounded search.</p>`, ['bugeaudexp']) +
+    (E.fact ? card('Factorial Diophantine equation', 'partial', 'no general method', `<p>Some variables occur in factorials (they range over ${tex('n \\ge 0')}). No general method is known. The Analyzer tries: congruences, using that ${tex('m \\mid n!')} once ${tex('n')} reaches the least ${tex('N')} with ${tex('m \\mid N!')}, so the factorial terms vanish modulo ${tex('m')} and, if the rest has no root modulo ${tex('m')}, ${tex('n < N')}; a growth argument for ${tex('x! + y! = z!')}; and a bounded search, solving exactly for the remaining variable.</p>`, ['dabrowski96']) :
+    card('Exponential Diophantine equation', 'partial', 'no general method', `<p>Some variables are exponents. No algorithm is known that solves every exponential Diophantine equation; families are settled by special methods. The Analyzer tries: congruences over a full period of the exponents; for a square or cube equal to ${tex('c \\cdot A^n + d')}, the reduction of ${tex('n')} modulo 3 or 2 to Mordell curves; a modular sieve for two-term equations ${tex('c_1A^x + c_2B^y = c')}; Mihăilescu's theorem for Catalan's equation; and a bounded search.</p>`, ['bugeaudexp'])) +
     E.notes.map(nt => card(nt.title, (stat[nt.status] || stat.partial)[0], (stat[nt.status] || stat.partial)[1], `<p>${proseHtml(nt.text)}</p>`, nt.refs)).join('');
   const items = [];
   if (E.cat) items.push(`<div class="card"><h4>General solution</h4>${E.cat.lines.map(paramLine).join('')}${E.cat.settles ? '' : '<p class="note">With these constraints the Analyzer does not filter the families; the description above is for the stated domain.</p>'}</div>`);
   if (r.local && r.local.obstruction) { const o = r.local.obstruction; items.push(card('Local obstruction', 'none', 'certificate', `<p>No solution modulo ${o.m}. Modulo ${o.m}, each power repeats with period dividing ${o.lam} once its exponent is at least ${o.pre}, so finitely many cases cover every exponent; none of them works.</p>`)); }
-  else if (r.local) items.push(expoSettled() ? `<details class="card fold"><summary><h4>Congruences</h4><span class="note">not needed here; expand for the local checks</span></summary><p>Solvable modulo ${r.local.checked.join(', ')}.</p></details>` : card('Congruences', '', '', `<p>Solvable modulo ${r.local.checked.join(', ')} (every exponent checked over a full period). No obstruction from these moduli.</p>`));
+  else if (r.local) items.push(expoSettled() ? `<details class="card fold"><summary><h4>Congruences</h4><span class="note">not needed here; expand for the local checks</span></summary><p>Solvable modulo ${r.local.checked.join(', ')}.</p></details>` : card('Congruences', '', '', `<p>Solvable modulo ${r.local.checked.join(', ')} (${E.fact ? 'every factorial value checked up to where it vanishes modulo m' : 'every exponent checked over a full period'}). No obstruction from these moduli.</p>`));
   else items.push(card('Congruences', '', '', '<p class="note">Checking small moduli…</p>'));
   if (E.mplan) items.push(card('Reduction to Mordell curves', E.mres && E.mres.solutions ? 'complete' : 'partial', E.mres && E.mres.solutions ? 'proof' : MT ? 'incomplete' : 'loading table', expoMordellText(E), ['gpz', 'bennettghad']));
   if (E.pillai && E.pillai.done) items.push(card('Modular sieve', 'complete', 'proof', rich(expoPillaiText(E))));
+  if (E.fbound && E.fbound.done) items.push(card('Factorials vanish modulo ' + E.fbound.m, 'complete', 'proof', rich(factBoundText(E))));
+  else if (E.fbound && !E.fbound.done) items.push(card('Factorial bound', 'partial', 'no proof', `<p>${esc('Not available: ' + E.fbound.why + '.')}</p>`));
   else if (E.pillai && !E.pillai.done) items.push(card('Modular sieve', 'partial', 'no proof yet', `<p>${E.pillai.fail ? esc('Not applicable: ' + E.pillai.fail + '.') : 'The sieve found no combination of moduli that closes within the time limit. Linear forms in logarithms (Baker) bound the exponents in principle; the search below looks for solutions.'}</p>`));
   if (E.search) items.push(card('Search', 'partial', 'bounded', `<p>${richInline(expoCover(E.search))}${E.search.families.length ? ` For some exponents every value of the last variable works, e.g. at (${esc(E.search.families[0].map((z, i) => z === null ? X.vars[i] : X.vars[i] + ' = ' + z).join(', '))}).` : ''}</p>`));
   if (r.jobError) items.push(`<div class="card"><p class="msg bad">${esc(r.jobError)}</p></div>`);

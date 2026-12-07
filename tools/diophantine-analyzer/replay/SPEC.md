@@ -1,4 +1,4 @@
-# Diophantine Analyzer proof cards, schema version 1.2
+# Diophantine Analyzer proof cards, schema version 1.3
 
 A proof card is a JSON file that the [Diophantine Analyzer](https://affinemess.com/diophantine-analyzer.html) downloads for
 one verdict. It records the problem as it was analyzed, the solutions found, and each claim the verdict rests on, with
@@ -8,8 +8,9 @@ The format is our own, not a standard.
 
 ## Versioning
 
-- `schema_version` is `"MAJOR.MINOR"`, now `"1.2"`. `schema` is the schema's URL. 1.1 added `verdict.relies_on`; 1.2 added the
-  `conditional` basis and the `congruent-number` claim.
+- `schema_version` is `"MAJOR.MINOR"`, now `"1.3"`. `schema` is the schema's URL. 1.1 added `verdict.relies_on`; 1.2 added the
+  `conditional` basis and the `congruent-number` claim; 1.3 added the `bounded-region`, `form-split` and
+  `two-isogeny-descent` claims.
 - A minor bump adds optional fields or new claim kinds. A 1.x reader ignores fields it does not know and reports an unknown
   claim kind as not replayable.
 - A major bump means a 1.x reader could misread the card (a field renamed, its meaning changed). `replay_card.py` refuses
@@ -54,6 +55,9 @@ Every claim has `basis`, `kind` and `statement`; `replayed` (optional) says what
 | `classification` | `key`, `class`, `method`, `source`, `url`, `lean` | the equation's normalized key is the cited class's key |
 | `search` | `bound`, `bounded`, `solvedFor`, `rational`, `projective`, `theory` | exhaustive search over the bounded variables, solving exactly for `solvedFor`; every solution found is on the card |
 | `congruent-number` | `n`, `m` (squarefree class), `triangle` `{a, b, c, source}`, `tunnell` `{A, B, forms, N}`, `selmer_rank`, `relies_on` | `m` is the squarefree class of `n`; the triangle has a² + b² = c² and ab/2 = n exactly; Tunnell's counts and the 2-Selmer rank (Monsky's matrix) are recomputed. The theorems linking them to the verdict (Tunnell, Coates–Wiles, Monsky, Heegner) or the conjecture (BSD) are printed, not replayed |
+| `bounded-region` (1.3) | `bounds` `[Bx, By]`, `method` | one equation P(x, y) = 0 whose top-degree form is definite: F(t, 1) has no real root (Sturm count) and F(1, 0) ≠ 0; Res_y(P, ∂P/∂y) has no real root with \|x\| ≥ Bx, and likewise for y (so the compact real curve lies in the box); then every x in the box is tried, solving exactly for y |
+| `form-split` (1.3) | `factor` `[a, b]`, `m`, `lines` | the equation is F(x, y) = m with F a form divisible by L = ax + by; for each divisor k of m (both signs) the line L = k is parametrized and the integer roots of the resulting polynomial are found exactly; every solution found is on the card |
+| `two-isogeny-descent` (1.3) | `model` `{A, B}`, `isogenous` `{A, B}`, `image`, `image_isogenous` (rows `{d, in, point \| obstruction}`), `rank`, `weierstrass`, `torsion`, `torsion_points` | the two curves y² = x³ + Ax² + Bx are 2-isogenous; the rows are exactly the squarefree divisors d of B; each d in the image has a point (M, e, N) on N² = dM⁴ + AM²e² + (B/d)e⁴; each other d has no real point or no p-primitive (M, e) making the quartic a square mod p^k; and 2^(rank+2) is the product of the image sizes. The change of model and the torsion group are not replayed |
 | `computation`, `reference`, `literature` | `refs` (literature) | printed, not replayed |
 
 Polynomials are strings in SymPy syntax over the card's variables (`^` and `**` both mean a power). In certificates, `x`

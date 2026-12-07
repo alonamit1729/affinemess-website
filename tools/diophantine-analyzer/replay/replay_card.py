@@ -255,13 +255,96 @@ def check_congruent(c):
         report(s == c['selmer_rank'], f"2-Selmer rank by Monsky's matrix: s(m) = {s}")
     print('    (the theorems that turn these numbers into a verdict are cited, not replayed: ' + '; '.join(c.get('relies_on', [])) + ')' if c.get('relies_on') else '    (no cited theorem needed: an explicit triangle settles it)')
 
+def listed_set():
+    return {tuple(str(sp.Rational(Fraction(v))) for v in s['values']) for s in card['solutions']}
+
+def check_bounded_region(c):  # P(x, y) = 0 whose top-degree form is definite: the real curve is compact
+    if dom != 'Z' or len(X) != 2 or len(eqs) != 1: report(None, 'not a single equation in two integer variables'); return
+    f = eqs[0]; x, y = X; t = sp.Symbol('t'); d = sp.Poly(f, x, y).total_degree()
+    top = sum(m for m in sp.Add.make_args(sp.expand(f)) if sp.Poly(m, x, y).total_degree() == d)
+    ft = sp.Poly(top.subs({x: t, y: 1}), t)
+    report(ft.degree() == d and ft.count_roots() == 0, f'the top form {top} has no real linear factor (Sturm count of real roots of F(t, 1) = 0, F(1, 0) != 0)')
+    B = [int(b) for b in c['bounds']]
+    for i, (u, w) in enumerate([(x, y), (y, x)]):
+        res = sp.Poly(sp.resultant(f, sp.diff(f, w), w), u)
+        if res.is_zero: report(False, f'the resultant eliminating {w} vanishes identically'); return
+        n = res.count_roots(B[i], None) + res.count_roots(None, -B[i])
+        report(n == 0, f'Res_{w}(P, dP/d{w}) has no real root with |{u}| >= {B[i]}, so |{u}| < {B[i]} on the curve')
+    if (2 * B[0] + 1) > WORK: report(None, 'box exceeds --max-work'); return
+    found, missing, listed = 0, [], listed_set()
+    for a in range(-B[0], B[0] + 1):
+        rs = int_roots(sp.expand(f.subs(x, a)), y)
+        if rs is None: report(False, f'{y} free at {x} = {a}'); return
+        for b in rs:
+            vals = [sp.Integer(a), sp.Integer(b)]
+            if ok_point(vals): continue
+            found += 1
+            if tuple(str(v) for v in vals) not in listed: missing.append((a, b))
+    report(not missing, f'every |{x}| <= {B[0]} checked, {y} solved exactly: {found} solution(s), all on the card\'s list' if not missing else f'missing from the card: {missing[:5]}')
+
+def check_form_split(c):  # F(x, y) = m with a rational linear factor L = a x + b y of the form F
+    if dom != 'Z' or len(X) != 2 or len(eqs) != 1: report(None, 'not a single equation in two integer variables'); return
+    f = eqs[0]; x, y = X; a, b = (int(v) for v in c['factor']); m = int(c['m']); L = a * x + b * y
+    F = sp.expand(f + m)
+    q, r = sp.div(sp.Poly(F, x, y), sp.Poly(L, x, y))
+    report(r.is_zero and all(sp.Poly(mm, x, y).total_degree() > 0 for mm in sp.Add.make_args(F)), f'the equation is F = {m} with F a form divisible by {L} (cofactor {q.as_expr()})')
+    g, u0, v0 = sp.gcdex(a, b)[2], sp.gcdex(a, b)[0], sp.gcdex(a, b)[1]
+    t = sp.Symbol('t'); found, missing, listed = 0, [], listed_set()
+    for k in sp.divisors(abs(m)):
+        for kk in (k, -k):
+            x0, y0 = u0 * kk / g, v0 * kk / g
+            if x0.q != 1 or y0.q != 1: continue
+            rs = int_roots(sp.expand(F.subs({x: x0 + b * t, y: y0 - a * t}, simultaneous=True) - m), t)
+            if rs is None: report(False, f'a whole line {L} = {kk} solves it'); return
+            for tt in rs:
+                vals = [sp.Integer(x0 + b * tt), sp.Integer(y0 - a * tt)]
+                if ok_point(vals): continue
+                found += 1
+                if tuple(str(v) for v in vals) not in listed: missing.append(tuple(vals))
+    report(not missing, f'every line {L} = k with k | {m}, solved exactly: {found} solution(s), all on the card\'s list' if not missing else f'missing from the card: {missing[:5]}')
+
+def check_descent(c):  # 2-isogeny descent: y^2 = x^3 + A x^2 + B x and y^2 = x^3 - 2A x^2 + (A^2 - 4B) x
+    def side(A, B, rows, nm):
+        ds = set()
+        for p in sp.factorint(abs(B)):
+            ds |= {d * p for d in ds} | {p}
+        ds = {1} | ds; ds |= {-d for d in ds}
+        got = {int(w['d']) for w in rows}
+        report(got == ds, f'{nm}: the candidates d are exactly the {len(ds)} squarefree divisors of {B} (both signs)')
+        n = 0
+        for w in rows:
+            d = int(w['d']); e4 = B // d
+            if w['in']:
+                M, e, N = (int(t) for t in w['point'])
+                okp = N * N == d * M**4 + A * M * M * e * e + e4 * e**4 and (M, e) != (0, 0)
+                report(okp, f'{nm}: d = {d} is in the image: N^2 = d M^4 + A M^2 e^2 + (B/d) e^4 at (M, e, N) = ({M}, {e}, {N})'); n += 1
+            else:
+                ob = w['obstruction']
+                if ob['p'] == 'inf':
+                    okr = d < 0 and e4 < 0 and not (A > 0 and A * A - 4 * B > 0)
+                    report(okr, f'{nm}: d = {d}: the quartic is negative for real M, e not both 0')
+                else:
+                    p, k = int(ob['p']), int(ob['k']); q = p**k
+                    sq = bytearray(q)
+                    for y in range(q): sq[y * y % q] = 1
+                    Q = lambda M, e: (d * M**4 + A * M * M * e * e + e4 * e**4) % q
+                    bad = any(sq[Q(M, 1)] for M in range(q)) or any(sq[Q(1, e)] for e in range(0, q, p))
+                    report(not bad, f'{nm}: d = {d}: no p-primitive (M, e) makes the quartic a square mod {p}^{k}')
+        return n
+    A, B = int(c['model']['A']), int(c['model']['B']); A2, B2 = int(c['isogenous']['A']), int(c['isogenous']['B'])
+    report(A2 == -2 * A and B2 == A * A - 4 * B and B != 0 and B2 != 0, f'the curves y^2 = x^3 + {A}x^2 + {B}x and y^2 = x^3 + {A2}x^2 + {B2}x are 2-isogenous and smooth')
+    n1 = side(A, B, c['image'], 'alpha'); n2 = side(A2, B2, c['image_isogenous'], "alpha'")
+    report(n1 * n2 == 2 ** (int(c['rank']) + 2), f'2^(r+2) = {n1} * {n2}, so r = {c["rank"]}')
+    report(None, f"the model's link to the equation (Weierstrass {c['weierstrass']}) and the torsion group {c['torsion']} are not replayed")
+
 print(f"Problem ({dom}{', ' + ', '.join(sorted(cons)) if cons else ''}): " + '; '.join(prob['equations']))
 v = card['verdict']
 print(f"Verdict: {v['text']}  [{v.get('basis_meaning') or v.get('basis')}]")
 for c in card['claims']:
     print(f"- {c['kind']} ({c['basis']}): {c['statement']}")
     fn = {'solutions': check_solutions, 'congruence': check_congruence, 'quadratic-certificate': check_quadratic, 'reciprocity-certificate': check_reciprocity,
-          'classification': check_classification, 'search': check_search, 'congruent-number': check_congruent}.get(c['kind'])
+          'classification': check_classification, 'search': check_search, 'congruent-number': check_congruent,
+          'bounded-region': check_bounded_region, 'two-isogeny-descent': check_descent, 'form-split': check_form_split}.get(c['kind'])
     if fn: fn(c)
     else: report(None, c.get('replayed') or 'not replayable: ' + c['basis'])
 print('FAILED' if fails else 'All replayed checks passed.')

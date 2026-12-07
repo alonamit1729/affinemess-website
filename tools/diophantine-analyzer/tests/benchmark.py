@@ -60,7 +60,10 @@ async def main():
             t0 = time.time(); await pg.wait_for_timeout(600)
             while time.time() - t0 < SEC * 3 + 10:
                 s = await pg.evaluate('window.__dio.state()')
-                if not s['busy'] and not (s['t'] or '').startswith(('Searching', 'Solving', 'Analyzing')): break
+                if not s['busy'] and not (s['t'] or '').startswith(('Searching', 'Solving', 'Analyzing')):
+                    await pg.wait_for_timeout(800)  # settled only if nothing changes meanwhile (a slow job can start late under load)
+                    s2 = await pg.evaluate('window.__dio.state()')
+                    if (s2['t'], s2['n'], s2['busy']) == (s['t'], s['n'], s['busy']): break
                 await pg.wait_for_timeout(400)
             s = await pg.evaluate('window.__dio.state()')
             res, why = score(c, s)
