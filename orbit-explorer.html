@@ -380,7 +380,9 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
       <p>Order the positive integers like this:</p>
       <div class="ord">$$3 \triangleright 5 \triangleright 7 \triangleright 9 \triangleright \cdots \triangleright 2\cdot 3 \triangleright 2\cdot 5 \triangleright \cdots \triangleright 4\cdot 3 \triangleright 4\cdot 5 \triangleright \cdots \triangleright 2^k\cdot 3 \triangleright \cdots \triangleright 2^3 \triangleright 2^2 \triangleright 2 \triangleright 1$$</div>
       <p>Odd numbers first, then twice the odds, then four times the odds, and so on, with the powers of 2 last, in decreasing order. <em>Sharkovsky's theorem</em> (1964): if a continuous map of an interval into $\mathbb{R}$ has a point of least period $m$, it has points of least period $n$ for every $n$ with $m \triangleright n$. In particular, period 3 forces every period (Li and Yorke rediscovered this in 1975 under the title <i>Period three implies chaos</i>). The theorem is sharp: for every $m$ there is a continuous map whose set of periods is exactly $\{n : m \trianglerighteq n\}$. The example <span class="m">pl(x, 1,3, 2,5, 3,4, 4,2, 5,1)</span> is the classic one with period 5 and no period 3.</p>
-      <p>The proof only looks at the intervals between consecutive points of the given orbit and how $f$ stretches them over each other. So it is enough that $f$ is continuous on the smallest interval containing that orbit, and the forced orbits live inside that interval too. The applet uses exactly this: it takes the Sharkovsky-strongest period it found (among cycles confirmed beyond rounding, never a provisional one), checks numerically that $f$ has no jumps or poles on the span of a witnessing orbit, and lights up every period that orbit forces, including periods beyond your search bound. Forced periods that the numerical search did not find are not errors in the theorem; they exist, usually in very thin windows.</p>
+      <p>It is enough that $f$ is continuous on the smallest interval $[a, b]$ containing the given orbit; $f$ need not map $[a, b]$ into itself, and the forced orbits lie in $[a, b]$ too. To see this, clamp: let $\pi(t) = \max(a, \min(b, t))$. Then $\pi \circ f$ is a continuous map of $[a, b]$ into itself with the same orbit, so the theorem applies to it. A periodic orbit of $\pi \circ f$ that contains $a$ or $b$ is the given orbit itself, since $a$ and $b$ lie on it. Every other one stays in the open interval $(a, b)$, so the clamp never acts on it, and it is an orbit of $f$ with the same least period.</p>
+      <p>The applet lights up forced periods only when both hypotheses are <em>proved</em>: the orbit is a cycle of least period exactly $m$, and $f$ is continuous on its span. A rational cycle is checked in exact arithmetic. An irrational one gets a validated bracket: a tiny interval $B$ with rational ends on which $f^m(x) - x$ changes sign, and which $f^d$ maps away from itself for every proper divisor $d$ of $m$, all in interval arithmetic with outward rounding. Continuity is proved from the formula, not from samples. Polynomials and rational functions are handled exactly (no denominator may vanish on the span, which Sturm sequences decide), as are continuous functions such as $\sin$ and $|x|$ and the domains of $\sqrt{\ }$ and $\log$. For branches, the applet finds every point where a comparison, <span class="m">if</span>, <span class="m">floor</span> or a repeated <span class="m">pl</span> knot can switch. At each one it computes the two one-sided limits and the value exactly, and they must agree. When a proof is out of reach, the applet says so and shows, with dashed outlines, what the theorem would give if the hypotheses hold. It never turns that into a guarantee. Forced periods that the numerical search did not find are not errors in the theorem; they exist, usually in very thin windows.</p>
+      <p>Continuity matters even at a single point. The map $x + 1$ for $x \le 1$, $4 - 2x$ beyond, has the 3-cycle $0 \to 1 \to 2$, so it has every period. Change one value, $f(4/3) = 0$: the 3-cycle survives, but the only fixed point, $4/3$, is gone. Both maps are among the examples, next to $1/(1-x)$, whose real 3-cycles all straddle the pole at $1$.</p>
       <p>A corollary worth knowing: if a continuous map has only finitely many periods, they are $1, 2, 4, \ldots, 2^k$. The logistic map at $r = 3.5$ is an example.</p>
 
       <h3>Exact values</h3>
@@ -402,7 +404,7 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
       <p>Use <span class="m">x</span> (or <span class="m">z</span>), numbers, <span class="m">+ − * / ^</span>, implicit multiplication (<span class="m">3x</span>, <span class="m">r x(1-x)</span>), constants <span class="m">pi</span>, <span class="m">e</span>, <span class="m">i</span>. Functions: <span class="m">sin cos tan exp log sqrt abs floor ceil round sign frac min max mod gcd</span>, and the hyperbolic and inverse trig functions. <span class="m">a % b</span> is the remainder in $[0, b)$. Comparisons <span class="m">&lt; &lt;= == != &gt;= &gt;</span> give 1 or 0, and <span class="m">if(cond, a, b)</span> picks a branch. <span class="m">pl(x, x1,y1, x2,y2, …)</span> is the piecewise-linear map through the given points. Single letters such as <span class="m">r</span>, <span class="m">c</span>, <span class="m">a</span>, <span class="m">k</span> become parameters with sliders; their boxes accept fractions like <span class="m">-29/16</span>, which stay exact over $\mathbb{Z}$ and $\mathbb{Q}$. The box takes plain text. While you type, a typeset preview under the box shows the formula as it was understood (with the parameters and their values), or, if it does not parse, what went wrong with the spot marked; the panel keeps the typeset formula once it is computed.</p>
 
       <h3>Fine print</h3>
-      <p>On $\mathbb{R}$ and $\mathbb{C}$ everything is floating point. Roots are verified by their residual, and a root counts as a point of least period $n$ only if it is located well enough (by how far from it $f^n(x) - x$ stays within rounding noise) to be told apart from every point of lower period. Near a multiple root, as at a period-doubling, that fails, and the root is not counted. A cycle that is real but cannot be confirmed by a sign change, such as a tangential one, is marked <i>provisional</i> and is never used for Sharkovsky's theorem. Discontinuities are detected numerically, and two cycles closer than about $10^{-8}$ are merged. Convergence of a sample orbit is declared when it comes within $10^{-10}$ of an attracting cycle, or when it repeats itself to $10^{-9}$ with some period up to $\max(N, 64)$; neutral cycles get a looser test, since orbits creep toward them. On $\mathbb{Z}$ and $\mathbb{Q}$ only the explicitly listed operations are exact; a formula with <span class="m">sqrt</span> or <span class="m">sin</span> over $\mathbb{Z}$ falls back to floating point and must land on integers.</p>
+      <p>On $\mathbb{R}$ and $\mathbb{C}$ everything is floating point. Roots are verified by their residual, and a root counts as a point of least period $n$ only if it is located well enough (by how far from it $f^n(x) - x$ stays within rounding noise) to be told apart from every point of lower period. Near a multiple root, as at a period-doubling, that fails, and the root is not counted. A cycle that cannot be confirmed by a sign change, such as a tangential one, is marked <i>provisional</i>. All of this is numerical evidence: the census can miss cycles, and near a jump it can even list a false one. Guarantees rest only on the proofs described under Sharkovsky's theorem, which can confirm a provisional cycle (a rational one, say) and can refuse a confident-looking one. A cycle in the list says <i>exact cycle</i> or <i>cycle proved</i> when it was proved; the table says <i>not certified</i> for a period whose cycles were found but not proved. The proof engine is sound but deliberately incomplete. For example, it has no rigorous bounds for $\sin$, $\cos$ or $\exp$ yet, so an irrational cycle of a map built from them stays unproved, and a comparison that switches at an irrational point is not handled. When $f^n(x) = x$ seems to hold on whole intervals, the census shows $\infty$ only if $f^n$ is exactly the identity as a rational function and no lower iterate is; otherwise it shows a question mark. Two cycles closer than about $10^{-8}$ are merged. Convergence of a sample orbit is declared when it comes within $10^{-10}$ of an attracting cycle, or when it repeats itself to $10^{-9}$ with some period up to $\max(N, 64)$; neutral cycles get a looser test, since orbits creep toward them. On $\mathbb{Z}$ and $\mathbb{Q}$ only the explicitly listed operations are exact; a formula with <span class="m">sqrt</span> or <span class="m">sin</span> over $\mathbb{Z}$ falls back to floating point and must land on integers.</p>
     </aside>
   </div>
 </div>
@@ -969,6 +971,13 @@ function sharkCmp(a, b) {
   return 0;
 }
 function sharkForces(m, n) { return sharkCmp(m, n) <= 0; }
+/* the odd periods before an odd m, about which the theorem is silent */
+function sharkSilent(m) {
+  const [k, o] = v2(m);
+  if (k || o <= 3) return '';
+  const odd = []; for (let q = 3; q < o; q += 2) odd.push(q);
+  return odd.length === 1 ? 'period ' + odd[0] : 'periods ' + (odd.length <= 4 ? odd.slice(0, -1).join(', ') + ' and ' + odd[odd.length - 1] : '3, 5, …, ' + (o - 2));
+}
 function sharkDescribe(m) {
   const [k, o] = v2(m);
   if (o === 1) {
@@ -979,14 +988,15 @@ function sharkDescribe(m) {
     if (o === 3) return 'every period $n \\ge 1$';
     const odd = []; for (let q = 3; q < o; q += 2) odd.push(q);
     const ex = odd.length <= 4 ? (odd.length === 1 ? '' + odd[0] : odd.slice(0, -1).join(', ') + ' and ' + odd[odd.length - 1]) : '3, 5, …, ' + (o - 2);
-    return 'every period except ' + ex;
+    return 'every period other than ' + ex;
   }
   const tk = 1 << k, tk1 = 1 << (k + 1);
   return 'every power of 2, every multiple of ' + tk1 + ', and $' + tk + 'q$ for odd $q \\ge ' + o + '$';
 }
 
-/* ===================== continuity on an interval (numerical) ===================== */
-function continuityOn(f, p, q, structCont, K) {
+/* ===================== discontinuities on an interval: a numerical scan, not a proof ===================== */
+/* Finite samples can miss a removable point, a narrow pulse or a tiny jump; certifyContinuity (below) is the proof. */
+function scanForDiscontinuities(f, p, q, structCont, K) {
   K = K || 2000;
   if (!(q > p)) {
     const y = f(p);
@@ -1030,11 +1040,12 @@ function continuityOn(f, p, q, structCont, K) {
 /* ===================== real periodic orbits ===================== */
 function divisors(n) { const d = []; for (let k = 1; k <= n; k++) if (n % k === 0) d.push(k); return d; }
 
-/* Is r, with orbit o, a point of least period n beyond rounding?
+/* Numerical confidence only, never a proof (see certifyCycle for that).
+   Is r, with orbit o, a point of least period n beyond rounding?
    rho: how far from r the computed f^n(x) - x is still lost in rounding noise, i.e. how well r is located.
    ok: no proper divisor d has f^d(x) = x anywhere in [r - rho, r + rho] (to first order), so the period
    is n; sure: also a sign change across that interval (a root of odd multiplicity) and a wide margin. */
-function certifyRealRoot(f, deriv, r, o, n, domain) {
+function numericRootCheck(f, deriv, r, o, n, domain) {
   const EPS = 2.3e-16, sc = 1 + Math.abs(r);
   const ds = [];
   let err = 0;
@@ -1129,7 +1140,7 @@ async function findRealCycles(f, opt) {
     for (const x of rot) insert(P, x, orb);
   }
 
-  const certifyReal = (r, o, n) => certifyRealRoot(f, deriv, r, o, n, domain);
+  const certifyReal = (r, o, n) => numericRootCheck(f, deriv, r, o, n, domain);
 
   function bisect(a, b, ga, n) {
     for (let it = 0; it < 200; it++) {
@@ -1172,8 +1183,7 @@ async function findRealCycles(f, opt) {
       if (Math.abs(g[j]) <= 1e-11 * (1 + Math.abs(xs[j]))) tiny++;
     }
     if (tiny > Math.max(50, G * 0.01)) {
-      per(n).continuum = true;
-      notes.push('$f^{' + n + '}(x) = x$ on whole intervals (period-' + n + ' points form a continuum); skipped');
+      per(n).continuum = true;   // f^n is numerically the identity on much of the window: see certifyIterateIdentity
       continue;
     }
     let found = 0;
@@ -1205,8 +1215,9 @@ async function findRealCycles(f, opt) {
   return { periods: out, notes, leftDomain, lo, hi, G };
 }
 
-/* Sharkovsky: strongest found period with a certified (not provisional) orbit whose hull carries a continuous f */
-function sharkovskyAnalysis(periods, f, structCont) {
+/* Sharkovsky, numerically: strongest found period with a non-provisional orbit whose hull passes the scan.
+   Evidence only: the guarantees shown come from certifiedSharkovsky. */
+function numericalSharkovsky(periods, f, structCont) {
   const ps = periods.filter(P => P.orbits.length).map(P => P.p).sort(sharkCmp);
   const rejected = [];
   for (const p of ps) {
@@ -1215,12 +1226,973 @@ function sharkovskyAnalysis(periods, f, structCont) {
     for (let i = 0; i < tryN; i++) {
       const o = P.orbits[i];
       if (o.provisional) continue;   // not established beyond rounding: no guarantee rests on it
-      const c = continuityOn(f, o.min, o.max, structCont);
+      const c = scanForDiscontinuities(f, o.min, o.max, structCont);
       if (c.ok) return { best: p, witness: o, rejected };
       if (rejected.length < 3) rejected.push({ p, orbit: o, why: c });
     }
   }
   return { best: null, witness: null, rejected };
+}
+
+/* ===================== certification: proofs, not samples ===================== */
+/* Everything below is exact (BigInt rationals) or rigorously rounded outward. Each routine answers
+   'proved', 'disproved' (with a witness) or 'unknown'; unknown never authorizes a theorem.
+   Semantics are those of the real evaluator, read mathematically: decimals and parameters are the
+   rationals typed, pi and e are the real constants, division by zero, sqrt/log/asin/acos outside
+   their domains, tan at its poles and x^(p/q) (q > 1) of a negative x are undefined, if() is lazy. */
+class Unknown extends Error { constructor(why) { super(why); this.unknownProof = true; } }
+class Undef extends Error { constructor(why, at) { super(why); this.undefProof = true; this.at = at; } }
+const unk = why => { throw new Unknown(why); };
+let CTX = null;
+function withCtx(Pq, opt, fn) {
+  if (CTX) return fn();
+  CTX = { Pq: Pq || {}, rf: new Map(), pl: new Map(), cache: new Map(), ops: 0, t0: Date.now(), ms: (opt && opt.ms) || 1500, prec: 0 };
+  try { return fn(); } finally { CTX = null; }
+}
+function spend(k) {
+  CTX.ops += k || 1;
+  if ((CTX.ops & 1023) === 0 && Date.now() - CTX.t0 > CTX.ms) unk('time budget used up');
+}
+const QZ = Q.ZERO, Q1 = Q.ONE, QH = { n: 1n, d: 2n };
+const qmid = (a, b) => Q.make(a.n * b.d + b.n * a.d, 2n * a.d * b.d);
+const qmin = (a, b) => Q.cmp(a, b) <= 0 ? a : b, qmax = (a, b) => Q.cmp(a, b) >= 0 ? a : b;
+const qsgn = a => a.n > 0n ? 1 : a.n < 0n ? -1 : 0;
+const qeq = (a, b) => Q.cmp(a, b) === 0;
+function dblToQ(x) {
+  if (!isFinite(x)) return null;
+  let e = 0n;
+  while (!Number.isInteger(x)) { x *= 2; e++; }
+  return Q.make(BigInt(x), 1n << e);
+}
+/* small rationals near a double: continued-fraction convergents */
+function ratNear(x, tol) {
+  if (!isFinite(x)) return null;
+  let r = x, p0 = 0n, q0 = 1n, p1 = 1n, q1 = 0n;
+  for (let i = 0; i < 60; i++) {
+    const a = Math.floor(r);
+    if (!isFinite(a) || Math.abs(a) > 1e15) return null;
+    const A = BigInt(a);
+    [p0, p1] = [p1, A * p1 + p0]; [q0, q1] = [q1, A * q1 + q0];
+    if (q1 > 10000000n) return null;
+    if (Math.abs(x - Number(p1) / Number(q1)) <= tol * (1 + Math.abs(x))) return Q.make(p1, q1);
+    const f = r - a; if (f < 1e-15) return null;
+    r = 1 / f;
+  }
+  return null;
+}
+
+/* ---------- polynomials over Q: arrays of rationals, constant term first ---------- */
+const pTrim = a => { while (a.length && a[a.length - 1].n === 0n) a.pop(); return a; };
+const pc = (a, i) => a[i] || QZ;
+function pAdd(a, b) { const r = []; for (let i = 0; i < Math.max(a.length, b.length); i++) r.push(Q.add(pc(a, i), pc(b, i))); return pTrim(r); }
+function pSub(a, b) { const r = []; for (let i = 0; i < Math.max(a.length, b.length); i++) r.push(Q.sub(pc(a, i), pc(b, i))); return pTrim(r); }
+const pNeg = a => a.map(Q.neg);
+const pScale = (a, c) => c.n === 0n ? [] : a.map(v => Q.mul(v, c));
+function pMul(a, b) {
+  if (!a.length || !b.length) return [];
+  spend(a.length * b.length);
+  const r = new Array(a.length + b.length - 1).fill(QZ);
+  for (let i = 0; i < a.length; i++) if (a[i].n !== 0n) for (let j = 0; j < b.length; j++) r[i + j] = Q.add(r[i + j], Q.mul(a[i], b[j]));
+  return pTrim(r);
+}
+function pEval(a, x) { let y = QZ; for (let i = a.length - 1; i >= 0; i--) y = Q.add(Q.mul(y, x), a[i]); spend(a.length); return y; }
+const pDeriv = a => pTrim(a.slice(1).map((v, k) => Q.mul(v, Q.int(k + 1))));
+function pDivmod(a, b) {
+  const db = b.length - 1, lc = b[db], r = a.slice(), q = [];
+  spend(a.length * b.length);
+  for (let k = r.length - 1 - db; k >= 0; k--) {
+    const c = Q.div(r[k + db], lc); q[k] = c;
+    if (c.n !== 0n) for (let j = 0; j <= db; j++) r[k + j] = Q.sub(r[k + j], Q.mul(c, b[j]));
+  }
+  for (let k = 0; k < q.length; k++) if (!q[k]) q[k] = QZ;
+  return [pTrim(q), pTrim(r.slice(0, Math.max(0, db)))];
+}
+/* the same polynomial times a positive rational, with coprime integer coefficients (signs unchanged) */
+function pPrim(a) {
+  if (!a.length) return a;
+  let L = 1n; for (const v of a) L = blcm(L, v.d);
+  const ints = a.map(v => v.n * (L / v.d));
+  let g = 0n; for (const v of ints) g = bgcd(g, v);
+  return ints.map(v => ({ n: v / g, d: 1n }));
+}
+const pMonic = a => pScale(a, Q.div(Q1, a[a.length - 1]));
+function pGcd(a, b) {
+  a = pPrim(a); b = pPrim(b);
+  while (b.length) { const r = pDivmod(a, b)[1]; a = b; b = pPrim(r); }
+  return a.length ? pMonic(a) : a;
+}
+const pBits = a => a.reduce((s, v) => s + bitlen(v.n) + bitlen(v.d), 0);
+
+/* ---------- real roots: Sturm sequences ---------- */
+function sqfree(p) { const g = pGcd(p, pDeriv(p)); return g.length > 1 ? pDivmod(p, g)[0] : p; }
+function sturm(s) {
+  const ch = [pPrim(s), pPrim(pDeriv(s))];
+  while (ch[ch.length - 1].length > 1) {
+    const r = pDivmod(ch[ch.length - 2], ch[ch.length - 1])[1];
+    if (!r.length) break;
+    ch.push(pPrim(pNeg(r)));
+  }
+  return ch;
+}
+function sVar(ch, x) {
+  let v = 0, last = 0;
+  for (const p of ch) { if (!p.length) continue; const s = qsgn(pEval(p, x)); if (!s) continue; if (last && s !== last) v++; last = s; }
+  return v;
+}
+/* roots of p in the open interval (l, h), each as {x} (exact) or {a, b} (a simple root of the squarefree part
+   strictly inside, nonzero there at a and b), sorted */
+function isolate(p, l, h) {
+  if (p.length - 1 > 40 || pBits(p) > 20000) unk('polynomial too large to isolate its roots');
+  const s = sqfree(p), ch = sturm(s), out = [];
+  const z = x => pEval(s, x).n === 0n;
+  const cnt = (a, b) => sVar(ch, a) - sVar(ch, b) - (z(b) ? 1 : 0);
+  (function rec(a, b, n, depth) {
+    if (n <= 0) return;
+    if (depth > 400) unk('roots too close together');
+    if (n === 1 && !z(a) && !z(b)) { out.push({ a, b }); return; }
+    const m = qmid(a, b), nl = cnt(a, m), zm = z(m);
+    rec(a, m, nl, depth + 1);
+    if (zm) out.push({ x: m });
+    rec(m, b, n - nl - (zm ? 1 : 0), depth + 1);
+  })(l, h, cnt(l, h), 0);
+  return out;
+}
+/* a zero of p in the closed [l, h] (a point or an isolating interval), or null */
+function zeroIn(p, l, h) {
+  if (!p.length) return l;
+  if (pEval(p, l).n === 0n) return l;
+  if (Q.cmp(l, h) === 0) return null;
+  if (pEval(p, h).n === 0n) return h;
+  if (p.length === 1) return null;
+  const it = isolate(p, l, h)[0];
+  return it ? (it.x || [it.a, it.b]) : null;
+}
+function zeroOpen(p, l, h) {
+  if (!p.length) return qmid(l, h);
+  if (p.length === 1) return null;
+  const it = isolate(p, l, h)[0];
+  return it ? (it.x || [it.a, it.b]) : null;
+}
+/* signs taken by p on [l, h] (or on (l, h) if open): a rational witness for each of neg / zero / pos */
+function chart(p, l, h, open) {
+  const res = { neg: null, zero: null, pos: null };
+  const see = x => { const s = qsgn(pEval(p, x)); if (s < 0) res.neg = res.neg || x; else if (s > 0) res.pos = res.pos || x; else res.zero = res.zero || x; };
+  if (!p.length) { res.zero = open ? qmid(l, h) : l; return res; }
+  if (Q.cmp(l, h) === 0) { see(l); return res; }
+  if (!open) { see(l); see(h); }
+  if (p.length === 1) { see(qmid(l, h)); return res; }
+  let prev = l;
+  for (const it of isolate(p, l, h)) {
+    const a = it.x || it.a;
+    see(qmid(prev, a));
+    if (it.x) see(it.x); else res.zero = res.zero || [it.a, it.b];
+    prev = it.x || it.b;
+  }
+  see(qmid(prev, h));
+  return res;
+}
+
+/* ---------- f as a rational function P/Q, with the polynomials S that must not vanish ---------- */
+/* invariant: at x, the expression is defined iff no s in S vanishes, and then it equals P(x)/Q(x), Q(x) != 0 */
+function rfMake(P, Qp, S) {
+  if (!Qp.length) return { P: [], Q: [Q1], S: S.concat([[]]) };
+  if (!P.length) return { P: [], Q: [Q1], S };
+  const g = pGcd(P, Qp);
+  if (g.length > 1) { P = pDivmod(P, g)[0]; Qp = pDivmod(Qp, g)[0]; }
+  const lc = Qp[Qp.length - 1];
+  if (!(lc.n === 1n && lc.d === 1n)) { const c = Q.div(Q1, lc); P = pScale(P, c); Qp = pScale(Qp, c); }
+  if (P.length > 61 || Qp.length > 61 || pBits(P) + pBits(Qp) > 30000) unk('rational function too large');
+  return { P, Q: Qp, S };
+}
+function ratForm(n) {
+  if (CTX.rf.has(n)) return CTX.rf.get(n);
+  let r = null;
+  try { r = rf(n); } catch (e) { if (!e.unknownProof && e.kind !== 'undef' && e.kind !== 'overflow') throw e; r = null; }
+  CTX.rf.set(n, r);
+  return r;
+}
+function rf(n) {
+  spend();
+  switch (n.t) {
+    case 'num': return { P: pTrim([Q.lit(n.s)]), Q: [Q1], S: [] };
+    case 'q': return { P: pTrim([n.q]), Q: [Q1], S: [] };
+    case 'atom':
+      if (n.s === 'x' || n.s === 'z') return { P: [QZ, Q1], Q: [Q1], S: [] };
+      if (CTX.Pq[n.s]) return { P: pTrim([CTX.Pq[n.s]]), Q: [Q1], S: [] };
+      return null;
+    case 'neg': { const a = ratForm(n.a); return a && { P: pNeg(a.P), Q: a.Q, S: a.S }; }
+    case 'bin': {
+      const a = ratForm(n.a); if (!a) return null;
+      const b = ratForm(n.b); if (!b) return null;
+      const S = a.S.concat(b.S);
+      switch (n.op) {
+        case '+': return rfMake(pAdd(pMul(a.P, b.Q), pMul(b.P, a.Q)), pMul(a.Q, b.Q), S);
+        case '-': return rfMake(pSub(pMul(a.P, b.Q), pMul(b.P, a.Q)), pMul(a.Q, b.Q), S);
+        case '*': return rfMake(pMul(a.P, b.P), pMul(a.Q, b.Q), S);
+        case '/': return rfMake(pMul(a.P, b.Q), pMul(a.Q, b.P), S.concat([b.P]));
+        case '^': {
+          if (b.P.length > 1 || b.Q.length > 1) return null;
+          const e = Q.div(pc(b.P, 0), b.Q[0]);
+          if (e.d !== 1n || e.n > 64n || e.n < -64n) return null;
+          let k = Number(e.n), P = [Q1], Qp = [Q1];
+          for (let i = 0; i < Math.abs(k); i++) { P = pMul(P, a.P); Qp = pMul(Qp, a.Q); }
+          return k >= 0 ? rfMake(P, Qp, S) : rfMake(Qp, P, S.concat([a.P]));
+        }
+      }
+      return null;
+    }
+  }
+  return null;
+}
+function dependsX(n) {
+  if (n.dx !== undefined) return n.dx;
+  let d = false;
+  if (n.t === 'atom') d = n.s === 'x' || n.s === 'z';
+  else { if (n.a && dependsX(n.a)) d = true; if (n.b && dependsX(n.b)) d = true; if (n.args) for (const c of n.args) if (dependsX(c)) d = true; }
+  n.dx = d;
+  return d;
+}
+
+/* ---------- interval arithmetic with rational endpoints (null = unbounded) ---------- */
+const IV = (lo, hi) => ({ lo, hi });
+const ivPt = q => ({ lo: q, hi: q });
+const isPt = v => v.lo && v.hi && qeq(v.lo, v.hi);
+const isZero = v => isPt(v) && v.lo.n === 0n;
+const PI_LO = Q.make(314159265358979n, 100000000000000n), PI_HI = Q.make(314159265358980n, 100000000000000n);
+const E_LO = Q.make(271828182845904n, 100000000000000n), E_HI = Q.make(271828182845905n, 100000000000000n);
+function qDown(q, K) { const s = q.n << BigInt(K); let f = s / q.d; if (s % q.d !== 0n && s < 0n) f -= 1n; return Q.make(f, 1n << BigInt(K)); }
+function qUp(q, K) { const s = q.n << BigInt(K); let f = s / q.d; if (s % q.d !== 0n && s > 0n) f += 1n; return Q.make(f, 1n << BigInt(K)); }
+function ivRound(v) {
+  const K = CTX.prec;
+  const big = q => q && (bitlen(q.d) > (K ? K + 16 : 4096) || bitlen(q.n) > 8192);
+  if (!big(v.lo) && !big(v.hi)) return v;
+  const k = K || 2048;
+  return IV(v.lo && qDown(v.lo, k), v.hi && qUp(v.hi, k));
+}
+function ivAdd(a, b) { return IV(a.lo && b.lo ? Q.add(a.lo, b.lo) : null, a.hi && b.hi ? Q.add(a.hi, b.hi) : null); }
+const ivNeg = a => IV(a.hi ? Q.neg(a.hi) : null, a.lo ? Q.neg(a.lo) : null);
+function ivMul(a, b) {
+  if (isZero(a) || isZero(b)) return ivPt(QZ);
+  if (!a.lo || !a.hi || !b.lo || !b.hi) return IV(null, null);
+  const c = [Q.mul(a.lo, b.lo), Q.mul(a.lo, b.hi), Q.mul(a.hi, b.lo), Q.mul(a.hi, b.hi)];
+  return IV(c.reduce(qmin), c.reduce(qmax));
+}
+function ivRecip(b) {
+  if (isZero(b)) throw new Undef('division by zero');
+  if (b.lo && b.lo.n > 0n) return IV(b.hi ? Q.div(Q1, b.hi) : QZ, Q.div(Q1, b.lo));
+  if (b.hi && b.hi.n < 0n) return IV(Q.div(Q1, b.hi), b.lo ? Q.div(Q1, b.lo) : QZ);
+  unk('a denominator may vanish');
+}
+function ivPowInt(a, k) {
+  if (k === 0) return ivPt(Q1);
+  if (k < 0) return ivRecip(ivPowInt(a, -k));
+  const K = Q.int(k), pw = q => q && Q.pow(q, K);
+  if (k % 2 === 1) return IV(pw(a.lo), pw(a.hi));
+  if (a.lo && a.lo.n >= 0n) return IV(pw(a.lo), pw(a.hi));
+  if (a.hi && a.hi.n <= 0n) return IV(pw(a.hi), pw(a.lo));
+  return IV(QZ, a.lo && a.hi ? pw(qmax(Q.neg(a.lo), a.hi)) : null);
+}
+function ifloorRoot(N, k) {   // floor of the k-th root of N >= 0
+  if (N < 2n) return N;
+  const K = BigInt(k);
+  let x = 1n << BigInt(Math.ceil(bitlen(N) / k) + 1);
+  for (;;) { const y = ((K - 1n) * x + N / (x ** (K - 1n))) / K; if (y >= x) break; x = y; }
+  while (x ** K > N) x--;
+  while ((x + 1n) ** K <= N) x++;
+  return x;
+}
+function rootBound(q, k, up) {   // a rational bound below (or above) q^(1/k), q >= 0
+  try { return Q.root(q, k); } catch (e) { if (e.kind !== 'nonexact') throw e; }
+  const B = 96n, M = (q.n << (BigInt(k) * B)) / q.d, r = ifloorRoot(M, k);
+  return Q.make(up ? r + 1n : r, 1n << B);
+}
+const signedRoot = (q, k, up) => q.n >= 0n ? rootBound(q, k, up) : Q.neg(rootBound(Q.neg(q), k, !up));
+function pow3(m) { return m > 2000 ? null : Q.pow(Q.int(3), Q.int(m)); }
+function ceilNum(q) { return Number(Q.ceil(q).n); }
+function ivCmp(op, a, b) {
+  const lt = (u, v) => u && v && Q.cmp(u, v) < 0, le = (u, v) => u && v && Q.cmp(u, v) <= 0;
+  let t = null;
+  if (op === '<') t = lt(a.hi, b.lo) ? 1 : le(b.hi, a.lo) ? 0 : null;
+  else if (op === '<=') t = le(a.hi, b.lo) ? 1 : lt(b.hi, a.lo) ? 0 : null;
+  else if (op === '>') t = lt(b.hi, a.lo) ? 1 : le(a.hi, b.lo) ? 0 : null;
+  else if (op === '>=') t = le(b.hi, a.lo) ? 1 : lt(a.hi, b.lo) ? 0 : null;
+  else {
+    const eq = isPt(a) && isPt(b) && qeq(a.lo, b.lo) ? 1 : (lt(a.hi, b.lo) || lt(b.hi, a.lo)) ? 0 : null;
+    t = eq === null ? null : op === '==' ? eq : 1 - eq;
+  }
+  return t === null ? IV(QZ, Q1) : ivPt(Q.int(t));
+}
+function plKnots(n) {
+  if (CTX.pl.has(n)) return CTX.pl.get(n);
+  const P = [];
+  for (let j = 1; j < n.args.length; j += 2) {
+    if (dependsX(n.args[j]) || dependsX(n.args[j + 1])) unk('pl with knots that depend on $x$');
+    const u = ivEval(n.args[j], ivPt(QZ)), v = ivEval(n.args[j + 1], ivPt(QZ));
+    if (!isPt(u) || !isPt(v)) unk('pl knots that are not rational');
+    P.push([u.lo, v.lo]);
+  }
+  P.sort((u, v) => Q.cmp(u[0], v[0]));   // stable, as in the evaluator
+  const dupX = [];
+  for (let j = 0; j + 1 < P.length; j++) if (qeq(P[j][0], P[j + 1][0]) && !qeq(P[j][1], P[j + 1][1]) && !(dupX.length && qeq(dupX[dupX.length - 1], P[j][0]))) dupX.push(P[j][0]);
+  const r = { P, dupX };
+  CTX.pl.set(n, r);
+  return r;
+}
+function plPoint(P, x) {   // exactly the evaluator's pl()
+  const m = P.length;
+  if (Q.cmp(x, P[0][0]) <= 0) return P[0][1];
+  if (Q.cmp(x, P[m - 1][0]) >= 0) return P[m - 1][1];
+  for (let j = 0; j < m - 1; j++) {
+    if (Q.cmp(x, P[j + 1][0]) <= 0) {
+      const [x1, y1] = P[j], [x2, y2] = P[j + 1];
+      if (qeq(x1, x2)) return y2;
+      return Q.add(y1, Q.div(Q.mul(Q.sub(y2, y1), Q.sub(x, x1)), Q.sub(x2, x1)));
+    }
+  }
+  return P[m - 1][1];
+}
+/* an enclosure of the values of n on I; throws Undef if n is undefined at every point of I, Unknown if it cannot tell */
+function ivEval(n, I) {
+  spend();
+  return ivRound(ivE(n, I));
+}
+function ivE(n, I) {
+  switch (n.t) {
+    case 'num': return ivPt(Q.lit(n.s));
+    case 'q': return ivPt(n.q);
+    case 'atom':
+      if (n.s === 'x' || n.s === 'z') return I;
+      if (n.s === 'pi') return IV(PI_LO, PI_HI);
+      if (n.s === 'e') return IV(E_LO, E_HI);
+      if (n.s === 'i') unk('the imaginary unit');
+      if (!CTX.Pq[n.s]) unk('parameter $' + n.s + '$ is not a rational number');
+      return ivPt(CTX.Pq[n.s]);
+    case 'neg': return ivNeg(ivEval(n.a, I));
+    case 'cmp': return ivCmp(n.op, ivEval(n.a, I), ivEval(n.b, I));
+    case 'bin': {
+      const a = ivEval(n.a, I), b = ivEval(n.b, I);
+      switch (n.op) {
+        case '+': return ivAdd(a, b);
+        case '-': return ivAdd(a, ivNeg(b));
+        case '*': return ivMul(a, b);
+        case '/': return ivMul(a, ivRecip(b));
+        case '%': return ivMod(a, b);
+        case '^': return ivPow(a, b);
+      }
+      break;
+    }
+    case 'call': {
+      if (n.f === 'if') {
+        const c = ivEval(n.args[0], I);
+        if (isZero(c)) return ivEval(n.args[2], I);
+        if ((c.lo && c.lo.n > 0n) || (c.hi && c.hi.n < 0n)) return ivEval(n.args[1], I);
+        try { const u = ivEval(n.args[1], I), v = ivEval(n.args[2], I); return IV(u.lo && v.lo ? qmin(u.lo, v.lo) : null, u.hi && v.hi ? qmax(u.hi, v.hi) : null); }
+        catch (e) { if (e.undefProof) unk('a branch may be undefined'); throw e; }
+      }
+      if (n.f === 'pl') {
+        const { P } = plKnots(n), t = ivEval(n.args[0], I);
+        if (isPt(t)) return ivPt(plPoint(P, t.lo));
+        const vals = [t.lo ? plPoint(P, t.lo) : P[0][1], t.hi ? plPoint(P, t.hi) : P[P.length - 1][1]];
+        for (const [x, y] of P) if ((!t.lo || Q.cmp(t.lo, x) <= 0) && (!t.hi || Q.cmp(x, t.hi) <= 0)) vals.push(y);
+        return IV(vals.reduce(qmin), vals.reduce(qmax));
+      }
+      const A = n.args.map(c => ivEval(c, I)), a = A[0];
+      const lo = a.lo, hi = a.hi, pos = lo && lo.n >= 0n, negv = hi && hi.n <= 0n;
+      const M = lo && hi ? qmax(Q.neg(lo), hi) : null;
+      switch (n.f) {
+        case 'abs':
+          if (pos) return a;
+          if (negv) return ivNeg(a);
+          return IV(QZ, M);
+        case 'min': return A.reduce((u, v) => IV(u.lo && v.lo ? qmin(u.lo, v.lo) : null, u.hi && v.hi ? qmin(u.hi, v.hi) : (u.hi || v.hi)));
+        case 'max': return A.reduce((u, v) => IV(u.lo && v.lo ? qmax(u.lo, v.lo) : (u.lo || v.lo), u.hi && v.hi ? qmax(u.hi, v.hi) : null));
+        case 'sqrt':
+          if (hi && hi.n < 0n) throw new Undef('square root of a negative number');
+          if (!pos) unk('square root of a number that may be negative');
+          return IV(rootBound(lo, 2, false), hi ? rootBound(hi, 2, true) : null);
+        case 'cbrt': return IV(lo ? signedRoot(lo, 3, false) : null, hi ? signedRoot(hi, 3, true) : null);
+        case 'log':
+          if (hi && hi.n <= 0n) throw new Undef('logarithm of a number $\\le 0$');
+          if (!(lo && lo.n > 0n)) unk('logarithm of a number that may be $\\le 0$');
+          return IV(Q.sub(Q1, Q.div(Q1, lo)), hi ? Q.sub(hi, Q1) : null);
+        case 'exp': {
+          const L = !lo ? QZ : lo.n >= 0n ? Q.add(Q1, lo) : (pow3(ceilNum(Q.neg(lo))) ? Q.div(Q1, pow3(ceilNum(Q.neg(lo)))) : QZ);
+          const U = !hi ? null : hi.n <= 0n ? Q.div(Q1, Q.sub(Q1, hi)) : pow3(ceilNum(hi));
+          return IV(L, U);
+        }
+        case 'sin': case 'cos':
+          if (isZero(a)) return ivPt(n.f === 'sin' ? QZ : Q1);
+          return IV(Q.int(-1), Q1);
+        case 'tanh': return IV(pos ? QZ : Q.int(-1), negv ? QZ : Q1);
+        case 'atan': return IV(pos ? QZ : Q.int(-2), negv ? QZ : Q.int(2));
+        case 'sinh': { const B = M && pow3(ceilNum(M)); return IV(pos ? lo : B ? Q.neg(B) : null, negv ? hi : B); }
+        case 'cosh': { const B = M && pow3(ceilNum(M)); return IV(Q1, B); }
+        case 'asin': case 'acos':
+          if ((hi && Q.cmp(hi, Q.int(-1)) < 0) || (lo && Q.cmp(lo, Q1) > 0)) throw new Undef((n.f === 'asin' ? 'arcsine' : 'arccosine') + ' of a number outside $[-1, 1]$');
+          if (!(lo && hi && Q.cmp(lo, Q.int(-1)) >= 0 && Q.cmp(hi, Q1) <= 0)) unk((n.f === 'asin' ? 'arcsine' : 'arccosine') + ' of a number that may lie outside $[-1, 1]$');
+          if (n.f === 'asin') return IV(pos ? QZ : Q.int(-2), negv ? QZ : Q.int(2));
+          return isPt(a) && qeq(lo, Q1) ? ivPt(QZ) : IV(QZ, Q.int(4));
+        case 'tan':
+          tanSafe(a);
+          return isZero(a) ? ivPt(QZ) : IV(null, null);
+        case 'floor': case 'ceil': case 'round': {
+          const g = n.f === 'floor' ? Q.floor : n.f === 'ceil' ? Q.ceil : (q => Q.floor(Q.add(q, QH)));
+          return IV(lo && g(lo), hi && g(hi));
+        }
+        case 'sign': return IV(lo ? Q.int(qsgn(lo)) : Q.int(-1), hi ? Q.int(qsgn(hi)) : Q1);
+        case 'frac':
+          if (lo && hi && qeq(Q.floor(lo), Q.floor(hi))) return IV(Q.sub(lo, Q.floor(lo)), Q.sub(hi, Q.floor(lo)));
+          return IV(QZ, Q1);
+        case 'mod': return ivMod(A[0], A[1]);
+        case 'gcd': {
+          const b = A[1];
+          if (!isPt(a) || !isPt(b)) unk('gcd of non-constant arguments');
+          if (a.lo.d !== 1n || b.lo.d !== 1n) throw new Undef('gcd of non-integers');
+          return ivPt({ n: bgcd(a.lo.n, b.lo.n), d: 1n });
+        }
+      }
+      unk(n.f + ' is not supported by the proof engine');
+    }
+  }
+  unk('unsupported expression');
+}
+function ivMod(a, b) {
+  if (!isPt(b)) unk('mod by a non-constant');
+  if (b.lo.n === 0n) throw new Undef('mod by zero');
+  const B = b.lo;
+  if (!a.lo || !a.hi) return IV(qmin(QZ, B), qmax(QZ, B));
+  const k1 = Q.floor(Q.div(a.lo, B)), k2 = Q.floor(Q.div(a.hi, B));
+  if (qeq(k1, k2)) { const s = ivAdd(a, ivPt(Q.neg(Q.mul(B, k1)))); return s; }
+  return IV(qmin(QZ, B), qmax(QZ, B));
+}
+function ivPow(a, b) {
+  if (isPt(b) && b.lo.d === 1n) {
+    if (b.lo.n > 4096n || b.lo.n < -4096n) unk('exponent too large');
+    return ivPowInt(a, Number(b.lo.n));
+  }
+  if (isPt(b) && b.lo.d <= 1000n) {
+    const e = b.lo, k = Number(e.d), p = Number(e.n);
+    if (a.hi && (a.hi.n < 0n || (p < 0 && a.hi.n === 0n))) throw new Undef('a non-integer power of a negative number');
+    if (!(a.lo && (p > 0 ? a.lo.n >= 0n : a.lo.n > 0n))) unk('a non-integer power of a number that may be negative');
+    const r = IV(rootBound(a.lo, k, false), a.hi ? rootBound(a.hi, k, true) : null);
+    return ivPowInt(r, p);
+  }
+  if (!(a.lo && a.lo.n > 0n)) unk('a real power of a number that may not be positive');
+  return IV(QZ, null);
+}
+function tanSafe(a) {   // a lies strictly between two consecutive poles of tan
+  if (!a.lo || !a.hi) unk('tangent of an unbounded argument');
+  const k = Math.round(Q.toNumber(qmid(a.lo, a.hi)) / Math.PI);
+  const K1 = Q.sub(Q.int(k), QH), K2 = Q.add(Q.int(k), QH);
+  const left = Q.mul(K1, K1.n >= 0n ? PI_HI : PI_LO), right = Q.mul(K2, K2.n >= 0n ? PI_LO : PI_HI);
+  if (!(Q.cmp(a.lo, left) > 0 && Q.cmp(a.hi, right) < 0)) unk('tangent near a pole');
+}
+
+/* ---------- continuity of an expression without branches, on a closed interval ---------- */
+/* returns null when proved; {at, why} when the expression is undefined somewhere in I (at: a point or an
+   isolating interval); throws Unknown otherwise */
+const CONT_FUNCS = new Set(['abs', 'min', 'max', 'cbrt', 'sin', 'cos', 'atan', 'exp', 'sinh', 'cosh', 'tanh']);
+function contClosed(n, I) {
+  spend();
+  if (!dependsX(n)) {
+    try { ivEval(n, I); return null; } catch (e) { if (e.undefProof) return { at: I.lo, why: e.message }; throw e; }
+  }
+  const r = ratForm(n);
+  if (r) {
+    for (const s of r.S) { const z = zeroIn(s, I.lo, I.hi); if (z) return { at: z, why: 'division by zero' }; }
+    return null;
+  }
+  switch (n.t) {
+    case 'neg': return contClosed(n.a, I);
+    case 'bin': {
+      const u = contClosed(n.a, I) || contClosed(n.b, I);
+      if (u) return u;
+      if (n.op === '+' || n.op === '-' || n.op === '*') return null;
+      if (n.op === '/') return needSign(n.b, I, 'nz', 'division by zero');
+      if (n.op === '^') {
+        if (!dependsX(n.b)) {
+          const e = ivEval(n.b, I);
+          if (isPt(e) && e.lo.d === 1n) return e.lo.n >= 0n ? null : needSign(n.a, I, 'nz', 'division by zero');
+          if (isPt(e) && e.lo.d <= 1000n) return needSign(n.a, I, e.lo.n > 0n ? 'ge0' : 'gt0', 'a non-integer power of a negative number');
+        }
+        return needSign(n.a, I, 'gt0', 'a real power of a number $\\le 0$');
+      }
+      unk('the remainder operator');
+      break;
+    }
+    case 'call': {
+      if (n.f === 'pl') {
+        const k = plKnots(n);
+        if (k.dupX.length) unk('pl with conflicting knots');
+        return contClosed(n.args[0], I);
+      }
+      for (const c of n.args) { const u = contClosed(c, I); if (u) return u; }
+      if (CONT_FUNCS.has(n.f)) return null;
+      if (n.f === 'sqrt') return needSign(n.args[0], I, 'ge0', 'square root of a negative number');
+      if (n.f === 'log') return needSign(n.args[0], I, 'gt0', 'logarithm of a number $\\le 0$');
+      if (n.f === 'asin' || n.f === 'acos') return needSign(n.args[0], I, 'in11', (n.f === 'asin' ? 'arcsine' : 'arccosine') + ' of a number outside $[-1, 1]$');
+      if (n.f === 'tan') { if (proveBy(n.args[0], I, v => { try { tanSafe(v); return true; } catch (e) { if (e.unknownProof) return false; throw e; } }, 0)) return null; unk('the tangent may have a pole here'); }
+      unk(n.f + ' is not supported by the continuity proof');
+    }
+  }
+  unk('unsupported expression');
+}
+/* c (continuous and defined on I) satisfies rel on I: null if proved, {at, why} with a witness if not */
+function needSign(c, I, rel, why) {
+  const r = ratForm(c);
+  if (r) {
+    const sq = qsgn(pEval(r.Q, I.lo)) || qsgn(pEval(r.Q, I.hi));
+    const bad = (p, wantPos, strict) => {   // sign(p)*sq must be >0 (strict) or >=0 when wantPos, <=0 / <0 otherwise
+      const ch = chart(p, I.lo, I.hi, false);
+      const w = (sq > 0) === wantPos ? ch.neg : ch.pos;
+      return w || (strict ? ch.zero : null);
+    };
+    let w = null;
+    if (rel === 'nz') w = zeroIn(r.P, I.lo, I.hi);
+    else if (rel === 'gt0') w = bad(r.P, true, true);
+    else if (rel === 'ge0') w = bad(r.P, true, false);
+    else if (rel === 'in11') w = bad(pSub(r.P, r.Q), false, false) || bad(pAdd(r.P, r.Q), true, false);
+    return w ? { at: w, why } : null;
+  }
+  const pred = {
+    nz: v => (v.lo && v.lo.n > 0n) || (v.hi && v.hi.n < 0n),
+    gt0: v => v.lo && v.lo.n > 0n,
+    ge0: v => v.lo && v.lo.n >= 0n,
+    in11: v => v.lo && v.hi && Q.cmp(v.lo, Q.int(-1)) >= 0 && Q.cmp(v.hi, Q1) <= 0
+  }[rel];
+  if (proveBy(c, I, pred, 0)) return null;
+  unk('could not bound ' + (rel === 'nz' ? 'a denominator away from 0' : 'the argument of a function'));
+}
+function proveBy(c, I, pred, depth) {
+  let v = null;
+  try { v = ivEval(c, I); } catch (e) { if (!e.unknownProof && !e.undefProof) throw e; }
+  if (v && pred(v)) return true;
+  if (depth >= 12 || qeq(I.lo, I.hi)) return false;
+  const m = qmid(I.lo, I.hi);
+  return proveBy(c, IV(I.lo, m), pred, depth + 1) && proveBy(c, IV(m, I.hi), pred, depth + 1);
+}
+
+/* ---------- branches: cut [a, b] where a comparison, if(), floor(), … can change, then drop them ---------- */
+const STEP_FUNCS = new Set(['floor', 'ceil', 'round', 'sign', 'frac', 'mod', 'gcd']);
+function pendingSrc(n, acc) {   // true if n still contains branch points; pushes those ready to resolve
+  switch (n.t) {
+    case 'num': case 'q': case 'atom': return false;
+    case 'neg': return pendingSrc(n.a, acc);
+    case 'bin': {
+      const a = pendingSrc(n.a, acc), b = pendingSrc(n.b, acc);
+      if (n.op === '%') { if (!a && !b) acc.push(n); return true; }
+      return a || b;
+    }
+    case 'cmp': { const a = pendingSrc(n.a, acc), b = pendingSrc(n.b, acc); if (!a && !b) acc.push(n); return true; }
+    case 'call': {
+      if (n.f === 'if') { if (!pendingSrc(n.args[0], acc)) acc.push(n); return true; }
+      let any = false;
+      for (const c of n.args) any = pendingSrc(c, acc) || any;
+      if (STEP_FUNCS.has(n.f)) { if (!any) acc.push(n); return true; }
+      if (n.f === 'pl' && !any && plKnots(n).dupX.length) { acc.push(n); return true; }
+      return any;
+    }
+  }
+  return false;
+}
+/* points of (l, h) where the polynomial-valued node changes sign: all must be rational, or none at all */
+function signBreaks(node, l, h, what) {
+  if (!dependsX(node)) return [];
+  const r = ratForm(node);
+  if (!r) unk(what + ' that is not a rational function of x');
+  for (const s of r.S) if (zeroOpen(s, l, h)) unk(what + ' that is undefined somewhere');
+  const P = r.P;
+  if (P.length <= 1) return [];
+  if (P.length === 2) { const x = Q.neg(Q.div(P[0], P[1])); return Q.cmp(l, x) < 0 && Q.cmp(x, h) < 0 ? [x] : []; }
+  const its = isolate(P, l, h);
+  if (its.some(it => !it.x)) unk(what + ' that changes at an irrational point');
+  return its.map(it => it.x);
+}
+function affineHits(node, l, h, off) {   // points of (l, h) where node + off is an integer
+  const r = ratForm(node);
+  if (!r || r.Q.length !== 1 || r.P.length > 2) unk('a step function of a non-affine argument');
+  const P = pScale(r.P, Q.div(Q1, r.Q[0]));
+  if (P.length < 2) return [];
+  const a0 = Q.add(pc(P, 0), off), a1 = P[1];
+  const v1 = Q.add(Q.mul(a1, l), a0), v2 = Q.add(Q.mul(a1, h), a0);
+  const lo = qmin(v1, v2), hi = qmax(v1, v2);
+  let k = Q.floor(lo).n + 1n; const kEnd = Q.ceil(hi).n;
+  if (kEnd - k > 600n) unk('too many steps');
+  const out = [];
+  for (; k < kEnd; k++) out.push(Q.div(Q.sub(Q.int(k), a0), a1));
+  return out;
+}
+function breaksOf(s, l, h) {
+  spend();
+  if (s.t === 'cmp') return signBreaks({ t: 'bin', op: '-', a: s.a, b: s.b }, l, h, 'a comparison');
+  if (s.t === 'bin') return modBreaks(s.a, s.b, l, h);
+  switch (s.f) {
+    case 'if': return signBreaks(s.args[0], l, h, 'a condition');
+    case 'floor': case 'ceil': case 'frac': return dependsX(s.args[0]) ? affineHits(s.args[0], l, h, QZ) : [];
+    case 'round': return dependsX(s.args[0]) ? affineHits(s.args[0], l, h, QH) : [];
+    case 'sign': return signBreaks(s.args[0], l, h, 'a sign');
+    case 'mod': return modBreaks(s.args[0], s.args[1], l, h);
+    case 'gcd': if (dependsX(s)) unk('gcd of $x$'); return [];
+    case 'pl': {
+      const { dupX } = plKnots(s), t = s.args[0];
+      if (!dependsX(t)) return [];
+      const r = ratForm(t);
+      if (!r || r.Q.length !== 1 || r.P.length > 2) unk('pl with conflicting knots and a non-affine argument');
+      const out = [];
+      for (const X of dupX) out.push(...signBreaks({ t: 'bin', op: '-', a: t, b: { t: 'q', q: X } }, l, h, 'a pl knot'));
+      return out;
+    }
+  }
+  return [];
+}
+function modBreaks(a, b, l, h) {
+  if (!dependsX(a) && !dependsX(b)) return [];
+  if (dependsX(b)) unk('mod by a function of $x$');
+  const B = ivEval(b, ivPt(QZ));
+  if (!isPt(B)) unk('mod by an irrational number');
+  if (B.lo.n === 0n) return [];   // undefined throughout: found when the cell is evaluated
+  return affineHits({ t: 'bin', op: '/', a, b: { t: 'q', q: B.lo } }, l, h, QZ);
+}
+function substSrc(n, set, m, point) {
+  if (set.has(n)) return resolveAt(n, m, point);
+  const S = c => substSrc(c, set, m, point);
+  switch (n.t) {
+    case 'neg': return { t: 'neg', a: S(n.a) };
+    case 'bin': return { t: 'bin', op: n.op, a: S(n.a), b: S(n.b) };
+    case 'cmp': return { t: 'cmp', op: n.op, a: S(n.a), b: S(n.b) };
+    case 'call': return n.f === 'if' ? { t: 'call', f: 'if', args: [S(n.args[0]), n.args[1], n.args[2]] }
+      : { t: 'call', f: n.f, args: n.args.map(S) };
+  }
+  return n;
+}
+/* the branch-free expression that f evaluates at the point c */
+function reduceAt(ast, c) {
+  let n = ast;
+  for (let k = 0; k < 200; k++) {
+    const acc = [];
+    pendingSrc(n, acc);
+    if (!acc.length) return n;
+    n = substSrc(n, new Set(acc), c, true);
+  }
+  unk('too deeply nested');
+}
+function exprKey(n) {
+  if (n.key !== undefined) return n.key;
+  let k;
+  switch (n.t) {
+    case 'num': k = Q.str(Q.lit(n.s)); break;
+    case 'q': k = Q.str(n.q); break;
+    case 'atom': k = n.s === 'z' ? 'x' : n.s; break;
+    case 'neg': k = '-(' + exprKey(n.a) + ')'; break;
+    case 'bin': case 'cmp': k = '(' + exprKey(n.a) + n.op + exprKey(n.b) + ')'; break;
+    case 'call': k = n.f + '(' + n.args.map(exprKey).join(',') + ')'; break;
+  }
+  n.key = k;
+  return k;
+}
+function constAt(n, m) {
+  let v;
+  try { v = ivEval(n, ivPt(m)); } catch (e) { if (e.undefProof) e.at = m; throw e; }
+  if (!isPt(v)) unk('a branch condition that cannot be decided exactly');
+  return v.lo;
+}
+function resolveAt(n, m, point) {
+  const q = v => ({ t: 'q', q: v });
+  if (n.t === 'call' && n.f === 'pl' && (point || !dependsX(n.args[0]))) return q(constAt(n, m));
+  if (n.t === 'bin') {   // a % b = a - b*k on this cell
+    const k = Q.floor(Q.div(constAt(n.a, m), constAt(n.b, m)));
+    return { t: 'bin', op: '-', a: n.a, b: { t: 'bin', op: '*', a: n.b, b: q(k) } };
+  }
+  if (n.t === 'cmp') return q(constAt(n, m));
+  switch (n.f) {
+    case 'if': return constAt(n.args[0], m).n !== 0n ? n.args[1] : n.args[2];
+    case 'frac': return { t: 'bin', op: '-', a: n.args[0], b: q(Q.floor(constAt(n.args[0], m))) };
+    case 'mod': {
+      const k = Q.floor(Q.div(constAt(n.args[0], m), constAt(n.args[1], m)));
+      return { t: 'bin', op: '-', a: n.args[0], b: { t: 'bin', op: '*', a: n.args[1], b: q(k) } };
+    }
+    case 'pl': {   // between two conflicting knots pl() is an ordinary continuous pl()
+      const { P, dupX } = plKnots(n), t = constAt(n.args[0], m);
+      let L = null, R = null;
+      for (const X of dupX) { if (Q.cmp(X, t) < 0) L = X; else if (!R) R = X; }
+      const pts = [];
+      P.forEach(([x, y], i) => {
+        if (L && Q.cmp(x, L) < 0) return;
+        if (R && Q.cmp(x, R) > 0) return;
+        if (L && qeq(x, L) && i + 1 < P.length && qeq(P[i + 1][0], x)) return;   // left of L keeps the last value at L
+        if (R && qeq(x, R) && i > 0 && qeq(P[i - 1][0], x)) return;             // right of R keeps the first value at R
+        pts.push([x, y]);
+      });
+      if (pts.length === 1) return q(pts[0][1]);
+      const args = [n.args[0]];
+      for (const [x, y] of pts) args.push(q(x), q(y));
+      return { t: 'call', f: 'pl', args };
+    }
+  }
+  return q(constAt(n, m));
+}
+function pieces(ast, l, h) {
+  const out = [];
+  (function go(n, a, b, depth) {
+    if (depth > 80) unk('too deeply nested');
+    const acc = [];
+    pendingSrc(n, acc);
+    if (!acc.length) { out.push({ l: a, h: b, e: n }); if (out.length > 4000) unk('too many pieces'); return; }
+    let pts = [];
+    for (const s of acc) pts.push(...breaksOf(s, a, b));
+    pts = pts.filter(p => Q.cmp(a, p) < 0 && Q.cmp(p, b) < 0).sort(Q.cmp).filter((p, i, A) => !i || !qeq(p, A[i - 1]));
+    if (!pts.length) { go(substSrc(n, new Set(acc), qmid(a, b)), a, b, depth + 1); return; }
+    let prev = a;
+    for (const p of pts) { go(n, prev, p, depth + 1); prev = p; }
+    go(n, prev, b, depth + 1);
+  })(ast, l, h, 0);
+  return out;
+}
+/* one-sided limits of a piece at its two ends: {v: enclosure} or {inf: true}; or {undefAt} inside */
+function pieceLimits(p) {
+  const r = ratForm(p.e);
+  if (r) {
+    for (const s of r.S) { const z = zeroOpen(s, p.l, p.h); if (z) return { undefAt: z, why: 'division by zero' }; }
+    const lim = c => { const d = pEval(r.Q, c); return d.n === 0n ? { inf: true } : { v: ivPt(Q.div(pEval(r.P, c), d)) }; };
+    return { L: lim(p.l), R: lim(p.h), how: 'rational' };
+  }
+  const u = contClosed(p.e, IV(p.l, p.h));
+  if (u) {
+    const at = u.at;
+    const inside = Array.isArray(at) ? Q.cmp(p.l, at[0]) <= 0 && Q.cmp(at[1], p.h) <= 0 : Q.cmp(p.l, at) < 0 && Q.cmp(at, p.h) < 0;
+    if (inside) return { undefAt: at, why: u.why };
+    unk('cannot find the limit of a branch at its end');
+  }
+  return { L: { v: ivEval(p.e, ivPt(p.l)) }, R: { v: ivEval(p.e, ivPt(p.h)) }, how: 'continuous' };
+}
+function limCmp(a, b) {
+  if (isPt(a) && isPt(b)) return qeq(a.lo, b.lo) ? 'eq' : 'ne';
+  if ((a.hi && b.lo && Q.cmp(a.hi, b.lo) < 0) || (b.hi && a.lo && Q.cmp(b.hi, a.lo) < 0)) return 'ne';
+  return 'unk';
+}
+function contCore(ast, lo, hi) {
+  if (qeq(lo, hi)) {
+    try { const v = ivEval(ast, ivPt(lo)); return { state: 'proved', method: 'defined at the single point', value: v }; }
+    catch (e) { if (e.undefProof) return { state: 'disproved', kind: 'undefined', at: lo, why: e.message }; throw e; }
+  }
+  let ps;
+  try { ps = pieces(ast, lo, hi); }
+  catch (e) { if (e.undefProof) return { state: 'disproved', kind: 'undefined', at: e.at || lo, why: e.message }; throw e; }
+  let unknownWhy = null;
+  const lims = ps.map(p => {
+    try { return pieceLimits(p); } catch (e) { if (e.unknownProof) { unknownWhy = unknownWhy || e.message; return null; } throw e; }
+  });
+  for (const L of lims) if (L && L.undefAt) return { state: 'disproved', kind: 'undefined', at: L.undefAt, why: L.why };
+  const seams = [];
+  for (let i = 0; i <= ps.length; i++) {
+    const c = i < ps.length ? ps[i].l : ps[i - 1].h;
+    const left = i > 0 ? lims[i - 1] && lims[i - 1].R : null, right = i < ps.length ? lims[i] && lims[i].L : null;
+    let fc;
+    try { fc = ivEval(ast, ivPt(c)); }
+    catch (e) {
+      if (e.undefProof) return { state: 'disproved', kind: 'undefined', at: c, why: e.message };
+      if (e.unknownProof) { unknownWhy = unknownWhy || e.message; continue; }
+      throw e;
+    }
+    let ec = null;
+    try { ec = exprKey(reduceAt(ast, c)); } catch (e) { if (!e.unknownProof) throw e; }
+    const rec = { at: c, value: fc, left: left && left.v, right: right && right.v, interior: i > 0 && i < ps.length };
+    if (rec.interior) seams.push(rec);
+    for (const [side, L] of [['left', left], ['right', right]]) {
+      if ((side === 'left' && i === 0) || (side === 'right' && i === ps.length)) continue;
+      if (!L) { unknownWhy = unknownWhy || 'a one-sided limit could not be found'; continue; }
+      if (L.inf) return { state: 'disproved', kind: 'pole', at: c, side };
+      const k = ec !== null && exprKey(ps[side === 'left' ? i - 1 : i].e) === ec ? 'eq' : limCmp(L.v, fc);
+      if (k === 'ne') {
+        const other = side === 'left' ? right : left;
+        const kind = other && other.v && limCmp(other.v, L.v) === 'eq' ? 'removable' : (i === 0 || i === ps.length) ? 'end' : 'jump';
+        return { state: 'disproved', kind, at: c, value: fc, left: left && left.v, right: right && right.v };
+      }
+      if (k === 'unk') unknownWhy = unknownWhy || 'a limit and a value could not be compared exactly';
+    }
+  }
+  if (unknownWhy) return { state: 'unknown', reason: unknownWhy };
+  return { state: 'proved', method: ps.length > 1 ? 'pieces' : 'single', pieces: ps.length, seams };
+}
+function runProof(fn) {
+  try { return fn(); }
+  catch (e) {
+    if (e.unknownProof) return { state: 'unknown', reason: e.message };
+    if (e.undefProof) return { state: 'disproved', kind: 'undefined', at: e.at, why: e.message };
+    if (e instanceof DynErr && (e.kind === 'overflow' || e.kind === 'undef' || e.kind === 'nonexact')) return { state: 'unknown', reason: e.message };
+    throw e;
+  }
+}
+/* Is f defined and continuous at every point of [I[0], I[1]] (rationals)? */
+function certifyContinuity(ast, Pq, I, opt) {
+  return withCtx(Pq, opt, () => {
+    const lo = I[0], hi = I[1];
+    if (Q.cmp(lo, hi) > 0) return { state: 'unknown', reason: 'empty interval' };
+    const key = 'C' + Q.str(lo) + ':' + Q.str(hi);
+    if (CTX.cache.has(key)) return CTX.cache.get(key);
+    const r = runProof(() => contCore(ast, lo, hi));
+    r.interval = [lo, hi];
+    CTX.cache.set(key, r);
+    return r;
+  });
+}
+/* Does f map [lo, hi] into itself (f defined everywhere there)? */
+function certifyMapsInto(ast, Pq, I, opt) {
+  return withCtx(Pq, opt, () => runProof(() => {
+    const lo = I[0], hi = I[1];
+    const out = v => (v.hi && Q.cmp(v.hi, lo) < 0) || (v.lo && Q.cmp(v.lo, hi) > 0);
+    const inside = v => v.lo && v.hi && Q.cmp(lo, v.lo) <= 0 && Q.cmp(v.hi, hi) <= 0;
+    const ps = pieces(ast, lo, hi);
+    let unknownWhy = null;
+    const pts = [lo].concat(ps.map(p => p.h));
+    for (const c of pts) {
+      const v = ivEval(ast, ivPt(c));
+      if (out(v)) return { state: 'disproved', at: c, value: v };
+      if (!inside(v)) unknownWhy = 'a value could not be placed exactly';
+    }
+    for (const p of ps) {
+      const r = ratForm(p.e);
+      if (r) {
+        for (const s of r.S) { const z = zeroOpen(s, p.l, p.h); if (z) return { state: 'disproved', kind: 'undefined', at: z }; }
+        const sq = qsgn(pEval(r.Q, qmid(p.l, p.h)));
+        const lowC = chart(pSub(r.P, pScale(r.Q, lo)), p.l, p.h, true), highC = chart(pSub(r.P, pScale(r.Q, hi)), p.l, p.h, true);
+        const w = (sq > 0 ? lowC.neg : lowC.pos) || (sq > 0 ? highC.pos : highC.neg);
+        if (w) return { state: 'disproved', at: w, value: ivPt(Q.div(pEval(r.P, w), pEval(r.Q, w))) };
+      } else {
+        try { if (!proveBy(p.e, IV(p.l, p.h), inside, 0)) unknownWhy = unknownWhy || 'could not bound $f$'; }
+        catch (e) { if (e.unknownProof) unknownWhy = unknownWhy || e.message; else throw e; }
+      }
+    }
+    return unknownWhy ? { state: 'unknown', reason: unknownWhy } : { state: 'proved' };
+  }));
+}
+
+/* ---------- cycles: exact rational orbits (route A) and validated brackets (route B) ---------- */
+function orbitExact(ast, q0, n) {
+  const orb = [q0];
+  for (let k = 1; k <= n; k++) {
+    let v;
+    try { v = ivEval(ast, ivPt(orb[k - 1])); } catch (e) { if (e.undefProof || e.unknownProof) return null; throw e; }
+    if (!isPt(v)) return null;
+    orb.push(v.lo);
+  }
+  return orb;
+}
+function certifyCycle(ast, Pq, pts, opt) {
+  opt = opt || {};
+  return withCtx(Pq, opt, () => runProof(() => {
+    const n = pts.length, dom = opt.domain || null;
+    const inDom = (a, b) => !dom || (Q.cmp(dom[0], a) <= 0 && Q.cmp(b, dom[1]) <= 0);
+    const close = (q, x) => Math.abs(Q.toNumber(q) - x) <= 1e-6 * (1 + Math.abs(x));
+    // A: the orbit is rational; check f(q_i) = q_{i+1} exactly and that the n points are distinct
+    for (let i0 = 0; i0 < n; i0++) {
+      const cands = [ratNear(pts[i0], 1e-11), dblToQ(pts[i0])].filter(Boolean);
+      for (const q0 of cands) {
+        if (bitlen(q0.d) > 64) continue;
+        const orb = orbitExact(ast, q0, n);
+        if (!orb || !qeq(orb[n], q0)) continue;
+        const cyc = orb.slice(0, n);
+        if (cyc.some((q, i) => cyc.findIndex(u => qeq(u, q)) !== i)) continue;   // a proper divisor of n
+        if (!cyc.every((q, i) => close(q, pts[(i0 + i) % n]))) continue;
+        const rot = cyc.slice(n - i0).concat(cyc.slice(0, n - i0));
+        const hull = [rot.reduce(qmin), rot.reduce(qmax)];
+        if (!inDom(hull[0], hull[1])) return { state: 'unknown', reason: 'the exact orbit leaves the interval' };
+        return { state: 'proved', method: 'exact', leastPeriod: n, exact: rot, hull };
+      }
+    }
+    // B: f^n(x) - x changes sign across a small rational interval B, f^d(B) misses B for each proper divisor d
+    // of n, and f is continuous on the hull of the enclosures of f^k(B): then B holds a point of least period n
+    if (n > 24) return { state: 'unknown', reason: 'period too long for a bracket' };
+    const divs = divisors(n).filter(d => d < n);
+    let why = 'no rational orbit, and no bracket around the numerical one';
+    let i0 = 0, best = -1;
+    pts.forEach((x, i) => { const s = Math.abs(x - pts[(i + 1) % n]); if (s > best) { best = s; i0 = i; } });
+    for (const sh of [44, 36, 28, 20]) {
+      const x0 = pts[i0], r = dblToQ(x0);
+      const scale = Math.pow(2, Math.ceil(Math.log2(1 + Math.abs(x0))));
+      const del = Q.mul(dblToQ(scale), Q.make(1n, 1n << BigInt(sh)));
+      const a = Q.sub(r, del), b = Q.add(r, del), B = IV(a, b);
+      CTX.prec = 256;
+      let E, Ga, Gb;
+      try {
+        E = [B];
+        for (let k = 1; k < n; k++) E.push(ivEval(ast, E[k - 1]));
+        const it = q => { let v = ivPt(q); for (let k = 0; k < n; k++) v = ivEval(ast, v); return ivAdd(v, ivPt(Q.neg(q))); };
+        Ga = it(a); Gb = it(b);
+      } catch (e) { CTX.prec = 0; if (e.unknownProof || e.undefProof) { why = 'interval evaluation failed: ' + e.message; continue; } throw e; }
+      CTX.prec = 0;
+      const sg = v => v.lo && v.lo.n > 0n ? 1 : v.hi && v.hi.n < 0n ? -1 : 0;
+      if (!(sg(Ga) && sg(Gb) && sg(Ga) !== sg(Gb))) { why = 'no certified sign change of $' + (n === 1 ? 'f' : 'f^{' + n + '}') + '(x) - x$'; continue; }
+      if (E.some(v => !v.lo || !v.hi)) { why = 'unbounded enclosure'; continue; }
+      if (divs.some(d => !(Q.cmp(E[d].hi, a) < 0 || Q.cmp(E[d].lo, b) > 0))) { why = 'could not separate the bracket from points of lower period'; continue; }
+      const H = [E.map(v => v.lo).reduce(qmin), E.map(v => v.hi).reduce(qmax)];
+      if (!inDom(H[0], H[1])) return { state: 'unknown', reason: 'the orbit enclosure leaves the interval' };
+      const cont = certifyContinuity(ast, Pq, H);
+      if (cont.state === 'proved') {
+        const rotE = E.slice(n - i0).concat(E.slice(0, n - i0));
+        return { state: 'proved', method: 'bracket', leastPeriod: n, bracket: [a, b], encl: rotE, hull: H, cont };
+      }
+      return { state: 'unknown', reason: '$f$ is not ' + (cont.state === 'disproved' ? '' : 'provably ') + 'continuous near the orbit, so the sign change proves nothing', cont };
+    }
+    return { state: 'unknown', reason: why };
+  }));
+}
+
+/* f^n = id as rational functions? (only for f in Q(x)) */
+function rfCompose(F, G) {
+  const n = Math.max(F.P.length, F.Q.length) - 1;
+  const Ap = [[Q1]], Bp = [[Q1]];
+  for (let i = 1; i <= n; i++) { Ap.push(pMul(Ap[i - 1], G.P)); Bp.push(pMul(Bp[i - 1], G.Q)); }
+  let num = [], den = [];
+  for (let i = 0; i <= n; i++) {
+    const t = pMul(Ap[i], Bp[n - i]);
+    num = pAdd(num, pScale(t, pc(F.P, i)));
+    den = pAdd(den, pScale(t, pc(F.Q, i)));
+  }
+  return rfMake(num, den, []);
+}
+function certifyIterateIdentity(ast, Pq, nmax, opt) {
+  return withCtx(Pq, opt, () => runProof(() => {
+    const F = ratForm(ast);
+    if (!F) return { state: 'unknown', reason: 'f is not a rational function' };
+    if (F.S.some(s => !s.length)) return { state: 'unknown', reason: 'f is nowhere defined' };
+    const ids = [];
+    let G = F;
+    for (let k = 1; k <= nmax; k++) {
+      if (k > 1) G = rfCompose(F, G);
+      ids.push(pSub(G.P, pMul([QZ, Q1], G.Q)).length === 0);
+    }
+    return { state: 'proved', ids };   // ids[k-1]: f^k = id
+  }));
+}
+
+/* Sharkovsky, rigorously: the strongest period with an orbit that is proved to be a cycle of that least period
+   and on whose hull f is proved continuous (the theorem localized to the hull). */
+async function certifiedSharkovsky(ast, Pq, periods, opt) {
+  const tick = opt.tick || (async () => {});
+  const t0 = Date.now(), ms = opt.ms || 2500, perPeriod = opt.perPeriod || 12;
+  const ps = periods.filter(P => P.orbits.length).map(P => P.p).sort(sharkCmp);
+  const attempts = [];
+  let exhausted = false;
+  for (const p of ps) {
+    const P = periods.find(R => R.p === p);
+    for (let i = 0; i < Math.min(P.orbits.length, perPeriod); i++) {
+      if (Date.now() - t0 > ms) { exhausted = true; break; }
+      const o = P.orbits[i];
+      if (!o.cert) o.cert = certifyCycle(ast, Pq, o.pts, { domain: opt.domain });
+      const cyc = o.cert;
+      let cont = null;
+      if (cyc.state === 'proved' && cyc.leastPeriod === p) {
+        cont = cyc.cont || certifyContinuity(ast, Pq, cyc.hull);
+        o.contCert = cont;
+        if (cont.state === 'proved') return { best: p, witness: o, cycleCert: cyc, contCert: cont, attempts, exhausted: false };
+      } else if (cyc.cont) o.contCert = cyc.cont;
+      attempts.push({ p, orbit: o, cyc, cont: cont || cyc.cont || null });
+      await tick('Sharkovsky proofs');
+    }
+    if (exhausted) break;
+  }
+  return { best: null, witness: null, attempts, exhausted };
 }
 
 /* ===================== complex periodic orbits ===================== */
@@ -1960,7 +2932,7 @@ async function analyzeRealOrbits(f, opt) {
     }
     const o = [r]; for (let t = 1; t <= p; t++) o.push(f(o[t - 1]));
     if (o.some(v => !isFinite(v))) return 'skip';
-    const cert = certifyRealRoot(f, deriv, r, o, p, dom);
+    const cert = numericRootCheck(f, deriv, r, o, p, dom);
     if (!cert.ok) return 'skip';
     const n2 = nearest(idxAll, r);
     if (n2 && n2.d <= 1e-6 * scale && cyc[n2.ci].p === p) return n2;
@@ -2538,8 +3510,9 @@ G.DynEngine = {
   makePreimageFinder, analyzeRealOrbits, buildRealGraph,
   DynErr, parse, tokenize, structurallyContinuous, holomorphicCheck, polyDegree,
   compileReal, compileComplex, compileExact, HC, Q, parseParamValue,
-  sharkKey, sharkCmp, sharkForces, sharkDescribe, v2,
-  continuityOn, findRealCycles, sharkovskyAnalysis,
+  sharkKey, sharkCmp, sharkForces, sharkDescribe, sharkSilent, v2,
+  continuityOn: scanForDiscontinuities, scanForDiscontinuities, findRealCycles, sharkovskyAnalysis: numericalSharkovsky, numericalSharkovsky,
+  certifyContinuity, certifyMapsInto, certifyCycle, certifyIterateIdentity, certifiedSharkovsky, dblToQ, ratNear,
   mobius, exactPeriodCount, findComplexCycles,
   makeZMap, makeZnMap, makeQMap, rationalStarts, analyzeDiscrete, escapeProof, buildDisplayGraph, layoutGraph, divisors
 };
@@ -2574,6 +3547,9 @@ const EXAMPLES = [
     { label: 'Logistic map, $r = 4$', src: 'r x (1 - x)', space: 'I', lo: '0', hi: '1', params: { r: ['4', 2.8, 4] }, N: 8 },
     { label: 'Tent map', src: 'min(2x, 2 - 2x)', space: 'I', lo: '0', hi: '1', N: 8 },
     { label: 'Period 5, no period 3', src: 'pl(x, 1,3, 2,5, 3,4, 4,2, 5,1)', space: 'I', lo: '1', hi: '5', N: 10 },
+    { label: 'Period 3, so every period', src: 'if(x <= 1, x + 1, 4 - 2x)', space: 'I', lo: '0', hi: '2', N: 10 },
+    { label: 'Same map, one value moved', src: 'if(x == 4/3, 0, if(x <= 1, x + 1, 4 - 2x))', space: 'I', lo: '0', hi: '2', N: 10 },
+    { label: '$1/(1-x)$: 3-cycles across a pole', src: '1/(1 - x)', space: 'R', lo: '-3', hi: '3', N: 6 },
     { label: '$x^2 + c$ on $\\mathbb{R}$', src: 'x^2 + c', space: 'R', lo: '-2.2', hi: '2.2', params: { c: ['-1.76', -2, 0.25] }, N: 8 },
     { label: '$x^2 - 29/16$ on $\\mathbb{R}$, exact values', src: 'x^2 + c', space: 'R', lo: '-2.5', hi: '2.5', params: { c: ['-29/16', -2, 0.25] }, N: 4 },
     { label: '$\\cos x$ on $\\mathbb{R}$', src: 'cos(x)', space: 'R', lo: '-4', hi: '4', N: 6 },
@@ -3524,7 +4500,7 @@ async function computeReal(Pf, tick, Pq) {
     if (!isFinite(y)) { if (undef == null) undef = x; continue; }
     if (y < mn) { mn = y; argMn = x; } if (y > mx) { mx = y; argMx = x; }
   }
-  const cont = E.continuityOn(f, lo, hi, structCont);
+  const cont = E.scanForDiscontinuities(f, lo, hi, structCont);
   let invariant = null;
   if (domain) {
     const tol = 1e-9 * (1 + Math.abs(hi) + Math.abs(lo));
@@ -3547,8 +4523,24 @@ async function computeReal(Pf, tick, Pq) {
     periods.push({ p: n, orbits: byP.get(n) || [], full: R0 ? R0.full : false, continuum: R0 ? R0.continuum : false, merged: R0 ? R0.merged : false });
   }
   for (const p of [...byP.keys()].filter(p => p > S.N).sort((u, v) => u - v)) periods.push({ p, orbits: byP.get(p), longer: true });
-  await tick('Sharkovsky');
-  const shark = E.sharkovskyAnalysis(periods, f, structCont);
+  // proofs: exact, independent of the grid and of the exact-values display
+  await tick('proofs');
+  const dQ = [a.q, b.q];
+  const contCert = E.certifyContinuity(ast, Pq, dQ);
+  const invCert = domain ? E.certifyMapsInto(ast, Pq, dQ) : null;
+  if (periods.some(P => P.continuum)) {
+    const id = E.certifyIterateIdentity(ast, Pq, S.N);
+    for (const P of periods) {
+      if (!P.continuum) continue;
+      const ids = id.state === 'proved' ? id.ids : null;
+      if (!ids) P.cstate = 'near';
+      else if (!ids[P.p - 1]) P.cstate = 'notid';
+      else if (E.divisors(P.p).some(d => d < P.p && ids[d - 1])) { P.cstate = 'none'; P.cdiv = E.divisors(P.p).find(d => ids[d - 1]); }
+      else P.cstate = !domain || (invCert && invCert.state === 'proved') ? 'continuum' : 'near';
+    }
+  }
+  const shark = await E.certifiedSharkovsky(ast, Pq, periods, { domain: domain ? dQ : null, tick });
+  shark.cond = conditionalShark(periods, shark, f, structCont);
   const deg = E.polyDegree(ast);
   // exact values when f is in Q[x]: short cycles first, within a time budget (the rest on demand)
   let EX = null;
@@ -3565,10 +4557,27 @@ async function computeReal(Pf, tick, Pq) {
       }
     }
   }
-  const res = { kind: 'real', f, A, periods, notes: r.notes, leftDomain: r.leftDomain, lo, hi, cont, structCont, undef, invariant, shark, deg, G: r.G, EX,
+  const res = { kind: 'real', f, A, periods, notes: r.notes, leftDomain: r.leftDomain, lo, hi, cont, structCont, undef, invariant, contCert, invCert, shark, deg, G: r.G, EX,
     label: nd => { const L = nd.ex && exLab(nd.ex); return L && L.length <= 18 ? L : canvasNum(fmtR(nd.v, 4)); } };
   buildRealPicture(res, S.extraP);
   return res;
+}
+/* the strongest period found numerically, stronger than the proved one, whose witness is not known to fail:
+   Sharkovsky would force its periods if f is continuous on its span and the cycle is genuine */
+function conditionalShark(periods, shark, f, structCont) {
+  const ps = periods.filter(P => P.orbits.length && (shark.best == null || E.sharkCmp(P.p, shark.best) < 0)).map(P => P.p).sort(E.sharkCmp);
+  for (const p of ps) {
+    if (p === 1) break;   // a fixed point forces nothing
+    const P = periods.find(R => R.p === p);
+    for (const o of P.orbits.slice(0, 30)) {
+      const cycOK = o.cert && o.cert.state === 'proved';
+      if (o.contCert && o.contCert.state === 'disproved') continue;
+      if (!cycOK && o.provisional) continue;
+      if (!E.scanForDiscontinuities(f, o.min, o.max, structCont).ok) continue;
+      return { p, witness: o, cycleProved: cycOK, contProved: !!(o.contCert && o.contCert.state === 'proved') };
+    }
+  }
+  return null;
 }
 function buildRealPicture(R, extraP) {
   R.graph = E.buildRealGraph(R.A, { budget: 60, depth: S.depth, extraP });
@@ -3734,61 +4743,121 @@ function renderPanel() {
   else panel.innerHTML = panelDiscrete(R);
 }
 
+/* ---------------- proofs, in words ---------------- */
+const txb = s => String(s).split('**').map((p, i) => i % 2 ? '<b>' + tx(p) + '</b>' : tx(p)).join('');
+function qTex(q) {   // an exact rational as TeX (decimals when it is a long binary fraction)
+  if (E.Q.toNumber && q.d !== 1n && (q.d.toString(2).length > 40 || q.n.toString().length > 14)) return rT(E.Q.toNumber(q), 6);
+  const s = q.n < 0n ? '-' : '', n = q.n < 0n ? -q.n : q.n;
+  return q.d === 1n ? s + n : s + '\\tfrac{' + n + '}{' + q.d + '}';
+}
+const ivTexQ = I => '[' + qTex(I[0]) + ', ' + qTex(I[1]) + ']';
+function valTex(v) {   // an enclosure {lo, hi} of an exact value
+  if (!v) return '?';
+  if (v.lo && v.hi && E.Q.cmp(v.lo, v.hi) === 0) return qTex(v.lo);
+  if (v.lo && v.hi) return '\\approx ' + rT((E.Q.toNumber(v.lo) + E.Q.toNumber(v.hi)) / 2, 6);
+  return '?';
+}
+function atTex(at) {   // a point, or an isolating interval with rational ends
+  return Array.isArray(at) ? 'x \\approx ' + rT((E.Q.toNumber(at[0]) + E.Q.toNumber(at[1])) / 2, 6) : 'x = ' + qTex(at);
+}
+/* what went wrong with continuity, as text with $…$ math */
+function contWhy(c) {
+  const x = c.at && !Array.isArray(c.at) ? qTex(c.at) : null;
+  switch (c.kind) {
+    case 'undefined': return '$f$ is undefined at $' + atTex(c.at) + '$' + (c.why ? ' (' + c.why + ')' : '');
+    case 'pole': return '$f$ is unbounded near $x = ' + x + '$';
+    case 'removable': return 'at $x = ' + x + '$ both one-sided limits are $' + valTex(c.left || c.right) + '$, but $f(' + x + ') = ' + valTex(c.value) + '$';
+    case 'jump': return '$f$ jumps at $x = ' + x + '$: the limit from the left is $' + valTex(c.left) + '$, from the right $' + valTex(c.right) + '$, and $f(' + x + ') = ' + valTex(c.value) + '$';
+    case 'end': return 'at the end $x = ' + x + '$ the one-sided limit is $' + valTex(c.left || c.right) + '$, but $f(' + x + ') = ' + valTex(c.value) + '$';
+  }
+  return 'continuity fails';
+}
+function contHow(c) {   // how continuity was proved
+  if (!c.seams || !c.seams.length) return '';
+  const xs = c.seams.slice(0, 4).map(s => qTex(s.at));
+  return 'the pieces agree with $f$ at $x = ' + xs.join(',\\ ') + (c.seams.length > 4 ? ',\\ \\ldots' : '') + '$';
+}
+function cycleHow(cc) {
+  if (cc.method === 'exact') return 'an exact rational orbit, checked in exact arithmetic';
+  const n = cc.leastPeriod, dv = E.divisors(n).filter(d => d < n);
+  return 'validated: $' + (n === 1 ? 'f' : 'f^{' + n + '}') + '(x) - x$ changes sign on a tiny interval $B$ with rational ends' +
+    (dv.length === 1 && n > 1 ? ', and $f(B)$ misses $B$' : dv.length > 1 ? ', and $f^{d}(B)$ misses $B$ for every proper divisor $d$ of ' + n : '') + ', in interval arithmetic with outward rounding';
+}
+function witnessTex(o, cc) {
+  if (cc && cc.method === 'exact') return orbitTex(cc.exact, qTex, 5);
+  return orbitTex(o.pts, x => rT(x, 4), 5);
+}
+
 function periodsTableReal(R) {
-  const shark = R.shark;
+  const shark = R.shark, cond = shark.cond;
   let h = '<table class="oc-pt"><thead><tr><th>period</th><th>cycles</th>' + (R.deg >= 2 ? '<th>max</th>' : '') + '<th>Sharkovsky</th></tr></thead><tbody>';
   const ncol = R.deg >= 2 ? 4 : 3;
-  const anyUnusable = R.periods.some(P => P.orbits.length && !P.orbits.every(o => o.provisional) && (shark.best == null || E.sharkCmp(P.p, shark.best) < 0));
   for (const P of R.periods) {
     const n = P.p, cnt = P.orbits.length;
     if (P.longer && P === R.periods.find(q => q.longer)) h += '<tr><td colspan="' + ncol + '" class="dim" style="font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;padding-top:8px">found by following orbits</td></tr>';
     const forced = shark.best != null && E.sharkForces(shark.best, n);
+    const condF = !forced && cond && E.sharkForces(cond.p, n);
     const sel = S.hl && S.hl.p === n && S.hl.i == null;
     const undrawn = cnt && R.drawnP && !R.drawnP.has(n);
-    const unusable = cnt && (shark.best == null || E.sharkCmp(n, shark.best) < 0);
-    const allProv = cnt && P.orbits.every(o => o.provisional);
-    const tag = cnt ? (n === shark.best ? (anyUnusable ? 'strongest usable' : 'strongest')
-      : allProv ? '<span title="not established beyond rounding, so Sharkovsky’s theorem is not applied to it">provisional</span>'
-      : unusable ? '<span title="every cycle of this period found has a pole or jump of f between its points">discontinuous</span>'
-      : undrawn ? '<span class="dim">click to draw</span>' : '') : (forced ? 'forced, hiding' : '');
+    let tag = '';
+    if (cnt) {
+      if (n === shark.best) tag = '<span title="a proved cycle of this least period, with the map proved continuous on its span">strongest proved</span>';
+      else if (!forced) {
+        const cp = P.orbits.some(o => o.cert && o.cert.state === 'proved');
+        const disc = P.orbits.some(o => o.cert && o.cert.state === 'proved' && o.contCert && o.contCert.state === 'disproved');
+        tag = disc ? '<span title="a cycle of this period is proved, but the map is not continuous on its span">discontinuous</span>'
+          : !cp && P.orbits.every(o => o.provisional) ? '<span title="not established beyond rounding">provisional</span>'
+          : '<span title="' + (cp ? 'the cycle is proved, but continuity of the map on its span is not' : 'found numerically; no proof that it is a cycle of this least period') + '">not certified</span>';
+      } else if (undrawn) tag = '<span class="dim">click to draw</span>';
+    } else if (forced) tag = '<span title="Sharkovsky’s theorem proves these exist">forced, not found</span>';
+    else if (condF) tag = '<span class="dim" title="forced if the hypotheses of Sharkovsky’s theorem hold for the strongest period found">conditional</span>';
     const maxc = R.deg >= 2 && !P.longer ? E.exactPeriodCount(R.deg, n) / n : null;
+    const count = !P.continuum ? cnt + (P.full ? '+' : '')
+      : P.cstate === 'continuum' ? '<span title="proved: this iterate is exactly the identity and no lower one is">' + mt('\\infty') + '</span>'
+      : P.cstate === 'none' ? '<span title="proved: a lower iterate is already the identity">0</span>'
+      : '<span title="this iterate is numerically indistinguishable from the identity on much of the window">?</span>';
     h += '<tr class="' + (cnt ? 'row' : '') + (sel ? ' sel' : '') + '" data-p="' + n + '"><td>' + (cnt ? chip(n) : '<span class="chip" style="background:transparent"></span>') + n + '</td>' +
-      '<td class="' + (cnt ? '' : 'dim') + '">' + (P.continuum ? mt('\\infty') : cnt + (P.full ? '+' : '')) + '</td>' +
+      '<td class="' + (cnt ? '' : 'dim') + '">' + count + '</td>' +
       (R.deg >= 2 ? '<td class="dim">' + (maxc == null ? '' : maxc > 1e6 ? mt(maxc.toExponential(1).replace(/e\+?(-?\d+)/, '\\cdot 10^{$1}')) : numStr(maxc)) + '</td>' : '') +
       '<td class="tag">' + tag + '</td></tr>';
   }
   return h + '</tbody></table>';
 }
-function sharkSVG(found, best, N) {
+function sharkSVG(found, best, N, condP) {
   const cw = 36, ch = 23, gap = 3, lw = 50, ew = 18;
   const rows = [];
   for (let k = 0; k < 4; k++) rows.push({ label: k === 0 ? 'odd' : (1 << k) + '·odd', vals: [3, 5, 7, 9, 11, 13].map(o => (1 << k) * o), tail: true });
   rows.push({ label: '2^k', vals: [32, 16, 8, 4, 2, 1], tail: false });
   const width = lw + ew + 6 * (cw + gap);
   const height = rows.length * (ch + gap) + 2;
-  let s = '<svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Sharkovsky ordering">';
+  const lab = [];
+  let s = '<svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Sharkovsky ordering"><title>';
+  const body = [];
   rows.forEach((r, ri) => {
     const y = 1 + ri * (ch + gap);
-    const lab = r.label === '2^k' ? '2<tspan font-family="KaTeX_Math, serif" font-style="italic" font-size="9" dy="-5">k</tspan>'
+    const lb = r.label === '2^k' ? '2<tspan font-family="KaTeX_Math, serif" font-style="italic" font-size="9" dy="-5">k</tspan>'
       : r.label === 'odd' ? 'odd' : r.label.replace('·odd', '<tspan dx="1">·</tspan><tspan dx="1">odd</tspan>');
-    s += '<text x="0" y="' + (y + 15) + '" font-family="KaTeX_Main, serif" font-size="12.5" fill="' + C.faint + '">' + lab + '</text>';
+    body.push('<text x="0" y="' + (y + 15) + '" font-family="KaTeX_Main, serif" font-size="12.5" fill="' + C.faint + '">' + lb + '</text>');
     const x0 = lw + (r.tail ? 0 : ew);
     r.vals.forEach((n, i) => {
       const x = x0 + i * (cw + gap);
       const isF = found.has(n), forced = best != null && E.sharkForces(best, n), searched = n <= N;
+      const cond = !forced && condP != null && E.sharkForces(condP, n);
       let fill = 'none', stroke = C.lsoft, text = C.faint, sw = 1, dash = '';
       if (isF) { fill = C.ink; stroke = C.ink; text = C.card; }
       else if (forced) { fill = C.hover; text = C.deep; }
-      if (!searched && !isF && !forced) dash = ' stroke-dasharray="2 2"';
-      s += '<rect x="' + x + '" y="' + y + '" width="' + cw + '" height="' + ch + '" rx="2.5" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"' + dash + '/>';
-      if (forced) s += '<rect x="' + (x + 0.9) + '" y="' + (y + 0.9) + '" width="' + (cw - 1.8) + '" height="' + (ch - 1.8) + '" rx="2" fill="none" stroke="' + C.accent + '" stroke-width="1.8"/>';
-      if (n === best) s += '<circle cx="' + (x + cw - 5) + '" cy="' + (y + 5) + '" r="2.4" fill="' + C.accent + '"/>';
-      s += '<text x="' + (x + cw / 2) + '" y="' + (y + 15.5) + '" text-anchor="middle" font-family="KaTeX_Main, serif" font-size="13" fill="' + text + '"' + (searched || isF || forced ? '' : ' opacity=".7"') + '>' + n + '</text>';
+      if (!searched && !isF && !forced && !cond) dash = ' stroke-dasharray="2 2"';
+      body.push('<rect x="' + x + '" y="' + y + '" width="' + cw + '" height="' + ch + '" rx="2.5" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"' + dash + '/>');
+      if (forced) body.push('<rect x="' + (x + 0.9) + '" y="' + (y + 0.9) + '" width="' + (cw - 1.8) + '" height="' + (ch - 1.8) + '" rx="2" fill="none" stroke="' + C.accent + '" stroke-width="1.8"/>');
+      else if (cond) body.push('<rect x="' + (x + 0.9) + '" y="' + (y + 0.9) + '" width="' + (cw - 1.8) + '" height="' + (ch - 1.8) + '" rx="2" fill="none" stroke="' + C.accent + '" stroke-width="1.4" stroke-dasharray="3 2.2"/>');
+      if (n === best) body.push('<circle cx="' + (x + cw - 5) + '" cy="' + (y + 5) + '" r="2.4" fill="' + C.accent + '"/>');
+      body.push('<text x="' + (x + cw / 2) + '" y="' + (y + 15.5) + '" text-anchor="middle" font-family="KaTeX_Main, serif" font-size="13" fill="' + text + '"' + (searched || isF || forced || cond ? '' : ' opacity=".7"') + '>' + n + '</text>');
+      lab.push(n + ': ' + [isF ? 'found' : '', forced ? 'forced (proved)' : cond ? 'forced if the hypotheses hold' : '', !searched && !isF ? 'not searched' : ''].filter(Boolean).join(', '));
     });
     const ex = r.tail ? x0 + 6 * (cw + gap) + 2 : lw + 2;
-    s += '<text x="' + ex + '" y="' + (y + 15) + '" font-family="KaTeX_Main, serif" font-size="13" fill="' + C.faint + '">…</text>';
+    body.push('<text x="' + ex + '" y="' + (y + 15) + '" font-family="KaTeX_Main, serif" font-size="13" fill="' + C.faint + '">…</text>');
   });
-  return s + '</svg>';
+  return s + esc('Sharkovsky ordering. ' + lab.join('; ')) + '</title>' + body.join('') + '</svg>';
 }
 /* an orbit as TeX: fmt gives each point as TeX */
 function orbitTex(pts, fmt, max) {
@@ -3800,19 +4869,24 @@ const rT = (x, d) => tn(fmtR(x, d));                      // a real number as Te
 const ivTex = (a, b, d) => '[' + rT(a, d) + ', ' + rT(b, d) + ']';
 function panelReal(R) {
   const isI = S.space === 'I';
-  const iv = ivTex(R.lo, R.hi, 5);
+  const iv = ivTex(R.lo, R.hi, 5), where = isI ? 'the interval' : 'the window';
   let h = '<section><div class="oc-sig">' + mt(isI ? 'f\\colon ' + iv + ' \\to ' + iv : 'f\\colon \\mathbb{R} \\to \\mathbb{R}') + '<span class="fx">' + mt(fTex('x')) + '</span></div>';
-  const note = (t, warn) => '<p class="oc-note' + (warn ? ' warn' : '') + '">' + tx(t) + '</p>';
+  const note = (t, warn) => '<p class="oc-note' + (warn ? ' warn' : '') + '">' + txb(t) + '</p>';
+  const cc = R.contCert, inv = R.invCert;
   if (isI) {
-    if (R.invariant && R.invariant.ok) h += note('$f$ maps $' + iv + '$ into itself.');
-    else if (R.undef != null) h += note('$f$ is undefined near $x \\approx ' + rT(R.undef) + '$, inside the interval.', true);
-    else if (R.invariant) h += note('$f$ does not map the interval into itself: $f(' + rT(R.invariant.x) + ') \\approx ' + rT(R.invariant.y) + '$. Cycles that leave $' + iv + '$ are ignored' + (R.leftDomain ? ' (' + R.leftDomain + ' so far)' : '') + '.', true);
+    if (inv && inv.state === 'proved') h += note('$f$ maps $' + iv + '$ into itself (proved).');
+    else if (inv && inv.state === 'disproved' && !inv.kind) h += note('$f$ does not map the interval into itself: $f(' + qTex(inv.at) + ') = ' + valTex(inv.value) + '$. Cycles that leave $' + iv + '$ are ignored' + (R.leftDomain ? ' (' + R.leftDomain + ' so far)' : '') + '.', true);
+    else if (R.undef != null && !(cc.state === 'disproved' && cc.kind === 'undefined')) h += note('$f$ is undefined near $x \\approx ' + rT(R.undef) + '$, inside the interval.', true);
+    else if (R.invariant && R.invariant.ok && !(cc.state === 'disproved' && cc.kind === 'undefined')) h += note('All sampled images lie inside the interval (not proved).');
+    else if (R.invariant && !R.invariant.ok && R.undef == null) h += note('$f$ does not seem to map the interval into itself: $f(' + rT(R.invariant.x) + ') \\approx ' + rT(R.invariant.y) + '$. Cycles that leave $' + iv + '$ are ignored' + (R.leftDomain ? ' (' + R.leftDomain + ' so far)' : '') + '.', true);
   } else {
     h += note('Cycles and preimages are searched for in $' + iv + '$; orbits are free to leave it.');
-    if (R.undef != null) h += note('$f$ is undefined at some points of the window (near $x \\approx ' + rT(R.undef) + '$).', true);
+    if (R.undef != null && !(cc.state === 'disproved' && cc.kind === 'undefined')) h += note('$f$ is undefined at some points of the window (near $x \\approx ' + rT(R.undef) + '$).', true);
   }
-  if (R.cont.ok) h += note('$f$ is continuous on ' + (isI ? 'the interval' : 'the window') + (R.structCont ? '' : ' (checked numerically)') + '.');
-  else if (R.cont.why !== 'undefined') h += note('$f$ has a ' + (R.cont.why === 'pole' ? 'pole' : 'jump') + ' near $x \\approx ' + rT(R.cont.at) + '$.', true);
+  if (cc.state === 'proved') h += note('$f$ is continuous on ' + where + ' (proved' + (contHow(cc) ? ': ' + contHow(cc) : '') + ').');
+  else if (cc.state === 'disproved') h += note('$f$ is not continuous on ' + where + ': ' + contWhy(cc) + '.', true);
+  else if (R.cont.ok) h += note('No discontinuity detected in a numerical scan of ' + where + '; continuity is not proved.');
+  else if (R.cont.why !== 'undefined') h += note('A numerical scan suggests a ' + (R.cont.why === 'pole' ? 'pole' : 'jump') + ' near $x \\approx ' + rT(R.cont.at) + '$.', true);
   if (R.deg >= 2) h += note('$f$ is a polynomial of degree ' + R.deg + ', so period $n$ has at most $\\nu(n)/n$ cycles (column “max”).');
   if (R.EX) {
     let r1 = 0, r2 = 0;
@@ -3820,6 +4894,12 @@ function panelReal(R) {
     h += note('$f$ has rational coefficients, so points are named exactly where an exact check succeeds' + (r1 + r2 ? ': ' + [r1 ? r1 + ' rational' : '', r2 ? r2 + ' quadratic' : ''].filter(Boolean).join(' and ') + ' periodic point' + (r1 + r2 === 1 ? '' : 's') : '; no rational or quadratic periodic points') + '. Click a point for its minimal polynomial.');
   }
   R.notes.forEach(t => { h += note(t, true); });
+  // iterates that look like the identity
+  const byState = st => R.periods.filter(P => P.continuum && P.cstate === st).map(P => P.p);
+  for (const n of byState('continuum')) h += note('$f^{' + n + '} = \\mathrm{id}$ exactly, as a rational function, and no lower iterate is, so all but finitely many points ' + (isI ? 'of the interval' : 'of the line') + ' have least period ' + n + ': a continuum of ' + n + '-cycles (proved). They are not drawn one by one.');
+  for (const P of R.periods.filter(P => P.continuum && P.cstate === 'none')) h += note('$f^{' + P.p + '} = \\mathrm{id}$, but already $f^{' + P.cdiv + '} = \\mathrm{id}$, so no point has least period ' + P.p + ' (proved).');
+  const near = byState('near').concat(byState('notid')).sort((u, v) => u - v);
+  if (near.length) h += note((near.length === 1 ? 'The $' + near[0] + '$-th iterate is' : 'The iterates $f^{n}$ for $n = ' + near.join(', ') + '$ are') + ' numerically close to the identity across much of the search window; individual periodic points cannot be resolved at this precision' + (byState('notid').length && !byState('near').length ? ' (and $f^{n} \\ne \\mathrm{id}$ exactly, so this is not a continuum of cycles)' : '') + '.', true);
   const mergedP = R.periods.filter(P => P.merged).map(P => P.p);
   if (mergedP.length) h += note('At period' + (mergedP.length === 1 ? ' ' + mergedP[0] + ', $f^{' + mergedP[0] + '}(x) - x$' : 's ' + mergedP.join(', ') + ', $f^n(x) - x$') + ' has roots that cannot be told apart from points of lower period in double precision: a multiple root, as at a period-doubling or a parabolic point. A small residual there does not establish the least period, so those roots are not counted.');
   h += '</section>';
@@ -3827,42 +4907,62 @@ function panelReal(R) {
   if (R.graph.omitted.length) h += '<p class="oc-note" style="margin-top:8px">Periods ' + R.graph.omitted.join(', ') + ' are not drawn (too many points); click a row to draw one.</p>';
   h += '</section>';
   h += typicalOrbits(R);
-  // Sharkovsky
-  const found = new Set(R.periods.filter(P => P.orbits.length).map(P => P.p));
-  const sh = R.shark;
-  h += '<section class="oc-shark"><h4>Sharkovsky’s theorem</h4>' + sharkSVG(found, sh.best, S.N);
-  h += '<div class="oc-legend"><span><i style="background:' + C.ink + '"></i>found</span><span><i style="background:' + C.hover + ';border:1.8px solid ' + C.accent + '"></i>forced</span><span><i style="border:1px dashed ' + C.lsoft + '"></i>not searched</span></div>';
-  const provP = R.periods.filter(P => P.orbits.length && P.orbits.every(o => o.provisional)).map(P => P.p);
-  const unusableP = R.periods.filter(P => P.orbits.length && !provP.includes(P.p) && sh.best != null && E.sharkCmp(P.p, sh.best) < 0).map(P => P.p);
-  const provStrong = provP.filter(p => sh.best == null || E.sharkCmp(p, sh.best) < 0);
-  if (provStrong.length) h += note((provStrong.length === 1 ? 'Period ' + provStrong[0] + ' was' : 'Periods ' + provStrong.join(', ') + ' were') + ' found only provisionally (a tangential root, or one that double precision cannot separate from a point of lower period), so Sharkovsky’s theorem is not applied to ' + (provStrong.length === 1 ? 'it' : 'them') + '. A tiny change of $f$ can make such a cycle appear or disappear.', true);
-  if (unusableP.length) {
-    const r0 = sh.rejected.find(r => E.sharkCmp(r.p, sh.best) < 0);
-    h += note('Periods ' + unusableP.join(', ') + ' were found, but every such cycle has ' + (r0 && r0.why.why === 'jump' ? 'a jump of $f$' : r0 && r0.why.why === 'undefined' ? 'a point where $f$ blows up or is undefined' : 'a pole of $f$') + ' between its points' + (r0 ? ' (for instance near $x \\approx ' + rT(r0.why.at, 4) + '$)' : '') + '. Sharkovsky’s theorem needs $f$ continuous on the span of the orbit, so it says nothing about these periods' + (sh.best === 1 ? ', or about which others exist.' : '.'), true);
-  }
-  if (sh.best != null) {
-    const w = sh.witness;
-    let t = 'Strongest ' + (unusableP.length ? 'usable ' : '') + 'period found: **' + (w.pts.length > 1 ? ', on the cycle $' + orbitTex(w.pts, x => rT(x, 4), 5) + '$' : '') + '. ';
-    if (w.pts.length > 1) t += 'Since $f$ is continuous on $' + ivTex(w.min, w.max, 4) + '$, ';
-    if (sh.best === 1) t += 'A fixed point by itself forces nothing further.';
-    else t += 'Sharkovsky guarantees ' + E.sharkDescribe(sh.best) + ', all inside that interval.';
-    h += '<p class="oc-note">' + tx(t).replace('**', '<b>' + sh.best + '</b>') + '</p>';
-    if (sh.best === 3) h += note('Period three implies chaos (Li–Yorke).');
-    const hiding = R.periods.filter(P => !P.orbits.length && !P.continuum && E.sharkForces(sh.best, P.p)).map(P => P.p);
-    if (hiding.length) h += note('Forced but not found by the search: ' + hiding.join(', ') + '. They exist; they are packed too tightly for this grid' + (S.grid < 160000 ? ' (try 160k in Options)' : '') + '.', true);
-    const [k, o] = E.v2(sh.best);
-    if (o === 1) {
-      const extra = R.periods.filter(P => P.orbits.length && !E.sharkForces(sh.best, P.p)).length;
-      if (!extra && !unusableP.length) h += note('Only powers of 2 so far. A continuous map with finitely many periods always looks like this.');
-    }
-  } else if (found.size) {
-    h += note(provP.length ? 'No usable orbit: every cycle found is provisional or has a discontinuity of $f$ on its span.' : 'No usable orbit: $f$ is not continuous on the span of any cycle found.');
-  } else h += note('No periodic points found in the ' + (isI ? 'interval' : 'window') + '.');
-  h += '</section>';
+  h += sharkSection(R, note);
   const exMap = new Map();
   if (R.EX) R.A.cyc.forEach(c => { if (c.ex) c.pts.forEach((x, i) => { const L = E.exLabelTex(c.ex[i]); if (L) exMap.set(x, L); }); });
-  h += orbitList(R, x => exMap.get(x) || rT(x, 5), o => mt('\\lambda = ' + rT(o.lambda, 4)) + ' · ' + o.kind + (o.approx ? ' · tangential' : '') + (o.provisional ? ' · provisional' : '') + (o.src === 'orbit' ? ' · found by following orbits' : ''));
+  h += orbitList(R, x => exMap.get(x) || rT(x, 5), o => mt('\\lambda = ' + rT(o.lambda, 4)) + ' · ' + o.kind + (o.approx ? ' · tangential' : '') +
+    (o.cert && o.cert.state === 'proved' ? ' · ' + (o.cert.method === 'exact' ? 'exact cycle' : 'cycle proved') : o.provisional ? ' · provisional' : '') + (o.src === 'orbit' ? ' · found by following orbits' : ''));
   return h;
+}
+function sharkSection(R, note) {
+  const found = new Set(R.periods.filter(P => P.orbits.length).map(P => P.p));
+  const sh = R.shark, cond = sh.cond, best = sh.best;
+  let h = '<section class="oc-shark"><h4>Sharkovsky’s theorem</h4>' + sharkSVG(found, best, S.N, cond && cond.p);
+  h += '<div class="oc-legend"><span><i style="background:' + C.ink + '"></i>found</span><span><i style="background:' + C.hover + ';border:1.8px solid ' + C.accent + '"></i>forced (proved)</span>' +
+    (cond ? '<span><i style="border:1.4px dashed ' + C.accent + '"></i>forced if the hypotheses hold</span>' : '') + '<span><i style="border:1px dashed ' + C.lsoft + '"></i>not searched</span></div>';
+  // stronger periods than the proved one: why they did not count
+  const stronger = [...found].filter(p => best == null || E.sharkCmp(p, best) < 0).sort(E.sharkCmp);
+  const lines = [];
+  for (const p of stronger.filter(p => !cond || p !== cond.p).slice(0, 3)) {
+    const tried = sh.attempts.filter(a => a.p === p);
+    const P = R.periods.find(q => q.p === p);
+    const a = tried.find(t => t.cyc.state === 'proved' && t.cont && t.cont.state === 'disproved') || tried.find(t => t.cyc.state === 'proved') || tried[0];
+    if (!a) { lines.push('Period ' + p + ': not examined (time budget).'); continue; }
+    const k = tried.length, more = P.orbits.length > k ? ' (' + k + ' of ' + P.orbits.length + ' cycles examined)' : k > 1 ? ' (' + k + ' cycles examined)' : '';
+    if (a.cyc.state === 'proved' && a.cont && a.cont.state === 'disproved')
+      lines.push('Period ' + p + ': **exact period ' + p + ' established**, $' + witnessTex(a.orbit, a.cyc) + '$, but **continuity fails** on its span $' + ivTexQ(a.cyc.hull) + '$: ' + contWhy(a.cont) + '. No further periods are guaranteed by Sharkovsky’s theorem from this witness' + more + '.');
+    else if (a.cyc.state === 'proved')
+      lines.push('Period ' + p + ': the cycle is proved (' + cycleHow(a.cyc) + '), but continuity on its span $' + ivTexQ(a.cyc.hull) + '$ is not' + (a.cont && a.cont.reason ? ' (' + a.cont.reason + ')' : '') + more + '.');
+    else lines.push('Period ' + p + ': found numerically, not certified (' + (a.cyc.reason || 'no proof found') + ')' + more + '.');
+  }
+  const rest = stronger.filter(p => !cond || p !== cond.p).slice(3);
+  if (rest.length) lines.push((rest.length === 1 ? 'Period ' + rest[0] : 'Periods ' + rest.join(', ')) + ' gave no usable witness either (see the table).');
+  if (best != null) {
+    const w = sh.witness, cc = sh.cycleCert, ct = sh.contCert;
+    let t = '**' + (best === 1 ? 'Fixed point established' : 'Exact period ' + best + ' established') + '**: $' + witnessTex(w, cc) + '$ (' + cycleHow(cc) + '). ';
+    if (best === 1) t += 'A fixed point by itself forces nothing further.';
+    else t += '**Continuity proved on $' + ivTexQ(cc.hull) + '$**' + (contHow(ct) ? ' (' + contHow(ct) + ')' : '') + '. Sharkovsky’s theorem, applied to this span, guarantees ' + E.sharkDescribe(best) + ', all inside that interval.' + (E.sharkSilent(best) ? ' It says nothing about ' + E.sharkSilent(best) + '.' : '');
+    h += note(t);
+    if (best === 3) h += note('Period three implies chaos (Li–Yorke).');
+    const hiding = R.periods.filter(P => !P.orbits.length && !P.continuum && E.sharkForces(best, P.p)).map(P => P.p);
+    if (hiding.length) h += note('Forced but not found by the search: ' + hiding.join(', ') + '. Their existence is proved, but the search did not locate them; they often sit in very thin windows' + (S.grid < 160000 ? ' (try 160k in Options)' : '') + '.', true);
+    const [, o] = E.v2(best);
+    if (o === 1 && !stronger.length && !R.periods.some(P => P.orbits.length && !E.sharkForces(best, P.p))) h += note('Only powers of 2 found so far. A continuous map with finitely many periods always looks like this.');
+  }
+  lines.forEach(t => { h += note(t, true); });
+  if (cond && cond.p !== 1) {
+    const p = cond.p, span = '$' + ivTex(cond.witness.min, cond.witness.max, 4) + '$';
+    const g = ', Sharkovsky’s theorem guarantees ' + E.sharkDescribe(p) + ' (dashed outlines)' + (E.sharkSilent(p) ? '; it says nothing about ' + E.sharkSilent(p) : '') + '.';
+    if (cond.cycleProved) h += note('The period-' + p + ' cycle is proved and no discontinuity was detected on its span, but continuity there is not proved. If $f$ is continuous on ' + span + g);
+    else if (cond.contProved) h += note('A period-' + p + ' orbit was found numerically and $f$ is proved continuous on its span, but the cycle itself is not certified. If it is a genuine cycle of least period ' + p + g);
+    else h += note('A period-' + p + ' orbit was found numerically and no discontinuity was detected on its span, but neither fact is proved. If it is a genuine cycle of least period ' + p + ' and $f$ is continuous on ' + span + g);
+  }
+  if (best == null && !cond) {
+    if (!found.size) h += note('No periodic points found in the ' + (S.space === 'I' ? 'interval' : 'window') + '.');
+    else if (!lines.length) h += note('No certified witness among the cycles examined.');
+  }
+  if (sh.exhausted) h += note('The proof search stopped at its time budget; other cycles were not examined.');
+  return h + '</section>';
 }
 /* a cycle in words, as text with $…$ math */
 function cycleName(c, short) {
