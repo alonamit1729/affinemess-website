@@ -168,7 +168,8 @@ details.sub[open] > summary { margin-bottom:8px; }
 .plotmsg { position:absolute; inset:0; display:grid; place-items:center; padding:20px; text-align:center; color:var(--ink-faint); font-style:italic; font-size:14.5px; }
 
 .report { overflow-y:auto; padding:18px clamp(16px, 3vw, 40px) 48px; min-height:0; }
-.report > section { max-width:920px; }
+.report > section { max-width:none; }
+.report p, .report li, .report .note, .report dd { max-width:72ch; } /* prose stays readable; cards, tables and code use the pane */
 .sec { margin:26px 0 8px; display:flex; align-items:baseline; gap:10px; }
 .verdict { background:var(--paper-card); border:1px solid var(--line); border-radius:4px; padding:16px 18px 14px; }
 /* Chrome stretches a MathML fence only with an OpenType MATH font; Fraunces has none, so fences use the system math font */
@@ -231,18 +232,27 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
 .logentry .d { font-family:var(--mono); font-size:11.5px; color:var(--ink-faint); }
 .logentry .x { float:right; padding:3px 7px; font-size:9.5px; }
 .empty { color:var(--ink-faint); font-style:italic; font-size:15px; }
-@media (max-height:640px) and (min-width:861px) { /* short window (the site's viewer): the left column scrolls as a whole */
+@media (max-height:640px) and (min-width:900px) and (max-width:1399px) { /* short window (the site's viewer): the left column scrolls as a whole */
   .left { overflow-y:auto; }
   .editor { max-height:none; flex:none; overflow:visible; }
   .plotwrap { flex:none; height:max(240px, 70vh); }
 }
-@media (max-width:860px) {
+/* Shared affinemess breakpoints (CLAUDE.md, Applet layout): three panes above 1400px (inputs, results, chart),
+   two at 900-1399px (inputs over chart, results), one column below 900px (inputs, results, then chart) */
+@media (min-width:1400px) {
+  .app { grid-template-columns:minmax(320px, 400px) minmax(0, 1fr) minmax(360px, 30%); grid-template-rows:minmax(0, 1fr); }
+  .left { display:contents; }
+  .editor { grid-column:1; grid-row:1; max-height:none; background:var(--paper); border-right:1px solid var(--line); }
+  .report { grid-column:2; grid-row:1; }
+  .plotwrap { grid-column:3; grid-row:1; border-top:0; border-left:1px solid var(--line); min-height:0; }
+}
+@media (max-width:899px) {
   .am-stage { overflow-y:auto; }
   .app { grid-template-columns:minmax(0,1fr); height:auto; }
-  .left { border-right:0; border-bottom:1px solid var(--line); }
-  .editor { max-height:none; }
-  .plotwrap { flex:none; height:260px; }
-  .report { overflow:visible; }
+  .left { display:contents; }
+  .editor { order:1; max-height:none; background:var(--paper); border-bottom:1px solid var(--line); }
+  .report { order:2; overflow:visible; }
+  .plotwrap { order:3; flex:none; height:300px; border-top:1px solid var(--line); }
 }
 </style></head>
 <body>
