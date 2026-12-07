@@ -328,14 +328,14 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
         <div class="am-seg" id="shadeSeg"><button class="am-btn" data-shade="1">Escape time</button><button class="am-btn" data-shade="0">Plain</button></div>
       </div>
       <div class="oc-opt" data-for="Z">
-        <span class="am-label">Escape bound: $|x| > 10^k$</span>
+        <span class="am-label">Search bound: $|x| \le 10^k$</span>
         <input class="am-input" id="zEsc" inputmode="numeric" value="40">
-        <p>An orbit that grows past this bound is reported as escaping. All its values are exact integers.</p>
+        <p>An orbit is followed exactly until it passes this bound. It is reported as escaping only when that is proven (a polynomial that grows on its own beyond some radius); otherwise as having exceeded the search bound.</p>
       </div>
       <div class="oc-opt" data-for="Z Q">
         <span class="am-label">Escaping orbits</span>
         <div class="am-seg" id="escSeg"><button class="am-btn" data-esc="auto">Auto</button><button class="am-btn" data-esc="draw">Draw</button><button class="am-btn" data-esc="hide">Collapse</button></div>
-        <p>Auto collapses them into the single node $\infty$ when they would crowd out the cycles.</p>
+        <p>Auto collapses them (and orbits that exceeded the search bound) into the single nodes $\infty$ and $\uparrow$ when they would crowd out the cycles.</p>
       </div>
       <div class="oc-opt" data-for="Z Q">
         <span class="am-label">Max steps per orbit</span>
@@ -346,9 +346,9 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
         <input class="am-input" id="qW" inputmode="decimal" value="2">
       </div>
       <div class="oc-opt" data-for="Q">
-        <span class="am-label">Escape bound: height $> 10^k$</span>
+        <span class="am-label">Search bound: height $\le 10^k$</span>
         <input class="am-input" id="qEsc" inputmode="numeric" value="30">
-        <p>The height of $p/q$ is $\max(|p|, q)$. Orbits whose height passes the bound are reported as escaping.</p>
+        <p>The height of $p/q$ is $\max(|p|, q)$. An orbit whose height passes the bound is reported as escaping only when that is proven; otherwise as having exceeded the search bound.</p>
       </div>
       <div class="oc-opt" data-for="ZN">
         <p>Every point of $\mathbb{Z}/n$ is eventually periodic, so the census here is complete: every cycle is found, of every length. Trees are drawn when $n \le 4000$.</p>
@@ -380,7 +380,7 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
       <p>Order the positive integers like this:</p>
       <div class="ord">$$3 \triangleright 5 \triangleright 7 \triangleright 9 \triangleright \cdots \triangleright 2\cdot 3 \triangleright 2\cdot 5 \triangleright \cdots \triangleright 4\cdot 3 \triangleright 4\cdot 5 \triangleright \cdots \triangleright 2^k\cdot 3 \triangleright \cdots \triangleright 2^3 \triangleright 2^2 \triangleright 2 \triangleright 1$$</div>
       <p>Odd numbers first, then twice the odds, then four times the odds, and so on, with the powers of 2 last, in decreasing order. <em>Sharkovsky's theorem</em> (1964): if a continuous map of an interval into $\mathbb{R}$ has a point of least period $m$, it has points of least period $n$ for every $n$ with $m \triangleright n$. In particular, period 3 forces every period (Li and Yorke rediscovered this in 1975 under the title <i>Period three implies chaos</i>). The theorem is sharp: for every $m$ there is a continuous map whose set of periods is exactly $\{n : m \trianglerighteq n\}$. The example <span class="m">pl(x, 1,3, 2,5, 3,4, 4,2, 5,1)</span> is the classic one with period 5 and no period 3.</p>
-      <p>The proof only looks at the intervals between consecutive points of the given orbit and how $f$ stretches them over each other. So it is enough that $f$ is continuous on the smallest interval containing that orbit, and the forced orbits live inside that interval too. The applet uses exactly this: it takes the Sharkovsky-strongest period it found, checks numerically that $f$ has no jumps or poles on the span of a witnessing orbit, and lights up every period that orbit forces, including periods beyond your search bound. Forced periods that the numerical search did not find are not errors in the theorem; they exist, usually in very thin windows.</p>
+      <p>The proof only looks at the intervals between consecutive points of the given orbit and how $f$ stretches them over each other. So it is enough that $f$ is continuous on the smallest interval containing that orbit, and the forced orbits live inside that interval too. The applet uses exactly this: it takes the Sharkovsky-strongest period it found (among cycles confirmed beyond rounding, never a provisional one), checks numerically that $f$ has no jumps or poles on the span of a witnessing orbit, and lights up every period that orbit forces, including periods beyond your search bound. Forced periods that the numerical search did not find are not errors in the theorem; they exist, usually in very thin windows.</p>
       <p>A corollary worth knowing: if a continuous map has only finitely many periods, they are $1, 2, 4, \ldots, 2^k$. The logistic map at $r = 3.5$ is an example.</p>
 
       <h3>Exact values</h3>
@@ -390,19 +390,19 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
       <h3>On $\mathbb{Z}$, $\mathbb{Z}/n$ and $\mathbb{Q}$</h3>
       <p>Here arithmetic is exact (big integers and fractions), and the picture is the functional graph itself: cycles as rings, trees of preimages hanging off them.</p>
       <p><b>$\mathbb{Z}/n$.</b> The formula is evaluated as an exact rational at $x = 0, 1, \ldots, n-1$ and reduced mod $n$ (a denominator must be invertible mod $n$). Since $X$ is finite, every orbit ends in a cycle and the census is complete. The panel also reports the size of the image $f(X)$ and the number of points with no preimage.</p>
-      <p><b>$\mathbb{Z}$.</b> Every orbit starting in the window $|x| \le M$ is followed exactly until it closes a cycle, joins an orbit already seen, or passes the escape bound. Every cycle that meets the window is therefore found. Points outside the window are not drawn; a dashed arrow labeled $+k$ means the orbit spent $k-1$ steps outside before coming back. Orbits that pass the escape bound all flow into one node, $\infty$. For a polynomial that is honest: $\infty$ is a fixed point of the map extended to the projective line. When escaping orbits would crowd out the picture, only a few typical ones are drawn step by step and the rest are counted. The <b>basin</b> column counts the starting points that end up in each cycle. The Collatz map has exactly five known cycles on $\mathbb{Z}$, of lengths 1, 2, 3, 5 and 18, and the conjecture is that there are no others.</p>
-      <p><b>$\mathbb{Q}$.</b> The starting points are the fractions $p/q$ with $q$ up to the bound and $|p/q| \le$ the window. For a polynomial with rational coefficients, Northcott's theorem says the rational periodic points have bounded height, so an orbit whose height blows up is genuinely wandering. For $x^2 + c$ one can have rational cycles of length 1, 2 and 3 (try $c = -29/16$). Poonen conjectured that no other lengths occur; lengths 4 and 5 are proven impossible, and length 6 is impossible under standard conjectures.</p>
+      <p><b>$\mathbb{Z}$.</b> Every orbit starting in the window $|x| \le M$ is followed exactly until it closes a cycle, joins an orbit already seen, or passes the search bound. Every cycle that meets the window and stays within the bound is therefore found. Points outside the window are not drawn; a dashed arrow labeled $+k$ means the orbit spent $k-1$ steps outside before coming back. Passing the bound is not the same as escaping: $f(x) = 10^{100} - x$ passes any smaller bound at once, yet $f(f(x)) = x$. So an orbit that passes the bound is called <em>escaping</em>, and flows into the node $\infty$, only when escape is proven: when $f$ is a polynomial of degree $d \ge 2$ with leading coefficient $a_d$, $|f(x)| \ge 2|x|$ as soon as $|x| > \max\bigl(1, (2 + \sum_{i<d} |a_i|)/|a_d|\bigr)$, and similarly for $ax + b$ with $|a| > 1$ or $a = 1$. Otherwise it flows into the node $\uparrow$, <em>exceeded search bound</em>. When these orbits would crowd out the picture, only a few typical ones are drawn step by step and the rest are counted. The <b>basin</b> column counts the starting points that end up in each cycle. The Collatz map has exactly five known cycles on $\mathbb{Z}$, of lengths 1, 2, 3, 5 and 18, and the conjecture is that there are no others.</p>
+      <p><b>$\mathbb{Q}$.</b> The starting points are the fractions $p/q$ with $q$ up to the bound and $|p/q| \le$ the window. For a polynomial with rational coefficients, Northcott's theorem says the rational periodic points have bounded height, so an orbit whose height blows up is genuinely wandering. As on $\mathbb{Z}$, passing the height bound counts as escaping only when that is proven: $|x|$ passes the radius above, or some prime $\ell$ divides the denominator of $x$ so often that the leading term $a_d x^d$ dominates the other terms $\ell$-adically. Then the power of $\ell$ in the denominator grows at every step, so the orbit never repeats. (For $x^2 - 29/16$ that covers every odd denominator, and every multiple of 8.) For $x^2 + c$ one can have rational cycles of length 1, 2 and 3 (try $c = -29/16$). Poonen conjectured that no other lengths occur; lengths 4 and 5 are proven impossible, and length 6 is impossible under standard conjectures.</p>
 
       <h3>On $\mathbb{C}$</h3>
       <p>Periodic points are found with Newton's method applied to $f^n(z) - z$, started from a grid filling the visible window. For a polynomial of degree $d \ge 2$, $f^n(z) = z$ has $d^n$ solutions with multiplicity, and Möbius inversion gives the number with least period exactly $n$:</p>
       <div class="ord">$$\nu(n) = \sum_{k \mid n} \mu(n/k)\, d^k, \quad\text{so for } d = 2\colon\ 2, 2, 6, 12, 30, 54, 126, 240, \ldots$$</div>
-      <p>The table shows found / expected cycles ($\nu(n)/n$), so you can see whether the hunt was complete. The background shades the escape time; the dark set is where orbits stay bounded (the filled Julia set, for a polynomial). Sharkovsky's theorem is a fact about the line and has no analogue here: $z \mapsto \omega z$ with $\omega$ a primitive cube root of unity has the fixed point $0$ and every other point has period 3, with no period 2 anywhere.</p>
+      <p>The table shows the cycles found next to the formal count $\nu(n)/n$, so you can see whether the hunt was complete. The formal count is the number of cycles of least period $n$ only when every root of $f^n(z) - z$ is simple. At a parabolic parameter it is not: for $z^2 - 3/4$, $f^2(z) - z = (f(z) - z)(z + 1/2)^2$, and $-1/2$ is already a fixed point, so $\nu(2)/2 = 1$ but there is no 2-cycle. The applet spots this (a lower-period cycle whose multiplier is a root of unity) and marks the count with a star. A root found by Newton's method counts only if it is pinned down well enough to tell it apart from every point of lower period; a small residual near a multiple root is not enough. The background shades the escape time; the dark set is where orbits stay bounded (the filled Julia set, for a polynomial). Sharkovsky's theorem is a fact about the line and has no analogue here: $z \mapsto \omega z$ with $\omega$ a primitive cube root of unity has the fixed point $0$ and every other point has period 3, with no period 2 anywhere.</p>
 
       <h3>Writing $f$</h3>
       <p>Use <span class="m">x</span> (or <span class="m">z</span>), numbers, <span class="m">+ − * / ^</span>, implicit multiplication (<span class="m">3x</span>, <span class="m">r x(1-x)</span>), constants <span class="m">pi</span>, <span class="m">e</span>, <span class="m">i</span>. Functions: <span class="m">sin cos tan exp log sqrt abs floor ceil round sign frac min max mod gcd</span>, and the hyperbolic and inverse trig functions. <span class="m">a % b</span> is the remainder in $[0, b)$. Comparisons <span class="m">&lt; &lt;= == != &gt;= &gt;</span> give 1 or 0, and <span class="m">if(cond, a, b)</span> picks a branch. <span class="m">pl(x, x1,y1, x2,y2, …)</span> is the piecewise-linear map through the given points. Single letters such as <span class="m">r</span>, <span class="m">c</span>, <span class="m">a</span>, <span class="m">k</span> become parameters with sliders; their boxes accept fractions like <span class="m">-29/16</span>, which stay exact over $\mathbb{Z}$ and $\mathbb{Q}$. The box takes plain text. While you type, a typeset preview under the box shows the formula as it was understood (with the parameters and their values), or, if it does not parse, what went wrong with the spot marked; the panel keeps the typeset formula once it is computed.</p>
 
       <h3>Fine print</h3>
-      <p>On $\mathbb{R}$ and $\mathbb{C}$ everything is floating point. Roots are verified by their residual, discontinuities are detected numerically, and two cycles closer than about $10^{-8}$ are merged. Convergence of a sample orbit is declared when it comes within $10^{-10}$ of an attracting cycle, or when it repeats itself to $10^{-9}$ with some period up to $\max(N, 64)$; neutral cycles get a looser test, since orbits creep toward them. On $\mathbb{Z}$ and $\mathbb{Q}$ only the explicitly listed operations are exact; a formula with <span class="m">sqrt</span> or <span class="m">sin</span> over $\mathbb{Z}$ falls back to floating point and must land on integers.</p>
+      <p>On $\mathbb{R}$ and $\mathbb{C}$ everything is floating point. Roots are verified by their residual, and a root counts as a point of least period $n$ only if it is located well enough (by how far from it $f^n(x) - x$ stays within rounding noise) to be told apart from every point of lower period. Near a multiple root, as at a period-doubling, that fails, and the root is not counted. A cycle that is real but cannot be confirmed by a sign change, such as a tangential one, is marked <i>provisional</i> and is never used for Sharkovsky's theorem. Discontinuities are detected numerically, and two cycles closer than about $10^{-8}$ are merged. Convergence of a sample orbit is declared when it comes within $10^{-10}$ of an attracting cycle, or when it repeats itself to $10^{-9}$ with some period up to $\max(N, 64)$; neutral cycles get a looser test, since orbits creep toward them. On $\mathbb{Z}$ and $\mathbb{Q}$ only the explicitly listed operations are exact; a formula with <span class="m">sqrt</span> or <span class="m">sin</span> over $\mathbb{Z}$ falls back to floating point and must land on integers.</p>
     </aside>
   </div>
 </div>
@@ -1030,6 +1030,39 @@ function continuityOn(f, p, q, structCont, K) {
 /* ===================== real periodic orbits ===================== */
 function divisors(n) { const d = []; for (let k = 1; k <= n; k++) if (n % k === 0) d.push(k); return d; }
 
+/* Is r, with orbit o, a point of least period n beyond rounding?
+   rho: how far from r the computed f^n(x) - x is still lost in rounding noise, i.e. how well r is located.
+   ok: no proper divisor d has f^d(x) = x anywhere in [r - rho, r + rho] (to first order), so the period
+   is n; sure: also a sign change across that interval (a root of odd multiplicity) and a wide margin. */
+function certifyRealRoot(f, deriv, r, o, n, domain) {
+  const EPS = 2.3e-16, sc = 1 + Math.abs(r);
+  const ds = [];
+  let err = 0;
+  for (let k = 0; k < n; k++) { const d = deriv(o[k]); ds.push(d); err = err * Math.abs(d) + EPS * (1 + Math.abs(o[k + 1])); }
+  // rounding noise, or the residual at r if that is larger (a root found to period n but listed under a divisor p)
+  const noise = Math.max(64 * err + EPS * sc, 2 * Math.abs(o[n] - r));
+  const g = x => { let y = x; for (let k = 0; k < n; k++) { y = f(y); if (!(y > -Infinity && y < Infinity)) return NaN; } return y - x; };
+  // at an end of the interval only the inside counts: there a sign change cannot be seen, so a small |g(r)| has to do
+  const inL = !domain || r - 1e-2 * sc >= domain[0], inR = !domain || r + 1e-2 * sc <= domain[1];
+  let rho = 8 * EPS * sc, gl = 0, gr = 0;
+  for (;; rho *= 2) {
+    if (rho > 1e-2 * sc) return { ok: false };
+    gl = inL || r - rho >= domain[0] ? g(r - rho) : NaN;
+    gr = inR || r + rho <= domain[1] ? g(r + rho) : NaN;
+    if (gl !== gl && gr !== gr) return { ok: false };
+    if ((gl !== gl || Math.abs(gl) > noise) && (gr !== gr || Math.abs(gr) > noise)) break;
+  }
+  const signChange = gl === gl && gr === gr ? (gl < 0) !== (gr < 0) : Math.abs(g(r)) <= noise;
+  let margin = Infinity;
+  for (const d of divisors(n)) {
+    if (d === n) break;
+    let lam = 1; for (let k = 0; k < d; k++) lam *= ds[k];
+    const need = rho * (1 + Math.abs(lam - 1)) + noise;
+    margin = Math.min(margin, Math.abs(o[d] - r) / need);
+  }
+  return { ok: margin > 4, sure: margin > 100 && signChange };
+}
+
 async function findRealCycles(f, opt) {
   const { lo, hi, N, G } = opt;
   const tick = opt.tick || (async () => {});
@@ -1075,6 +1108,11 @@ async function findRealCycles(f, opt) {
     const tolD = Math.max(1e-8, 10 * err) * (1 + Math.abs(r));
     if (findNear(P, r, tolD)) return;
     if (P.orbits.length >= maxOrbits) { P.full = true; return; }
+    // least period n needs more than a small residual: near a multiple root of f^n(x) - x
+    // (a period-doubling or parabolic point) rounding makes a cloud of false roots
+    const cert = certifyReal(r, o, p);
+    if (err > 1e-10) cert.sure = false;
+    if (!cert.ok) { P.merged = true; return; }
     const pts = o.slice(0, p);
     if (domain && pts.some(x => x < domain[0] - 1e-12 * (1 + Math.abs(x)) || x > domain[1] + 1e-12 * (1 + Math.abs(x)))) { leftDomain++; return; }
     let lr = 1;
@@ -1086,10 +1124,12 @@ async function findRealCycles(f, opt) {
     // rotate so the orbit starts at its least element
     const s = pts.indexOf(mn);
     const rot = pts.slice(s).concat(pts.slice(0, s));
-    const orb = { p, pts: rot, lambda: lr, kind, min: mn, max: mx, approx: err > 1e-10 };
+    const orb = { p, pts: rot, lambda: lr, kind, min: mn, max: mx, approx: err > 1e-10, provisional: !cert.sure };
     P.orbits.push(orb);
     for (const x of rot) insert(P, x, orb);
   }
+
+  const certifyReal = (r, o, n) => certifyRealRoot(f, deriv, r, o, n, domain);
 
   function bisect(a, b, ga, n) {
     for (let it = 0; it < 200; it++) {
@@ -1160,12 +1200,12 @@ async function findRealCycles(f, opt) {
     }
   }
   const out = [];
-  for (const [p, P] of periods) out.push({ p, orbits: P.orbits, full: P.full, continuum: P.continuum });
+  for (const [p, P] of periods) out.push({ p, orbits: P.orbits, full: P.full, continuum: P.continuum, merged: !!P.merged });
   out.sort((u, v) => u.p - v.p);
   return { periods: out, notes, leftDomain, lo, hi, G };
 }
 
-/* Sharkovsky: strongest found period whose orbit hull carries a continuous f */
+/* Sharkovsky: strongest found period with a certified (not provisional) orbit whose hull carries a continuous f */
 function sharkovskyAnalysis(periods, f, structCont) {
   const ps = periods.filter(P => P.orbits.length).map(P => P.p).sort(sharkCmp);
   const rejected = [];
@@ -1174,6 +1214,7 @@ function sharkovskyAnalysis(periods, f, structCont) {
     const tryN = Math.min(P.orbits.length, 30);
     for (let i = 0; i < tryN; i++) {
       const o = P.orbits[i];
+      if (o.provisional) continue;   // not established beyond rounding: no guarantee rests on it
       const c = continuityOn(f, o.min, o.max, structCont);
       if (c.ok) return { best: p, witness: o, rejected };
       if (rejected.length < 3) rejected.push({ p, orbit: o, why: c });
@@ -1228,7 +1269,62 @@ async function findComplexCycles(fc, opt) {
   const span = Math.max(x1 - x0, y1 - y0);
   const maxStep = span;
   const byP = new Map();
-  const getP = p => { if (!byP.has(p)) byP.set(p, { p, orbits: [], map: new Map(), full: false }); return byP.get(p); };
+  const getP = p => { if (!byP.has(p)) byP.set(p, { p, orbits: [], map: new Map(), full: false, merged: false, rej: new Map(), rejR: 0 }); return byP.get(p); };
+  /* Locate the root z of f^p(z) - z: rho is how far from z the computed value stays inside rounding noise
+     (in every direction). Least period p needs every proper divisor d to have f^d(w) != w on that whole disc,
+     to first order. Returns rho (> 0) if so, -rho if not. */
+  function certifyC(zr, zi, ore, oim, p) {
+    const EPS = 2.3e-16, sc = 1 + Math.hypot(zr, zi);
+    let err = 0;
+    const lam = [];   // lam[d] = (f^d)'(z)
+    let lr = 1, li = 0;
+    for (let k = 0; k < p; k++) {
+      lam.push([lr, li]);
+      const [dr, di] = deriv(ore[k], oim[k]);
+      const t = lr * dr - li * di; li = lr * di + li * dr; lr = t;
+      err = err * Math.hypot(dr, di) + EPS * (1 + Math.hypot(ore[k + 1], oim[k + 1]));
+    }
+    const noise = Math.max(64 * err + EPS * sc, 2 * Math.hypot(ore[p] - zr, oim[p] - zi));
+    const g = (a, b) => { for (let k = 0; k < p; k++) { fc(a, b); a = H.R; b = H.I; } return [a, b]; };
+    const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1], [0.7071, 0.7071], [-0.7071, 0.7071], [-0.7071, -0.7071], [0.7071, -0.7071]];
+    let rho = 8 * EPS * sc;
+    for (;; rho *= 2) {
+      if (rho > 1e-2 * sc) return -rho;
+      let ok = true;
+      for (const [u, v] of dirs) {
+        const a = zr + rho * u, b = zi + rho * v, w = g(a, b);
+        const m = Math.hypot(w[0] - a, w[1] - b);
+        if (!(m > noise)) { ok = false; break; }
+      }
+      if (ok) break;
+    }
+    for (let d = 1; d < p; d++) {
+      if (p % d) continue;
+      const need = rho * (1 + Math.hypot(lam[d][0] - 1, lam[d][1])) + noise;
+      if (!(Math.hypot(ore[d] - zr, oim[d] - zi) > 4 * need)) return -rho;
+    }
+    return rho;
+  }
+  /* Formal period-n points (counted in nu(n)) that are not distinct cycles of least period n: a parabolic cycle
+     of period d = n/q whose multiplier is a primitive q-th root of unity takes at least d*q = n of them
+     (q = 1: a cycle of period n with multiplier 1 is a double root). */
+  function absorbed(n) {
+    let s = 0;
+    for (const d of divisors(n)) {
+      const q = n / d, P = byP.get(d);
+      if (!P) continue;
+      for (const o of P.orbits) {
+        const [a, b] = o.lambda;
+        if (Math.abs(Math.hypot(a, b) - 1) > 1e-5) continue;
+        const th = Math.atan2(b, a) / (2 * Math.PI) * q;   // lambda^q = 1 iff th is an integer
+        if (Math.abs(th - Math.round(th)) > 1e-5 * q) continue;
+        let prim = true;
+        for (let k = 1; k < q && prim; k++) { const t = th * k / q; if (Math.abs(t - Math.round(t)) < 1e-3) prim = false; }
+        if (prim) s += n;
+      }
+    }
+    return s;
+  }
 
   function addRoot(zr, zi, n) {
     const ore = [zr], oim = [zi];
@@ -1241,6 +1337,10 @@ async function findComplexCycles(fc, opt) {
     const P = getP(p);
     if (nearExisting(P.map, zr, zi, 1e-7 * (1 + mod))) return;
     if (P.orbits.length >= 3000) { P.full = true; return; }
+    // a small residual near a multiple root of f^p(z) - z does not establish least period p
+    if (nearExisting(P.rej, zr, zi, P.rejR)) return;
+    const rho = certifyC(zr, zi, ore, oim, p);
+    if (rho < 0) { P.merged = true; P.rej.set(hashKey(zr, zi), { re: zr, im: zi }); P.rejR = Math.max(P.rejR, -rho); return; }
     let lr = 1, li = 0;
     const pts = [];
     for (let k = 0; k < p; k++) {
@@ -1311,7 +1411,7 @@ async function findComplexCycles(fc, opt) {
       const budget = 900 * density;
       let seed = 12345 + n;
       const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
-      while (countPts(n) < expected && Date.now() - t0 < budget) {
+      while (countPts(n) + absorbed(n) < expected && Date.now() - t0 < budget) {
         for (let t = 0; t < 400; t++) newton(ex0 + (ex1 - ex0) * rnd(), ey0 + (ey1 - ey0) * rnd(), n);
         await tick('period ' + n);
       }
@@ -1320,9 +1420,9 @@ async function findComplexCycles(fc, opt) {
   for (let n = 1; n <= N; n++) {
     const P = byP.get(n);
     const expected = (deg && deg >= 2 && Math.pow(deg, n) <= 30000) ? exactPeriodCount(deg, n) : null;
-    periods.push({ p: n, orbits: P ? P.orbits : [], full: P ? P.full : false, expected });
+    periods.push({ p: n, orbits: P ? P.orbits : [], full: P ? P.full : false, expected, merged: P ? P.merged : false, absorbed: expected ? Math.min(absorbed(n), expected) : 0 });
   }
-  for (const [p, P] of byP) if (p > N) periods.push({ p, orbits: P.orbits, full: P.full, expected: null });
+  for (const [p, P] of byP) if (p > N) periods.push({ p, orbits: P.orbits, full: P.full, expected: null, merged: P.merged, absorbed: 0 });
   return { periods, notes };
 }
 
@@ -1430,6 +1530,64 @@ function rationalStarts(maxDen, W) {
   return out.map(o => ({ n: o.n, d: o.d }));
 }
 
+/* A proof that an orbit escapes once it is large, from the coefficients co (co[i] of x^i, rationals) of a
+   polynomial f. Returns { R, intDen } or null:
+   - R (a BigInt, or -1n for "always"): |x| > R implies |f(x)| > |x| + 1, so the orbit grows for ever.
+     Degree d >= 2: R = max(1, (2 + sum_{i<d} |a_i|) / |a_d|) gives |f(x)| >= |x|^{d-1}(|a_d||x| - sum) >= 2|x|.
+     Degree 1, f = ax + b: |a| > 1 needs |x| > (|b| + 1)/(|a| - 1); a = 1, b != 0 always grows.
+   - denEsc(q) (degree >= 2, for x in Q with denominator q): true if some prime l divides q so often (l^k exactly)
+     that the leading term dominates l-adically: (d - i)k > v_l(a_d) - v_l(a_i) for every a_i != 0, i < d, and
+     (d - 1)k > v_l(a_d). Then v_l(f(x)) = v_l(a_d) - dk < -k, the conditions hold again with a larger k, the
+     power of l in the denominator grows at every step, the orbit never repeats and its height tends to infinity.
+     A prime that divides no coefficient's numerator or denominator always qualifies (k >= 1). */
+function primesOf(n) {   // the prime factors of |n| (a BigInt), or null if one is too big to be sure of
+  n = n < 0n ? -n : n;
+  const ps = [];
+  for (let p = 2n; p <= 1000000n && p * p <= n; p += p === 2n ? 1n : 2n) {
+    if (n % p === 0n) { ps.push(p); while (n % p === 0n) n /= p; }
+  }
+  if (n > 1n) { if (n > 1000000000000n) return null; ps.push(n); }
+  return ps;
+}
+function escapeProof(co) {
+  if (!co || co.length < 2) return null;
+  const d = co.length - 1, num = q => Number(q.n) / Number(q.d);
+  const ad = Math.abs(num(co[d]));
+  let R = null;
+  if (d >= 2) {
+    let sum = 0; for (let i = 0; i < d; i++) sum += Math.abs(num(co[i]));
+    const r = Math.max(1, (2 + sum) / ad);
+    if (isFinite(r)) R = BigInt(Math.ceil(r * (1 + 1e-9))) + 1n;
+  } else {
+    const a = co[1], b = co[0];
+    if (a.n === a.d && b.n !== 0n) R = -1n;
+    else if (ad > 1) { const r = (Math.abs(num(b)) + 1) / (ad - 1); if (isFinite(r)) R = BigInt(Math.ceil(r * (1 + 1e-9))) + 1n; }
+  }
+  let denEsc = null;
+  if (d >= 2) {
+    const S = new Set();
+    let ok = true;
+    for (const q of co) {
+      if (q.n === 0n) continue;
+      for (const m of [q.n, q.d]) { const ps = primesOf(m); if (!ps) ok = false; else ps.forEach(p => S.add(p)); }
+    }
+    if (ok) {
+      const val = (m, l) => { let v = 0; m = m < 0n ? -m : m; while (m % l === 0n) { m /= l; v++; } return v; };
+      const L = [...S].map(l => ({ l, v: co.map(q => q.n === 0n ? null : val(q.n, l) - val(q.d, l)) }));
+      denEsc = q => {
+        for (const { l, v } of L) {
+          let k = 0; while (q % l === 0n) { q /= l; k++; }
+          if (!k) continue;
+          if ((d - 1) * k > v[d] && v.every((vi, i) => i >= d || vi === null || (d - i) * k > v[d] - vi)) return true;
+        }
+        return q > 1n;   // a prime outside S divides the denominator
+      };
+    }
+  }
+  if (R === null && !denEsc) return null;
+  return { R, denEsc, deg: d };
+}
+
 /* Follow orbits from every start; classify; find all cycles that are reached. */
 async function analyzeDiscrete(F, starts, keyOf, tooBig, opt) {
   const tick = opt.tick || (async () => {});
@@ -1467,8 +1625,9 @@ async function analyzeDiscrete(F, starts, keyOf, tooBig, opt) {
         break;
       }
       if (path.length >= stepCap || total >= totalCap) {
-        const tid = terms.push({ kind: 'unres' }) - 1;
-        for (let i = 0; i < path.length; i++) { const p = path[i]; p.term = 'unres'; p.tid = tid; p.depth = -1; }
+        const kind = opt.proveEsc && opt.proveEsc(v) ? 'esc' : 'unres';   // out of steps, but escape is already proven
+        const tid = terms.push({ kind }) - 1;
+        for (let i = 0; i < path.length; i++) { const p = path[i]; p.term = kind; p.tid = tid; p.depth = kind === 'esc' ? path.length - i : -1; }
         break;
       }
       const node = { key: k, v, next: null, cyc: -1, depth: 0, term: null, tid: -1, start: path.length === 0 };
@@ -1481,8 +1640,11 @@ async function analyzeDiscrete(F, starts, keyOf, tooBig, opt) {
       }
       total++;
       if (nv === null || tooBig(nv)) {
-        const tid = terms.push({ kind: 'esc' }) - 1;
-        for (let i = 0; i < path.length; i++) { const p = path[i]; p.term = 'esc'; p.tid = tid; p.depth = path.length - i; }
+        // passing the search bound is not escaping: 10^100 - x passes it and comes straight back.
+        // It counts as escape only when opt.proveEsc proves the orbit grows from here on.
+        const kind = nv !== null && opt.proveEsc && opt.proveEsc(nv) ? 'esc' : 'bound';
+        const tid = terms.push({ kind }) - 1;
+        for (let i = 0; i < path.length; i++) { const p = path[i]; p.term = kind; p.tid = tid; p.depth = path.length - i; }
         break;
       }
       const nk = keyOf(nv);
@@ -1491,12 +1653,13 @@ async function analyzeDiscrete(F, starts, keyOf, tooBig, opt) {
     }
   }
   // basins and counts over starts
-  const counts = { periodic: 0, pre: 0, esc: 0, unres: 0, starts: 0 };
+  const counts = { periodic: 0, pre: 0, esc: 0, bound: 0, unres: 0, starts: 0 };
   for (const nd of nodes.values()) {
     if (!nd.start) continue;
     counts.starts++;
     if (nd.term === 'cyc') { if (nd.depth === 0) counts.periodic++; else counts.pre++; cycles[nd.cyc].basin++; }
     else if (nd.term === 'esc') counts.esc++;
+    else if (nd.term === 'bound') counts.bound++;
     else counts.unres++;
   }
   return { nodes, cycles, terms, error, total, counts };
@@ -1525,12 +1688,13 @@ function buildDisplayGraph(res, opt) {
   for (const nd of nodes.values()) {
     if (disp.has(nd.key)) continue;
     if (opt.cyclesOnly || !(showAll || nd.start)) continue;
-    if (opt.hideEsc && nd.term === 'esc') continue;
+    if (opt.hideEsc && (nd.term === 'esc' || nd.term === 'bound')) continue;
     if (G.nodes.length >= maxNodes) { G.truncated = true; break; }
     addNode(nd.key, nd);
     count++;
   }
-  // all escaping orbits flow into one node "infinity" (a fixed point of the extended map), undecided ones into "?"
+  // all escaping orbits flow into one node "infinity" (a fixed point of the extended map), orbits that passed
+  // the search bound without a proof of escape into "bound", undecided ones into "?"
   const termId = (tid, kind) => {
     if (G.terms.has(kind)) return G.terms.get(kind);
     const id = G.nodes.length;
@@ -1539,13 +1703,14 @@ function buildDisplayGraph(res, opt) {
     G.terms.set(kind, id);
     return id;
   };
-  if (opt.hideEsc && res.counts.esc) {
-    const id = termId(-1, 'esc'); G.nodes[id].collapsed = res.counts.esc;
-    // still draw a few typical escaping orbits, step by step
-    let shown = 0;
+  let shown = 0;
+  for (const kind of opt.hideEsc ? ['esc', 'bound'] : []) {
+    if (!res.counts[kind]) continue;
+    const id = termId(-1, kind); G.nodes[id].collapsed = res.counts[kind];
+    // still draw a few typical orbits, step by step
     for (const nd of nodes.values()) {
       if (shown >= (opt.escSamples == null ? 4 : opt.escSamples)) break;
-      if (!nd.start || nd.term !== 'esc' || disp.has(nd.key)) continue;
+      if (!nd.start || nd.term !== kind || disp.has(nd.key)) continue;
       let k = nd.key;
       for (let t = 0; t < 5 && k != null; t++) {
         const w = nodes.get(k); if (!w) break;
@@ -1566,7 +1731,7 @@ function buildDisplayGraph(res, opt) {
     const trail = [];
     let target = -1, tsteps = 0;
     while (true) {
-      if (k === null || k === undefined) { target = termId(nd.tid, nd.term === 'unres' ? 'unres' : 'esc'); tsteps = steps; break; }
+      if (k === null || k === undefined) { target = termId(nd.tid, nd.term === 'unres' || nd.term === 'bound' ? nd.term : 'esc'); tsteps = steps; break; }
       if (disp.has(k) && !G.nodes[disp.get(k)].pseudo) { target = disp.get(k); tsteps = steps; break; }
       const m = memo.get(k);
       if (m) { target = m[0]; tsteps = steps + m[1]; break; }
@@ -1756,7 +1921,7 @@ async function analyzeRealOrbits(f, opt) {
     return (f(x + h) - f(x - h)) / (2 * h);
   };
   const cyc = [];
-  for (const P of opt.periods) P.orbits.forEach(o => cyc.push({ p: o.p, pts: o.pts, kind: o.kind, lambda: o.lambda, src: 'search' }));
+  for (const P of opt.periods) P.orbits.forEach(o => cyc.push({ p: o.p, pts: o.pts, kind: o.kind, lambda: o.lambda, src: 'search', provisional: !!o.provisional, approx: !!o.approx }));
   let idxAll = [], idxA = [];
   const rebuild = () => {
     idxAll = []; idxA = [];
@@ -1782,13 +1947,31 @@ async function analyzeRealOrbits(f, opt) {
   function adopt(x, p) {
     const n = nearest(idxAll, x);
     if (n && n.d <= 1e-6 * scale && cyc[n.ci].p === p) return n;
+    // a slow orbit near a parabolic cycle of lower period also nearly repeats: refine to a root of
+    // f^p(x) - x and require it to be a point of least period p beyond rounding
+    let r = x;
+    for (let it = 0; it < 60; it++) {
+      const h = 1e-7 * (1 + Math.abs(r));
+      let y = r, yp = r + h; for (let t = 0; t < p; t++) { y = f(y); yp = f(yp); }
+      const g = y - r, dg = (yp - r - h - g) / h;
+      if (!isFinite(g) || !isFinite(dg) || dg === 0) return 'skip';
+      const st = g / dg; r -= st;
+      if (Math.abs(st) <= 1e-15 * (1 + Math.abs(r))) break;
+    }
+    const o = [r]; for (let t = 1; t <= p; t++) o.push(f(o[t - 1]));
+    if (o.some(v => !isFinite(v))) return 'skip';
+    const cert = certifyRealRoot(f, deriv, r, o, p, dom);
+    if (!cert.ok) return 'skip';
+    const n2 = nearest(idxAll, r);
+    if (n2 && n2.d <= 1e-6 * scale && cyc[n2.ci].p === p) return n2;
+    x = r;
     const pts = [x]; for (let t = 1; t < p; t++) pts.push(f(pts[t - 1]));
     let lam = 1; for (const y of pts) lam *= deriv(y);
     const al = Math.abs(lam);
     const kind = al < 1 - 1e-6 ? 'attracting' : al > 1 + 1e-6 ? 'repelling' : 'neutral';
     if (kind === 'repelling') return null;          // reached only through rounding
     let m = 0; for (let t = 1; t < p; t++) if (pts[t] < pts[m]) m = t;
-    cyc.push({ p, pts: pts.slice(m).concat(pts.slice(0, m)), kind, lambda: lam, src: 'orbit' });
+    cyc.push({ p, pts: pts.slice(m).concat(pts.slice(0, m)), kind, lambda: lam, src: 'orbit', provisional: false });
     rebuild();
     return { ci: cyc.length - 1, j: (p - m) % p, d: 0 };
   }
@@ -1810,7 +1993,11 @@ async function analyzeRealOrbits(f, opt) {
       if (idxA.length) { const a = nearest(idxA, x); if (a && a.d <= 1e-10 * scale) return { kind: 'cycle', ci: a.ci, k, j: a.j, path }; }
       if (k === 256 || k === 1024 || k === M) {
         const p = periodAt(x);
-        if (p) { const a = adopt(x, p); if (a) return { kind: 'cycle', ci: a.ci, k, j: a.j, path }; return { kind: 'wander', path, k, rounding: true }; }
+        if (p) {
+          const a = adopt(x, p);
+          if (a && a !== 'skip') return { kind: 'cycle', ci: a.ci, k, j: a.j, path };
+          if (!a) return { kind: 'wander', path, k, rounding: true };
+        }
       }
     }
     if (idxA.length) { const a = nearest(idxA, x); if (a && a.d <= 1e-3 * span) return { kind: 'cycle', ci: a.ci, k: M, j: a.j, path, slow: true }; }
@@ -2354,7 +2541,7 @@ G.DynEngine = {
   sharkKey, sharkCmp, sharkForces, sharkDescribe, v2,
   continuityOn, findRealCycles, sharkovskyAnalysis,
   mobius, exactPeriodCount, findComplexCycles,
-  makeZMap, makeZnMap, makeQMap, rationalStarts, analyzeDiscrete, buildDisplayGraph, layoutGraph, divisors
+  makeZMap, makeZnMap, makeQMap, rationalStarts, analyzeDiscrete, escapeProof, buildDisplayGraph, layoutGraph, divisors
 };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -3016,7 +3203,7 @@ function nodeHL(id) {
   const comp = R.layout.compOf[id];
   return R.hlComps.has(comp);
 }
-const PSEUDO_GLYPH = { esc: '∞', unres: '?', wander: '…', leaves: '↗', undef: '×' };
+const PSEUDO_GLYPH = { esc: '∞', bound: '↑', unres: '?', wander: '…', leaves: '↗', undef: '×' };
 function drawGraph() {
   ctx.fillStyle = C.card; ctx.fillRect(0, 0, W, H);
   const R = S.res; if (!R || !R.graph) return;
@@ -3134,7 +3321,8 @@ function drawGraph() {
       ctx.font = rmFont(fs * 1.15);
       ctx.fillText(PSEUDO_GLYPH[nd.pseudo] || '?', px, py + fs * 0.35);
       let note = null;
-      if (nd.collapsed) note = [[numStr(nd.collapsed) + ' starts escape' + (g.escShown ? '; ' + g.escShown + ' shown' : ''), 'mono']];
+      if (nd.collapsed) note = [[numStr(nd.collapsed) + (nd.pseudo === 'bound' ? ' starts exceed the search bound' : ' starts escape') + (g.escShown ? '; ' + g.escShown + ' shown' : ''), 'mono']];
+      else if (nd.pseudo === 'bound') note = [['exceeded search bound', 'mono']];
       else if (nd.pseudo === 'leaves') note = [['leaves ', 'mono'], ['[' + fmtR(R.lo, 4) + ', ' + fmtR(R.hi, 4) + ']', 'rm']];
       else if (nd.pseudo === 'undef') note = [['f', 'it'], [' undefined', 'mono']];
       if (note && s > 0.35) {
@@ -3351,12 +3539,12 @@ async function computeReal(Pf, tick, Pq) {
     if (!byP.has(c.p)) byP.set(c.p, []);
     const L = byP.get(c.p);
     c.i = L.length;
-    L.push({ p: c.p, pts: c.pts, lambda: c.lambda, kind: c.kind, min: Math.min(...c.pts), max: Math.max(...c.pts), ci, src: c.src });
+    L.push({ p: c.p, pts: c.pts, lambda: c.lambda, kind: c.kind, min: Math.min(...c.pts), max: Math.max(...c.pts), ci, src: c.src, provisional: !!c.provisional, approx: !!c.approx });
   });
   const periods = [];
   for (let n = 1; n <= S.N; n++) {
     const R0 = r.periods.find(P => P.p === n);
-    periods.push({ p: n, orbits: byP.get(n) || [], full: R0 ? R0.full : false, continuum: R0 ? R0.continuum : false });
+    periods.push({ p: n, orbits: byP.get(n) || [], full: R0 ? R0.full : false, continuum: R0 ? R0.continuum : false, merged: R0 ? R0.merged : false });
   }
   for (const p of [...byP.keys()].filter(p => p > S.N).sort((u, v) => u - v)) periods.push({ p, orbits: byP.get(p), longer: true });
   await tick('Sharkovsky');
@@ -3428,7 +3616,7 @@ async function computeComplex(Pf, tick) {
 async function computeDiscrete(Pf, Pq, tick) {
   const ast = S.parsed.ast;
   const sp = S.space;
-  let F, starts, keyOf, tooBig, header, scope, label;
+  let F, starts, keyOf, tooBig, header, scope, label, proveEsc = null, escWhy = null, escR = null;
   const intIn = (t, name, lo, hi) => {
     const v = parseInt(String(t).trim(), 10);
     if (!(v >= lo && v <= hi) || !/^\s*\d+\s*$/.test(String(t))) throw new E.DynErr('input', name + ' must be a whole number from ' + numStr(lo) + ' to ' + numStr(hi) + '.');
@@ -3437,13 +3625,16 @@ async function computeDiscrete(Pf, Pq, tick) {
   const stepCap = intIn(S.stepCap, 'Max steps', 10, 1000000);
   if (sp === 'Z') {
     const M = intIn(S.zM, 'The window', 0, 50000);
-    const ek = intIn(S.zEsc, 'The escape exponent', 2, 2000);
+    const ek = intIn(S.zEsc, 'The search bound exponent', 2, 2000);
     const B = 10n ** BigInt(ek);
     F = E.makeZMap(ast, Pq, Pf);
+    const pf = E.escapeProof(E.polyQ(ast, Pq));
+    if (pf && pf.R !== null) proveEsc = v => (v < 0n ? -v : v) > pf.R;
+    escWhy = pf && pf.R !== null ? (pf.R < 0n ? 'f(x) = x + b' : 'R') : null; escR = pf && pf.R;
     starts = [0n]; for (let k = 1; k <= M; k++) { starts.push(BigInt(k)); starts.push(BigInt(-k)); }
     keyOf = v => v.toString(); tooBig = v => v > B || v < -B;
     label = nd => fmtVal(nd.v);
-    header = { sig: 'f\\colon \\mathbb{Z} \\to \\mathbb{Z}', scope: 'Starting points: every integer with $|x| \\le ' + M + '$ (' + numStr(starts.length) + ' of them). Escape: $|x| > 10^{' + ek + '}$.' };
+    header = { sig: 'f\\colon \\mathbb{Z} \\to \\mathbb{Z}', scope: 'Starting points: every integer with $|x| \\le ' + M + '$ (' + numStr(starts.length) + ' of them). Search bound: $|x| \\le 10^{' + ek + '}$.', ek };
   } else if (sp === 'ZN') {
     const n = intIn(S.mod, '$n$', 1, 200000);
     F = E.makeZnMap(ast, Pq, Pf, n);
@@ -3458,19 +3649,27 @@ async function computeDiscrete(Pf, Pq, tick) {
     const ek = intIn(S.qEsc, 'The height exponent', 2, 2000);
     const B = 10n ** BigInt(ek);
     F = E.makeQMap(ast, Pq);
+    const pf = E.escapeProof(E.polyQ(ast, Pq));
+    if (pf) proveEsc = v => {
+      const an = v.n < 0n ? -v.n : v.n;
+      if (pf.R !== null && an > (pf.R < 0n ? -1n : pf.R * v.d)) return true;   // |x| > R
+      return !!pf.denEsc && v.d > 1n && pf.denEsc(v.d);                            // denominators keep growing
+    };
+    escWhy = pf ? 'Q' : null; escR = pf && pf.R;
     starts = E.rationalStarts(D, Wq.v);
     if (starts.length > 60000) throw new E.DynErr('input', 'That is ' + numStr(starts.length) + ' starting fractions; lower the denominator bound or the window.');
     keyOf = v => v.n + '/' + v.d;
     tooBig = v => v.d > B || v.n > B || v.n < -B;
     label = nd => fmtVal(nd.v);
-    header = { sig: 'f\\colon \\mathbb{Q} \\to \\mathbb{Q}', scope: 'Starting points: fractions $p/q$ with $q \\le ' + D + '$ and $|p/q| \\le ' + tn(String(S.qW).trim()) + '$ (' + numStr(starts.length) + ' of them). Escape: height $> 10^{' + ek + '}$.' };
+    header = { sig: 'f\\colon \\mathbb{Q} \\to \\mathbb{Q}', scope: 'Starting points: fractions $p/q$ with $q \\le ' + D + '$ and $|p/q| \\le ' + tn(String(S.qW).trim()) + '$ (' + numStr(starts.length) + ' of them). Search bound: height $\\le 10^{' + ek + '}$.', ek };
   }
-  const res = await E.analyzeDiscrete(F, starts, keyOf, tooBig, { tick, stepCap, totalCap: 4000000 });
+  const res = await E.analyzeDiscrete(F, starts, keyOf, tooBig, { tick, stepCap, totalCap: 4000000, proveEsc });
   if (res.error) throw new E.DynErr('notinX', res.error.message);
   await tick('layout');
   const tooMany = starts.length > 4000;
   const cyclePts = res.cycles.reduce((t, c) => t + c.len, 0);
-  const hideEsc = S.escMode === 'hide' || (S.escMode === 'auto' && res.counts.esc > 40 && res.counts.esc > 2 * (res.counts.starts - res.counts.esc + cyclePts));
+  const nOut = res.counts.esc + res.counts.bound;
+  const hideEsc = S.escMode === 'hide' || (S.escMode === 'auto' && nOut > 40 && nOut > 2 * (res.counts.starts - nOut + cyclePts));
   const graph = E.buildDisplayGraph(res, { showAll: sp === 'ZN' && !tooMany, cyclesOnly: tooMany, maxNodes: 4500, hideEsc });
   const layout = E.layoutGraph(graph, W / Math.max(1, H));
   // periods table data
@@ -3488,7 +3687,7 @@ async function computeDiscrete(Pf, Pq, tick) {
     const onCyc = res.cycles.reduce((s, c) => s + c.len, 0);
     stats = { n: res.nodes.size, image: img.size, eden: res.nodes.size - img.size, cycles: res.cycles.length, onCyc, maxTail, perm: img.size === res.nodes.size };
   }
-  return { kind: 'discrete', space: sp, res, graph, layout, periods, header, label, stats, tooMany, hideEsc, usedFloat: F.usedFloat(), leafHollow: sp === 'ZN' && !tooMany };
+  return { kind: 'discrete', space: sp, res, graph, layout, periods, header, label, stats, tooMany, hideEsc, escWhy, escR, usedFloat: F.usedFloat(), leafHollow: sp === 'ZN' && !tooMany };
 }
 
 /* ---------------- highlight ---------------- */
@@ -3539,7 +3738,7 @@ function periodsTableReal(R) {
   const shark = R.shark;
   let h = '<table class="oc-pt"><thead><tr><th>period</th><th>cycles</th>' + (R.deg >= 2 ? '<th>max</th>' : '') + '<th>Sharkovsky</th></tr></thead><tbody>';
   const ncol = R.deg >= 2 ? 4 : 3;
-  const anyUnusable = R.periods.some(P => P.orbits.length && (shark.best == null || E.sharkCmp(P.p, shark.best) < 0));
+  const anyUnusable = R.periods.some(P => P.orbits.length && !P.orbits.every(o => o.provisional) && (shark.best == null || E.sharkCmp(P.p, shark.best) < 0));
   for (const P of R.periods) {
     const n = P.p, cnt = P.orbits.length;
     if (P.longer && P === R.periods.find(q => q.longer)) h += '<tr><td colspan="' + ncol + '" class="dim" style="font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;padding-top:8px">found by following orbits</td></tr>';
@@ -3547,7 +3746,9 @@ function periodsTableReal(R) {
     const sel = S.hl && S.hl.p === n && S.hl.i == null;
     const undrawn = cnt && R.drawnP && !R.drawnP.has(n);
     const unusable = cnt && (shark.best == null || E.sharkCmp(n, shark.best) < 0);
+    const allProv = cnt && P.orbits.every(o => o.provisional);
     const tag = cnt ? (n === shark.best ? (anyUnusable ? 'strongest usable' : 'strongest')
+      : allProv ? '<span title="not established beyond rounding, so Sharkovsky’s theorem is not applied to it">provisional</span>'
       : unusable ? '<span title="every cycle of this period found has a pole or jump of f between its points">discontinuous</span>'
       : undrawn ? '<span class="dim">click to draw</span>' : '') : (forced ? 'forced, hiding' : '');
     const maxc = R.deg >= 2 && !P.longer ? E.exactPeriodCount(R.deg, n) / n : null;
@@ -3619,6 +3820,8 @@ function panelReal(R) {
     h += note('$f$ has rational coefficients, so points are named exactly where an exact check succeeds' + (r1 + r2 ? ': ' + [r1 ? r1 + ' rational' : '', r2 ? r2 + ' quadratic' : ''].filter(Boolean).join(' and ') + ' periodic point' + (r1 + r2 === 1 ? '' : 's') : '; no rational or quadratic periodic points') + '. Click a point for its minimal polynomial.');
   }
   R.notes.forEach(t => { h += note(t, true); });
+  const mergedP = R.periods.filter(P => P.merged).map(P => P.p);
+  if (mergedP.length) h += note('At period' + (mergedP.length === 1 ? ' ' + mergedP[0] + ', $f^{' + mergedP[0] + '}(x) - x$' : 's ' + mergedP.join(', ') + ', $f^n(x) - x$') + ' has roots that cannot be told apart from points of lower period in double precision: a multiple root, as at a period-doubling or a parabolic point. A small residual there does not establish the least period, so those roots are not counted.');
   h += '</section>';
   h += '<section><h4>Cycles by period</h4>' + periodsTableReal(R);
   if (R.graph.omitted.length) h += '<p class="oc-note" style="margin-top:8px">Periods ' + R.graph.omitted.join(', ') + ' are not drawn (too many points); click a row to draw one.</p>';
@@ -3629,7 +3832,10 @@ function panelReal(R) {
   const sh = R.shark;
   h += '<section class="oc-shark"><h4>Sharkovsky’s theorem</h4>' + sharkSVG(found, sh.best, S.N);
   h += '<div class="oc-legend"><span><i style="background:' + C.ink + '"></i>found</span><span><i style="background:' + C.hover + ';border:1.8px solid ' + C.accent + '"></i>forced</span><span><i style="border:1px dashed ' + C.lsoft + '"></i>not searched</span></div>';
-  const unusableP = R.periods.filter(P => P.orbits.length && sh.best != null && E.sharkCmp(P.p, sh.best) < 0).map(P => P.p);
+  const provP = R.periods.filter(P => P.orbits.length && P.orbits.every(o => o.provisional)).map(P => P.p);
+  const unusableP = R.periods.filter(P => P.orbits.length && !provP.includes(P.p) && sh.best != null && E.sharkCmp(P.p, sh.best) < 0).map(P => P.p);
+  const provStrong = provP.filter(p => sh.best == null || E.sharkCmp(p, sh.best) < 0);
+  if (provStrong.length) h += note((provStrong.length === 1 ? 'Period ' + provStrong[0] + ' was' : 'Periods ' + provStrong.join(', ') + ' were') + ' found only provisionally (a tangential root, or one that double precision cannot separate from a point of lower period), so Sharkovsky’s theorem is not applied to ' + (provStrong.length === 1 ? 'it' : 'them') + '. A tiny change of $f$ can make such a cycle appear or disappear.', true);
   if (unusableP.length) {
     const r0 = sh.rejected.find(r => E.sharkCmp(r.p, sh.best) < 0);
     h += note('Periods ' + unusableP.join(', ') + ' were found, but every such cycle has ' + (r0 && r0.why.why === 'jump' ? 'a jump of $f$' : r0 && r0.why.why === 'undefined' ? 'a point where $f$ blows up or is undefined' : 'a pole of $f$') + ' between its points' + (r0 ? ' (for instance near $x \\approx ' + rT(r0.why.at, 4) + '$)' : '') + '. Sharkovsky’s theorem needs $f$ continuous on the span of the orbit, so it says nothing about these periods' + (sh.best === 1 ? ', or about which others exist.' : '.'), true);
@@ -3650,12 +3856,12 @@ function panelReal(R) {
       if (!extra && !unusableP.length) h += note('Only powers of 2 so far. A continuous map with finitely many periods always looks like this.');
     }
   } else if (found.size) {
-    h += note('No usable orbit: $f$ is not continuous on the span of any cycle found.');
+    h += note(provP.length ? 'No usable orbit: every cycle found is provisional or has a discontinuity of $f$ on its span.' : 'No usable orbit: $f$ is not continuous on the span of any cycle found.');
   } else h += note('No periodic points found in the ' + (isI ? 'interval' : 'window') + '.');
   h += '</section>';
   const exMap = new Map();
   if (R.EX) R.A.cyc.forEach(c => { if (c.ex) c.pts.forEach((x, i) => { const L = E.exLabelTex(c.ex[i]); if (L) exMap.set(x, L); }); });
-  h += orbitList(R, x => exMap.get(x) || rT(x, 5), o => mt('\\lambda = ' + rT(o.lambda, 4)) + ' · ' + o.kind + (o.approx ? ' · tangential' : '') + (o.src === 'orbit' ? ' · found by following orbits' : ''));
+  h += orbitList(R, x => exMap.get(x) || rT(x, 5), o => mt('\\lambda = ' + rT(o.lambda, 4)) + ' · ' + o.kind + (o.approx ? ' · tangential' : '') + (o.provisional ? ' · provisional' : '') + (o.src === 'orbit' ? ' · found by following orbits' : ''));
   return h;
 }
 /* a cycle in words, as text with $…$ math */
@@ -3712,26 +3918,37 @@ function panelComplex(R) {
   const T = R.rect;
   let h = '<section><div class="oc-sig">' + mt('f\\colon \\mathbb{C} \\to \\mathbb{C}') + '<span class="fx">' + mt(fTex('z')) + '</span></div>';
   h += '<p class="oc-note">' + tx('Newton’s method started across the visible window $' + ivTex(T[0], T[1], 4) + ' \\times ' + ivTex(T[2], T[3], 4) + 'i$. Drag or zoom to search elsewhere.') + '</p>';
-  if (R.deg >= 2) h += '<p class="oc-note">' + tx('$f$ is a polynomial of degree ' + R.deg + ': the column “of” is the exact number of cycles of that period in all of $\\mathbb{C}$ (counted with multiplicity).') + '</p>';
+  if (R.deg >= 2) h += '<p class="oc-note">' + tx('$f$ is a polynomial of degree ' + R.deg + '. The column “of” is the formal count $\\nu(n)/n$: the roots of $f^n(z) - z$ that do not come from lower periods, counted with multiplicity, divided by $n$. It is the number of cycles of least period $n$ in all of $\\mathbb{C}$ when every root is simple. A parabolic cycle of lower period (multiplier a root of unity) takes some of these roots, so there can be fewer distinct cycles.') + '</p>';
   else h += '<p class="oc-note">' + tx('$f$ is not a polynomial, so there is no exact count to compare against.') + '</p>';
   R.notes.forEach(t => { h += '<p class="oc-note warn">' + tx(t) + '</p>'; });
-  h += '</section><section><h4>Cycles by period</h4><table class="oc-pt"><thead><tr><th>period</th><th>found</th>' + (R.deg >= 2 ? '<th>of</th>' : '') + '<th>attracting</th></tr></thead><tbody>';
+  const mergedP = R.periods.filter(P => P.merged).map(P => P.p);
+  if (mergedP.length) h += '<p class="oc-note">' + tx('At period' + (mergedP.length === 1 ? ' ' + mergedP[0] + ', $f^{' + mergedP[0] + '}(z) - z$' : 's ' + mergedP.join(', ') + ', $f^n(z) - z$') + ' has roots that double precision cannot separate from points of lower period (a multiple root). A small residual there does not establish the least period, so they are not counted.') + '</p>';
+  h += '</section><section><h4>Cycles by period</h4><table class="oc-pt"><thead><tr><th>period</th><th>found</th>' + (R.deg >= 2 ? '<th title="formal count ν(n)/n, with multiplicity">of</th>' : '') + '<th>attracting</th></tr></thead><tbody>';
   for (const P of R.periods) {
     const cnt = P.orbits.length, sel = S.hl && S.hl.p === P.p && S.hl.i == null;
     const exp = P.expected != null ? P.expected / P.p : null;
     const att = P.orbits.filter(o => o.kind === 'attracting').length;
     h += '<tr class="' + (cnt ? 'row' : '') + (sel ? ' sel' : '') + '" data-p="' + P.p + '"><td>' + (cnt ? chip(P.p) : '<span class="chip"></span>') + P.p + '</td><td class="' + (cnt ? '' : 'dim') + '">' + cnt + (P.full ? '+' : '') + '</td>' +
-      (R.deg >= 2 ? '<td class="dim">' + (exp == null ? '—' : numStr(exp)) + '</td>' : '') + '<td class="' + (att ? 'tag' : 'dim') + '">' + (att || '·') + '</td></tr>';
+      (R.deg >= 2 ? '<td class="dim">' + (exp == null ? '—' : numStr(exp)) + (P.absorbed ? '<span title="' + P.absorbed / P.p + ' of these sit on a parabolic cycle (a multiple root), not on distinct cycles of least period ' + P.p + '">*</span>' : '') + '</td>' : '') + '<td class="' + (att ? 'tag' : 'dim') + '">' + (att || '·') + '</td></tr>';
   }
   h += '</tbody></table>';
   if (R.deg >= 2) {
-    const short = R.periods.filter(P => P.expected != null && P.orbits.length * P.p < P.expected);
-    if (!short.length) h += '<p class="oc-note" style="margin-top:8px">Every periodic point up to period ' + Math.max(...R.periods.filter(P => P.expected != null).map(P => P.p)) + ' accounted for.</p>';
+    const short = R.periods.filter(P => P.expected != null && P.orbits.length * P.p + P.absorbed < P.expected);
+    const abs = R.periods.filter(P => P.absorbed);
+    if (abs.length) h += '<p class="oc-note" style="margin-top:8px">' + tx('* The formal count at period' + (abs.length === 1 ? ' ' : 's ') + abs.map(P => P.p).join(', ') + ' includes roots that sit on a parabolic cycle (a multiple root of $f^n(z) - z$), not on distinct cycles of least period $n$. For example, for $z^2 - 3/4$, $f^2(z) - z = (f(z) - z)(z + 1/2)^2$ and $-1/2$ is already fixed, so there is no 2-cycle at all.') + '</p>';
+    if (!short.length) h += '<p class="oc-note" style="margin-top:8px">Every periodic point up to period ' + Math.max(...R.periods.filter(P => P.expected != null).map(P => P.p)) + ' accounted for' + (abs.length ? ', counting multiple roots' : '') + '.</p>';
     else h += '<p class="oc-note" style="margin-top:8px">Missing a few at period ' + short.map(P => P.p).join(', ') + ' (outside the window, coincident, or just elusive). More effort in Options.</p>';
   }
   h += '</section>';
   h += orbitList(R, ([a, b]) => tn(fmtC(a, b, 4)), o => mt('|\\lambda| = ' + rT(o.absLambda, 4)) + ' · ' + o.kind);
   return h;
+}
+/* why escape is proven, as text with $…$ math */
+function escProofText(R) {
+  if (R.escWhy === 'f(x) = x + b') return '$f(x) = x + b$ with $b \\ne 0$ moves every orbit steadily to infinity';
+  const r = R.escR != null && R.escR >= 0n ? 'once $|x| > ' + R.escR.toString() + '$, $f$ is a polynomial with $|f(x)| > |x| + 1$, so the orbit grows for ever' : '';
+  if (R.escWhy === 'Q') return (r ? r + '; or ' : '') + 'a prime $\\ell$ divides the denominator of $x$ so often that the leading term of $f$ dominates the others $\\ell$-adically, so the power of $\\ell$ in the denominator grows at every step and the orbit never repeats';
+  return r;
 }
 function panelDiscrete(R) {
   const res = R.res, sp = R.space;
@@ -3743,13 +3960,18 @@ function panelDiscrete(R) {
     h += '<dl class="oc-stats"><dt>cycles</dt><dd>' + numStr(st.cycles) + '</dd><dt>periodic points</dt><dd>' + numStr(st.onCyc) + '</dd><dt>' + tx('image size $|f(X)|$') + '</dt><dd>' + numStr(st.image) + '</dd><dt>no preimage</dt><dd>' + numStr(st.eden) + '</dd><dt>longest tail</dt><dd>' + numStr(st.maxTail) + '</dd></dl>';
   } else {
     const c = res.counts;
-    h += '<dl class="oc-stats"><dt>periodic</dt><dd>' + numStr(c.periodic) + '</dd><dt>pre-periodic</dt><dd>' + numStr(c.pre) + '</dd><dt>escaping</dt><dd>' + numStr(c.esc) + '</dd>' + (c.unres ? '<dt>undecided</dt><dd>' + numStr(c.unres) + '</dd>' : '') + '</dl>';
-    if (sp === 'Z') h += '<p class="oc-note">Every cycle that meets the window is found (values below the escape bound).</p>';
-    if (c.unres) h += '<p class="oc-note warn">' + c.unres + ' starting points neither cycled nor escaped within the step limit.</p>';
+    h += '<dl class="oc-stats"><dt>periodic</dt><dd>' + numStr(c.periodic) + '</dd><dt>pre-periodic</dt><dd>' + numStr(c.pre) + '</dd>' + (c.esc || !c.bound ? '<dt>escaping (proven)</dt><dd>' + numStr(c.esc) + '</dd>' : '') + (c.bound ? '<dt>exceeded search bound</dt><dd>' + numStr(c.bound) + '</dd>' : '') + (c.unres ? '<dt>undecided</dt><dd>' + numStr(c.unres) + '</dd>' : '') + '</dl>';
+    if (c.esc) h += '<p class="oc-note">' + tx('Escape is proven: ' + escProofText(R) + '.') + '</p>';
+    if (c.bound) h += '<p class="oc-note warn">' + tx(numStr(c.bound) + ' starting point' + (c.bound === 1 ? '' : 's') + ' reached ' + (sp === 'Z' ? '$|x| > 10^{' + R.header.ek + '}$' : 'height $> 10^{' + R.header.ek + '}$') + '. That alone does not mean escape (for $f(x) = 10^{100} - x$, $f(f(x)) = x$), so they are reported as exceeding the search bound, not as escaping. Raise the bound in Options to follow them further.') + '</p>';
+    if (sp === 'Z') h += '<p class="oc-note">Every cycle that meets the window and stays within the search bound is found.</p>';
+    if (c.unres) h += '<p class="oc-note warn">' + c.unres + ' starting points neither cycled nor left the search bound within the step limit.</p>';
   }
   if (R.usedFloat) h += '<p class="oc-note warn">' + tx('Some values were computed in floating point (the formula is not exact over $\\mathbb{Z}$) and checked to be integers.') + '</p>';
   if (R.tooMany) h += '<p class="oc-note">Too many points to draw trees; the picture shows the cycles only.</p>';
-  else if (R.hideEsc && R.res.counts.esc) h += '<p class="oc-note">' + tx('Of the ' + numStr(R.res.counts.esc) + ' escaping orbits, ' + (R.graph.escShown || 0) + ' are drawn step by step into the node $\\infty$; the rest are only counted (Options to draw them all).') + '</p>';
+  else if (R.hideEsc && (R.res.counts.esc || R.res.counts.bound)) {
+    const ce = R.res.counts.esc, cb = R.res.counts.bound;
+    h += '<p class="oc-note">' + tx('Of the ' + numStr(ce + cb) + ' orbits that ' + (ce && cb ? 'escape or exceed the search bound' : ce ? 'escape' : 'exceed the search bound') + ', ' + (R.graph.escShown || 0) + ' are drawn step by step into ' + (ce && cb ? 'the nodes $\\infty$ and $\\uparrow$' : ce ? 'the node $\\infty$' : 'the node $\\uparrow$') + '; the rest are only counted (Options to draw them all).') + '</p>';
+  }
   h += '</section>';
   // table
   h += '<section><h4>Cycles by length</h4><table class="oc-pt"><thead><tr><th>length</th><th>cycles</th><th>points</th><th>basin</th></tr></thead><tbody>';
@@ -3921,7 +4143,8 @@ function realNodeInfo(R, nd) {
 function nodeInfo(id) {
   const R = S.res, nd = R.graph.nodes[id];
   if (R.kind === 'real') return realNodeInfo(R, nd);
-  if (nd.pseudo === 'esc') return nd.collapsed ? numStr(nd.collapsed) + ' starting points escape; their orbits are hidden (see Options)' : '$\\infty$: where escaping orbits go (they pass the escape bound)';
+  if (nd.pseudo === 'esc') return (nd.collapsed ? numStr(nd.collapsed) + ' starting points escape (proven); their orbits are hidden (see Options)' : '$\\infty$: where escaping orbits go') + ': ' + escProofText(R);
+  if (nd.pseudo === 'bound') return (nd.collapsed ? numStr(nd.collapsed) + ' starting points exceed the search bound; their orbits are hidden (see Options)' : 'exceeded search bound: the orbit passed $10^{' + R.header.ek + '}$') + '. That alone does not prove escape; raise the bound to follow it further.';
   if (nd.pseudo) return 'orbits undecided within the step limit';
   const raw = R.res.nodes.get(nd.key);
   const lt = v => tn(fmtVal(v));
@@ -3931,7 +4154,8 @@ function nodeInfo(id) {
   if (raw.term === 'cyc') {
     const c = R.res.cycles[raw.cyc];
     t += raw.depth === 0 ? '   on ' + aCycle(c.len) : '   reaches ' + aCycle(c.len) + ' in ' + numStr(raw.depth) + ' step' + (raw.depth === 1 ? '' : 's');
-  } else if (raw.term === 'esc') t += '   escapes after ' + numStr(raw.depth) + ' step' + (raw.depth === 1 ? '' : 's');
+  } else if (raw.term === 'esc') t += '   escapes (proven); followed for ' + numStr(raw.depth) + ' step' + (raw.depth === 1 ? '' : 's');
+  else if (raw.term === 'bound') t += '   exceeds the search bound after ' + numStr(raw.depth) + ' step' + (raw.depth === 1 ? '' : 's');
   else t += '   undecided';
   return t;
 }
