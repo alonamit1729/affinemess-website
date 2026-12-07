@@ -560,6 +560,62 @@ claude.ai artifact BTXJe89csxjQn6W7E3kPcr; cases and harness in the project file
   genus 1 but not even quartics (2.2 X6, 2.3 E3), Lebesgue–Nagell / exponential (13^x + 3 = y², x² + 4 = y^n),
   4xy − x − y = z² (positive), 14 fourth powers = 15999.
 
+## Items 0–10 and the small fixes (2026-12-07, Alon: "go through all of these")
+
+- **Explicit infinite families** (`familyFinder`, claim `family`, schema 1.5): scaling, norm forms, quadrics with a
+  point, cubic norm forms, affine closures, nodal curves (parameter field), two squares, divide-to-Pell, linear-factor
+  continuation, Pell and congruence families. 45 of the 48 benchmark cases labeled infinite are now proven.
+- **Thue, binomial** (`binomialThue`): |aX^n − bY^n| = 1 has at most one positive solution (Bennett 2001), cited.
+  General irreducible Thue equations (x⁴ − 8y⁴ = 1, x³ − 3xy² − y³ = 1) still need Baker bounds + LLL (Sage/PARI).
+- **Lebesgue–Nagell** (`xLebesgueNagell`): the Bugeaud–Mignotte–Siksek 2006 table for x² + D = y^n, 2 ≤ D ≤ 100.
+- **Linear factor** (`linSplit`): F = c with a linear factor L of F: L divides c, each divisor gives a binary quadratic.
+- **Jacobi obstruction** (`qrProductObstruction`): A·xy − x − y = z², A even, positive: none.
+- **Two quadrics** (`twoQuadricShape`): a system of two quadrics that becomes an even quartic; rank 0 settles it.
+- **Separable congruences**: equations whose terms are each in one variable get a residue-convolution check to
+  moduli 4096 (14 fourth powers = 15999 mod 16), in the engine and the replay.
+- **Even quartics** extended: two variables over Q; primitive ternary x⁴ + .. = z² (|s| < 16); positive rank with a
+  rational point at infinity (a or c a square) proves infinitely many (x⁴ − 2y⁴ = z²).
+- **Ternary cubic forms of rank 0** (`cubicApply`): a homogeneous smooth cubic in three variables whose elliptic curve
+  has rank 0 (2-isogeny descent, or j = 0 and the Mordell table, `mordellKOf`) has finitely many projective points;
+  every integer solution is a multiple of one, so the constraints settle it (2a(a² + 3b²) = c³: none distinct positive).
+  Also when variables occur only through powers (x⁶ − y⁶ = 4z³ via x², y²), for none-verdicts under Positive/Nonzero.
+- **p-adic infinite descent** (`padicDescent`, claim `padic-descent`, schema 1.6): no constant term; F_t multiplies a
+  degree-d term by p^(t(d − dmin)); if every solution of F_t mod p^K is divisible by p for t ≤ T, only zero solves it
+  (a² + b² + c² = a²b²). Replayed.
+- **Discriminant must be a square** (`discSquare`): quadratic in v with a nonvanishing leading coefficient; the
+  discriminant is (monomial)²·G(w) with G bounded (negative even degree) or a quadratic with square leading
+  coefficient (difference of squares); surviving w are substituted and solved. Two-equation systems eliminate a
+  variable first (x + y = z², 3xy = z⁴ − z). Not replayed separately (rerun claim).
+- **Runge** (`rungeSquares`, claim `runge`): a·y^(2k) + b·y^k + G(x) = 0 → W² = Q(x); the polynomial part T of √Q gives
+  |Rm(x)| ≥ |dT(x)| unless W = ±T, so |x| ≤ X0; linear excluded denominators are divided out first. Replayed.
+- **Størmer / Lehmer** (`xStormer`, cited Lehmer 1964): c₁U₁ − c₂U₂ = 1 or 2 with U₁, U₂ products of fixed bases to
+  exponent variables (S ≤ 8 primes ≤ 200). Every S-smooth pair (B, B + d) gives x² − Dy² = 1 with y S-smooth, D > 1
+  squarefree over S, and such a solution is among the first max(3, (P + 1)/2) powers of the fundamental one. The
+  {2,3,5} and {2,3,5,7} pair counts (10, 23) match the literature.
+- **Parity then factor** (`xParityFactor`): A + B = C with A = p^x (odd prime, p ∤ BC), B, C forced to be squares
+  (even multiplier, or an odd exponent is impossible modulo some M ≤ 64): p^x = (c^w − b^v)(c^w + b^v) gives
+  c^w − b^v = 1 (Størmer) (3^x + 4^y = 5^z).
+- **Vieta jumping** (`vietaDescent`): symmetric, three positive unknowns, quadratic in each with constant leading
+  coefficient, x' = −B/a − x a positive integer; the fundamental region (g(y, z) = F(y, y, z) ≥ 0 and the vertex
+  condition) is bounded by coefficient signs after z = Z + t, y = z + s, then searched exactly. "None" only when no
+  fundamental solution exists ((x + y + z)² = 7xyz). Not replayed separately.
+- **Run in Sage** (Alon approved 2026-12-07): the certify box POSTs the generated Sage code to
+  https://sagecell.sagemath.org/service (form fields code, accepted_tos) on click only and certifies from its SOLUTIONS
+  line (cited basis, every solution re-verified). PARI's [[a, b], …] output is read. Equations already in long
+  Weierstrass form get `integral_points(both_signs=True)` code. Untested against the live server (the sandbox cannot
+  reach it, and passagemath could not be installed here); if the artifact's sandbox blocks the request, the message
+  says to use Open in SageMathCell and paste.
+- Small fixes done: 176–181, 208, 349, 389, 392, 414, 415, 470, 471, 472, 520. Fixed: a one-variable exponential
+  equation true at one value was reported as a family (the 2^53 + 1 benchmark case).
+- Still open, and what each needs:
+  - genus-1 integral points not in Weierstrass form (3y(y + 1) = x(x + 1)(x + 2)): a model change whose integral
+    points can be pulled back (Sage, via the new button once the code is written for it);
+  - S-units beyond differences 1, 2 (5^x 7^y + 4 = 3^z): de Weger's reduction (Sage S_unit_solver);
+  - Vieta with fundamental solutions (an infinite tree; not claimed), Vieta systems (x² + 1 = uy, y² + 1 = vx);
+  - one-off LTE / Pell-power arguments (2^x + 1 = x²y, 13^x + 3 = y²);
+  - 338, 339, 356 (genus-0 integral points, divisibility with a quotient, symmetric systems by ordering).
+- Benchmark after this batch: 524: 483 proven (388 by the Analyzer, 95 cited), 31 correct, 10 no answer, 0 wrong; swap 483, scale 485, rename 484 proven, 0 wrong in every mode
+
 ## Scope and design choices (revisitable)
 
 - **No Fibonacci or Lucas input (Alon, 2026-12-07).** The current Analyzer deliberately does not accept explicit
