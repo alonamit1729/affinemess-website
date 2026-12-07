@@ -25,7 +25,7 @@ The format is our own, not a standard.
 | `schema_version`, `schema` | as above |
 | `format`, `created`, `page`, `replay`, `bases` | informative: name, ISO time, the page, how to replay, what the bases mean |
 | `problem` | what was analyzed (below) |
-| `verdict` | `kind`, `text`, `basis`, `basis_meaning` ("proven here", "proven, relies on cited results", …), `relies_on` (cited and conditional verdicts: what the page does not reproduce, or the conjecture assumed), `argument` |
+| `verdict` | `kind`, `text`, `basis`, `basis_meaning` ("proven by the Analyzer", "proven, relies on cited results", …), `relies_on` (cited and conditional verdicts: what the page does not reproduce, or the conjecture assumed), `argument` |
 | `solutions` | list of `{values, sources}`: one exact value per variable (`"3"`, `"-1/2"`), in the order of `problem.variables` |
 | `claims` | list of claims (below) |
 

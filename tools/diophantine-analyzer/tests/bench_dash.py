@@ -19,7 +19,7 @@ for i, (c, r) in enumerate(zip(cases, base['rows'])):
     dom = 'ℤ' if r['d'] == 'Z' else 'ℚ'
     if r['cons']: dom += ', ' + ', '.join(CON.get(k, k) for k in r['cons'])
     rows.append({'id': i + 1, 'family': reg[str(c['r'])], 'equation': ' ; '.join(c['eq']), 'domain': dom, 'known': known,
-                 'analyzer': r['verdict'] or r.get('why', ''), 'result': ('Proven via citation' if r.get('basis') == 'cited' else 'Proven here') if r['res'] == 'SOLVED' else RES[r['res']],
+                 'analyzer': r['verdict'] or r.get('why', ''), 'result': ('Proven via citation' if r.get('basis') == 'cited' else 'Proven by the Analyzer') if r['res'] == 'SOLVED' else RES[r['res']],
                  'relies_on': '; '.join(r.get('relies') or []).replace('$', '')})
 json.dump(rows, open('benchmark-results.json', 'w'), ensure_ascii=False)
 rw = []

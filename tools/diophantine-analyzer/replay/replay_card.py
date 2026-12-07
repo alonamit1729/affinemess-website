@@ -3,9 +3,9 @@
 
     python3 replay_card.py card.json [--bound 200] [--max-work 2000000]
 
-Needs Python 3 and SymPy. Independent of the page: it reads the problem from the card and rechecks each claim
+Needs Python 3 and SymPy. Independent of the Analyzer: it reads the problem from the card and rechecks each claim
 from scratch. Every claim carries a basis:
-  verified  - computed on the page; rechecked here where this script knows how (see below)
+  verified  - computed by the Analyzer; rechecked by this script where this script knows how (see below)
   cited     - proved in a published source or by an outside computation; the reference is printed, not rechecked
   searched  - a search up to a bound, not a proof; rerun here up to a (smaller) bound
 What is rechecked:
@@ -122,7 +122,7 @@ def check_quadratic(c):
             xs = loc[ren['x']]
             roots = [r for r in sp.Poly(S, xs).ground_roots()] if S.free_symbols <= {xs} else None
             report(roots is not None and not any(sp.Integer(r) == r for r in roots), f'S = {S} has no integer root{tag}')
-    report(None, 'the sign of H and the residue checks (Jacobi symbols on the solutions modulo p^a): rechecked on the page only')
+    report(None, 'the sign of H and the residue checks (Jacobi symbols on the solutions modulo p^a): rechecked by the Analyzer only')
 
 def check_reciprocity(c):
     if len(eqs) != 1 or len(X) != 2: report(False, 'a reciprocity certificate needs one equation in two variables'); return
@@ -142,7 +142,7 @@ def check_reciprocity(c):
                 b = side['bez']; report(int(b['c']) != 0 and divisible(Q(b['E']) * U + Q(b['G']) * V - int(b['c']), F), f'Bezout E*U{nm} + G*V{nm} = {b["c"]} on the curve{tag}')
         if pr.get('cross'):
             cr = pr['cross']; report(int(cr['c']) != 0 and divisible(Q(cr['L']) * A + Q(cr['M']) * B - int(cr['c']), F), f'L*A + M*B = {cr["c"]} on the curve{tag}')
-    report(None, f"signs of A and B and the local Hilbert symbols at S = {{{', '.join(c.get('primes', []))}}}: rechecked on the page only")
+    report(None, f"signs of A and B and the local Hilbert symbols at S = {{{', '.join(c.get('primes', []))}}}: rechecked by the Analyzer only")
 
 def class_key(f):
     pe = sp.Poly(f, *X); terms = [(int(co), m[0], m[1]) for m, co in pe.terms()]
@@ -190,7 +190,7 @@ def check_search(c):
             found += 1; key = tuple(str(v) for v in vals)
             if key not in listed: missing.append(key)
     report(not missing, f"search over |{', '.join(c['bounded'])}| <= {B}, {c['solvedFor']} solved exactly: {found} solution(s), all on the card's list" if not missing else f'solutions missing from the card: {missing[:5]}')
-    if B < int(c['bound']): print(f"    (the page searched to {c['bound']}; rerun with --bound {c['bound']} for the full box)")
+    if B < int(c['bound']): print(f"    (the Analyzer searched to {c['bound']}; rerun with --bound {c['bound']} for the full box)")
 
 def legendre(a, p):
     a %= p

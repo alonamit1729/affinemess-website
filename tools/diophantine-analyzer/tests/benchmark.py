@@ -77,6 +77,6 @@ async def main():
     tot = {k: sum(1 for x in rows if x['res'] == k) for k in ('SOLVED', 'FOUND', 'MISS', 'WRONG')}
     print('   total                       ' + ' '.join(f'{v:5}' for v in tot.values()), '| page errors:', len(errs))
     here = sum(1 for x in rows if x['res'] == 'SOLVED' and x['basis'] != 'cited')
-    print(f"   SOLVED = {here} proven here + {tot['SOLVED'] - here} proven relying on cited results (a found solution proving existence counts as here)")
+    print(f"   SOLVED = {here} proven by the Analyzer + {tot['SOLVED'] - here} proven relying on cited results (a found solution proving existence counts as here)")
     if OUT: json.dump({'when': time.strftime('%Y-%m-%d %H:%M'), 'sec': SEC, 'rows': rows, 'total': tot, 'solved_here': here, 'solved_cited': tot['SOLVED'] - here, 'errors': errs[:20]}, open(OUT, 'w'), indent=1)
 asyncio.run(main())

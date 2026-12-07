@@ -1229,6 +1229,318 @@ function orderBound(P, opts = {}) {
 /* An obvious one-parameter family: a substitution x_j = c x_i + b (c = +-1, |b| <= 2) or x_i = k (|k| <= 2) that makes every
    equation vanish identically. The remaining variables are free; returns the substitution and sample members that meet the
    constraints for large parameter values (linear forms keep their sign, denominators have finitely many roots). */
+/* ================= Families: proofs of "infinitely many" ================= */
+// sparse polynomials in the problem's n variables: Map 'e1,e2,..' -> BigInt
+const fpKey = e => e.join(',');
+const fpExp = k => k.split(',').map(Number);
+function fpFromTerms(ts) { const m = new Map(); for (const t of ts) { const k = fpKey(t.e); const v = (m.get(k) || 0n) + t.c; if (v) m.set(k, v); else m.delete(k); } return m; }
+function fpToTerms(A) { return [...A].map(([k, c]) => ({ c, e: fpExp(k) })); }
+function fpAddTo(m, k, v) { const w = (m.get(k) || 0n) + v; if (w) m.set(k, w); else m.delete(k); }
+function fpAdd(A, B, s = 1n) { const m = new Map(A); for (const [k, v] of B) fpAddTo(m, k, s * v); return m; }
+function fpScale(A, s) { const m = new Map(); if (s) for (const [k, v] of A) m.set(k, v * s); return m; }
+function fpMul(A, B) { const m = new Map(); for (const [ka, va] of A) { const ea = fpExp(ka); for (const [kb, vb] of B) { const eb = fpExp(kb); fpAddTo(m, fpKey(ea.map((x, i) => x + eb[i])), va * vb); } } return m; }
+const fpConst = (n, c) => c ? new Map([[fpKey(Array(n).fill(0)), c]]) : new Map();
+const fpVar = (n, i, c = 1n) => { const e = Array(n).fill(0); e[i] = 1; return new Map([[fpKey(e), c]]); };
+const fpAff = (n, i, a, b) => fpAdd(fpVar(n, i, a), fpConst(n, b)); // a x_i + b
+function fpSubst(A, n, sub) { // simultaneous substitution x_i -> sub[i] (null keeps x_i)
+  const out = new Map(); const pc = new Map();
+  const pw = (i, k) => { const key = i * 1000 + k; if (!pc.has(key)) pc.set(key, k === 0 ? fpConst(n, 1n) : fpMul(pw(i, k - 1), sub[i])); return pc.get(key); };
+  for (const [k, v] of A) { const e = fpExp(k); let term = new Map([[fpKey(e.map((x, i) => sub[i] ? 0 : x)), v]]);
+    for (let i = 0; i < n; i++) if (sub[i] && e[i]) term = fpMul(term, pw(i, e[i]));
+    for (const [kk, vv] of term) fpAddTo(out, kk, vv); }
+  return out;
+}
+function fpUsed(A, n) { const s = new Set(); for (const k of A.keys()) fpExp(k).forEach((x, i) => { if (x) s.add(i); }); return [...s].sort((a, b) => a - b); }
+function fpDeg(A) { let d = -1; for (const k of A.keys()) { const s = fpExp(k).reduce((a, b) => a + b, 0); if (s > d) d = s; } return d; }
+function fpIsConst(A) { return [...A.keys()].every(k => fpExp(k).every(x => !x)); }
+function fpEval(A, x) { let s = 0n; for (const [k, v] of A) { let t = v; fpExp(k).forEach((e, i) => { if (e) t *= x[i] ** BigInt(e); }); s += t; } return s; }
+function fpSqrt(S, n) { // exact square root over Z (graded lex), or null
+  if (!S.size) return new Map();
+  const cmp = (a, b) => { const ea = fpExp(a), eb = fpExp(b); const da = ea.reduce((p, q) => p + q, 0), db = eb.reduce((p, q) => p + q, 0); if (da !== db) return db - da; for (let i = 0; i < n; i++) if (ea[i] !== eb[i]) return eb[i] - ea[i]; return 0; };
+  const lead = A => [...A.keys()].sort(cmp)[0];
+  const k0 = lead(S), e0 = fpExp(k0), c0 = S.get(k0); if (c0 < 0n || e0.some(x => x % 2) || !isSquare(c0)) return null;
+  const g0 = new Map([[fpKey(e0.map(x => x / 2)), isqrt(c0)]]);
+  let G = g0, rem = fpAdd(S, fpMul(G, G), -1n);
+  const two = fpScale(g0, 2n), [kL] = [...two.keys()], eL = fpExp(kL), cL = two.get(kL);
+  for (let it = 0; it < 200 && rem.size; it++) {
+    const kr = lead(rem), er = fpExp(kr), cr = rem.get(kr);
+    if (er.some((x, i) => x < eL[i]) || cr % cL) return null;
+    const q = new Map([[fpKey(er.map((x, i) => x - eL[i])), cr / cL]]);
+    if (cmp(fpKey(er.map((x, i) => x - eL[i])), fpKey(e0.map(x => x / 2))) <= 0) return null; // would not decrease
+    G = fpAdd(G, q); rem = fpAdd(S, fpMul(G, G), -1n);
+  }
+  return rem.size ? null : G;
+}
+// univariate helpers (coefficient arrays, constant first)
+function upTrim(c) { c = c.slice(); while (c.length && !c[c.length - 1]) c.pop(); return c; }
+function upEval(c, t) { let s = 0n; for (let k = c.length - 1; k >= 0; k--) s = s * t + c[k]; return s; }
+function upCompose(c, a, b) { // c(a s + b)
+  let out = [], pw = [1n]; const lin = [b, a];
+  for (let k = 0; k < c.length; k++) { for (let j = 0; j < pw.length; j++) out[j] = (out[j] || 0n) + c[k] * pw[j]; const nx = []; for (let j = 0; j < pw.length; j++) { nx[j] = (nx[j] || 0n) + pw[j] * lin[0]; nx[j + 1] = (nx[j + 1] || 0n) + pw[j] * lin[1]; } pw = nx; }
+  return upTrim(out.map(x => x || 0n));
+}
+function upResultant(f, g) { // Sylvester determinant, fraction-free (Bareiss)
+  f = upTrim(f); g = upTrim(g); const m = f.length - 1, k = g.length - 1; if (m < 0 || k < 0) return 0n; if (m === 0) return f[0] ** BigInt(k); if (k === 0) return g[0] ** BigInt(m);
+  const N = m + k, M = []; for (let i = 0; i < k; i++) { const r = Array(N).fill(0n); for (let j = 0; j <= m; j++) r[i + j] = f[m - j]; M.push(r); }
+  for (let i = 0; i < m; i++) { const r = Array(N).fill(0n); for (let j = 0; j <= k; j++) r[i + j] = g[k - j]; M.push(r); }
+  let sign = 1n, prev = 1n;
+  for (let p = 0; p < N - 1; p++) { if (!M[p][p]) { const s = M.findIndex((r, i) => i > p && r[p]); if (s < 0) return 0n; [M[p], M[s]] = [M[s], M[p]]; sign = -sign; }
+    for (let i = p + 1; i < N; i++) { for (let j = p + 1; j < N; j++) M[i][j] = (M[i][j] * M[p][p] - M[i][p] * M[p][j]) / prev; M[i][p] = 0n; } prev = M[p][p]; }
+  return sign * M[N - 1][N - 1];
+}
+function fpToUni(A, i) { const c = []; for (const [k, v] of A) { const e = fpExp(k); c[e[i]] = (c[e[i]] || 0n) + v; } for (let j = 0; j < c.length; j++) c[j] = c[j] || 0n; return upTrim(c); }
+// one-parameter family x_i = u_i(t): do the constraints hold for every large t?  primitive: along t = t0 + step*s
+function famCheckUni(P, U, opts = {}) {
+  const n = P.vars.length, cons = P.constraints || {};
+  if (!U.some(u => u.length > 1)) return null; // not a family
+  const lc = u => u.length ? u[u.length - 1] : 0n;
+  if (cons.positive && U.some(u => !(lc(u) > 0n))) return null;
+  if (cons.nonneg && U.some(u => u.length && lc(u) < 0n)) return null;
+  if (cons.nonzero && U.some(u => !u.length)) return null;
+  if (cons.distinct) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (!upTrim(U[i].map((x, q) => x - (U[j][q] || 0n)).concat((U[j].slice(U[i].length)).map(x => -x))).length) return null;
+  let t0 = 0n, step = 1n, pr = null;
+  if (cons.primitive) { // gcd(u_i(t), u_j(t)) divides Res(u_i, u_j); pick t0 with gcd 1 and step |Res|
+    for (let i = 0; i < n && !pr; i++) for (let j = 0; j < n && !pr; j++) { if (i === j) continue; const r = upResultant(U[i], U[j]); if (!r) continue;
+      for (let t = 0n; t < 60n; t++) if (bgcd(upEval(U[i], t), upEval(U[j], t)) === 1n) { pr = { i, j, R: babs(r), t0: t }; break; } }
+    if (!pr) { // a constant +-1 coordinate makes every member primitive
+      if (!U.some(u => u.length === 1 && babs(u[0]) === 1n)) return null; }
+    else { t0 = pr.t0; step = pr.R; }
+  }
+  return { t0, step, primitive: pr };
+}
+function famMembers(U, t0, step, ks) { return ks.map(s => U.map(u => upEval(u, t0 + step * s))); }
+// close a system under "solve for a variable": unit-linear, square of a polynomial, single-variable monomial = 0
+function famClose(eqs, n, assign) {
+  assign = assign.slice(); eqs = eqs.filter(e => e.size);
+  const apply = (v, val) => { const sub = Array(n).fill(null); sub[v] = val; assign = assign.map(a => a ? fpSubst(a, n, sub) : a); assign[v] = val; eqs = eqs.map(e => fpSubst(e, n, sub)).filter(e => e.size); };
+  for (let guard = 0; guard < 4 * n + 6; guard++) {
+    if (eqs.some(e => fpIsConst(e))) return null;
+    if (!eqs.length) return { assign, eqs };
+    let done = false;
+    for (let q = 0; q < eqs.length && !done; q++) { const E = eqs[q];
+      if (E.size === 1) { const e = fpExp([...E.keys()][0]); const vs = e.map((x, i) => x ? i : -1).filter(i => i >= 0); if (vs.length) { apply(vs[0], fpConst(n, 0n)); done = true; break; } }
+      for (const v of fpUsed(E, n)) { if (assign[v]) continue;
+        let ok = true, c1 = 0n, c2 = 0n; const rest = new Map();
+        for (const [k, val] of E) { const e = fpExp(k); if (!e[v]) { rest.set(k, val); continue; }
+          if (e.every((x, i) => i === v || !x) && (e[v] === 1 || e[v] === 2)) { if (e[v] === 1) c1 += val; else c2 += val; continue; } ok = false; break; }
+        if (!ok) continue;
+        if (c1 && !c2 && (c1 === 1n || c1 === -1n)) { apply(v, fpScale(rest, -c1)); done = true; break; }
+        if (c2 && !c1) { const S = fpScale(rest, -1n); let okd = true; for (const x of S.values()) if (x % c2) okd = false; if (!okd) continue;
+          const G = fpSqrt(new Map([...S].map(([k, x]) => [k, x / c2])), n); if (G && G.size && !fpIsConst(G)) { apply(v, G); done = true; break; } }
+      }
+    }
+    if (!done) return { assign, eqs };
+  }
+  return { assign, eqs };
+}
+// a single leftover equation c*v + R(free) = 0 with |c| > 1: take the free variables in a residue class mod c
+function famCongruence(cl, n) {
+  if (cl.eqs.length !== 1) return null; const E = cl.eqs[0];
+  for (const v of fpUsed(E, n)) { if (cl.assign[v]) continue; let ok = true, c = 0n; const rest = new Map();
+    for (const [k, val] of E) { const e = fpExp(k); if (!e[v]) { rest.set(k, val); continue; } if (e[v] === 1 && e.every((x, i) => i === v || !x)) { c += val; continue; } ok = false; break; }
+    if (!ok || !c) continue; const C = babs(c); if (C > 60n) continue;
+    const fr = fpUsed(rest, n).filter(i => i !== v); if (fr.length > 2) continue;
+    const vals = Array(n).fill(0n);
+    const tryR = (q) => { if (q === fr.length) return fpEval(rest, vals) % C === 0n; for (let r = 0n; r < C; r++) { vals[fr[q]] = r; if (tryR(q + 1)) return true; } return false; };
+    if (!tryR(0)) continue;
+    const sub = Array(n).fill(null); for (const i of fr) sub[i] = fpAff(n, i, C, vals[i]);
+    const R2 = fpSubst(rest, n, sub); for (const x of R2.values()) if (x % c) return null;
+    const val = new Map([...R2].map(([k, x]) => [k, -x / c]));
+    const assign = cl.assign.map(a => a ? fpSubst(a, n, sub) : a); for (const i of fr) assign[i] = null; // free variables renamed in place: x_i -> C x_i + r
+    assign[v] = val; return { assign, eqs: [], reparam: fr.map(i => ({ i, C, r: vals[i] })) };
+  }
+  return null;
+}
+function famFromClosure(P, cl, opts) { // eqs empty: free variables are parameters; restrict to a ray, check the constraints
+  const n = P.vars.length; const free = [...Array(n).keys()].filter(i => !cl.assign[i]);
+  const coord = [...Array(n).keys()].map(i => cl.assign[i] || fpVar(n, i));
+  if (!free.length) return null;
+  const f0 = free[0], m = Math.min(free.length, 4);
+  for (let mask = 0; mask < (1 << m); mask++) {
+    const ray = Array(n).fill(null); free.forEach((i, k) => { const sg = k < m && (mask >> k) & 1 ? -1n : 1n; ray[i] = fpAff(n, f0, sg * BigInt(k + 1), BigInt(k) * 7n); });
+    const U = coord.map(p => fpToUni(fpSubst(p, n, ray), f0));
+    const exOK = (P.exclusions || []).every(ex => fpToUni(fpSubst(fpSubst(fpFromTerms(ex), n, cl.assign.map(a => a || null)), n, ray), f0).length);
+    if (!exOK) continue;
+    const ck = famCheckUni(P, U); if (!ck) continue;
+    const mem = famMembers(U, ck.t0, ck.step, [1000000n, 1000001n, 1000002n]);
+    if (!mem.every(v => verify(P, v.map(x => R(x))).ok)) continue;
+    return { coord, free, ray: free.map((i, k) => ({ v: P.vars[i], a: String((k < m && (mask >> k) & 1 ? -1 : 1) * (k + 1)), b: String(k * 7) })), U: U.map(u => u.map(String)), t0: String(ck.t0), step: String(ck.step) };
+  }
+  return null;
+}
+// substitution candidates: x_j = k, x_j = a x_i + b
+function famSubs(n, wide) {
+  const out = [];
+  for (let j = 0; j < n; j++) for (const k of [0n, 1n, -1n, 2n, -2n, 3n, -3n]) out.push({ j, k });
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (i !== j) for (const a of [1n, -1n, 2n, -2n]) for (const b of [0n, 1n, -1n, 2n, -2n, 3n, -3n]) out.push({ j, i, a, b });
+  return out;
+}
+function famApplySub(eqs, assign, n, s) {
+  if (assign[s.j] || (s.i !== undefined && assign[s.i])) return null;
+  const val = s.i === undefined ? fpConst(n, s.k) : fpAff(n, s.i, s.a, s.b); const sub = Array(n).fill(null); sub[s.j] = val;
+  const a2 = assign.map(a => a ? fpSubst(a, n, sub) : a); a2[s.j] = val; return { eqs: eqs.map(e => fpSubst(e, n, sub)), assign: a2 };
+}
+// Pell / binary quadratic leftovers: one equation of degree 2 in exactly two free variables
+function famPell(P, cl, deadline) {
+  const n = P.vars.length; if (cl.eqs.length !== 1) return null; const E = cl.eqs[0]; const us = fpUsed(E, n); if (us.length !== 2 || fpDeg(E) !== 2) return null;
+  const [i, j] = us; const co = (a, b) => { const e = Array(n).fill(0); e[i] = a; e[j] = b; return E.get(fpKey(e)) || 0n; };
+  const dat = { a: co(2, 0), b: co(1, 1), c: co(0, 2), d: co(1, 0), e: co(0, 1), f: co(0, 0) }; dat.D = dat.b * dat.b - 4n * dat.a * dat.c;
+  if (dat.D <= 0n || isSquare(dat.D)) return null;
+  const res = solveBinQuad(dat, { deadline }); if (!res || res.timeout || !res.families || !res.families.length) return null;
+  const others = [...Array(n).keys()].filter(q => q !== i && q !== j && !cl.assign[q]);
+  const lift = (xy, extra) => { const x = Array(n).fill(0n); x[i] = xy[0]; x[j] = xy[1]; others.forEach((q, k) => { x[q] = extra + BigInt(k); }); return [...Array(n).keys()].map(q => cl.assign[q] ? fpEval(cl.assign[q], x) : x[q]); };
+  for (const fm of res.families) { if (fm.type !== 'orbit') continue;
+    for (const dir of [1, -1]) for (const extra of [0n, 1n, 5n, 1000n]) {
+      const vs = [25, 26, 27].map(k => lift(bqAt(res, fm, dir * k), extra)); if (!vs.every(v => verify(P, v.map(x => R(x))).ok)) continue;
+      const smp = []; for (let k = 0; k <= 6; k++) { try { const v = lift(bqAt(res, fm, dir * k), extra); if (verify(P, v.map(x => R(x))).ok && !smp.some(w => w.join() === v.join())) smp.push(v); } catch (e) { /* skip */ } }
+      return { pell: { i, j, dat: Object.fromEntries(Object.entries(dat).map(([k, v]) => [k, String(v)])), unit: res.EL.map(String), seed: bqAt(res, fm, 0).map(String), dir, extra: String(extra), others }, sample: smp.map(v => v.map(String)), coord: [...Array(n).keys()].map(q => cl.assign[q] || null) };
+    }
+  }
+  return null;
+}
+// scaling: all monomials of equal weighted degree -> x_i -> l^{w_i} x_i
+function famScale(P, seeds) {
+  if (P.eqs.length !== 1 || (P.constraints || {}).primitive) return null; const n = P.vars.length; const ts = P.eqs[0].terms; if (ts.length < 2 || n > 6) return null;
+  let W = null; const w = Array(n).fill(1);
+  const rec = q => { if (W) return; if (q === n) { const d0 = ts[0].e.reduce((s, e, i) => s + e * w[i], 0); if (ts.every(t => t.e.reduce((s, e, i) => s + e * w[i], 0) === d0) && d0 > 0) W = w.slice(); return; } for (let x = 1; x <= 30; x++) { w[q] = x; rec(q + 1); } };
+  if (Math.pow(30, n) > 3e6) return null; rec(0); if (!W) return null;
+  for (const s of seeds) { const sv = s.map(BigInt); if (sv.every(x => !x)) continue; const U = sv.map((x, i) => { const c = Array(W[i] + 1).fill(0n); c[W[i]] = x; return upTrim(c); });
+    const ck = famCheckUni(P, U); if (!ck) continue; const mem = famMembers(U, 0n, 1n, [2n, 3n, 1000001n]); if (!mem.every(v => verify(P, v.map(x => R(x))).ok)) continue;
+    return { scale: { w: W, seed: s.map(String) }, U: U.map(u => u.map(String)), t0: '0', step: '1' }; }
+  return null;
+}
+// x^2 + d y^2 = z^k: (t + sqrt(-d))^k
+function famNormPower(P) {
+  if (P.eqs.length !== 1 || P.vars.length !== 3) return null; const ts = P.eqs[0].terms; if (ts.length !== 3) return null; const n = 3;
+  for (let zi = 0; zi < 3; zi++) { const zt = ts.find(t => t.e[zi]); if (!zt || zt.e.some((x, q) => q !== zi && x)) continue; const k = zt.e[zi]; if (k < 2 || k > 9) continue;
+    const rest = ts.filter(t => t !== zt); const sq = rest.map(t => t.e.findIndex(x => x === 2)); if (rest.some((t, q) => sq[q] < 0 || t.e.some((x, r) => r !== sq[q] && x) || sq[q] === zi) || sq[0] === sq[1]) continue;
+    const s = -zt.c; const [A, Bq] = rest.map(t => t.c); // A x^2 + B y^2 = s z^k
+    for (const [xi, yi, a, d] of [[sq[0], sq[1], A, Bq], [sq[1], sq[0], Bq, A]]) { if (a !== s || d % a) continue; const dd = d / a; if (dd <= 0n) continue; // x^2 + dd y^2 = z^k
+      let re = [1n], im = [0n]; // (t + sqrt(-dd))^k as re(t) + im(t) sqrt(-dd)
+      for (let q = 0; q < k; q++) { const nr = [], ni = []; for (let j = 0; j < re.length; j++) { nr[j + 1] = (nr[j + 1] || 0n) + re[j]; ni[j] = (ni[j] || 0n) + re[j]; ni[j + 1] = (ni[j + 1] || 0n) + im[j]; nr[j] = (nr[j] || 0n) - dd * im[j]; } re = nr.map(x => x || 0n); im = ni.map(x => x || 0n); }
+      const U = Array(3); U[xi] = upTrim(re); U[yi] = upTrim(im); U[zi] = [dd, 0n, 1n];
+      for (const sg of [[1n, 1n], [-1n, 1n], [1n, -1n], [-1n, -1n]]) { const V = U.map((u, q) => q === xi ? u.map(x => x * sg[0]) : q === yi ? u.map(x => x * sg[1]) : u);
+        const ck = famCheckUni(P, V); if (!ck) continue; const mem = famMembers(V, ck.t0, ck.step, [1000000n, 1000001n]); if (!mem.every(v => verify(P, v.map(x => R(x))).ok)) continue;
+        return { norm: { d: String(dd), k, xi, yi, zi }, U: V.map(u => u.map(String)), t0: String(ck.t0), step: String(ck.step) }; }
+    }
+  }
+  return null;
+}
+// a nonsingular quadratic form in >= 3 variables with a zero: infinitely many (rational points are dense near a smooth one)
+function famQuadric(P, seeds) {
+  if (P.eqs.length !== 1 || P.domain !== 'Z') return null; const n = P.vars.length; if (n < 3) return null; const ts = P.eqs[0].terms;
+  if (!ts.every(t => t.e.reduce((a, b) => a + b, 0) === 2)) return null;
+  const M = [...Array(n)].map(() => Array(n).fill(0n)); for (const t of ts) { const v = t.e.map((x, i) => x ? i : -1).filter(i => i >= 0); if (v.length === 1) M[v[0]][v[0]] += 2n * t.c; else { M[v[0]][v[1]] += t.c; M[v[1]][v[0]] += t.c; } }
+  const det = (() => { const A = M.map(r => r.slice()); let sign = 1n, prev = 1n; for (let p = 0; p < n - 1; p++) { if (!A[p][p]) { const s = A.findIndex((r, i) => i > p && r[p]); if (s < 0) return 0n; [A[p], A[s]] = [A[s], A[p]]; sign = -sign; } for (let i = p + 1; i < n; i++) { for (let j = p + 1; j < n; j++) A[i][j] = (A[i][j] * A[p][p] - A[i][p] * A[p][j]) / prev; A[i][p] = 0n; } prev = A[p][p]; } return sign * A[n - 1][n - 1]; })();
+  if (!det) return null; const cons = P.constraints || {};
+  for (const s of seeds) { const v = s.map(BigInt); if (v.every(x => !x)) continue; if (!verify(P, v.map(x => R(x))).ok) continue;
+    if ((cons.positive || cons.nonneg) && v.some(x => x <= 0n)) continue; if (cons.nonzero && v.some(x => !x)) continue;
+    const g = v.reduce((a, b) => bgcd(a, b), 0n); const pv = v.map(x => x / g);
+    // smooth: the gradient M v is not zero (det != 0 and v != 0)
+    return { quadric: { det: String(det), seed: pv.map(String) } };
+  }
+  return null;
+}
+function familyFinder(P, opts = {}) {
+  if (!P || !P.ok || P.domain !== 'Z' || P.expo) return null; const n = P.vars.length; if (n < 2 || n > 6) return null;
+  const deadline = Date.now() + (opts.timeMs || 4000); const seeds = (opts.seeds || []).slice(0, 60);
+  const sc = famScale(P, seeds); if (sc) return Object.assign({ method: 'scale' }, sc);
+  const np = famNormPower(P); if (np) return Object.assign({ method: 'norm' }, np);
+  const eqs0 = P.eqs.map(e => fpFromTerms(e.terms)); const as0 = Array(n).fill(null);
+  const tryCl = (cl, depth) => { if (!cl) return null;
+    if (!cl.eqs.length) { const f = famFromClosure(P, cl, opts); if (f) return Object.assign({ method: 'affine', depth }, f); }
+    const cg = famCongruence(cl, n); if (cg) { const f = famFromClosure(P, cg, opts); if (f) return Object.assign({ method: 'affine', depth, reparam: cg.reparam.map(r => ({ v: P.vars[r.i], C: String(r.C), r: String(r.r) })) }, f); }
+    const pl = famPell(P, cl, Math.min(deadline, Date.now() + 400)); if (pl) return Object.assign({ method: 'pell', depth }, pl);
+    return null; };
+  let hit = tryCl(famClose(eqs0, n, as0), 0); if (hit) return hit;
+  const subs = famSubs(n);
+  for (const s1 of subs) { if (Date.now() > deadline) break; const a1 = famApplySub(eqs0, as0, n, s1); if (!a1) continue; const c1 = famClose(a1.eqs, n, a1.assign); hit = tryCl(c1, 1); if (hit) return Object.assign(hit, { subs: [s1] }); }
+  for (const s1 of subs) { if (Date.now() > deadline) break; const a1 = famApplySub(eqs0, as0, n, s1); if (!a1) continue;
+    for (const s2 of subs) { if (Date.now() > deadline) break; if (s2.j === s1.j) continue; const a2 = famApplySub(a1.eqs, a1.assign, n, s2); if (!a2) continue; hit = tryCl(famClose(a2.eqs, n, a2.assign), 2); if (hit) return Object.assign(hit, { subs: [s1, s2] }); } }
+  { // x_i^d + x_j^d with equal coefficients (d odd): x_j = b - x_i lowers the degree; two such pairs can leave a Pell equation
+    const E0 = eqs0.length === 1 ? eqs0[0] : null; const dmax = E0 ? fpDeg(E0) : 0;
+    if (E0 && dmax === 3) { const pc = i => { const e = Array(n).fill(0); e[i] = 3; return E0.get(fpKey(e)) || 0n; }; const pairs = [];
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (pc(i) && pc(i) === pc(j)) pairs.push([i, j]);
+      for (let p = 0; p < pairs.length; p++) for (let q = p + 1; q < pairs.length; q++) { const [i, j] = pairs[p], [k, l] = pairs[q]; if (new Set([i, j, k, l]).size < 4) continue;
+        for (let b1 = -20n; b1 <= 20n; b1++) for (let b2 = -20n; b2 <= 20n; b2++) { if (Date.now() > deadline + 3000) break; const sub = Array(n).fill(null); sub[j] = fpAff(n, i, -1n, b1); sub[l] = fpAff(n, k, -1n, b2);
+          const as = as0.slice(); as[j] = sub[j]; as[l] = sub[l]; const cl = famClose([fpSubst(E0, n, sub)], n, as); if (!cl || cl.eqs.length !== 1 || fpDeg(cl.eqs[0]) !== 2) continue;
+          const pl = famPell(P, cl, Date.now() + 150); if (pl) return Object.assign({ method: 'pell', depth: 2, subs: [{ j, i, a: -1n, b: b1 }, { j: l, i: k, a: -1n, b: b2 }] }, pl); } } }
+  }
+  const qd = famQuadric(P, seeds); if (qd) return Object.assign({ method: 'quadric' }, qd);
+  return null;
+}
+// equations with variable exponents: families by scaling with the base, or by a substitution that leaves an identity,
+// a variable solved for, or a polynomial equation with a family
+function xSubstTerms(X, j, how) { // how: {i} (x_j := x_i) or {k} (x_j := k); returns merged terms or null when unsupported
+  const out = new Map();
+  for (const t of X.terms) {
+    let c = t.c; const p = t.p.slice(); const f = [];
+    if (how.i !== undefined) { p[how.i] += p[j]; p[j] = 0; }
+    else { if (p[j]) c *= how.k ** BigInt(p[j]); p[j] = 0; }
+    for (const g0 of t.f) { const g = Object.assign({}, g0);
+      if (how.i !== undefined) { if (g.v === j) g.v = how.i; if (g.n === j) g.n = how.i; f.push(g); continue; }
+      if (g.n === j) { const e = how.k * BigInt(g.m); if (e < 0n) return null;
+        if (g.fact) { let F = 1n; for (let q = 2n; q <= how.k; q++) F *= q; c *= F ** BigInt(g.m); continue; }
+        if (g.v !== undefined) { if (g.v === j) { c *= how.k ** e; continue; } p[g.v] += Number(e); continue; }
+        c *= g.b ** e; continue; }
+      if (g.v === j) { if (how.k === 1n) continue; if (how.k === 0n) return null; delete g.v; g.b = how.k; }
+      if (g.b === 1n) continue; f.push(g); }
+    if (!c) continue;
+    const key = p.join(',') + '|' + f.map(g => (g.fact ? 'F' : g.v !== undefined ? 'v' + g.v : 'b' + g.b) + '^' + g.n + '*' + g.m).sort().join(';');
+    const prev = out.get(key); if (prev) { prev.c += c; if (!prev.c) out.delete(key); } else out.set(key, { c, p, f });
+  }
+  return [...out.values()];
+}
+function xFamily(X, opts = {}) {
+  const n = X.vars.length, cons = X.constraints || {}; const seeds = (opts.seeds || []).map(s => s.map(v => BigInt(v)));
+  const okv = v => { try { return xVerify(X, v).ok; } catch (e) { return false; } };
+  // (1) c * b^(m z) + (weighted-homogeneous polynomial) = 0: x_i -> b^(m w_i s) x_i, z -> z + d s
+  const ex = X.terms.filter(t => t.f.length);
+  if (!cons.primitive && ex.length === 1 && ex[0].f.length === 1 && ex[0].p.every(x => !x) && ex[0].f[0].b !== undefined && !ex[0].f[0].fact && babs(ex[0].f[0].b) > 1n) {
+    const z = ex[0].f[0].n, m = ex[0].f[0].m, b = ex[0].f[0].b; const poly = X.terms.filter(t => !t.f.length);
+    if (poly.length && poly.every(t => !t.p[z])) { const vs = [...Array(n).keys()].filter(i => i !== z); let W = null; const w = Array(n).fill(0);
+      const rec = q => { if (W) return; if (q === vs.length) { const d0 = poly[0].p.reduce((s, e, i) => s + e * w[i], 0); if (d0 > 0 && poly.every(t => t.p.reduce((s, e, i) => s + e * w[i], 0) === d0)) W = { w: w.slice(), d: d0 }; return; } for (let x = 1; x <= 12; x++) { w[vs[q]] = x; rec(q + 1); } };
+      if (Math.pow(12, vs.length) < 3e6) rec(0);
+      if (W) for (const s0 of seeds) { if (!okv(s0)) continue; if (vs.every(i => !s0[i])) continue;
+        const at = s => s0.map((x, i) => i === z ? x + BigInt(W.d) * s : x * b ** (BigInt(m * W.w[i]) * s));
+        if (![1n, 2n, 3n].every(s => okv(at(s)))) continue;
+        return { kind: 'scale', z, b: String(b), m, w: W.w, d: W.d, seed: s0.map(String), sample: [0n, 1n, 2n].map(s => at(s).map(String)) };
+      }
+    }
+  }
+  // (2) substitutions x_j := x_i or x_j := k
+  const subs = []; for (let j = 0; j < n; j++) { for (let i = 0; i < n; i++) if (i !== j) subs.push({ j, i }); for (const k of [1n, 0n, 2n, 3n]) subs.push({ j, k }); }
+  for (const s of subs) {
+    if (s.i !== undefined && cons.distinct) continue; if (s.k !== undefined && ((cons.positive && s.k <= 0n) || (cons.nonzero && !s.k))) continue;
+    const ts = xSubstTerms(X, s.j, s); if (!ts) continue;
+    const rest = [...Array(n).keys()].filter(q => q !== s.j);
+    const full = vals => { const v = Array(n).fill(0n); rest.forEach((q, k) => { v[q] = vals[k]; }); v[s.j] = s.i !== undefined ? v[s.i] : s.k; return v; };
+    const sample = (gen) => { const out = []; for (let t = 2n; t <= 12n && out.length < 6; t++) { const v = gen(t); if (v && okv(v)) out.push(v.map(String)); } return out; };
+    if (!ts.length) { // identity: every value of the other variables
+      const gen = t => full(rest.map((q, k) => t + BigInt(k))); if (![5n, 6n, 7n].every(t => okv(gen(t)))) continue;
+      return { kind: 'identity', sub: { v: X.vars[s.j], to: s.i !== undefined ? X.vars[s.i] : String(s.k) }, sample: sample(gen) }; }
+    // a variable that occurs once, to the first power with coefficient +-1 and nowhere in an exponent or base: solve for it
+    for (const v of rest) { const tv = ts.filter(t => t.p[v] || t.f.some(g => g.v === v || g.n === v)); if (tv.length !== 1) continue; const t1 = tv[0];
+      if (t1.p[v] !== 1 || t1.f.length || t1.p.some((x, q) => q !== v && x) || babs(t1.c) !== 1n) continue;
+      const others = rest.filter(q => q !== v);
+      const gen = t => { const v0 = Array(n).fill(0n); others.forEach((q, k) => { v0[q] = t + BigInt(k); }); v0[s.j] = s.i !== undefined ? v0[s.i] : s.k; v0[v] = 0n;
+        let r = 0n; try { r = ts.filter(u => u !== t1).reduce((a, u) => a + xTermVal(u, v0), 0n); } catch (e) { return null; } v0[v] = -r * t1.c; return v0; };
+      if (!others.length || ![5n, 6n, 7n].every(t => { const g = gen(t); return g && okv(g); })) continue;
+      return { kind: 'solve', sub: { v: X.vars[s.j], to: s.i !== undefined ? X.vars[s.i] : String(s.k) }, solved: X.vars[v], sample: sample(gen) }; }
+    // no exponential left: a polynomial equation; look for a family there (with x_j fixed by a second equation)
+    if (ts.every(t => !t.f.length) && typeof familyFinder === 'function') {
+      const P = { ok: true, domain: 'Z', vars: X.vars.slice(), constraints: Object.assign({}, cons), exclusions: [],
+        eqs: [{ terms: ts.map(t => ({ c: t.c, e: t.p.slice() })) }, { terms: s.i !== undefined ? [{ c: 1n, e: X.vars.map((_, q) => q === s.j ? 1 : 0) }, { c: -1n, e: X.vars.map((_, q) => q === s.i ? 1 : 0) }] : [{ c: 1n, e: X.vars.map((_, q) => q === s.j ? 1 : 0) }, ...(s.k ? [{ c: -s.k, e: X.vars.map(() => 0) }] : [])] }] };
+      if (X.ev.some(e => e) && !cons.positive) P.constraints.nonneg = P.constraints.nonneg || false;
+      let fm = null; try { fm = familyFinder(P, { seeds: [], timeMs: 800 }); } catch (e) { fm = null; }
+      if (fm && fm.U) { const U = fm.U.map(u => u.map(BigInt)); const t0 = BigInt(fm.t0), st = BigInt(fm.step);
+        const lc = u => u.length ? u[u.length - 1] : 0n; if (X.ev.some((e, i) => e && (U[i].length > 1 ? lc(U[i]) < 0n : (U[i][0] || 0n) < 0n))) continue;
+        const gen = t => U.map(u => upEval(u, t0 + st * t)); if (![3n, 4n, 5n].every(t => okv(gen(t)))) continue;
+        return { kind: 'poly', sub: { v: X.vars[s.j], to: s.i !== undefined ? X.vars[s.i] : String(s.k) }, fam: fm, sample: sample(gen) }; }
+    }
+  }
+  return null;
+}
 function prodSplit(P) { // f = 0 with C^(n-1) (f + s) = prod_v F_v(x_v): every F_v(x_v) divides N = s C^(n-1)
   if (P.domain !== 'Z' || P.eqs.length !== 1) return null; const n = P.vars.length; if (n < 2 || n > 6) return null;
   const ts = P.eqs[0].terms; const T = new Map(); for (const t of ts) { const k = t.e.join(','); T.set(k, (T.get(k) || 0n) + t.c); }
@@ -2852,7 +3164,7 @@ function xFactNotes(X) {
     if (sq && rest.length <= 2 && rest.every(t => t === sq || t === cst)) {
       const A = cst ? cst.c * ft[0].c : 0n; // n! + A = y^2
       if (A === 1n) out.push({ id: 'brocard', status: 'open', title: "Brocard's problem", text: "n! + 1 = m² has the solutions n = 4, 5, 7 (m = 5, 11, 71), and no others are known. Whether there are more is open (Brocard 1876, Ramanujan 1913); computer searches found none up to n = 10⁹ (Berndt–Galway 2000) and far beyond since (Matson 2017, Epstein–Glickman 2020). The abc conjecture would imply there are only finitely many (Overholt 1993).", refs: ['berndtgalway', 'overholt93'] });
-      else if (A !== 0n) out.push({ id: 'brocardA', status: null, title: 'n! + A = y²', text: `Here A = ${A}. When A is not a square, some prime p has A as a non-residue, and then n! + A ≡ A (mod p) is not a square for n ≥ p: finitely many solutions, which the page finds. When A is a square, finiteness is open; it follows from the abc conjecture (Dąbrowski 1996, after Overholt 1993).`, refs: ['dabrowski96', 'overholt93'] });
+      else if (A !== 0n) out.push({ id: 'brocardA', status: null, title: 'n! + A = y²', text: `Here A = ${A}. When A is not a square, some prime p has A as a non-residue, and then n! + A ≡ A (mod p) is not a square for n ≥ p: finitely many solutions, which the Analyzer finds. When A is a square, finiteness is open; it follows from the abc conjecture (Dąbrowski 1996, after Overholt 1993).`, refs: ['dabrowski96', 'overholt93'] });
       else out.push({ id: 'factsq', status: null, title: 'n! is a square only for n ≤ 1', text: 'For n ≥ 2 there is a prime p with n/2 < p ≤ n (Bertrand\'s postulate); it divides n! exactly once, so n! is not a square. More generally, a product of consecutive integers is never a perfect power (Erdős–Selfridge 1975).', refs: ['erdosselfridge'] });
     }
   }
@@ -2972,7 +3284,7 @@ function xPillai(X, opts = {}) {
   return { shape: sh, done: false };
 }
 /* y^2 = c A^n + d and y^3 = c A^n + d (Ramanujan–Nagell type): n mod 3 (resp. mod 2) turns each case into a
-   Mordell curve Y^2 = X^3 + k; the page's Mordell table (proven integral points) then gives every solution. */
+   Mordell curve Y^2 = X^3 + k; the Analyzer's Mordell table (proven integral points) then gives every solution. */
 function xMordellPlan(X) {
   if (X.vars.length !== 2) return null;
   const n = X.ev.findIndex(Boolean), y = X.ev.findIndex(e => !e); if (n < 0 || y < 0 || X.ev.filter(Boolean).length !== 1) return null;
@@ -3060,8 +3372,8 @@ function xNotes(X, extra = {}) {
   const notes = []; const V = X.vars.map(varTex);
   const mp = extra.mordell;
   if (mp && mp.k === 2 && mp.A === '2' && BigInt(mp.al) * BigInt(mp.c) < 0n && BigInt(mp.d) * BigInt(mp.al) === 7n)
-    notes.push({ id: 'rn', title: 'The Ramanujan–Nagell equation', status: 'theorem', refs: ['ramanujan13', 'nagell48'], text: `Ramanujan (1913) asked whether 2ⁿ − 7 is a square only for n = 3, 4, 5, 7, 15; Nagell proved it in 1948. The page proves it again below, by reducing n modulo 3 to three Mordell curves.` });
-  else if (mp) notes.push({ id: 'rntype', title: `Ramanujan–Nagell type: ${mp.k === 2 ? 'square' : 'cube'} = c·A^n + d`, status: 'complete', refs: ['nagell48', 'cohn93', 'beukers81'], text: `Writing n = ${mp.period}m + r turns the equation into ${mp.period} Mordell curves Y² = X³ + k, whose integral points are known (here from the page's table of proven points, |k| ≤ 10⁴); the solutions are the points with X (or Y) of the right shape. This is the classical reduction (Nagell; Cohn).` });
+    notes.push({ id: 'rn', title: 'The Ramanujan–Nagell equation', status: 'theorem', refs: ['ramanujan13', 'nagell48'], text: `Ramanujan (1913) asked whether 2ⁿ − 7 is a square only for n = 3, 4, 5, 7, 15; Nagell proved it in 1948. The Analyzer proves it again below, by reducing n modulo 3 to three Mordell curves.` });
+  else if (mp) notes.push({ id: 'rntype', title: `Ramanujan–Nagell type: ${mp.k === 2 ? 'square' : 'cube'} = c·A^n + d`, status: 'complete', refs: ['nagell48', 'cohn93', 'beukers81'], text: `Writing n = ${mp.period}m + r turns the equation into ${mp.period} Mordell curves Y² = X³ + k, whose integral points are known (from the Analyzer's table of proven points, |k| ≤ 10⁴); the solutions are the points with X (or Y) of the right shape. This is the classical reduction (Nagell; Cohn).` });
   if (extra.catalan) notes.push({ id: 'catalan', title: "Catalan's equation", status: 'theorem', refs: ['mihailescu', 'metsankyla'], text: `Catalan (1844) conjectured that 8 and 9 are the only consecutive perfect powers. Mihăilescu proved it in 2002: x^a − y^b = 1 with x, y, a, b ≥ 2 has only 3² − 2³ = 1.` });
   if (extra.pillai) {
     const sh = extra.pillai.shape;
@@ -3152,7 +3464,7 @@ ${free.length ? `    for (${free.join(', ')}${free.length === 1 ? ',' : ''}) in 
 print("(${V.join(', ')}) found:", found)`;
 }
 
-/* ================= Extra helpers used by the page and by Claude's tools ================= */
+/* ================= Extra helpers used by the Analyzer and by Claude's tools ================= */
 function identityCheck(lhs, rhs) {
   const p = parseEquation(String(lhs) + ' = ' + String(rhs));
   if (!p.ok) throw new Error(p.error);
@@ -4727,7 +5039,7 @@ return {
   // parsing & problems
   parseEquation, buildProblem, eqTex, termsTex, termsText, varTex, tdeg, isHomog, grechukSize, formPlusConst, usedVars,
   // analysis
-  classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, definiteBox, formSplit, sturmAbove, realRootBound, twoIsogenyDescent, evenQuartic, orderBound, lineFamily, prodSplit, gfShape, gfStatus, gfCandidates, verify, parseAssignment, checkConstraints,
+  classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, definiteBox, formSplit, sturmAbove, realRootBound, twoIsogenyDescent, evenQuartic, orderBound, lineFamily, prodSplit, familyFinder, upResultant, xFamily, gfShape, gfStatus, gfCandidates, verify, parseAssignment, checkConstraints,
   solveLinearZ, pellFundamental, pellBySquare, log10Big, cattleHerd, CATTLE_V, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
   xFactBound, xFactNotes, xFactSum, factBig, kempner,
   KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,
@@ -4826,8 +5138,8 @@ function cattleLines(m) {
     `(2${N} + 1)^2 - 410286423278424\\,s^2 = 1,`,
     `P:a Pell equation, with $410286423278424 = 9314^2\\cdot 4729494$. Its fundamental solution is`,
     `2${N} + 1 + s\\sqrt{410286423278424} = \\varepsilon_0^{${h.pb.k}},\\qquad \\varepsilon_0 = x_0 + y_0\\sqrt{4729494},`,
-    `P:where $x_0 = ${h.pb.x0}$ and $y_0 = ${h.pb.y0}$ is the fundamental solution of $x^2 - 4729494\\,y^2 = 1$, and ${h.pb.k} is the smallest power whose $y$ is divisible by 9314. Computed exactly here: $s = ${abbrevTex(h.s)}$ (${fmt(h.pb.digitsY)} digits). Higher powers give the larger herds, so there are infinitely many.`,
-    `P:**The smallest herd** (first and last 20 digits of each count): ${[[W, h.herd[0], 'W'], [B, h.herd[1], 'B'], [D, h.herd[2], 'D'], [Y, h.herd[3], 'Y'], [w, h.herd[4], 'w'], [b, h.herd[5], 'b'], [d, h.herd[6], 'd'], [y, h.herd[7], 'y']].map(([t, x, v]) => `$${t} = ${abbrevTex(val(v, x))}$`).join(', ')}; in all $${abbrevTex(h.total)}$, a number with ${fmt(h.total.toString().length)} digits, about $${lead}$.${h.ok ? ' The page checked all nine equations exactly.' : ''}`];
+    `P:where $x_0 = ${h.pb.x0}$ and $y_0 = ${h.pb.y0}$ is the fundamental solution of $x^2 - 4729494\\,y^2 = 1$, and ${h.pb.k} is the smallest power whose $y$ is divisible by 9314. Computed exactly by the Analyzer: $s = ${abbrevTex(h.s)}$ (${fmt(h.pb.digitsY)} digits). Higher powers give the larger herds, so there are infinitely many.`,
+    `P:**The smallest herd** (first and last 20 digits of each count): ${[[W, h.herd[0], 'W'], [B, h.herd[1], 'B'], [D, h.herd[2], 'D'], [Y, h.herd[3], 'Y'], [w, h.herd[4], 'w'], [b, h.herd[5], 'b'], [d, h.herd[6], 'd'], [y, h.herd[7], 'y']].map(([t, x, v]) => `$${t} = ${abbrevTex(val(v, x))}$`).join(', ')}; in all $${abbrevTex(h.total)}$, a number with ${fmt(h.total.toString().length)} digits, about $${lead}$.${h.ok ? ' The Analyzer checked all nine equations exactly.' : ''}`];
   return lines.map(paramLine).join('');
 }
 function paramLine(l) { return String(l).startsWith('P:') ? `<div class="paramtext">${rich(String(l).slice(2))}</div>` : `<div class="bigeq param">${tex(l)}</div>`; }
@@ -5092,31 +5404,31 @@ const REFS = {
 $('#biblio').innerHTML = Object.values(REFS).map(r => `<li>${mathText(r.c)} ${httpsLink(r.u)}</li>`).join('');
 /* ---------------- glossary: one source for the ⓘ popovers, the About drawer's Glossary and the verdict tags ---------------- */
 const GLOSSARY = {
-  'basis-verified': { t: 'Proven here', tag: 'proven here', x: 'This page proved the verdict itself: each listed solution was checked exactly, and the argument that there are no others (a congruence, a certificate, a complete algorithm) ran here in exact arithmetic. The proof card records every step.' },
-  'basis-cited': { t: 'Relies on cited results', tag: 'relies on cited results', x: 'Proven, but not end to end on this page: the verdict rests on a published proof or an outside computation, named under the verdict (a paper, the Grechuk–Go classification reports, a Sage table). The page checks what it can, such as the listed solutions, and names the source, but does not redo the proof.' },
+  'basis-verified': { t: 'Proven by the Analyzer', tag: 'proven by the Analyzer', x: 'The Analyzer proved the verdict itself: each listed solution was checked exactly, and the argument that there are no others (a congruence, a certificate, a complete algorithm) ran in the Analyzer, in exact arithmetic. The proof card records every step.' },
+  'basis-cited': { t: 'Relies on cited results', tag: 'relies on cited results', x: 'Proven, but not end to end by the Analyzer: the verdict rests on a published proof or an outside computation, named under the verdict (a paper, the Grechuk–Go classification reports, a Sage table). The Analyzer checks what it can, such as the listed solutions, and names the source, but does not redo the proof.' },
   'basis-conditional': { t: 'Conditional on BSD', tag: 'conditional on BSD', x: 'Not proven: the verdict follows from the Birch–Swinnerton-Dyer conjecture, which is widely believed and checked in many cases but open. Here it is the congruent number criterion: Tunnell\'s counts are equal (or $n \\equiv 5, 6, 7 \\pmod 8$), which makes $n$ congruent if BSD holds.' },
   congruent: { t: 'Congruent numbers', x: 'A positive rational $n$ is congruent if it is the area of a right triangle with rational sides, as $6$ is for $3, 4, 5$. Equivalently $y^2 = x^3 - n^2x$ has a rational point with $y \\ne 0$, or $x^2 - n$, $x^2$, $x^2 + n$ are all rational squares. Tunnell\'s theorem decides it, one direction assuming BSD.' },
-  'basis-searched': { t: 'Not proven: searched up to a bound', tag: 'searched up to a bound', x: 'No proof. The page searched for solutions up to a bound. Every solution shown is real, but "no more found" only covers the range searched; larger solutions may exist.' },
+  'basis-searched': { t: 'Not proven: searched up to a bound', tag: 'searched up to a bound', x: 'No proof. The Analyzer searched for solutions up to a bound. Every solution shown is real, but "no more found" only covers the range searched; larger solutions may exist.' },
   'proof-card': { t: 'Proof card', x: 'A JSON file recording this verdict: the equation, domain and constraints as analyzed, the solutions, and each claim with what it rests on. The script replay_card.py (Python 3 and SymPy) re-checks every claim on its own: `python3 replay_card.py card.json`. Cited and searched claims are labelled as such; the format is specified here.' },
   domain: { t: 'Integers or rationals', x: 'Solve in integers ($\\mathbb{Z}$) or in rationals ($\\mathbb{Q}$). The answers can differ sharply: $y^2 = x^3 - 2$ has only the integer solutions $(3, \\pm 5)$ but infinitely many rational ones, and $x^2 + y^2 = 3$ has no rational solution at all.' },
   constraints: { t: 'Constraints', x: 'Restrict which solutions count: Positive (every variable > 0), ≥ 0, ≠ 0, Distinct (no two variables equal) and gcd = 1 (the variables share no common factor). The verdict, the solution list and the proof card all respect the constraints in force when you pressed Analyze.' },
   congruences: { t: 'Congruences', x: 'If an equation has no solution modulo some $m$, it has no integer solution: a local obstruction. The converse fails: an equation can be solvable modulo every $m$ and over the reals with no solution at all, as Selmer\'s example $3x^3 + 4y^3 + 5z^3 = 0$ shows.' },
-  'quadratic-certificate': { t: 'Quadratic certificate', x: 'A proof that there are no integer solutions, after Grechuk–Go: polynomials with $H \\cdot T = U^2 + dV^2$ on the curve, so $-d$ is a square modulo the prime factors of $H$; a congruence on $H$ then rules them out. Every identity is re-checked on this page.' },
-  'reciprocity-certificate': { t: 'Reciprocity certificate', x: 'A proof that there are no integer solutions through Hilbert symbols: pairs $(A, B)$ of polynomials with norm identities on the curve. The product of the local symbols over all places must be 1, and the certificate shows every allowed choice of local values gives −1. Every identity and local value is checked here.' },
+  'quadratic-certificate': { t: 'Quadratic certificate', x: 'A proof that there are no integer solutions, after Grechuk–Go: polynomials with $H \\cdot T = U^2 + dV^2$ on the curve, so $-d$ is a square modulo the prime factors of $H$; a congruence on $H$ then rules them out. The Analyzer re-checks every identity.' },
+  'reciprocity-certificate': { t: 'Reciprocity certificate', x: 'A proof that there are no integer solutions through Hilbert symbols: pairs $(A, B)$ of polynomials with norm identities on the curve. The product of the local symbols over all places must be 1, and the certificate shows every allowed choice of local values gives −1. The Analyzer checks every identity and local value.' },
 };
 /* the About drawer's longer forms (paragraphs separated by a blank line); the popover shows the short form x */
 const GLOSSARY_MORE = {
-  'basis-conditional': '"Conditional on BSD" means the verdict is what the Birch–Swinnerton-Dyer conjecture predicts, and the page says so instead of calling it proven. BSD relates the rank of an elliptic curve to the order of vanishing of its L-function at $s = 1$; it is one of the Millennium Prize problems, proved in many special cases (rank 0 and 1, by Gross–Zagier and Kolyvagin) but open in general.\n\nFor congruent numbers it enters like this: if Tunnell\'s counts satisfy $A = 2B$ (and always when $n \\equiv 5, 6, 7 \\pmod 8$, where the root number is $-1$), BSD says the curve $y^2 = x^3 - n^2x$ has positive rank, so $n$ is congruent. Finding an actual triangle turns such a verdict into a proof; the opposite direction (unequal counts, so not congruent) is a theorem and needs no conjecture.',
-  congruent: 'The congruent number problem asks which $n$ are areas of rational right triangles. The triangles with area $n$ correspond one to one to the rational points with $y \\ne 0$ on $E_n: y^2 = x^3 - n^2x$, so $n$ is congruent exactly when $E_n$ has positive rank, and then there are infinitely many triangles. Only the squarefree part of $n$ matters.\n\nThe page (1) searches for a triangle from primitive Pythagorean triples and checks it exactly; (2) runs Tunnell\'s test: for odd squarefree $n$, $A = \\#\\{x^2 + 2y^2 + 8z^2 = n\\}$ and $B = \\#\\{x^2 + 2y^2 + 32z^2 = n\\}$ (with $4y^2$ and $n/2$ for even $n$); unequal counts prove $n$ is not congruent, equal counts make it congruent under BSD; (3) computes the 2-Selmer rank by Monsky\'s matrix, where rank 0 proves $n$ is not congruent. Proven unconditionally: primes $p \\equiv 3 \\pmod 8$ are not congruent; primes $p \\equiv 5, 7 \\pmod 8$ and $2p$ with $p \\equiv 3 \\pmod 4$ are (Heegner, Monsky). Triangles can be huge: Zagier\'s for $157$ has a 48-digit hypotenuse numerator.',
-  'basis-verified': '"Proven here" means the Analyzer proved the verdict itself, end to end, by exact computation on this page: no floating point, no step taken on trust. The proof depends on the equation: a complete algorithm run to the end, a congruence with no solutions, or a certificate whose identities are checked exactly. The steps are shown under Certificates & checks.\n\nMost of these proofs can also be rechecked away from the page: download the proof card and run replay_card.py, which recomputes the solutions, the congruences and the certificate identities with SymPy. Where a step is rechecked only on the page (for example the local Hilbert symbols of a reciprocity certificate), the card says so.',
-  'basis-cited': '"Proven, relies on cited results" means the verdict is a theorem, but at least one step rests on a proof the page did not carry out (each such step is named under the verdict): a published theorem, a classification such as the Grechuk–Go classification reports, or an outside computation such as a Sage table. The Analyzer recognizes that the equation is the one the source covers (up to renaming variables and signs), checks every solution it lists, and names the source; the source\'s argument itself is taken on trust.\n\nThat is a different kind of evidence from "verified here", though usually a very good one: refereed papers, proofs formalized in Lean 4 (as some Grechuk–Go proofs are), or reproducible computations. The proof card records the reference and, for a classification, the normalized key of the cited class, so anyone can confirm it is the same equation and look the proof up.',
-  'basis-searched': 'There is no proof here, only a search. The page looked for solutions in a box (the bound is stated) and lists what it found. Every listed solution is checked exactly, so the list is right as far as it goes, but it says nothing about solutions outside the box.\n\nSolutions can hide far out: the smallest solution of $x^3 + y^3 + z^3 = 42$, found by Booker–Sutherland, has 17-digit numbers. For many equations finiteness is known in principle (Siegel, Faltings) without any usable bound, and for others nothing is known. A searched verdict is a statement about the box, not about the equation; the proof card records the bound, and replay_card.py can rerun the search.',
-  'proof-card': 'A proof card is a JSON file that records one verdict, so it can be checked, cited or archived without this page. It holds the problem as analyzed (the equations after clearing denominators, the domain, the constraints and the denominators that must not vanish); the verdict and its basis; every solution, as exact numbers; and the claims the verdict rests on, each with its own basis: a certificate with all its polynomial identities, a congruence modulus, a citation with its class key, or the bound of a search.\n\nTo replay a card, save replay_card.py next to it and run `python3 replay_card.py card.json` (Python 3 with SymPy). It rechecks every verified claim from scratch, reruns a search to a smaller bound, prints cited claims as references, and exits with status 1 if anything fails. Each card carries a schema version; the format is specified here.',
+  'basis-conditional': '"Conditional on BSD" means the verdict is what the Birch–Swinnerton-Dyer conjecture predicts, and the Analyzer says so instead of calling it proven. BSD relates the rank of an elliptic curve to the order of vanishing of its L-function at $s = 1$; it is one of the Millennium Prize problems, proved in many special cases (rank 0 and 1, by Gross–Zagier and Kolyvagin) but open in general.\n\nFor congruent numbers it enters like this: if Tunnell\'s counts satisfy $A = 2B$ (and always when $n \\equiv 5, 6, 7 \\pmod 8$, where the root number is $-1$), BSD says the curve $y^2 = x^3 - n^2x$ has positive rank, so $n$ is congruent. Finding an actual triangle turns such a verdict into a proof; the opposite direction (unequal counts, so not congruent) is a theorem and needs no conjecture.',
+  congruent: 'The congruent number problem asks which $n$ are areas of rational right triangles. The triangles with area $n$ correspond one to one to the rational points with $y \\ne 0$ on $E_n: y^2 = x^3 - n^2x$, so $n$ is congruent exactly when $E_n$ has positive rank, and then there are infinitely many triangles. Only the squarefree part of $n$ matters.\n\nThe Analyzer (1) searches for a triangle from primitive Pythagorean triples and checks it exactly; (2) runs Tunnell\'s test: for odd squarefree $n$, $A = \\#\\{x^2 + 2y^2 + 8z^2 = n\\}$ and $B = \\#\\{x^2 + 2y^2 + 32z^2 = n\\}$ (with $4y^2$ and $n/2$ for even $n$); unequal counts prove $n$ is not congruent, equal counts make it congruent under BSD; (3) computes the 2-Selmer rank by Monsky\'s matrix, where rank 0 proves $n$ is not congruent. Proven unconditionally: primes $p \\equiv 3 \\pmod 8$ are not congruent; primes $p \\equiv 5, 7 \\pmod 8$ and $2p$ with $p \\equiv 3 \\pmod 4$ are (Heegner, Monsky). Triangles can be huge: Zagier\'s for $157$ has a 48-digit hypotenuse numerator.',
+  'basis-verified': '"Proven by the Analyzer" means the Analyzer proved the verdict itself, end to end, by its own exact computation: no floating point, no step taken on trust. The proof depends on the equation: a complete algorithm run to the end, a congruence with no solutions, or a certificate whose identities are checked exactly. The steps are shown under Certificates & checks.\n\nMost of these proofs can also be rechecked away from the Analyzer: download the proof card and run replay_card.py, which recomputes the solutions, the congruences and the certificate identities with SymPy. Where a step is rechecked only by the Analyzer (for example the local Hilbert symbols of a reciprocity certificate), the card says so.',
+  'basis-cited': '"Proven, relies on cited results" means the verdict is a theorem, but at least one step rests on a proof the Analyzer did not carry out (each such step is named under the verdict): a published theorem, a classification such as the Grechuk–Go classification reports, or an outside computation such as a Sage table. The Analyzer recognizes that the equation is the one the source covers (up to renaming variables and signs), checks every solution it lists, and names the source; the source\'s argument itself is taken on trust.\n\nThat is a different kind of evidence from "proven by the Analyzer", though usually a very good one: refereed papers, proofs formalized in Lean 4 (as some Grechuk–Go proofs are), or reproducible computations. The proof card records the reference and, for a classification, the normalized key of the cited class, so anyone can confirm it is the same equation and look the proof up.',
+  'basis-searched': 'There is no proof, only a search. The Analyzer looked for solutions in a box (the bound is stated) and lists what it found. Every listed solution is checked exactly, so the list is right as far as it goes, but it says nothing about solutions outside the box.\n\nSolutions can hide far out: the smallest solution of $x^3 + y^3 + z^3 = 42$, found by Booker–Sutherland, has 17-digit numbers. For many equations finiteness is known in principle (Siegel, Faltings) without any usable bound, and for others nothing is known. A searched verdict is a statement about the box, not about the equation; the proof card records the bound, and replay_card.py can rerun the search.',
+  'proof-card': 'A proof card is a JSON file that records one verdict, so it can be checked, cited or archived without the Analyzer. It holds the problem as analyzed (the equations after clearing denominators, the domain, the constraints and the denominators that must not vanish); the verdict and its basis; every solution, as exact numbers; and the claims the verdict rests on, each with its own basis: a certificate with all its polynomial identities, a congruence modulus, a citation with its class key, or the bound of a search.\n\nTo replay a card, save replay_card.py next to it and run `python3 replay_card.py card.json` (Python 3 with SymPy). It rechecks every verified claim from scratch, reruns a search to a smaller bound, prints cited claims as references, and exits with status 1 if anything fails. Each card carries a schema version; the format is specified here.',
   domain: 'Over $\\mathbb{Z}$ the Analyzer looks for integer solutions, over $\\mathbb{Q}$ for rational ones, and the two theories differ. For rational points on a curve the genus decides the shape of the answer: a conic has none or infinitely many, an elliptic curve has a finitely generated group of them (Mordell–Weil), and a curve of genus at least 2 has finitely many (Faltings). Integer points on an affine curve of genus at least 1 are always finite (Siegel), and often computable.\n\nSo the same equation can be easy over one domain and hard over the other. Over $\\mathbb{Q}$ the gcd = 1 constraint does not apply, and congruence checks use the homogenized equation.',
   constraints: 'Positive: every variable is greater than 0. ≥ 0: none is negative. ≠ 0: none is zero. Distinct: no two variables are equal. gcd = 1: the variables have no common factor (integers only); for a homogeneous equation every solution is a multiple of such a primitive one, so this keeps one representative of each.\n\nConstraints can change the answer completely: $x^2 + y^2 = z^2$ has infinitely many solutions either way, but with gcd = 1 and Positive they are exactly the primitive Pythagorean triples. The Analyzer filters both solutions and families by the constraints, and the verdict answers the constrained problem. Changing a constraint after Analyze changes neither the result shown nor the proof card until you analyze again.',
   congruences: 'The Analyzer tries small moduli (prime powers and their products) for a local obstruction. Over $\\mathbb{Q}$ it tests the homogenized equation, whose primitive integer solutions correspond to the rational ones. An obstruction is a complete proof; the proof card records the modulus, and replay_card.py rechecks it.\n\nFinding none proves nothing. Selmer\'s example $3x^3 + 4y^3 + 5z^3 = 0$ is solvable modulo every $m$ and over the reals, yet has no rational solution. Deciding such cases needs global tools: the Hasse principle where it holds (for quadratic forms, by Hasse–Minkowski), descent, or reciprocity certificates.',
-  'quadratic-certificate': 'Grechuk–Go (arXiv:2610.18916) prove that many curves have no integer points with one identity. If $H \\cdot T = U^2 + dV^2$ holds modulo the equation, and a Bézout identity shows that $U$ and $V$ share no prime factor outside a fixed finite set, then $-d$ is a square modulo every prime factor of $H(x, y)$ outside that set. A sign or congruence condition on $H(x, y)$ then forces a prime factor for which $-d$ is not a square, a contradiction.\n\nThe page rechecks every identity exactly, the sign of $H$ and the residue conditions; the proof card carries all the polynomials, and replay_card.py rechecks the identities.',
-  'reciprocity-certificate': 'Some equations need several identities of the quadratic kind that refer to one another (the $d$ of one is the $H$ of another). Hilbert symbols handle them together: for nonzero rationals $a, b$ and each place $v$ (every prime and $\\infty$) the symbol $(a, b)_v$ is $\\pm 1$, and the product over all places is 1 (Hilbert reciprocity).\n\nA certificate gives pairs $(A, B)$ of polynomials. At an integer solution, norm identities make their symbols 1 at every prime outside a small set $S$; at the primes of $S$ the page lists every possible value from the solutions modulo prime powers; at $\\infty$ the signs of $A$ and $B$ decide. If no choice of possible local values multiplies to 1, there is no integer solution. The certificates are transcribed from the Grechuk–Go repository; the page recomputes the signs, $S$ and every local table itself.',
+  'quadratic-certificate': 'Grechuk–Go (arXiv:2610.18916) prove that many curves have no integer points with one identity. If $H \\cdot T = U^2 + dV^2$ holds modulo the equation, and a Bézout identity shows that $U$ and $V$ share no prime factor outside a fixed finite set, then $-d$ is a square modulo every prime factor of $H(x, y)$ outside that set. A sign or congruence condition on $H(x, y)$ then forces a prime factor for which $-d$ is not a square, a contradiction.\n\nThe Analyzer rechecks every identity exactly, the sign of $H$ and the residue conditions; the proof card carries all the polynomials, and replay_card.py rechecks the identities.',
+  'reciprocity-certificate': 'Some equations need several identities of the quadratic kind that refer to one another (the $d$ of one is the $H$ of another). Hilbert symbols handle them together: for nonzero rationals $a, b$ and each place $v$ (every prime and $\\infty$) the symbol $(a, b)_v$ is $\\pm 1$, and the product over all places is 1 (Hilbert reciprocity).\n\nA certificate gives pairs $(A, B)$ of polynomials. At an integer solution, norm identities make their symbols 1 at every prime outside a small set $S$; at the primes of $S$ the Analyzer lists every possible value from the solutions modulo prime powers; at $\\infty$ the signs of $A$ and $B$ decide. If no choice of possible local values multiplies to 1, there is no integer solution. The certificates are transcribed from the Grechuk–Go repository; the Analyzer recomputes the signs, $S$ and every local table itself.',
 };
 const glossHtml = k => rich(GLOSSARY[k].x).replace(/^<p>|<\/p>$/g, '');
 window.amTipContent = k => GLOSSARY[k] ? { title: esc(GLOSSARY[k].t), html: glossHtml(k), more: 'g-' + k } : null;
@@ -5837,7 +6149,7 @@ function quickSolvers() {
   if (fam('contradiction')) { Object.assign(C, { final: true, verdict: 'none', text: 'No solutions: the equation simplifies to a nonzero constant.' }); }
   if (P.eqs.length === 1 && eq && DE.noRealSolutions(eq)) Object.assign(C, { final: true, verdict: 'none', cert: 'No real solutions: a sum of even powers with the same sign as the constant term cannot vanish.' });
   S.gg = null;
-  if (!C.final && P.eqs.length === 1 && P.vars.length === 2 && P.domain === 'Z') { // a quadratic certificate from the catalog, verified here
+  if (!C.final && P.eqs.length === 1 && P.vars.length === 2 && P.domain === 'Z') { // a quadratic certificate from the catalog, verified by the Analyzer
     try { S.gg = DE.grechukMatch(P); } catch (e) { console.warn('certificate', e); }
     if (S.gg && S.gg.ok) Object.assign(C, { final: true, verdict: 'none', cert: S.gg.kind === 'hilbert' ? `Proof by a reciprocity certificate (Grechuk–Go): on an integer solution the Hilbert symbols of ${S.gg.pairs.length === 1 ? 'a pair' : S.gg.pairs.length + ' pairs'} of polynomial values would violate the product formula. Each step is checked under Certificates & checks.` : `Proof by a quadratic certificate (Grechuk–Go): every integer solution would force an odd prime that does not exist. Each step is checked under Certificates & checks.` });
   }
@@ -5949,7 +6261,7 @@ function quickSolvers() {
         const pw = big.k ? [`P:Since $${D} = ${big.f}^2 \\cdot ${big.D0}$, $(${X}, ${big.f}${Y})$ solves $X^2 - ${big.D0}Y^2 = 1$ with $Y$ divisible by $${big.f}$. So $\\varepsilon = \\varepsilon_0^{${big.k}}$, where $\\varepsilon_0 = x_0 + y_0\\sqrt{${big.D0}}$ is the fundamental solution of $X^2 - ${big.D0}Y^2 = 1$ (from the continued fraction of $\\sqrt{${big.D0}}$), with $x_0 = ${abbrevTex(big.x0)}$ and $y_0 = ${abbrevTex(big.y0)}$, and ${big.k} is the smallest power whose $Y$ is divisible by $${big.f}$ (found by computing modulo $${big.f}$).`] : [];
         Object.assign(C, { verdict: 'infinite', order: 'sample', solutions: [toV(1, 0), toV(-1, 0)].filter(v => DE.verify(P, rationalTuple(v)).ok),
           vtext: `Infinitely many solutions; the general solution is below. The fundamental solution is shown abbreviated: its ${P.vars[d.i]} has ${big.digitsX.toLocaleString('en-US')} digits.`,
-          param: [`${X} + ${Y}\\sqrt{${D}} = \\pm\\,\\varepsilon^{k},\\quad k \\in \\mathbb{Z},`, `P:where $\\varepsilon = ${X}_1 + ${Y}_1\\sqrt{${D}}$ is the fundamental solution: $${X}_1 = ${abbrevTex(big.x)}$ (${big.digitsX.toLocaleString('en-US')} digits) and $${Y}_1 = ${abbrevTex(big.y)}$ (${big.digitsY.toLocaleString('en-US')} digits). Its regulator is $\\log\\varepsilon \\approx ${big.R.toFixed(3)}$.${ok ? ` The page checked $${X}_1^2 - ${D}\\,${Y}_1^2 = 1$ exactly.` : ''}`, ...pw],
+          param: [`${X} + ${Y}\\sqrt{${D}} = \\pm\\,\\varepsilon^{k},\\quad k \\in \\mathbb{Z},`, `P:where $\\varepsilon = ${X}_1 + ${Y}_1\\sqrt{${D}}$ is the fundamental solution: $${X}_1 = ${abbrevTex(big.x)}$ (${big.digitsX.toLocaleString('en-US')} digits) and $${Y}_1 = ${abbrevTex(big.y)}$ (${big.digitsY.toLocaleString('en-US')} digits). Its regulator is $\\log\\varepsilon \\approx ${big.R.toFixed(3)}$.${ok ? ` The Analyzer checked $${X}_1^2 - ${D}\\,${Y}_1^2 = 1$ exactly.` : ''}`, ...pw],
           cert: `Pell's equation: every solution is ± a power of the fundamental solution (Lagrange). Its digits are computed exactly but only the first and last 20 are shown.` });
       }
       if (pf) {
@@ -6438,7 +6750,7 @@ function groupTex(g, sym) {
 /* ---------------- congruent numbers ----------------
    n is congruent when it is the area of a right triangle with rational sides, i.e. when y^2 = x^3 - n^2 x has a rational
    point with y != 0 (positive rank). Recognized forms (over Q): the triangle system a^2 + b^2 = c^2, ab = 2n; the curve
-   y^2 = x^3 - n^2 x; three squares in arithmetic progression, x^2 - n = y^2, x^2 + n = z^2. What the page does:
+   y^2 = x^3 - n^2 x; three squares in arithmetic progression, x^2 - n = y^2, x^2 + n = z^2. What the Analyzer does:
    - a triangle search (primitive Pythagorean triples), verified exactly; a point with y != 0 has infinite order because
      the torsion of E_n has order 4 (reduction mod primes p = 3 mod 4, where #E_n(F_p) = p + 1, computed here);
    - Tunnell's counts (Tunnell 1983): unequal counts prove n is not congruent (unconditionally, via Coates-Wiles);
@@ -6635,13 +6947,13 @@ function cnVerdict() {
     : { b: 'none', t: `No solutions: $${N}$ is not a congruent number.`, basis: 'cited', relies: [rel], cert: why };
   const inf = curve ? 'Infinitely many rational solutions' : 'Infinitely many solutions';
   switch (I.verdict) {
-    case 'congruent': return { b: 'complete', t: `${inf}: $${N}$ is a congruent number.`, basis: 'verified', cert: `A right triangle with rational sides and area $${N}$ was ${I.tri.how === 'Zagier' ? "taken from Zagier's computation" : 'found here'} and checked exactly. It gives a point of infinite order on $y^2 = x^3 - n^2x$ with $n = ${N}$, so there are infinitely many; see the congruent number card.` };
-    case 'not-selmer': return none(CN_RELIES.selmer, `the 2-Selmer rank of $y^2 = x^3 - ${I.m}^2x$ is 0 (computed here by Monsky's formula), so the curve has rank 0.`);
+    case 'congruent': return { b: 'complete', t: `${inf}: $${N}$ is a congruent number.`, basis: 'verified', cert: `A right triangle with rational sides and area $${N}$ was ${I.tri.how === 'Zagier' ? "taken from Zagier's computation" : 'found by the Analyzer'} and checked exactly. It gives a point of infinite order on $y^2 = x^3 - n^2x$ with $n = ${N}$, so there are infinitely many; see the congruent number card.` };
+    case 'not-selmer': return none(CN_RELIES.selmer, `the 2-Selmer rank of $y^2 = x^3 - ${I.m}^2x$ is 0 (computed by the Analyzer with Monsky's formula), so the curve has rank 0.`);
     case 'not-tunnell': return none(CN_RELIES.tunnell, `Tunnell's counts are unequal ($A = ${I.tunnell.A}$, $2B = ${2 * I.tunnell.B}$), which rules it out unconditionally.`);
-    case 'congruent-heegner': return { b: 'complete', t: `${inf}: $${N}$ is a congruent number.`, basis: 'cited', relies: [CN_RELIES.heegner], cert: `${I.heegner === 'prime' ? `$${I.m}$ is a prime $\\equiv ${I.r8} \\pmod 8$` : `$${I.m} = 2 \\cdot ${I.m / 2n}$ with $${I.m / 2n} \\equiv 3 \\pmod 4$`}, so it is congruent by a theorem; the page did not find a triangle (its sides can be enormous).` };
+    case 'congruent-heegner': return { b: 'complete', t: `${inf}: $${N}$ is a congruent number.`, basis: 'cited', relies: [CN_RELIES.heegner], cert: `${I.heegner === 'prime' ? `$${I.m}$ is a prime $\\equiv ${I.r8} \\pmod 8$` : `$${I.m} = 2 \\cdot ${I.m / 2n}$ with $${I.m / 2n} \\equiv 3 \\pmod 4$`}, so it is congruent by a theorem; the Analyzer did not find a triangle (its sides can be enormous).` };
     case 'bsd': case 'bsd-parity': {
       const sols = curve ? `${countText(groupInfo(allSolutions()))} known (the points of order 2)` : 'No solution found';
-      return { b: 'partial', basis: 'conditional', relies: [CN_RELIES.bsd], t: `${sols}; $${N}$ is congruent, with infinitely many solutions, if the Birch–Swinnerton-Dyer conjecture holds.`, cert: I.verdict === 'bsd' ? `Tunnell's counts are equal ($A = 2B = ${I.tunnell.A}$), which makes $${N}$ congruent under BSD. No triangle was found by the search here.` : `$${I.m} \\equiv ${I.r8} \\pmod 8$, so the curve's root number is $-1$ and its rank is odd under BSD, hence positive. No triangle was found by the search here.` };
+      return { b: 'partial', basis: 'conditional', relies: [CN_RELIES.bsd], t: `${sols}; $${N}$ is congruent, with infinitely many solutions, if the Birch–Swinnerton-Dyer conjecture holds.`, cert: I.verdict === 'bsd' ? `Tunnell's counts are equal ($A = 2B = ${I.tunnell.A}$), which makes $${N}$ congruent under BSD. The Analyzer's search found no triangle.` : `$${I.m} \\equiv ${I.r8} \\pmod 8$, so the curve's root number is $-1$ and its rank is odd under BSD, hence positive. The Analyzer's search found no triangle.` };
     }
   }
   return null;
@@ -6682,12 +6994,12 @@ function congruentCard() {
   const P = [red, scale];
   if (I.tri) {
     const t = I.tri, big = [t.a, t.b, t.c].some(x => cnDigits(x) > 30);
-    P.push(`**A triangle.** $a = ${cnFracTex(t.a)}$, $b = ${cnFracTex(t.b)}$, $c = ${cnFracTex(t.c)}$${big ? ` (numbers of up to ${cnDigits(t.c)} digits, shown abbreviated)` : ''}. ${t.how === 'Zagier' ? "This is Zagier's triangle for $157$, as given in Koblitz's book; the page" : `Found here from $${t.how.replace(/ /g, '\\ ')}$ (legs $r^2 - s^2$, $2rs$, scaled), and the page`} checked $a^2 + b^2 = c^2$ and $ab/2 = ${N}$ exactly. The point it gives has $y \\ne 0$, so it has infinite order: the torsion subgroup's order divides $\\#E(\\mathbb{F}_p) = p + 1$ for each prime $p \\equiv 3 \\pmod 4$ not dividing $2m$ (here $p = ${I.torsion.ps.join(', ')}$, with gcd $${I.torsion.g}$), and the four points with $y = 0$ already account for it.`);
+    P.push(`**A triangle.** $a = ${cnFracTex(t.a)}$, $b = ${cnFracTex(t.b)}$, $c = ${cnFracTex(t.c)}$${big ? ` (numbers of up to ${cnDigits(t.c)} digits, shown abbreviated)` : ''}. ${t.how === 'Zagier' ? "This is Zagier's triangle for $157$, as given in Koblitz's book; the Analyzer" : `Found by the Analyzer from $${t.how.replace(/ /g, '\\ ')}$ (legs $r^2 - s^2$, $2rs$, scaled), and the Analyzer`} checked $a^2 + b^2 = c^2$ and $ab/2 = ${N}$ exactly. The point it gives has $y \\ne 0$, so it has infinite order: the torsion subgroup's order divides $\\#E(\\mathbb{F}_p) = p + 1$ for each prime $p \\equiv 3 \\pmod 4$ not dividing $2m$ (here $p = ${I.torsion.ps.join(', ')}$, with gcd $${I.torsion.g}$), and the four points with $y = 0$ already account for it.`);
   }
   const T = I.tunnell;
   if (T) P.push(`**Tunnell's test.** For squarefree ${T.even ? 'even' : 'odd'} $m$, count $A = \\#\\{${T.form1} = ${T.N}\\}$ and $B = \\#\\{${T.form2} = ${T.N}\\}$ (integer solutions${T.even ? ', with $m/2$ on the right' : ''}). Here $A = ${T.A}$ and $B = ${T.B}$. If $m$ is congruent then $A = 2B$: this direction is a theorem (Tunnell, using Coates–Wiles). The converse, $A = 2B \\Rightarrow m$ congruent, holds if the Birch–Swinnerton-Dyer conjecture holds for $E$. ${T.equal ? (I.tri || I.heegner ? 'The counts are equal, as they must be.' : 'The counts are equal, so $m$ is congruent if BSD holds.') : 'The counts are unequal, so $m$ is <i>not</i> congruent; no conjecture needed.'}`);
-  else P.push(`**Tunnell's test.** Counting representations of $${m}$ by Tunnell's ternary forms is too large for this page.`);
-  if (I.selmer != null) P.push(`**2-Selmer rank.** $s(m) = ${I.selmer}$, computed here from Monsky's matrix of Legendre symbols. The rank of $E$ is at most $s(m)$, and has the same parity if BSD holds. ${I.selmer === 0 ? 'Since $s(m) = 0$, the rank is 0 and $m$ is not congruent; this is unconditional.' : `$m \\equiv ${I.r8} \\pmod 8$, so the root number of $E$ is $${I.rootOdd ? '-1' : '+1'}$${I.rootOdd ? ': under BSD the rank is odd, so positive, and every squarefree $m \\equiv 5, 6, 7 \\pmod 8$ would be congruent' : ''}.`}`);
+  else P.push(`**Tunnell's test.** Counting representations of $${m}$ by Tunnell's ternary forms is too large for the Analyzer.`);
+  if (I.selmer != null) P.push(`**2-Selmer rank.** $s(m) = ${I.selmer}$, computed by the Analyzer from Monsky's matrix of Legendre symbols. The rank of $E$ is at most $s(m)$, and has the same parity if BSD holds. ${I.selmer === 0 ? 'Since $s(m) = 0$, the rank is 0 and $m$ is not congruent; this is unconditional.' : `$m \\equiv ${I.r8} \\pmod 8$, so the root number of $E$ is $${I.rootOdd ? '-1' : '+1'}$${I.rootOdd ? ': under BSD the rank is odd, so positive, and every squarefree $m \\equiv 5, 6, 7 \\pmod 8$ would be congruent' : ''}.`}`);
   P.push(`**What is known unconditionally.** Primes $p \\equiv 3 \\pmod 8$ are not congruent (Genocchi, 1855). Primes $p \\equiv 5, 7 \\pmod 8$ and $2p$ for $p \\equiv 3 \\pmod 4$ are congruent (Heegner 1952, Monsky 1990), by Heegner points. Tian (2014) proved that every residue class $5, 6, 7 \\pmod 8$ contains infinitely many squarefree congruent numbers with any given number of prime factors. That every $n \\equiv 5, 6, 7 \\pmod 8$ is congruent is a consequence of BSD and is open in general. Triangles can be enormous: for $157$ the simplest one (Zagier) has a hypotenuse whose numerator has $48$ digits.${I.heegner ? ` For this $m$, the Heegner/Monsky theorem applies, so $m$ is congruent.` : ''}`);
   P.push('Sage code that computes the rank and a triangle is under Compute elsewhere.');
   const refs = (`<ul class="refs">${['tunnell', 'coateswiles', 'heathbrown94', 'heegner52', 'monsky90', 'tian14', 'koblitz'].map(refItem).join('')}</ul>`);
@@ -6699,7 +7011,7 @@ function congruentCard() {
 function verdict() { const v = verdict1(); const C0 = S.res && S.res.complete;
   if (v && !v.basis && C0 && C0.final && C0.basis && ['none', 'complete'].includes(v.b)) { v.basis = C0.basis; if (!v.relies) v.relies = C0.relies; } // a solver that rests on a cited theorem says so
   if (v && !v.basis) v.basis = basisOf(v); if (v) v.reliesOn = v.basis === 'cited' || v.basis === 'conditional' ? reliesOf(v) : []; return v; }
-/* what a verdict rests on: 'verified' (proved by a computation on this page), 'cited' (a published proof or an outside
+/* what a verdict rests on: 'verified' (proved by the Analyzer's own computation), 'cited' (a published proof or an outside
    computation), 'searched' (no proof: a search up to a bound) */
 const MORDELL_RELIES = 'the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell–Weil bases by mwrank, integral points by elliptic logarithms)';
 const famRelies = f => `the published results on ${f.name.replace(/\s+/g, ' ').trim().replace(/^The /, 'the ')} (references in its card below)`;
@@ -6709,10 +7021,10 @@ function reliesOf(v) {
   if (v.basis === 'cited' && C && /Sage table/.test(C.src || '')) return [MORDELL_RELIES];
   return [];
 }
-// the headline: proven here (every step computed on this page), proven relying on cited results, or not proven
+// the headline: proven by the Analyzer (every step computed by it), proven relying on cited results, or not proven
 function basisLabel(v) {
   if (!v || !v.basis) return '';
-  if (v.basis === 'verified') return 'proven here';
+  if (v.basis === 'verified') return 'proven by the Analyzer';
   if (v.basis === 'searched') return 'not proven: searched up to a bound';
   if (v.basis === 'conditional') return 'conditional on BSD';
   return ['none', 'complete', 'finite', 'infinite'].includes(v.b) ? 'proven, relies on cited results' : 'status from a cited source';
@@ -6746,7 +7058,7 @@ function verdict0() {
   if (r.local && r.local.obstruction && r.local.obstruction.primitive && P.eqs.every(e => DE.isHomog(e)) && (() => { try { return DE.verify(P, rationalTuple(P.vars.map(() => '0'))).ok; } catch (e) { return false; } })()) { const o = r.local.obstruction; return { b: 'complete', t: `Only the trivial solution (${P.vars.map(() => '0').join(', ')}).`, cert: `Certificate: there is no primitive solution modulo ${o.m}${o.homogenized ? ' (after homogenizing)' : ''}, so every solution is divisible by every power of each prime involved: only 0 remains.` }; }
   if (r.local && r.local.obstruction) { const o = r.local.obstruction; return { b: 'none', t: 'No solutions.', cert: `Certificate: ${o.homogenized ? 'after clearing denominators (homogenizing), ' : ''}there is no ${o.primitive ? 'primitive ' : ''}solution modulo ${o.m}.` }; }
   const cert = certFor(P);
-  if (cert) { const g = groupInfo(allSolutions()); return { b: n ? 'complete' : 'none', t: n ? `Complete: ${countText(g)}.` : 'No solutions.', relies: ['a Sage computation whose output was pasted into this page'], cert: `Complete list certified by Sage (output pasted ${cert.created}); every solution re-verified here.`, basis: 'cited' }; }
+  if (cert) { const g = groupInfo(allSolutions()); return { b: n ? 'complete' : 'none', t: n ? `Complete: ${countText(g)}.` : 'No solutions.', relies: ['a Sage computation whose output was pasted into the Analyzer'], cert: `Complete list certified by Sage (output pasted ${cert.created}); the Analyzer re-verified every solution.`, basis: 'cited' }; }
   const fm = (S.famous || []).find(m => m.f.verdict && m.f.verdict[P.domain]);
   if (fm) { const [b, t] = fm.f.verdict[P.domain]; const listed = (fm.f.sols || []).filter(v => { try { return DE.verify(P, rationalTuple(fm.toUser(v))).ok; } catch (e) { return false; } });
     if (b === 'complete' && fm.f.zeroFam && (S.cons.positive || S.cons.nonzero)) return { b: 'none', t: 'No solutions: every solution has a zero coordinate, and the constraints rule those out.', cert: fm.f.name + ': ' + fm.f.text, basis: 'cited', relies: [famRelies(fm.f)] };
@@ -6754,9 +7066,9 @@ function verdict0() {
     const tt = b === 'complete' && fm.f.id === 'cannonball' ? `Complete: ${countText(groupInfo(allSolutions()))}.` : t;
     return { b, t: tt, cert: `${fm.f.name}. ${fm.f.text}`, basis: 'cited', relies: [famRelies(fm.f)] }; }
   const gc = S.ggc, t3 = !n && !S.noCite ? GG_TABLE3[ggClassKey(P)] : null;
-  if (t3) return { b: 'none', basis: 'cited', relies: ['Grechuk–Go, arXiv:2610.18916, §5 (a cubic-reciprocity argument)'], t: 'No integer solutions (cited proof; not checked here).', cert: `Grechuk–Go prove this by cubic reciprocity (arXiv:2610.18916, §5, Table 3: $${t3}$); the page does not replay that argument.${gc ? ' Also in the ' + ggcCite(gc) : ''}` };
+  if (t3) return { b: 'none', basis: 'cited', relies: ['Grechuk–Go, arXiv:2610.18916, §5 (a cubic-reciprocity argument)'], t: 'No integer solutions (cited proof; not checked by the Analyzer).', cert: `Grechuk–Go prove this by cubic reciprocity (arXiv:2610.18916, §5, Table 3: $${t3}$); the Analyzer does not replay that argument.${gc ? ' Also in the ' + ggcCite(gc) : ''}` };
   if (gc && gc.m === 'OPEN' && !n) return { b: 'open', basis: 'cited', relies: [`the Grechuk–Go classification reports, class ${gc.id}`], t: 'Open problem: no solution is known.', cert: `The only equation of length at most 12 that the Grechuk–Go classification leaves open. They found no integer solution with $\\min(|x|, |y|) \\le 10^7$. ${ggcCite(gc)}` };
-  if (gc && gc.m !== 'OPEN' && gc.m !== 'YES') { if (!n) return { b: 'none', basis: 'cited', relies: [`the Grechuk–Go classification reports, class ${gc.id}`], t: 'No integer solutions (cited proof; not checked here).', cert: `Proved in the literature, not re-checked on this page: ${ggcCite(gc)}` }; console.error('classification says NO, but solutions were found', gc); }
+  if (gc && gc.m !== 'OPEN' && gc.m !== 'YES') { if (!n) return { b: 'none', basis: 'cited', relies: [`the Grechuk–Go classification reports, class ${gc.id}`], t: 'No integer solutions (cited proof; not checked by the Analyzer).', cert: `Proved in the literature, not re-checked by the Analyzer: ${ggcCite(gc)}` }; console.error('classification says NO, but solutions were found', gc); }
   if (C && C.verdict === 'infinite') return { b: 'complete', t: C.vtext || 'Infinitely many solutions; the general solution is below.', cert: C.param ? '' : C.cert };
   if (C && C.verdict === 'rank0') return n === C.expected ? { b: 'complete', t: `Complete: ${n} rational solution${n === 1 ? '' : 's'}.`, cert: C.cert } : { b: 'partial', t: `Exactly ${C.expected} rational solution${C.expected === 1 ? '' : 's'}; ${n} found so far.`, cert: C.cert };
   if (C && C.final) return { b: 'complete', t: `Complete: ${countText(groupInfo(allSolutions()))}.`, cert: C.cert };
@@ -6794,7 +7106,7 @@ function gfVerdict() {
   const n = cand.length;
   return { b: n ? 'complete' : 'none', basis: st.grh ? 'conditional' : 'cited', relies: [`the solution of signature ${st.row} (as surveyed by Ratcliffe–Grechuk, Table 1.1)${st.grh ? ', which assumes GRH' : ''}`],
     t: n ? `Complete: ${countText(groupInfo(allSolutions().filter(x => cand.some(c => c.join(',') === x.vals.join(',')))))}.` : 'No primitive solutions.',
-    cert: `A generalized Fermat equation of signature ${sig}, hyperbolic since 1/p + 1/q + 1/r < 1. This signature is solved (${st.row}${st.grh ? '; the proof assumes the generalized Riemann hypothesis' : ''}), so its primitive solutions are the ones with a zero coordinate and the known ones with xyz ≠ 0 (Ratcliffe–Grechuk, Table 1.2, with signs and sides rearranged where an odd exponent allows); each was checked exactly here.` };
+    cert: `A generalized Fermat equation of signature ${sig}, hyperbolic since 1/p + 1/q + 1/r < 1. This signature is solved (${st.row}${st.grh ? '; the proof assumes the generalized Riemann hypothesis' : ''}), so its primitive solutions are the ones with a zero coordinate and the known ones with xyz ≠ 0 (Ratcliffe–Grechuk, Table 1.2, with signs and sides rearranged where an odd exponent allows); the Analyzer checked each exactly.` };
 }
 /* x^3 + d y^3 = 1 (d != 0, either variable first): by Delaunay (1916) and Nagell (1925) there is at most one solution
    besides the trivial one; once the search has found it, the list is complete. */
@@ -6854,7 +7166,7 @@ function renderVerdict() {
     <div class="facts">${facts}</div></div>`;
 }
 /* ---------------- proof cards: a downloadable, replayable record of the verdict ----------------
-   Every claim says what it rests on: 'verified' (computed on this page; the replay script rechecks it independently
+   Every claim says what it rests on: 'verified' (computed by the Analyzer; the replay script rechecks it independently
    where it can), 'cited' (a published proof or an outside computation; the card gives the reference), 'searched' (a
    search up to a bound, not a proof). tools/diophantine-analyzer/replay/replay_card.py replays a card (Python 3, SymPy). */
 const CARD_REPLAY = 'https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py';
@@ -6868,7 +7180,7 @@ function proofCard() { // built from the analyzed snapshot (S.ran), never from s
 }
 function cnClaim(v) { // the congruent-number claim on the proof card: the numbers the replay script recomputes
   const I = S.cong, c = { basis: v.basis || 'verified', kind: 'congruent-number', statement: plainCert(v.t + ' ' + (v.cert || '')), n: cnFrac(I.n), m: Number(I.m) };
-  if (I.tri) c.triangle = { a: cnFrac(I.tri.a), b: cnFrac(I.tri.b), c: cnFrac(I.tri.c), source: I.tri.how === 'Zagier' ? "Zagier (in Koblitz's book), checked exactly" : `found here (${I.tri.how})` };
+  if (I.tri) c.triangle = { a: cnFrac(I.tri.a), b: cnFrac(I.tri.b), c: cnFrac(I.tri.c), source: I.tri.how === 'Zagier' ? "Zagier (in Koblitz's book), checked exactly" : `found by the Analyzer (${I.tri.how})` };
   if (I.tunnell) c.tunnell = { A: I.tunnell.A, B: I.tunnell.B, forms: [I.tunnell.form1, I.tunnell.form2], N: I.tunnell.N };
   if (I.selmer != null) c.selmer_rank = I.selmer;
   c.relies_on = (v.reliesOn || []).map(plainCert);
@@ -6883,8 +7195,8 @@ function expoCard() { // variables in exponents: the solutions are replayed; the
   if (sols.length) claims.push({ basis: 'verified', kind: 'solutions', statement: `Each of the ${sols.length} listed solution${sols.length === 1 ? '' : 's'} satisfies the equation, with the exponents nonnegative.` });
   const o = S.res.local && S.res.local.obstruction;
   if (v.basis === 'cited') claims.push({ basis: 'cited', kind: 'reference', statement: plainCert(v.cert || v.t), refs: (v.reliesOn || []).map(plainCert), replayed: 'the cited results are named, not rechecked' });
-  else if (v.basis === 'searched' && E.search) claims.push({ basis: 'searched', kind: 'computation', statement: plainCert(v.cert || v.t), replayed: 'not replayed: rerun the search on the page' });
-  else claims.push({ basis: v.basis || 'verified', kind: 'computation', statement: plainCert(v.cert || v.t), replayed: o ? `the obstruction modulo ${o.m} is rechecked on the page only` : 'the argument is rechecked on the page only' });
+  else if (v.basis === 'searched' && E.search) claims.push({ basis: 'searched', kind: 'computation', statement: plainCert(v.cert || v.t), replayed: 'not replayed: rerun the search in the Analyzer' });
+  else claims.push({ basis: v.basis || 'verified', kind: 'computation', statement: plainCert(v.cert || v.t), replayed: o ? `the obstruction modulo ${o.m} is rechecked by the Analyzer only` : 'the argument is rechecked by the Analyzer only' });
   return {
     schema_version: CARD_SCHEMA_VERSION, schema: CARD_SCHEMA,
     format: 'Diophantine Analyzer proof card',
@@ -6908,12 +7220,12 @@ function proofCard0() {
   if (S.cong && S.cong.verdict !== 'unknown') claims.push(cnClaim(v));
   else if (v.basis === 'cited' && gc && (v.b === 'none' || v.b === 'open')) claims.push({ basis: 'cited', kind: 'classification', statement: v.b === 'none' ? 'The equation has no integer solutions.' : 'Open: no integer solution is known.',
     source: plainCert(ggcCite(gc)), class: gc.id, method: gc.m, key: ggClassKey(P), url: GG_REPO, lean: gc.lean ? `${GG_REPO}/tree/main/${gc.lean.dir}` : null });
-  else if (v.b === 'none' && S.gg && S.gg.ok && S.gg.kind === 'hilbert' && C && C.final && /reciprocity certificate/.test(C.cert || '')) claims.push({ basis: 'verified', kind: 'reciprocity-certificate', statement: 'No integer solutions: the Hilbert symbols of the certificate pairs would violate the product formula; every step was checked on this page.',
+  else if (v.b === 'none' && S.gg && S.gg.ok && S.gg.kind === 'hilbert' && C && C.final && /reciprocity certificate/.test(C.cert || '')) claims.push({ basis: 'verified', kind: 'reciprocity-certificate', statement: 'No integer solutions: the Hilbert symbols of the certificate pairs would violate the product formula; every step was checked by the Analyzer.',
     source: S.gg.cert.src, variables: S.gg.ren, signs: S.gg.sg, certificate: { eq: S.gg.cert.eq, pairs: S.gg.cert.pairs }, primes: S.gg.S, at_infinity: S.gg.inf, local: S.gg.local,
-    replayed: 'the polynomial identities (A·TA ≡ UA² − B·VA², B·TB ≡ UB² − A·VB², the Bézout and cross identities, modulo the equation); the signs and the local Hilbert symbols are rechecked only on this page' });
-  else if (v.b === 'none' && S.gg && S.gg.ok && C && C.final && /quadratic certificate/.test(C.cert || '')) claims.push({ basis: 'verified', kind: 'quadratic-certificate', statement: 'No integer solutions: a quadratic certificate (Grechuk–Go) whose every step was checked on this page.',
+    replayed: 'the polynomial identities (A·TA ≡ UA² − B·VA², B·TB ≡ UB² − A·VB², the Bézout and cross identities, modulo the equation); the signs and the local Hilbert symbols are rechecked only by the Analyzer' });
+  else if (v.b === 'none' && S.gg && S.gg.ok && C && C.final && /quadratic certificate/.test(C.cert || '')) claims.push({ basis: 'verified', kind: 'quadratic-certificate', statement: 'No integer solutions: a quadratic certificate (Grechuk–Go) whose every step was checked by the Analyzer.',
     source: S.gg.cert.src || 'Grechuk–Go, arXiv:2610.18916', variables: S.gg.ren, certificate: Object.fromEntries(Object.entries(S.gg.cert).filter(([k]) => k !== 'src')),
-    replayed: 'the polynomial identities (H·T ≡ U² + dV², the Bézout identity and any nonvanishing identity, modulo the equation); the sign of H and the residue checks are rechecked only on this page' });
+    replayed: 'the polynomial identities (H·T ≡ U² + dV², the Bézout identity and any nonvanishing identity, modulo the equation); the sign of H and the residue checks are rechecked only by the Analyzer' });
   else if (v.b === 'none' && r.local && r.local.obstruction && !(C && C.final)) { const o = r.local.obstruction; claims.push({ basis: 'verified', kind: 'congruence', statement: `No ${o.primitive ? 'primitive ' : ''}solution modulo ${o.m}${o.homogenized ? ' after homogenizing' : ''}.`, modulus: o.m, prime: o.p, primitive: !!o.primitive, homogenized: !!o.homogenized }); }
   else if (C && (C.descentData || (C.descent && r.cubic && r.cubic.descent))) { const D = C.descentData || r.cubic.descent; claims.push({ basis: 'verified', kind: 'two-isogeny-descent', statement: plainCert(v.cert), model: { A: D.A, B: D.B }, isogenous: { A: D.A2, B: D.B2 }, image: D.rows1, image_isogenous: D.rows2, rank: D.rank,
     ...(C.descentData ? { quartic: C.descentData.quartic } : { weierstrass: r.cubic.min.a, torsion: r.cubic.tors.struct, torsion_points: r.cubic.tors.pts.map(t => t.user).filter(Boolean) }),
@@ -7184,7 +7496,7 @@ print [${n} : ${n} in [0..200] | ${eqS.replace(/factorial\((\w+)\)/g, 'Factorial
 function factBoundText(E) {
   const b = E.fbound, X = E.X;
   const ys = b.y ? `$${DE.varTex(b.y)}$` : '';
-  return `If $${b.n} \\ge ${b.K}$ then $${b.m} \\mid ${b.n}!$ (${b.K} is the least $N$ with $${b.m} \\mid N!$), so every factorial term vanishes modulo ${b.m}, and the rest of the equation has no solution modulo ${b.m}${ys ? ' for any ' + ys : ''}. So $${b.n} \\le ${b.K - 1}$, and for each such $${b.n}$ the page solved ${ys ? 'exactly for ' + ys : 'the equation directly'}.`;
+  return `If $${b.n} \\ge ${b.K}$ then $${b.m} \\mid ${b.n}!$ (${b.K} is the least $N$ with $${b.m} \\mid N!$), so every factorial term vanishes modulo ${b.m}, and the rest of the equation has no solution modulo ${b.m}${ys ? ' for any ' + ys : ''}. So $${b.n} \\le ${b.K - 1}$, and for each such $${b.n}$ the Analyzer solved ${ys ? 'exactly for ' + ys : 'the equation directly'}.`;
 }
 function expoMordell(E) {
   if (!E.mplan || !MT) return null; const rows = {};
@@ -7226,7 +7538,7 @@ function expoMordellText(E) {
     return '<li>' + richInline(`$${n} = ${mp.period}m${cs.r ? ' + ' + cs.r : ''}$: $Y^2 = X^3 ${BigInt(cs.K) < 0n ? '-' : '+'} ${BigInt(cs.K) < 0n ? -BigInt(cs.K) : cs.K}$ with $${map}$. ` +
       (row ? `${row.npts} integral point${row.npts === 1 ? '' : 's'} with $Y \\ge 0$${row.hits.length ? `; ${row.hits.length} of the right shape: ${row.hits.map(h => `$(${h[0]}, ${h[1]})$`).join(', ')}` : '; none of the right shape'}.` : (E.mres && E.mres.missing && E.mres.missing.includes(cs.K) ? `Not in the table${Math.abs(Number(cs.K)) > (MT ? MT.N : 10000) ? ` (|k| > ${MT ? MT.N : 10000})` : ''}: the Sage code below finishes this case.` : ''))) + '</li>';
   });
-  return rich(`Write $${n} = ${mp.period}m + r$. Then $${mp.A}^{${n}} = ${mp.A}^r\\,(${mp.A}^m)^{${mp.period === 3 ? 3 : 2}}$, and after scaling each case is a Mordell curve whose integral points are known exactly (Sage, from the page's table):`) + `<ul class="steps">${lines.join('')}</ul>`;
+  return rich(`Write $${n} = ${mp.period}m + r$. Then $${mp.A}^{${n}} = ${mp.A}^r\\,(${mp.A}^m)^{${mp.period === 3 ? 3 : 2}}$, and after scaling each case is a Mordell curve whose integral points are known exactly (Sage, from the Analyzer's table):`) + `<ul class="steps">${lines.join('')}</ul>`;
 }
 function expoVerdict() {
   const E = S.X, r = S.res; const n = expoSolutions().length;
@@ -7297,7 +7609,7 @@ function expoElsewhere() {
 function sagecellUrl(code) { return 'https://sagecell.sagemath.org/?lang=sage&c=' + encodeURIComponent(code); }
 function certDoneHtml(c) {
   const n = Array.isArray(c.values) ? c.values.length : 0;
-  return `<div class="certdone" id="certDone"><div>${badge('complete', 'certified')} <b>Complete list certified${c.created ? ' on ' + esc(c.created) : ''}.</b></div><div class="note">Sage's output lists ${n} integer solution${n === 1 ? '' : 's'}. Each was re-checked here by exact substitution, and the list includes every solution the Analyzer had found, so the verdict above now reads Settled.</div></div>`;
+  return `<div class="certdone" id="certDone"><div>${badge('complete', 'certified')} <b>Complete list certified${c.created ? ' on ' + esc(c.created) : ''}.</b></div><div class="note">Sage's output lists ${n} integer solution${n === 1 ? '' : 's'}. The Analyzer re-checked each by exact substitution, and the list includes every solution the Analyzer had found, so the verdict above now reads Settled.</div></div>`;
 }
 function codeBlock(id, title, code, extra) { return `<div class="codehead"><span class="am-label">${esc(title)}</span><button class="am-btn" data-copy="${id}">Copy</button>${extra || ''}</div><pre id="${id}">${esc(code)}</pre>`; }
 function renderElsewhere() {
@@ -7443,7 +7755,7 @@ ${PY.state === 'ready' ? '- run_sympy: run Python with SymPy loaded (print resul
 4. Use LaTeX between $...$ for mathematics. Write for a strong undergraduate.
 5. You have only a few tool rounds; spend them on what matters.
 6. Refer to this tool as the Analyzer (never "the page"), and describe what its tools did in words ("the Analyzer checked this identity by expansion"), not by tool names.
-7. When you reduce the problem to a standard family, check the reduced equation with analyze_equations, and for a Mordell equation call lookup_mordell: its result is a complete, proven answer, so report the solutions (verified) and status complete, citing the table and the bibliography ids it names. Never write "as I recall" about anything a tool here can check; if no tool covers it, cite a bibliography id or say plainly that it is not verified here.
+7. When you reduce the problem to a standard family, check the reduced equation with analyze_equations, and for a Mordell equation call lookup_mordell: its result is a complete, proven answer, so report the solutions (verified) and status complete, citing the table and the bibliography ids it names. Never write "as I recall" about anything a tool here can check; if no tool covers it, cite a bibliography id or say plainly that the Analyzer did not verify it.
 
 FINAL MESSAGE: only this JSON object (no other text):
 {"summary": "2-4 sentences", "classification": "one line", "status": "complete|infinite|none|partial|open|unknown", "status_note": "what exactly is proved and how", "transformations": [{"description": "...", "lhs": "expression", "rhs": "expression"}], "methods": [{"name": "...", "how": "..."}], "argument": "the proof or proof sketch, or the best partial argument", "solutions": [{"values": {"${P.vars[0]}": "..."}, "note": "..."}], "families": [{"description": "... ($...$ allowed)", "latex": "bare LaTeX, no $ delimiters", "members": [{"${P.vars[0]}": "..."}, "at least 4 explicit members, which the Analyzer verifies"], "param": {"${P.vars[0]}": "polynomial in t"}, "map": {"${P.vars[0]}": "expression in the unknowns"}}], "references": [{"id": "curated id or null", "cite": "full citation", "why": "..."}], "sage": "Sage code worth running, or empty", "magma": "Magma code worth running, or empty", "next_steps": ["..."]}`;
@@ -7465,7 +7777,7 @@ function claudeTools() {
         return { k, in_table: true, rank: r, torsion_order: t, generators: gens, integral_points_with_y_ge_0: pts, count_with_signs: pts.reduce((s, p) => s + (String(p[1]) === '0' ? 1 : 2), 0), complete: true, method: methodText(meth) + ", then Sage integral_points (elliptic logarithms), computed for the Analyzer", cite: ['gpz (|k| <= 10^4)', 'bennettghad (|k| <= 10^7)'] }; } },
     { name: 'analyze_equations', description: 'Run the Analyzer\'s engine on a different (e.g. reduced) equation or system: returns its classification (families such as mordell with k, pell, thue, genus1, ...), any famous-equation match, and any complete answer the Analyzer has (e.g. from the Mordell table). Same domain as the current problem.', inputSchema: { type: 'object', properties: { equations: { type: 'array', items: { type: 'string' } } }, required: ['equations'] },
       execute: (inp) => { const lines = (inp.equations || []).map(String).slice(0, 6); const Q = DE.buildProblem(lines, { domain: S.domain }); activity.push(`analyze ${lines.join(' ; ').slice(0, 60)}`); renderClaudePanel();
-        if (!Q.ok) return { ok: false, error: Q.expo ? 'Equations with variables in exponents are analyzed on the page itself, not by this tool yet.' : Q.error }; const cl = DE.classify(Q); const out = { ok: true, variables: Q.vars, normal_form: DE.problemText(Q), families: cl.fam.map(f => ({ id: f.id, title: f.title, status: f.status, k: f.data && f.data.k != null ? String(f.data.k) : undefined, refs: f.refs })), famous: DE.matchFamous(Q).map(m => m.f.name) };
+        if (!Q.ok) return { ok: false, error: Q.expo ? 'Equations with variables in exponents are analyzed by the Analyzer itself, not by this tool yet.' : Q.error }; const cl = DE.classify(Q); const out = { ok: true, variables: Q.vars, normal_form: DE.problemText(Q), families: cl.fam.map(f => ({ id: f.id, title: f.title, status: f.status, k: f.data && f.data.k != null ? String(f.data.k) : undefined, refs: f.refs })), famous: DE.matchFamous(Q).map(m => m.f.name) };
         const mo = cl.fam.find(f => f.id === 'mordell'); if (mo && MT && MT.d[String(mo.data.k)]) out.mordell_table = `k = ${mo.data.k} is in the table: call lookup_mordell for the complete answer.`;
         const sp = Q.eqs.length > 1 && DE.splitBranches(Q); if (sp) out.case_split = sp.branches.map(b => ({ case: b.rel, becomes: b.lines, families: DE.classify(b.sub).fam.map(f => f.title) }));
         return out; } },
@@ -7569,7 +7881,7 @@ function hbCard() { // a coupled reciprocity (Hilbert-symbol) certificate, verif
   return `<div class="card"><h4>Reciprocity certificate${tipBtn('reciprocity-certificate')} ${badge('none', 'proof')}</h4>` + parts.join('') +
     '<p><b>Hilbert symbols.</b></p>' + rich(`On an integer solution all these values are nonzero, and $\\prod_v (A, B)_v = 1$ over the primes and $\\infty$ (Hilbert reciprocity). At $\\infty$ the vector of symbols is ${g.inf}. For an odd prime outside $S = \\{${g.S.join(', ')}\\}$ every symbol is 1: if $p \\mid A$ then $p \\nmid B$, $p$ does not divide both $U_A$ and $V_A$ (Bézout or a constant $V_A$), and $A\\,T_A = U_A^2 - B\\,V_A^2$ makes $B$ a square modulo $p$; the same with $A$ and $B$ exchanged. At the primes of $S$ the symbols are read from the solutions modulo powers of $p$, also as $(T_A, B)_p$ or $(A, T_B)_p$; the possible vectors are:`) +
     `<ul class="steps" style="overflow-x:auto">${loc}</ul>` + rich(`No choice of one vector per prime multiplies to ${g.inf}, so there is no integer solution.`) +
-    `<p class="note">Source: ${esc(c.src)}. Every step is re-checked on this page.</p><ul class="refs">${refItem('grechukgo26')}${refItem('ggreports')}</ul></div>`;
+    `<p class="note">Source: ${esc(c.src)}. The Analyzer re-checks every step.</p><ul class="refs">${refItem('grechukgo26')}${refItem('ggreports')}</ul></div>`;
 }
 function ggCard() {
   const g = S.gg; if (!g) return '';
@@ -7596,7 +7908,7 @@ function ggCard() {
   const hz = many ? 'one of the identities has' : 'the identity has';
   return `<div class="card"><h4>Quadratic certificate${tipBtn('quadratic-certificate')} ${badge('none', 'proof')}</h4>` + parts.join('') +
     '<p><b>Reciprocity.</b></p>' + rich(`Let $H_0$ be the part of $|H|$ prime to $2d$. Running over every solution modulo $${g.mods.join(',\\ ')}$, ${hz} $\\left(\\tfrac{-d}{H_0}\\right) = -1$. By quadratic reciprocity (Grechuk–Go, Proposition 2) some odd prime $p$ with $\\left(\\tfrac{-d}{p}\\right) = -1$ then divides $H$, $T$, $U$ and $V$ (and $HT = U^2 + dV^2 \\ne 0$: $U = V = 0$ would make the right side of the Bézout identity vanish, or contradict the nonvanishing identity). That is impossible by the above, so there are no integer solutions.`) +
-    `<p class="note">Source: ${esc(c.src)}. Every step is re-checked on this page.</p><ul class="refs">${refItem('grechukgo26')}</ul></div>`;
+    `<p class="note">Source: ${esc(c.src)}. The Analyzer re-checks every step.</p><ul class="refs">${refItem('grechukgo26')}</ul></div>`;
 }
 function safeExprTex(s) { const p = DE.parseEquation(String(s)); if (p.ok) return tex(p.latex.replace(/ = 0$/, '')); return `<code>${esc(s)}</code>`; }
 
@@ -7649,7 +7961,7 @@ async function pendingWrite(mutate) { // read-modify-write of the visitor's own 
   const id = S.myId || await user.id(); S.myId = id; const ref = db.doc('pending/' + id);
   const snap = await ref.get(); const items = snap.exists && Array.isArray((snap.data() || {}).items) ? snap.data().items.slice() : [];
   const out = mutate(items);
-  try { await ref.set({ items: out }); } catch (e) { // people who can only view this page cannot write any data (a Claude rule, whatever the page allows)
+  try { await ref.set({ items: out }); } catch (e) { // people who can only view the Analyzer cannot write any data (a Claude rule, whatever the page allows)
     throw new Error(/permission|denied|not.?found|forbidden|refus/i.test(String(e && (e.code || e.message))) ? 'only people the owner has added as contributors can send entries to the log.' : (e && e.message) || 'the log could not be reached.'); }
   S.myPending = out; return out;
 }
