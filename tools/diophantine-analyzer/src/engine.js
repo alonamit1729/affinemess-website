@@ -1239,6 +1239,7 @@ function xFamily(X, opts = {}) {
     const rest = [...Array(n).keys()].filter(q => q !== s.j);
     const full = vals => { const v = Array(n).fill(0n); rest.forEach((q, k) => { v[q] = vals[k]; }); v[s.j] = s.i !== undefined ? v[s.i] : s.k; return v; };
     const sample = (gen) => { const out = []; for (let t = 2n; t <= 12n && out.length < 6; t++) { const v = gen(t); if (v && okv(v)) out.push(v.map(String)); } return out; };
+    if (!ts.length && !rest.length) continue; // one variable: a single solution, not a family
     if (!ts.length) { // identity: every value of the other variables
       const gen = t => full(rest.map((q, k) => t + BigInt(k))); if (![5n, 6n, 7n].every(t => okv(gen(t)))) continue;
       return { kind: 'identity', sub: { v: X.vars[s.j], to: s.i !== undefined ? X.vars[s.i] : String(s.k) }, sample: sample(gen) }; }
@@ -1430,6 +1431,37 @@ function discSquare(P) {
     return { v, w, elim: elim ? { u: elim.u, eq: elim.eq } : null, D: fpToTerms(D).map(t => ({ c: String(t.c), e: t.e })), mono: half, c: String(sq * sq), G: uni.map(String), how, W: W.map(String), solutions: sols.map(x => x.map(String)) };
   }
   return null;
+}
+// Vieta jumping for a symmetric equation in three positive unknowns, quadratic in each with a constant leading
+// coefficient a: with x the largest, the other root x' = -B/a - x = C/(a x) is a positive integer, so a solution with
+// x' < x descends (smaller sum). A fundamental one (x' >= x) has y <= x <= vertex, so g(y, z) = F(y, y, z) >= 0 and
+// h(y, z) = -B(y, z) - 2a y >= 0. Those regions are shown bounded by coefficient signs, and every point in them is checked.
+function vietaDescent(P) {
+  if (P.domain !== 'Z' || P.eqs.length !== 1 || P.vars.length !== 3 || !P.constraints.positive) return null;
+  const n = 3; let F = fpFromTerms(P.eqs[0].terms);
+  const same = (A, B) => A.size === B.size && [...A].every(([k, v]) => B.get(k) === v);
+  for (const pm of [[1, 0, 2], [0, 2, 1]]) { const G = new Map(); for (const [k, v] of F) { const e = fpExp(k); G.set(fpKey(pm.map(i => e[i])), v); } if (!same(F, G)) return null; }
+  const parts = [new Map(), new Map(), new Map()];
+  for (const [k, c] of F) { const e = fpExp(k); if (e[0] > 2) return null; const e2 = e.slice(); e2[0] = 0; fpAddTo(parts[e[0]], fpKey(e2), c); }
+  if (parts[2].size !== 1 || !fpIsConst(parts[2])) return null; let a = [...parts[2].values()][0];
+  let B = parts[1], C = parts[0]; if (a < 0n) { a = -a; B = fpScale(B, -1n); C = fpScale(C, -1n); F = fpScale(F, -1n); }
+  if (!B.size || [...B.values()].some(c => c % a) || !C.size || [...C.values()].some(c => c < 0n)) return null;
+  const g = fpSubst(F, n, [fpVar(n, 1), null, null]); // x := y
+  const h = fpAdd(fpScale(B, -1n), fpVar(n, 1, -2n * a));
+  const negDef = (Q, sub) => { const R2 = fpSubst(Q, n, sub); let cst = 0n; for (const [k, c] of R2) { if (fpExp(k).every(x => !x)) cst = c; else if (c > 0n) return false; } return cst < 0n; };
+  // z bound: z = Z + t, y = Z + t + s (s, t >= 0); the variables 1 (y) and 2 (z) are rewritten through 0 (s) and 2 (t)
+  let Z = null;
+  for (let z0 = 1n; z0 <= 300n && Z === null; z0++) { const sub = [null, fpAdd(fpAdd(fpVar(n, 0), fpVar(n, 2)), fpConst(n, z0)), fpAff(n, 2, 1n, z0)]; if (negDef(g, sub) || negDef(h, sub)) Z = z0; }
+  if (Z === null) return null;
+  const fund = []; const bounds = []; let cells = 0;
+  for (let z = 1n; z < Z; z++) {
+    let Y = null; for (let y0 = z; y0 <= z + 20000n && Y === null; y0++) { const sub = [null, fpAff(n, 0, 1n, y0), fpConst(n, z)]; if (negDef(g, sub) || negDef(h, sub)) Y = y0; }
+    if (Y === null) return null; bounds.push([String(z), String(Y)]);
+    for (let y = z; y < Y; y++) { if (++cells > 200000) return null;
+      const uni = fpToUni(fpSubst(F, n, [null, fpConst(n, y), fpConst(n, z)]), 0); const rr = uIntRoots(uni, true);
+      for (const x of rr.roots) { if (x < y) continue; const xp = fpEval(fpScale(B, -1n), [0n, y, z]) / a - x; if (xp >= x) fund.push([x, y, z].map(String)); } }
+  }
+  return { a: String(a), Z: String(Z), bounds, fundamental: fund };
 }
 // p-adic infinite descent: no constant terms; F_t = sum c p^(t (deg - dmin)) m, so F_t(p x) = p^dmin F_(t+1)(x). If for every t
 // each solution of F_t = 0 mod p^K has all coordinates divisible by p (F_t mod p^K is constant from t = T on), a nonzero integer
@@ -3147,6 +3179,96 @@ function xPillaiShape(X) {
   const i = [...s1][0], j = [...s2][0]; if (i === j) return null;
   const base = t => t.f.reduce((a, f) => a * f.b ** BigInt(f.m), 1n);
   return { i, j, c1: Te[0].c, A: base(Te[0]), c2: Te[1].c, B: base(Te[1]), c0: T0[0].c };
+}
+// Stormer / Lehmer: c1 U1 - c2 U2 = d with d = 1 or 2, U1, U2 products of fixed positive bases to (disjoint) exponent
+// variables. Both sides are S-smooth (S = the primes of the bases and coefficients), so (B, B + d) is a pair of S-smooth
+// numbers. Then B(B + d) = D z^2 with D > 1 squarefree and S-smooth, and (x, y) = (2B + 1, 2z) (d = 1) or (B + 1, z) (d = 2)
+// solves x^2 - D y^2 = 1 with y S-smooth; by Lehmer (1964) such a solution is the j-th power of the fundamental one with
+// j <= max(3, (P + 1)/2), P the largest prime of S. So every pair comes from finitely many Pell solutions, all computed.
+function xStormer(X, opts = {}) {
+  if (X.vars.some((_, i) => !X.ev[i])) return null;
+  if (X.terms.length !== 3 || X.terms.some(t => t.p.some(Boolean) || t.f.some(f => f.v !== undefined || f.fact || f.b === undefined || f.b < 2n))) return null;
+  const T0 = X.terms.filter(t => !t.f.length), Te = X.terms.filter(t => t.f.length); if (T0.length !== 1 || Te.length !== 2) return null;
+  const vs = Te.map(t => new Set(t.f.map(f => f.n))); if ([...vs[0]].some(v => vs[1].has(v))) return null;
+  if (!((Te[0].c > 0n) !== (Te[1].c > 0n))) return null;
+  const pos = Te[0].c > 0n ? Te[0] : Te[1], neg = Te[0].c > 0n ? Te[1] : Te[0];
+  const diff = -T0[0].c; // pos.c U_pos - |neg.c| U_neg = diff
+  const d = diff < 0n ? -diff : diff; if (d !== 1n && d !== 2n) return null;
+  const primes = new Set(); const addP = n => { const { f } = factor(n < 0n ? -n : n, 300); for (const q of f.keys()) primes.add(q); };
+  for (const t of Te) { addP(t.c); for (const f of t.f) addP(f.b); }
+  const S0 = [...primes].sort((a, b) => (a < b ? -1 : 1)); if (!S0.length || S0.length > 8 || S0[S0.length - 1] > 200n) return null;
+  const Pm = S0[S0.length - 1]; const J = Math.max(3, Number((Pm + 1n) / 2n));
+  const smooth = n => { if (n < 1n) return false; for (const q of S0) while (n % q === 0n) n /= q; return n === 1n; };
+  const deadline = Date.now() + (opts.timeMs || 6000);
+  const pairs = new Set(); let maxDigits = 0;
+  for (let mask = 1; mask < (1 << S0.length); mask++) {
+    let D = 1n; S0.forEach((q, i) => { if (mask >> i & 1) D *= q; });
+    const fu = pellFundamental(D, deadline); if (!fu) continue;
+    let x = fu.x, y = fu.y;
+    for (let j = 1; j <= J; j++) {
+      if (smooth(y)) {
+        if (d === 1n && x % 2n === 1n) { const B = (x - 1n) / 2n; if (B >= 1n && smooth(B) && smooth(B + 1n)) pairs.add(B); }
+        if (d === 2n) { const B = x - 1n; if (B >= 1n && smooth(B) && smooth(B + 2n)) pairs.add(B); }
+      }
+      maxDigits = Math.max(maxDigits, x.toString().length);
+      [x, y] = [x * fu.x + D * y * fu.y, x * fu.y + y * fu.x];
+    }
+  }
+  // match each pair against the two sides
+  const groups = t => { const m = new Map(); for (const f of t.f) m.set(f.n, (m.get(f.n) || 1n) * f.b ** BigInt(f.m)); return [...m]; };
+  const decompose = (U, gs) => { // all exponent assignments with prod beta^x = U
+    const out = []; const rec = (k, u, acc) => { if (k === gs.length) { if (u === 1n) out.push(new Map(acc)); return; } const [v, beta] = gs[k];
+      for (let e = 0, q = u; ; e++) { acc.set(v, BigInt(e)); rec(k + 1, q, acc); if (beta === 1n || q % beta) break; q /= beta; if (e > 400) break; } acc.delete(v); };
+    rec(0, U, new Map()); return out; };
+  const sols = []; const n = X.vars.length; const allV = new Set([...vs[0], ...vs[1]]); if (allV.size !== n) return null;
+  const negc = -neg.c;
+  for (const B of pairs) {
+    const lo = B, hi = B + d; const [A, Bn] = diff > 0n ? [hi, lo] : [lo, hi]; // A = pos side, Bn = neg side
+    if (A % pos.c || Bn % negc) continue;
+    for (const a of decompose(A / pos.c, groups(pos))) for (const b of decompose(Bn / negc, groups(neg))) {
+      const v = Array(n).fill(0n); for (const [k, e] of a) v[k] = e; for (const [k, e] of b) v[k] = e;
+      if (xVerify(X, v).ok && !sols.some(w => w.join() === v.join())) sols.push(v); }
+  }
+  // the pair search needs B >= 1; also try the zero-exponent cases where a side is a bare coefficient (already in pairs) -- done
+  return { d: String(d), primes: S0.map(String), J, pellCount: (1 << S0.length) - 1, pairs: [...pairs].sort((a, b) => (a < b ? -1 : 1)).map(String), maxDigits, solutions: sols.map(v => v.map(String)) };
+}
+// A + B = C with A = p^x (p an odd prime not dividing B C), B = b^y, C = c^z, positive exponents. If congruences force
+// B and C to be squares (an exponent even, or an even multiplier m), then p^x = (c^w - b^v)(c^w + b^v); the factors are
+// coprime powers of p, so c^w - b^v = 1 (solved by Stormer/Lehmer) and p^x = c^w + b^v.
+function xParityFactor(X) {
+  if (!X.constraints.positive || X.vars.length !== 3 || X.vars.some((_, i) => !X.ev[i])) return null;
+  if (X.terms.length !== 3 || X.terms.some(t => t.p.some(Boolean) || t.f.length !== 1 || t.f[0].v !== undefined || t.f[0].fact || !(t.f[0].b >= 2n) || (t.c !== 1n && t.c !== -1n))) return null;
+  if (new Set(X.terms.map(t => t.f[0].n)).size !== 3) return null;
+  const negs = X.terms.filter(t => t.c < 0n), poss = X.terms.filter(t => t.c > 0n);
+  const [Cs, ABs] = negs.length === 1 ? [negs[0], poss] : poss.length === 1 ? [poss[0], negs] : [null, null]; if (!Cs) return null;
+  const val = (t, e) => t.f[0].b ** (BigInt(t.f[0].m) * e);
+  // can the exponent of term t be odd? brute force over residues: sum of the A, B sides = C side mod M, exponents >= 1
+  const oddPossible = (tOdd) => {
+    for (const M of [3n, 4n, 5n, 7n, 8n, 9n, 11n, 13n, 16n, 17n, 19n, 27n, 32n, 37n, 64n]) {
+      const L = Number(M) * 2 + 12; const sets = X.terms.map(t => { const S = new Set(); for (let e = 1; e <= L; e++) { if (t === tOdd && e % 2 === 0) continue; S.add(modpow(t.f[0].b, BigInt(t.f[0].m * e), M)); } return [...S]; });
+      const [i0, i1, i2] = [X.terms.indexOf(ABs[0]), X.terms.indexOf(ABs[1]), X.terms.indexOf(Cs)];
+      let ok = false; for (const a of sets[i0]) { for (const b of sets[i1]) { if (sets[i2].includes((a + b) % M)) { ok = true; break; } } if (ok) break; }
+      if (!ok) return { M: String(M) };
+    }
+    return null;
+  };
+  const sqInfo = t => { if (t.f[0].m % 2 === 0) return { base: t.f[0].b ** BigInt(t.f[0].m / 2), half: 1, why: null }; const o = oddPossible(t); return o ? { base: t.f[0].b ** BigInt(t.f[0].m), half: 2, why: o.M } : null; };
+  const Cq = sqInfo(Cs); if (!Cq) return null;
+  for (const [Ap, Bs] of [[ABs[0], ABs[1]], [ABs[1], ABs[0]]]) {
+    const p = Ap.f[0].b; if (Ap.f[0].m !== 1 || p === 2n || !isProbablePrime(p)) continue;
+    if ((Bs.f[0].b % p) === 0n || (Cs.f[0].b % p) === 0n) continue;
+    const Bq = sqInfo(Bs); if (!Bq) continue;
+    // c^w - b^v = 1 with w, v >= 1
+    const sb = buildProblem([`${Cq.base}^w - ${Bq.base}^v = 1`], { domain: 'Z', constraints: { positive: true } }); const sub = sb && sb.expo; if (!sub || !sub.ok) continue;
+    const st = xStormer(sub); if (!st) continue;
+    const iv = sub.vars.indexOf('v'), iw = sub.vars.indexOf('w');
+    const sols = [];
+    for (const s0 of st.solutions) { const v = BigInt(s0[iv]), w = BigInt(s0[iw]); const x = xLogExact(Cq.base ** w + Bq.base ** v, p); if (x < 1) continue;
+      const out = Array(3).fill(0n); out[Ap.f[0].n] = BigInt(x); out[Bs.f[0].n] = v * BigInt(Bq.half); out[Cs.f[0].n] = w * BigInt(Cq.half);
+      if (xVerify(X, out).ok) sols.push(out.map(String)); }
+    return { p: String(p), A: Ap.f[0].n, B: Bs.f[0].n, C: Cs.f[0].n, b: String(Bq.base), c: String(Cq.base), bHalf: Bq.half, cHalf: Cq.half, bWhy: Bq.why, cWhy: Cq.why, sub: st.solutions.map(s0 => [s0[iw], s0[iv]]), solutions: sols };
+  }
+  return null;
 }
 function xLogExact(q, B) { if (q < 1n) return -1; let k = 0; while (q % B === 0n) { q /= B; k++; } return q === 1n ? k : -1; }
 function xPillai(X, opts = {}) {
@@ -5002,7 +5124,7 @@ return {
   // parsing & problems
   parseEquation, buildProblem, eqTex, termsTex, termsText, varTex, tdeg, isHomog, grechukSize, formPlusConst, usedVars,
   // analysis
-  classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, definiteBox, formSplit, sturmAbove, realRootBound, twoIsogenyDescent, evenQuartic, orderBound, lineFamily, prodSplit, familyFinder, upResultant, xFamily, fpToTerms, binomialThue, xLebesgueNagell, linSplit, qrProductObstruction, padicDescent, discSquare, rungeSquares, twoQuadricShape, bgcd, isqrt, gfShape, gfStatus, gfCandidates, verify, parseAssignment, checkConstraints,
+  classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, definiteBox, formSplit, sturmAbove, realRootBound, twoIsogenyDescent, evenQuartic, orderBound, lineFamily, prodSplit, familyFinder, upResultant, xFamily, fpToTerms, binomialThue, xLebesgueNagell, xStormer, xParityFactor, linSplit, qrProductObstruction, padicDescent, discSquare, rungeSquares, vietaDescent, twoQuadricShape, bgcd, isqrt, gfShape, gfStatus, gfCandidates, verify, parseAssignment, checkConstraints,
   solveLinearZ, pellFundamental, pellBySquare, log10Big, cattleHerd, CATTLE_V, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
   xFactBound, xFactNotes, xFactSum, factBig, kempner,
   KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,

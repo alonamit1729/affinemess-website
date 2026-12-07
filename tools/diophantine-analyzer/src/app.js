@@ -1342,6 +1342,10 @@ function quickSolvers() {
         cert: `${bt.g !== '1' ? `Dividing by $${bt.g}$, the` : 'The'} equation is $${F}$. A solution with ${V[0]} and ${V[1]} both nonzero gives positive integers $X = |${V[0]}|$, $Y = |${V[1]}|$ with $|${bt.A.replace('-', '')}X^{${nn}} - ${bt.B.replace('-', '')}Y^{${nn}}| = 1$ (if the two terms had the same sign, the left side would be at least 2). ` +
           (bt.trivialAB ? `Two different positive $${nn}$th powers differ by more than $1$, so there is no such solution.` : `By Bennett's theorem this has at most one solution in positive integers, and the Analyzer found it: $(X, Y) = (${bt.positive.join(', ')})$. So the solutions are the sign choices of $(${bt.positive.join(', ')})$ that satisfy the equation, together with those having a zero coordinate.`) });
     } }
+  if (!C.final && !C.verdict && P.domain === 'Z' && S.cons.positive && P.eqs.length === 1 && P.vars.length === 3) { let vd = null; try { vd = DE.vietaDescent(P); } catch (e) { console.warn('Vieta', e); }
+    if (vd && !vd.fundamental.length) { const V = P.vars.map(DE.varTex);
+      Object.assign(C, { final: true, verdict: 'none', solutions: [], vieta: vd,
+        cert: `Vieta jumping. The equation is symmetric and quadratic in each variable with leading coefficient $${vd.a}$. Take a positive solution with $${V[0]} \\ge ${V[1]} \\ge ${V[2]}$ and $${V[0]}$ largest; the other root $${V[0]}'$ of the quadratic in $${V[0]}$ is an integer (the sum of the roots is an integer) and positive (their product is a positive polynomial in $${V[1]}, ${V[2]}$ divided by $${vd.a}$). If $${V[0]}' < ${V[0]}$, replacing $${V[0]}$ by $${V[0]}'$ gives a positive solution with a smaller sum, so descending ends at a fundamental solution, where $${V[1]} \\le ${V[0]} \\le ${V[0]}'$. There, putting $${V[0]} = ${V[1]}$ into the equation gives a value $\\ge 0$ ($${V[1]}$ is not between the roots) and $${V[1]}$ lies left of the vertex. Substituting $${V[2]} = Z + t$, $${V[1]} = ${V[2]} + s$ shows by coefficient signs that one of these fails for every $${V[2]} \\ge ${vd.Z}$${vd.bounds.length ? `, and for each smaller $${V[2]}$ the same test bounds $${V[1]}$ (${vd.bounds.map(b => `$${V[2]} = ${b[0]}$: $${V[1]} < ${b[1]}$`).join(', ')}); every remaining case was solved exactly, and none is a fundamental solution` : ''}. So there is no fundamental solution, hence no positive solution at all.` }); } }
   if (!C.final && !C.verdict && P.domain === 'Z' && P.eqs.length === 1 && P.vars.length === 2) { let rg = null; try { rg = DE.rungeSquares(P); } catch (e) { console.warn('Runge', e); }
     if (rg) { const V = P.vars.map(DE.varTex), x = V[rg.ix], y = V[rg.iy]; const Yt = rg.k === 1 ? y : `${y}^{${rg.k}}`;
       const poly = cs => DE.termsTex(cs.map((c, i) => ({ c: BigInt(c), e: P.vars.map((_, j) => j === rg.ix ? i : 0) })).filter(t => t.c).reverse(), P.vars);
@@ -2605,6 +2609,8 @@ function renderSolutions() {
 function runExpo(X) {
   if (X.hasFact) { runFact(X); return; }
   const E = S.X = { X, cat: DE.xCatalan(X), mplan: DE.xMordellPlan(X), pshape: DE.xPillaiShape(X), ln: DE.xLebesgueNagell(X) };
+  try { E.stormer = DE.xStormer(X); } catch (e) { E.stormer = null; console.warn('Stormer', e); }
+  try { E.pf = E.stormer ? null : DE.xParityFactor(X); } catch (e) { E.pf = null; console.warn('parity factor', e); }
   E.mres = expoMordell(E);
   E.notes = DE.xNotes(X, { mordell: E.mplan, catalan: !!E.cat, pillai: E.pshape ? { shape: E.pshape } : null });
   S.code = DE.xCodeFor(X, { mordell: E.mplan });
@@ -2709,6 +2715,8 @@ function expoSolutions() {
   if (E.cat) E.cat.sample.forEach(v => add(v, 'theorem'));
   if (E.mres && E.mres.solutions) E.mres.solutions.forEach(v => add(v, 'complete'));
   if (E.ln) E.ln.solutions.forEach(v => add(v, 'complete'));
+  if (E.stormer) E.stormer.solutions.forEach(v => add(v, 'complete'));
+  if (E.pf) E.pf.solutions.forEach(v => add(v, 'complete'));
   if (E.pillai && E.pillai.sols) E.pillai.sols.forEach(v => add(v, 'complete'));
   if (E.fbound && E.fbound.done) E.fbound.sols.forEach(v => add(v, 'complete'));
   if (E.search) E.search.solutions.forEach(v => add(v, 'search'));
@@ -2751,6 +2759,15 @@ function expoVerdict() {
       cert: `This is the Lebesgue–Nagell equation $${V[L.x]}^2 + ${L.D} = ${V[L.y]}^k$ with $k = ${e}$. For $k \\ge 3$ every solution is in the table of Bugeaud–Mignotte–Siksek (2006), who solved it for all $1 \\le D \\le 100$ by combining linear forms in logarithms with the modular method${L.c === 2 ? `; for $k = 2$, $(${V[L.y]} - ${V[L.x]})(${V[L.y]} + ${V[L.x]}) = ${L.D}$ leaves finitely many cases, all checked` : ''}. Each listed solution was checked by substitution.` }; }
   if (E.pillai && E.pillai.done) return { b: n ? 'complete' : 'none', basis: 'verified', t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: 'Proof: ' + expoPillaiText(E) };
   if (E.fbound && E.fbound.done) return { b: n ? 'complete' : 'none', basis: 'verified', t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: 'Proof: ' + factBoundText(E) };
+  if (E.stormer && !(r.local && r.local.obstruction)) { const St = E.stormer; const dd = St.d;
+    return { b: n ? 'complete' : 'none', basis: 'cited', relies: ["Lehmer's theorem (1964) on Størmer's problem: a solution of $x^2 - Dy^2 = 1$ whose $y$ has only prime factors $\\le P$ is among the first $\\max(3, (P+1)/2)$ powers of the fundamental solution"], t: n ? `Complete: ${nSol(n)}.` : 'No solutions.',
+      cert: `Both sides are built from the primes ${St.primes.join(', ')} only, and they differ by $${dd}$: so they are a pair $(B, B + ${dd})$ of numbers with no prime factor above $${St.primes[St.primes.length - 1]}$. Writing $B(B + ${dd}) = Dz^2$ with $D$ squarefree, $(x, y) = ${dd === '1' ? '(2B + 1, 2z)' : '(B + 1, z)'}$ solves the Pell equation $x^2 - Dy^2 = 1$, with $D > 1$ a product of these primes and $y$ built from them too. Størmer (1897) showed there are finitely many such pairs, and Lehmer (1964) that each is among the first $${St.J}$ powers of the fundamental solution. The Analyzer solved all ${St.pellCount} Pell equations and found every such pair (${St.pairs.length} of them: $B = ${St.pairs.slice(0, 30).join(', ')}${St.pairs.length > 30 ? ', \\dots' : ''}$), then matched each against the two sides${n ? '' : '; none fits'}.` }; }
+  if (E.pf && !(r.local && r.local.obstruction)) { const F = E.pf, V = E.X.vars.map(DE.varTex); const [a, b, c] = [V[F.A], V[F.B], V[F.C]];
+    const sqB = F.bHalf === 1 ? `$${F.b}^{${b}}$ is a square` : `$${b}$ is even (an odd $${b}$ leaves no solution modulo $${F.bWhy}$)`;
+    const sqC = F.cHalf === 1 ? `$${F.c}^{${c}}$ is a square` : `$${c}$ is even (an odd $${c}$ leaves no solution modulo $${F.cWhy}$)`;
+    const wv = (x, h) => h === 2 ? `${x}/2` : x;
+    return { b: n ? 'complete' : 'none', basis: 'cited', relies: ["Lehmer's theorem (1964) on Størmer's problem, for the equation $c^w - b^v = 1$"], t: n ? `Complete: ${nSol(n)}.` : 'No solutions.',
+      cert: `With positive exponents, ${sqC}, and ${sqB}. Put $w = ${wv(c, F.cHalf)}$, $v = ${wv(b, F.bHalf)}$: then $${F.p}^{${a}} = (${F.c}^w - ${F.b}^v)(${F.c}^w + ${F.b}^v)$. Both factors are powers of $${F.p}$, and their greatest common divisor divides $2 \\cdot ${F.b}^v$, which $${F.p}$ does not divide, so the smaller factor is $1$: $${F.c}^w - ${F.b}^v = 1$. That equation's solutions with $w, v \\ge 1$ are ${F.sub.length ? F.sub.map(q => `$(w, v) = (${q[0]}, ${q[1]})$`).join(', ') : 'none'} (Størmer's problem, solved by Lehmer's Pell method), and then $${F.p}^{${a}} = ${F.c}^w + ${F.b}^v$ fixes $${a}$.` }; }
   if (E.fsum && E.search) { const f = E.fsum; return { b: 'complete', basis: 'verified', t: `Complete: ${nSol(n)}.`, cert: `Proof: say $${f.x} \\le ${f.y}$. Since $${f.z}! > ${f.y}!$, $${f.z} \\ge ${f.y} + 1$, so $${f.z}! \\ge (${f.y} + 1)\\,${f.y}!$, while $${f.x}! + ${f.y}! \\le 2 \\cdot ${f.y}!$. Hence $${f.y} \\le 1$, so $${f.z}! = ${f.x}! + ${f.y}! = 2$ and $${f.z} = 2$; the search covered these values.` }; }
   if (E.notes && E.notes.some(x => x.id === 'factsq') && E.search) return { b: 'complete', basis: 'cited', relies: ["Bertrand's postulate (a prime between n/2 and n)"], t: `Complete: ${nSol(n)}.`, cert: 'For $n \\ge 2$ a prime $p$ with $n/2 < p \\le n$ divides $n!$ exactly once, so $n!$ is not a square; the solutions with $n \\le 1$ are listed.' };
   if (E.fam) return { b: 'complete', basis: 'verified', t: 'Infinitely many solutions: ' + xFamilyText(E), cert: '' };
