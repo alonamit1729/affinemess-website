@@ -75,7 +75,7 @@ async def main():
         for eqs, d, cs in [(['x^2+y^2+z^2=0'], 'Z', ['positive']), (['y^3+x*y=x^4+x+2'], 'Z', []), (['y^3+x*y-y=x^4+4'], 'Z', []), (['x^3+y^3+z^3=5'], 'Z', []), (['y^2=x^3-2'], 'Q', []), (['x^4-y^3=17'], 'Z', []), (['x^2+y^2+z^2=0'], 'Z', ['positive'])]:
             await pg.evaluate(f"window.__dio.load({_j.dumps(eqs)}, '{d}', {_j.dumps(cs)})"); await settle(pg)
             c = await pg.evaluate('window.__dio.card()'); e = list(V.iter_errors(c)) if c else ['no card']
-            check(not e and c['schema_version'] == '1.3', f'card for {eqs[0]} over {d} matches the schema ' + str([getattr(x, 'message', x) for x in e[:2]]))
+            check(not e and c['schema_version'] == '1.4', f'card for {eqs[0]} over {d} matches the schema ' + str([getattr(x, 'message', x) for x in e[:2]]))
         import subprocess, tempfile  # congruent numbers: the card's claim validates and replays (triangle, Tunnell, Selmer rank)
         for eqs, d, want in [(['a^2+b^2=c^2', 'ab=314'], 'Q', 'verified'), (['a^2+b^2=c^2', 'ab=34'], 'Q', 'cited'), (['y^2=x^3-x'], 'Q', 'cited'), (['a^2+b^2=c^2', 'ab=274'], 'Q', 'conditional')]:
             await pg.evaluate(f"window.__dio.load({_j.dumps(eqs)}, '{d}', [])"); s = await settle(pg)

@@ -335,7 +335,150 @@ def check_descent(c):  # 2-isogeny descent: y^2 = x^3 + A x^2 + B x and y^2 = x^
     report(A2 == -2 * A and B2 == A * A - 4 * B and B != 0 and B2 != 0, f'the curves y^2 = x^3 + {A}x^2 + {B}x and y^2 = x^3 + {A2}x^2 + {B2}x are 2-isogenous and smooth')
     n1 = side(A, B, c['image'], 'alpha'); n2 = side(A2, B2, c['image_isogenous'], "alpha'")
     report(n1 * n2 == 2 ** (int(c['rank']) + 2), f'2^(r+2) = {n1} * {n2}, so r = {c["rank"]}')
-    report(None, f"the model's link to the equation (Weierstrass {c['weierstrass']}) and the torsion group {c['torsion']} are not replayed")
+    if 'quartic' not in c:
+        report(None, f"the model's link to the equation (Weierstrass {c['weierstrass']}) and the torsion group {c['torsion']} are not replayed"); return
+    q = c['quartic']; a, b, cc, s = (int(q[k]) for k in 'abcs')
+    if dom != 'Z' or len(eqs) != 1: report(False, 'the even-quartic claim needs one integer equation'); return
+    X, Z = loc[q['x']], loc[q['z']]; Y = loc[q['y']] if q.get('y') else sp.Integer(1)
+    report(sp.expand(s * eqs[0] - (s * s * Z**2 - (a * X**4 + b * X**2 * Y**2 + cc * Y**4))) == 0, f'with W = {s}*{q["z"]} the equation is W^2 = {a}X^4 + {b}X^2Y^2 + {cc}Y^4')
+    report(A == b and B == a * cc, f'(X : Y : W) -> (u, v) = (aX^2/Y^2, aXW/Y^3) maps it to y^2 = x^3 + {A}x^2 + {B}x')
+    # torsion by Nagell-Lutz: integer points with y = 0 or y^2 | disc, of finite order
+    disc = 16 * B * B * (A * A - 4 * B)
+    def add(P1, P2):
+        if P1 is None: return P2
+        if P2 is None: return P1
+        (x1, y1), (x2, y2) = P1, P2
+        if x1 == x2 and y1 == -y2: return None
+        l = (3 * x1 * x1 + 2 * A * x1 + B) / (2 * y1) if P1 == P2 else (y2 - y1) / (x2 - x1)
+        x3 = l * l - A - x1 - x2; return (x3, -(y1 + l * (x3 - x1)))
+    tors = []
+    ys = [0] + [y for y in range(1, math.isqrt(abs(disc)) + 1) if disc % (y * y) == 0]
+    for y in ys:
+        for x in sp.polys.polytools.real_roots(sp.Poly(sp.Symbol('t')**3 + A * sp.Symbol('t')**2 + B * sp.Symbol('t') - y * y)):
+            if not x.is_integer: continue
+            x = int(x)
+            for yy in {y, -y}:
+                P0 = (Fraction(x), Fraction(yy)); Pk = P0; fin = False
+                for _ in range(12):
+                    Pk = add(Pk, P0)
+                    if Pk is None: fin = True; break
+                    if Pk[0].denominator != 1: break
+                if fin and P0 not in tors: tors.append(P0)
+    claimed = sorted((Fraction(int(t[0])), Fraction(int(t[1]))) for t in q['torsion'])
+    report(sorted(tors) == claimed, f'the affine torsion points are exactly {[(int(t[0]), int(t[1])) for t in sorted(tors)]} (Nagell-Lutz), so E(Q) has {len(tors) + 1} points')
+    # pull back: every point of E(Q) with u != 0 gives X/Y = t, t^2 = u/a, W/Y^2 = v/(a t); u = 0 needs X = 0
+    pts = set()
+    if a > 0 and math.isqrt(a) ** 2 == a: r = math.isqrt(a); pts |= {(1, 0, r), (1, 0, -r)}
+    for (u, v) in tors:
+        if u == 0:
+            if cc >= 0 and math.isqrt(cc) ** 2 == cc: r = math.isqrt(cc); pts |= {(0, 1, r), (0, 1, -r)}
+            continue
+        t2 = u / a
+        if t2 < 0: continue
+        nn, dd = math.isqrt(t2.numerator), math.isqrt(t2.denominator)
+        if nn * nn != t2.numerator or dd * dd != t2.denominator: continue
+        for sg in (1, -1):
+            M, e = sg * nn, dd; N = v * e**3 / (a * M)
+            if N.denominator == 1: pts.add((M, e, int(N)))
+    claimedp = {tuple(int(t) for t in p) for p in q['points']}
+    report(pts == claimedp, f'pulling back gives exactly the points (X : Y : W) = {sorted(pts)}, primitive in (X, Y)')
+
+def check_product_split(c):  # C^(n-1) (f + s) = prod F_v(x_v): each factor value divides N
+    if dom != 'Z' or len(eqs) != 1: report(None, 'not a single integer equation'); return
+    f = eqs[0]; N = int(c['N']); vs = [loc[v] for v in c['vars']]
+    Fs = [sum(int(a) * v**k for k, a in enumerate(cs)) for v, cs in zip(vs, c['factors'])]
+    prod = sp.expand(sp.Mul(*Fs)); lam = sp.cancel((prod - N) / f)
+    report(lam.is_number and lam != 0, f'the equation is equivalent to {" * ".join("(" + str(F) + ")" for F in Fs)} = {N} (the difference is {lam} times the equation)')
+    if not (lam.is_number and lam != 0): return
+    if N == 0: report(None, 'the zero product case is not replayed'); return
+    ds = sp.divisors(abs(N)); opts = []
+    for v, F in zip(vs, Fs):
+        o = []
+        for d0 in ds:
+            for d in (d0, -d0):
+                for r in int_roots(sp.expand(F - d), v) or []: o.append((r, d))
+        opts.append(o)
+    sols = []
+    def dfs(q, rem, vals):
+        if q == len(vs) - 1:
+            for r, d in opts[q]:
+                if d == rem: sols.append(vals + [r])
+            return
+        for r, d in opts[q]:
+            if rem % d == 0: dfs(q + 1, rem // d, vals + [r])
+    dfs(0, N, [])
+    order = [X.index(v) for v in vs]; listed = listed_set(); missing = []; kept = 0
+    for w in sols:
+        vals = [None] * len(X)
+        for i, x in zip(order, w): vals[i] = sp.Integer(x)
+        if ok_point(vals): continue
+        kept += 1
+        key = tuple(str(t) for t in vals)
+        if key not in listed: missing.append(key)
+    report(not missing and kept == len(listed), f'running through the divisors of {N} gives {len(sols)} integer solutions, {kept} meeting the constraints, and they are exactly the ones on the card' if not missing and kept == len(listed) else f'mismatch: {len(missing)} missing, {kept} found vs {len(listed)} listed')
+
+def check_order_bound(c):  # bounding by size: rerun the whole case tree with SymPy
+    if dom != 'Z' or len(eqs) != 1: report(None, 'not a single integer equation'); return
+    f = eqs[0]; order = [loc[v] for v in c['order']]; lo = int(c['lower']); n = len(order)
+    block = {}
+    for i, b in enumerate(c.get('blocks', [])):
+        for v in b: block[loc[v]] = i
+    for b in c.get('blocks', []):  # the equation must be symmetric in each block
+        for u, w in zip(b, b[1:]):
+            g = sp.expand(f.subs({loc[u]: loc[w], loc[w]: loc[u]}, simultaneous=True))
+            if g != f and g != -f: report(False, f'the equation is not symmetric in {u}, {w}'); return
+    report(True, f"symmetric in each block {c.get('blocks', [])}, so the variables of a block may be taken in increasing order")
+    S = sp.symbols(f'_s0:{n}')
+    def prev(q):
+        for r in range(q - 1, -1, -1):
+            if order[q] in block and block.get(order[r]) == block[order[q]]: return r
+        return -1
+    def definite(expr):
+        P = sp.Poly(sp.expand(expr), *S); cs = P.coeffs(); c0 = P.coeff_monomial(1)
+        return c0 != 0 and all((x > 0) == (c0 > 0) for x in cs if x != 0)
+    sols, cases, ok = [], 0, True
+    def rec(pos, val):
+        nonlocal cases, ok
+        if not ok: return
+        cases += 1; v = order[pos]; pr = prev(pos); L = val[order[pr]] if pr >= 0 else lo
+        if pos == n - 1:
+            rs = int_roots(sp.expand(f.subs({order[q]: val[order[q]] for q in range(pos)})), v)
+            if rs is None: ok = False; return
+            for r in rs:
+                if r >= L: w = dict(val); w[v] = r; sols.append(w)
+            return
+        B = None
+        for b in range(L, L + 401):
+            sub = {}
+            for q in range(n):
+                u = order[q]
+                if q < pos: sub[u] = val[u]
+                elif q == pos: sub[u] = b + S[q]
+                else:
+                    same = u in block and block.get(u) == block.get(v)
+                    pq = prev(q); fixed = pq >= 0 and pq < pos
+                    sub[u] = (b + S[pos] + S[q]) if same else ((val[order[pq]] if fixed else lo) + S[q])
+            if definite(f.subs(sub, simultaneous=True)): B = b; break
+        if B is None: ok = False; return
+        for x in range(L, B):
+            w = dict(val); w[v] = x; rec(pos + 1, w)
+    rec(0, {})
+    if not ok: report(False, 'a step of the bounding argument does not go through'); return
+    listed = listed_set(); found, missing = 0, []
+    for w in sols:
+        for perm in itertools.permutations(range(n)):
+            vals = [None] * n
+            for i, x in enumerate(X): vals[i] = w[x]
+            # apply the block symmetries: permute values only inside blocks
+            ok2 = all(block.get(X[i]) == block.get(X[perm[i]]) and (X[i] in block) or i == perm[i] for i in range(n))
+            if not ok2: continue
+            vv = [sp.Integer(vals[perm[i]]) for i in range(n)]
+            if ok_point(vv): continue
+            key = tuple(str(t) for t in vv)
+            if key in listed: found += 1
+            else: missing.append(key)
+    missing = sorted(set(missing))
+    report(not missing, f'{cases} cases rechecked with SymPy; every solution they give (with the block symmetries) is on the card' if not missing else f'missing from the card: {missing[:5]}')
 
 print(f"Problem ({dom}{', ' + ', '.join(sorted(cons)) if cons else ''}): " + '; '.join(prob['equations']))
 v = card['verdict']
@@ -344,7 +487,7 @@ for c in card['claims']:
     print(f"- {c['kind']} ({c['basis']}): {c['statement']}")
     fn = {'solutions': check_solutions, 'congruence': check_congruence, 'quadratic-certificate': check_quadratic, 'reciprocity-certificate': check_reciprocity,
           'classification': check_classification, 'search': check_search, 'congruent-number': check_congruent,
-          'bounded-region': check_bounded_region, 'two-isogeny-descent': check_descent, 'form-split': check_form_split}.get(c['kind'])
+          'bounded-region': check_bounded_region, 'two-isogeny-descent': check_descent, 'order-bound': check_order_bound, 'product-split': check_product_split, 'form-split': check_form_split}.get(c['kind'])
     if fn: fn(c)
     else: report(None, c.get('replayed') or 'not replayable: ' + c['basis'])
 print('FAILED' if fails else 'All replayed checks passed.')

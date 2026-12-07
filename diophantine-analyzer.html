@@ -1159,6 +1159,192 @@ function twoIsogenyDescent(a1, a2, a3, a4, a6) {
   return { rank: r, A: String(A), B: String(B), A2: String(A2), B2: String(B2), e: String(e), n1: I1.n, n2: I2.n, rows1: I1.rows, rows2: I2.rows };
 }
 
+/* ================= Bounding by size (positive or nonnegative variables) =================
+   The olympiad argument "assume x <= y <= z; then x is small": for the variable being bounded, substitute x = B + s and
+   every later variable as (its lower bound) + t, where a variable in the same symmetry block as x gets lower bound x
+   itself (ordering inside a block is free). If the expanded polynomial in s, t has all coefficients of one sign and a
+   nonzero constant term, it cannot vanish for s, t >= 0, so x < B. Fix x, recurse; the last variable is solved exactly. */
+function obExpand(terms, subs, n) { // subs[k]: { c: BigInt const, v: [indices of new vars with coefficient 1] }; returns Map key -> BigInt
+  let out = new Map();
+  const mulLin = (P, sub) => { const R2 = new Map(); for (const [k, c] of P) { const e = k ? k.split(',').map(Number) : new Array(n).fill(0);
+      if (sub.c) { const kk = e.join(','); R2.set(kk, (R2.get(kk) || 0n) + c * sub.c); }
+      for (const j of sub.v) { const e2 = e.slice(); e2[j]++; const kk = e2.join(','); R2.set(kk, (R2.get(kk) || 0n) + c); } }
+    return R2; };
+  for (const t of terms) {
+    let P = new Map([[new Array(n).fill(0).join(','), t.c]]);
+    for (let k = 0; k < n; k++) for (let r = 0; r < t.e[k]; r++) P = mulLin(P, subs[k]);
+    for (const [k, c] of P) out.set(k, (out.get(k) || 0n) + c);
+  }
+  return out;
+}
+function obDefinite(M, n) { // all coefficients one sign, constant term nonzero
+  const z = new Array(n).fill(0).join(','); const c0 = M.get(z) || 0n; if (c0 === 0n) return false;
+  const pos = c0 > 0n; for (const c of M.values()) if (c !== 0n && (c > 0n) !== pos) return false; return true;
+}
+function orderBound(P, opts = {}) {
+  if (P.domain !== 'Z' || P.eqs.length !== 1) return null;
+  const C = P.constraints || {}; if (!C.positive && !C.nonneg) return null;
+  const n = P.vars.length; if (n < 2 || n > 5) return null;
+  const eq = P.eqs[0]; if (eq.deg < 2) return null;
+  const lo = C.positive ? 1n : 0n;
+  const G = permGroup(P); const blockOf = new Array(n).fill(-1); G.blocks.forEach((b, i) => b.forEach(v => { blockOf[v] = i; }));
+  // order: block members consecutive; within a block x_first <= x_next <= ...
+  const order = []; const seenB = new Set(); for (let v = 0; v < n; v++) { if (blockOf[v] < 0) order.push(v); else if (!seenB.has(blockOf[v])) { seenB.add(blockOf[v]); order.push(...G.blocks[blockOf[v]]); } }
+  const deadline = Date.now() + (opts.timeMs || 4000); let nodes = 0, maxB = 0n;
+  const sols = []; let fail = null;
+  const prevInBlock = (pos) => { const v = order[pos]; for (let q = pos - 1; q >= 0; q--) if (blockOf[order[q]] >= 0 && blockOf[order[q]] === blockOf[v]) return order[q]; return -1; };
+  const lowerOf = (pos, val) => { const pv = prevInBlock(pos); return pv >= 0 ? val[pv] : lo; };
+  const testB = (pos, val, B) => { // no solution with x_order[pos] >= B, given fixed val for order[0..pos-1]
+    const subs = new Array(n); const v0 = order[pos];
+    for (let q = 0; q < n; q++) { const v = order[q];
+      if (q < pos) subs[v] = { c: val[v], v: [] };
+      else if (q === pos) subs[v] = { c: B, v: [v] };
+      else { const sameBlock = blockOf[v] >= 0 && blockOf[v] === blockOf[v0]; const pv = prevInBlock(q); const fixedPrev = pv >= 0 && order.indexOf(pv) < pos; subs[v] = sameBlock ? { c: B, v: [v0, v] } : { c: fixedPrev ? val[pv] : lo, v: [v] }; } }
+    return obDefinite(obExpand(eq.terms, subs, n), n); };
+  const rec = (pos, val) => {
+    if (fail) return; if (Date.now() > deadline) { fail = 'time'; return; } if (++nodes > 200000) { fail = 'size'; return; }
+    const v = order[pos], L = lowerOf(pos, val);
+    if (pos === n - 1) { // solve exactly
+      const co = collectIn(eq, v); const xs = new Array(n).fill(0n); for (let q = 0; q < pos; q++) xs[order[q]] = val[order[q]];
+      const c = Array.from({ length: co.length }, (_, k) => co[k] ? evalTermsIntPartial(co[k], xs, v) : 0n);
+      if (uTrim(c).length === 0) { fail = 'free'; return; }
+      const rr = uIntRoots(c, true); if (uTrim(c).length > 3 && !rr.exact) { fail = 'roots'; return; }
+      for (const r of rr.roots) if (r >= L) { const w = xs.slice(); w[v] = r; sols.push(w); }
+      return; }
+    let B = null; for (let b = L; b <= L + 400n; b++) { if (testB(pos, val, b)) { B = b; break; } if (Date.now() > deadline) { fail = 'time'; return; } }
+    if (B === null) { fail = 'unbounded'; return; }
+    if (B - L > maxB) maxB = B - L;
+    for (let x = L; x < B; x++) { const w = val.slice(); w[v] = x; rec(pos + 1, w); if (fail) return; }
+  };
+  rec(0, new Array(n).fill(0n));
+  if (fail) return null;
+  const out = [], seen = new Set();
+  for (const w of sols) for (const g of G.perms) { const u = applyPerm(w, g); const k = u.join(','); if (seen.has(k)) continue; seen.add(k); const val = u.map(z => R(z)); if (verify(P, val).ok) out.push(val.map(rstr)); }
+  const names = order.map(v => varTex(P.vars[v]));
+  const ordTex = G.blocks.length ? G.blocks.map(b => b.map(v => varTex(P.vars[v])).join(' \\le ')).join(',\\ ') : '';
+  return { solutions: out, complete: true, nodes, order: order.map(v => P.vars[v]), blocks: G.blocks.map(b => b.map(v => P.vars[v])), lo: String(lo),
+    reason: `the variables are ${C.positive ? 'positive' : 'nonnegative'}${ordTex ? ` and the equation is symmetric, so we may assume $${ordTex}$` : ''}. Bounding by size: for each variable in turn ($${names.join(', ')}$), with the earlier ones fixed, substituting $x = B + s$ for it and (lower bound) $+ t$ for each later variable gives a polynomial in $s, t \\ge 0$ whose coefficients all have one sign and whose constant term is nonzero, so it never vanishes and the variable is below $B$; the last variable is solved exactly. ${nodes} cases were checked` };
+}
+
+/* An obvious one-parameter family: a substitution x_j = c x_i + b (c = +-1, |b| <= 2) or x_i = k (|k| <= 2) that makes every
+   equation vanish identically. The remaining variables are free; returns the substitution and sample members that meet the
+   constraints for large parameter values (linear forms keep their sign, denominators have finitely many roots). */
+function prodSplit(P) { // f = 0 with C^(n-1) (f + s) = prod_v F_v(x_v): every F_v(x_v) divides N = s C^(n-1)
+  if (P.domain !== 'Z' || P.eqs.length !== 1) return null; const n = P.vars.length; if (n < 2 || n > 6) return null;
+  const ts = P.eqs[0].terms; const T = new Map(); for (const t of ts) { const k = t.e.join(','); T.set(k, (T.get(k) || 0n) + t.c); }
+  const nz = e => e.reduce((m, x, q) => x ? m.concat(q) : m, []);
+  const f0 = T.get(Array(n).fill(0).join(',')) || 0n;
+  const pure = [...Array(n)].map(() => []); for (const t of ts) { const z = nz(t.e); if (z.length === 1) pure[z[0]][t.e[z[0]]] = (pure[z[0]][t.e[z[0]]] || 0n) + t.c; }
+  const cands = new Set();
+  for (const t of ts) { const z = nz(t.e); if (z.length !== 2 || !t.c) continue; const [u, v] = z; const a = pure[u][t.e[u]], b = pure[v][t.e[v]]; if (!a || !b) continue; if ((a * b) % t.c === 0n) cands.add(String((a * b) / t.c)); }
+  for (const cs of cands) { const C = BigInt(cs); if (!C) continue; const shift = C - f0;
+    const Fv = pure.map(p => { const c = [C]; for (let k = 1; k < p.length; k++) c[k] = p[k] || 0n; return c; });
+    if (Fv.some(c => c.length < 2)) continue;
+    const Cn = C ** BigInt(n - 1); let ok = true; let combos = 1; for (const c of Fv) combos *= c.length; if (combos > 20000) continue;
+    const seen = new Set(); const rec = (q, e, prod) => { if (!ok) return; if (q === n) { const k = e.join(','); seen.add(k); const want = prod; const have = (k === Array(n).fill(0).join(',') ? C : (T.get(k) || 0n)) * Cn; if (want !== have) ok = false; return; }
+      for (let k = 0; k < Fv[q].length; k++) { if (!Fv[q][k]) continue; rec(q + 1, e.concat(k), prod * Fv[q][k]); } };
+    rec(0, [], 1n); if (!ok) continue;
+    for (const [k, c] of T) if (c && !seen.has(k) && k !== Array(n).fill(0).join(',')) { ok = false; break; } if (!ok) continue;
+    let N = shift * Cn; // normalize: F_v primitive with positive leading coefficient
+    for (const c of Fv) { let g = c.reduce((a, b) => bgcd(a, b < 0n ? -b : b), 0n); if (c[c.length - 1] < 0n) g = -g; for (let k = 0; k < c.length; k++) c[k] /= g;
+      if (N % g) return { shift: String(shift), C: String(C), N: String(N), factors: Fv.map(c => c.map(String)), all: 0, solutions: [], indivisible: true }; N /= g; }
+    if (N === 0n) { const anyRoot = Fv.some(c => uIntRoots(c).roots.length); return { shift: String(shift), C: String(C), N: '0', factors: Fv.map(c => c.map(String)), solutions: anyRoot ? null : [], zero: true }; }
+    const ds = divisors(N < 0n ? -N : N, 20000); if (!ds) return null;
+    const opts = Fv.map(c => { const o = []; for (const d0 of ds) for (const d of [d0, -d0]) { const cc = c.slice(); cc[0] -= d; for (const r of uIntRoots(cc, true).roots) o.push([r, d]); } return o; });
+    const sols = []; let nodes = 0;
+    const dfs = (q, rem, vals) => { if (++nodes > 2e6) throw new Error('too many'); if (q === n - 1) { for (const [r, d] of opts[q]) if (d === rem) sols.push(vals.concat(r)); return; }
+      for (const [r, d] of opts[q]) if (rem % d === 0n) dfs(q + 1, rem / d, vals.concat(r)); };
+    try { dfs(0, N, []); } catch (e) { return null; }
+    const out = sols.map(v => v.map(String)).filter(v => verify(P, v.map(x => R(BigInt(x)))).ok);
+    return { shift: String(shift), C: String(C), N: String(N), factors: Fv.map(c => c.map(String)), all: sols.length, solutions: out };
+  }
+  return null;
+}
+function lineFamily(P) {
+  if (P.domain !== 'Z' || P.constraints.primitive) return null;
+  const n = P.vars.length; if (n < 2 || n > 6) return null;
+  const subsTry = []; // [{ map: k -> {c, i, b} | {k} }]
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j) for (const c of [1n, -1n]) for (const b of [0n, 1n, -1n, 2n, -2n]) subsTry.push({ j, c, i, b });
+  for (let j = 0; j < n; j++) for (const k of [0n, 1n, -1n, 2n, -2n]) subsTry.push({ j, k });
+  const vanish = sb => P.eqs.every(eq => { // substitute into the terms and check identically zero
+    const M = new Map();
+    for (const t of eq.terms) { let poly = new Map([[t.e.map((x, q) => q === sb.j ? 0 : x).join(','), t.c]]);
+      for (let r = 0; r < t.e[sb.j]; r++) { const nx = new Map(); for (const [k, c] of poly) { const e = k.split(',').map(Number);
+          if (sb.k !== undefined) { if (sb.k) nx.set(k, (nx.get(k) || 0n) + c * sb.k); }
+          else { const e2 = e.slice(); e2[sb.i]++; const k2 = e2.join(','); nx.set(k2, (nx.get(k2) || 0n) + c * sb.c); if (sb.b) nx.set(k, (nx.get(k) || 0n) + c * sb.b); } }
+        poly = nx; }
+      for (const [k, c] of poly) M.set(k, (M.get(k) || 0n) + c); }
+    for (const c of M.values()) if (c !== 0n) return false; return true; });
+  for (const sb of subsTry) {
+    if (!vanish(sb)) continue;
+    // members: the parameter (x_i, or every other variable) large; other free variables 1, 2, ...
+    const member = (T, off) => { const v = new Array(n).fill(0n); let w = 0n; for (let q = 0; q < n; q++) { if (q === sb.j) continue; v[q] = (sb.k === undefined && q === sb.i) ? T : T + off * 7n + (w++) * 3n + 1n; }
+      v[sb.j] = sb.k !== undefined ? sb.k : sb.c * v[sb.i] + sb.b; return v; };
+    const okAt = (T, off) => { const v = member(T, off); return verify(P, v.map(z => R(z))).ok; };
+    const ts = [10n ** 6n, 10n ** 6n + 1n, 10n ** 9n];
+    if (!ts.every(T => okAt(T, 0n))) continue;
+    const V = P.vars.map(varTex);
+    const rel = sb.k !== undefined ? `${V[sb.j]} = ${sb.k}` : `${V[sb.j]} = ${sb.c < 0n ? '-' : ''}${V[sb.i]}${sb.b > 0n ? ' + ' + sb.b : sb.b < 0n ? ' - ' + (-sb.b) : ''}`;
+    const sample = []; for (let T = 1n; T <= 40n && sample.length < 12; T++) { const v = member(T, 0n); if (verify(P, v.map(z => R(z))).ok) sample.push(v.map(String)); }
+    return { rel, j: sb.j, sample, free: P.vars.filter((_, q) => q !== sb.j) };
+  }
+  return null;
+}
+
+/* ================= z^2 = a x^4 + b x^2 y^2 + c y^4 via 2-isogeny descent =================
+   With d = a this is the quartic N^2 = d M^4 + A M^2 e^2 + (B/d) e^4 of the descent on E: Y^2 = X^3 + A X^2 + B X, A = b,
+   B = a c, and (M : e : N) -> (a M^2/e^2, a M N/e^3) maps its rational points into E(Q). If E has rank 0 every point is
+   torsion, so the quartic's rational points are the preimages of the finitely many torsion points. */
+function a2Add(A, p, q) { // y^2 = x^3 + A x^2 + B x (B not needed for the chord), points {x, y} rational or null
+  if (!p) return q; if (!q) return p;
+  let lam;
+  if (rsub(p.x, q.x).n === 0n) { if (radd(p.y, q.y).n === 0n) return null; lam = rdiv(radd(radd(rmul(R(3n), rmul(p.x, p.x)), rmul(R(2n * A), p.x)), q.B), rmul(R(2n), p.y)); }
+  else lam = rdiv(rsub(q.y, p.y), rsub(q.x, p.x));
+  const x3 = rsub(rsub(rsub(rmul(lam, lam), R(A)), p.x), q.x); const y3 = rneg(radd(p.y, rmul(lam, rsub(x3, p.x))));
+  return { x: x3, y: y3, B: p.B };
+}
+function a2Torsion(A, B) { // all torsion points (affine) of y^2 = x^3 + A x^2 + B x, by Nagell-Lutz; null if factoring fails
+  const f = x => x * x * x + A * x * x + B * x; const D = B * B * (A * A - 4n * B); const fu = factor(babs(D), 1500); if (!fu.complete) return null;
+  let ys = [1n]; for (const [p, k] of fu.f) { const nx = []; for (const y of ys) { let pp = 1n; for (let i = 0; i <= Math.floor(k / 2); i++) { nx.push(y * pp); pp *= p; } } ys = nx; }
+  const cand = []; for (const r of uIntRoots([0n, B, A, 1n], true).roots) cand.push([r, 0n]);
+  for (const y of ys) for (const r of uIntRoots([-(y * y), B, A, 1n], true).roots) cand.push([r, y], [r, -y]);
+  const out = [];
+  for (const [x, y] of cand) { if (f(x) !== y * y) continue; const P0 = { x: R(x), y: R(y), B: R(B) }; let Q = P0, ord = 0; for (let k = 1; k <= 12; k++) { if (!Q) { ord = k; break; } Q = a2Add(A, Q, P0); } if (!Q && !ord) ord = 13; if (ord && !out.some(o => o[0] === x && o[1] === y)) out.push([x, y]); }
+  return out;
+}
+function evenQuarticShape(P) { // z^2 = a x^4 + b x^2 y^2 + c y^4 (3 variables, weights 1, 1, 2) or z^2 = a x^4 + b x^2 + c (2 variables)
+  if (P.domain !== 'Z' || P.eqs.length !== 1) return null; const n = P.vars.length; if (n !== 2 && n !== 3) return null;
+  const ts = P.eqs[0].terms;
+  for (let zi = 0; zi < n; zi++) { const zt = ts.filter(t => t.e[zi]); if (zt.length !== 1 || zt[0].e[zi] !== 2 || zt[0].e.some((k, q) => q !== zi && k)) continue;
+    const s = zt[0].c; const others = [...Array(n).keys()].filter(q => q !== zi); const rest = ts.filter(t => !t.e[zi]);
+    const F = { a: 0n, b: 0n, c: 0n }; let ok = true;
+    for (const t of rest) { const ex = others.map(q => t.e[q]); const val = -t.c * s; // z^2 = -(rest)/s
+      if (n === 3) { if (ex[0] === 4 && ex[1] === 0) F.a += val; else if (ex[0] === 2 && ex[1] === 2) F.b += val; else if (ex[0] === 0 && ex[1] === 4) F.c += val; else ok = false; }
+      else { if (ex[0] === 4) F.a += val; else if (ex[0] === 2) F.b += val; else if (ex[0] === 0) F.c += val; else ok = false; } }
+    if (!ok || !F.a || !F.c) continue;
+    return { zi, xi: others[0], yi: n === 3 ? others[1] : -1, a: F.a, b: F.b, c: F.c, s }; // w = s z: w^2 = a x^4 + b x^2 y^2 + c y^4
+  }
+  return null;
+}
+function evenQuartic(P) {
+  const Q = evenQuarticShape(P); if (!Q) return null;
+  const { a, b, c } = Q; const A = b, B = a * c; if (B === 0n || A * A - 4n * B === 0n) return null;
+  const I1 = descentImage(A, B); if (!I1 || I1.undecided) return null; const I2 = descentImage(-2n * A, A * A - 4n * B); if (!I2 || I2.undecided) return null;
+  let r = -2; for (let x = I1.n * I2.n; x > 1; x /= 2) r++; if (r !== 0) return { rank: r };
+  const tors = a2Torsion(A, B); if (!tors) return null;
+  // projective points (M : e : N), primitive in (M, e)
+  const pts = []; const add = (M, e, N) => { if (!pts.some(p => p[0] === M && p[1] === e && p[2] === N)) pts.push([M, e, N]); };
+  if (isSquare(a) && a > 0n) { const s = isqrt(a); add(1n, 0n, s); add(1n, 0n, -s); }
+  for (const [x, y] of tors) {
+    if (x === 0n) { if (c >= 0n && isSquare(c)) { const s = isqrt(c); add(0n, 1n, s); add(0n, 1n, -s); } continue; }
+    const q = R(x, a); if (q.n < 0n || !isSquare(q.n) || !isSquare(q.d)) continue; // x/a = (M/e)^2
+    for (const sg of [1n, -1n]) { const M = sg * isqrt(q.n), e = isqrt(q.d); // N/e^2 = y/(a t), t = M/e
+      const Nq = rdiv(R(y * e * e * e), R(a * M)); if (Nq.d !== 1n) continue; add(M, e, Nq.n); }
+  }
+  const D = { A: String(A), B: String(B), A2: String(-2n * A), B2: String(A * A - 4n * B), n1: I1.n, n2: I2.n, rows1: I1.rows, rows2: I2.rows, rank: 0 };
+  return { rank: 0, shape: Q, points: pts.map(p => p.map(String)), torsion: tors.map(t => t.map(String)), descent: D };
+}
+
 /* ================= Complete solvers for special classes ================= */
 /* linear system over Z via unimodular column reduction: A x = b */
 function solveLinearZ(A, b) { // A: m x n BigInt, b: m BigInt; returns {particular:[], basis:[[...]]} or null
@@ -2426,7 +2612,7 @@ function xPow(n) {
     if (!rIsInt(t.c) || t.c.n < 0n) throw new ScopeError('Exponents with negative or fractional coefficients are outside the current scope.');
     lin[vs[0]] = t.c.n; // BigInt: exact
   }
-  if (base.size !== 1) throw new ScopeError(base.size ? 'The base of a variable power must be a number or a product of variables, such as 2^n, 6^n or x^n.' : '0 raised to a variable power is outside the current scope.');
+  if (base.size !== 1) throw new ScopeError(base.size ? 'The base of a variable power must be a number or a product of variables (for example 2, 6 or x, raised to the power n).' : '0 raised to a variable power is outside the current scope.');
   const { m: bm, c: bc } = [...base.values()][0];
   if (Object.keys(bm.x).length) throw new ScopeError('Towers of exponents (a variable power raised to a variable power) are outside the current scope.');
   if (!rIsInt(bc)) throw new ScopeError('Fractional bases are outside the current scope.');
@@ -3241,7 +3427,7 @@ const IDENTITIES = [
     text: 'Here a + b = c and d + e = f; a classical family (quoted in the reference).' },
   { id: 'gaussian', name: 'Cubes of Gaussian integers', eq: 'x^2 + y^2 = z^3', params: ['a', 'b'], deg: 6, fam: { x: 'a(a^2 - 3b^2)', y: 'b(3a^2 - b^2)', z: 'a^2 + b^2' }, refs: [],
     text: '(a + bi)³ = a(a² − 3b²) + b(3a² − b²)i; taking norms gives x² + y² = (a² + b²)³.' },
-  { id: 'quart2', name: 'The identity a⁴ + b⁴ + (a + b)⁴ = 2(a² + ab + b²)²', eq: 'x^4 + y^4 + z^4 = 2w^2', params: ['a', 'b'], deg: 4, fam: { x: 'a', y: 'b', z: 'a + b', w: 'a^2 + ab + b^2' }, refs: [],
+  { id: 'quart2', name: 'An identity for three fourth powers summing to twice a square', eq: 'x^4 + y^4 + z^4 = 2w^2', params: ['a', 'b'], deg: 4, fam: { x: 'a', y: 'b', z: 'a + b', w: 'a^2 + ab + b^2' }, refs: [],
     text: 'A classical identity: both sides equal 2(a⁴ + 2a³b + 3a²b² + 2ab³ + b⁴).' },
   { id: 'harmonic', name: 'The harmonic equation 1/x + 1/y = 1/z', eq: '1/x + 1/y = 1/z', params: ['a', 'b'], deg: 4, fam: { x: 'a(a + b)', y: 'b(a + b)', z: 'ab' }, refs: ['dickson2'],
     text: 'Every positive solution is k·(a(a + b), b(a + b), ab) with a, b coprime and k ≥ 1: write g = gcd(x, y), x = g·a′, y = g·b′; then z(a′ + b′) = g·a′b′ and a′ + b′ is prime to a′b′, so a′ + b′ divides g. The same family, with signs, gives all nonzero integer solutions.' },
@@ -4541,7 +4727,7 @@ return {
   // parsing & problems
   parseEquation, buildProblem, eqTex, termsTex, termsText, varTex, tdeg, isHomog, grechukSize, formPlusConst, usedVars,
   // analysis
-  classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, definiteBox, formSplit, sturmAbove, realRootBound, twoIsogenyDescent, gfShape, gfStatus, gfCandidates, verify, parseAssignment, checkConstraints,
+  classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, definiteBox, formSplit, sturmAbove, realRootBound, twoIsogenyDescent, evenQuartic, orderBound, lineFamily, prodSplit, gfShape, gfStatus, gfCandidates, verify, parseAssignment, checkConstraints,
   solveLinearZ, pellFundamental, pellBySquare, log10Big, cattleHerd, CATTLE_V, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
   xFactBound, xFactNotes, xFactSum, factBig, kempner,
   KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,
@@ -5080,7 +5266,7 @@ const engineSrc = makeEngine.toString();
 const workerUrl = URL.createObjectURL(new Blob([`const DE=(${engineSrc})();
 onmessage=(e)=>{const {id,op,P,opts}=e.data;try{let out;
 if(op==='local')out=DE.localCheck(P,opts);
-else if(op==='box'){const b=DE.boundedBox(P);if(b)out={box:{lo:b.lo.map(String),hi:b.hi.map(String),reason:b.reason,kind:b.kind||'',bounds:b.bounds||null},res:DE.enumerateBox(P,b,opts)};else{const fs=DE.formSplit(P);out=fs?{box:{kind:'split',reason:fs.reason,factor:fs.factor,m:fs.m,lines:fs.lines},res:{solutions:fs.solutions,complete:true}}:null;}}
+else if(op==='box'){const b=DE.boundedBox(P);if(b)out={box:{lo:b.lo.map(String),hi:b.hi.map(String),reason:b.reason,kind:b.kind||'',bounds:b.bounds||null},res:DE.enumerateBox(P,b,opts)};else{const fs=DE.formSplit(P);if(fs)out={box:{kind:'split',reason:fs.reason,factor:fs.factor,m:fs.m,lines:fs.lines},res:{solutions:fs.solutions,complete:true}};else{const ob=DE.orderBound(P,{timeMs:Math.min(6000,opts.timeMs||4000)});out=ob?{box:{kind:'order',reason:ob.reason,order:ob.order,blocks:ob.blocks,lo:ob.lo,nodes:ob.nodes},res:{solutions:ob.solutions,complete:true}}:null;}}}
 else if(op==='search')out=DE.search(P,opts);
 else if(op==='xlocal')out=DE.xLocal(P,opts);
 else if(op==='xpillai')out=DE.xPillai(P,opts);
@@ -5202,9 +5388,18 @@ function run() {
         S.res.solving = false; const C0 = S.res.complete || (S.res.complete = {}); const C = sub ? {} : C0;
         if (out && 'elliptic' in out) { const el = out.elliptic; let lfE = null; if (!el) S.res.bqTimeout = 'the bounded enumeration of the ellipse'; else if ((lfE = el.raw && liftFree(PQ, el.raw)) && lfE.free.length) Object.assign(C, lfE.C, { cert: `${lfE.C.cert} The values of ${lfE.usedList} come from the conic, a bounded ellipse: every integer point in the range of ${DE.varTex(PQ.vars[d.i])} was checked exactly.` }); else Object.assign(C, { final: true, verdict: el.solutions.length ? 'complete' : 'none', solutions: el.solutions, cert: el.empty ? 'The real locus is empty (negative definite discriminant with no real points).' : `Negative discriminant: the curve is a bounded ellipse, so ${DE.varTex(P.vars[d.i])} lies in [${el.range[0]}, ${el.range[1]}]; every value was checked exactly.` }); }
         else if (out && out.timeout) S.res.bqTimeout = out.timeout;
-        else if (out) binQuadSolver(PQ, d, C, out);
+        else if (out) { const saved = Object.assign({}, S.cons); if (sub) for (const k in S.cons) S.cons[k] = false; try { binQuadSolver(PQ, d, C, out); } finally { Object.assign(S.cons, saved); } }
+        if (sub && C.verdict === 'infinite' && Object.values(S.cons).some(Boolean)) { // constraints on the whole system: keep 'infinite' only if a family stays inside them
+          const okP = v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } };
+          const at = (fm, k) => { const pt = DE.bqAt(out, fm, k); const v = PQ.vars.map(() => '0'); v[d.i] = pt[0].toString(); v[d.j] = pt[1].toString(); return sub.lift(v); };
+          const far = fm => fm.type === 'orbit' ? [[25, 26, 27], [-25, -26, -27]] : [[10n ** 30n, 10n ** 30n + 1n], [-(10n ** 30n), -(10n ** 30n) - 1n]];
+          const good = (out.families || []).filter(fm => far(fm).some(ks => ks.every(k => okP(at(fm, k)))));
+          if (!good.length) { for (const k in C) delete C[k]; }
+          else { const smp = []; for (const fm of good) for (let k = -30; k <= 30; k++) { const kk = fm.type === 'orbit' ? k : BigInt(k); const v = at(fm, kk); if (okP(v) && !smp.some(w => w.join() === v.join()) && v.join('').length < 400) smp.push(v); }
+            C.solutions = []; C.liftedSample = smp; C.vtext = 'Infinitely many solutions meeting the constraints; the general solution is below (the constraints select part of it).'; }
+        }
         if (sub && (C.verdict || C.final)) { // lift the solved two-variable equation back to the whole system
-          const sols = (C.solutions || []).map(sub.lift).filter(v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } });
+          const sols = [...(C.solutions || []).map(sub.lift), ...(C.liftedSample || [])].filter(v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } });
           const par = Array.isArray(C.param) ? C.param : C.param ? [C.param] : [];
           Object.assign(C0, C, { solutions: sols, param: [`P:${sub.pre}`, sub.reducedTex, ...par, `P:In every case $${sub.elimTex}$.`], cert: `${sub.pre.replace(/:$/, '.')} ${C.cert || ''}`.trim() });
         }
@@ -5316,8 +5511,10 @@ function bremnerSolver(P, C) {
 }
 // after eliminating linear unknowns, one equation in two unknowns may be left: hand it to the binary quadratic solver, then lift back
 function setupReduction(P, L, C) {
-  if (P.domain !== 'Z' || !L.d.every(x => x === 1n) || L.kern || L.residual.length !== 1 || Object.values(S.cons).some(Boolean)) return;
+  if (P.domain !== 'Z' || !L.d.every(x => x === 1n) || L.kern || L.residual.length !== 1 || S.cons.distinct || S.cons.primitive) return;
+  const signOnly = Object.values(S.cons).some(Boolean);
   const V0 = P.vars.map(DE.varTex); const usedR = L.free.filter(i => L.residual[0].some(t => t.e[i]));
+  if (usedR.length === 1 && signOnly) return;
   if (usedR.length === 1) { // the leftover equation involves one unknown: its integer roots, the other free unknowns arbitrary
     const i = usedR[0], c = []; for (const t of L.residual[0]) c[t.e[i]] = (c[t.e[i]] || 0n) + t.c; for (let k = 0; k < c.length; k++) c[k] = c[k] || 0n;
     const rr = DE.uRatRoots(c); if (!rr) return; const roots = rr.filter(r => r.d === 1n).map(r => r.n);
@@ -5673,6 +5870,27 @@ function quickSolvers() {
       else Object.assign(C, { final: true, verdict: Tp.length ? 'complete' : 'none', solutions: Tp.map(toUser).filter(v => DE.verify(P, rationalTuple(v)).ok), src: 'Sage table', cert: `Rank 0 (proven, via ${how}): the rational points are exactly the torsion points, ${t - 1} of them besides the point at infinity.` });
     }
   }
+  if (!C.final && !C.verdict && MT && P.domain === 'Z' && P.eqs.length === 1 && P.vars.length === 2) { // a x^2 + b x + c = d y^3: a Mordell curve after completing the square
+    const ts = P.eqs[0].terms; let mr = null;
+    for (const [xi, yi] of [[0, 1], [1, 0]]) {
+      if (!ts.every(t => (t.e[yi] === 0 && t.e[xi] <= 2) || (t.e[xi] === 0 && t.e[yi] === 3))) continue;
+      const co = (ex, ey) => { const t = ts.find(t => t.e[xi] === ex && t.e[yi] === ey); return t ? t.c : 0n; };
+      const a = co(2, 0), b = co(1, 0), c = co(0, 0), d = -co(0, 3); if (!a || !d) continue; // a x^2 + b x + c - d y^3 = 0
+      const s0 = 4n * a * d, D = b * b - 4n * a * c; let m = 1n; for (let q = 2n; q * q * q <= (s0 < 0n ? -s0 : s0); q++) if (s0 % (q * q * q) === 0n) m = q;
+      const sX = s0 / (m * m), sY = s0 / (m * m * m), k = D * s0 * s0 / (m ** 6n);
+      mr = { xi, yi, a, b, c, d, sX, sY, k, m }; break; }
+    if (mr && mr.k !== 0n && MT.d[String(mr.k)]) {
+      const [r, t, meth, flat] = MT.d[String(mr.k)]; const how = methodText(meth); const sols = [];
+      for (let q = 0; q < flat.length; q += 2) { const X = BigInt(flat[q]), Y = BigInt(flat[q + 1]);
+        if (X % mr.sX) continue; const y = X / mr.sX;
+        for (const Yy of (Y ? [Y, -Y] : [Y])) { if (Yy % mr.sY) continue; const u = Yy / mr.sY; if ((u - mr.b) % (2n * mr.a)) continue; const x = (u - mr.b) / (2n * mr.a);
+          const v = P.vars.map(() => '0'); v[mr.xi] = x.toString(); v[mr.yi] = y.toString(); if (DE.verify(P, rationalTuple(v)).ok && !sols.some(w => w.join() === v.join())) sols.push(v); } }
+      const Xv = DE.varTex(P.vars[mr.xi]), Yv = DE.varTex(P.vars[mr.yi]);
+      const lin = (cf, body) => cf === 1n ? body : `${cf}${body}`;
+      Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, src: 'Sage table',
+        cert: `Completing the square: with $u = ${lin(2n * mr.a, Xv)}${mr.b ? (mr.b > 0n ? ' + ' : ' - ') + (mr.b < 0n ? -mr.b : mr.b) : ''}$ the equation becomes $u^2 = ${4n * mr.a * mr.d}${Yv}^3 ${mr.b * mr.b - 4n * mr.a * mr.c < 0n ? '-' : '+'} ${(mr.b * mr.b - 4n * mr.a * mr.c) < 0n ? -(mr.b * mr.b - 4n * mr.a * mr.c) : mr.b * mr.b - 4n * mr.a * mr.c}$, and $X = ${mr.sX}${Yv}$, $Y = ${mr.sY}u$ turn it into the Mordell curve $Y^2 = X^3 ${mr.k < 0n ? '-' : '+'} ${mr.k < 0n ? -mr.k : mr.k}$. Every integer solution gives an integral point there, and those are known completely: Sage found a Mordell–Weil basis (rank ${r}, via ${how}), then every integral point by elliptic logarithms (precomputed for all $0 < |k| \\le ${MT.N}$; Bennett–Ghadermarzi solved $|k| \\le 10^7$). Mapping the ${flat.length / 2} integral points back and keeping the integer ones gives the list.` });
+    }
+  }
   if (!C.final && S.split) {
     const res = S.split.branches.map(b => ({ b, m: branchMordell(b) })); const splitEq = DE.varTex(S.split.vars[0]) + ',\\ ' + DE.varTex(S.split.vars[1]);
     if (res.every(x => x.m) && P.domain === 'Z') {
@@ -5764,6 +5982,40 @@ function quickSolvers() {
   }
   const s34 = fam('threesquares') || fam('foursquares');
   if (!C.final && s34 && P.domain === 'Z' && P.eqs.length === 1) sumSquaresSolver(P, eq, C);
+  if (!C.final && !C.verdict && P.domain === 'Z') { let ps = null, el = null; try { ps = DE.prodSplit(P);
+      if (!ps && P.eqs.length > 1) { const L = DE.linearElim(P); // linear unknowns first: x + y + z = 3 and a cubic
+        if (L && L.d.every(x => x === 1n) && !L.kern && L.residual.length === 1) { const P2 = DE.buildProblem([DE.termsText(L.residual[0], P.vars).replace(/\*\*/g, '^') + ' = 0'], { domain: 'Z' });
+          if (P2.ok && L.free.every(j => P2.vars.includes(P.vars[j])) && P2.vars.length === L.free.length) { const p2 = DE.prodSplit(P2);
+            if (p2 && p2.solutions && !p2.zero) { const lift = v => L.at(L.free.map(j => BigInt(v[P2.vars.indexOf(P.vars[j])])), []).map(DE.rstr);
+              const all = []; for (const v of p2.solutions) { const w = lift(v); try { if (DE.verify(P, rationalTuple(w)).ok) all.push(w); } catch (e) { /* no */ } }
+              const V0 = P.vars.map(DE.varTex); el = { P2, pre: `$${L.pure.map(p => V0[p]).join(', ')}$ occur${L.pure.length === 1 ? 's' : ''} only linearly: $${L.pure.map((p, j) => `${V0[p]} = ${L.ell[j].num.length ? DE.termsTex(L.ell[j].num, P.vars) : '0'}`).join(',\\ ')}$, which leaves $${DE.termsTex(L.residual[0], P.vars)} = 0$. ` };
+              ps = Object.assign({}, p2, { solutions: all }); } } } }
+    } catch (e) { console.warn('product split', e); }
+    if (ps && ps.solutions) { const PP = el ? el.P2 : P; const uT = (cs, v) => { const parts = []; for (let k = cs.length - 1; k >= 0; k--) { const a = BigInt(cs[k]); if (!a) continue; const m = k === 0 ? '' : k === 1 ? v : v + '^{' + k + '}'; const mag = a < 0n ? -a : a; parts.push((a < 0n ? '-' : '+') + (m && mag === 1n ? '' : String(mag)) + m); } let t = parts.join(' '); if (t[0] === '+') t = t.slice(1); return t.replace(/^-/, '-').replace(/ ([+-])/g, ' $1 '); };
+      const fac = ps.factors.map((cs, q) => cs.length === 2 && BigInt(cs[1]) === 1n && !BigInt(cs[0]) ? DE.varTex(PP.vars[q]) : '(' + uT(cs, DE.varTex(PP.vars[q])) + ')').join('');
+      const anyC = Object.values(S.cons).some(Boolean);
+      const how = ps.zero ? `none of the factors has an integer root, so the product is never $0$` : ps.indivisible ? `the factors have integer coefficients with a common content that does not divide the right side, so there are no integer solutions` : `each factor is an integer dividing $${ps.N}$, so running through the divisors of $${ps.N}$ (and the integer roots of each factor minus a divisor) gives all ${ps.all} integer solution${ps.all === 1 ? '' : 's'}${anyC || el ? `, of which ${ps.solutions.length} meet${ps.solutions.length === 1 ? 's' : ''} the constraints` : ''}`;
+      Object.assign(C, { final: true, verdict: ps.solutions.length ? 'complete' : 'none', solutions: ps.solutions, prodSplit: el ? null : { vars: P.vars.slice(), factors: ps.factors, N: ps.N, shift: ps.shift },
+        cert: `${el ? el.pre : ''}Factor and split: adding $${ps.shift}$ to both sides${BigInt(ps.C) ** BigInt(PP.vars.length - 1) === 1n ? '' : ' and rescaling'}, the equation becomes $${fac} = ${ps.N}$, a product of one-variable factors. Then ${how}.` }); } }
+  if (!C.final && !C.verdict && P.domain === 'Z' && !S.cons.primitive) { let eqq = null; try { eqq = DE.evenQuartic(P); } catch (e) { console.warn('even quartic', e); }
+    if (eqq && eqq.rank === 0) { const Q = eqq.shape, sQ = BigInt(Q.s), n = P.vars.length; const okV = v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } };
+      const pts = eqq.points.map(p => p.map(BigInt)); const V = P.vars.map(DE.varTex);
+      const Ftex = `${Q.a}X^4 ${BigInt(Q.b) < 0n ? '- ' + (-BigInt(Q.b)) + 'X^2Y^2' : BigInt(Q.b) ? '+ ' + Q.b + 'X^2Y^2' : ''} ${BigInt(Q.c) < 0n ? '-' : '+'} ${BigInt(Q.c) < 0n ? -BigInt(Q.c) : Q.c}Y^4`;
+      const D = eqq.descent; D.quartic = { x: P.vars[Q.xi], y: n === 3 ? P.vars[Q.yi] : null, z: P.vars[Q.zi], s: String(Q.s), a: String(Q.a), b: String(Q.b), c: String(Q.c), torsion: eqq.torsion, points: eqq.points }; const pre = `With $W = ${sQ === 1n ? '' : sQ === -1n ? '-' : sQ}${V[Q.zi]}$ the equation reads $W^2 = ${Ftex.replace(/X/g, V[Q.xi]).replace(/Y/g, n === 3 ? V[Q.yi] : '1')}$. Its rational points $(X : Y : W)$ map to the elliptic curve $E: v^2 = u^3 ${BigInt(D.A) ? (BigInt(D.A) < 0n ? '- ' + (-BigInt(D.A)) : '+ ' + D.A) + 'u^2' : ''} ${BigInt(D.B) < 0n ? '-' : '+'} ${BigInt(D.B) < 0n ? -BigInt(D.B) : D.B}u$ by $u = ${Q.a}X^2/Y^2$, $v = ${Q.a}XW/Y^3$. A 2-isogeny descent proves $E$ has rank 0 (see the proof card), so every point of $E$ is one of its ${eqq.torsion.length + 1} torsion points (Nagell–Lutz), and pulling them back gives ${pts.length} points $(X : Y : W)$ up to scaling`;
+      if (n === 2) { const sols = []; for (const [M, e, N] of pts) { if (e !== 1n && e !== -1n) continue; if (N % sQ) continue; const v = P.vars.map(() => '0'); v[Q.xi] = String(M * e); v[Q.zi] = String(N / sQ); if (okV(v) && !sols.some(w => w.join() === v.join())) sols.push(v); }
+        Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, descentData: D, cert: `${pre}; the integer solutions are those with $Y = \pm 1$.` }); }
+      else { const mk = (p, g) => { const [M, e, N] = p; const v = P.vars.map(() => '0'); v[Q.xi] = String(g * M); v[Q.yi] = String(g * e); const w = g * g * N; if (w % sQ) return null; v[Q.zi] = String(w / sQ); return v; };
+        const inf = []; for (const p of pts) for (const sg of [1n, -1n]) { const q = [sg * p[0], sg * p[1], p[2]]; const g0 = 10n ** 6n * (sQ < 0n ? -sQ : sQ); const a1 = mk(q, g0), a2 = mk(q, g0 + (sQ < 0n ? -sQ : sQ)); if (a1 && a2 && okV(a1) && okV(a2)) inf.push(q); }
+        const zero = P.vars.map(() => '0');
+        if (inf.length) { const smp = []; for (const q of inf) for (let g = 1n; g <= 6n; g++) { const v = mk(q, g); if (v && okV(v) && !smp.some(w => w.join() === v.join())) smp.push(v); }
+          Object.assign(C, { verdict: 'infinite', order: 'sample', solutions: smp, descentData: D, vtext: `Infinitely many solutions${Object.values(S.cons).some(Boolean) ? ' meeting the constraints' : ''}, all of the form $(gX, gY, g^2 Z)$ with $g \\ge 1$ and $(X, Y, Z)$ one of ${inf.length} primitive points${inf.length <= 8 ? ': ' + inf.map(q => { const zq = q[2] % sQ === 0n ? String(q[2] / sQ) : (sQ < 0n ? '-' : '') + '\\tfrac{' + q[2] + '}{' + (sQ < 0n ? -sQ : sQ) + '}'; return '$(' + q[0] + ', ' + q[1] + ', ' + zq + ')$'; }).join(', ') : ''}.`, cert: `${pre}. Every integer solution is $g$ times one of them (with $${V[Q.zi]}$ scaled by $g^2$), and these meet the constraints for every large $g$.` }); }
+        else Object.assign(C, { final: true, verdict: okV(zero) ? 'complete' : 'none', solutions: okV(zero) ? [zero] : [], descentData: D, vtext: okV(zero) ? 'Complete: only the zero solution.' : 'No solutions.', cert: `${pre}; every integer solution is a multiple of one of these, scaled by $g$ (and $${V[Q.zi]}$ by $g^2$), and none of them meets the constraints for any $g$ (the constraints do not depend on $g \ge 1$).` }); }
+    } }
+  if (!C.final && !C.verdict && P.eqs.every(e => e.deg >= 1)) { let lf = null; try { lf = DE.lineFamily(P); } catch (e) { console.warn('line family', e); }
+    if (lf) { const anyC = Object.values(S.cons).some(Boolean); const fr = lf.free.map(v => '$' + DE.varTex(v) + '$');
+      Object.assign(C, { verdict: 'infinite', lineFam: lf.rel, order: 'sample', solutions: lf.sample,
+        vtext: `Infinitely many solutions: $${lf.rel}$ satisfies the equation${P.eqs.length > 1 ? 's' : ''} identically, for every value of ${fr.length === 1 ? fr[0] : fr.slice(0, -1).join(', ') + ' and ' + fr[fr.length - 1]}${anyC ? ' large enough to meet the constraints' : ''}.`,
+        cert: `Substituting $${lf.rel}$ makes every equation vanish identically${anyC ? '; the constraints are linear conditions (and the denominators polynomials) in the free variables, so they hold for all large values, checked at three of them' : ''}. Other solutions may exist; the search below lists some.` }); } }
   S.res.complete = Object.keys(C).length ? C : null;
 }
 // x1² + … + xn² = a·x1⋯xn: Vieta jumping (engine hurwitzData: the fundamental solutions, from a proven finite search)
@@ -6104,6 +6356,7 @@ function allSolutions0() {
   const P = S.P; if (!P || !P.ok) return [];
   const seen = new Map(); const add = (vals, src, extra = {}) => { const key = vals.join(','); if (seen.has(key)) { seen.get(key).src.add(src); return; } seen.set(key, Object.assign({ vals, src: new Set([src]) }, extra)); };
   const C = S.res.complete; if (C && C.solutions) C.solutions.forEach(v => add(v.map(String), C.src || (C.final ? 'complete' : 'engine')));
+  { const o = S.res.local && S.res.local.obstruction; if (o && o.primitive && P.eqs.every(e => DE.isHomog(e))) { const z = P.vars.map(() => '0'); try { if (DE.verify(P, rationalTuple(z)).ok) add(z, 'complete'); } catch (e) { /* no */ } } } // "only the trivial solution": list it
   const cert = certFor(P); if (cert) cert.values.forEach(v => { try { if (DE.verify(P, rationalTuple(v)).ok) add(v.map(String), 'Sage'); } catch (e) { /* skip */ } });
   if (S.res.box && S.res.box.res) S.res.box.res.solutions.forEach(v => add(v, 'complete'));
   if (S.res.search) S.res.search.solutions.forEach(v => add(v, 'search'));
@@ -6507,7 +6760,7 @@ function verdict0() {
   if (C && C.verdict === 'infinite') return { b: 'complete', t: C.vtext || 'Infinitely many solutions; the general solution is below.', cert: C.param ? '' : C.cert };
   if (C && C.verdict === 'rank0') return n === C.expected ? { b: 'complete', t: `Complete: ${n} rational solution${n === 1 ? '' : 's'}.`, cert: C.cert } : { b: 'partial', t: `Exactly ${C.expected} rational solution${C.expected === 1 ? '' : 's'}; ${n} found so far.`, cert: C.cert };
   if (C && C.final) return { b: 'complete', t: `Complete: ${countText(groupInfo(allSolutions()))}.`, cert: C.cert };
-  if (r.box && r.box.res) return { b: n ? 'complete' : 'none', t: n ? `Complete: ${countText(groupInfo(allSolutions()))}.` : 'No solutions.', cert: r.box.box.kind === 'split' ? `Complete by splitting: ${r.box.box.reason}.` : `The region is bounded (${r.box.box.reason}); every point was checked exactly.` };
+  if (r.box && r.box.res) return { b: n ? 'complete' : 'none', t: n ? `Complete: ${countText(groupInfo(allSolutions()))}.` : 'No solutions.', cert: r.box.box.kind === 'split' ? `Complete by splitting: ${r.box.box.reason}.` : r.box.box.kind === 'order' ? `Complete: ${r.box.box.reason}.` : `The region is bounded (${r.box.box.reason}); every point was checked exactly.` };
   if (known.notes.some(x => x.status === 'open') && !n) return { b: 'open', t: 'Open problem: no solution is known.', cert: '' };
   if (r.solving) return { b: '', t: 'Solving exactly…', cert: '' };
   if (r.searching) return { b: '', t: 'Searching…', cert: '' };
@@ -6515,7 +6768,7 @@ function verdict0() {
   { const dn = delaunayNagell(); if (dn) return dn; }
   const s = r.search;
   const ed = eslpFam();
-  if (s && s.kind === 'eslp' && ed && ed.infinite) { const g = groupInfo(allSolutions()); return { b: 'complete', t: `Infinitely many nontrivial solutions are known; ${g.groups.length} ${g.groups.length === 1 ? 'is' : 'are'} listed below.`, cert: coverText(s) + ((S.idents || []).some(m => !m.trivial) ? idPointer('parametric') : ' See the classification card for the parametric families.') }; }
+  if (s && s.kind === 'eslp' && ed && ed.infinite) { const g = groupInfo(allSolutions()); const proved = (S.idents || []).some(m => !m.trivial); return { b: 'complete', ...(proved ? {} : { basis: 'cited', relies: [`the parametric families in the literature on equal sums of like powers (type ${ed.k}.${ed.L.length}.${ed.R.length}; see the classification card)`] }), t: `Infinitely many nontrivial solutions are known; ${g.groups.length} ${g.groups.length === 1 ? 'is' : 'are'} listed below.`, cert: coverText(s) + (proved ? idPointer('parametric') : ' See the classification card for the parametric families.') }; }
   if (s) {
     const h = s.radius; const fin = S.cls.fam.find(f => f.status === 'finite');
     const cover = coverText(s);
@@ -6605,7 +6858,7 @@ function renderVerdict() {
    where it can), 'cited' (a published proof or an outside computation; the card gives the reference), 'searched' (a
    search up to a bound, not a proof). tools/diophantine-analyzer/replay/replay_card.py replays a card (Python 3, SymPy). */
 const CARD_REPLAY = 'https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py';
-const CARD_SCHEMA = 'https://affinemess.com/tools/diophantine-analyzer/replay/proof-card.schema.json', CARD_SCHEMA_VERSION = '1.3'; // replay/SPEC.md
+const CARD_SCHEMA = 'https://affinemess.com/tools/diophantine-analyzer/replay/proof-card.schema.json', CARD_SCHEMA_VERSION = '1.4'; // replay/SPEC.md
 const plainCert = s => String(s || '').replace(/<[^>]+>/g, '').replace(/\$\$?([^$]+)\$\$?/g, '$1').replace(/\\text\{([^}]*)\}/g, '$1').replace(/\\pm\b/g, '±').replace(/\\le(q)?\b/g, '≤').replace(/\\ge(q)?\b/g, '≥').replace(/\\cdot\b/g, '·').replace(/\\sqrt\{([^}]*)\}/g, '√($1)').replace(/\\langle\b/g, '⟨').replace(/\\rangle\b/g, '⟩').replace(/\\(mathbb|mathrm)\{([^}]*)\}/g, '$2').replace(/\\[,;! ]/g, ' ').replace(/\s+/g, ' ').trim();
 function proofCard() { // built from the analyzed snapshot (S.ran), never from settings or text edited since
   if (!S.ran) return null;
@@ -6662,10 +6915,12 @@ function proofCard0() {
     source: S.gg.cert.src || 'Grechuk–Go, arXiv:2610.18916', variables: S.gg.ren, certificate: Object.fromEntries(Object.entries(S.gg.cert).filter(([k]) => k !== 'src')),
     replayed: 'the polynomial identities (H·T ≡ U² + dV², the Bézout identity and any nonvanishing identity, modulo the equation); the sign of H and the residue checks are rechecked only on this page' });
   else if (v.b === 'none' && r.local && r.local.obstruction && !(C && C.final)) { const o = r.local.obstruction; claims.push({ basis: 'verified', kind: 'congruence', statement: `No ${o.primitive ? 'primitive ' : ''}solution modulo ${o.m}${o.homogenized ? ' after homogenizing' : ''}.`, modulus: o.m, prime: o.p, primitive: !!o.primitive, homogenized: !!o.homogenized }); }
-  else if (C && C.descent && r.cubic && r.cubic.descent) { const D = r.cubic.descent; claims.push({ basis: 'verified', kind: 'two-isogeny-descent', statement: plainCert(v.cert), model: { A: D.A, B: D.B }, isogenous: { A: D.A2, B: D.B2 }, image: D.rows1, image_isogenous: D.rows2, rank: D.rank,
-    weierstrass: r.cubic.min.a, torsion: r.cubic.tors.struct, torsion_points: r.cubic.tors.pts.map(t => t.user).filter(Boolean),
-    replayed: 'the points on the quartics, the local obstructions and the rank formula; not the change of model or the torsion computation' }); }
+  else if (C && (C.descentData || (C.descent && r.cubic && r.cubic.descent))) { const D = C.descentData || r.cubic.descent; claims.push({ basis: 'verified', kind: 'two-isogeny-descent', statement: plainCert(v.cert), model: { A: D.A, B: D.B }, isogenous: { A: D.A2, B: D.B2 }, image: D.rows1, image_isogenous: D.rows2, rank: D.rank,
+    ...(C.descentData ? { quartic: C.descentData.quartic } : { weierstrass: r.cubic.min.a, torsion: r.cubic.tors.struct, torsion_points: r.cubic.tors.pts.map(t => t.user).filter(Boolean) }),
+    replayed: C.descentData ? 'the link from the equation to the curve, the points on the quartics, the local obstructions, the rank formula, the torsion points and their pullbacks' : 'the points on the quartics, the local obstructions and the rank formula; not the change of model or the torsion computation' }); }
   else if (r.box && r.box.res && r.box.box.kind === 'definite') claims.push({ basis: 'verified', kind: 'bounded-region', statement: plainCert(v.cert), bounds: r.box.box.bounds, method: 'definite top form; the extremes of each coordinate are real roots of a resultant, bounded by a Sturm count' });
+  else if (C && C.prodSplit) claims.push({ basis: 'verified', kind: 'product-split', statement: plainCert(v.cert), vars: C.prodSplit.vars, factors: C.prodSplit.factors, N: C.prodSplit.N });
+  else if (r.box && r.box.res && r.box.box.kind === 'order') claims.push({ basis: 'verified', kind: 'order-bound', statement: plainCert(v.cert), order: r.box.box.order, blocks: r.box.box.blocks, lower: r.box.box.lo, cases: r.box.box.nodes });
   else if (r.box && r.box.res && r.box.box.kind === 'split') claims.push({ basis: 'verified', kind: 'form-split', statement: plainCert(v.cert), factor: r.box.box.factor, m: r.box.box.m, lines: r.box.box.lines });
   else if (v.basis === 'searched' && r.search && r.search.kind !== 'eslp') { const s = r.search; claims.push({ basis: 'searched', kind: 'search', statement: plainCert(v.cert) || 'A search up to a bound.', bound: s.radius, bounded: s.others, solvedFor: s.solvedFor, rational: !!s.rational, projective: !!s.projective, theory: (S.cls.fam || []).filter(f => f.status === 'finite').map(f => f.title) }); }
   else if (v.cert || (C && C.cert)) claims.push({ basis: v.basis || 'verified', kind: v.basis === 'cited' ? 'reference' : 'computation', statement: plainCert(v.cert || C.cert), replayed: v.basis === 'cited' ? 'the reference is given; the proof is not rechecked' : 'rerun the Analyzer on the problem; this card records the argument, not a replay' });
@@ -7700,7 +7955,7 @@ function fmt(v) {
 /* ---------------- 3D view: one equation in three unknowns (or homogeneous in four, chart w = 1) ---------------- */
 const V3 = { on: false, chart: -1, B: 1, mode: '', key: '', rotX: -0.42, rotY: 0.75, dist: 6.9, auto: true, raf: 0, dirty: true, pts: [], hoverI: -1 };
 window.__V3 = V3; // for tests
-window.__dio = { card: () => proofCard(), noCite: on => { S.noCite = !!on; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !S.res || !S.res.local, timeout: S.res && S.res.bqTimeout }; } }; // for the benchmark
+window.__dio = { debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), noCite: on => { S.noCite = !!on; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !S.res || !S.res.local, timeout: S.res && S.res.bqTimeout }; } }; // for the benchmark
 const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 function loadThree() {
   if (window.THREE) return Promise.resolve(window.THREE);

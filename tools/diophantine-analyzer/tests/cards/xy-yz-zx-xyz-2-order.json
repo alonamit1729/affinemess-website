@@ -1,0 +1,138 @@
+{
+ "schema_version": "1.4",
+ "schema": "https://affinemess.com/tools/diophantine-analyzer/replay/proof-card.schema.json",
+ "format": "Diophantine Analyzer proof card",
+ "created": "2026-12-07T02:00:30.976Z",
+ "page": "https://affinemess.com/diophantine-analyzer.html",
+ "replay": "python3 replay_card.py card.json   (script: https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py; needs Python 3 and SymPy)",
+ "bases": {
+  "verified": "computed on the Analyzer page; the replay script rechecks what it can independently",
+  "cited": "proved in a cited source or by an outside computation; not rechecked",
+  "searched": "searched up to a bound; not a proof",
+  "conditional": "follows from a named conjecture (the Birch–Swinnerton-Dyer conjecture); not proven"
+ },
+ "problem": {
+  "input": [
+   "xy + yz + zx - xyz = 2"
+  ],
+  "domain": "Z",
+  "constraints": [
+   "positive"
+  ],
+  "variables": [
+   "x",
+   "y",
+   "z"
+  ],
+  "equations": [
+   "x*y*z - x*y - x*z - y*z + 2 = 0"
+  ],
+  "denominators_nonzero": []
+ },
+ "verdict": {
+  "kind": "complete",
+  "text": "Complete: 7 solutions (2 up to order).",
+  "basis": "verified",
+  "basis_meaning": "proven here",
+  "relies_on": [],
+  "argument": "Complete: the variables are positive and the equation is symmetric, so we may assume x ≤ y ≤ z. Bounding by size: for each variable in turn (x, y, z), with the earlier ones fixed, substituting x = B + s for it and (lower bound) + t for each later variable gives a polynomial in s, t ≥ 0 whose coefficients all have one sign and whose constant term is nonzero, so it never vanishes and the variable is below B; the last variable is solved exactly. 6 cases were checked."
+ },
+ "solutions": [
+  {
+   "values": [
+    "1",
+    "1",
+    "1"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "2",
+    "3",
+    "4"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "3",
+    "2",
+    "4"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "3",
+    "4",
+    "2"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "2",
+    "4",
+    "3"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "4",
+    "2",
+    "3"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "4",
+    "3",
+    "2"
+   ],
+   "sources": [
+    "complete"
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "basis": "verified",
+   "kind": "solutions",
+   "statement": "Each of the 7 listed solutions satisfies the equations, the constraints and the denominators."
+  },
+  {
+   "basis": "verified",
+   "kind": "order-bound",
+   "statement": "Complete: the variables are positive and the equation is symmetric, so we may assume x ≤ y ≤ z. Bounding by size: for each variable in turn (x, y, z), with the earlier ones fixed, substituting x = B + s for it and (lower bound) + t for each later variable gives a polynomial in s, t ≥ 0 whose coefficients all have one sign and whose constant term is nonzero, so it never vanishes and the variable is below B; the last variable is solved exactly. 6 cases were checked.",
+   "order": [
+    "x",
+    "y",
+    "z"
+   ],
+   "blocks": [
+    [
+     "x",
+     "y",
+     "z"
+    ]
+   ],
+   "lower": "1",
+   "cases": 6
+  }
+ ]
+}

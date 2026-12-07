@@ -525,6 +525,41 @@ Three complete methods for two-variable integer equations, and an exact rank for
   full 2-descent without a 2-torsion point, integral points on genus-1 curves (elliptic logarithms).
 - Benchmark regime 17 (19 cases).
 
+## Andreescu coverage fixes (2026-12-07, coordinator queue)
+
+From the coverage check against Andreescu–Andrica–Cucurezeanu, *An Introduction to Diophantine Equations* (report:
+claude.ai artifact BTXJe89csxjQn6W7E3kPcr; cases and harness in the project files, analyzer/andreescu-coverage/).
+- **Bounding by size** (`orderBound`, box job after `boundedBox` and `formSplit`): one equation, all variables ≥ a lower
+  bound (Positive / Nonneg). Order each symmetry block (`permGroup` blocks), substitute x = B + s and later variables
+  as (their lower bound) + t; if every coefficient then has one sign and the constant is nonzero, x < B. Recurse and solve
+  the last variable exactly. Settles xy + yz + zx − xyz = 2, 1/x + 1/y + 1/z = 1, 3(xy + yz + zx) = 4xyz,
+  x + y + z + w = xyzw, four unit fractions summing to 1 (215), bounded quadrics. Claim `order-bound`, replayed by
+  rerunning the case tree in SymPy and checking the block symmetry.
+- **Product split** (`prodSplit`): C^(n−1)(f + s) = ∏ F_v(x_v), one-variable factors (found from the pure and two-variable
+  monomials, checked exactly term by term). Each factor value divides N, so all integer solutions come from the
+  divisors of N. 1.1 E1 is [(x + 1)(y − 1)]² = 4; (x − 1)(y − 1)(z − 1) = 8. Also after eliminating linear unknowns
+  (integral elimination only). Claim `product-split`, replayed (identity, then the divisor enumeration). Products of
+  general linear forms ((x + y)(y + z)(z + x) = 8) are not done.
+- **Even quartics** (`evenQuartic`): s·z² = −(rest) with rest in x⁴, x²y², y⁴ (or x⁴, x², 1) becomes
+  W² = aX⁴ + bX²Y² + cY⁴, mapped to E: v² = u³ + bu² + acu by u = aX²/Y², v = aXW/Y³. If the 2-isogeny descent
+  gives rank 0, the rational points are the pullbacks of the torsion points (Nagell–Lutz): 2(m⁴ + n⁴) = k²,
+  x² − 2y⁴ = 1, x⁴ + y⁴ = 2z² (infinitely many, all g·(±1, ±1, ±1) scaled), x⁴ + 1 = 2y². The card's descent claim
+  carries `quartic`, and the replay checks the link to E, the torsion points and the pullback too.
+- **Mordell reduction**: a·x² + b·x + c = d·y³ becomes Y² = X³ + k (s0 = 4ad, m³ | s0 largest) and uses the table
+  (x² + x + 2 = y³ is Y² = X³ − 112).
+- **Line families** (`lineFamily`): x_j = ±x_i + b or x_j = k making every equation vanish identically proves
+  "infinitely many" (x³ + y³ = (x + y)² on y = −x). Not under Primitive.
+- **Constraints**: Pell-type systems that reduce to a binary quadratic now keep "infinitely many" under Positive when a
+  family's far members meet the constraints. The "infinitely many known" verdict for equal sums of like powers is
+  cited unless an identity proves it.
+- Result (3 shards, 5 s): 114 of 203 inputs settled (100 here, 14 cited), was 94; 0 wrong; brute force agrees on all
+  59 small settled cases. Benchmark regime 19 holds the 197 labeled inputs (17 finite ones carry the brute-confirmed count).
+- Benchmark 524 (`tests/results/2026-12-07-andreescu.json`): 405 proven (320 here, 85 cited), 97 correct, 22 no answer,
+  0 wrong; the same under swap and scale, and 407 proven when renamed. Regimes 1–18 alone: 290 proven (was 288).
+- Left: products of linear forms, Runge, generalized Vieta ((x + y + z)² = 7xyz), quadric intersections that are
+  genus 1 but not even quartics (2.2 X6, 2.3 E3), Lebesgue–Nagell / exponential (13^x + 3 = y², x² + 4 = y^n),
+  4xy − x − y = z² (positive), 14 fourth powers = 15999.
+
 ## Scope and design choices (revisitable)
 
 - **No Fibonacci or Lucas input (Alon, 2026-12-07).** The current Analyzer deliberately does not accept explicit

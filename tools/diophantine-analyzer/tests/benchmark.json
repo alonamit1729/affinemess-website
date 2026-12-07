@@ -3275,6 +3275,2349 @@
      "1"
     ]
    ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "(x^2+1)*(y^2+1) + 2*(x-y)*(1-x*y) = 4*(1+x*y)"
+   ],
+   "truth": "finite",
+   "ch": "1.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.1 E1",
+   "n": 8
+  },
+  {
+   "r": 19,
+   "eq": [
+    "1/x + 1/y = 1/6"
+   ],
+   "truth": "finite",
+   "ch": "1.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.1 E2",
+   "cons": [
+    "positive"
+   ],
+   "n": 9,
+   "note": "book: 1/x+1/y=1/(pq), p, q primes; p=2, q=3"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "(x*y-7)^2 = x^2 + y^2"
+   ],
+   "truth": "finite",
+   "ch": "1.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.1 E3",
+   "cons": [
+    "nonneg"
+   ],
+   "n": 4
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2*(y-1) + y^2*(x-1) = 1"
+   ],
+   "truth": "finite",
+   "ch": "1.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.1 E4"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^3 + y^3 + z^3 - 3*x*y*z = 7"
+   ],
+   "truth": "finite",
+   "ch": "1.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.1 E6",
+   "cons": [
+    "positive"
+   ],
+   "note": "book: = p, p prime > 3; p=7"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^3 + y^3 + z^3 = 3",
+    "x + y + z = 3"
+   ],
+   "truth": "finite",
+   "ch": "1.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.1 E7",
+   "n": 4
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + 6*x*y + 8*y^2 + 3*x + 6*y = 2"
+   ],
+   "truth": "finite",
+   "ch": "1.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.1 X1",
+   "n": 4
+  },
+  {
+   "r": 19,
+   "eq": [
+    "2/x + 3/y = 1"
+   ],
+   "truth": "finite",
+   "ch": "1.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.1 X3",
+   "cons": [
+    "positive"
+   ],
+   "n": 4,
+   "note": "book: p/x+q/y=1, p, q distinct primes; p=2, q=3"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^3 - y^3 = x*y + 61"
+   ],
+   "truth": "finite",
+   "ch": "1.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.1 X4",
+   "cons": [
+    "positive"
+   ],
+   "n": 1
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^6 + 3*x^3 + 1 = y^4"
+   ],
+   "truth": "finite",
+   "ch": "1.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.1 X6"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "(x^2+y)*(x+y^2) = (x-y)^3"
+   ],
+   "truth": "finite",
+   "ch": "1.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.1 X7",
+   "cons": [
+    "nonzero"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "a*b*c - 1 = k*(a-1)*(b-1)*(c-1)"
+   ],
+   "truth": "finite",
+   "ch": "1.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.1 X8",
+   "cons": [
+    "positive",
+    "distinct"
+   ],
+   "note": "divisibility (a-1)(b-1)(c-1) | abc-1 with 1<a<b<c written with a quotient k; order replaced by Distinct"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 = z^2",
+    "x*y = 2*(x+y+z)"
+   ],
+   "truth": "finite",
+   "ch": "1.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.1 X9",
+   "cons": [
+    "positive"
+   ],
+   "note": "right triangles with area = perimeter"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x + y + z + u + v = x*y*u*v + (x+y)*(u+v)",
+    "x*y + z + u*v = x*y*(u+v) + u*v*(x+y)"
+   ],
+   "truth": "finite",
+   "ch": "1.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.1 X10"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x*(x+1) = 4*y*(y+1)"
+   ],
+   "truth": "none",
+   "ch": "1.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.1 X11",
+   "cons": [
+    "positive"
+   ],
+   "note": "book: x(x+1)=p^(2n) y(y+1); p=2, n=1"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "3*x*y + x^3 + y^3 = 6021"
+   ],
+   "truth": "finite",
+   "ch": "1.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.1 X13",
+   "n": 2,
+   "note": "xy + (x^3+y^3)/3 = 2007, cleared"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^3 + y^3 = (x+y)^2"
+   ],
+   "truth": "infinite",
+   "ch": "1.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.2 E1"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "1/x + 1/y + 1/z = 3/5"
+   ],
+   "truth": "finite",
+   "ch": "1.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.2 E2",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 + z^2 + 2*x*y + 2*x*(z-1) + 2*y*(z+1) = w^2"
+   ],
+   "truth": "infinite",
+   "ch": "1.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.2 E3",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^3 + (x+1)^3 + (x+2)^3 + (x+3)^3 + (x+4)^3 + (x+5)^3 + (x+6)^3 + (x+7)^3 = y^3"
+   ],
+   "truth": "finite",
+   "ch": "1.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.2 E4",
+   "n": 4
+  },
+  {
+   "r": 19,
+   "eq": [
+    "(1+1/x)*(1+1/y)*(1+1/z) = 2"
+   ],
+   "truth": "finite",
+   "ch": "1.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.2 E5",
+   "cons": [
+    "positive"
+   ],
+   "n": 27
+  },
+  {
+   "r": 19,
+   "eq": [
+    "a + b + c = 11",
+    "1/a + 1/b + 1/c = 1"
+   ],
+   "truth": "finite",
+   "ch": "1.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.2 E6",
+   "cons": [
+    "positive"
+   ],
+   "note": "book: k1+...+kn = 5n-4, sum 1/ki = 1, n unknown; n=3"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "3*(x*y + y*z + z*x) = 4*x*y*z"
+   ],
+   "truth": "finite",
+   "ch": "1.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.2 X1",
+   "cons": [
+    "positive"
+   ],
+   "n": 12
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x*y + y*z + z*x - x*y*z = 2"
+   ],
+   "truth": "finite",
+   "ch": "1.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.2 X2",
+   "cons": [
+    "positive"
+   ],
+   "n": 7
+  },
+  {
+   "r": 19,
+   "eq": [
+    "(x+y)^2 + 3*x + y + 1 = z^2"
+   ],
+   "truth": "infinite",
+   "ch": "1.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.2 X3",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "(x+1)^4 - (x-1)^4 = y^3"
+   ],
+   "truth": "finite",
+   "ch": "1.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.2 X4",
+   "n": 1
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2*y + y^2*z + z^2*x = 3*x*y*z"
+   ],
+   "truth": "infinite",
+   "ch": "1.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.2 X6",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "(x^2 - y^2)^2 = 1 + 16*y"
+   ],
+   "truth": "finite",
+   "ch": "1.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.2 X7"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "a + b + c = x*y*z",
+    "x + y + z = a*b*c"
+   ],
+   "truth": "finite",
+   "ch": "1.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.2 X8",
+   "cons": [
+    "positive"
+   ],
+   "note": "book also orders a>=b>=c, x>=y>=z"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x*y*z*u*v = x + y + z + u + v"
+   ],
+   "truth": "finite",
+   "ch": "1.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.2 X9",
+   "cons": [
+    "positive"
+   ],
+   "n": 40,
+   "note": "book asks for the largest value (5)"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 + z^2 + w^2 = 3*(x + y + z + w)"
+   ],
+   "truth": "finite",
+   "ch": "1.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.2 X10",
+   "cons": [
+    "positive",
+    "distinct"
+   ],
+   "n": 24
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y = z^2",
+    "x + y^2 = t^2"
+   ],
+   "truth": "none",
+   "ch": "1.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.2 X11",
+   "cons": [
+    "positive"
+   ],
+   "note": "book: x^n + y = z^n, x + y^n = t^n for some n>=2; n=2"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^y = y^x"
+   ],
+   "truth": "infinite",
+   "ch": "1.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.2 X12",
+   "cons": [
+    "positive"
+   ],
+   "must": [
+    [
+     "2",
+     "4"
+    ]
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^y + y = y^x + x"
+   ],
+   "truth": "infinite",
+   "ch": "1.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.2 X13",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "(x + y + z)^2 = 7*x*y*z"
+   ],
+   "truth": "none",
+   "ch": "1.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.2 X15",
+   "cons": [
+    "positive"
+   ],
+   "note": "book: for which n is (x+y+z)^2 = nxyz solvable; n=7 is one of the two failures"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^3 + y^3 + z^3 = x^2 + y^2 + z^2"
+   ],
+   "truth": "infinite",
+   "ch": "1.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.3 E1"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 = 5^z"
+   ],
+   "truth": "infinite",
+   "ch": "1.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.3 E2",
+   "cons": [
+    "positive"
+   ],
+   "note": "book: (m^2+n^2)^z; m=2, n=1"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 = 13^z"
+   ],
+   "truth": "infinite",
+   "ch": "1.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.3 E2b",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "1/x + 1/y = 1/z"
+   ],
+   "truth": "infinite",
+   "ch": "1.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.3 E3",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^3 + y^3 = z^2"
+   ],
+   "truth": "infinite",
+   "ch": "1.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.3 E4",
+   "cons": [
+    "positive"
+   ],
+   "note": "book: x^n + y^n = z^(n-1), n>=3; n=3"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 - 2*x*y - 3*y^2 + 4*y = z^2"
+   ],
+   "truth": "infinite",
+   "ch": "1.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.3 E5",
+   "cons": [
+    "positive"
+   ],
+   "note": "a=1, b=1"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "2^x + 1 = x*y"
+   ],
+   "truth": "infinite",
+   "ch": "1.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.3 E6",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 = y^3 + z^5"
+   ],
+   "truth": "infinite",
+   "ch": "1.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.3 X1",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 = z^5 + z"
+   ],
+   "truth": "infinite",
+   "ch": "1.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.3 X2",
+   "cons": [
+    "primitive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 = z^3"
+   ],
+   "truth": "infinite",
+   "ch": "1.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.3 X3",
+   "cons": [
+    "positive"
+   ],
+   "note": "book: x^n + y^n = z^(n+1); n=2"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^3 + y^3 + z^3 + u^3 = v^2"
+   ],
+   "truth": "infinite",
+   "ch": "1.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.3 X4",
+   "cons": [
+    "positive"
+   ],
+   "note": "n=3"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x - y*z - 1 = 0",
+    "x - y*t + 1 = 0"
+   ],
+   "truth": "infinite",
+   "ch": "1.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.3 X5",
+   "cons": [
+    "positive"
+   ],
+   "note": "a=b=c=d=1"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x*y*(z+1) = (x+1)*(y+1)*z"
+   ],
+   "truth": "infinite",
+   "ch": "1.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.3 X6"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + x*y = y^2 + x*z"
+   ],
+   "truth": "infinite",
+   "ch": "1.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.3 X7"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^3 + y^3 + z^3 + w^3 = 2008"
+   ],
+   "truth": "infinite",
+   "ch": "1.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.3 X8"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^4 + y^4 + z^4 = 2002^w"
+   ],
+   "truth": "infinite",
+   "ch": "1.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.3 X9",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 + z^2 = 2*u^2"
+   ],
+   "truth": "infinite",
+   "ch": "1.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.3 X10"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^4 + y^4 + z^4 = 2*u^2"
+   ],
+   "truth": "infinite",
+   "ch": "1.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.3 X10b",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x*y+1 = a^2",
+    "x*u+1 = b^2",
+    "x*v+1 = c^2",
+    "y*u+1 = d^2",
+    "y*v+1 = e^2",
+    "u*v+1 = f^2"
+   ],
+   "truth": "infinite",
+   "ch": "1.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.3 X11",
+   "cons": [
+    "positive"
+   ],
+   "must": [
+    [
+     "1",
+     "3",
+     "8",
+     "120",
+     "2",
+     "3",
+     "5",
+     "11",
+     "19",
+     "31"
+    ]
+   ],
+   "note": "Diophantine quadruples, e.g. (1,3,8,120)"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "2001*x^2 + 4006002*x + 2672671001 = y^2"
+   ],
+   "truth": "none",
+   "ch": "1.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.4 E1",
+   "note": "(x+1)^2+...+(x+2001)^2 = y^2, expanded by hand (no sum notation)"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^5 - y^2 = 4"
+   ],
+   "truth": "none",
+   "ch": "1.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.4 E3"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^3 - 3*x*y^2 + y^3 = 2891"
+   ],
+   "truth": "none",
+   "ch": "1.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.4 E5"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "2^x + 1 = x^2*y"
+   ],
+   "truth": "finite",
+   "ch": "1.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.4 E6",
+   "cons": [
+    "positive"
+   ],
+   "n": 2
+  },
+  {
+   "r": 19,
+   "eq": [
+    "99*x^2 + 9900*x + 328350 = y^(z+2)"
+   ],
+   "truth": "none",
+   "ch": "1.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.4 X1",
+   "note": "(x+1)^2+...+(x+99)^2 = y^z, z>1; written y^(z+2)"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^3 + y^4 = 7"
+   ],
+   "truth": "none",
+   "ch": "1.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.4 X3"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "3^x - 2^y = 7"
+   ],
+   "truth": "finite",
+   "ch": "1.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.4 X4",
+   "cons": [
+    "positive"
+   ],
+   "n": 1
+  },
+  {
+   "r": 19,
+   "eq": [
+    "a^4+b^4+c^4+d^4+e^4+f^4+g^4+h^4+i^4+j^4+k^4+l^4+m^4+n^4 = 15999"
+   ],
+   "truth": "none",
+   "ch": "1.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.4 X5",
+   "cons": [
+    "nonneg"
+   ],
+   "note": "14 fourth powers"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^3 - 4*x*y + y^3 = -1"
+   ],
+   "truth": "finite",
+   "ch": "1.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.4 X6",
+   "n": 2
+  },
+  {
+   "r": 19,
+   "eq": [
+    "5^x * 7^y + 4 = 3^z"
+   ],
+   "truth": "finite",
+   "ch": "1.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.4 X7",
+   "cons": [
+    "nonneg"
+   ],
+   "n": 1
+  },
+  {
+   "r": 19,
+   "eq": [
+    "4*x*y - x - y = z^2"
+   ],
+   "truth": "none",
+   "ch": "1.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.4 X8",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + 6*y^2 = z^2",
+    "6*x^2 + y^2 = t^2"
+   ],
+   "truth": "none",
+   "ch": "1.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.4 X9",
+   "cons": [
+    "nonzero"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "a^(b^2) = b^a"
+   ],
+   "truth": "finite",
+   "ch": "1.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.4 X10",
+   "cons": [
+    "positive"
+   ],
+   "n": 3
+  },
+  {
+   "r": 19,
+   "eq": [
+    "a^(n+1) - (a+1)^n = 2001"
+   ],
+   "truth": "finite",
+   "ch": "1.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.4 X12",
+   "cons": [
+    "positive"
+   ],
+   "n": 1
+  },
+  {
+   "r": 19,
+   "eq": [
+    "7*x^2 + y^2 = 2^n"
+   ],
+   "truth": "infinite",
+   "ch": "1.5",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.5 E1",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 + z^2 = 59^n"
+   ],
+   "truth": "infinite",
+   "ch": "1.5",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.5 E2",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "1/a + 1/b + 1/c + 1/d = 1"
+   ],
+   "truth": "finite",
+   "ch": "1.5",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.5 E3",
+   "cons": [
+    "positive"
+   ],
+   "note": "book: n unit fractions, all n>=3; n=4"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "1/a^2 + 1/b^2 + 1/c^2 = 4/d^2"
+   ],
+   "truth": "infinite",
+   "ch": "1.5",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.5 E4",
+   "cons": [
+    "positive"
+   ],
+   "note": "n=3"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 - 17*y^2 = 4^n"
+   ],
+   "truth": "infinite",
+   "ch": "1.5",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.5 X1",
+   "cons": [
+    "positive"
+   ],
+   "note": "book: |x^2-17y^2| = 4^n with x, y odd"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + x*y + y^2 = 7^n"
+   ],
+   "truth": "infinite",
+   "ch": "1.5",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.5 X2"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "(x^2+y^2)*(u^2+v^2+w^2) = 2009^n"
+   ],
+   "truth": "infinite",
+   "ch": "1.5",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.5 X3"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "1/a^2 + 1/b^2 + 1/c^2 + 1/d^2 + 1/e^2 + 1/f^2 = 1"
+   ],
+   "truth": "some",
+   "ch": "1.5",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.5 X5",
+   "cons": [
+    "positive"
+   ],
+   "must": [
+    [
+     "2",
+     "2",
+     "2",
+     "3",
+     "3",
+     "6"
+    ]
+   ],
+   "note": "n=6"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 - z^2 = 7"
+   ],
+   "truth": "infinite",
+   "ch": "1.5",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.5 X8",
+   "cons": [
+    "positive",
+    "distinct"
+   ],
+   "note": "book: all k >= 0 with x<y<z; k=7"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + (x+1)^2 = y^2"
+   ],
+   "truth": "infinite",
+   "ch": "1.5",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.5 X9",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^3 + 2*y^3 = 4*z^3"
+   ],
+   "truth": "finite",
+   "ch": "1.6",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.6 E1",
+   "cons": [
+    "nonneg"
+   ],
+   "n": 1,
+   "note": "only the zero solution"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "2^x - 1 = x^y"
+   ],
+   "truth": "infinite",
+   "ch": "1.6",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.6 E2",
+   "cons": [
+    "nonneg"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "(n^2 - m*n - m^2)^2 = 1"
+   ],
+   "truth": "infinite",
+   "ch": "1.6",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.6 E3",
+   "cons": [
+    "positive"
+   ],
+   "note": "IMO 1981: bound 1981 dropped; book asks max m^2+n^2"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 - 5*y^2 = -4"
+   ],
+   "truth": "infinite",
+   "ch": "1.6",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.6 E4",
+   "cons": [
+    "nonneg"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 + x + y + 1 = x*y*z"
+   ],
+   "truth": "infinite",
+   "ch": "1.6",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.6 E5",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^3 + 3*y^3 + 9*z^3 - 3*x*y*z = 0"
+   ],
+   "truth": "none",
+   "ch": "1.6",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.6 X1",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 + z^2 - 2*x*y*z = 0"
+   ],
+   "truth": "finite",
+   "ch": "1.6",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.6 X2",
+   "n": 1,
+   "note": "only the zero solution"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^4 + y^4 + z^4 = 9*u^4"
+   ],
+   "truth": "finite",
+   "ch": "1.6",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.6 X3",
+   "n": 1,
+   "note": "only the zero solution"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 - y^2 = 2*x*y*z"
+   ],
+   "truth": "none",
+   "ch": "1.6",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.6 X4",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "a^2 + b^2 + c^2 = a^2*b^2"
+   ],
+   "truth": "finite",
+   "ch": "1.6",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.6 X5",
+   "note": "only the zero solution"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 + 1 = x*y*z"
+   ],
+   "truth": "infinite",
+   "ch": "1.6",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.6 X6",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + 1 = u*y",
+    "y^2 + 1 = v*x"
+   ],
+   "truth": "infinite",
+   "ch": "1.6",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.6 X7",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "2*x - 2*y + z = 0",
+    "2*x^3 - 2*y^3 + z^3 + 3*z = 0"
+   ],
+   "truth": "infinite",
+   "ch": "1.6",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.6 X8",
+   "cons": [
+    "positive"
+   ],
+   "note": "answer (F(2n-1), F(2n+1), 2F(2n))"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 + z^2 = x*y*z"
+   ],
+   "truth": "infinite",
+   "ch": "1.6",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.6 X9",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "a^2 + b^2 + 1 = k*(a*b + a + b)"
+   ],
+   "truth": "infinite",
+   "ch": "1.6",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.6 X10",
+   "cons": [
+    "positive"
+   ],
+   "note": "divisibility ab+a+b | a^2+b^2+1 with quotient k"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + x*y - y^2 = 1"
+   ],
+   "truth": "infinite",
+   "ch": "1.6",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.6 X11",
+   "note": "book: |x^2+axy-y^2|=1; a=1"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "(m + n - 5)^2 = 9*m*n"
+   ],
+   "truth": "infinite",
+   "ch": "1.6",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.6 X12",
+   "cons": [
+    "nonneg"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + 3*y = u^2",
+    "y^2 + 3*x = v^2"
+   ],
+   "truth": "finite",
+   "ch": "1.7",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.7 E1",
+   "cons": [
+    "positive"
+   ],
+   "n": 1
+  },
+  {
+   "r": 19,
+   "eq": [
+    "1 + x + 2*x*y = x*y*z"
+   ],
+   "truth": "finite",
+   "ch": "1.7",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.7 E2",
+   "cons": [
+    "positive",
+    "distinct"
+   ],
+   "note": "book: n unknowns; n=3"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "7^x + x^4 + 47 = y^2"
+   ],
+   "truth": "finite",
+   "ch": "1.7",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.7 E3",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^3 + 2*y^3 + 4*z^3 - 6*x*y*z = 1"
+   ],
+   "truth": "infinite",
+   "ch": "1.7",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.7 E5"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "6*(6*a^2 + 3*b^2 + c^2) = 5*n^2"
+   ],
+   "truth": "finite",
+   "ch": "1.7",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.7 X1",
+   "n": 1,
+   "note": "only the zero solution"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "3^k - 1 = x^n"
+   ],
+   "truth": "infinite",
+   "ch": "1.7",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.7 X4",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^(k+2) + y^(k+2) = 3^n"
+   ],
+   "truth": "finite",
+   "ch": "1.7",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.7 X6",
+   "cons": [
+    "positive",
+    "primitive"
+   ],
+   "note": "k>1 written as k+2; book asks for n (answer n=2)"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "a^2 + 4*b = c^2",
+    "b^2 + 4*a = d^2"
+   ],
+   "truth": "infinite",
+   "ch": "1.7",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.7 X8"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "3*(x-2)*(y-2)*(z-2) = x*y*z"
+   ],
+   "truth": "finite",
+   "ch": "1.7",
+   "src": "Andreescu–Andrica–Cucurezeanu 1.7 X9",
+   "cons": [
+    "positive"
+   ],
+   "n": 45,
+   "note": "box with one third of the cubes unpainted"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "3*x + 4*y + 5*z = 6"
+   ],
+   "truth": "infinite",
+   "ch": "2.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.1 E1"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "6*x + 10*y - 15*z = 1"
+   ],
+   "truth": "infinite",
+   "ch": "2.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.1 X1"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "1/x^2 + 1/y^2 = 1/z^2"
+   ],
+   "truth": "infinite",
+   "ch": "2.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.2 E1",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 = a^2",
+    "x^2 - y^2 = b^2"
+   ],
+   "truth": "none",
+   "ch": "2.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.2 E2",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 = 1997*(x - y)"
+   ],
+   "truth": "finite",
+   "ch": "2.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.2 E3",
+   "cons": [
+    "positive"
+   ],
+   "n": 2
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 + z^2 + x*y + y*z + z*x = 2*w^2"
+   ],
+   "truth": "infinite",
+   "ch": "2.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.2 E4"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 = z^2"
+   ],
+   "truth": "infinite",
+   "ch": "2.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.2 T",
+   "cons": [
+    "positive",
+    "primitive"
+   ],
+   "note": "Theorem 2.2.1, primitive Pythagorean triples"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 = u^2",
+    "x^2 + 2*y^2 = v^2"
+   ],
+   "truth": "none",
+   "ch": "2.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.2 X1",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "2*(m^4 + n^4) = k^2"
+   ],
+   "truth": "none",
+   "ch": "2.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.2 X2",
+   "cons": [
+    "positive",
+    "distinct"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "m^4 + 6*m^2*n^2 + n^4 = k^2"
+   ],
+   "truth": "none",
+   "ch": "2.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.2 X2b",
+   "cons": [
+    "positive",
+    "distinct"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2*y^2 = z^2*(z^2 - x^2 - y^2)"
+   ],
+   "truth": "none",
+   "ch": "2.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.2 X3",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 = 5*z^2"
+   ],
+   "truth": "infinite",
+   "ch": "2.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.2 X4",
+   "note": "book: (a^2+b^2) z^2; a=1, b=2"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x*y + y*z + z*x = w^2"
+   ],
+   "truth": "infinite",
+   "ch": "2.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.2 X5",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 = z^2",
+    "x*y = 2*w^2"
+   ],
+   "truth": "none",
+   "ch": "2.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.2 X6",
+   "cons": [
+    "positive"
+   ],
+   "note": "no Pythagorean triangle has square area"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 + z^2 - x*y - y*z - z*x = t^2"
+   ],
+   "truth": "infinite",
+   "ch": "2.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.2 X8"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "u^2 + v^2 + w^2 = 2*t^2"
+   ],
+   "truth": "infinite",
+   "ch": "2.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.2 X8b",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x*y = z*w"
+   ],
+   "truth": "infinite",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 T1",
+   "note": "Theorem 2.3.1"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + x*y + y^2 = z^2"
+   ],
+   "truth": "infinite",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 T2",
+   "cons": [
+    "positive"
+   ],
+   "note": "(2.3.7)"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + x*y + y^2 = 2401"
+   ],
+   "truth": "finite",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 E1",
+   "cons": [
+    "positive"
+   ],
+   "n": 4,
+   "note": "= 49^2"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "3*u^2 + v^2 = 4*s^2",
+    "u^2 + 3*v^2 = 4*t^2"
+   ],
+   "truth": "infinite",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 E2",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + z^2 = 2*y^2",
+    "y^2 + w^2 = 2*z^2"
+   ],
+   "truth": "none",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 E3",
+   "cons": [
+    "positive",
+    "distinct"
+   ],
+   "note": "four distinct squares in arithmetic progression"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^4 - x^2*y^2 + y^4 = z^2"
+   ],
+   "truth": "infinite",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 T3",
+   "cons": [
+    "nonneg"
+   ],
+   "note": "Theorem 2.3.3: only xy=0 or x=y"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^4 + y^4 = z^2"
+   ],
+   "truth": "none",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 T4",
+   "cons": [
+    "nonzero"
+   ],
+   "note": "Theorem 2.3.4"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^3 + y^3 = z^3"
+   ],
+   "truth": "none",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 T5",
+   "cons": [
+    "nonzero"
+   ],
+   "note": "Theorem 2.3.5 (Euler)"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + 3*y^2 = z^3"
+   ],
+   "truth": "infinite",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 T8",
+   "cons": [
+    "primitive",
+    "nonzero"
+   ],
+   "note": "Lemma 2.3.7"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^4 + y^4 + z^4 = w^4"
+   ],
+   "truth": "some",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 R2",
+   "cons": [
+    "positive"
+   ],
+   "must": [
+    [
+     "95800",
+     "217519",
+     "414560",
+     "422481"
+    ]
+   ],
+   "note": "Euler's conjecture; Elkies, Frye"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^4 - y^4 = z^2"
+   ],
+   "truth": "none",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 E4",
+   "cons": [
+    "nonzero"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^4 + y^4 = 2*z^2"
+   ],
+   "truth": "infinite",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 E5"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^4 + 6*x^2*y^2 + y^4 = z^2"
+   ],
+   "truth": "infinite",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 E6"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "a + b - c - d = 5",
+    "a*b = c*d"
+   ],
+   "truth": "infinite",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 X1",
+   "cons": [
+    "positive"
+   ],
+   "note": "p=5; book: a one-parameter family"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + x*y + y^2 = 1296"
+   ],
+   "truth": "none",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 X3",
+   "cons": [
+    "positive"
+   ],
+   "note": "= 36^2"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 - x*y + y^2 = 727"
+   ],
+   "truth": "finite",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 X4",
+   "cons": [
+    "positive"
+   ],
+   "n": 4
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + 3*y^2 = 4*z^2"
+   ],
+   "truth": "infinite",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 X6"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^4 + 14*x^2*y^2 + y^4 = z^2"
+   ],
+   "truth": "infinite",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 X7",
+   "cons": [
+    "nonneg"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "3*x^4 + 10*x^2*y^2 + 3*y^4 = z^2"
+   ],
+   "truth": "infinite",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 X8",
+   "cons": [
+    "positive"
+   ],
+   "note": "answer (k, k, 4k^2)"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "a^2 + c^2 = 2*b^2"
+   ],
+   "truth": "infinite",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 X9",
+   "cons": [
+    "positive",
+    "distinct"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x*y*(x^2 + y^2) = 2*z^2"
+   ],
+   "truth": "infinite",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 X10"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^4 - 6*x^2*y^2 + y^4 = z^2"
+   ],
+   "truth": "infinite",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 X11"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "2*a*(a^2 + 3*b^2) = c^3"
+   ],
+   "truth": "none",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 X12",
+   "cons": [
+    "positive",
+    "distinct"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^6 - y^6 = 4*z^3"
+   ],
+   "truth": "none",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 X13",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x + y = z^2",
+    "3*x*y = z^4 - z"
+   ],
+   "truth": "none",
+   "ch": "2.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 2.3 X14",
+   "cons": [
+    "nonzero"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "2*x^2 - 6*x*y + 3*y^2 = -1"
+   ],
+   "truth": "infinite",
+   "ch": "3.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 3.1 T"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "m*(m+1) = 2*k^2"
+   ],
+   "truth": "infinite",
+   "ch": "3.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 3.2 E1",
+   "cons": [
+    "positive"
+   ],
+   "note": "square triangular numbers"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "n - 1 = a^2 + b^2",
+    "n = c^2 + d^2",
+    "n + 1 = e^2 + f^2"
+   ],
+   "truth": "infinite",
+   "ch": "3.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 3.2 E2",
+   "cons": [
+    "nonneg"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^3 + y^3 + z^2 = t^4"
+   ],
+   "truth": "infinite",
+   "ch": "3.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 3.2 E3",
+   "cons": [
+    "positive",
+    "primitive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "n*(n+1) = 3*k^2"
+   ],
+   "truth": "infinite",
+   "ch": "3.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 3.2 X1",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "3*n^2*(n^2 - 4) = 16*a^2"
+   ],
+   "truth": "infinite",
+   "ch": "3.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 3.2 X2",
+   "cons": [
+    "positive"
+   ],
+   "note": "Heron for sides n-1, n, n+1"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "a^2*b^2 + b^2*c^2 + c^2*a^2 = d^2"
+   ],
+   "truth": "infinite",
+   "ch": "3.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 3.2 X3",
+   "cons": [
+    "positive",
+    "primitive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "a^4 + b^3 = c^2"
+   ],
+   "truth": "infinite",
+   "ch": "3.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 3.2 X5",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 - 4*x*y + y^2 = 1"
+   ],
+   "truth": "infinite",
+   "ch": "3.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 3.2 X6",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "3*n^2 + 3*n + 1 = m^2"
+   ],
+   "truth": "infinite",
+   "ch": "3.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 3.2 X8",
+   "cons": [
+    "positive"
+   ],
+   "note": "book proves 2m-1 is a square"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x + y = z + u",
+    "2*x*y = z*u"
+   ],
+   "truth": "infinite",
+   "ch": "3.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 3.2 X9",
+   "cons": [
+    "positive"
+   ],
+   "note": "book asks for the best constant m <= x/y"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 - 2*y^4 = 1"
+   ],
+   "truth": "none",
+   "ch": "3.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 3.2 X10",
+   "cons": [
+    "positive"
+   ],
+   "note": "book: x^2 - D y^4 = 1 criterion; D=2"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "6*x^2 - 5*y^2 = 1"
+   ],
+   "truth": "infinite",
+   "ch": "3.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 3.3 E1",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "2*n + 1 = a^2",
+    "3*n + 1 = b^2"
+   ],
+   "truth": "infinite",
+   "ch": "3.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 3.3 E2",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 = 6*(z^2 + w^2) + 1"
+   ],
+   "truth": "infinite",
+   "ch": "3.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 3.3 X1",
+   "cons": [
+    "positive"
+   ],
+   "note": "book adds 3 | x, 2 | y"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "n + 1 = a^2",
+    "3*n + 1 = b^2"
+   ],
+   "truth": "infinite",
+   "ch": "3.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 3.3 X2",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 - 34*y^2 = -1"
+   ],
+   "truth": "none",
+   "ch": "3.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 3.4 E1"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "m*(m+1) = 2*k*(k+1)"
+   ],
+   "truth": "infinite",
+   "ch": "3.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 3.4 E2",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 - 6*x*y + y^2 = 1"
+   ],
+   "truth": "infinite",
+   "ch": "3.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 3.4 X1",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 - 12*y^2 = -1"
+   ],
+   "truth": "none",
+   "ch": "3.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 3.4 X4",
+   "note": "book: x^2-(k^2-4)y^2=-1 iff k=3; k=4"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 - 5*y^2 = -1"
+   ],
+   "truth": "infinite",
+   "ch": "3.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 3.4 X4b",
+   "note": "k=3"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "m*n + m = a^2",
+    "m*n + n = b^2"
+   ],
+   "truth": "infinite",
+   "ch": "3.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 3.4 X6"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 = z^2"
+   ],
+   "truth": "infinite",
+   "ch": "4.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.1 E1",
+   "cons": [
+    "primitive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + y^2 = z^n"
+   ],
+   "truth": "infinite",
+   "ch": "4.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.1 E2",
+   "cons": [
+    "primitive",
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + 1 = y^(n+2)"
+   ],
+   "truth": "infinite",
+   "ch": "4.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.1 E3",
+   "note": "n>1 written as n+2; Lebesgue: x=0 only, so (0, 1, n) for every n and (0, -1, n) for n even"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + 1 = y^3"
+   ],
+   "truth": "finite",
+   "ch": "4.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.1 E3b",
+   "n": 1
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + 4 = y^3"
+   ],
+   "truth": "finite",
+   "ch": "4.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.1 E4",
+   "n": 4
+  },
+  {
+   "r": 19,
+   "eq": [
+    "r^2 + u^2 + v^2 = s^2"
+   ],
+   "truth": "infinite",
+   "ch": "4.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.1 E7"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + 4 = y^(n+2)"
+   ],
+   "truth": "finite",
+   "ch": "4.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.1 X1",
+   "note": "n>1 written as n+2; answer (±2,2,3), (±11,5,3), (0,±2,2)"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + 9 = y^(n+2)"
+   ],
+   "truth": "finite",
+   "ch": "4.1",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.1 X2",
+   "note": "answer: only n=2: (0,±3), (±4,±5)"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^3 - 2 = y^2"
+   ],
+   "truth": "finite",
+   "ch": "4.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.2 E1",
+   "n": 2
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + 8 = y^3"
+   ],
+   "truth": "finite",
+   "ch": "4.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.2 E2",
+   "n": 1
+  },
+  {
+   "r": 19,
+   "eq": [
+    "13^x + 3 = y^2"
+   ],
+   "truth": "finite",
+   "ch": "4.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.2 X1",
+   "cons": [
+    "positive"
+   ],
+   "n": 1
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + 3 = y^(n+2)"
+   ],
+   "truth": "finite",
+   "ch": "4.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.2 X2",
+   "note": "answer: n=2 only, (±1,±2)"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + 11 = 3^n"
+   ],
+   "truth": "finite",
+   "ch": "4.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.2 X3",
+   "n": 2,
+   "note": "answer (±4, 3)"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 + x + 2 = y^3"
+   ],
+   "truth": "finite",
+   "ch": "4.2",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.2 X4",
+   "n": 2
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 - 17*y^2 = 12"
+   ],
+   "truth": "none",
+   "ch": "4.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.3 E1"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 - 3*y^2 = 2"
+   ],
+   "truth": "none",
+   "ch": "4.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.3 E3"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 - 3*y^2 = 3"
+   ],
+   "truth": "none",
+   "ch": "4.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.3 E3b"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 - 3*y^2 = 11"
+   ],
+   "truth": "none",
+   "ch": "4.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.3 X1",
+   "note": "book: x^2-3y^2=p iff p = 1 mod 12"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 - 3*y^2 = 13"
+   ],
+   "truth": "infinite",
+   "ch": "4.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.3 X1b"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 - 7*y^2 = 2"
+   ],
+   "truth": "infinite",
+   "ch": "4.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.3 X2",
+   "note": "p=7: exactly one of +-2"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 - 7*y^2 = -2"
+   ],
+   "truth": "none",
+   "ch": "4.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.3 X2b"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^2 - 23*y^2 = 2"
+   ],
+   "truth": "infinite",
+   "ch": "4.3",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.3 X3",
+   "note": "p=23 = 8k+7"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^3 - x^2 + 8 = y^2"
+   ],
+   "truth": "none",
+   "ch": "4.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.4 E2"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^7 + 7 = y^2"
+   ],
+   "truth": "none",
+   "ch": "4.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.4 E4"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^3 - 3 = 2*y^2"
+   ],
+   "truth": "none",
+   "ch": "4.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.4 E5"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "8*x*y - (x + y) = z^2"
+   ],
+   "truth": "none",
+   "ch": "4.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.4 E6",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 19,
+   "eq": [
+    "8*x*y - (x + y) = z^2"
+   ],
+   "truth": "infinite",
+   "ch": "4.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.4 E6b",
+   "note": "part (2): solvable in integers"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "2*x^2 + y^2 = u^2",
+    "x^2 + 2*y^2 = v^2"
+   ],
+   "truth": "none",
+   "ch": "4.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.4 X1",
+   "cons": [
+    "nonzero"
+   ],
+   "note": "p=3"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^5 + 32 = y^2 + 2"
+   ],
+   "truth": "none",
+   "ch": "4.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.4 X3",
+   "note": "book: x^n + 2^n = y^2 + 2 for all n>1; n=5"
+  },
+  {
+   "r": 19,
+   "eq": [
+    "x^n + 2^n = y^2 + 2"
+   ],
+   "truth": "infinite",
+   "ch": "4.4",
+   "src": "Andreescu–Andrica–Cucurezeanu 4.4 X3b",
+   "note": "all n at once; the Analyzer takes n>=0, and n=0, 1 give infinitely many"
   }
  ],
  "regimes": {
@@ -3295,6 +5638,7 @@
   "15": "unit fractions",
   "16": "factorials",
   "17": "harder curves",
-  "18": "generalized Fermat"
+  "18": "generalized Fermat",
+  "19": "Andreescu problem book"
  }
 }

@@ -62,7 +62,7 @@
       "required": ["basis", "kind", "statement"],
       "properties": {
         "basis": { "$ref": "#/$defs/basis" },
-        "kind": { "type": "string", "description": "solutions, congruence, quadratic-certificate, reciprocity-certificate, classification, search, computation, reference, literature, congruent-number (since 1.2), bounded-region, form-split, two-isogeny-descent (since 1.3); readers report other kinds as not replayable." },
+        "kind": { "type": "string", "description": "solutions, congruence, quadratic-certificate, reciprocity-certificate, classification, search, computation, reference, literature, congruent-number (since 1.2), bounded-region, form-split, two-isogeny-descent (since 1.3), order-bound, product-split (since 1.4); readers report other kinds as not replayable." },
         "statement": { "type": "string" },
         "replayed": { "type": "string", "description": "What a replay can recheck (informative)." }
       },
@@ -76,7 +76,11 @@
         { "if": { "properties": { "kind": { "const": "two-isogeny-descent" } } },
           "then": { "required": ["model", "isogenous", "image", "image_isogenous", "rank"], "properties": { "rank": { "type": "integer", "minimum": 0 }, "model": { "type": "object", "required": ["A", "B"] }, "isogenous": { "type": "object", "required": ["A", "B"] },
             "image": { "type": "array", "items": { "type": "object", "required": ["d", "in"] } }, "image_isogenous": { "type": "array", "items": { "type": "object", "required": ["d", "in"] } },
-            "weierstrass": { "type": "array", "items": { "type": "string" } }, "torsion": { "type": "string" }, "torsion_points": { "type": "array" } } } },
+            "weierstrass": { "type": "array", "items": { "type": "string" } }, "torsion": { "type": "string" }, "torsion_points": { "type": "array" }, "quartic": { "type": "object", "required": ["x", "z", "s", "a", "b", "c", "torsion", "points"] } } } },
+        { "if": { "properties": { "kind": { "const": "order-bound" } } },
+          "then": { "required": ["order", "lower"], "properties": { "order": { "type": "array", "items": { "type": "string" } }, "blocks": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } }, "lower": { "type": ["string", "integer"] }, "cases": { "type": "integer" } } } },
+        { "if": { "properties": { "kind": { "const": "product-split" } } },
+          "then": { "required": ["vars", "factors", "N"], "properties": { "vars": { "type": "array", "items": { "type": "string" } }, "factors": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } }, "N": { "type": "string" } } } },
         { "if": { "properties": { "kind": { "const": "congruence" } } },
           "then": { "required": ["modulus", "prime"], "properties": { "modulus": { "type": "integer", "minimum": 2 }, "prime": { "type": "integer", "minimum": 2 }, "primitive": { "type": "boolean" }, "homogenized": { "type": "boolean" } } } },
         { "if": { "properties": { "kind": { "const": "quadratic-certificate" } } },

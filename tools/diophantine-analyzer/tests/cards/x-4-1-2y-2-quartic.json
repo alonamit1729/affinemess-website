@@ -1,0 +1,212 @@
+{
+ "schema_version": "1.4",
+ "schema": "https://affinemess.com/tools/diophantine-analyzer/replay/proof-card.schema.json",
+ "format": "Diophantine Analyzer proof card",
+ "created": "2026-12-07T02:00:43.005Z",
+ "page": "https://affinemess.com/diophantine-analyzer.html",
+ "replay": "python3 replay_card.py card.json   (script: https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py; needs Python 3 and SymPy)",
+ "bases": {
+  "verified": "computed on the Analyzer page; the replay script rechecks what it can independently",
+  "cited": "proved in a cited source or by an outside computation; not rechecked",
+  "searched": "searched up to a bound; not a proof",
+  "conditional": "follows from a named conjecture (the Birch–Swinnerton-Dyer conjecture); not proven"
+ },
+ "problem": {
+  "input": [
+   "x^4 + 1 = 2y^2"
+  ],
+  "domain": "Z",
+  "constraints": [],
+  "variables": [
+   "x",
+   "y"
+  ],
+  "equations": [
+   "x**4 - 2*y**2 + 1 = 0"
+  ],
+  "denominators_nonzero": []
+ },
+ "verdict": {
+  "kind": "complete",
+  "text": "Complete: 4 solutions (1 up to the signs of x and y).",
+  "basis": "verified",
+  "basis_meaning": "proven here",
+  "relies_on": [],
+  "argument": "With W = -2y the equation reads W^2 = 2x^4 + 21^4. Its rational points (X : Y : W) map to the elliptic curve E: v^2 = u^3 + 4u by u = 2X^2/Y^2, v = 2XW/Y^3. A 2-isogeny descent proves E has rank 0 (see the proof card), so every point of E is one of its 4 torsion points (Nagell–Lutz), and pulling them back gives 4 points (X : Y : W) up to scaling; the integer solutions are those with Y = pm 1."
+ },
+ "solutions": [
+  {
+   "values": [
+    "1",
+    "-1"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "-1",
+    "1"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "1",
+    "1"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "-1",
+    "-1"
+   ],
+   "sources": [
+    "complete"
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "basis": "verified",
+   "kind": "solutions",
+   "statement": "Each of the 4 listed solutions satisfies the equations, the constraints and the denominators."
+  },
+  {
+   "basis": "verified",
+   "kind": "two-isogeny-descent",
+   "statement": "With W = -2y the equation reads W^2 = 2x^4 + 21^4. Its rational points (X : Y : W) map to the elliptic curve E: v^2 = u^3 + 4u by u = 2X^2/Y^2, v = 2XW/Y^3. A 2-isogeny descent proves E has rank 0 (see the proof card), so every point of E is one of its 4 torsion points (Nagell–Lutz), and pulling them back gives 4 points (X : Y : W) up to scaling; the integer solutions are those with Y = pm 1.",
+   "model": {
+    "A": "0",
+    "B": "4"
+   },
+   "isogenous": {
+    "A": "0",
+    "B": "-16"
+   },
+   "image": [
+    {
+     "d": "1",
+     "in": true,
+     "point": [
+      "1",
+      "0",
+      "1"
+     ]
+    },
+    {
+     "d": "2",
+     "in": true,
+     "point": [
+      "1",
+      "1",
+      "2"
+     ]
+    },
+    {
+     "d": "-1",
+     "in": false,
+     "obstruction": {
+      "p": "inf"
+     }
+    },
+    {
+     "d": "-2",
+     "in": false,
+     "obstruction": {
+      "p": "inf"
+     }
+    }
+   ],
+   "image_isogenous": [
+    {
+     "d": "1",
+     "in": true,
+     "point": [
+      "1",
+      "0",
+      "1"
+     ]
+    },
+    {
+     "d": "2",
+     "in": false,
+     "obstruction": {
+      "p": 2,
+      "k": 14
+     }
+    },
+    {
+     "d": "-1",
+     "in": true,
+     "point": [
+      "0",
+      "1",
+      "4"
+     ]
+    },
+    {
+     "d": "-2",
+     "in": false,
+     "obstruction": {
+      "p": 2,
+      "k": 14
+     }
+    }
+   ],
+   "rank": 0,
+   "quartic": {
+    "x": "x",
+    "y": null,
+    "z": "y",
+    "s": "-2",
+    "a": "2",
+    "b": "0",
+    "c": "2",
+    "torsion": [
+     [
+      "0",
+      "0"
+     ],
+     [
+      "2",
+      "4"
+     ],
+     [
+      "2",
+      "-4"
+     ]
+    ],
+    "points": [
+     [
+      "1",
+      "1",
+      "2"
+     ],
+     [
+      "-1",
+      "1",
+      "-2"
+     ],
+     [
+      "1",
+      "1",
+      "-2"
+     ],
+     [
+      "-1",
+      "1",
+      "2"
+     ]
+    ]
+   },
+   "replayed": "the link from the equation to the curve, the points on the quartics, the local obstructions, the rank formula, the torsion points and their pullbacks"
+  }
+ ]
+}

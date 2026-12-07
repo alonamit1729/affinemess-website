@@ -8,9 +8,10 @@ The format is our own, not a standard.
 
 ## Versioning
 
-- `schema_version` is `"MAJOR.MINOR"`, now `"1.3"`. `schema` is the schema's URL. 1.1 added `verdict.relies_on`; 1.2 added the
+- `schema_version` is `"MAJOR.MINOR"`, now `"1.4"`. `schema` is the schema's URL. 1.1 added `verdict.relies_on`; 1.2 added the
   `conditional` basis and the `congruent-number` claim; 1.3 added the `bounded-region`, `form-split` and
-  `two-isogeny-descent` claims.
+  `two-isogeny-descent` claims; 1.4 added the `order-bound` and `product-split` claims and the `quartic` field of
+  `two-isogeny-descent`.
 - A minor bump adds optional fields or new claim kinds. A 1.x reader ignores fields it does not know and reports an unknown
   claim kind as not replayable.
 - A major bump means a 1.x reader could misread the card (a field renamed, its meaning changed). `replay_card.py` refuses
@@ -57,7 +58,9 @@ Every claim has `basis`, `kind` and `statement`; `replayed` (optional) says what
 | `congruent-number` | `n`, `m` (squarefree class), `triangle` `{a, b, c, source}`, `tunnell` `{A, B, forms, N}`, `selmer_rank`, `relies_on` | `m` is the squarefree class of `n`; the triangle has a² + b² = c² and ab/2 = n exactly; Tunnell's counts and the 2-Selmer rank (Monsky's matrix) are recomputed. The theorems linking them to the verdict (Tunnell, Coates–Wiles, Monsky, Heegner) or the conjecture (BSD) are printed, not replayed |
 | `bounded-region` (1.3) | `bounds` `[Bx, By]`, `method` | one equation P(x, y) = 0 whose top-degree form is definite: F(t, 1) has no real root (Sturm count) and F(1, 0) ≠ 0; Res_y(P, ∂P/∂y) has no real root with \|x\| ≥ Bx, and likewise for y (so the compact real curve lies in the box); then every x in the box is tried, solving exactly for y |
 | `form-split` (1.3) | `factor` `[a, b]`, `m`, `lines` | the equation is F(x, y) = m with F a form divisible by L = ax + by; for each divisor k of m (both signs) the line L = k is parametrized and the integer roots of the resulting polynomial are found exactly; every solution found is on the card |
-| `two-isogeny-descent` (1.3) | `model` `{A, B}`, `isogenous` `{A, B}`, `image`, `image_isogenous` (rows `{d, in, point \| obstruction}`), `rank`, `weierstrass`, `torsion`, `torsion_points` | the two curves y² = x³ + Ax² + Bx are 2-isogenous; the rows are exactly the squarefree divisors d of B; each d in the image has a point (M, e, N) on N² = dM⁴ + AM²e² + (B/d)e⁴; each other d has no real point or no p-primitive (M, e) making the quartic a square mod p^k; and 2^(rank+2) is the product of the image sizes. The change of model and the torsion group are not replayed |
+| `two-isogeny-descent` (1.3) | `model` `{A, B}`, `isogenous` `{A, B}`, `image`, `image_isogenous` (rows `{d, in, point \| obstruction}`), `rank`, `weierstrass`, `torsion`, `torsion_points` | the two curves y² = x³ + Ax² + Bx are 2-isogenous; the rows are exactly the squarefree divisors d of B; each d in the image has a point (M, e, N) on N² = dM⁴ + AM²e² + (B/d)e⁴; each other d has no real point or no p-primitive (M, e) making the quartic a square mod p^k; and 2^(rank+2) is the product of the image sizes. The change of model and the torsion group are not replayed, except with `quartic` (1.4: `x`, `y`, `z`, `s`, `a`, `b`, `c`, `torsion`, `points`): with W = s·z the equation is W² = aX⁴ + bX²Y² + cY⁴ (Y = 1 when `y` is null), the curve is A = b, B = ac, the affine torsion points are exactly `torsion` (Nagell–Lutz), and their pullbacks are exactly `points` (X : Y : W) |
+| `order-bound` (1.4) | `order`, `blocks`, `lower`, `cases` | one equation, every variable ≥ `lower`, symmetric in each block (variables of a block taken in increasing order); for each variable in `order`, given the earlier values, substituting x = B + s (later ones: their lower bound + t) leaves a polynomial whose coefficients all have the sign of its nonzero constant, so x < B; every case of the tree is rerun with SymPy, the last variable solved exactly, and every solution (with the block symmetries) is on the card |
+| `product-split` (1.4) | `vars`, `factors` (coefficient lists, constant first), `N` | the product of the one-variable factors minus N is a nonzero constant times the equation; each factor value divides N, so running through the divisors of N (both signs) and the integer roots of each factor minus a divisor gives every integer solution; those meeting the constraints are exactly the card's |
 | `computation`, `reference`, `literature` | `refs` (literature) | printed, not replayed |
 
 Polynomials are strings in SymPy syntax over the card's variables (`^` and `**` both mean a power). In certificates, `x`

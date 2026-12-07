@@ -1,0 +1,140 @@
+{
+ "schema_version": "1.4",
+ "schema": "https://affinemess.com/tools/diophantine-analyzer/replay/proof-card.schema.json",
+ "format": "Diophantine Analyzer proof card",
+ "created": "2026-12-07T02:00:36.992Z",
+ "page": "https://affinemess.com/diophantine-analyzer.html",
+ "replay": "python3 replay_card.py card.json   (script: https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py; needs Python 3 and SymPy)",
+ "bases": {
+  "verified": "computed on the Analyzer page; the replay script rechecks what it can independently",
+  "cited": "proved in a cited source or by an outside computation; not rechecked",
+  "searched": "searched up to a bound; not a proof",
+  "conditional": "follows from a named conjecture (the Birch–Swinnerton-Dyer conjecture); not proven"
+ },
+ "problem": {
+  "input": [
+   "(x^2+1)*(y^2+1) + 2*(x-y)*(1-x*y) = 4*(1+x*y)"
+  ],
+  "domain": "Z",
+  "constraints": [],
+  "variables": [
+   "x",
+   "y"
+  ],
+  "equations": [
+   "x**2*y**2 - 2*x**2*y + 2*x*y**2 + x**2 - 4*x*y + y**2 + 2*x - 2*y - 3 = 0"
+  ],
+  "denominators_nonzero": []
+ },
+ "verdict": {
+  "kind": "complete",
+  "text": "Complete: 8 solutions.",
+  "basis": "verified",
+  "basis_meaning": "proven here",
+  "relies_on": [],
+  "argument": "Factor and split: adding 4 to both sides, the equation becomes (x^{2} + 2x + 1)(y^{2} - 2y + 1) = 4, a product of one-variable factors. Then each factor is an integer dividing 4, so running through the divisors of 4 (and the integer roots of each factor minus a divisor) gives all 8 integer solutions."
+ },
+ "solutions": [
+  {
+   "values": [
+    "0",
+    "3"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "0",
+    "-1"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "-2",
+    "3"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "-2",
+    "-1"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "1",
+    "0"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "1",
+    "2"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "-3",
+    "0"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "-3",
+    "2"
+   ],
+   "sources": [
+    "complete"
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "basis": "verified",
+   "kind": "solutions",
+   "statement": "Each of the 8 listed solutions satisfies the equations, the constraints and the denominators."
+  },
+  {
+   "basis": "verified",
+   "kind": "product-split",
+   "statement": "Factor and split: adding 4 to both sides, the equation becomes (x^{2} + 2x + 1)(y^{2} - 2y + 1) = 4, a product of one-variable factors. Then each factor is an integer dividing 4, so running through the divisors of 4 (and the integer roots of each factor minus a divisor) gives all 8 integer solutions.",
+   "vars": [
+    "x",
+    "y"
+   ],
+   "factors": [
+    [
+     "1",
+     "2",
+     "1"
+    ],
+    [
+     "1",
+     "-2",
+     "1"
+    ]
+   ],
+   "N": "4"
+  }
+ ]
+}
