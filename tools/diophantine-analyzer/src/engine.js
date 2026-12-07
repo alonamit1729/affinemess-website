@@ -2818,6 +2818,19 @@ function codeFor(P, cls) {
     sage = `R.<${names.join(',')}> = QQ[]\nF = ${Ft}\n` + (O ? `P = [${O.join(', ')}]   # a rational point, used as the origin\nE = EllipticCurve_from_cubic(F, P, morphism=False).minimal_model()\nprint(E, E.conductor(), E.cremona_label())\nprint("rank", E.rank(), "torsion", E.torsion_subgroup().invariants())\nprint("generators", E.gens())\nphi = EllipticCurve_from_cubic(F, P, morphism=True)   # map from the cubic to a Weierstrass model\n# E.integral_points() is not the answer for integer solutions of the cubic: phi has denominators, so integer points of the cubic need not be integral on E` : `C = Curve(F)\nprint(C.genus())\n# no small rational point: try C.rational_points(bound=50), or prove there is none by a descent`);
     magma = `P2<${names.join(',')}> := ProjectivePlane(Rationals());\nC := Curve(P2, ${Ft.replace(/\*\*/g, '^')});\n` + (O ? `E, phi := EllipticCurve(C, C![${O.join(', ')}]);\nE := MinimalModel(E);\nRank(E); TorsionSubgroup(E); Generators(E);` : `Genus(C);`); }
   if (cubD) about = 'A smooth plane cubic: an elliptic curve. The code maps it to Weierstrass form from a rational point and computes rank, torsion and generators, which describe every rational point. It does not list integer solutions by itself.';
+  if (cubD && P.domain === 'Z' && P.eqs.length === 1) { // already a long Weierstrass equation in the user's variables: Sage's integral points are the answer
+    const cf = curveForm(P); if (cf && !cf.homog) for (const [iY, iX] of [[cf.idx[1], cf.idx[0]], [cf.idx[0], cf.idx[1]]]) {
+      const co = (ex, ey) => { let c = 0n; for (const t of eq.terms) if (t.e[iX] === ex && t.e[iY] === ey && t.e.every((e, k) => k === iX || k === iY || !e)) c += t.c; return c; };
+      const sY = co(0, 2); if (sY !== 1n && sY !== -1n) continue;
+      const okShape = eq.terms.every(t => { const ex = t.e[iX], ey = t.e[iY]; return [[0, 2], [1, 1], [0, 1], [3, 0], [2, 0], [1, 0], [0, 0]].some(([a, b]) => a === ex && b === ey); });
+      if (!okShape || sY * co(3, 0) !== -1n) continue;
+      const a1 = sY * co(1, 1), a3 = sY * co(0, 1), a2 = -sY * co(2, 0), a4 = -sY * co(1, 0), a6 = -sY * co(0, 0);
+      const ord = vars.map((_, k) => (k === iX ? 'P[0]' : k === iY ? 'P[1]' : '0'));
+      sage += `\n\n# The equation is already the Weierstrass equation y^2 + a1 xy + a3 y = x^3 + a2 x^2 + a4 x + a6 with x = ${vars[iX]}, y = ${vars[iY]},\n# so its integer solutions are exactly the integral points of this curve.\nE2 = EllipticCurve([${a1}, ${a2}, ${a3}, ${a4}, ${a6}])\nprint("rank", E2.rank(), "generators", E2.gens())\nprint("Integral points by elliptic logarithms (Sage's integral_points):")\npts = E2.integral_points(both_signs=True)\nprint("SOLUTIONS", [(${ord.join(', ')}) for P in pts])`;
+      about = 'An elliptic curve already in Weierstrass form in your variables. The Sage code computes rank and generators, then every integral point by elliptic logarithms (integral_points), which are exactly the integer solutions; its SOLUTIONS line can certify the list here.';
+      break;
+    }
+  }
   if (!sage) {
     const used = usedVars(eq).map(i => vars[i]);
     if (used.length === 2) { sage = `R.<${used.join(',')}> = QQ[]\nf = ${poly.replace(/\*\*/g, '^')}\nC = Curve(f)\nprint("genus:", C.genus())\nprint("singular points:", C.singular_points())`; magma = `A<${used.join(',')}> := AffineSpace(Rationals(), 2);\nC := Curve(A, ${poly.replace(/\*\*/g, '^')});\nGenus(C);\nSingularPoints(C);`; }

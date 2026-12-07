@@ -2841,7 +2841,7 @@ function renderElsewhere() {
   el.innerHTML = `<div class="sec" data-x="elsewhere"><span class="am-label">Compute elsewhere</span></div><div class="card">
     ${c.about ? `<p class="about-code">${proseHtml(c.about)}</p>` : ''}
     ${codeBlock('codeSage', 'Sage', c.sage, `<a class="am-btn" href="${esc(sagecellUrl(c.sage))}" target="_blank" rel="noopener">Open in SageMathCell</a>`)}
-    ${/SOLUTIONS/.test(c.sage) && S.domain === 'Z' ? (certFor(P) ? certDoneHtml(certFor(P)) : `<div class="form" id="certBox"><span class="note">This Sage code proves its answer. To certify the complete list here:</span><ol class="note certsteps"><li>Run the code: click <em>Open in SageMathCell</em> and press <em>Evaluate</em> there (the code is already filled in), or run it in your own Sage.</li><li>Copy the line of output that starts with <code>SOLUTIONS</code>.</li><li>Paste it below and click <em>Certify</em>.</li></ol><textarea class="am-input" id="sageOut" placeholder="SOLUTIONS [(...), ...]" style="font-family:var(--mono);font-size:13px;min-height:60px"></textarea><div class="row"><button class="am-btn" id="certify">Certify</button><span class="msg" id="certMsg"></span></div></div>`) : ''}
+    ${/SOLUTIONS/.test(c.sage) && S.domain === 'Z' ? (certFor(P) ? certDoneHtml(certFor(P)) : `<div class="form" id="certBox"><span class="note">This Sage code proves its answer. To certify the complete list here:</span><ol class="note certsteps"><li>Run the code: click <em>Open in SageMathCell</em> and press <em>Evaluate</em> there (the code is already filled in), or run it in your own Sage.</li><li>Copy the line of output that starts with <code>SOLUTIONS</code>.</li><li>Paste it below and click <em>Certify</em>.</li></ol><textarea class="am-input" id="sageOut" placeholder="SOLUTIONS [(...), ...]" style="font-family:var(--mono);font-size:13px;min-height:60px"></textarea><div class="row"><button class="am-btn" id="runSage">Run in Sage</button><button class="am-btn" id="certify">Certify</button><span class="msg" id="certMsg"></span></div><p class="note">Run in Sage sends this code to the public SageMathCell server (sagecell.sagemath.org), only when you click, and certifies from its output.</p></div>`) : ''}
     ${codeBlock('codeMagma', 'Magma', c.magma, `<a class="am-btn" href="http://magma.maths.usyd.edu.au/calc/" target="_blank" rel="noopener">Magma calculator</a>`)}
     ${codeBlock('codePy', 'SymPy (runs in your browser)', c.sympy, pyBtn)}
     <pre id="pyOut" hidden></pre></div>`;
@@ -2853,13 +2853,30 @@ document.addEventListener('click', async e => {
   if (e.target.id === 'cardBtn') { downloadCard(); return; }
   if (e.target.id === 'toggleTrivial') { S.showTrivial = !S.showTrivial; renderSolutions(); renderVerdict(); return; }
   if (e.target.id === 'certify') { certifyFromSage(); return; }
+  if (e.target.id === 'runSage') { runInSage(); return; }
   if (e.target.id === 'runPy') { const out = $('#pyOut'); out.hidden = false; out.textContent = 'Running…'; try { out.textContent = await py(S.code.sympy, 60000) || '(no output)'; } catch (err) { out.textContent = String(err.message); } }
 });
 
+async function runInSage() { // SageMathCell's stateless service: POST the code, read stdout (on click only)
+  const msg = $('#certMsg'), btn = $('#runSage'); const say = (t, bad) => { msg.textContent = t; msg.className = 'msg' + (bad ? ' bad' : ''); };
+  const code = S.code && S.code.sage; if (!code) return; const runId = S.runId;
+  btn.disabled = true; say('Running in SageMathCell (this can take a minute)…');
+  try {
+    const body = new URLSearchParams({ code, accepted_tos: 'true' });
+    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 180000);
+    const r = await fetch('https://sagecell.sagemath.org/service', { method: 'POST', body, signal: ctl.signal }); clearTimeout(timer);
+    const j = await r.json(); if (runId !== S.runId) return;
+    if (!j.success) { say('Sage reported an error: ' + String((j.stderr || j.stdout || '').split('\n').filter(Boolean).slice(-1)[0] || 'unknown').slice(0, 200), true); btn.disabled = false; return; }
+    const out = String(j.stdout || ''); const line = out.split('\n').find(l => l.startsWith('SOLUTIONS'));
+    if (!line) { say('Sage ran, but printed no SOLUTIONS line (it may have hit its time limit).', true); btn.disabled = false; return; }
+    $('#sageOut').value = line; await certifyFromSage();
+  } catch (err) { if (runId !== S.runId) return; say('Could not reach SageMathCell from here (' + (err.name === 'AbortError' ? 'timed out' : 'blocked or offline') + '). Use Open in SageMathCell and paste the SOLUTIONS line.', true); }
+  const b2 = $('#runSage'); if (b2) b2.disabled = false;
+}
 async function certifyFromSage() {
   const P = S.P, msg = $('#certMsg'), txt = $('#sageOut').value; const say = (t, bad) => { msg.textContent = t; msg.className = 'msg' + (bad ? ' bad' : ''); };
   const at = txt.indexOf('SOLUTIONS'); if (at < 0) { say('Paste the line that starts with SOLUTIONS.', true); return; }
-  const n = P.vars.length; const tuples = [...txt.slice(at).matchAll(/\(([^()]*)\)/g)].map(m => m[1].split(',').map(x => x.trim()).filter(Boolean)).filter(t => t.length === n && t.every(x => /^-?\d+$/.test(x)));
+  const n = P.vars.length; const body0 = txt.slice(at + 9).replace(/\[\s*\[/g, '[(').replace(/\]\s*,\s*\[/g, '), (').replace(/\]\s*\]/g, ')]'); const tuples = [...body0.matchAll(/\(([^()]*)\)/g)].map(m => m[1].split(',').map(x => x.trim()).filter(Boolean)).filter(t => t.length === n && t.every(x => /^-?\d+$/.test(x)));
   if (!/SOLUTIONS\s*\[\s*\]/.test(txt) && !tuples.length) { say('Could not read any solutions in that output.', true); return; }
   const bad = tuples.filter(t => !DE.verify(Object.assign({}, P, { constraints: {} }), rationalTuple(t)).ok);
   if (bad.length) { say(`(${bad[0].join(', ')}) is not a solution: this output is for a different equation.`, true); return; }
