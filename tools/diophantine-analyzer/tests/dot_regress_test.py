@@ -31,6 +31,9 @@ CASES = [
     ('(x^2+y^2-5)/z=0', 'Z', [], lambda st: st['b'] == 'complete' and st['t'].count(' or ') == 7, 'ellipse with a free variable: the 8 points, any nonzero z'),
     ('(x^2+y^2-3)/z=0', 'Z', [], lambda st: st['b'] == 'none', 'no solutions in (x, y): none, whatever z is'),
     ('(x^2-2y^2-1)/z=0', 'Z', [], lambda st: st['b'] != 'none' and st['n'] > 0, 'Pell with a free variable: solutions found, no false "none"'),
+    # Alon 2026-12-07: x = 1 makes gcd = 1 automatic, so the complete parametrization (1, t^2, t) must survive the constraint
+    (['x=1', 'y=z^2'], 'Z', ['primitive'], lambda st: st['b'] == 'complete' and 'general solution' in st['t'] and 'large enough' not in st['t']
+        and {('1', '0', '0'), ('1', '1', '-1'), ('1', '4', '2')} <= sols_set(st), 'x = 1 makes gcd 1 automatic: general solution, every z'),
 ]
 
 async def main():
@@ -40,7 +43,7 @@ async def main():
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(SITE); await pg.wait_for_timeout(1200)
         for eq, d, cons, check, desc in CASES:
-            await pg.evaluate('([l, d, c]) => window.__dio.load([l], d, c)', [eq, d, cons])
+            await pg.evaluate('([l, d, c]) => window.__dio.load(l, d, c)', [eq if isinstance(eq, list) else [eq], d, cons])
             st = None
             for _ in range(40):  # wait for the analysis to settle
                 await pg.wait_for_timeout(500); st = await pg.evaluate('window.__dio.state()')

@@ -707,8 +707,11 @@ const rationalTuple = vals => vals.map(v => DE.rParse(v));
 /* "infinitely many" from an explicit family (engine: familyFinder, xFamily) */
 const famPolyTex = (m, vars) => { const ts = DE.fpToTerms(m); return ts.length ? DE.termsTex(ts, vars) : '0'; };
 const uniTex = (u, t = 't') => { const c = u.map(BigInt); const parts = []; for (let k = c.length - 1; k >= 0; k--) { const a = c[k]; if (!a) continue; const mag = a < 0n ? -a : a; const mono = k === 0 ? '' : k === 1 ? t : `${t}^{${k}}`; parts.push((a < 0n ? '-' : '+') + ' ' + (mono && mag === 1n ? '' : String(mag)) + mono); } if (!parts.length) return '0'; let s = parts.join(' '); if (s.startsWith('+ ')) s = s.slice(2); else s = '-' + s.slice(2); return s; };
+// the only constraint is gcd = 1 and one coordinate is the constant +-1: every member meets it, not just large ones
+const famAllT = fam => { const on = Object.entries(S.cons).filter(([, v]) => v).map(([k]) => k); return on.length === 1 && on[0] === 'primitive' && !!fam.U && fam.U.some(u => u.length && u.slice(1).every(c => BigInt(c) === 0n) && (BigInt(u[0]) === 1n || BigInt(u[0]) === -1n)); };
 function familyConsText(P, fam) {
   const on = Object.entries(S.cons).filter(([, v]) => v).map(([k]) => k); if (!on.length) return '';
+  if (famAllT(fam)) return ' Every member meets the constraint gcd $= 1$: one coordinate is the constant $\\pm 1$.';
   const prim = fam.t0 !== undefined && fam.step !== undefined && BigInt(fam.step) !== 1n;
   return ` For every large $t$${prim ? ` of the form $t = ${fam.t0} + ${fam.step}s$` : ''} the members meet the constraints: ${on.includes('positive') || on.includes('nonneg') ? 'each coordinate is a polynomial in $t$ with positive leading coefficient' : 'each coordinate is a nonzero polynomial in $t$'}${on.includes('distinct') ? ', any two differ by a nonzero polynomial' : ''}${on.includes('primitive') ? (prim ? `, and two of them have resultant $\\pm${fam.step}$ and are coprime at $t = ${fam.t0}$, so they are coprime all along the progression` : ', and one coordinate is the constant $\\pm 1$') : ''}.`;
 }
@@ -724,16 +727,16 @@ function familyApply(P, C, fam) {
     vtext = `Infinitely many solutions: $(${V.join(', ')}) = (${fam.U.map(u => uniTex(u)).join(',\\ ')})$.`;
     cert = `Write $(t + \\sqrt{-${d}})^{${k}} = X + Y\\sqrt{-${d}}$. Taking norms, $X^2 + ${d === '1' ? '' : d}Y^2 = (t^2 + ${d})^{${k}}$, which gives the family above (up to signs). It is an identity in $t$.` + familyConsText(P, fam); }
   else if (fam.method === 'affine' && fam.twosq) { sample = uniSample(); const q = fam.twosq; const X = DE.varTex(q.x), Y = DE.varTex(q.y), Z = DE.varTex(q.z); const g = q.g.replace('s', 't');
-    vtext = `Infinitely many solutions: $(${V.join(', ')}) = (${fam.U.map(u => uniTex(u)).join(',\\ ')})$ for every integer $t$${Object.values(S.cons).some(Boolean) ? ' (large enough to meet the constraints)' : ''}.`;
+    vtext = `Infinitely many solutions: $(${V.join(', ')}) = (${fam.U.map(u => uniTex(u)).join(',\\ ')})$ for every integer $t$${famAllT(fam) ? '' : Object.values(S.cons).some(Boolean) ? ' (large enough to meet the constraints)' : ''}.`;
     cert = `The equation says $${X}^2 + ${Y}^2$ equals a polynomial in $${Z}$. With $${Z} = ${g}$, ${q.a ? `$${Z}$ itself and the rest of that polynomial are` : 'that polynomial is'} sums of two squares of polynomials in $t$, and the product of sums of two squares is again one: $(a^2 + b^2)(c^2 + d^2) = (ac - bd)^2 + (ad + bc)^2$. This gives the family above, and substituting it makes the equation vanish identically in $t$.` + familyConsText(P, fam); }
   else if (fam.method === 'affine' && fam.nodal) { sample = uniSample(); const subT = (fam.subs || []).map(q0 => ({ j: q0.j, i: q0.i, k: String(q0.k), a: String(q0.a), b: String(q0.b) })).map(q => `$${V[q.j]} = ${q.i === undefined ? q.k : `${q.a === '1' ? '' : q.a === '-1' ? '-' : q.a}${V[q.i]}${q.b === '0' ? '' : (q.b.startsWith('-') ? ' - ' + q.b.slice(1) : ' + ' + q.b)}`}$`).join(' and ');
     const v = DE.varTex(fam.nodal.v), w = DE.varTex(fam.nodal.w);
-    vtext = `Infinitely many solutions: $(${V.join(', ')}) = (${fam.U.map(u => uniTex(u)).join(',\\ ')})$ for every integer $t$${Object.values(S.cons).some(Boolean) ? ' (large enough to meet the constraints)' : ''}.`;
+    vtext = `Infinitely many solutions: $(${V.join(', ')}) = (${fam.U.map(u => uniTex(u)).join(',\\ ')})$ for every integer $t$${famAllT(fam) ? '' : Object.values(S.cons).some(Boolean) ? ' (large enough to meet the constraints)' : ''}.`;
     cert = `${subT ? 'Setting ' + subT + ' leaves' : 'The equation is'} a cubic curve in $${v}, ${w}$ with a node at the origin: only $${v}^2$, $${w}^2$ and $${w}^3$ occur. A line $${v} = t${w}$ through the node meets the curve in one more point, whose coordinates are polynomials in $t$. This gives the family above, and substituting it makes the equation vanish identically in $t$.` + familyConsText(P, fam); }
   else if (fam.method === 'affine') { sample = uniSample(); const fr = fam.free.map(i => V[i]);
     const lines = fam.coord.map((m, i) => fam.free.includes(i) && !(fam.reparam || []).some(r => r.v === P.vars[i]) ? null : `${V[i]} = ${famPolyTex(m, P.vars)}`).filter(Boolean);
     const rp = (fam.reparam || []).map(r => `$${DE.varTex(r.v)}$ replaced by $${r.C}${DE.varTex(r.v)} + ${r.r}$`).join(', ');
-    vtext = `Infinitely many solutions: $${lines.join(',\\ ')}$ for every integer value of $${fr.join(', ')}$${Object.values(S.cons).some(Boolean) ? ' (large enough to meet the constraints)' : ''}.`;
+    vtext = `Infinitely many solutions: $${lines.join(',\\ ')}$ for every integer value of $${fr.join(', ')}$${famAllT(fam) ? '' : Object.values(S.cons).some(Boolean) ? ' (large enough to meet the constraints)' : ''}.`;
     cert = `Substituting ${rp ? rp + ' and ' : ''}$${lines.join(',\\ ')}$ makes every equation vanish identically. Along $${fam.ray.map(r => `${DE.varTex(r.v)} = ${r.a === '1' ? '' : r.a === '-1' ? '-' : r.a}t${r.b !== '0' ? ' + ' + r.b : ''}`).join(',\\ ')}$ the solutions are $(${V.join(', ')}) = (${fam.U.map(u => uniTex(u)).join(',\\ ')})$.` + familyConsText(P, fam); }
   else if (fam.method === 'pell') { const pl = fam.pell; sample = fam.sample; const d = pl.dat; const X = V[pl.i], Y = V[pl.j];
     const q = DE.termsTex([[d.a, [2, 0]], [d.b, [1, 1]], [d.c, [0, 2]], [d.d, [1, 0]], [d.e, [0, 1]], [d.f, [0, 0]]].map(([c, e]) => ({ c: BigInt(c), e })).filter(t => t.c), [pl.i, pl.j].map(q => fam.divide && q === fam.divide.v ? 'u' : P.vars[q]));
@@ -887,7 +890,11 @@ function linElimSolver(P, C) {
   if (L.reduced) { setupReduction(P, L, C); return; }
   const V = P.vars.map(DE.varTex), F = L.free.map(i => V[i]), Lv = L.pure.map(i => V[i]);
   const list = xs => xs.length === 1 ? '$' + xs[0] + '$' : xs.slice(0, -1).map(x => '$' + x + '$').join(', ') + ' and $' + xs[xs.length - 1] + '$';
-  const anyCons = Object.values(S.cons).some(Boolean);
+  // a variable fixed at +-1 makes gcd = 1 automatic: that constraint then removes nothing and the parametrization stays complete
+  const unitJ = P.domain === 'Z' ? L.pure.findIndex((i, j) => { const e = L.ell[j]; return e.den === 1n && !(e.t || []).some(c => c) && e.num.length === 1 && e.num[0].e.every(x => !x) && (e.num[0].c === 1n || e.num[0].c === -1n); }) : -1;
+  const autoPrim = S.cons.primitive && unitJ >= 0;
+  const anyCons = Object.entries(S.cons).some(([k, v]) => v && !(k === 'primitive' && autoPrim));
+  const primNote = autoPrim ? ` Every solution has $${Lv[unitJ]} = ${L.ell[unitJ].num[0].c}$, so its gcd is $1$ automatically and the gcd $= 1$ constraint removes none of them.` : '';
   if (L.none) { Object.assign(C, { final: true, noSearch: true, verdict: 'none', cert: `The system is linear in ${list(Lv)}; eliminating ${Lv.length === 1 ? 'it' : 'them'} exactly (Smith normal form) leaves the condition that ${L.d.filter(x => x !== 1n).join(' and ')} divide${L.d.filter(x => x !== 1n).length === 1 ? 's' : ''} certain polynomials in ${list(F)}, and no residue class of ${list(F)} modulo ${L.D} satisfies it.` }); return; }
   const tNames = [...Array(L.kern).keys()].map(k => L.kern === 1 ? 't' : `t_{${k + 1}}`);
   const rowTex = j => { const e = L.ell[j]; let s = e.num.length ? DE.termsTex(e.num, P.vars) : '0'; if (e.den !== 1n) s = `\\tfrac{${s}}{${e.den}}`;
@@ -913,7 +920,7 @@ function linElimSolver(P, C) {
   const D1 = L.d.every(x => x === 1n);
   Object.assign(C, { final: !anyCons, noSearch: !anyCons, verdict: anyCons ? 'param' : 'infinite', order: 'sample', solutions: sols, src: 'complete', param,
     vtext: `Infinitely many solutions; the general solution is below${D1 || P.domain === 'Q' ? '' : ` (${L.good.length} residue class${L.good.length === 1 ? '' : 'es'} modulo ${L.D})`}.`,
-    cert: `The system is linear in ${list(Lv)} with constant coefficients, so ${Lv.length === 1 ? 'it' : 'they'} can be eliminated exactly: with the Smith normal form $UAV = \\mathrm{diag}(${L.d.join(', ')})$ of the coefficient matrix, ${P.domain === 'Q' ? 'every rational choice of the other variables gives exactly one solution' + (L.kern ? ' for each value of the free parameters' : '') : D1 ? `the coefficient matrix is unimodular, so every integer choice of ${list(F)} gives exactly one integer solution` + (L.kern ? ' for each value of the free parameters' : '') : `a choice of ${list(F)} gives integer values exactly when it satisfies the congruences mod ${L.D}, found by checking all ${L.classes} residue classes`}. Every solution arises exactly once.` });
+    cert: `The system is linear in ${list(Lv)} with constant coefficients, so ${Lv.length === 1 ? 'it' : 'they'} can be eliminated exactly: with the Smith normal form $UAV = \\mathrm{diag}(${L.d.join(', ')})$ of the coefficient matrix, ${P.domain === 'Q' ? 'every rational choice of the other variables gives exactly one solution' + (L.kern ? ' for each value of the free parameters' : '') : D1 ? `the coefficient matrix is unimodular, so every integer choice of ${list(F)} gives exactly one integer solution` + (L.kern ? ' for each value of the free parameters' : '') : `a choice of ${list(F)} gives integer values exactly when it satisfies the congruences mod ${L.D}, found by checking all ${L.classes} residue classes`}. Every solution arises exactly once.${primNote}` });
 }
 // parametric identities: infinitely many solutions, with explicit families (not all of them)
 function identityVerdict() {
