@@ -616,6 +616,61 @@ claude.ai artifact BTXJe89csxjQn6W7E3kPcr; cases and harness in the project file
   - 338, 339, 356 (genus-0 integral points, divisibility with a quotient, symmetric systems by ordering).
 - Benchmark after this batch: 524: 483 proven (388 by the Analyzer, 95 cited), 31 correct, 10 no answer, 0 wrong; swap 483, scale 485, rename 484 proven, 0 wrong in every mode
 
+## Proof rules (2026-12-07, Dot's proposal; Alon approved)
+
+General infrastructure for proof-producing inference, and the first rule. A **proof rule** is a theorem, a bounded
+recognizer, a machine-checkable certificate, an independent verifier, and the propagation of its conclusion. The
+recognizers only propose; `ruleVerify` rechecks a certificate from the problem alone. A rule that fires proves a
+necessary condition (a monomial vanishes); a rule that does not fire proves nothing.
+
+- **Rule `triangle-area`** (engine `ruleFind` → `ruleCert` → `ruleVerify`). Theorem: if $d$ is not congruent, rationals
+  $a, b, c, q$ with $a^2 + b^2 = c^2$, $ab = 2\delta q^2$, $|\delta| = d r^2$ ($r \ne 0$) have $q = 0$ (if $q \ne 0$, $|a|, |b|, |c|$
+  form a rational right triangle of area $d (rq)^2$). The certificate gives $a, b, c, q$ as polynomials, $\delta, d, r$, and one
+  multiplier per equation for each identity $a^2 + b^2 - c^2 = \sum \lambda_r E_r$, $ab - 2\delta q^2 = \sum \mu_r E_r$ (constants
+  from the exact rational row space, or one equation times a polynomial by exact division). $q$ is a monomial, so one of
+  its variables is 0.
+- **Non-congruence** is certified only by Tunnell's counts $A \ne 2B$ (Tunnell 1983, the direction that rests on
+  Coates–Wiles 1977; unconditional), recounted by the verifier; $d = 1$ is also Fermat's right-triangle theorem. Never BSD.
+  `tunnellCounts` (engine) duplicates the Congruent card's `cnTunnell` (app), counts up to $N \le 4 \cdot 10^7$.
+- **Recognizers** (`triCandidates`): (1) *diagonal*, Stage B: for each triple of squares, the row-space vectors supported
+  on it (`rsSupported`); one-dimensional ones paired on two shared variables give $X^2 + \alpha Y^2 = s^2K^2$,
+  $X^2 - \alpha Y^2 = t^2L^2$ with $a = sK + tL$, $b = sK - tL$, $c = 2X$, $q = Y$, $\delta = \alpha$. Stage A: the unscaled
+  templates for $d \in \{1, 2, 3, 10, 11\}$ tested for membership directly (covers higher-dimensional intersections).
+  (2) *right-triangle*: $X^2 + p^2Y^2 = s^2Z^2$ and $XY = eW^2$ in the row space, $\delta = pe/2$ (Andreescu 2.2 X6).
+  (3) *curve*: $\alpha y^2 = \beta x^3 + \gamma x$ with $-\alpha^2\beta\gamma = m^2$: $X = \alpha\beta x$, $Y = \alpha^2\beta y$,
+  $a = X^2 - m^2$, $b = 2mX$, $q = Y$, $\delta = m$. (4) *quartic*: $\alpha w^{2|4} = \beta u^4 + \gamma v^4$ ($v^4$ may be a
+  constant) with $\alpha\beta = s^2$: if $\alpha\gamma = k^2$ the legs are $su^2, kv^2$ ($q = uv$, $\delta = sk/2$; $y^2 = x^4 + 1$
+  is class 2), if $\alpha\gamma = -k^2$ Euclid's triangle from $m = su^2$, $n = kv^2$ ($q = \alpha uvw$, $\delta = sk$).
+- **Propagation** (`ruleSolve`): Positive or Nonzero → no solutions. Otherwise each forced zero is substituted and the
+  rest solved by `binomialFams`: monomial equations branch on their variables, one-variable equations on their rational
+  roots, and the remaining system must row-reduce to relations $x_p^k = r\,x_f^j$ ($k \mid j$, one power per variable):
+  $x_p = \pm\rho\, t^{j/k}$ or 0 when $r$ has no rational $k$-th root; over ℤ the parameter is a multiple of the least $L$
+  making every coordinate integral. `famConstrain` applies the constraints and denominators: every subset of parameters set
+  to 0 is its own family; a sign pattern is kept when three large members verify (signs and coincidences of monomials
+  change only finitely often); Primitive with one parameter lists $t = \pm 1$. Anything else: the zero stays a proven
+  necessary condition (the card says so) and the other methods continue. `binomialSystem` applies the same solver to
+  systems that are binomial as typed (fixes $x^2 = z^2$, $x^2 = w^2$, whose family answer missed the sign branches).
+- **App**: `ruleApply` at the end of `quickSolvers` (before line families; it replaces a non-final verdict, never a final
+  one, so the two-quadric descent still settles the Dec 5 case under Positive, proven here). Verdict basis: cited
+  (`RULE_RELIES`). The proof-rule card shows the theorem, the certificate in LaTeX (equations as $E_r$), Tunnell's counts and
+  the verifier's result. Proof card claim `proof-rule` (schema 1.7), replayed by `replay_card.py` (identities with SymPy,
+  $|\delta| = dr^2$, Tunnell recounted, $q$ a monomial). Famous entries with `zeroFam` (Fermat's right-triangle equations)
+  no longer give their fixed text when a solver settled the problem: that text named the catalog's variables and ignored
+  Primitive, Nonneg and Distinct.
+- Tests: `tests/rules_test.js` (fires in disguise, negative controls $d = 5, 6, 7, 34$, the Euler brick, congruent curves;
+  seven tamperings rejected; solved families equal brute force on a box under five constraint sets). Benchmark regime 20
+  (21 cases).
+- Benchmark 545 (regime 20 added; old build run on the same file as the baseline): 505 proven (400 by the Analyzer, 105
+  cited), 31 correct, 9 no answer, 0 wrong; the old build: 501 / 30 / 11 / 3 wrong (the Fermat right-triangle text under
+  Nonneg, Distinct and renamed variables). Gains: Andreescu 2.2 X6 ($x^2 + y^2 = z^2$, $xy = 2w^2$, positive), the
+  row-mixed Dec 5 system, the three wrong verdicts. Six infinite cases move from "by the Analyzer" (one explicit family)
+  to "cited" (all solutions described, which rests on the theorem). The Dec 5 Grechuk set: 129 of 130 both before and
+  after (the literal system under Positive was already settled by the two-quadric descent this morning; the 130th is
+  $(-1)^{9007199254740993n} + 2^n = 1$). One row changed for an unrelated reason: $x^2 + 1 = y^{n+2}$ (regime 19) flips
+  between settled and found with machine load, in the old build too.
+- Next rules for the registry: other theorems with checkable certificates (divisibility, bounds), more non-congruent
+  shapes (twists $y^2 = x^3 - n x$ with $n$ not a square via 2-isogeny), Stage A with scaled templates.
+
 ## Scope and design choices (revisitable)
 
 - **No Fibonacci or Lucas input (Alon, 2026-12-07).** The current Analyzer deliberately does not accept explicit

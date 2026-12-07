@@ -8,10 +8,10 @@ The format is our own, not a standard.
 
 ## Versioning
 
-- `schema_version` is `"MAJOR.MINOR"`, now `"1.6"`. `schema` is the schema's URL. 1.1 added `verdict.relies_on`; 1.2 added the
+- `schema_version` is `"MAJOR.MINOR"`, now `"1.7"`. `schema` is the schema's URL. 1.1 added `verdict.relies_on`; 1.2 added the
   `conditional` basis and the `congruent-number` claim; 1.3 added the `bounded-region`, `form-split` and
   `two-isogeny-descent` claims; 1.4 added the `order-bound` and `product-split` claims and the `quartic` field of
-  `two-isogeny-descent`; 1.5 added the `family` claim; 1.6 added the `padic-descent` and `runge` claims.
+  `two-isogeny-descent`; 1.5 added the `family` claim; 1.6 added the `padic-descent` and `runge` claims; 1.7 added the `proof-rule` claim.
 - A minor bump adds optional fields or new claim kinds. A 1.x reader ignores fields it does not know and reports an unknown
   claim kind as not replayable.
 - A major bump means a 1.x reader could misread the card (a field renamed, its meaning changed). `replay_card.py` refuses
@@ -64,6 +64,7 @@ Every claim has `basis`, `kind` and `statement`; `replayed` (optional) says what
 | `family` (1.5) | `method`; with `coordinates` (one coefficient list per variable, constant first, in a parameter t), `t0`, `step`; or `quadratic`, `unit`, `seed`, `fixed` (Pell), `m`, `order`, `unit`, `seed` (cubic norm form), `determinant`, `seed` (quadric) | infinitely many solutions: with t = t0 + step·s the coordinates satisfy every equation identically in s, some coordinate is nonconstant, and the constraints hold for all large s (leading coefficients; nonzero differences; for gcd = 1 a resultant whose primes never divide two coordinates at once). Pell: the unit has norm 1 (the reduction is rechecked only by the Analyzer). Norm form: the norm is multiplicative and the unit has norm 1. Quadric: nonzero determinant and a point; density of rational points is cited |
 | `runge` (1.6) | `x`, `y`, `k`, `a`, `b`, `T` (rational coefficients, constant first), `d`, `X0` | the equation is aY² + bY + G(x) = 0 with Y = y^k, so W = 2aY + b has W² = Q(x) = b² − 4aG(x); dT has integer coefficients and Rm = d²Q − (dT)² has degree below deg T; (dT)² − Rm² has a positive leading coefficient and no real root beyond X0, so |dW| ≠ |dT| is impossible for \|x\| > X0 and |dW| = |dT| forces Rm(x) = 0; every x with \|x\| ≤ X0 or Rm(x) = 0 is checked, and the solutions meeting the constraints are exactly the card's |
 | `padic-descent` (1.6) | `p`, `K`, `T` | no equation has a constant term; F_t multiplies each term of degree d by p^(t(d − d_min)), so F_t(p·x) = p^(d_min)·F_(t+1)(x); for t = 0..T (from T on, F_t mod p^K no longer changes) every solution of F_t ≡ 0 mod p^K has all coordinates divisible by p, so a nonzero solution would be divisible by every power of p: only the zero solution exists |
+| `proof-rule` (1.7) | `rule` (`triangle-area`), `certificate` {`a`, `b`, `c`, `q` (polynomials as terms `{c, e}`), `delta`, `d`, `r`, `pyth`, `area` (one multiplier polynomial per equation), `tunnell`}, `zero_one_of` | a² + b² − c² = Σ pyth_r·E_r and ab − 2δq² = Σ area_r·E_r identically (E_r the card's equations), \|δ\| = d·r² with d squarefree, Tunnell's counts for d are unequal, and q is a monomial in exactly the variables of `zero_one_of`. Cited: if d is not congruent such rationals force q = 0 (Fermat for d = 1; Tunnell 1983 with Coates–Wiles 1977). What follows from the zero is rechecked through the listed solutions |
 | `computation`, `reference`, `literature` | `refs` (literature) | printed, not replayed |
 
 Polynomials are strings in SymPy syntax over the card's variables (`^` and `**` both mean a power). In certificates, `x`

@@ -624,6 +624,8 @@ function run() {
         if (best) { let P2 = null; try { P2 = DE.buildProblem([DE.termsText(P.eqs[0].terms.map(t => ({ c: t.c, e: t.e.map((k, i) => g[i] ? k / g[i] : k) })), P.vars) + ' = 0'], { domain: 'Z' }); } catch (e) { P2 = null; }
           if (P2 && P2.vars.length === P.vars.length && cubicEligible(P2)) { let out = null; try { out = await jobs.run('cubic', P2, { ms: 3000 }); } catch (e) { if (e.message === 'cancelled') throw e; }
             if (id !== S.runId) return; if (out) { powCubicApply(P, P2, g, out); renderAll(); } } } }
+      if (P.eqs.length === 1 && ['Z', 'Q'].includes(P.domain) && !(S.res.complete && S.res.complete.final)) { // proof rules for one equation: only when the Analyzer's own methods (descent, the tables) did not settle it
+        const C = S.res.complete || {}; try { ruleApply(P, C); } catch (e) { console.warn('proof rules', e); } if (Object.keys(C).length) S.res.complete = C; renderAll(); }
       if (S.bmJob && S.bm) { // the smallest positive solution of a/(b+c) + b/(c+a) + c/(a+b) = N, computed exactly
         S.res.solving = true; renderAll(); const sm = S.bmJob;
         const tr = await jobs.run('bmsmall', P, { N: S.bm.N, row: { gens: S.bm.row.gens }, k: sm.k, T: sm.T, timeMs: 120000 }); if (id !== S.runId) return;
@@ -1181,7 +1183,7 @@ function liftFree(P, raw) {
   return { free, C, usedList };
 }
 function quickSolvers() {
-  const P = S.P, cls = S.cls, fam = id => cls.fam.find(f => f.id === id); const C = {};
+  const P = S.P, cls = S.cls, fam = id => cls.fam.find(f => f.id === id); const C = {}; S.rules = null;
   const eq = P.eqs[0];
   if (fam('contradiction')) { Object.assign(C, { final: true, verdict: 'none', text: 'No solutions: the equation simplifies to a nonzero constant.' }); }
   if (P.eqs.length === 1 && eq && DE.noRealSolutions(eq)) Object.assign(C, { final: true, verdict: 'none', cert: 'No real solutions: a sum of even powers with the same sign as the constant term cannot vanish.' });
@@ -1435,12 +1437,80 @@ function quickSolvers() {
           Object.assign(C, { verdict: 'infinite', order: 'sample', solutions: smp, descentData: D, vtext: `Infinitely many solutions${Object.values(S.cons).some(Boolean) ? ' meeting the constraints' : ''}, all of the form $(gX, gY, g^2 Z)$ with $g \\ge 1$ and $(X, Y, Z)$ one of ${inf.length} primitive points${inf.length <= 8 ? ': ' + inf.map(q => { const zq = q[2] % sQ === 0n ? String(q[2] / sQ) : (sQ < 0n ? '-' : '') + '\\tfrac{' + q[2] + '}{' + (sQ < 0n ? -sQ : sQ) + '}'; return '$(' + q[0] + ', ' + q[1] + ', ' + zq + ')$'; }).join(', ') : ''}.`, cert: `${pre}. Every integer solution is $g$ times one of them (with $${V[Q.zi]}$ scaled by $g^2$), and these meet the constraints for every large $g$.` }); }
         else Object.assign(C, { final: true, verdict: okV(zero) ? 'complete' : 'none', solutions: okV(zero) ? [zero] : [], descentData: D, vtext: okV(zero) ? 'Complete: only the zero solution.' : 'No solutions.', cert: `${pre}; every integer solution is a multiple of one of these, scaled by $g$ (and $${V[Q.zi]}$ by $g^2$), and none of them meets the constraints for any $g$ (the constraints do not depend on $g \\ge 1$).` }); }
     } }
+  if (!C.final && P.eqs.length > 1 && ['Z', 'Q'].includes(P.domain)) { try { ruleApply(P, C); } catch (e) { console.warn('proof rules', e); } } // one equation: after the cubic job (run)
   if (!C.final && !C.verdict && P.eqs.every(e => e.deg >= 1)) { let lf = null; try { lf = DE.lineFamily(P); } catch (e) { console.warn('line family', e); }
     if (lf) { const anyC = Object.values(S.cons).some(Boolean); const fr = lf.free.map(v => '$' + DE.varTex(v) + '$');
       Object.assign(C, { verdict: 'infinite', lineFam: lf.rel, order: 'sample', solutions: lf.sample,
         vtext: `Infinitely many solutions: $${lf.rel}$ satisfies the equation${P.eqs.length > 1 ? 's' : ''} identically, for every value of ${fr.length === 1 ? fr[0] : fr.slice(0, -1).join(', ') + ' and ' + fr[fr.length - 1]}${anyC ? ' large enough to meet the constraints' : ''}.`,
         cert: `Substituting $${lf.rel}$ makes every equation vanish identically${anyC ? '; the constraints are linear conditions (and the denominators polynomials) in the free variables, so they hold for all large values, checked at three of them' : ''}. Other solutions may exist; the search below lists some.` }); } }
   S.res.complete = Object.keys(C).length ? C : null;
+}
+/* ---------------- proof rules (engine: ruleFind, ruleVerify, ruleSolve; NOTES "Proof rules") ---------------- */
+const RULE_RELIES = d => d === '1' ? "Fermat's right-triangle theorem: no right triangle with rational sides has square area (Fermat's infinite descent), so $1$ is not a congruent number"
+  : `Tunnell's theorem (1983) together with Coates–Wiles (1977): if $${d}$ were congruent, Tunnell's counts would satisfy $A = 2B$`;
+const ruleQTex = (ts, vars) => { if (!ts.length) return '0'; return ts.map((t, i) => { const r = DE.rParse(t.c); const neg = r.n < 0n; const a = neg ? -r.n : r.n; const m = DE.termsTex([{ c: 1n, e: t.e }], vars); const mono = m === '1' ? '' : m;
+  const cf = r.d === 1n ? (a === 1n && mono ? '' : String(a)) : `\\tfrac{${a}}{${r.d}}`; return (neg ? (i ? ' - ' : '-') : (i ? ' + ' : '')) + cf + (cf && mono && /^\d/.test(mono) ? ' \\cdot ' : '') + mono; }).join(''); };
+const ruleComb = (L, vars) => { const parts = L.map((ts, r) => ts.length ? [ts, r] : null).filter(Boolean); if (!parts.length) return '0';
+  return parts.map(([ts, r], i) => { const one = ts.length === 1 && ts[0].e.every(k => !k); const t = ruleQTex(ts, vars); const neg = one && t.startsWith('-'); const body = one ? (t.replace(/^-/, '') === '1' ? '' : t.replace(/^-/, '')) : `(${t})`; return (i ? (neg ? ' - ' : ' + ') : (neg ? '-' : '')) + body + `E_{${r + 1}}`; }).join(''); };
+function ruleNcTex(C) { const T = C.noncongruent; return `$${C.d}$ is not a congruent number: Tunnell's counts are $A = ${T.A}$ and $2B = ${2 * T.B}$ (the solutions of ${T.even ? `$x^2 + 4y^2 + 8z^2 = ${T.N}$ and $x^2 + 4y^2 + 32z^2 = ${T.N}$, with $${T.N} = ${C.d}/2$` : `$x^2 + 2y^2 + 8z^2 = ${T.N}$ and $x^2 + 2y^2 + 32z^2 = ${T.N}$`}, counted by the Analyzer), and they differ${C.d === '1' ? '; this is also Fermat\'s right-triangle theorem' : ''}`; }
+function ruleZeroTex(C) { const z = C.zero_one_of.map(DE.varTex); return z.length === 1 ? `$${z[0]} = 0$` : `$${z.join('')} = 0$, so one of ${z.map(v => '$' + v + '$').join(z.length === 2 ? ' and ' : ', ')} is $0$`; }
+function ruleProofTex(P, C) {
+  const V = P.vars; const T = x => ruleQTex(x, V);
+  const tri = `$a = ${T(C.a)}$, $b = ${T(C.b)}$, $c = ${T(C.c)}$ and $q = ${T(C.q)}$`;
+  const eqs = P.eqs.map((e, r) => `$E_{${r + 1}} = ${DE.termsTex(e.terms, V)}$`).join(', ');
+  const dl = DE.rParse(C.delta); const dTex = s => { const r = DE.rParse(s); return r.d === 1n ? String(r.n) : `${r.n < 0n ? '-' : ''}\\tfrac{${r.n < 0n ? -r.n : r.n}}{${r.d}}`; };
+  const rOne = C.r === '1', rq = rOne ? 'q' : `${dTex(C.r)}q`, dq = C.d === '1' ? '' : C.d; const absD = dl.n < 0n ? `\\left|${dTex(C.delta)}\\right|` : dTex(C.delta);
+  const areaTex = (absD === C.d ? '' : `${absD === '1' ? '' : absD}q^2 = `) + (rOne ? `${dq}q^2` : `${dq}\\,(${rq})^2`);
+  const twoD = dTex(C.delta) === '1' ? '2' : `2 \\cdot ${dTex(C.delta)} \\,`;
+  return `Take ${tri}, and write ${eqs} for the equations (each $= 0$). Then $a^2 + b^2 - c^2 = ${ruleComb(C.pyth, V)}$ and $ab - ${twoD}q^2 = ${ruleComb(C.area, V)}$ as polynomials, so on every solution $a^2 + b^2 = c^2$ and $ab = ${twoD}q^2$. If $q \\ne 0$, then $ab \\ne 0$, and $|a|, |b|, |c|$ are the sides of a right triangle with rational sides and area $${areaTex}$; scaling it by $1/|${rq}|$ gives one with area $${C.d}$. But ${ruleNcTex(C)}. So $q = 0$: ${ruleZeroTex(C).replace(/^\$/, '$')}.`;
+}
+function ruleApply(P, C) {
+  const certs = DE.ruleFind(P); S.rules = null;
+  if (!certs.length) { if (C.verdict) return; const bs = DE.binomialSystem(P); if (bs) ruleFinish(P, C, null, bs.constrained, bs.fam); return; }
+  let best = null; for (const cert of certs) { const s = DE.ruleSolve(P, cert); if (s.solved) { best = s; break; } if (!best) best = s; }
+  S.rules = best; if (!best.solved) return;
+  ruleFinish(P, C, best.cert, best.constrained, null, best);
+}
+function ruleMergePats(P, fam, pats) { // the sign patterns as tuples, merging two that differ only in the sign of one coordinate
+  const head = `(${P.vars.map(DE.varTex).join(', ')}) = `;
+  let rows = [...new Set(pats.map(pt => DE.famTex(P, fam, pt)))].map(t => t.slice(head.length + 1, -1).split(', '));
+  for (let ch = true; ch;) { ch = false; outer: for (let i = 0; i < rows.length; i++) for (let j = i + 1; j < rows.length; j++) { const a = rows[i], b = rows[j];
+    const diff = a.map((x, k) => x !== b[k] ? k : -1).filter(k => k >= 0); if (diff.length !== 1) continue; const k = diff[0]; const x = a[k].replace(/^-/, ''), y = b[k].replace(/^-/, ''); if (x !== y || x.startsWith('\\pm')) continue;
+    const parts = a.slice(); parts[k] = '\\pm ' + x; rows.splice(j, 1); rows[i] = parts; ch = true; break outer; } }
+  return rows.map(r => head + '(' + r.join(', ') + ')');
+}
+function ruleFinish(P, C, cert, cc, fam, sol) {
+  for (const k in C) delete C[k];
+  const V = P.vars.map(DE.varTex); const dom = P.domain === 'Z' ? 'integer' : 'rational'; const anyC = Object.values(S.cons).some(Boolean);
+  const rel = cert ? { basis: 'cited', relies: [RULE_RELIES(cert.d)] } : { basis: 'verified' };
+  const lead = cert ? `By the triangle-area rule (see the proof-rule card), ${ruleZeroTex(cert)}.` : 'Row reduction over $\\mathbb{Q}$ turns the system into relations between two powers each, which are solved exactly.';
+  if (sol && sol.verdict === 'none' && sol.why === 'constraints') { Object.assign(C, rel, { final: true, verdict: 'none', solutions: [], vtext: 'No solutions meeting the constraints.', cert: `${lead} The constraints rule out a zero coordinate.`, rule: sol }); return; }
+  const parts = []; const sample = [];
+  const okV = v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } };
+  for (const it of cc.infinite) { const np = it.fam.params.length; const names = np === 1 ? ['t'] : it.fam.params.map((_, q) => `t_{${q + 1}}`);
+    const every = (cond) => np ? ` for every ${dom} ${names.map(x => '$' + x + cond + '$').join(', ')}` : '';
+    if (!anyC) { if (!it.sub) parts.push(`$${DE.famTex(P, it.fam)}$` + every('')); }
+    else { const all = 1 << np, pmN = it.fam.coords.filter(c => c.pm).length; const full = it.pats.length === all * (1 << pmN);
+      if (full) parts.push(`$${DE.famTex(P, it.fam)}$` + every(' \\ne 0'));
+      else { const shown = ruleMergePats(P, it.fam, it.pats); for (const t of shown) parts.push(`$${t}$` + every(P.domain === 'Z' ? ' \\ge 1' : ' > 0')); } }
+    for (let k = 1n; k <= 3n && sample.length < 24; k++) for (const pt of it.pats.slice(0, 4)) { const us = it.fam.params.map((_, q) => DE.R((pt.ps >> q & 1 ? -1n : 1n) * (k + BigInt(q)))); const v = DE.famMember(it.fam, us, pt.sg); if (okV(v) && !sample.some(w => w.join() === v.join())) sample.push(v); } }
+  const fin = cc.finite.filter(okV);
+  if (cc.infinite.length) {
+    const txt = `Infinitely many solutions${anyC ? ' meeting the constraints' : ''}; all of them are ${parts.join('; ')}${fin.length && !(fin.length === 1 && fin[0].every(x => x === '0') && !anyC) ? `, and $${fin.map(DE.solTex).join(',\\ ')}$` : ''}${anyC ? '' : ' (independent signs where $\\pm$ appears)'}.`;
+    Object.assign(C, rel, { final: true, verdict: 'complete', solutions: [...fin, ...sample.filter(v => !fin.some(w => w.join() === v.join()))], vtext: txt, cert: `${lead} ${cert ? 'Substituting it and solving what is left exactly' : 'This'} gives the families listed; every member was checked symbolically (each family is an identity in its parameter) and the constraints were applied to the signs.`, rule: sol || null, binomial: fam || null });
+  } else Object.assign(C, rel, { final: true, verdict: fin.length ? 'complete' : 'none', solutions: fin, vtext: fin.length ? '' : 'No solutions meeting the constraints.', cert: `${lead} ${cert ? 'Substituting it and solving what is left exactly' : 'Solving the relations'} leaves only the solution${fin.length === 1 ? '' : 's'} listed${anyC ? ', after the constraints' : ''}.`, rule: sol || null, binomial: fam || null });
+  if (!C.vtext) delete C.vtext;
+}
+function ruleCard() {
+  const R0 = S.rules; if (!R0 || !R0.cert) return ''; const P = S.P, C = R0.cert; const v = DE.ruleVerify(P, C);
+  const head = C.d === '1' ? "Fermat's right-triangle theorem" : `Congruent numbers: $${C.d}$ is not congruent`;
+  const variant = { diagonal: 'Two of the derived equations have the shape $X^2 + dY^2 = Z^2$, $X^2 - dY^2 = W^2$ (found by exact row reduction over $\\mathbb{Q}$, whatever combination of the given equations they are).', 'right-triangle': 'The equations contain a Pythagorean relation and a product relation: the legs of a right triangle and its area.', curve: 'The equation is the curve $y^2 = x^3 - d^2x$ up to a change of scale, whose points with $y \\ne 0$ give right triangles of area $d$.', 'quartic-sum': 'The equation says that a fourth power plus a fourth power (or a constant) is a square, which gives a right triangle with legs $su^2$ and $kv^2$.', 'quartic-difference': 'The equation says that a difference of fourth powers is a square, which gives a right triangle by Euclid\'s formula.' }[C.variant] || '';
+  const tail = R0.solved ? (R0.verdict === 'none' && R0.why === 'constraints' ? 'The constraints exclude a zero coordinate, so there are no solutions.' : 'Substituting the zero and solving the rest exactly settles the problem: see the verdict.') : 'What is left after substituting the zero is not of a shape the rule solves; it is a proven necessary condition, and the other methods continue.';
+  return `<div class="card" data-x="proofrule"><h4>Proof rule: ${richInline(head)} ${badge(v.ok ? 'complete' : 'partial', v.ok ? 'certificate verified' : 'certificate failed')}</h4>
+    <p>${richInline('**Theorem.** If $d$ is not a congruent number, no right triangle with rational sides has area $d$ times a nonzero rational square. So rationals $a, b, c, q$ with $a^2 + b^2 = c^2$ and $ab = 2\\delta q^2$, where $|\\delta| = d r^2$ with $r \\ne 0$ rational, must have $q = 0$.')}</p>
+    <p>${richInline(variant)}</p><p>${richInline('**Certificate.** ' + ruleProofTex(P, C))}</p><p>${richInline(tail)}</p>
+    <p class="muted">${richInline(`The Analyzer's verifier rechecked this from the certificate alone: both identities by exact polynomial arithmetic, $|\\delta| = ${C.d} \\cdot r^2$, and Tunnell's counts. ${v.ok ? '' : 'It failed: ' + v.why.join('; ') + '.'}`)}</p>
+    <ul class="refs">${[...(C.d === '1' ? ['niven'] : []), 'tunnell', 'coateswiles'].map(refItem).join('')}</ul></div>`;
 }
 // x1² + … + xn² = a·x1⋯xn: Vieta jumping (engine hurwitzData: the fundamental solutions, from a proven finite search)
 function hurwitzSolver(P, hz, C) {
@@ -2232,7 +2302,7 @@ function verdict0() {
   if (r.local && r.local.obstruction) { const o = r.local.obstruction; return { b: 'none', t: 'No solutions.', cert: `Certificate: ${o.homogenized ? 'after clearing denominators (homogenizing), ' : ''}there is no ${o.primitive ? 'primitive ' : ''}solution modulo ${o.m}.` }; }
   const cert = certFor(P);
   if (cert) { const g = groupInfo(allSolutions()); return { b: n ? 'complete' : 'none', t: n ? `Complete: ${countText(g)}.` : 'No solutions.', relies: ['a Sage computation whose output was pasted into the Analyzer'], cert: `Complete list certified by Sage (output pasted ${cert.created}); the Analyzer re-verified every solution.`, basis: 'cited' }; }
-  const fm = (S.famous || []).find(m => m.f.verdict && m.f.verdict[P.domain]);
+  const fm = (S.famous || []).find(m => m.f.verdict && m.f.verdict[P.domain] && !(m.f.zeroFam && ((S.rules && S.rules.solved) || (S.res.complete && S.res.complete.final))));
   if (fm) { const [b, t] = fm.f.verdict[P.domain]; const listed = (fm.f.sols || []).filter(v => { try { return DE.verify(P, rationalTuple(fm.toUser(v))).ok; } catch (e) { return false; } });
     if (b === 'complete' && fm.f.zeroFam && (S.cons.positive || S.cons.nonzero)) return { b: 'none', t: 'No solutions: every solution has a zero coordinate, and the constraints rule those out.', cert: fm.f.name + ': ' + fm.f.text, basis: 'cited', relies: [famRelies(fm.f)] };
     if (b === 'complete' && fm.f.sols.length && !listed.length) return { b: 'none', t: 'No solutions satisfying the constraints.', cert: fm.f.name + ': ' + fm.f.text, basis: 'cited', relies: [famRelies(fm.f)] };
@@ -2320,7 +2390,7 @@ function coverText(s) {
 /* Cross-references: phrases in the report that name another card or section ("see the congruent number card",
    "under Certificates & checks") become links that scroll to that card and flash it. Targets carry data-x keys;
    a phrase is linked only while its target is shown. tests/xref_test.py checks that every link resolves. */
-const XREF = [['the congruent number card', 'congruent'], ['the classification card', 'classification'], ['the equal-sums card', 'equal-sums'],
+const XREF = [['the congruent number card', 'congruent'], ['the proof-rule card', 'proofrule'], ['the classification card', 'classification'], ['the equal-sums card', 'equal-sums'],
   ['the elliptic-curve card', 'elliptic'], ['the identity card below', 'identities'], ['the identity card', 'identities'], ['the proof card', 'proofcard'],
   ['its card below', 'classification'], ['Certificates & checks', 'checks'], ['Classification & methods', 'classes'], ['Compute elsewhere', 'elsewhere']];
 const XREF_RE = new RegExp(XREF.map(([p]) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi');
@@ -2377,7 +2447,7 @@ function renderVerdict() {
    where it can), 'cited' (a published proof or an outside computation; the card gives the reference), 'searched' (a
    search up to a bound, not a proof). tools/diophantine-analyzer/replay/replay_card.py replays a card (Python 3, SymPy). */
 const CARD_REPLAY = 'https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py';
-const CARD_SCHEMA = 'https://affinemess.com/tools/diophantine-analyzer/replay/proof-card.schema.json', CARD_SCHEMA_VERSION = '1.6'; // replay/SPEC.md
+const CARD_SCHEMA = 'https://affinemess.com/tools/diophantine-analyzer/replay/proof-card.schema.json', CARD_SCHEMA_VERSION = '1.7'; // replay/SPEC.md
 const plainCert = s => String(s || '').replace(/<[^>]+>/g, '').replace(/\$\$?([^$]+)\$\$?/g, '$1').replace(/\\text\{([^}]*)\}/g, '$1').replace(/\\pm\b/g, '±').replace(/\\le(q)?\b/g, '≤').replace(/\\ge(q)?\b/g, '≥').replace(/\\cdot\b/g, '·').replace(/\\sqrt\{([^}]*)\}/g, '√($1)').replace(/\\langle\b/g, '⟨').replace(/\\rangle\b/g, '⟩').replace(/\\(mathbb|mathrm)\{([^}]*)\}/g, '$2').replace(/\\[,;! ]/g, ' ').replace(/\s+/g, ' ').trim();
 function proofCard() { // built from the analyzed snapshot (S.ran), never from settings or text edited since
   if (!S.ran) return null;
@@ -2446,6 +2516,9 @@ function proofCard0() {
     else if (f.method === 'quadric') Object.assign(cl, { determinant: String(f.quadric.det), seed: f.quadric.seed, replayed: 'the quadratic form is nonsingular and the seed is a solution; the density of rational points on a smooth quadric with a point is a theorem, not rechecked' });
     claims.push(cl); }
   else if (C && C.runge) claims.push({ basis: 'verified', kind: 'runge', statement: plainCert(v.cert), x: P.vars[C.runge.ix], y: P.vars[C.runge.iy], k: C.runge.k, a: C.runge.a, b: C.runge.b, T: C.runge.T, d: C.runge.d, X0: C.runge.X0 });
+  else if (C && C.rule && C.rule.cert) { const R1 = C.rule.cert; claims.push({ basis: 'cited', kind: 'proof-rule', statement: plainCert(v.cert), rule: R1.rule, theorem: 'If d is not a congruent number, rationals a, b, c, q with a^2 + b^2 = c^2 and ab = 2*delta*q^2, |delta| = d*r^2 (r != 0), have q = 0.',
+    certificate: { variant: R1.variant, a: R1.a, b: R1.b, c: R1.c, q: R1.q, delta: R1.delta, d: R1.d, r: R1.r, pyth: R1.pyth, area: R1.area, tunnell: { A: R1.noncongruent.A, B: R1.noncongruent.B } }, zero_one_of: R1.zero_one_of,
+    relies_on: [plainCert(RULE_RELIES(R1.d))], replayed: 'the identities a^2 + b^2 - c^2 = sum pyth_r E_r and ab - 2 delta q^2 = sum area_r E_r, |delta| = d r^2, Tunnell\'s counts, and that q is a monomial in the listed variables; the theorem is cited (Fermat for d = 1, Tunnell with Coates-Wiles otherwise); the solving of what is left is rechecked through the listed solutions only' }); }
   else if (C && C.padic) claims.push({ basis: 'verified', kind: 'padic-descent', statement: plainCert(v.cert), p: C.padic.p, K: C.padic.K, T: C.padic.T });
   else if (C && C.prodSplit) claims.push({ basis: 'verified', kind: 'product-split', statement: plainCert(v.cert), vars: C.prodSplit.vars, factors: C.prodSplit.factors, N: C.prodSplit.N });
   else if (r.box && r.box.res && r.box.box.kind === 'order') claims.push({ basis: 'verified', kind: 'order-bound', statement: plainCert(v.cert), order: r.box.box.order, blocks: r.box.box.blocks, lower: r.box.box.lo, cases: r.box.box.nodes });
@@ -2625,6 +2698,7 @@ function renderChecks() {
   { const ic = identityCard(); if (ic) items.push(ic); }
   { const gc = ggCard(); if (gc) items.push(gc); }
   { const cc = congruentCard(); if (cc) items.push(cc); }
+  { const rc = ruleCard(); if (rc) items.push(rc); }
   if (r.bqTimeout) items.push(`<div class="card"><h4>Exact solver: out of time ${badge('partial', S.searchSec + ' s')}</h4><p>This equation has a complete method, but it stopped after ${S.searchSec} seconds while computing ${esc(r.bqTimeout)}. ${S.searchSec < 60 ? '<button class="am-btn" id="bqMore">Try again with 60 s</button> or choose a longer time limit above.' : 'Larger time limits are not offered; the search below still looks for solutions.'}</p></div>`);
   if (C && C.param) items.push(`<div class="card"><h4>General solution</h4>${(Array.isArray(C.param) ? C.param.map(paramLine) : [`<div class="bigeq param">${tex(C.param, true)}</div>`]).join('')}${C.cert ? `<p class="note">${rich(C.cert)}</p>` : ''}</div>`);
   const settled = !!(C && C.final && S.cls.fam.some(f => f.settles)); // a theorem settles it: congruences add nothing

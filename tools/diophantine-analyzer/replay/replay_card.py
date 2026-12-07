@@ -16,6 +16,9 @@ What is rechecked:
                           and any nonvanishing identity K*U + L*V = S, each modulo the equation (exact division);
                           the sign of H and the residue checks of the certificate are not rechecked here
   classification          the equation's normalized form is the one the card cites (the key of the cited class)
+  proof-rule              the triangle-area rule: a^2 + b^2 - c^2 and ab - 2 delta q^2 are the stated combinations of
+                          the equations, |delta| = d r^2, Tunnell's counts for d differ, and q is a monomial (the theorem
+                          itself, Fermat / Tunnell with Coates-Wiles, is cited)
   family                  an explicit family: the coordinates satisfy the equations identically and meet the
                           constraints for all large parameters (Pell: the unit's norm; norm forms: the norm identity)
   search                  an exhaustive search over the bounded variables up to min(card bound, --bound), solving
@@ -349,7 +352,7 @@ def check_descent(c):  # 2-isogeny descent: y^2 = x^3 + A x^2 + B x and y^2 = x^
     if 'quartic' not in c:
         report(None, f"the model's link to the equation (Weierstrass {c['weierstrass']}) and the torsion group {c['torsion']} are not replayed"); return
     q = c['quartic']; a, b, cc, s = (int(q[k]) for k in 'abcs')
-    if dom != 'Z' or len(eqs) != 1: report(False, 'the even-quartic claim needs one integer equation'); return
+    if dom not in ('Z', 'Q') or len(eqs) != 1: report(False, 'the even-quartic claim needs one equation'); return
     X, Z = loc[q['x']], loc[q['z']]; Y = loc[q['y']] if q.get('y') else sp.Integer(1)
     report(sp.expand(s * eqs[0] - (s * s * Z**2 - (a * X**4 + b * X**2 * Y**2 + cc * Y**4))) == 0, f'with W = {s}*{q["z"]} the equation is W^2 = {a}X^4 + {b}X^2Y^2 + {cc}Y^4')
     report(A == b and B == a * cc, f'(X : Y : W) -> (u, v) = (aX^2/Y^2, aXW/Y^3) maps it to y^2 = x^3 + {A}x^2 + {B}x')
@@ -450,6 +453,23 @@ def check_padic(c):  # infinite descent at p: F_t = sum c p^(t (d - dmin)) m; so
         if bad: break
     report(bad is None, f'for t = 0..{T}, every solution of F_t = 0 mod {M} has all coordinates divisible by {p}' + (f' (counterexample t = {bad[0]}, x = {bad[1]})' if bad else ''))
     report(not card['solutions'] or all(all(int(v) == 0 for v in s['values']) for s in card['solutions']), 'so the only solution is zero, and the card lists nothing else')
+
+def check_proof_rule(c):  # the triangle-area rule: two polynomial identities modulo the equations, |delta| = d r^2, Tunnell's counts
+    C = c['certificate']
+    poly = lambda ts: sum((sp.Rational(Fraction(t['c'])) * sp.Mul(*[x**k for x, k in zip(X, t['e'])]) for t in ts), sp.Integer(0))
+    a, b, cc, q = (poly(C[k]) for k in ('a', 'b', 'c', 'q'))
+    delta, d, r = sp.Rational(Fraction(C['delta'])), int(C['d']), sp.Rational(Fraction(C['r']))
+    comb = lambda L: sum((poly(ts) * e for ts, e in zip(L, eqs)), sp.Integer(0))
+    if len(C['pyth']) != len(eqs) or len(C['area']) != len(eqs): report(False, 'one multiplier per equation is needed'); return
+    report(sp.expand(a**2 + b**2 - cc**2 - comb(C['pyth'])) == 0, f'a^2 + b^2 - c^2 is the stated combination of the equations (a = {a}, b = {b}, c = {cc})')
+    report(sp.expand(a * b - 2 * delta * q**2 - comb(C['area'])) == 0, f'a*b - 2*({delta})*q^2 is the stated combination of the equations (q = {q})')
+    sqf = d >= 1 and all(e == 1 for e in sp.factorint(d).values())
+    report(r != 0 and abs(delta) == d * r**2 and sqf, f'|delta| = {abs(delta)} = {d} * ({r})^2 with {d} squarefree')
+    A, B = tunnell_counts(d)
+    report(A != 2 * B, f"Tunnell's counts for {d}: A = {A}, 2B = {2 * B}, unequal, so {d} is not congruent (Tunnell 1983 with Coates-Wiles 1977; for d = 1 also Fermat)")
+    mono = sp.Poly(q, *X)
+    zs = [str(x) for x, k in zip(X, mono.monoms()[0]) if k] if len(mono.terms()) == 1 else None
+    report(zs is not None and zs == c['zero_one_of'], f'q is a monomial, so one of {", ".join(c["zero_one_of"])} is 0 on every solution')
 
 def check_product_split(c):  # C^(n-1) (f + s) = prod F_v(x_v): each factor value divides N
     if dom != 'Z' or len(eqs) != 1: report(None, 'not a single integer equation'); return
@@ -602,7 +622,7 @@ for c in card['claims']:
     print(f"- {c['kind']} ({c['basis']}): {c['statement']}")
     fn = {'solutions': check_solutions, 'congruence': check_congruence, 'quadratic-certificate': check_quadratic, 'reciprocity-certificate': check_reciprocity,
           'classification': check_classification, 'search': check_search, 'congruent-number': check_congruent,
-          'bounded-region': check_bounded_region, 'two-isogeny-descent': check_descent, 'order-bound': check_order_bound, 'product-split': check_product_split, 'padic-descent': check_padic, 'runge': check_runge, 'family': check_family, 'form-split': check_form_split}.get(c['kind'])
+          'bounded-region': check_bounded_region, 'two-isogeny-descent': check_descent, 'order-bound': check_order_bound, 'product-split': check_product_split, 'padic-descent': check_padic, 'proof-rule': check_proof_rule, 'runge': check_runge, 'family': check_family, 'form-split': check_form_split}.get(c['kind'])
     if fn: fn(c)
     else: report(None, c.get('replayed') or 'not replayable: ' + c['basis'])
 print('FAILED' if fails else 'All replayed checks passed.')

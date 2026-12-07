@@ -1,0 +1,201 @@
+{
+ "schema_version": "1.7",
+ "schema": "https://affinemess.com/tools/diophantine-analyzer/replay/proof-card.schema.json",
+ "format": "Diophantine Analyzer proof card",
+ "created": "2026-12-07T20:23:46.358Z",
+ "page": "https://affinemess.com/diophantine-analyzer.html",
+ "replay": "python3 replay_card.py card.json   (script: https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py; needs Python 3 and SymPy)",
+ "bases": {
+  "verified": "computed on the Analyzer page; the replay script rechecks what it can independently",
+  "cited": "proved in a cited source or by an outside computation; not rechecked",
+  "searched": "searched up to a bound; not a proof",
+  "conditional": "follows from a named conjecture (the Birch\u2013Swinnerton-Dyer conjecture); not proven"
+ },
+ "problem": {
+  "input": [
+   "z^4 + x^4 = y^2"
+  ],
+  "domain": "Z",
+  "constraints": [
+   "nonneg"
+  ],
+  "variables": [
+   "x",
+   "y",
+   "z"
+  ],
+  "equations": [
+   "x**4 + z**4 - y**2 = 0"
+  ],
+  "denominators_nonzero": []
+ },
+ "verdict": {
+  "kind": "complete",
+  "text": "Infinitely many solutions meeting the constraints; all of them are $(x, y, z) = (0, t^{2}, t)$ for every integer $t \\ge 1$; $(x, y, z) = (t, t^{2}, 0)$ for every integer $t \\ge 1$, and $\\left(0,\\ 0,\\ 0\\right)$.",
+  "basis": "cited",
+  "basis_meaning": "proven, relies on cited results",
+  "relies_on": [
+   "Tunnell's theorem (1983) together with Coates\u2013Wiles (1977): if 2 were congruent, Tunnell's counts would satisfy A = 2B"
+  ],
+  "argument": "By the triangle-area rule (see the proof-rule card), xz = 0, so one of x and z is 0. Substituting it and solving what is left exactly gives the families listed; every member was checked symbolically (each family is an identity in its parameter) and the constraints were applied to the signs."
+ },
+ "solutions": [
+  {
+   "values": [
+    "0",
+    "0",
+    "0"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "0",
+    "1",
+    "1"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "0",
+    "4",
+    "2"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "0",
+    "9",
+    "3"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "1",
+    "1",
+    "0"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "2",
+    "4",
+    "0"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "3",
+    "9",
+    "0"
+   ],
+   "sources": [
+    "complete"
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "basis": "verified",
+   "kind": "solutions",
+   "statement": "Each of the 7 listed solutions satisfies the equations, the constraints and the denominators."
+  },
+  {
+   "basis": "cited",
+   "kind": "proof-rule",
+   "statement": "By the triangle-area rule (see the proof-rule card), xz = 0, so one of x and z is 0. Substituting it and solving what is left exactly gives the families listed; every member was checked symbolically (each family is an identity in its parameter) and the constraints were applied to the signs.",
+   "rule": "triangle-area",
+   "theorem": "If d is not a congruent number, rationals a, b, c, q with a^2 + b^2 = c^2 and ab = 2*delta*q^2, |delta| = d*r^2 (r != 0), have q = 0.",
+   "certificate": {
+    "variant": "quartic-sum",
+    "a": [
+     {
+      "c": "1",
+      "e": [
+       2,
+       0,
+       0
+      ]
+     }
+    ],
+    "b": [
+     {
+      "c": "1",
+      "e": [
+       0,
+       0,
+       2
+      ]
+     }
+    ],
+    "c": [
+     {
+      "c": "-1",
+      "e": [
+       0,
+       1,
+       0
+      ]
+     }
+    ],
+    "q": [
+     {
+      "c": "1",
+      "e": [
+       1,
+       0,
+       1
+      ]
+     }
+    ],
+    "delta": "1/2",
+    "d": "2",
+    "r": "1/2",
+    "pyth": [
+     [
+      {
+       "c": "1",
+       "e": [
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    ],
+    "area": [
+     []
+    ],
+    "tunnell": {
+     "A": 2,
+     "B": 2
+    }
+   },
+   "zero_one_of": [
+    "x",
+    "z"
+   ],
+   "relies_on": [
+    "Tunnell's theorem (1983) together with Coates\u2013Wiles (1977): if 2 were congruent, Tunnell's counts would satisfy A = 2B"
+   ],
+   "replayed": "the identities a^2 + b^2 - c^2 = sum pyth_r E_r and ab - 2 delta q^2 = sum area_r E_r, |delta| = d r^2, Tunnell's counts, and that q is a monomial in the listed variables; the theorem is cited (Fermat for d = 1, Tunnell with Coates-Wiles otherwise); the solving of what is left is rechecked through the listed solutions only"
+  }
+ ]
+}

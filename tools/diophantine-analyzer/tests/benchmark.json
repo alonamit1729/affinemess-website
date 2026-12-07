@@ -5620,6 +5620,307 @@
    "ch": "4.4",
    "src": "Andreescu–Andrica–Cucurezeanu 4.4 X3b",
    "note": "all n at once; the Analyzer takes n>=0, and n=0, 1 give infinitely many"
+  },
+  {
+   "r": 20,
+   "eq": [
+    "5x^2 - y^2 - 2z^2 - 3w^2 = 0",
+    "3x^2 + 7y^2 - 5z^2 + 2w^2 = 0"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "none",
+   "note": "x^2 + y^2 = z^2, x^2 - y^2 = w^2 hidden by row operations",
+   "src": "Dot, 2026-12-07: triangle-area rule"
+  },
+  {
+   "r": 20,
+   "eq": [
+    "5x^2 - y^2 - 2z^2 - 3w^2 = 0",
+    "3x^2 + 7y^2 - 5z^2 + 2w^2 = 0"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "1",
+     "1",
+     "0",
+     "1"
+    ]
+   ],
+   "note": "y = 0 forced",
+   "src": "Dot, 2026-12-07: triangle-area rule"
+  },
+  {
+   "r": 20,
+   "eq": [
+    "x^2 + y^2 = z^2",
+    "x^2 - y^2 = w^2"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "1",
+     "1",
+     "0",
+     "1"
+    ]
+   ],
+   "src": "Dot, 2026-12-07: triangle-area rule"
+  },
+  {
+   "r": 20,
+   "eq": [
+    "x^2 + y^2 = z^2",
+    "x^2 - y^2 = w^2"
+   ],
+   "d": "Q",
+   "truth": "infinite",
+   "src": "Dot, 2026-12-07: triangle-area rule"
+  },
+  {
+   "r": 20,
+   "eq": [
+    "x^2 + y^2 = z^2",
+    "x^2 - y^2 = w^2"
+   ],
+   "cons": [
+    "primitive"
+   ],
+   "truth": "finite",
+   "n": 8,
+   "src": "Dot, 2026-12-07: triangle-area rule"
+  },
+  {
+   "r": 20,
+   "eq": [
+    "x^2 + y^2 = z^2",
+    "x^2 - y^2 = w^2"
+   ],
+   "cons": [
+    "distinct"
+   ],
+   "truth": "none",
+   "src": "Dot, 2026-12-07: triangle-area rule"
+  },
+  {
+   "r": 20,
+   "eq": [
+    "x^2 + y^2 = 2z^2",
+    "x^2 - y^2 = w^2"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "0",
+     "1",
+     "1",
+     "1"
+    ]
+   ],
+   "note": "class 2: w = 0 forced",
+   "src": "Dot, 2026-12-07: triangle-area rule"
+  },
+  {
+   "r": 20,
+   "eq": [
+    "x^2 + 11y^2 = z^2",
+    "x^2 - 11y^2 = w^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "none",
+   "note": "11 is not congruent (Tunnell)",
+   "src": "Dot, 2026-12-07: triangle-area rule"
+  },
+  {
+   "r": 20,
+   "eq": [
+    "4x^2 + 3y^2 = z^2",
+    "4x^2 - 3y^2 = w^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "none",
+   "note": "3 is not congruent",
+   "src": "Dot, 2026-12-07: triangle-area rule"
+  },
+  {
+   "r": 20,
+   "eq": [
+    "x^2 + 5y^2 = z^2",
+    "x^2 - 5y^2 = w^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "31",
+     "41",
+     "12",
+     "49"
+    ]
+   ],
+   "note": "negative control: 5 is congruent",
+   "src": "Dot, 2026-12-07: triangle-area rule"
+  },
+  {
+   "r": 20,
+   "eq": [
+    "x^2 + 6y^2 = z^2",
+    "x^2 - 6y^2 = w^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "1",
+     "5",
+     "2",
+     "7"
+    ]
+   ],
+   "note": "negative control: 6 is congruent",
+   "src": "Dot, 2026-12-07: triangle-area rule"
+  },
+  {
+   "r": 20,
+   "eq": [
+    "x^2 + y^2 = z^2",
+    "x*y = 2*w^2"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "0",
+     "0",
+     "1",
+     "1"
+    ]
+   ],
+   "note": "a right triangle with square area",
+   "src": "Dot, 2026-12-07: triangle-area rule"
+  },
+  {
+   "r": 20,
+   "eq": [
+    "y^2 = 4x^3 - 4x"
+   ],
+   "d": "Q",
+   "truth": "finite",
+   "n": 3,
+   "note": "E_1 rescaled",
+   "src": "Dot, 2026-12-07: triangle-area rule"
+  },
+  {
+   "r": 20,
+   "eq": [
+    "y^2 = x^3 - 9x"
+   ],
+   "truth": "finite",
+   "n": 3,
+   "note": "E_3",
+   "src": "Dot, 2026-12-07: triangle-area rule"
+  },
+  {
+   "r": 20,
+   "eq": [
+    "x^4 + y^4 = z^2"
+   ],
+   "cons": [
+    "nonneg"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "0",
+     "1",
+     "1"
+    ]
+   ],
+   "src": "Dot, 2026-12-07: triangle-area rule"
+  },
+  {
+   "r": 20,
+   "eq": [
+    "x^4 + y^4 = z^2"
+   ],
+   "cons": [
+    "primitive"
+   ],
+   "truth": "finite",
+   "n": 8,
+   "src": "Dot, 2026-12-07: triangle-area rule"
+  },
+  {
+   "r": 20,
+   "eq": [
+    "a^4 + b^4 = c^2"
+   ],
+   "cons": [
+    "distinct"
+   ],
+   "truth": "infinite",
+   "src": "Dot, 2026-12-07: triangle-area rule"
+  },
+  {
+   "r": 20,
+   "eq": [
+    "z^4 + x^4 = y^2"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "0",
+     "1",
+     "1"
+    ]
+   ],
+   "src": "Dot, 2026-12-07: triangle-area rule"
+  },
+  {
+   "r": 20,
+   "eq": [
+    "x^4 + 4y^4 = z^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "none",
+   "src": "Dot, 2026-12-07: triangle-area rule"
+  },
+  {
+   "r": 20,
+   "eq": [
+    "y^2 = x^4 - 1"
+   ],
+   "d": "Q",
+   "truth": "finite",
+   "n": 2,
+   "src": "Dot, 2026-12-07: triangle-area rule"
+  },
+  {
+   "r": 20,
+   "eq": [
+    "x^2 = z^2",
+    "x^2 = w^2"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "1",
+     "-1",
+     "1"
+    ]
+   ],
+   "src": "Dot, 2026-12-07: triangle-area rule"
   }
  ],
  "regimes": {
@@ -5641,6 +5942,7 @@
   "16": "factorials",
   "17": "harder curves",
   "18": "generalized Fermat",
-  "19": "Andreescu problem book"
+  "19": "Andreescu problem book",
+  "20": "proof rules (congruent numbers)"
  }
 }

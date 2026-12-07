@@ -5180,6 +5180,242 @@ function cubicSlices(P, opts = {}) {
   const polyTex = (c, v) => { const parts = []; for (let i = c.length - 1; i >= 0; i--) { if (!c[i]) continue; const sg = c[i] < 0n ? '-' : '+'; const ab = babs(c[i]); parts.push(`${sg} ${i && ab === 1n ? '' : ab}${i ? v + (i > 1 ? '^{' + i + '}' : '') : ''}`); } return parts.join(' ').replace(/^\+ /, '').replace(/^- /, '-') || '0'; };
   return { solutions: sols, lineTex, a: a.toString(), b: b.toString(), discTex: polyTex(D, 'm'), M: M.toString(), lo: lo === null ? null : lo.toString(), hi: hi === null ? null : hi.toString() };
 }
+/* ================= Proof rules (2026-12-07, Dot's proposal; NOTES "Proof rules") =================
+   A proof rule is a theorem plus a bounded recognizer, a machine-checkable certificate, an independent verifier, and the
+   propagation of its conclusion. The recognizers only propose; `ruleVerify` re-derives everything from the certificate and
+   the problem (exact polynomial identities, the non-congruence test) and knows nothing about how it was found. A rule that
+   fires gives a necessary condition (a monomial must vanish); `ruleSolve` substitutes each zero, solves what is left when it
+   is a system of binomial relations, and applies the constraints. A recognizer that does not fire proves nothing.
+
+   Rule 'triangle-area' (the first): if d is a non-congruent number, there are no rationals a, b, c, q with
+   a^2 + b^2 = c^2, ab = 2 delta q^2, |delta| = d r^2 (r rational) and q != 0. (If q != 0 then ab != 0, and |a|, |b|, |c| are the
+   sides of a rational right triangle of area |delta| q^2 = d (rq)^2; dividing by |rq| gives area d.) The certificate gives
+   a, b, c, q as polynomials in the problem's variables and the multipliers that make a^2 + b^2 - c^2 and ab - 2 delta q^2
+   combinations of the equations; q is a monomial, so one of its variables is 0. d is certified non-congruent by Tunnell's
+   counts A != 2B (Tunnell 1983 with Coates-Wiles 1977, unconditional), or for d = 1 by Fermat's right-triangle theorem. */
+const qpKey = e => e.join(',');
+function qpFrom(terms) { const m = new Map(); for (const t of terms) { const c = typeof t.c === 'bigint' ? R(t.c) : typeof t.c === 'string' ? rParse(t.c) : t.c; const k = qpKey(t.e); const s = radd(m.get(k) || R(0n), c); if (s.n === 0n) m.delete(k); else m.set(k, s); } return m; }
+function qpAdd(a, b, sc) { const m = new Map(a); for (const [k, c] of b) { const s = radd(m.get(k) || R(0n), sc ? rmul(c, sc) : c); if (s.n === 0n) m.delete(k); else m.set(k, s); } return m; }
+function qpMul(a, b) { const m = new Map(); for (const [k1, c1] of a) { const e1 = k1.split(',').map(Number); for (const [k2, c2] of b) { const k = qpKey(k2.split(',').map((x, i) => +x + e1[i])); const s = radd(m.get(k) || R(0n), rmul(c1, c2)); if (s.n === 0n) m.delete(k); else m.set(k, s); } } return m; }
+const qpScale = (a, c) => qpAdd(new Map(), a, c);
+const qpMono = (n, pows, c = R(1n)) => { const e = new Array(n).fill(0); for (const [i, k] of pows) e[i] += k; return c.n === 0n ? new Map() : new Map([[qpKey(e), c]]); };
+const qpTerms = m => [...m].map(([k, c]) => ({ c: rstr(c), e: k.split(',').map(Number) }));
+const qpIsZero = m => m.size === 0;
+function qpDivExact(a, b) { // exact multivariate division a / b (lex order), or null
+  if (!b.size) return null; const lexCmp = (x, y) => { for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
+  const lead = m => { let best = null; for (const k of m.keys()) { const e = k.split(',').map(Number); if (!best || lexCmp(e, best) > 0) best = e; } return best; };
+  const lb = lead(b), cb = b.get(qpKey(lb)); let r = new Map(a), q = new Map();
+  for (let it = 0; r.size && it < 400; it++) { const lr = lead(r); const de = lr.map((x, i) => x - lb[i]); if (de.some(x => x < 0)) return null;
+    const t = new Map([[qpKey(de), rdiv(r.get(qpKey(lr)), cb)]]); q = qpAdd(q, t); r = qpAdd(r, qpMul(t, b), R(-1n)); }
+  return r.size ? null : q;
+}
+/* exact rational linear algebra: rref of the rows, with T recording each reduced row as a combination of the original rows */
+function qRref(rows, ncol) {
+  const m = rows.length; const A = rows.map(r => r.slice()); const T = rows.map((_, i) => rows.map((_, j) => R(i === j ? 1n : 0n))); const piv = []; let r = 0;
+  for (let c = 0; c < ncol && r < m; c++) { let p = -1; for (let i = r; i < m; i++) if (A[i][c].n !== 0n) { p = i; break; } if (p < 0) continue;
+    [A[r], A[p]] = [A[p], A[r]]; [T[r], T[p]] = [T[p], T[r]]; const inv = rdiv(R(1n), A[r][c]); A[r] = A[r].map(x => rmul(x, inv)); T[r] = T[r].map(x => rmul(x, inv));
+    for (let i = 0; i < m; i++) if (i !== r && A[i][c].n !== 0n) { const f = A[i][c]; A[i] = A[i].map((x, j) => rsub(x, rmul(f, A[r][j]))); T[i] = T[i].map((x, j) => rsub(x, rmul(f, T[r][j]))); }
+    piv.push(c); r++; }
+  return { A: A.slice(0, r), T: T.slice(0, r), piv, rank: r };
+}
+/* the equations as vectors over their monomials */
+function rowSpace(P) {
+  const keys = []; const idx = new Map(); const add = k => { if (!idx.has(k)) { idx.set(k, keys.length); keys.push(k); } return idx.get(k); };
+  for (const eq of P.eqs) for (const t of eq.terms) add(qpKey(t.e));
+  const rows = P.eqs.map(eq => { const v = keys.map(() => R(0n)); for (const t of eq.terms) v[idx.get(qpKey(t.e))] = radd(v[idx.get(qpKey(t.e))], R(t.c)); return v; });
+  return { keys, idx, rows, rr: qRref(rows, keys.length) };
+}
+function rsExpress(rs, poly) { // constants lambda with sum lambda_r E_r = poly, or null
+  for (const k of poly.keys()) if (!rs.idx.has(k)) return null;
+  const tau = rs.keys.map(k => poly.get(k) || R(0n)); let res = tau.slice(); let lam = rs.rows.map(() => R(0n));
+  rs.rr.piv.forEach((c, i) => { const f = res[c]; if (f.n === 0n) return; res = res.map((x, j) => rsub(x, rmul(f, rs.rr.A[i][j]))); lam = lam.map((x, j) => radd(x, rmul(f, rs.rr.T[i][j]))); });
+  return res.every(x => x.n === 0n) ? lam : null;
+}
+function rsSupported(rs, cols) { // the subspace of the row space supported on the given columns: basis as [{vec, lam}]
+  const outside = rs.keys.map((_, j) => j).filter(j => !cols.includes(j)); const k = rs.rr.rank; if (!k) return [];
+  const M = outside.map(j => rs.rr.A.map(row => row[j])); const red = qRref(M, k); const free = [...Array(k).keys()].filter(c => !red.piv.includes(c));
+  return free.map(f => { const c = new Array(k).fill(R(0n)); c[f] = R(1n); red.piv.forEach((pc, i) => { c[pc] = rneg(red.A[i][f]); });
+    const vec = rs.keys.map((_, j) => c.reduce((s, ci, i) => radd(s, rmul(ci, rs.rr.A[i][j])), R(0n)));
+    const lam = rs.rows.map((_, j) => c.reduce((s, ci, i) => radd(s, rmul(ci, rs.rr.T[i][j])), R(0n))); return { vec, lam }; });
+}
+/* squarefree class of a positive rational: m squarefree and r with x = m r^2 */
+function sqClass(x) { if (x.n <= 0n) return null; const N = x.n * x.d; const fm = factor(N, 400); if (!fm.complete) return null;
+  let m = 1n; for (const [p, e] of fm.f) if (e % 2) m *= p; const r2 = rdiv(x, R(m)); const a = isqrt(r2.n), b = isqrt(r2.d); if (a * a !== r2.n || b * b !== r2.d) return null; return { m, r: R(a, b) }; }
+const ratSqrt = x => { if (x.n < 0n) return null; const a = isqrt(x.n), b = isqrt(x.d); return a * a === x.n && b * b === x.d ? R(a, b) : null; };
+/* Tunnell's counts for squarefree m: A = #{x^2 + a y^2 + 8 z^2 = N}, B = #{x^2 + a y^2 + 32 z^2 = N}, a = 2 (m odd, N = m) or 4 (m even, N = m/2).
+   A != 2B proves m is not congruent (Tunnell 1983, the direction that rests on Coates-Wiles 1977). */
+function tunnellCounts(m, maxN = 4e7) {
+  m = BigInt(m); const even = m % 2n === 0n, N = Number(even ? m / 2n : m); if (N > maxN) return null;
+  const a = even ? 4 : 2; let A = 0, B = 0; const isq = v => { const r = Math.round(Math.sqrt(v)); return r * r === v ? r : -1; };
+  for (let z = 0; 8 * z * z <= N; z++) for (let y = 0; a * y * y + 8 * z * z <= N; y++) { const x = isq(N - a * y * y - 8 * z * z); if (x < 0) continue; const w = (x ? 2 : 1) * (y ? 2 : 1) * (z ? 2 : 1); A += w; if (z % 2 === 0) B += w; }
+  return { m: String(m), even, N, A, B };
+}
+function nonCongruent(m) { m = BigInt(m); if (m < 1n || !isSqfreeInt(m)) return null; const T = tunnellCounts(m); if (!T || T.A === 2 * T.B) return null; return Object.assign({ how: m === 1n ? 'fermat' : 'tunnell' }, T); }
+function isSqfreeInt(m) { const fm = factor(m, 400); return fm.complete && [...fm.f.values()].every(e => e === 1); }
+/* recognizers: each returns candidate triangles { variant, a, b, c, q, delta, mult?: [poly per equation] } */
+function triCandidates(P) {
+  const n = P.vars.length, out = []; if (n < 2 || n > 10 || P.expo) return out;
+  const pure = (t, i, k) => t.e[i] === k && t.e.every((x, j) => j === i || !x);
+  const mono = (pows, c) => qpMono(n, pows, c);
+  /* one equation: the curve alpha y^2 = beta x^3 + gamma x, and quartics alpha w^2 = beta u^4 + gamma v^4 (v^4 may be 1) */
+  for (const eq of P.eqs) { const ts = eq.terms; if (ts.length !== 3) continue;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { if (x === y) continue; const ty = ts.find(t => pure(t, y, 2)), t3 = ts.find(t => pure(t, x, 3)), t1 = ts.find(t => pure(t, x, 1)); if (!ty || !t3 || !t1) continue;
+      const al = R(ty.c), be = R(-t3.c), ga = R(-t1.c); const N = rneg(rmul(rmul(al, al), rmul(be, ga))); const mq = ratSqrt(N); if (!mq || mq.n === 0n) continue;
+      const X = mono([[x, 1]], rmul(al, be)), Y = mono([[y, 1]], rmul(rmul(al, al), be)), m2 = qpFrom([{ c: rmul(mq, mq), e: new Array(n).fill(0) }]);
+      const X2 = qpMul(X, X); out.push({ variant: 'curve', a: qpAdd(X2, m2, R(-1n)), b: qpScale(X, R(2n * mq.n, mq.d)), c: qpAdd(X2, m2), q: Y, delta: mq, map: { x, y, alpha: rstr(al), beta: rstr(be), gamma: rstr(ga), m: rstr(mq) } }); }
+    for (let w = 0; w < n; w++) for (const we of [2, 4]) { const tw = ts.find(t => pure(t, w, we)); if (!tw) continue; const rest = ts.filter(t => t !== tw);
+      const fours = rest.map(t => { const i = t.e.findIndex(k => k); return i < 0 ? { i: -1, t } : pure(t, i, 4) && i !== w ? { i, t } : null; }); if (fours.some(f => !f) || fours.filter(f => f.i < 0).length > 1) continue;
+      for (const [U, V] of [[fours[0], fours[1]], [fours[1], fours[0]]]) { if (U.i < 0) continue;
+        const al = R(tw.c), be = R(-U.t.c), ga = R(-V.t.c); const s = ratSqrt(rmul(al, be)); if (!s || s.n === 0n) continue;
+        const u2 = mono([[U.i, 2]]), v2 = V.i < 0 ? mono([]) : mono([[V.i, 2]]), W = mono([[w, we / 2]], al); const ag = rmul(al, ga);
+        if (ag.n > 0n) { const k = ratSqrt(ag); if (!k) continue; out.push({ variant: 'quartic-sum', a: qpScale(u2, s), b: qpScale(v2, k), c: W, q: mono(V.i < 0 ? [[U.i, 1]] : [[U.i, 1], [V.i, 1]]), delta: rdiv(rmul(s, k), R(2n)), map: { u: U.i, v: V.i, w, we, s: rstr(s), k: rstr(k) } }); }
+        else if (ag.n < 0n) { const k = ratSqrt(rneg(ag)); if (!k) continue; const M = qpScale(u2, s), Nn = qpScale(v2, k); const M2 = qpMul(M, M), N2 = qpMul(Nn, Nn);
+          out.push({ variant: 'quartic-difference', a: qpAdd(M2, N2, R(-1n)), b: qpScale(qpMul(M, Nn), R(2n)), c: qpAdd(M2, N2), q: mono(V.i < 0 ? [[U.i, 1], [w, we / 2]] : [[U.i, 1], [V.i, 1], [w, we / 2]], al), delta: rmul(s, k), map: { u: U.i, v: V.i, w, we, s: rstr(s), k: rstr(k) } }); } } } }
+  /* systems: the rational row space of the equations (Stage B: one-dimensional relations on three squares) */
+  if (P.eqs.length >= 2) { const rs = rowSpace(P); const zero = new Array(n).fill(0); const dcol = [...Array(n).keys()].map(i => { const e = zero.slice(); e[i] = 2; return rs.idx.has(qpKey(e)) ? rs.idx.get(qpKey(e)) : -1; });
+    const rels = []; const sq = (i) => mono([[i, 2]]);
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) for (let k = j + 1; k < n; k++) { const S3 = [i, j, k]; if (S3.some(v => dcol[v] < 0)) continue;
+      const sp = rsSupported(rs, S3.map(v => dcol[v])); if (sp.length !== 1) continue; const co = S3.map(v => sp[0].vec[dcol[v]]); if (co.some(c => c.n === 0n)) continue; rels.push({ S: S3, co }); }
+    for (const r1 of rels) for (const r2 of rels) { if (r1 === r2) continue; const sh = r1.S.filter(v => r2.S.includes(v)); if (sh.length !== 2) continue; const K = r1.S.find(v => !sh.includes(v)), L = r2.S.find(v => !sh.includes(v));
+      for (const [X, Y] of [[sh[0], sh[1]], [sh[1], sh[0]]]) { const c1 = v => rdiv(r1.co[r1.S.indexOf(v)], r1.co[r1.S.indexOf(X)]), c2 = v => rdiv(r2.co[r2.S.indexOf(v)], r2.co[r2.S.indexOf(X)]);
+        const al = c1(Y); if (al.n <= 0n || rstr(c2(Y)) !== rstr(rneg(al))) continue; const s = ratSqrt(rneg(c1(K))), t = ratSqrt(rneg(c2(L))); if (!s || !t) continue;
+        const sK = mono([[K, 1]], s), tL = mono([[L, 1]], t); out.push({ variant: 'diagonal', a: qpAdd(sK, tL), b: qpAdd(sK, tL, R(-1n)), c: mono([[X, 1]], R(2n)), q: mono([[Y, 1]]), delta: al, map: { X, Y, K, L, alpha: rstr(al), s: rstr(s), t: rstr(t) } }); } }
+    /* Stage A: x^2 + d y^2 - z^2 and x^2 - d y^2 - w^2 for small certified d, when the intersections above are not one-dimensional */
+    if (n <= 7) for (const d of [1n, 2n, 3n, 10n, 11n]) for (let X = 0; X < n; X++) for (let Y = 0; Y < n; Y++) for (let K = 0; K < n; K++) for (let L = 0; L < n; L++) { if (new Set([X, Y, K, L]).size < 4 || [X, Y, K, L].some(v => dcol[v] < 0)) continue;
+      const t1 = qpAdd(qpAdd(sq(X), sq(Y), R(d)), sq(K), R(-1n)), t2 = qpAdd(qpAdd(sq(X), sq(Y), R(-d)), sq(L), R(-1n)); if (!rsExpress(rs, t1) || !rsExpress(rs, t2)) continue;
+      out.push({ variant: 'diagonal', a: qpAdd(mono([[K, 1]]), mono([[L, 1]])), b: qpAdd(mono([[K, 1]]), mono([[L, 1]]), R(-1n)), c: mono([[X, 1]], R(2n)), q: mono([[Y, 1]]), delta: R(d), map: { X, Y, K, L, alpha: String(d), s: '1', t: '1', stageA: true } }); }
+    /* right triangle with square-class area: x^2 + p^2 y^2 = s^2 z^2 and x y = e w^2 in the row space */
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { if (i === j) continue; const ex = zero.slice(); ex[i] = 1; ex[j] = 1; const cx = rs.idx.get(qpKey(ex)); if (cx === undefined) continue;
+      for (let l = 0; l < n; l++) { if (l === i || l === j || dcol[l] < 0) continue; const sp = rsSupported(rs, [cx, dcol[l]]); if (sp.length !== 1) continue; const v = sp[0].vec; if (v[cx].n === 0n || v[dcol[l]].n === 0n) continue; const e = rneg(rdiv(v[dcol[l]], v[cx]));
+        for (let k = 0; k < n; k++) { if (k === i || k === j || dcol[i] < 0 || dcol[j] < 0 || dcol[k] < 0) continue; const s3 = rsSupported(rs, [dcol[i], dcol[j], dcol[k]]); if (s3.length !== 1) continue; const w3 = s3[0].vec;
+          const p2 = rdiv(w3[dcol[j]], w3[dcol[i]]), s2 = rneg(rdiv(w3[dcol[k]], w3[dcol[i]])); const p = ratSqrt(p2), s = ratSqrt(s2); if (!p || !s || p.n === 0n || s.n === 0n) continue;
+          out.push({ variant: 'right-triangle', a: mono([[i, 1]]), b: mono([[j, 1]], p), c: mono([[k, 1]], s), q: mono([[l, 1]]), delta: rdiv(rmul(p, e), R(2n)), map: { X: i, Y: j, Z: k, W: l, p: rstr(p), s: rstr(s), e: rstr(e) } }); } } } }
+  return out;
+}
+/* express a polynomial as a combination of the equations: constants (row space), else one equation times a polynomial */
+function ruleExpress(P, rs, poly) {
+  if (qpIsZero(poly)) return P.eqs.map(() => []);
+  const lam = rsExpress(rs, poly); if (lam) return lam.map(c => c.n === 0n ? [] : [{ c: rstr(c), e: new Array(P.vars.length).fill(0) }]);
+  for (let r = 0; r < P.eqs.length; r++) { const q = qpDivExact(poly, qpFrom(P.eqs[r].terms)); if (q) return P.eqs.map((_, j) => j === r ? qpTerms(q) : []); }
+  return null;
+}
+function ruleCert(P, cand, rs) {
+  const sq = x => qpMul(x, x); const pyth = qpAdd(qpAdd(sq(cand.a), sq(cand.b)), sq(cand.c), R(-1n)); const area = qpAdd(qpMul(cand.a, cand.b), sq(cand.q), rmul(R(-2n), cand.delta));
+  if (cand.q.size !== 1) return null; const cl = sqClass(cand.delta.n < 0n ? rneg(cand.delta) : cand.delta); if (!cl) return null; const nc = nonCongruent(cl.m); if (!nc) return null;
+  const l1 = ruleExpress(P, rs, pyth), l2 = ruleExpress(P, rs, area); if (!l1 || !l2) return null;
+  const qe = [...cand.q.keys()][0].split(',').map(Number); const zeros = P.vars.filter((_, i) => qe[i] > 0);
+  return { rule: 'triangle-area', variant: cand.variant, vars: P.vars.slice(), a: qpTerms(cand.a), b: qpTerms(cand.b), c: qpTerms(cand.c), q: qpTerms(cand.q), delta: rstr(cand.delta), d: String(cl.m), r: rstr(cl.r),
+    pyth: l1, area: l2, noncongruent: nc, zero_one_of: zeros, map: cand.map };
+}
+/* the independent verifier: everything from the certificate and the problem */
+function ruleVerify(P, C) {
+  const why = []; const n = P.vars.length; if (!C || C.rule !== 'triangle-area') return { ok: false, why: ['unknown rule'] };
+  if (C.vars.join() !== P.vars.join()) return { ok: false, why: ['variables differ'] };
+  const poly = ts => qpFrom(ts.map(t => ({ c: rParse(t.c), e: t.e }))); const a = poly(C.a), b = poly(C.b), c = poly(C.c), q = poly(C.q), delta = rParse(C.delta);
+  if ([a, b, c, q].some(p => [...p.keys()].some(k => k.split(',').length !== n))) return { ok: false, why: ['bad exponent vector'] };
+  const comb = L => { let s = new Map(); L.forEach((ts, r) => { if (ts.length) s = qpAdd(s, qpMul(poly(ts), qpFrom(P.eqs[r].terms))); }); return s; };
+  if (C.pyth.length !== P.eqs.length || C.area.length !== P.eqs.length) why.push('one multiplier per equation is needed');
+  else { const pyth = qpAdd(qpAdd(qpMul(a, a), qpMul(b, b)), qpMul(c, c), R(-1n)); if (!qpIsZero(qpAdd(pyth, comb(C.pyth), R(-1n)))) why.push('a^2 + b^2 - c^2 is not the stated combination of the equations');
+    const area = qpAdd(qpMul(a, b), qpMul(q, q), rmul(R(-2n), delta)); if (!qpIsZero(qpAdd(area, comb(C.area), R(-1n)))) why.push('ab - 2 delta q^2 is not the stated combination of the equations'); }
+  const d = BigInt(C.d), r = rParse(C.r); const ad = delta.n < 0n ? rneg(delta) : delta;
+  if (r.n === 0n || rstr(ad) !== rstr(rmul(R(d), rmul(r, r)))) why.push('|delta| is not d r^2');
+  const T = d >= 1n && isSqfreeInt(d) ? tunnellCounts(d) : null; if (!T) why.push('d is not a squarefree positive integer that can be counted'); else if (T.A === 2 * T.B) why.push('Tunnell\'s counts are equal, so d is not certified non-congruent');
+  if (q.size !== 1) why.push('q is not a monomial'); else { const e = [...q.keys()][0].split(',').map(Number); const z = P.vars.filter((_, i) => e[i] > 0); if (!z.length || z.join() !== C.zero_one_of.join()) why.push('the conclusion does not match q'); }
+  return { ok: !why.length, why };
+}
+function ruleFind(P) { // verified certificates, best first (fewest variables forced)
+  if (!P || !P.ok || P.expo || !['Z', 'Q'].includes(P.domain)) return [];
+  let cands = []; try { cands = triCandidates(P); } catch (e) { return []; }
+  const rs = rowSpace(P); const seen = new Set(), out = [];
+  for (const cd of cands) { const key = cd.variant + ':' + qpKey([...cd.q.keys()]) + ':' + rstr(cd.delta); if (seen.has(key)) continue; seen.add(key);
+    let C = null; try { C = ruleCert(P, cd, rs); } catch (e) { C = null; } if (!C) continue; const v = ruleVerify(P, C); if (v.ok) out.push(C); if (out.length >= 6) break; }
+  return out.sort((x, y) => x.zero_one_of.length - y.zero_one_of.length);
+}
+/* binomial systems: after the forced zeros, every equation reduces (over Q, by row operations) to x_p^k = r x_f^j with one
+   power of each variable. Solved completely: x_f = t free, x_p = rho t^(j/k) (rho^k = r), or 0 when r has no k-th root.
+   Returns { fams: [{ params: [{ v, L }], coords: [...] }] } where a coordinate is { z: 1 } or { par, c, pow, pm }. */
+function binomialSolve(P, zeroIdx) { const fx = new Map(); for (const i of zeroIdx) fx.set(i, R(0n)); return binomialFams(P, fx, 0); }
+function binomialFams(P, fixed, depth) { // a list of families, or null when some equation is not of these shapes
+  const n = P.vars.length; if (depth > 8) return null;
+  const eqs = [];
+  for (const eq of P.eqs) { const m = new Map(); for (const t of eq.terms) { let c = R(t.c); const e = t.e.slice(); for (const [i, v] of fixed) if (e[i]) { c = rmul(c, rpow(v, e[i])); e[i] = 0; } const k = qpKey(e); const s = radd(m.get(k) || R(0n), c); if (s.n === 0n) m.delete(k); else m.set(k, s); }
+    const ts = [...m].map(([k, c]) => ({ c, e: k.split(',').map(Number) })); if (!ts.length) continue;
+    if (ts.length === 1 && ts[0].e.every(k => !k)) return []; eqs.push(ts); }
+  const branch = vals => { const out = []; for (const [i, v] of vals) { const f = new Map(fixed); f.set(i, v); const sub = binomialFams(P, f, depth + 1); if (!sub) return null; out.push(...sub); } return out; };
+  for (const ts of eqs) if (ts.length === 1) return branch(ts[0].e.map((k, i) => k ? [i, R(0n)] : null).filter(Boolean)); // a monomial is 0
+  for (const ts of eqs) { const vs = [...new Set(ts.flatMap(t => t.e.map((k, i) => k ? i : -1).filter(i => i >= 0)))]; if (vs.length !== 1) continue;
+    const i = vs[0]; const deg = Math.max(...ts.map(t => t.e[i])); const L = ts.reduce((l, t) => lcmB(l, t.c.d), 1n); const c = new Array(deg + 1).fill(0n); for (const t of ts) c[t.e[i]] += t.c.n * (L / t.c.d);
+    const roots = uRatRoots(c); if (!roots) return null; return branch(roots.map(r => [i, r])); }
+  const powOf = new Array(n).fill(0);
+  for (const ts of eqs) for (const t of ts) { const vs = t.e.map((k, i) => k ? i : -1).filter(i => i >= 0); if (vs.length !== 1) return null; const i = vs[0]; if (powOf[i] && powOf[i] !== t.e[i]) return null; powOf[i] = t.e[i]; }
+  const cols = [...Array(n).keys()].filter(i => powOf[i]).sort((x, y) => powOf[x] - powOf[y]); const rows = eqs.map(ts => cols.map(i => { const t = ts.find(t => t.e[i]); return t ? t.c : R(0n); }));
+  const red = rows.length ? qRref(rows, cols.length) : { A: [], piv: [], rank: 0 };
+  const zero = new Set([...fixed].filter(([, v]) => v.n === 0n).map(([i]) => i)), rel = new Map();
+  for (let i = 0; i < red.rank; i++) { const nz = red.A[i].map((x, j) => x.n !== 0n ? j : -1).filter(j => j >= 0); if (nz.length > 2) return null;
+    const p = cols[red.piv[i]]; if (nz.length === 1) { zero.add(p); continue; } const fj = nz.find(j => j !== red.piv[i]); rel.set(p, { f: cols[fj], r: rneg(red.A[i][fj]) }); }
+  for (const [p, { f, r }] of rel) { const k = powOf[p], j = powOf[f]; if (j % k !== 0) return null; if (!rootQ(r, k)) zero.add(f); }
+  for (let ch = true; ch;) { ch = false; for (const [p, { f }] of rel) { if (zero.has(f) && !zero.has(p)) { zero.add(p); ch = true; } if (zero.has(p) && !zero.has(f)) { const r = rel.get(p).r; if (r.n !== 0n) { zero.add(f); ch = true; } } } }
+  const fam = { params: [], coords: new Array(n).fill(null) };
+  for (const [i, v] of fixed) if (v.n !== 0n) fam.coords[i] = { k: rstr(v) };
+  const free = [...Array(n).keys()].filter(i => !fixed.has(i) && !zero.has(i) && !rel.has(i));
+  for (const i of free) { const par = fam.params.length; let L = 1n;
+    for (const [p, { f, r }] of rel) { if (f !== i || zero.has(p)) continue; const k = powOf[p], j = powOf[f] / k; if (P.domain === 'Z') L = lcmB(L, minMult(rootQ(r, k).d, j)); }
+    fam.params.push({ v: P.vars[i], L: String(L) }); fam.coords[i] = { par, c: String(L), pow: 1, pm: false }; }
+  for (const [p, { f, r }] of rel) { if (zero.has(p)) continue; const k = powOf[p], j = powOf[f] / k; const rt = rootQ(r, k); const cf = fam.coords[f]; const L = rParse(cf.c);
+    fam.coords[p] = { par: cf.par, c: rstr(rmul(rt, rpow(L, j))), pow: j, pm: k % 2 === 0 }; }
+  for (let i = 0; i < n; i++) if (!fam.coords[i]) fam.coords[i] = { z: 1 };
+  return [fam];
+}
+function rootQ(r, k) { if (r.n === 0n) return R(0n); if (r.n < 0n && k % 2 === 0) return null; const a = exactRoot(r.n < 0n ? -r.n : r.n, k), b = exactRoot(r.d, k); if (a === null || b === null) return null; return R(r.n < 0n ? -a : a, b); }
+const lcmB = (a, b) => a / bgcd(a, b) * b;
+function minMult(d, j) { let L = 1n; const fm = factor(d, 400); for (const [p, e] of fm.f) L *= p ** BigInt(Math.ceil(e / j)); return L; } // least L with d | L^j
+/* apply the constraints and the excluded denominators to families; members are t = the parameter values (integers over Z) */
+function famMember(fam, us, signs) { return fam.coords.map((c, i) => c.z ? '0' : c.k !== undefined ? c.k : rstr(rmul(rmul(rParse(c.c), rpow(us[c.par], c.pow)), R(c.pm && signs[i] < 0 ? -1n : 1n)))); }
+function famConstrain(P, fams) {
+  const cons = P.constraints || {}; const out = { infinite: [], finite: [] };
+  const ok = v => { try { return verify(P, v.map(rParse)).ok; } catch (e) { return false; } };
+  const addFin = v => { if (ok(v) && !out.finite.some(w => w.join() === v.join())) out.finite.push(v); };
+  for (const fam0 of fams) { const np0 = fam0.params.length; if (np0 > 3) return null;
+    if (cons.primitive && P.domain === 'Z') { if (np0 === 0) { addFin(famMember(fam0, [], [])); continue; } if (np0 > 1) return null; const pmIdx = fam0.coords.map((c, i) => c.pm ? i : -1).filter(i => i >= 0);
+      for (const u of [1n, -1n]) for (let m = 0; m < 1 << pmIdx.length; m++) { const sg = fam0.coords.map(() => 1); pmIdx.forEach((i, b) => { if (m >> b & 1) sg[i] = -1; }); addFin(famMember(fam0, [R(u)], sg)); }
+      continue; }
+    // every subset of the parameters set to 0 is a smaller family; together they cover the family
+    for (let zm = 0; zm < 1 << np0; zm++) { const keep = [...Array(np0).keys()].filter(q => !(zm >> q & 1));
+      const fam = { params: keep.map(q => fam0.params[q]), coords: fam0.coords.map(c => c.z || c.k !== undefined ? c : (zm >> c.par & 1) ? { z: 1 } : Object.assign({}, c, { par: keep.indexOf(c.par) })) };
+      const np = fam.params.length; const pmIdx = fam.coords.map((c, i) => c.pm ? i : -1).filter(i => i >= 0); if (pmIdx.length > 8) return null;
+      if (np === 0) { addFin(famMember(fam, [], [])); continue; }
+      const excl = (P.exclusions || []).some(ex => [1000003n, 1000033n, 1000037n].every(big => evalTermsRat(ex, famMember(fam, fam.params.map((_, q) => R(big + BigInt(q))), fam.coords.map(() => 1)).map(rParse)).n === 0n));
+      if (excl) continue;
+      // sign patterns with every parameter large: one that works at large values works at all large values (a sign, or two
+      // different monomials, can change only finitely often); checked at three values
+      const pats = [];
+      for (let ps = 0; ps < 1 << np; ps++) for (let m = 0; m < 1 << pmIdx.length; m++) { const sg = fam.coords.map(() => 1); pmIdx.forEach((i, b) => { if (m >> b & 1) sg[i] = -1; });
+        if ([0n, 1n, 2n].every(off => ok(famMember(fam, fam.params.map((_, q) => R((ps >> q & 1 ? -1n : 1n) * (10n ** 12n + BigInt(q) * 7919n + off * 104729n))), sg)))) pats.push({ ps, sg }); }
+      if (pats.length) out.infinite.push({ fam, pats, sub: zm !== 0 }); }
+  }
+  return out;
+}
+/* propagate a verified certificate: substitute each forced zero, solve the binomial remainder, apply the constraints */
+function ruleSolve(P, C) {
+  const cons = P.constraints || {}; const zi = C.zero_one_of.map(v => P.vars.indexOf(v));
+  const res = { cert: C, branches: [], solved: false };
+  if (cons.positive || cons.nonzero) { res.solved = true; res.verdict = 'none'; res.why = 'constraints'; return res; }
+  const fams = []; for (const i of zi) { const f = binomialSolve(P, [i]); if (!f) return res; res.branches.push({ zero: P.vars[i], fams: f }); fams.push(...f); }
+  const cc = famConstrain(P, fams); if (!cc) return res;
+  res.solved = true; res.constrained = cc; res.verdict = cc.infinite.length ? 'infinite' : cc.finite.length ? 'finite' : 'none'; return res;
+}
+function binomialSystem(P) { // a system that is binomial as typed (no rule needed)
+  if (!P || !P.ok || P.expo || P.eqs.length < 2 || !['Z', 'Q'].includes(P.domain)) return null; const f = binomialSolve(P, []); if (!f) return null;
+  const cc = famConstrain(P, f); if (!cc) return null; return { fam: f, constrained: cc, verdict: cc.infinite.length ? 'infinite' : cc.finite.length ? 'finite' : 'none' };
+}
+/* TeX for a family: (x, y, z) = (u, 0, \pm u^2) */
+function famTex(P, fam, pat) {
+  const names = fam.params.map((p, q) => fam.params.length === 1 ? 't' : `t_{${q + 1}}`);
+  const coord = (c, i) => { if (c.z) return '0'; if (c.k !== undefined) { const r = rParse(c.k); return r.d === 1n ? r.n.toString() : (r.n < 0n ? '-' : '') + `\\tfrac{${babs(r.n)}}{${r.d}}`; } const r = rParse(c.c); let s = pat ? (pat.sg[i] < 0 ? -1 : 1) * ((pat.ps >> c.par & 1) && c.pow % 2 ? -1 : 1) : 1; const neg = (r.n < 0n) !== (s < 0); const a = r.n < 0n ? -r.n : r.n;
+    const cf = r.d === 1n ? (a === 1n ? '' : String(a)) : `\\tfrac{${a}}{${r.d}}`; const pw = names[c.par] + (c.pow > 1 ? `^{${c.pow}}` : '');
+    return (c.pm && !pat ? '\\pm ' : neg ? '-' : '') + cf + pw; };
+  return `(${P.vars.map(varTex).join(', ')}) = (${fam.coords.map(coord).join(', ')})`;
+}
 /* ================= Public API ================= */
 return {
   // arithmetic
@@ -5193,6 +5429,7 @@ return {
   KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,
   grechukMatch, ggVerify, GRECHUK_CERTS, hilbertVerify, hilbertMatch, HILBERT_CERTS, hurwitzData, hurwitzTree, twoSquaresAll, sumSquaresReps, jacobiR4, gaussForm,
   buildExpo, xVal, xVerify, xSearch, xLocal, xPillai, xPillaiShape, xMordellPlan, xMordellSolve, xCatalan, xNotes, xCodeFor, xTex, xText,
+  ruleFind, ruleVerify, ruleSolve, binomialSolve, binomialSystem, famConstrain, famMember, famTex, tunnellCounts, nonCongruent, sqClass,
   curveForm, smoothCheck, cubicAnalysis, cubicThird, cubicGroup, cubicWeierstrass, shTorsion, fEval, primT, cubicReport, weierTex, cubicSlices,
 };
 }

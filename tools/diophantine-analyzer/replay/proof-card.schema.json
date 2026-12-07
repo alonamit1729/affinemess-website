@@ -54,6 +54,7 @@
   "$defs": {
     "basis": { "enum": ["verified", "cited", "searched", "conditional", ""], "description": "conditional (since 1.2): follows from a named conjecture (BSD), not proven." },
     "poly": { "type": "string", "minLength": 1 },
+    "qterms": { "type": "array", "description": "A polynomial as terms: rational coefficient c (a string) and exponent vector e over the problem's variables (since 1.7).", "items": { "type": "object", "required": ["c", "e"], "properties": { "c": { "type": "string" }, "e": { "type": "array", "items": { "type": "integer", "minimum": 0 } } } } },
     "equation": { "type": "string", "pattern": "=" },
     "rational": { "type": "string", "pattern": "^-?[0-9]+(/[0-9]+)?$" },
     "varmap": { "type": "object", "required": ["x", "y"], "properties": { "x": { "type": "string" }, "y": { "type": "string" } } },
@@ -62,7 +63,7 @@
       "required": ["basis", "kind", "statement"],
       "properties": {
         "basis": { "$ref": "#/$defs/basis" },
-        "kind": { "type": "string", "description": "solutions, congruence, quadratic-certificate, reciprocity-certificate, classification, search, computation, reference, literature, congruent-number (since 1.2), bounded-region, form-split, two-isogeny-descent (since 1.3), order-bound, product-split (since 1.4), family (since 1.5), padic-descent, runge (since 1.6); readers report other kinds as not replayable." },
+        "kind": { "type": "string", "description": "solutions, congruence, quadratic-certificate, reciprocity-certificate, classification, search, computation, reference, literature, congruent-number (since 1.2), bounded-region, form-split, two-isogeny-descent (since 1.3), order-bound, product-split (since 1.4), family (since 1.5), padic-descent, runge (since 1.6), proof-rule (since 1.7); readers report other kinds as not replayable." },
         "statement": { "type": "string" },
         "replayed": { "type": "string", "description": "What a replay can recheck (informative)." }
       },
@@ -83,6 +84,11 @@
           "then": { "required": ["vars", "factors", "N"], "properties": { "vars": { "type": "array", "items": { "type": "string" } }, "factors": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } }, "N": { "type": "string" } } } },
         { "if": { "properties": { "kind": { "const": "runge" } } },
           "then": { "required": ["x", "y", "k", "a", "b", "T", "d", "X0"], "properties": { "x": { "type": "string" }, "y": { "type": "string" }, "k": { "type": "integer", "minimum": 1 }, "a": { "type": "string" }, "b": { "type": "string" }, "T": { "type": "array", "items": { "type": "string" } }, "d": { "type": "string" }, "X0": { "type": "string" } } } },
+        { "if": { "properties": { "kind": { "const": "proof-rule" } } },
+          "then": { "required": ["rule", "certificate", "zero_one_of"], "properties": { "rule": { "type": "string" }, "zero_one_of": { "type": "array", "items": { "type": "string" } },
+            "certificate": { "type": "object", "required": ["a", "b", "c", "q", "delta", "d", "r", "pyth", "area"], "properties": { "variant": { "type": "string" }, "delta": { "type": "string" }, "d": { "type": "string" }, "r": { "type": "string" },
+              "a": { "$ref": "#/$defs/qterms" }, "b": { "$ref": "#/$defs/qterms" }, "c": { "$ref": "#/$defs/qterms" }, "q": { "$ref": "#/$defs/qterms" },
+              "pyth": { "type": "array", "items": { "$ref": "#/$defs/qterms" } }, "area": { "type": "array", "items": { "$ref": "#/$defs/qterms" } } } } } } },
         { "if": { "properties": { "kind": { "const": "padic-descent" } } },
           "then": { "required": ["p", "K", "T"], "properties": { "p": { "type": "integer", "minimum": 2 }, "K": { "type": "integer", "minimum": 1 }, "T": { "type": "integer", "minimum": 0 } } } },
         { "if": { "properties": { "kind": { "const": "family" } } },
