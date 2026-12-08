@@ -780,6 +780,18 @@ worked in four groups. Group 1, general mechanisms rather than one-off matches:
   - `famCuspCubes`: diagonal cubics in 3 or 4 unknowns; x_i + x_j = b turns the pair into a square plus a constant, a
     constant for a fourth unknown can cancel the rest, and α U² + β z³ = 0 is a cusp: U = αβ² t³, z = −αβ t².
     x³ + y³ + z³ + w³ = 2008: (10 + 60t³, 10 − 60t³, −60t², 2).
+  - `squareSqueeze`: k·G(x, y)² = H(x, y) with G = ±L₁L₂ splitting over ℚ and deg H ≤ 1. On L₁ = 0 or L₂ = 0 the
+    equation has one variable; elsewhere |G| ≥ m = max(|L₁|, |L₂|) and |H| ≤ A·m + |h₀| (x, y written through L₁, L₂),
+    so k m² ≤ A m + |h₀| bounds m, and every factor pair up to it is checked. (x² − y²)² = 1 + 16y. tests/squeeze_test.js.
+  - `discQuartic`: one equation in x, y, z quadratic in V = z or z² with a constant leading coefficient, whose
+    discriminant is an even binary quartic a x⁴ + b x²y² + c y⁴; if `evenQuartic` gives rank 0 and every torsion point
+    has xy = 0, Nonzero/Positive leave no solutions. x²y² = z²(z² − x² − y²). tests/discquartic_test.js.
+  - `xKnown`: catalog of known exponential equations, matched by value at sample points under every ordering of the
+    variables up to a constant factor (so swap, scale and rename are recognized). First entry: IMO 1990 Problem 3,
+    n² | 2ⁿ + 1 only for n = 1, 3 (2^x + 1 = x²y). Cited.
+  - **Soundness fix in `xSquareSplit`**: when every term but the top one vanishes (y² = 2·2^x), R(m) = 0 for every m and
+    there are infinitely many solutions; the method used to return the finite list from its search range. Found by
+    tests/expo2_test.js (random), which now runs clean.
 
 ## Scope and design choices (revisitable)
 
