@@ -64,7 +64,7 @@ async def main():
 
         # 3. Positive off, pasting the Positive output by hand: solutions checked, completeness refused
         if await pg.evaluate("!!document.querySelector('#sageOut')"):
-            await pg.fill('#sageOut', f'SOLUTIONS {TEN}\n{pos_line}'); await pg.click('#certify'); st = await settle(pg)
+            await pg.evaluate("document.querySelector('details.pastecheck').open = true"); await pg.fill('#sageOut', f'SOLUTIONS {TEN}\n{pos_line}'); await pg.click('#certify'); st = await settle(pg)
             ok(st['b'] != 'complete' or st['n'] != 10, f"no Positive, Positive output pasted: not complete -> [{st['b']}] {st['n']}")
         else: ok(True, 'no Positive: no certify box (the code does not claim a complete list)')
 
@@ -72,7 +72,7 @@ async def main():
         st = await load(pg, ['positive', 'distinct'])  # a fresh problem key, so the session certificate does not apply
         ok(st['b'] == 'complete' and st['n'] == 6, f"Positive + distinct: the 6 orders of (2, 3, 6), not 10 -> [{st['b']}] {st['n']} {st['t'][:80]}")
         if await pg.evaluate("!!document.querySelector('#sageOut')"):
-            await pg.fill('#sageOut', 'SOLUTIONS [(2, 3, 6), (2, 6, 3), (3, 2, 6), (3, 6, 2), (6, 2, 3), (6, 3, 2)]'); await pg.click('#certify'); await pg.wait_for_timeout(500)
+            await pg.evaluate("document.querySelector('details.pastecheck').open = true"); await pg.fill('#sageOut', 'SOLUTIONS [(2, 3, 6), (2, 6, 3), (3, 2, 6), (3, 6, 2), (6, 2, 3), (6, 3, 2)]'); await pg.click('#certify'); await pg.wait_for_timeout(500)
             msg = await pg.evaluate("document.querySelector('#certMsg').textContent")
             st = await settle(pg)
             cited = await pg.evaluate("JSON.stringify(window.__dio.state())")

@@ -3700,7 +3700,9 @@ function ellipticQuadratic(P, dat, cap = 4000000) {
 }
 function eqKey(P) { return P.vars.join(',') + '|' + P.eqs.map(e => e.terms.map(t => t.c + ':' + t.e.join('.')).sort().join(';')).sort().join('#'); }
 function hashKey(s) { let h1 = 0xdeadbeef ^ s.length, h2 = 0x41c6ce57 ^ s.length; for (let i = 0; i < s.length; i++) { const ch = s.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (h2 >>> 0).toString(36) + (h1 >>> 0).toString(36); }
-function solTex(vals) { return '\\left(' + vals.map(v => { const r = rParse(v); return r.d === 1n ? r.n.toString() : (r.n < 0n ? '-' : '') + '\\tfrac{' + babs(r.n) + '}{' + r.d + '}'; }).join(',\\ ') + '\\right)'; }
+function solTex(vals) { // breakable after each comma: \bigl( \bigr), not \left( \right), around fractions
+  const fr = vals.some(v => rParse(v).d !== 1n);
+  return (fr ? '\\bigl(' : '(') + vals.map(v => { const r = rParse(v); return r.d === 1n ? r.n.toString() : (r.n < 0n ? '-' : '') + '\\tfrac{' + babs(r.n) + '}{' + r.d + '}'; }).join(',\\allowbreak\\ ') + (fr ? '\\bigr)' : ')'); }
 function problemText(P) { return P.eqs.map(e => termsText(e.terms, P.vars).replace(/\*\*/g, '^') + ' = 0').join('\n'); }
 function evalNumber(eq, xs) { let s = 0; for (const t of eq.terms) { let v = Number(t.c); for (let i = 0; i < xs.length; i++) if (t.e[i]) v *= Math.pow(xs[i], t.e[i]); s += v; } return s; }
 

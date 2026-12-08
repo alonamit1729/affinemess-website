@@ -2036,7 +2036,8 @@ function groupTex(g, sym) {
   const P = S.P; const v = g.rep.map(x => DE.rParse(x));
   const bg = v => { const t = v.toString(); return t.length <= 40 ? t : `${t.slice(0, 12)}\\ldots${t.slice(-12)}`; };
   const cell = (r, i) => { const t = r.d === 1n ? bg(r.n) : (r.n < 0n ? '-' : '') + '\\tfrac{' + bg(r.n < 0n ? -r.n : r.n) + '}{' + bg(r.d) + '}'; return sym && sym.even.includes(i) && r.n !== 0n ? '\\pm ' + t : t; };
-  const inner = '\\left(' + v.map(cell).join(',\\ ') + '\\right)';
+  // \bigl( \bigr) instead of \left( \right) so the tuple can break after a comma (KaTeX never breaks inside \left...\right)
+  const fr = v.some(r => r.d !== 1n), inner = (fr ? '\\bigl(' : '(') + v.map(cell).join(',\\allowbreak\\ ') + (fr ? '\\bigr)' : ')');
   return sym && sym.joint && sym.rest.some(i => v[i].n !== 0n) ? '\\pm' + inner : inner;
 }
 /* ---------------- congruent numbers ----------------
@@ -2854,7 +2855,7 @@ function renderSolutions() {
   if (s && s.rational) body += `<p class="note">Rational points are found by searching integer points on the homogenized equation; a point is listed once, in lowest terms.</p>`;
   if (s && s.families && s.families.length) body += `<p class="note">On these fibers the remaining variable is free: ${esc(s.families.join('; '))}.</p>`;
   if (sols.some(x => x.by)) body += `<ul class="refs">${[...new Set(sols.filter(x => x.ref).map(x => x.ref))].map(refItem).join('')}</ul>`;
-  el.innerHTML = head + body;
+  el.innerHTML = head + `<div class="card">${body}</div>`;
 }
 
 /* ---------------- exponential equations (variables in exponents) ---------------- */
@@ -3067,16 +3068,16 @@ function renderExpo() {
   if (r.jobError) items.push(`<div class="card"><p class="msg bad">${esc(r.jobError)}</p></div>`);
   $('#checks').innerHTML = `<div class="sec" data-x="checks"><span class="am-label">Certificates &amp; checks</span></div>` + items.join('');
   const sols = expoSolutions();
-  $('#solutions').innerHTML = `<div class="sec"><span class="am-label">Solutions</span><span class="note">${tex('(' + V.join(', ') + ')')}</span></div>` + (sols.length
+  $('#solutions').innerHTML = `<div class="sec"><span class="am-label">Solutions</span><span class="note">${tex('(' + V.join(', ') + ')')}</span></div><div class="card">` + (sols.length
     ? `<div class="note rich">${rich(E.cat && E.cat.settles ? 'Infinitely many solutions. Here are some from each family; the general solution under Certificates & checks gives them all.' : v.b === 'complete' ? `All ${nSol(sols.length)}.` : `${nSol(sols.length)} found.`)}</div><div class="sols">${sols.slice(0, 160).map(solChip).join('')}</div>${sols.length > 160 ? `<p class="note">…and ${sols.length - 160} more.</p>` : ''}`
-    : `<p class="empty">${r.searching ? 'Searching…' : v.b === 'none' ? 'None: the equation has no solutions.' : 'None found yet.'}</p>`);
+    : `<p class="empty">${r.searching ? 'Searching…' : v.b === 'none' ? 'None: the equation has no solutions.' : 'None found yet.'}</p>`) + '</div>';
   expoElsewhere(); $('#claude').innerHTML = ''; $('#contribute').innerHTML = '';
 }
 function expoElsewhere() {
   const c = S.code, el = $('#elsewhere'); if (!c) { el.innerHTML = ''; return; }
   const pyBtn = PY.state === 'ready' ? '<button class="am-btn" id="runPy">Run SymPy here</button>' : PY.state === 'loading' ? '<span class="note">Loading Python…</span>' : PY.state === 'failed' ? '<span class="note">Python could not load here.</span>' : '<button class="am-btn" id="loadPy">Load Python (≈15 MB)</button>';
   el.innerHTML = `<div class="sec" data-x="elsewhere"><span class="am-label">Compute elsewhere</span></div><div class="card">${c.about ? `<p class="about-code">${richInline(c.about)}</p>` : ''}
-    ${codeBlock('codeSage', 'Sage', c.sage, `<a class="am-btn" href="${esc(sagecellUrl(c.sage))}" target="_blank" rel="noopener">Open in SageMathCell</a>`)}
+    ${sageBlock(null, c.sage, true)}
     ${codeBlock('codeMagma', 'Magma', c.magma, `<a class="am-btn" href="http://magma.maths.usyd.edu.au/calc/" target="_blank" rel="noopener">Magma calculator</a>`)}
     ${codeBlock('codePy', 'SymPy (runs in your browser)', c.sympy, pyBtn)}<pre id="pyOut" hidden></pre></div>`;
 }
@@ -3094,8 +3095,7 @@ function renderElsewhere() {
   const c = S.code; const pyBtn = PY.state === 'ready' ? '<button class="am-btn" id="runPy">Run SymPy here</button>' : PY.state === 'loading' ? '<span class="note">Loading Python…</span>' : PY.state === 'failed' ? `<span class="note">Python could not load here${PY.err ? ': ' + esc(PY.err) : ''}.</span>` : '<button class="am-btn" id="loadPy">Load Python (≈15 MB)</button>';
   el.innerHTML = `<div class="sec" data-x="elsewhere"><span class="am-label">Compute elsewhere</span></div><div class="card">
     ${c.about ? `<p class="about-code">${richInline(c.about)}</p>` : ''}
-    ${codeBlock('codeSage', 'Sage', c.sage, `<a class="am-btn" href="${esc(sagecellUrl(c.sage))}" target="_blank" rel="noopener">Open in SageMathCell</a>`)}
-    ${/SOLUTIONS/.test(c.sage) && S.domain === 'Z' ? (certFor(P) ? certDoneHtml(certFor(P)) : `<div class="form" id="certBox"><span class="note">This Sage code proves its answer. To certify the complete list here:</span><ol class="note certsteps"><li>Run the code: click <em>Open in SageMathCell</em> and press <em>Evaluate</em> there (the code is already filled in), or run it in your own Sage.</li><li>Copy the line of output that starts with <code>SOLUTIONS</code>.</li><li>Paste it below and click <em>Certify</em>.</li></ol><textarea class="am-input" id="sageOut" placeholder="SOLUTIONS [(...), ...]" style="font-family:var(--mono);font-size:13px;min-height:60px"></textarea><div class="row"><button class="am-btn" id="runSage">Run in Sage</button><button class="am-btn" id="certify">Certify</button><span class="msg" id="certMsg"></span></div><p class="note">Run in Sage sends this code to the public SageMathCell server (sagecell.sagemath.org), only when you click, and certifies from its output.</p></div>`) : ''}
+    ${sageBlock(P, c.sage)}
     ${codeBlock('codeMagma', 'Magma', c.magma, `<a class="am-btn" href="http://magma.maths.usyd.edu.au/calc/" target="_blank" rel="noopener">Magma calculator</a>`)}
     ${codeBlock('codePy', 'SymPy (runs in your browser)', c.sympy, pyBtn)}
     <pre id="pyOut" hidden></pre></div>`;
@@ -3108,6 +3108,7 @@ document.addEventListener('click', async e => {
   if (e.target.id === 'toggleTrivial') { S.showTrivial = !S.showTrivial; renderSolutions(); renderVerdict(); return; }
   if (e.target.id === 'certify') { certifyFromSage(); return; }
   if (e.target.id === 'runSage') { runInSage(); return; }
+  if (e.target.id === 'runSagePlain') { runSagePlain(); return; }
   if (e.target.id === 'runCnSage') { runCnSage(); return; }
   if (e.target.id === 'runPy') { const out = $('#pyOut'); out.hidden = false; out.textContent = 'Running…'; try { out.textContent = await py(S.code.sympy, 60000) || '(no output)'; } catch (err) { out.textContent = String(err.message); } }
 });
@@ -3135,6 +3136,33 @@ async function runCnSage() { // the congruent number card: rank and a triangle f
     }
   } catch (err) { if (runId !== S.runId) return; fail('Could not reach SageMathCell from here (' + (err.name === 'AbortError' ? 'timed out' : 'blocked or offline') + '). Use Open in SageMathCell under Compute elsewhere.'); }
   allSolutions.memo = null; renderAll(); plotFit();
+}
+function sageBlock(P, code, noCert) { // Sage code with all its actions in one row, each explained in a line under it
+  const certify = !noCert && /SOLUTIONS/.test(code) && S.domain === 'Z', done = certify && certFor(P);
+  const R = !certify && S.sageRun && S.sageRun.code === code ? S.sageRun : null;
+  const run = done ? '' : `<button class="am-btn" id="${certify ? 'runSage' : 'runSagePlain'}"${R && R.state === 'running' ? ' disabled' : ''}>Run in Sage</button>`;
+  const msg = certify ? '<span class="msg" id="certMsg"></span>' : R ? `<span class="msg${R.state === 'error' ? ' bad' : ''}">${esc(R.state === 'running' ? 'Running in SageMathCell (this can take a minute)…' : R.state === 'error' ? R.msg : 'Output from SageMathCell:')}</span>` : '';
+  const what = [
+    run && `<li><b>Run in Sage</b> sends the code to the public SageMathCell server (sagecell.sagemath.org), only when you click, and ${certify ? 'checks the solutions Sage prints: each is verified by exact substitution, and since this code proves its list complete, the verdict above becomes Settled.' : 'shows its output here.'}</li>`,
+    `<li><b>Open in SageMathCell</b> opens the code there in a new tab, to read, edit or run it (press <em>Evaluate</em>).</li>`,
+    `<li><b>Copy</b> copies the code, to run in your own Sage.</li>`].filter(Boolean).join('');
+  const paste = certify && !done ? `<details class="pastecheck"><summary>Ran it elsewhere? Paste Sage's output for the Analyzer to check</summary><p class="note">Paste the lines that start with <code>SOLUTIONS</code> and <code>PROBLEM</code>. The Analyzer verifies every solution by exact substitution and, if the output was made for this exact problem, certifies the list as complete.</p><textarea class="am-input" id="sageOut" placeholder="SOLUTIONS [(...), ...]" style="font-family:var(--mono);font-size:13px;min-height:60px"></textarea><div class="row"><button class="am-btn" id="certify">Check pasted output</button></div></details>` : '';
+  return `<div class="codehead"><span class="am-label">Sage</span></div><pre id="codeSage">${esc(code)}</pre>${done ? certDoneHtml(done) : ''}
+    <div class="row sageacts">${run}<a class="am-btn" href="${esc(sagecellUrl(code))}" target="_blank" rel="noopener">Open in SageMathCell</a><button class="am-btn" data-copy="codeSage">Copy</button>${msg}</div>
+    <ul class="note actlist">${what}</ul>${R && R.out ? `<pre id="sagePlainOut">${esc(R.out)}</pre>` : ''}${paste}`;
+}
+async function runSagePlain() {
+  const code = S.code && S.code.sage; if (!code || (S.sageRun && S.sageRun.code === code && S.sageRun.state === 'running')) return; const runId = S.runId;
+  const R = S.sageRun = { code, state: 'running' }; renderElsewhere();
+  try {
+    const body = new URLSearchParams({ code, accepted_tos: 'true' });
+    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 180000);
+    const r = await fetch('https://sagecell.sagemath.org/service', { method: 'POST', body, signal: ctl.signal }); clearTimeout(timer);
+    const j = await r.json();
+    R.out = String(j.stdout || '') + (j.success ? '' : String(j.stderr || ''));
+    if (j.success) R.state = 'done'; else Object.assign(R, { state: 'error', msg: 'Sage reported an error; its output is below.' });
+  } catch (err) { Object.assign(R, { state: 'error', msg: 'Could not reach SageMathCell from here (' + (err.name === 'AbortError' ? 'timed out' : 'blocked or offline') + '). Use Open in SageMathCell instead.' }); }
+  if (runId === S.runId && S.sageRun === R) renderElsewhere();
 }
 async function runInSage() { // SageMathCell's stateless service: POST the code, read stdout (on click only)
   const msg = $('#certMsg'), btn = $('#runSage'); const say = (t, bad) => { msg.textContent = t; msg.className = 'msg' + (bad ? ' bad' : ''); };

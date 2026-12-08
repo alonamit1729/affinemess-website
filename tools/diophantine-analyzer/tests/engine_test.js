@@ -89,7 +89,7 @@ console.log(fails ? `\n${fails} FAILURES` : '\nALL OK');
   let P = prob('x^3+y^3+z^3=4'); ok(!E.checkMod(P, 9).solvable, 'checkMod 9');
   P = prob('3x^2 - 4xy + 5y^2 - 2x = 100'); const fam = E.classify(P).fam.find(f => f.id === 'binquad'); const el = E.ellipticQuadratic(P, fam.data); ok(el && el.complete, 'elliptic quadratic complete: ' + JSON.stringify(el.solutions) + ' range ' + el.range);
   P = prob('x^2 + xy + y^2 = 7'); const f2 = E.classify(P).fam.find(f => f.id === 'binquad'); const el2 = E.ellipticQuadratic(P, f2.data); ok(el2.solutions.length === 12, 'x^2+xy+y^2=7 has 12 solutions: ' + el2.solutions.length);
-  ok(E.solTex(['1/5', '-7', '0']) === '\\left(\\tfrac{1}{5},\\ -7,\\ 0\\right)', 'solTex');
+  ok(E.solTex(['1/5', '-7', '0']) === '\\bigl(\\tfrac{1}{5},\\allowbreak\\ -7,\\allowbreak\\ 0\\bigr)' && E.solTex(['2', '-7']) === '(2,\\allowbreak\\ -7)', 'solTex');
   console.log('     key hash', E.hashKey(E.eqKey(P)));
 }
 console.log(fails ? `\n${fails} FAILURES` : '\nALL OK (extras)');

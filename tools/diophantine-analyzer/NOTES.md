@@ -605,6 +605,15 @@ claude.ai artifact BTXJe89csxjQn6W7E3kPcr; cases and harness in the project file
   Weierstrass form get `integral_points(both_signs=True)` code. Untested against the live server (the sandbox cannot
   reach it, and passagemath could not be installed here); if the artifact's sandbox blocks the request, the message
   says to use Open in SageMathCell and paste.
+- **Compute elsewhere layout** (Alon, 2026-12-08): the Sage actions sit in one row under the code (Run in Sage, Open in
+  SageMathCell, Copy), each explained in a line beneath. Where the code certifies (Z, SOLUTIONS line), Run in Sage checks
+  Sage's list; pasting output by hand is folded into "Ran it elsewhere? Paste Sage's output for the Analyzer to check"
+  (button "Check pasted output", formerly "Certify"). Elsewhere (over Q, exponential equations) Run in Sage shows Sage's
+  output in place (`sageBlock`, `runSagePlain`).
+- **Solution chips** (Alon, 2026-12-08): KaTeX fractions overflowed a chip by a pixel, and with overflow-x:auto that showed
+  both scrollbars; `.sol` now clips vertically and wraps its source tag. Tuples use \bigl( \bigr) and \allowbreak after
+  each comma (KaTeX cannot break inside \left...\right), so long tuples wrap. Solutions sit in a card like the other
+  sections. Test: tests/sol_chip_test.js.
 - Small fixes done: 176–181, 208, 349, 389, 392, 414, 415, 470, 471, 472, 520. Fixed: a one-variable exponential
   equation true at one value was reported as a family (the 2^53 + 1 benchmark case).
 - Still open, and what each needs:
