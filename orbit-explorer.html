@@ -404,7 +404,7 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
       <p>Use <span class="m">x</span> (or <span class="m">z</span>), numbers, <span class="m">+ − * / ^</span>, implicit multiplication (<span class="m">3x</span>, <span class="m">r x(1-x)</span>), constants <span class="m">pi</span>, <span class="m">e</span>, <span class="m">i</span>. Functions: <span class="m">sin cos tan exp log sqrt abs floor ceil round sign frac min max mod gcd</span>, and the hyperbolic and inverse trig functions. <span class="m">a % b</span> is the remainder in $[0, b)$. Comparisons <span class="m">&lt; &lt;= == != &gt;= &gt;</span> give 1 or 0, and <span class="m">if(cond, a, b)</span> picks a branch. <span class="m">pl(x, x1,y1, x2,y2, …)</span> is the piecewise-linear map through the given points. Single letters such as <span class="m">r</span>, <span class="m">c</span>, <span class="m">a</span>, <span class="m">k</span> become parameters with sliders; their boxes accept fractions like <span class="m">-29/16</span>, which stay exact over $\mathbb{Z}$ and $\mathbb{Q}$. The box takes plain text. While you type, a typeset preview under the box shows the formula as it was understood (with the parameters and their values), or, if it does not parse, what went wrong with the spot marked; the panel keeps the typeset formula once it is computed.</p>
 
       <h3>Fine print</h3>
-      <p>On $\mathbb{R}$ and $\mathbb{C}$ everything is floating point. Roots are verified by their residual, and a root counts as a point of least period $n$ only if it is located well enough (by how far from it $f^n(x) - x$ stays within rounding noise) to be told apart from every point of lower period. Near a multiple root, as at a period-doubling, that fails, and the root is not counted. A cycle that cannot be confirmed by a sign change, such as a tangential one, is marked <i>provisional</i>. All of this is numerical evidence: the census can miss cycles, and near a jump it can even list a false one. Guarantees rest only on the proofs described under Sharkovsky's theorem, which can confirm a provisional cycle (a rational one, say) and can refuse a confident-looking one. A cycle in the list says <i>exact cycle</i> or <i>cycle proved</i> when it was proved; the table says <i>not certified</i> for a period whose cycles were found but not proved. The proof engine is sound but deliberately incomplete. For example, it has no rigorous bounds for $\sin$, $\cos$ or $\exp$ yet, so an irrational cycle of a map built from them stays unproved, and a comparison that switches at an irrational point is not handled. When $f^n(x) = x$ seems to hold on whole intervals, the census shows $\infty$ only if $f^n$ is exactly the identity as a rational function and no lower iterate is; otherwise it shows a question mark. Two cycles closer than about $10^{-8}$ are merged. Convergence of a sample orbit is declared when it comes within $10^{-10}$ of an attracting cycle, or when it repeats itself to $10^{-9}$ with some period up to $\max(N, 64)$; neutral cycles get a looser test, since orbits creep toward them. On $\mathbb{Z}$ and $\mathbb{Q}$ only the explicitly listed operations are exact; a formula with <span class="m">sqrt</span> or <span class="m">sin</span> over $\mathbb{Z}$ falls back to floating point and must land on integers.</p>
+      <p>On $\mathbb{R}$ and $\mathbb{C}$ everything is floating point. Roots are verified by their residual, and a root counts as a point of least period $n$ only if it is located well enough (by how far from it $f^n(x) - x$ stays within rounding noise) to be told apart from every point of lower period. Near a multiple root, as at a period-doubling, that fails, and the root is not counted. A cycle that cannot be confirmed by a sign change, such as a tangential one, is marked <i>provisional</i>. All of this is numerical evidence: the census can miss cycles, and near a jump it can even list a false one. Guarantees rest only on the proofs described under Sharkovsky's theorem, which can confirm a provisional cycle (a rational one, say) and can refuse a confident-looking one. A cycle in the list says <i>exact cycle</i> or <i>cycle proved</i> when it was proved; the table says <i>not certified</i> for a period whose cycles were found but not proved. The proof engine is sound but deliberately incomplete. For example, it has no rigorous bounds for $\sin$, $\cos$ or $\exp$ yet, so an irrational cycle of a map built from them stays unproved, and a comparison that switches at an irrational point is not handled. When $f^n(x) = x$ seems to hold on whole intervals, the census shows $\infty$ only if $f^n$ is exactly the identity as a rational function and no lower iterate is; otherwise it shows a question mark. That check is exact for coefficients that are rational or lie in one field $\mathbb{Q}(\sqrt{d})$, as in $1/\bigl(\tfrac{1+\sqrt5}{2} - x\bigr)$, whose fifth iterate is the identity. Then every sample starting point lies on a cycle, and the diagram draws those cycles. Two cycles closer than about $10^{-8}$ are merged. Convergence of a sample orbit is declared when it comes within $10^{-10}$ of an attracting cycle, or when it repeats itself to $10^{-9}$ with some period up to $\max(N, 64)$; neutral cycles get a looser test, since orbits creep toward them. On $\mathbb{Z}$ and $\mathbb{Q}$ only the explicitly listed operations are exact; a formula with <span class="m">sqrt</span> or <span class="m">sin</span> over $\mathbb{Z}$ falls back to floating point and must land on integers.</p>
     </aside>
   </div>
 </div>
@@ -2151,18 +2151,142 @@ function rfCompose(F, G) {
   }
   return rfMake(num, den, []);
 }
+/* polynomials over a field F (constant term first), for the quadratic-field check below */
+function fpTrim(F, a) { while (a.length && F.isZ(a[a.length - 1])) a.pop(); return a; }
+function fpAdd(F, a, b, sub) { const r = []; for (let i = 0; i < Math.max(a.length, b.length); i++) { const u = a[i] || F.zero, v = b[i] || F.zero; r.push(sub ? F.sub(u, v) : F.add(u, v)); } return fpTrim(F, r); }
+function fpMul(F, a, b) {
+  if (!a.length || !b.length) return [];
+  if (a.length + b.length > 40) unk('expression too large');
+  const r = new Array(a.length + b.length - 1).fill(F.zero);
+  for (let i = 0; i < a.length; i++) for (let j = 0; j < b.length; j++) r[i + j] = F.add(r[i + j], F.mul(a[i], b[j]));
+  return fpTrim(F, r);
+}
+function fpDivmod(F, a, b) {
+  let r = a.slice(); const q = [], lc = F.inv(b[b.length - 1]);
+  while (r.length >= b.length) {
+    const c = F.mul(r[r.length - 1], lc), s = r.length - b.length;
+    q[s] = c;
+    for (let i = 0; i < b.length; i++) r[s + i] = F.sub(r[s + i], F.mul(c, b[i]));
+    r.pop(); fpTrim(F, r);
+  }
+  for (let i = 0; i < q.length; i++) if (!q[i]) q[i] = F.zero;
+  return [fpTrim(F, q), r];
+}
+function fpGcd(F, a, b) { while (b.length) [a, b] = [b, fpDivmod(F, a, b)[1]]; return a; }
+/* the squarefree part s and square part t of a positive BigInt m = s t^2, or null if m is too hard to factor */
+function intSqfree(m) {
+  let s = 1n, t = 1n;
+  for (let p = 2n; p * p <= m && p < 100000n; p += (p === 2n ? 1n : 2n)) {
+    let e = 0; while (m % p === 0n) { m /= p; e++; }
+    if (e & 1) s *= p; t *= p ** BigInt(e >> 1);
+  }
+  if (m > 1n) {
+    const r = Q.iroot(m, 2);
+    if (r * r === m) t *= r;
+    else if (m < 10000000000n) s *= m;   // no factor below 10^5, so m is prime
+    else return null;
+  }
+  return { s, t };
+}
+/* f as P/Q with coefficients in Q(sqrt D), D one squarefree integer (null: plain Q). Exact; unknown if f leaves
+   that field (another square root, sin, pi, ...). */
+function kRatForm(ast) {
+  let D = null;
+  const Dq = () => D == null ? QZ : Q.int(D);
+  const F = {
+    zero: { a: QZ, b: QZ }, one: { a: Q1, b: QZ },
+    add: (u, v) => ({ a: Q.add(u.a, v.a), b: Q.add(u.b, v.b) }),
+    sub: (u, v) => ({ a: Q.sub(u.a, v.a), b: Q.sub(u.b, v.b) }),
+    mul: (u, v) => ({ a: Q.add(Q.mul(u.a, v.a), Q.mul(Q.mul(u.b, v.b), Dq())), b: Q.add(Q.mul(u.a, v.b), Q.mul(u.b, v.a)) }),
+    isZ: u => u.a.n === 0n && u.b.n === 0n,
+    eq: (u, v) => qeq(u.a, v.a) && qeq(u.b, v.b),
+    inv: u => {
+      const nrm = Q.sub(Q.mul(u.a, u.a), Q.mul(Dq(), Q.mul(u.b, u.b)));   // nonzero for u != 0, D not a square
+      if (nrm.n === 0n) throw new DynErr('undef', 'division by zero');
+      return { a: Q.div(u.a, nrm), b: Q.neg(Q.div(u.b, nrm)) };
+    }
+  };
+  const C = q => [{ a: q, b: QZ }];
+  const go = n => {
+    spend();
+    switch (n.t) {
+      case 'num': return { P: fpTrim(F, C(Q.lit(n.s))), Q: [F.one] };
+      case 'q': return { P: fpTrim(F, C(n.q)), Q: [F.one] };
+      case 'atom':
+        if (n.s === 'x' || n.s === 'z') return { P: [F.zero, F.one], Q: [F.one] };
+        if (CTX.Pq[n.s]) return { P: fpTrim(F, C(CTX.Pq[n.s])), Q: [F.one] };
+        return unk('f uses ' + n.s);
+      case 'neg': { const a = go(n.a); return { P: a.P.map(c => F.sub(F.zero, c)), Q: a.Q }; }
+      case 'call': {
+        if (n.f !== 'sqrt' || n.args.length !== 1 || dependsX(n.args[0])) return unk('f is not a rational function');
+        const v = go(n.args[0]);
+        if (v.P.length > 1 || v.Q.length !== 1) return unk('f is not a rational function');
+        const r = F.mul(v.P[0] || F.zero, F.inv(v.Q[0]));
+        if (r.b.n !== 0n || r.a.n < 0n) return unk('square root outside Q');
+        const sq = intSqfree(r.a.n * r.a.d);
+        if (!sq) return unk('square root too hard to factor');
+        const c = Q.make(sq.t, r.a.d);     // sqrt(n/d) = sqrt(n d)/d = t sqrt(s)/d
+        if (sq.s === 1n) return { P: fpTrim(F, C(c)), Q: [F.one] };
+        if (D != null && D !== sq.s) return unk('two different square roots');
+        D = sq.s;
+        return { P: [{ a: QZ, b: c }], Q: [F.one] };
+      }
+      case 'bin': {
+        const a = go(n.a), b = go(n.b);
+        const m = fpMul.bind(null, F);
+        switch (n.op) {
+          case '+': return { P: fpAdd(F, m(a.P, b.Q), m(b.P, a.Q)), Q: m(a.Q, b.Q) };
+          case '-': return { P: fpAdd(F, m(a.P, b.Q), m(b.P, a.Q), true), Q: m(a.Q, b.Q) };
+          case '*': return { P: m(a.P, b.P), Q: m(a.Q, b.Q) };
+          case '/': if (!b.P.length) throw new DynErr('undef', 'division by zero'); return { P: m(a.P, b.Q), Q: m(a.Q, b.P) };
+          case '^': {
+            if (b.P.length > 1 || b.Q.length !== 1) return unk('non-constant exponent');
+            const e = F.mul(b.P[0] || F.zero, F.inv(b.Q[0]));
+            if (e.b.n !== 0n || e.a.d !== 1n || e.a.n > 16n || e.a.n < -16n) return unk('exponent not a small integer');
+            let k = Number(e.a.n), P = [F.one], Qp = [F.one];
+            for (let i = 0; i < Math.abs(k); i++) { P = m(P, a.P); Qp = m(Qp, a.Q); }
+            if (k < 0 && !a.P.length) throw new DynErr('undef', 'division by zero');
+            return k >= 0 ? { P, Q: Qp } : { P: Qp, Q: P };
+          }
+        }
+      }
+    }
+    return unk('f is not a rational function');
+  };
+  const r = go(ast);
+  if (!r.Q.length) return unk('f is nowhere defined');
+  const g = fpGcd(F, r.P, r.Q);
+  if (g.length > 1) { r.P = fpDivmod(F, r.P, g)[0]; r.Q = fpDivmod(F, r.Q, g)[0]; }
+  return { F, D, P: r.P, Q: r.Q };
+}
+/* f^n = id as rational functions? Only a map of degree 1 can have an iterate of degree 1 (deg f^k = (deg f)^k);
+   for degree 1, f^k = id exactly when the k-th power of its matrix is scalar. */
 function certifyIterateIdentity(ast, Pq, nmax, opt) {
   return withCtx(Pq, opt, () => runProof(() => {
+    const none = () => ({ state: 'proved', ids: new Array(nmax).fill(false) });
     const F = ratForm(ast);
-    if (!F) return { state: 'unknown', reason: 'f is not a rational function' };
-    if (F.S.some(s => !s.length)) return { state: 'unknown', reason: 'f is nowhere defined' };
-    const ids = [];
-    let G = F;
-    for (let k = 1; k <= nmax; k++) {
-      if (k > 1) G = rfCompose(F, G);
-      ids.push(pSub(G.P, pMul([QZ, Q1], G.Q)).length === 0);
+    if (F) {
+      if (F.S.some(s => !s.length)) return { state: 'unknown', reason: 'f is nowhere defined' };
+      if (Math.max(F.P.length, F.Q.length) !== 2) return none();
+      const ids = [];
+      let G = F;
+      for (let k = 1; k <= nmax; k++) {
+        if (k > 1) G = rfCompose(F, G);
+        ids.push(pSub(G.P, pMul([QZ, Q1], G.Q)).length === 0);
+      }
+      return { state: 'proved', ids };   // ids[k-1]: f^k = id
     }
-    return { state: 'proved', ids };   // ids[k-1]: f^k = id
+    const K = kRatForm(ast), Fk = K.F;
+    if (Math.max(K.P.length, K.Q.length) !== 2) return none();
+    const a = K.P[1] || Fk.zero, b = K.P[0] || Fk.zero, c = K.Q[1] || Fk.zero, d = K.Q[0] || Fk.zero;
+    const ids = [];
+    let M = [a, b, c, d];
+    for (let k = 1; k <= nmax; k++) {
+      if (k > 1) M = [Fk.add(Fk.mul(a, M[0]), Fk.mul(b, M[2])), Fk.add(Fk.mul(a, M[1]), Fk.mul(b, M[3])),
+                      Fk.add(Fk.mul(c, M[0]), Fk.mul(d, M[2])), Fk.add(Fk.mul(c, M[1]), Fk.mul(d, M[3]))];
+      ids.push(Fk.isZ(M[1]) && Fk.isZ(M[2]) && Fk.eq(M[0], M[3]));
+    }
+    return { state: 'proved', ids, field: K.D };
   }));
 }
 
@@ -2947,7 +3071,22 @@ async function analyzeRealOrbits(f, opt) {
     rebuild();
     return { ci: cyc.length - 1, j: (p - m) % p, d: 0 };
   }
+  // f^m = id exactly (proved by the caller): a start whose least period is m lies on an m-cycle, which is drawn
+  // from the start itself; nothing converges, so no Newton refinement (every point is a root of f^m(x) - x)
+  function onIdentity(x0) {
+    const m = opt.idPeriod;
+    if (!m || periodAt(x0) !== m) return null;
+    const pts = [x0]; for (let t = 1; t < m; t++) pts.push(f(pts[t - 1]));
+    if (pts.some(v => !isFinite(v) || (dom && (v < lo || v > hi)))) return null;
+    const n = nearest(idxAll, x0);
+    if (n && n.d <= 1e-9 * scale && cyc[n.ci].p === m) return { kind: 'cycle', ci: n.ci, k: 0, j: n.j, path: [x0], id: true };
+    let k = 0; for (let t = 1; t < m; t++) if (pts[t] < pts[k]) k = t;
+    cyc.push({ p: m, pts: pts.slice(k).concat(pts.slice(0, k)), kind: 'neutral', lambda: 1, src: 'identity', provisional: false });
+    rebuild();
+    return { kind: 'cycle', ci: cyc.length - 1, k: 0, j: (m - k) % m, path: [x0], id: true };
+  }
   function classify(x0) {
+    const idr = onIdentity(x0); if (idr) return idr;
     const path = [x0]; let x = x0;
     for (let k = 1; k <= M; k++) {
       const y = f(x);
@@ -2976,7 +3115,7 @@ async function analyzeRealOrbits(f, opt) {
     if (Math.abs(x) > 100 * scale) return { kind: 'esc', path, k: M };
     return { kind: 'wander', path, k: M };
   }
-  const destKey = r => r.kind === 'cycle' ? 'c' + r.ci : r.kind;
+  const destKey = r => r.id ? 'id' : r.kind === 'cycle' ? 'c' + r.ci : r.kind;
 
   // sample starts: a well-spread (golden-ratio) sequence in [lo, hi]
   const S = opt.starts || 300;
@@ -3024,7 +3163,7 @@ async function analyzeRealOrbits(f, opt) {
       }
     }
   }
-  return { cyc, counts, samples, bi, S, rounding, lo, hi, span, scale, domain: !!dom,
+  return { cyc, counts, samples, bi, S, rounding, lo, hi, span, scale, domain: !!dom, idPeriod: opt.idPeriod || 0,
     finder: makePreimageFinder(f, lo, hi, 6000) };
 }
 
@@ -4508,7 +4647,10 @@ async function computeReal(Pf, tick, Pq) {
       { ok: false, x: mx > hi + tol ? argMx : argMn, y: mx > hi + tol ? mx : mn };
   }
   await tick('sample orbits');
-  const A = await E.analyzeRealOrbits(f, { lo, hi, domain: !!domain, periods: r.periods, N: S.N, perDest: S.perDest, biInf: S.biInf, tick });
+  // exact: is some iterate f^m the identity? Then every sample start lies on an m-cycle (drawn as such)
+  const idCert = E.certifyIterateIdentity(ast, Pq, Math.max(S.N, 64));
+  const idPeriod = idCert.state === 'proved' ? idCert.ids.indexOf(true) + 1 : 0;
+  const A = await E.analyzeRealOrbits(f, { lo, hi, domain: !!domain, periods: r.periods, N: S.N, perDest: S.perDest, biInf: S.biInf, idPeriod, tick });
   // census by period, from the search plus attracting cycles found by following orbits
   const byP = new Map();
   A.cyc.forEach((c, ci) => {
@@ -4529,7 +4671,7 @@ async function computeReal(Pf, tick, Pq) {
   const contCert = E.certifyContinuity(ast, Pq, dQ);
   const invCert = domain ? E.certifyMapsInto(ast, Pq, dQ) : null;
   if (periods.some(P => P.continuum)) {
-    const id = E.certifyIterateIdentity(ast, Pq, S.N);
+    const id = idCert;
     for (const P of periods) {
       if (!P.continuum) continue;
       const ids = id.state === 'proved' ? id.ids : null;
@@ -4802,6 +4944,7 @@ function periodsTableReal(R) {
     let tag = '';
     if (cnt) {
       if (n === shark.best) tag = '<span title="a proved cycle of this least period, with the map proved continuous on its span">strongest proved</span>';
+      else if (!forced && P.cstate === 'continuum' && n >= 3) tag = '<span title="f^' + n + ' = id, so f has degree 1: it is monotone wherever it is continuous, and a continuous monotone map has no cycle of period 3 or more, so every ' + n + '-cycle straddles a pole">discontinuous</span>';
       else if (!forced) {
         const cp = P.orbits.some(o => o.cert && o.cert.state === 'proved');
         const disc = P.orbits.some(o => o.cert && o.cert.state === 'proved' && o.contCert && o.contCert.state === 'disproved');
@@ -4896,7 +5039,7 @@ function panelReal(R) {
   R.notes.forEach(t => { h += note(t, true); });
   // iterates that look like the identity
   const byState = st => R.periods.filter(P => P.continuum && P.cstate === st).map(P => P.p);
-  for (const n of byState('continuum')) h += note('$f^{' + n + '} = \\mathrm{id}$ exactly, as a rational function, and no lower iterate is, so all but finitely many points ' + (isI ? 'of the interval' : 'of the line') + ' have least period ' + n + ': a continuum of ' + n + '-cycles (proved). They are not drawn one by one.');
+  for (const n of byState('continuum')) h += note('$f^{' + n + '} = \\mathrm{id}$ exactly, as a rational function, and no lower iterate is, so all but finitely many points ' + (isI ? 'of the interval' : 'of the line') + ' have least period ' + n + ': a continuum of ' + n + '-cycles (proved). The diagram draws the ones through the sample starting points.');
   for (const P of R.periods.filter(P => P.continuum && P.cstate === 'none')) h += note('$f^{' + P.p + '} = \\mathrm{id}$, but already $f^{' + P.cdiv + '} = \\mathrm{id}$, so no point has least period ' + P.p + ' (proved).');
   const near = byState('near').concat(byState('notid')).sort((u, v) => u - v);
   if (near.length) h += note((near.length === 1 ? 'The $' + near[0] + '$-th iterate is' : 'The iterates $f^{n}$ for $n = ' + near.join(', ') + '$ are') + ' numerically close to the identity across much of the search window; individual periodic points cannot be resolved at this precision' + (byState('notid').length && !byState('near').length ? ' (and $f^{n} \\ne \\mathrm{id}$ exactly, so this is not a continuum of cycles)' : '') + '.', true);
@@ -4926,6 +5069,7 @@ function sharkSection(R, note) {
   for (const p of stronger.filter(p => !cond || p !== cond.p).slice(0, 3)) {
     const tried = sh.attempts.filter(a => a.p === p);
     const P = R.periods.find(q => q.p === p);
+    if (P && P.cstate === 'continuum' && p >= 3) { lines.push('Period ' + p + ': **every point** off a finite set **lies on a ' + p + '-cycle**, since $f^{' + p + '} = \\mathrm{id}$ (proved), but **continuity fails** on the span of each one: $f$ has degree 1, so it is monotone wherever it is continuous, and a continuous monotone map has no cycle of period 3 or more. Every ' + p + '-cycle straddles a pole, and Sharkovsky’s theorem says nothing.'); continue; }
     const a = tried.find(t => t.cyc.state === 'proved' && t.cont && t.cont.state === 'disproved') || tried.find(t => t.cyc.state === 'proved') || tried[0];
     if (!a) { lines.push('Period ' + p + ': not examined (time budget).'); continue; }
     const k = tried.length, more = P.orbits.length > k ? ' (' + k + ' of ' + P.orbits.length + ' cycles examined)' : k > 1 ? ' (' + k + ' cycles examined)' : '';
@@ -4979,7 +5123,8 @@ function typicalOrbits(R) {
     if (k[0] === 'c') {
       const c = A.cyc[+k.slice(1)];
       name = 'converge to ' + cycleName(c, true) + (c.kind === 'neutral' ? ' (slowly)' : '');
-    } else name = { esc: 'tend to $\\pm\\infty$', wander: 'never settle', leaves: 'leave ' + iv, undef: 'reach a point where $f$ is undefined' }[k];
+    } else if (k === 'id') name = 'lie on a ' + A.idPeriod + '-cycle, since $f^{' + A.idPeriod + '} = \\mathrm{id}$';
+    else name = { esc: 'tend to $\\pm\\infty$', wander: 'never settle', leaves: 'leave ' + iv, undef: 'reach a point where $f$ is undefined' }[k];
     h += '<dt>' + tx(name) + '</dt><dd>' + numStr(n) + '</dd>';
   }
   h += '</dl>';
