@@ -4007,7 +4007,7 @@ function applyExample(ex) {
   S.views.G = null;
   S.hl = null;
   syncBar();
-  recompute();
+  return recompute();
 }
 function syncBar() {
   $$('#space .am-btn').forEach(b => b.setAttribute('aria-pressed', b.dataset.space === S.space ? 'true' : 'false'));
@@ -5515,6 +5515,9 @@ function setOpts(open) {
 optBtn.addEventListener('click', () => setOpts(!opts.classList.contains('open')));
 $('#optClose').addEventListener('click', () => setOpts(false));
 addEventListener('keydown', e => { if (e.key === 'Escape') setOpts(false); });
+
+/* hook for the regression suite (tools/orbit-explorer/tests): load a case like an example, resolve with the result */
+window.OrbitExplorerTest = { examples: EXAMPLES, state: S, panel: () => panel, run: ex => applyExample(ex).then(() => S.res) };
 
 /* ---------------- start ---------------- */
 function start() {
