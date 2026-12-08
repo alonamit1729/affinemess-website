@@ -72,6 +72,10 @@ function check(c, out, ex) {
     if (out.kind === 'real' && !out.drawn.includes(p)) fail(`the diagram draws no ${p}-cycle (drawn: ${out.drawn.join(', ') || 'none'})`);
   }
   for (const [k, want] of Object.entries(ex.stats || {})) if (!out.stats || out.stats[k] !== want) fail(`stats.${k} = ${out.stats && out.stats[k]}, expected ${want}`);
+  for (const [d, want] of Object.entries(ex.samples || {})) {
+    const got = (out.samples || {})[d] || 0;
+    if (!countOK(got, want)) fail(`${got} sample starts go to ${d}, expected ${want} (all: ${JSON.stringify(out.samples)})`);
+  }
   if (ex.escape && !(out.counts && out.counts.esc > 0)) fail('no orbit proved to escape');
   for (const [p, want] of Object.entries(ex.formal || {})) if (P(p).expected !== want) fail(`period ${p}: formal count ${P(p).expected}, expected ${want}`);
   for (const [p, want] of Object.entries(ex.attracting || {})) if ((P(p).attracting || 0) !== want) fail(`period ${p}: ${P(p).attracting || 0} attracting, expected ${want}`);

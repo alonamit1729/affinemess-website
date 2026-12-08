@@ -68,6 +68,12 @@ export async function runCase(page, c) {
       out.sharkBest = R.shark.best; out.sharkCond = R.shark.cond ? R.shark.cond.p : null;
       out.drawn = [...R.drawnP].sort((a, b) => a - b);
       out.nodes = R.graph.nodes.length;
+      // where the sample orbits go: cycleP (converges to or lies on a cycle of least period P), esc, leaves, wander, undef
+      out.samples = {};
+      for (const [k, n] of R.A.counts) {
+        const d = k === 'id' ? 'cycle' + R.A.idPeriod : k[0] === 'c' ? 'cycle' + R.A.cyc[+k.slice(1)].p : k;
+        out.samples[d] = (out.samples[d] || 0) + n;
+      }
     } else if (R.kind === 'discrete') {
       out.counts = R.res.counts; out.stats = R.stats; out.drawnCycles = R.graph.cycles.length; out.nodes = R.graph.nodes.length;
       out.escWhy = R.escWhy;
