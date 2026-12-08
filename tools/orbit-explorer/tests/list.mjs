@@ -28,6 +28,7 @@ function expText(e) {
   if (e.has) for (const [p, cs] of Object.entries(e.has)) for (const c of cs) out.push(`has {${c.map(v => typeof v === 'number' ? +v.toFixed(4) : v).join(', ')}}`);
   if (e.kinds) out.push(Object.entries(e.kinds).map(([p, k]) => `period ${p}: ${k.join(', ')}`).join('; '));
   if (e.stats) out.push('stats ' + Object.entries(e.stats).map(([k, v]) => `${k} ${v}`).join(', '));
+  if (e.samples) out.push('samples: ' + Object.entries(e.samples).map(([d, n]) => `${n} → ${d}`).join(', '));
   if (e.escape) out.push('escape proved' + (e.escWhy ? ` (${e.escWhy})` : ''));
   if (e.attracting) out.push('attracting ' + Object.entries(e.attracting).map(([p, v]) => `${p}: ${v}`).join(', '));
   if (e.absorbed) out.push('absorbed at ' + Object.keys(e.absorbed).join(', '));

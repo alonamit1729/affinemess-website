@@ -1,6 +1,6 @@
 # Orbit Explorer regression suite
 
-About 110 maps whose behaviour is known mathematically, run against the real `orbit-explorer.html` in headless
+About 120 maps whose behaviour is known mathematically, run against the real `orbit-explorer.html` in headless
 Chromium. The list, with the mathematics behind each expectation, is in [CASES.md](CASES.md).
 
 ```

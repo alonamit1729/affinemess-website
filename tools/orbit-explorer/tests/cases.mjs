@@ -22,6 +22,8 @@
 //   drawn    [p...]  the diagram draws a cycle of each of these periods
 //   kinds    {p: [kind...]}  multiplier type of each cycle (attracting / repelling / neutral), as a multiset
 //   stats    Z/n: {cycles, onCyc, image, eden, perm}
+//   samples  {dest: k | [lo, hi]}  real: how many of the 300 sample starts go to dest (cycleP: converge to or lie on a
+//            cycle of least period P; esc, leaves, wander, undef)
 //   escape   true: some orbits are proved to escape; escWhy: the reason the tool gives
 //   formal   C: the column "of", nu(n)/n;  attracting {p: k};  absorbed {p: '>0'}
 //   julia    C: {bounded: {name: [re, im]}, escapes: {...}, area: [x0, x1, y0, y1], areaFraction: [lo, hi]}
@@ -229,6 +231,26 @@ export const CASES = [
     math: '-x: f^2 = id, fixed point 0.',
     basis: 'proved', diagram: 'the fixed point 0',
     expect: { cycles: { 1: 1, 3: 0 }, has: { 1: [[0]] }, continuum: { 2: 'continuum', 4: 'none' }, cont: 'proved' } },
+  { id: 'R-involution-far', group: 'R', input: R('10^12 - x', -1, 1, 4),
+    math: '10^12 - x: f^2 = id, so every start in [-1, 1] lies on the 2-cycle {x, 10^12 - x}, which leaves the window and comes straight back. The fixed point 5·10^11 is far outside the window. Reported by Dot: all 300 samples were called escaping.',
+    basis: 'proved', diagram: 'the sample starts as 2-cycles through 10^12 - x; nothing escapes',
+    expect: { continuum: { 2: 'continuum' }, samples: { cycle2: 300 } } },
+  { id: 'R-contraction-far', group: 'R', input: R('10^12 - x/2', -1, 1, 4),
+    math: '10^12 - x/2 is a contraction with fixed point 2·10^12/3, far outside [-1, 1]: every orbit leaves the window and converges to it. Passing the drawing cutoff is not escape (no escape proof exists for |a| < 1).',
+    basis: 'proved', diagram: 'every sample converges to the fixed point 2000000000000/3',
+    expect: { cycles: { 1: 1 }, only: true, has: { 1: [[2e12 / 3]] }, samples: { cycle1: 300 } } },
+  { id: 'R-escape-far', group: 'R', input: R('x^2 - 10^12', -1, 1, 4),
+    math: 'x^2 - 10^12: from |x| <= 1 the orbit goes to about -10^12, then 10^24, and |f(x)| >= 2|x| once |x| > 10^12 + 3, so every sample escapes (proved).',
+    basis: 'proved', diagram: 'every sample runs into ∞',
+    expect: { samples: { esc: 300 } } },
+  { id: 'R-minus-x-tiny', group: 'R', input: R('-x', '-1e-12', '1e-12', 4),
+    math: '-x on a window of width 2·10^-12: every nonzero start alternates between x and -x, whatever the zoom. Reported by Dot: all 300 samples were said to converge to 0 (|x - (-x)| was below the rounding tolerance).',
+    basis: 'proved', diagram: 'the sample starts as 2-cycles; the fixed point 0',
+    expect: { cycles: { 1: 1 }, has: { 1: [[0]] }, continuum: { 2: 'continuum' }, samples: { cycle2: 300 } } },
+  { id: 'I-minus-x-leaves', group: '[a,b]', input: I('-x', 0, 1, 4),
+    math: '-x on the interval domain [0, 1]: every start x > 0 is mapped to -x < 0, outside the domain, so it leaves; only 0 is fixed.',
+    basis: 'proved', diagram: 'the fixed point 0; every sample start leaves [0, 1]',
+    expect: { cycles: { 1: 1 }, has: { 1: [[0]] }, samples: { leaves: 300 } } },
   { id: 'R-identity', group: 'R', input: R('x', -3, 3, 4),
     math: 'The identity: every point is fixed, f^1 = id, so no point has least period > 1.',
     basis: 'proved', diagram: 'nothing drawn one by one',
