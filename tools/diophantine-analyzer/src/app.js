@@ -1509,6 +1509,18 @@ function quickSolvers() {
       const HOW = { disc: 'as a quadratic in one unknown whose discriminant must be a square', binquad: 'as a binary quadratic', product: 'as a product of one-variable factors', box: 'in a bounded box', order: 'by ordering the unknowns', divides: 'by a divisor split', form: 'by a linear factor of its form', roots: 'in one unknown' };
       Object.assign(C, { final: true, verdict: nS ? 'complete' : 'none', solutions: el.solutions,
         cert: `Equation ${el.eq + 1} is linear in $${u}$ with a constant coefficient. Substituting it into the other equation (and clearing the denominator) leaves $${T} = 0$ in two unknowns, solved completely ${HOW[el.how] || ''}. Each of its solutions gives $${u}$; those where $${u}$ is an integer meeting the constraints are the solutions.` }); } }
+  if (!C.final && !C.verdict && P.domain === 'Z' && P.eqs.length === 1 && P.vars.length === 3 && (S.cons.positive || S.cons.nonzero)) { let dq = null; try { dq = DE.discQuartic(P); } catch (e) { console.warn('discriminant quartic', e); }
+    if (dq) { const v = DE.varTex(dq.v), x = DE.varTex(dq.x), y = DE.varTex(dq.y), V = dq.k === 2 ? `${v}^2` : v; const cf = (c, m) => { const b = BigInt(c); return (b < 0n ? ' - ' : ' + ') + ((b < 0n ? -b : b) === 1n ? '' : String(b < 0n ? -b : b)) + m; };
+      const D = `${dq.a === '1' ? '' : dq.a}${x}^4${dq.b !== '0' ? cf(dq.b, `${x}^2${y}^2`) : ''}${cf(dq.c, `${y}^4`)}`;
+      Object.assign(C, { final: true, verdict: 'none', solutions: [],
+        cert: `As an equation in $${V}$ it is quadratic with constant leading coefficient $${dq.A}$, so its discriminant $${D}$ must be a perfect square $w^2$. The curve $w^2 = ${D}$ maps to an elliptic curve of rank 0 (2-isogeny descent; see the even-quartic method), so its rational points are the torsion pullbacks, and every one has $${x} = 0$ or $${y} = 0$. The constraints rule out a zero, so there are no solutions.` }); } }
+  if (!C.final && !C.verdict && P.domain === 'Z' && P.eqs.length === 1 && P.vars.length === 2) { let sqz = null; try { sqz = DE.squareSqueeze(P); } catch (e) { console.warn('square squeeze', e); }
+    if (sqz) { const lin = L => DE.termsTex([{ c: BigInt(L[0]), e: [1, 0] }, { c: BigInt(L[1]), e: [0, 1] }].filter(t => t.c), P.vars);
+      const H = DE.termsTex([{ c: BigInt(sqz.H[0]), e: [1, 0] }, { c: BigInt(sqz.H[1]), e: [0, 1] }, { c: BigInt(sqz.H[2]), e: [0, 0] }].filter(t => t.c), P.vars) || '0';
+      const G = DE.termsTex([{ c: BigInt(sqz.G[0]), e: [2, 0] }, { c: BigInt(sqz.G[1]), e: [1, 1] }, { c: BigInt(sqz.G[2]), e: [0, 2] }].filter(t => t.c), P.vars);
+      const k = sqz.k === '1' ? '' : sqz.k === '-1' ? '-' : sqz.k; const a = lin(sqz.L1), b = lin(sqz.L2); const nS = sqz.solutions.length;
+      Object.assign(C, { final: true, verdict: nS ? 'complete' : 'none', solutions: sqz.solutions,
+        cert: `The equation reads $${k}\\left(${G}\\right)^2 = ${H}$, and $${G} = ${sqz.sgn === '-1' ? '-' : ''}(${a})(${b})$. On the lines $${a} = 0$ and $${b} = 0$ it becomes an equation in one variable, solved exactly. Elsewhere both factors are nonzero integers, so $|${G}| \\ge m = \\max(|${a}|, |${b}|)$, while the right side is at most a constant times $m$ (write $${DE.varTex(P.vars[0])}, ${DE.varTex(P.vars[1])}$ in terms of the two factors). The square of the left side outgrows the right side once $m > ${sqz.M}$, and every pair of factor values with $m \\le ${sqz.M}$ was checked.` }); } }
   if (!C.final && !C.verdict && P.domain === 'Z' && P.eqs.length === 1 && P.vars.length === 2) { let d2 = null; try { d2 = DE.discSquare2(P); } catch (e) { console.warn('discriminant 2', e); }
     if (d2) { const v = DE.varTex(d2.v), w = DE.varTex(d2.w); const ut = cs => { const t = []; for (let k = cs.length - 1; k >= 0; k--) { const a = BigInt(cs[k]); if (!a) continue; const m = k === 0 ? '' : k === 1 ? w : `${w}^{${k}}`; const g = a < 0n ? -a : a; t.push((a < 0n ? '-' : t.length ? '+' : '') + (g === 1n && m ? '' : String(g)) + m); } return t.join(' ') || '0'; };
       const par = cs => cs.filter(x => x !== '0').length > 1 ? `(${ut(cs)})` : ut(cs);
@@ -2936,6 +2948,7 @@ function runExpo(X) {
   try { E.sqs = DE.xSquareSplit(X, { timeMs: 1500 }); } catch (e) { E.sqs = null; console.warn('square split', e); }
   try { E.lte = DE.xLteFamily(X); } catch (e) { E.lte = null; console.warn('LTE family', e); }
   try { E.onevar = DE.xOneVar(X); } catch (e) { E.onevar = null; console.warn('one variable', e); }
+  try { E.known = DE.xKnown(X); } catch (e) { E.known = null; console.warn('known exponential', e); }
   try { E.stormer = DE.xStormer(X); } catch (e) { E.stormer = null; console.warn('Stormer', e); }
   try { E.pf = E.stormer ? null : DE.xParityFactor(X); } catch (e) { E.pf = null; console.warn('parity factor', e); }
   E.mres = expoMordell(E);
@@ -3040,7 +3053,7 @@ function expoMordell(E) {
   for (const c of E.mplan.cases) if (!rows[c.K]) { let ob = null; try { ob = DE.xClassLocal(E.X, E.mplan.n, E.mplan.period, c.r, 800); } catch (e) { ob = null; } if (ob) { killed[c.K] = ob.m; rows[c.K] = []; } }
   const res = DE.xMordellSolve(E.X, E.mplan, rows); if (res) res.killed = killed; return res;
 }
-const expoSettled = () => { const E = S.X; return !!(E && ((E.cat && E.cat.settles) || (S.res.local && S.res.local.obstruction) || (E.mres && E.mres.solutions) || E.ln || (E.pillai && E.pillai.done) || (E.fbound && E.fbound.done) || E.onevar || E.sqs || E.lte)); };
+const expoSettled = () => { const E = S.X; return !!(E && ((E.cat && E.cat.settles) || (S.res.local && S.res.local.obstruction) || (E.mres && E.mres.solutions) || E.ln || (E.pillai && E.pillai.done) || (E.fbound && E.fbound.done) || E.onevar || E.sqs || E.lte || E.known)); };
 function expoSolutions() {
   const E = S.X; if (!E) return [];
   const seen = new Map(); const add = (v, src) => { const k = v.join(','); if (seen.has(k)) { seen.get(k).src.add(src); return; } if (DE.xVerify(E.X, v).ok) seen.set(k, { vals: v.map(String), src: new Set([src]) }); };
@@ -3054,6 +3067,7 @@ function expoSolutions() {
   if (E.onevar) E.onevar.solutions.forEach(v => add(v, 'complete'));
   if (E.sqs) E.sqs.solutions.forEach(v => add(v, 'complete'));
   if (E.lte) E.lte.sample.forEach(v => add(v, 'theorem'));
+  if (E.known) E.known.solutions.forEach(v => add(v, 'theorem'));
   if (E.search) E.search.solutions.forEach(v => add(v, 'search'));
   if (E.fam && E.fam.sample) E.fam.sample.forEach(v => add(v, 'complete'));
   return [...seen.values()];
@@ -3126,6 +3140,7 @@ function expoVerdict() {
   if (E.lte && !(r.local && r.local.obstruction)) { const L = E.lte, x = DE.varTex(L.x), y = DE.varTex(L.y), sg = L.e === '1' ? '+' : '-';
     return { b: 'complete', basis: 'verified', t: `Infinitely many solutions: $${x} = ${L.p}^j$, $${y} = (${L.A}^{${x}} ${sg} 1)/${L.k === '-1' ? '(-' + x + ')' : x}$ for every $j \\ge ${L.sample.some(v => v[E.X.vars.indexOf(L.x)] === '1') ? 0 : 1}$.`,
       cert: `Lifting the exponent: $${L.p}$ is an odd prime dividing $${L.A} ${sg} 1$ exactly ${L.vpA === 1 ? 'once' : L.vpA + ' times'}, so for odd $n$, $v_{${L.p}}(${L.A}^n ${sg} 1) = v_{${L.p}}(${L.A} ${sg} 1) + v_{${L.p}}(n) = ${L.vpA} + v_{${L.p}}(n)$. With $${x} = ${L.p}^j$ this is at least $j$, so $${x}$ divides $${L.A}^{${x}} ${sg} 1$ and $${y}$ is an integer. Members were checked against the constraints.` }; }
+  if (E.known && !(r.local && r.local.obstruction)) return { b: n ? 'complete' : 'none', basis: 'cited', relies: [E.known.relies], t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: E.known.text };
   if (E.sqs && !(r.local && r.local.obstruction)) return { b: n ? 'complete' : 'none', basis: 'verified', t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: 'Proof: ' + sqSplitText(E) };
   if (E.onevar && !(r.local && r.local.obstruction)) return { b: n ? 'complete' : 'none', basis: 'verified', t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: 'Proof: ' + oneVarText(E) };
   if (E.pillai && E.pillai.done) return { b: n ? 'complete' : 'none', basis: 'verified', t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: 'Proof: ' + expoPillaiText(E) };

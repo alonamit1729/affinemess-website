@@ -1545,6 +1545,43 @@ function squareValues(G, maxB = 200000n) {
 /* F(v, w) = A(w) v^2 + B(w) v + C(w) = 0 in two unknowns: the discriminant B^2 - 4AC = S(w)^2 G(w) (S from repeated
    rational roots) must make G(w) a square; squareValues finds those w; also w with A(w) = 0 or S(w) = 0. Each w is
    then solved exactly for v. Under Nonzero/Positive a common monomial factor is divided out first. */
+/* square squeeze: F(x, y) = e k G(x, y)^2 - H(x, y) with G a binary quadratic form that splits over Q into two
+   distinct linear factors, G = +-L1 L2 (L1, L2 primitive), and H of degree <= 1. On L1 = 0 or L2 = 0 the equation is
+   one-variable; off those lines |G| >= max(|L1|, |L2|) = m while |H| grows only linearly in m, so m is bounded. */
+function squareSqueeze(P, maxM = 3000) {
+  if (P.domain !== 'Z' || P.eqs.length !== 1 || P.vars.length !== 2) return null;
+  const F = fpFromTerms(P.eqs[0].terms); const top = [0n, 0n, 0n, 0n, 0n]; const low = [0n, 0n, 0n]; // top[i]: x^(4-i) y^i; low: x, y, 1
+  for (const [k, c] of F) { const [a, b] = fpExp(k); const d = a + b; if (d === 4) top[b] += c; else if (d === 1) low[a ? 0 : 1] += c; else if (d === 0) low[2] += c; else return null; }
+  if (top.every(c => !c)) return null;
+  const eps = (top.find(c => c) > 0n) ? 1n : -1n; let k = 0n; for (const c of top) k = bgcd(k, c); const q = top.map(c => c * eps / k);
+  // q = Gp^2, Gp = a x^2 + b x y + c y^2 primitive
+  let G = null; const sq = n => { if (n < 0n) return null; const r = isqrt(n); return r * r === n ? r : null; };
+  const tryG = (a, b, c) => { const e = [a * a, 2n * a * b, b * b + 2n * a * c, 2n * b * c, c * c]; return e.every((v, i) => v === q[i]) ? [a, b, c] : null; };
+  if (q[0]) { const a = sq(q[0]); if (a !== null && q[1] % (2n * a) === 0n) { const b = q[1] / (2n * a); if ((q[2] - b * b) % (2n * a) === 0n) G = tryG(a, b, (q[2] - b * b) / (2n * a)); } }
+  else if (q[2]) { const b = sq(q[2]); if (b !== null && q[3] % (2n * b) === 0n) G = tryG(0n, b, q[3] / (2n * b)); }
+  if (!G) return null; const [a, b, c] = G; const disc = b * b - 4n * a * c; const rd = sq(disc); if (rd === null || rd === 0n) return null;
+  // linear factors p x + r y
+  const prim = (u, v) => { const g = bgcd(u, v); u /= g; v /= g; if (u < 0n || (u === 0n && v < 0n)) { u = -u; v = -v; } return [u, v]; };
+  let L1, L2; if (a) { L1 = prim(2n * a, b + rd); L2 = prim(2n * a, b - rd); } else { L1 = [0n, 1n]; L2 = prim(b, c); } // a = 0: G = y (b x + c y)
+  const prod = [L1[0] * L2[0], L1[0] * L2[1] + L1[1] * L2[0], L1[1] * L2[1]]; const sgn = prod[0] === a && prod[1] === b && prod[2] === c ? 1n : (prod[0] === -a && prod[1] === -b && prod[2] === -c ? -1n : 0n); if (!sgn) return null;
+  // H = e k G^2 - F = -(low part); G^2 = H / (e k)
+  const h = low.map(v => -v); // e k G^2 = h0 x + h1 y + h2
+  const sols = []; const push = (x, y) => { const v = [R(x), R(y)]; if (verify(P, v).ok && !sols.some(t => t[0] === x && t[1] === y)) sols.push([x, y]); };
+  const lines = [];
+  for (const L of [L1, L2]) { const [p, r] = L; const dx = r, dy = -p; // (x, y) = t (r, -p)
+    const uni = [0n, 0n, 0n, 0n, 0n]; for (const [kk, cc] of F) { const [ex, ey] = fpExp(kk); uni[ex + ey] += cc * dx ** BigInt(ex) * dy ** BigInt(ey); }
+    const ur = uIntRoots(uni, true); if (ur.all) return null; for (const t of ur.roots) push(t * dx, t * dy); lines.push({ L: L.map(String), roots: ur.roots.map(String) }); }
+  // off the lines: m^2 <= |G|^2 = |H| / k <= (A m + |h2|) / k
+  const D = L1[0] * L2[1] - L1[1] * L2[0]; const ab = v => (v < 0n ? -v : v);
+  // x = (L2[1] u1 - L1[1] u2) / D, y = (-L2[0] u1 + L1[0] u2) / D with u1 = L1(x, y), u2 = L2(x, y)
+  const Kx = ab(L2[1]) + ab(L1[1]), Ky = ab(L2[0]) + ab(L1[0]);
+  const A = (ab(h[0]) * Kx + ab(h[1]) * Ky); // |H| <= (A m) / |D| + |h2|
+  // k m^2 |D| <= A m + |h2| |D|
+  let M = 0n; while (k * (M + 1n) * (M + 1n) * ab(D) <= A * (M + 1n) + ab(h[2]) * ab(D)) { M++; if (M > BigInt(maxM)) return null; }
+  for (let u1 = -M; u1 <= M; u1++) for (let u2 = -M; u2 <= M; u2++) { if (!u1 || !u2) continue; const nx = L2[1] * u1 - L1[1] * u2, ny = -L2[0] * u1 + L1[0] * u2; if (nx % D || ny % D) continue; push(nx / D, ny / D); }
+  sols.sort((s1, s2) => (s1[0] < s2[0] ? -1 : s1[0] > s2[0] ? 1 : s1[1] < s2[1] ? -1 : s1[1] > s2[1] ? 1 : 0));
+  return { G: G.map(String), k: String(k * eps), L1: L1.map(String), L2: L2.map(String), sgn: String(sgn), H: h.map(String), M: String(M), lines, solutions: sols.map(t => t.map(String)) };
+}
 function discSquare2(P) {
   if (P.domain !== 'Z' || P.eqs.length !== 1 || P.vars.length !== 2) return null;
   let F = fpFromTerms(P.eqs[0].terms); const n = 2; if (F.size < 2) return null;
@@ -1651,6 +1688,30 @@ function squareGapSystem(P) {
       if (verify(P, x.map(q => R(q))).ok && !sols.some(y => y.join() === x.join())) sols.push(x.map(String)); }
   }
   return { gaps: gaps.map(g => ({ w: P.vars[g.w], s: P.vars[g.s], L: g.L.map(t => ({ c: String(t.c), v: P.vars[t.i] })) })), branches, solutions: sols };
+}
+/* one equation in three unknowns, quadratic in V = v^k (k = 1, 2) with a constant leading coefficient: the
+   discriminant must be a square; when it is an even binary quartic a x^4 + b x^2 y^2 + c y^4 of rank 0 (evenQuartic),
+   its only rational points have x y = 0, which Nonzero/Positive rule out. */
+function discQuartic(P) {
+  if (P.domain !== 'Z' || P.eqs.length !== 1 || P.vars.length !== 3 || !(P.constraints.positive || P.constraints.nonzero)) return null;
+  const F = fpFromTerms(P.eqs[0].terms); const n = 3;
+  for (const v of [0, 1, 2]) for (const k of [2, 1]) {
+    const parts = [new Map(), new Map(), new Map()]; let bad = false;
+    for (const [key, c] of F) { const e = fpExp(key); if (e[v] % k || e[v] > 2 * k) { bad = true; break; } const e2 = e.slice(); e2[v] = 0; fpAddTo(parts[e[v] / k], fpKey(e2), c); }
+    if (bad || parts[2].size !== 1 || !fpIsConst(parts[2])) continue;
+    const D = fpAdd(fpMul(parts[1], parts[1]), fpScale(fpMul(parts[2], parts[0]), 4n), -1n); if (!D.size) continue;
+    const [x, y] = [0, 1, 2].filter(i => i !== v);
+    // D must be a x^4 + b x^2 y^2 + c y^4
+    const co = (ex, ey) => { const e = [0, 0, 0]; e[x] = ex; e[y] = ey; return D.get(fpKey(e)) || 0n; };
+    if ([...D.keys()].some(key => { const e = fpExp(key); return e[v] || !((e[x] === 4 && e[y] === 0) || (e[x] === 2 && e[y] === 2) || (e[x] === 0 && e[y] === 4)); })) continue;
+    const a = co(4, 0), b = co(2, 2), c = co(0, 4); if (!a || !c) continue;
+    const Q = buildProblem([`w^2 = ${a}*x^4 + ${b}*x^2*y^2 + ${c}*y^4`], { domain: 'Z', constraints: { positive: false } });
+    let eq = null; try { eq = evenQuartic(Q); } catch (e) { eq = null; }
+    if (!eq || eq.rank !== 0 || !eq.points) continue;
+    if (eq.points.some(pt => BigInt(pt[0]) !== 0n && BigInt(pt[1]) !== 0n)) continue; // a point with x y != 0: not this argument
+    return { v: P.vars[v], k, x: P.vars[x], y: P.vars[y], a: String(a), b: String(b), c: String(c), A: String([...parts[2].values()][0]), B: fpToTerms(parts[1]).map(t => ({ c: String(t.c), e: t.e })), C: fpToTerms(parts[0]).map(t => ({ c: String(t.c), e: t.e })), solutions: [] };
+  }
+  return null;
 }
 function upDivZ(a, b) { // exact division of integer polynomials, or null
   a = upTrim(a); b = upTrim(b); if (!b.length) return null; const q = new Array(Math.max(0, a.length - b.length + 1)).fill(0n); const r = a.slice();
@@ -3793,6 +3854,28 @@ function xPillai(X, opts = {}) {
 const LN_TABLE = (() => { const m = new Map(); for (const part of '2:5.3.3;4:2.2.3,11.5.3;7:1.2.3,181.32.3,3.2.4,5.2.5,181.8.5,11.2.7,181.2.15;8:0.2.3;11:4.3.3,58.15.3;12:2.2.4;13:70.17.3;15:7.4.3,1.2.4,7.2.6;16:0.2.4,4.2.5;17:8.3.4;18:3.3.3,15.3.5;19:18.7.3,22434.55.5;20:14.6.3;23:2.3.3,3.2.5,45.2.11;25:10.5.3;26:1.3.3,207.35.3;27:0.3.3;28:6.4.3,22.8.3,225.37.3,2.2.5,6.2.6,10.2.7,22.2.9,362.2.17;31:15.4.4,1.2.5,15.2.8;32:7.3.4,0.2.5,88.6.5;35:36.11.3;39:5.4.3,31.10.3,103.22.3,5.2.6;40:52.14.3;44:9.5.3;45:96.21.3,6.3.4;47:13.6.3,41.12.3,500.63.3,14.3.5,9.2.7;48:4.4.3,148.28.3,4.2.6;49:524.65.3,24.5.4;53:26.9.3,156.29.3,26.3.6;54:17.7.3;55:3.4.3,419.56.3,3.2.6;56:76.18.3,5.3.4;60:2.4.3,1586.136.3,14.4.4,50354.76.5,2.2.6,14.2.8;61:8.5.3;63:1.4.3,13537.568.3,31.4.5,1.2.6,31.2.10;64:0.4.3,0.2.6,8.2.7;65:4.3.4;67:110.23.3;71:21.8.3,35.6.4,46.3.7,21.2.9;72:12.6.3,3.3.4;74:985.99.3,13.3.5;76:7.5.3,1015.101.3;77:2.3.4;79:89.20.3,7.2.7;80:1.3.4;81:46.13.3,0.3.4;83:140.27.3;87:16.7.3,13.4.4,13.2.8;89:6.5.3;92:6.2.7,90.2.13;95:11.6.3,529.6.7;96:23.5.4;97:48.7.4;99:12.3.5;100:5.5.3,30.10.3,198.34.3,55.5.5'.split(';')) { const [d, rs] = part.split(':'); m.set(BigInt(d), rs.split(',').map(r => r.split('.').map(BigInt))); } return m; })();
 /* one exponent variable and nothing else: f(n) = sum_j c_j n^k_j (-1)^(e_j n) beta_j^n. In each parity class of n the
    largest beta with a nonzero polynomial coefficient dominates from an explicit N on, so every solution has n < N. */
+/* known exponential equations, matched by value: X agrees with a constant multiple of the catalog expression at sample
+   points, for some ordering of the variables (so renaming, swapping sides and scaling are recognized). */
+const X_KNOWN = [
+  { id: 'imo1990', n: 2, f: v => 2n ** v[0] + 1n - v[0] * v[0] * v[1], exp: [0], sols: [['1', '3'], ['3', '1']],
+    ref: 'imo1990', relies: 'IMO 1990 Problem 3: $n^2 \\mid 2^n + 1$ only for $n = 1, 3$',
+    text: v => `This is $${v[0]}^2 \\mid 2^{${v[0]}} + 1$ with quotient $${v[1]}$. By IMO 1990 Problem 3 the only such $${v[0]} \\ge 1$ are $1$ and $3$ (the least prime $p$ dividing $${v[0]}$ has $2^{2${v[0]}} \\equiv 1 \\pmod p$, so the order of $2$ divides $\\gcd(2${v[0]}, p - 1) = 2$ and $p = 3$; lifting the exponent then gives $v_3(2^{${v[0]}} + 1) = 1 + v_3(${v[0]}) \\ge 2 v_3(${v[0]})$, so $3 \\| ${v[0]}$; the harder half of the solution rules out any further prime factor), and $${v[0]} = 0$ fails.` },
+];
+function xKnown(X) {
+  if (X.hasFact || (X.fv || []).some(Boolean)) return null;
+  for (const K of X_KNOWN) { if (X.vars.length !== K.n) continue;
+    const perms = K.n === 2 ? [[0, 1], [1, 0]] : [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+    for (const pm of perms) { // catalog variable i is X variable pm[i]
+      if (!K.exp.every(i => X.ev[pm[i]])) continue;
+      let lam = null, ok = true;
+      for (let t = 0; t < 14 && ok; t++) { const cv = Array.from({ length: K.n }, (_, i) => BigInt(1 + ((t * (i + 3) + i * 5 + t * t) % 7))); const xv = new Array(K.n); pm.forEach((j, i) => { xv[j] = cv[i]; });
+        let a, b; try { a = xVal(X, xv); b = K.f(cv); } catch (e) { ok = false; break; }
+        if (b === 0n) { if (a !== 0n) ok = false; continue; } const r = R(a, b); if (!lam) lam = r; else if (r.n !== lam.n || r.d !== lam.d) ok = false; }
+      if (!ok || !lam || lam.n === 0n) continue;
+      const solutions = K.sols.map(sv => { const xv = new Array(K.n); pm.forEach((j, i) => { xv[j] = sv[i]; }); return xv; }).filter(xv => xVerify(X, xv).ok);
+      return { id: K.id, perm: pm, ref: K.ref, relies: K.relies, solutions, text: K.text(pm.map(j => varTex(X.vars[j]))) }; } }
+  return null;
+}
 function xOneVar(X) {
   if (X.vars.length !== 1 || !X.ev[0]) return null;
   if (X.terms.some(t => t.f.some(f => f.v !== undefined || f.fact))) return null;
@@ -3893,7 +3976,8 @@ function xSquareSplit(X, opts = {}) {
       // R(m) = 0 gives y = +-s b^m: zeros of R for m >= M must be found exactly (a one-variable exponential equation)
       const Rt = others.map(g => ({ c: g.c * g.beta ** BigInt(r), p: [g.k], f: g.beta > 1n ? [{ b: g.beta * g.beta, n: 0, m: 1 }] : [] }));
       let zeros = [];
-      if (Rt.length) { // in m, with the polynomial (2m + r)^k expanded
+      if (!Rt.some(t => t.c)) return null; // R = 0: y = +-s b^m for every m, infinitely many
+      { // in m, with the polynomial (2m + r)^k expanded
         const out = new Map(); const binom = (n, k) => { let b = 1n; for (let j = 0; j < k; j++) b = b * BigInt(n - j) / BigInt(j + 1); return b; };
         for (const t of Rt) for (let j = 0; j <= t.p[0]; j++) { const cj = t.c * binom(t.p[0], j) * 2n ** BigInt(j) * BigInt(r) ** BigInt(t.p[0] - j); if (!cj) continue; const key = j + '|' + (t.f.length ? t.f[0].b : 1); const o = out.get(key); if (o) o.c += cj; else out.set(key, { c: cj, p: [j], f: t.f }); }
         const terms = [...out.values()].filter(t => t.c);
@@ -5954,7 +6038,7 @@ return {
   xFactBound, xFactNotes, xFactSum, factBig, kempner,
   KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,
   grechukMatch, ggVerify, GRECHUK_CERTS, hilbertVerify, hilbertMatch, HILBERT_CERTS, hurwitzData, hurwitzTree, twoSquaresAll, sumSquaresReps, jacobiR4, gaussForm,
-  divSplit, subSolve, discSquare2, elimSolve, squareGapSystem, xLteFamily, squareValues, buildExpo, xVal, xVerify, lnTable: D => (LN_TABLE.get(BigInt(D)) || []).map(r => r.slice()), xOneVar, xSquareSplit, xClassLocal, xSearch, xLocal, xPillai, xPillaiShape, xMordellPlan, xMordellSolve, xCatalan, xNotes, xCodeFor, xTex, xText,
+  divSplit, subSolve, discSquare2, elimSolve, discQuartic, squareSqueeze, squareGapSystem, xLteFamily, squareValues, buildExpo, xVal, xVerify, lnTable: D => (LN_TABLE.get(BigInt(D)) || []).map(r => r.slice()), xOneVar, xKnown, xSquareSplit, xClassLocal, xSearch, xLocal, xPillai, xPillaiShape, xMordellPlan, xMordellSolve, xCatalan, xNotes, xCodeFor, xTex, xText,
   ruleFind, ruleVerify, ruleSolve, binomialSolve, binomialSystem, famConstrain, famMember, famTex, tunnellCounts, nonCongruent, sqClass,
   curveForm, smoothCheck, cubicAnalysis, cubicThird, cubicGroup, cubicWeierstrass, shTorsion, fEval, primT, cubicReport, weierTex, cubicSlices,
 };
