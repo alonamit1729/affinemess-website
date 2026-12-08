@@ -606,6 +606,60 @@ function cmpArr(a, b) { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) re
 function evalTermsIntPartial(ts, x, skip) { let s = 0n; for (const t of ts) { let v = t.c; for (let i = 0; i < x.length; i++) if (i !== skip && t.e[i]) v *= x[i] ** BigInt(t.e[i]); s += v; } return s; }
 
 /* Complete enumeration when the region is provably bounded */
+/* Solve one equation completely by the quick complete methods (used on the cases of a split). Returns
+   { solutions: [[string]], how } over P.vars, or null when no method settles it. Constraints: only the sign ones. */
+function subSolve(P, depth = 0, deadline = Date.now() + 3000) {
+  if (!P || !P.ok || P.domain !== 'Z' || P.eqs.length !== 1 || Date.now() > deadline) return null;
+  const eq = P.eqs[0], n = P.vars.length;
+  const keep = sols => sols.filter(v => verify(P, v.map(x => R(BigInt(x)))).ok);
+  if (!eq.terms.length) return null; // 0 = 0: everything solves it
+  if (n === 1) { const c = []; for (const t of eq.terms) c[t.e[0]] = (c[t.e[0]] || 0n) + t.c; for (let k = 0; k < c.length; k++) c[k] = c[k] || 0n; const rr = uIntRoots(c, true); if (!rr || !rr.roots) return null; return { solutions: keep(rr.roots.map(r => [String(r)])), how: 'roots' }; }
+  if (eq.terms.every(t => tdeg(t) === 0)) return { solutions: [], how: 'constant' };
+  try { const b = boundedBox(P); if (b) { const r = enumerateBox(P, b, { timeMs: 1500 }); if (r && r.solutions) return { solutions: r.solutions, how: 'box' }; } } catch (e) { /* next */ }
+  try { const ps = prodSplit(P); if (ps && ps.solutions) return { solutions: keep(ps.solutions), how: 'product' }; } catch (e) { /* next */ }
+  try { const fs = formSplit(P); if (fs && fs.solutions) return { solutions: keep(fs.solutions), how: 'form' }; } catch (e) { /* next */ }
+  if (n === 2 && eq.deg === 2) { try { const cl = classify(P); const bq = cl.fam.find(f => f.id === 'binquad');
+    if (bq) { const r = solveBinQuad(bq.data, {}); if (r && r.kind === 'finite' && !(r.families || []).length && !r.infinite) {
+      const sols = r.points.map(pt => { const v = ['0', '0']; v[bq.data.i] = String(pt[0]); v[bq.data.j] = String(pt[1]); return v; }); return { solutions: keep(sols), how: 'binquad' }; } } } catch (e) { /* next */ } }
+  if (P.constraints.positive || P.constraints.nonneg) { try { const ob = orderBound(P, { timeMs: 1500 }); if (ob && ob.solutions) return { solutions: ob.solutions, how: 'order' }; } catch (e) { /* next */ } }
+  if (depth < 3) { const ds = divSplit(P, depth + 1, deadline); if (ds) return { solutions: ds.solutions, how: 'divides' }; }
+  return null;
+}
+/* a variable v that divides every nonconstant term divides the constant N: v runs over the divisors of N, and each
+   case is an equation in the other variables, solved by subSolve. */
+function divSplit(P, depth = 0, deadline = Date.now() + 4000) {
+  if (!P || !P.ok || P.domain !== 'Z' || P.eqs.length !== 1) return null;
+  const eq = P.eqs[0], n = P.vars.length; if (n < 2 || n > 6) return null;
+  const c0 = eq.terms.find(t => tdeg(t) === 0); if (!c0) return null; const N = babs(c0.c);
+  const nc = eq.terms.filter(t => tdeg(t) > 0);
+  const cons = P.constraints || {};
+  for (let v = 0; v < n; v++) {
+    if (!nc.every(t => t.e[v] > 0)) continue;
+    const ds = divisors(N); if (!ds || ds.length > 200) continue;
+    const vals = []; for (const d of ds) for (const s of [d, -d]) { if ((cons.positive && s <= 0n) || (cons.nonneg && s < 0n)) continue; vals.push(s); }
+    const others = P.vars.filter((_, i) => i !== v); const cases = []; const sols = []; let ok = true;
+    for (const val of vals) {
+      if (Date.now() > deadline) { ok = false; break; }
+      const m = new Map();
+      for (const t of eq.terms) { const e = t.e.filter((_, i) => i !== v); const k = e.join(','); m.set(k, (m.get(k) || 0n) + t.c * val ** BigInt(t.e[v])); }
+      const terms = [...m].filter(([, c]) => c).map(([k, c]) => ({ c, e: k.split(',').map(Number) }));
+      let res;
+      if (!terms.length) { ok = false; break; } // every value of the others works
+      if (terms.every(t => tdeg(t) === 0)) res = { solutions: [], how: 'constant' };
+      else {
+        const P2 = buildProblem([termsText(terms, others) + ' = 0'], { domain: 'Z', constraints: { positive: !!cons.positive, nonneg: !!cons.nonneg, nonzero: !!cons.nonzero } });
+        if (!P2.ok || P2.vars.some(x => !others.includes(x))) { ok = false; break; }
+        res = subSolve(P2, depth, deadline); if (!res) { ok = false; break; }
+        res = { how: res.how, solutions: res.solutions.map(w => others.map(x => { const j = P2.vars.indexOf(x); return j < 0 ? null : w[j]; })) };
+        if (res.solutions.some(w => w.includes(null))) { ok = false; break; } // a variable that dropped out is free
+      }
+      cases.push({ v: String(val), how: res.how, count: res.solutions.length });
+      for (const w of res.solutions) { const full = []; let j = 0; for (let i = 0; i < n; i++) full.push(i === v ? String(val) : w[j++]); if (verify(P, full.map(x => R(BigInt(x)))).ok && !sols.some(u => u.join() === full.join())) sols.push(full); }
+    }
+    if (ok) return { v: P.vars[v], N: String(N), cases, solutions: sols };
+  }
+  return null;
+}
 function boundedBox(P) {
   if (P.eqs.length !== 1 || P.domain !== 'Z') return null;
   const eq = P.eqs[0]; const c0 = eq.terms.find(t => tdeg(t) === 0); const nc = eq.terms.filter(t => tdeg(t) > 0);
@@ -1151,6 +1205,34 @@ function fpDivLin(E, n, i, r) {
   return Q;
 }
 // one leftover equation with a linear factor x_i - a x_j (or x_i): continue with the other factor
+/* E = a (G^2 + b G + c) with G a polynomial of degree >= 1 (approximate square root): E = 0 splits into G = r for the
+   rational roots r of t^2 + b t + c. Returns [{G, r: [num, den]}] branch polynomials den*G - num, or null. */
+function fpQuadraticIn(E, n) {
+  if (E.size < 2) return null; const d = fpDeg(E); if (d < 2 || d % 2) return null;
+  const cmp = (a, b) => { const ea = fpExp(a), eb = fpExp(b); const da = ea.reduce((p, q) => p + q, 0), db = eb.reduce((p, q) => p + q, 0); if (da !== db) return db - da; for (let i = 0; i < n; i++) if (ea[i] !== eb[i]) return eb[i] - ea[i]; return 0; };
+  const lead = A => [...A.keys()].sort(cmp)[0]; const degK = k => fpExp(k).reduce((p, q) => p + q, 0);
+  let g = 0n; for (const v of E.values()) g = bgcd(g, v < 0n ? -v : v); const k0 = lead(E); if (E.get(k0) < 0n) g = -g;
+  const S = fpScale(E, 1n); for (const [k, v] of S) S.set(k, v / g);
+  const e0 = fpExp(k0), c0 = S.get(k0); if (e0.some(x => x % 2) || !isSquare(c0)) return null;
+  const dG = d / 2; const gl = new Map([[fpKey(e0.map(x => x / 2)), isqrt(c0)]]);
+  let G = gl, rem = fpAdd(S, fpMul(G, G), -1n); const two = fpScale(gl, 2n), [kL] = [...two.keys()], eL = fpExp(kL), cL = two.get(kL);
+  for (let it = 0; it < 400 && rem.size; it++) {
+    const kr = lead(rem); if (degK(kr) <= dG) break;
+    const er = fpExp(kr), cr = rem.get(kr); if (er.some((x, i) => x < eL[i]) || cr % cL) return null;
+    const q = new Map([[fpKey(er.map((x, i) => x - eL[i])), cr / cL]]);
+    G = fpAdd(G, q); rem = fpAdd(S, fpMul(G, G), -1n);
+  }
+  if (rem.size && degK(lead(rem)) > dG) return null;
+  // rem = b G + c
+  const cG = G.get(lead(G)); const bnum = rem.get(lead(G)) || 0n;
+  // b = bnum / cG must make rem - b G constant
+  const R2 = fpAdd(fpScale(rem, cG), fpScale(G, bnum), -1n); if (!fpIsConst(R2)) return null;
+  const cnum = R2.size ? [...R2.values()][0] : 0n; // cG * c
+  // t^2 + (bnum/cG) t + cnum/cG = 0  <=>  cG t^2 + bnum t + cnum = 0
+  const roots = uRatRoots([cnum, bnum, cG]); if (!roots) return null;
+  if (fpIsConst(G)) return null;
+  return { G, roots: roots.map(r => [r.n, r.d]) };
+}
 function famLinFactor(cl, n) {
   if (cl.eqs.length !== 1) return []; const E = cl.eqs[0]; if (fpDeg(E) < 2) return []; const us = fpUsed(E, n); const out = [];
   for (const i of us) for (const j of [-1, ...us]) { if (j === i) continue;
@@ -1176,6 +1258,9 @@ function familyFinder(P, opts = {}) {
     const dv = famDivide(P, cl); if (dv) { const pd = famPell(P, dv, Math.min(deadline, Date.now() + 400)); if (pd) return Object.assign({ method: 'pell', depth, divide: dv.divide }, pd); }
     return null; };
   let hit = tryCl(famClose(eqs0, n, as0), 0); if (hit) return hit;
+  if (eqs0.length === 1) { const qi = fpQuadraticIn(eqs0[0], n); // E = a(G - r1)(G - r2): try each branch G = r
+    if (qi) for (const [rn, rd] of qi.roots) { const B = fpAdd(fpScale(qi.G, rd), fpConst(n, rn), -1n); const h = tryCl(famClose([B], n, as0), 0);
+      if (h) return Object.assign(h, { branch: { G: fpToTerms(qi.G), r: rd === 1n ? String(rn) : rn + '/' + rd } }); } }
   const subs = famSubs(n);
   for (const s1 of subs) { if (Date.now() > deadline) break; const a1 = famApplySub(eqs0, as0, n, s1); if (!a1) continue; const c1 = famClose(a1.eqs, n, a1.assign); hit = tryCl(c1, 1); if (hit) return Object.assign(hit, { subs: [s1] }); }
   { // x_i^d + x_j^d with equal coefficients (d odd): x_j = b - x_i lowers the degree; two such pairs can leave a Pell equation
@@ -2919,12 +3004,17 @@ function codeFor(P, cls) {
   if (cubD && P.domain === 'Z' && P.eqs.length === 1) { // already a long Weierstrass equation in the user's variables: Sage's integral points are the answer
     const cf = curveForm(P); if (cf && !cf.homog) for (const [iY, iX] of [[cf.idx[1], cf.idx[0]], [cf.idx[0], cf.idx[1]]]) {
       const co = (ex, ey) => { let c = 0n; for (const t of eq.terms) if (t.e[iX] === ex && t.e[iY] === ey && t.e.every((e, k) => k === iX || k === iY || !e)) c += t.c; return c; };
-      const sY = co(0, 2); if (sY !== 1n && sY !== -1n) continue;
+      const sY = co(0, 2); if (!sY) continue;
       const okShape = eq.terms.every(t => { const ex = t.e[iX], ey = t.e[iY]; return [[0, 2], [1, 1], [0, 1], [3, 0], [2, 0], [1, 0], [0, 0]].some(([a, b]) => a === ex && b === ey); });
-      if (!okShape || sY * co(3, 0) !== -1n) continue;
-      const a1 = sY * co(1, 1), a3 = sY * co(0, 1), a2 = -sY * co(2, 0), a4 = -sY * co(1, 0), a6 = -sY * co(0, 0);
-      const ord = vars.map((_, k) => (k === iX ? 'P[0]' : k === iY ? 'P[1]' : '0'));
-      sage += `\n${sage.includes('def rank_and_basis') ? '' : '\n' + SAGE_MW}\n# The equation is already the Weierstrass equation y^2 + a1 xy + a3 y = x^3 + a2 x^2 + a4 x + a6 with x = ${vars[iX]}, y = ${vars[iY]},\n# so its integer solutions are exactly the integral points of this curve.\nE2 = EllipticCurve([${a1}, ${a2}, ${a3}, ${a4}, ${a6}])\nprint("Integral points by elliptic logarithms (Sage's integral_points), from a proven rank and basis:")\npts = proven_integral_points(E2, both_signs=True)\nif UNPROVEN: print("The list below is NOT proven complete.")\nprint("SOLUTIONS", [(${ord.join(', ')}) for P in pts])`;
+      if (!okShape || !co(3, 0)) continue;
+      // A y^2 + a1' xy + a3' y = c3 x^3 + a2' x^2 + a4' x + a6'; X = A c3 x, Y = A^2 c3 y times A^3 c3^2 gives an integral Weierstrass model
+      const A = sY, c3 = -co(3, 0), u = A * c3, w = A * A * c3;
+      const a1 = co(1, 1), a3 = co(0, 1) * A * c3, a2 = -co(2, 0) * A, a4 = -co(1, 0) * A * A * c3, a6 = -co(0, 0) * A * A * A * c3 * c3;
+      const scaled = u !== 1n || w !== 1n;
+      const ord = vars.map((_, k) => (k === iX ? (scaled ? `P[0]/(${u})` : 'P[0]') : k === iY ? (scaled ? `P[1]/(${w})` : 'P[1]') : '0'));
+      const intro = scaled ? `# With X = ${u}*${vars[iX]} and Y = ${w}*${vars[iY]} (multiplying the equation by ${A * A * A * c3 * c3}), the equation becomes the integral Weierstrass equation\n# Y^2 + a1 XY + a3 Y = X^3 + a2 X^2 + a4 X + a6. Every integer solution gives an integral point (X, Y), so the integer\n# solutions are the integral points with X divisible by ${u} and Y divisible by ${w}.` : `# The equation is already the Weierstrass equation y^2 + a1 xy + a3 y = x^3 + a2 x^2 + a4 x + a6 with x = ${vars[iX]}, y = ${vars[iY]},\n# so its integer solutions are exactly the integral points of this curve.`;
+      const keep = scaled ? ` if P[0] % (${u}) == 0 and P[1] % (${w}) == 0` : '';
+      sage += `\n${sage.includes('def rank_and_basis') ? '' : '\n' + SAGE_MW}\n${intro}\nE2 = EllipticCurve([${a1}, ${a2}, ${a3}, ${a4}, ${a6}])\nprint("Integral points by elliptic logarithms (Sage's integral_points), from a proven rank and basis:")\npts = proven_integral_points(E2, both_signs=True)\nif UNPROVEN: print("The list below is NOT proven complete.")\nprint("SOLUTIONS", [(${ord.join(', ')}) for P in pts${keep}])`;
       about = 'An elliptic curve already in Weierstrass form in your variables. The Sage code computes rank and generators, then every integral point by elliptic logarithms (integral_points), which are exactly the integer solutions; its SOLUTIONS line can certify the list here.';
       break;
     }
@@ -3217,7 +3307,7 @@ function xFactBound(X, opts = {}) {
   const F = X.vars.map((_, i) => i).filter(i => X.fv && X.fv[i]);
   if (F.length !== 1) return { done: false, why: F.length ? 'more than one factorial variable' : 'no factorial' };
   const n = F[0];
-  if (X.terms.some(t => t.p[n] || t.f.some(f => !f.fact || f.n !== n))) return { done: false, why: 'the factorial variable also occurs outside its factorial' };
+  if (X.terms.some(t => t.p[n] || t.f.some(f => !f.fact || f.n !== n))) { const r = xFactExp(X, n, deadline); if (r) return r; return { done: false, why: 'the factorial variable also occurs outside its factorial' }; }
   const Q = X.vars.map((_, i) => i).filter(i => i !== n); if (Q.length > 1) return { done: false, why: 'more than one other variable' };
   const y = Q[0], rest = X.terms.filter(t => !t.f.length);
   const g = (yy, m) => { let s = 0n; for (const t of rest) s += t.c * (y === undefined ? 1n : BigInt(yy) ** BigInt(t.p[y])); return ((s % BigInt(m)) + BigInt(m)) % BigInt(m); };
@@ -3239,6 +3329,52 @@ function xFactBound(X, opts = {}) {
     for (const r of uIntRoots(c).roots) { vals[y] = r; if (xVerify(X, vals).ok) sols.push(vals.map(String)); }
   }
   return { done: true, m: best.m, K: best.K, n: X.vars[n], y: y === undefined ? null : X.vars[y], lo, sols };
+}
+/* n! together with one exponent variable k (b^k terms, no other unknown): for n >= K(m) the factorial terms vanish mod m,
+   and if the rest has roots mod m only at exponents k before the powers mod m start repeating, k is one of finitely many
+   values; each then leaves an equation in n! alone. Each n < K(m) leaves a one-variable exponential equation (xOneVar). */
+function xFactExp(X, n, deadline) {
+  const Q = X.vars.map((_, i) => i).filter(i => i !== n); if (Q.length !== 1) return null; const k = Q[0];
+  if (!X.ev[k] || X.fv[k]) return null;
+  if (X.terms.some(t => t.p.some(Boolean) || t.f.some(f => !f.fact && (f.v !== undefined || f.n !== k)) || t.f.some(f => f.fact && f.n !== n))) return null;
+  if (X.terms.some(t => t.f.some(f => f.fact) && t.f.some(f => !f.fact))) return null; // a product n!·b^k: not this method
+  const rest = X.terms.filter(t => !t.f.some(f => f.fact));
+  const restMod = (kk, m) => { let s = 0n; const M = BigInt(m); for (const t of rest) { let v = t.c % M; for (const f of t.f) v = v * modpow(f.b, BigInt(f.m) * BigInt(kk), M) % M; s += v; } return ((s % M) + M) % M; };
+  const bases = [...new Set(rest.flatMap(t => t.f.map(f => f.b)))];
+  let best = null;
+  for (let m = 2; m <= 400; m++) {
+    const K = kempner(m); if (best && K >= best.K) continue;
+    const M = BigInt(m), seen = new Map(); let pre = -1, T = 0;
+    for (let j = 0; j < 4 * m + 4; j++) { const key = bases.map(b => modpow(b, BigInt(j), M)).join(','); if (seen.has(key)) { pre = seen.get(key); T = j - pre; break; } seen.set(key, j); }
+    if (pre < 0) continue;
+    const roots = []; for (let j = 0; j < pre + T; j++) if (restMod(j, m) === 0n) roots.push(j);
+    if (roots.some(j => j >= pre)) continue;
+    best = { m, K, pre, T, S: roots };
+    if (K <= 4) break;
+  }
+  if (!best) return null;
+  const sols = []; const lo = X.constraints.positive ? 1 : 0;
+  const add = v => { const w = v.map(BigInt); if (xVerify(X, w).ok && !sols.some(u => u.join() === v.join())) sols.push(v.map(String)); };
+  // n < K: one-variable exponential equations in k
+  for (let nn = lo; nn < best.K; nn++) {
+    if (Date.now() > deadline) return { done: false, why: 'out of time' };
+    const F = factBig(nn); const terms = X.terms.map(t => { let c = t.c; const f = []; for (const q of t.f) { if (q.fact) c *= F ** BigInt(q.m); else f.push({ b: q.b, n: 0, m: q.m }); } return { c, p: [0], f }; });
+    const merged = new Map(); for (const t of terms) { const key = t.f.map(q => q.b + '^' + q.m).sort().join('*'); const o = merged.get(key); if (o) o.c += t.c; else merged.set(key, t); }
+    const T1 = [...merged.values()].filter(t => t.c !== 0n);
+    if (!T1.length) return null; // every k works for this n
+    const X1 = { vars: [X.vars[k]], ev: [true], fv: [false], terms: T1, constraints: Object.assign({}, X.constraints) };
+    if (!T1.some(t => t.f.length)) continue; // a nonzero constant: no k
+    const r = xOneVar(X1); if (!r) return null;
+    for (const [kk] of r.solutions) { const v = []; v[n] = nn; v[k] = kk; add(v); }
+  }
+  // n >= K: k in S, then a polynomial in u = n!
+  for (const kk of best.S) {
+    const c = []; for (const t of X.terms) { let co = t.c, e = 0; for (const q of t.f) { if (q.fact) e += q.m; else co *= q.b ** (BigInt(q.m) * BigInt(kk)); } c[e] = (c[e] || 0n) + co; }
+    for (let j = 0; j < c.length; j++) c[j] = c[j] || 0n;
+    if (c.every(z => z === 0n)) return null;
+    for (const u of uIntRoots(c).roots) { if (u < 1n) continue; let f = 1n, nn = 0; while (f < u) { nn++; f *= BigInt(nn); } if (f === u) for (const n2 of nn <= 1 ? [0, 1] : [nn]) if (n2 >= best.K) { const v = []; v[n] = n2; v[k] = kk; add(v); } }
+  }
+  return { done: true, kind: 'exp', m: best.m, K: best.K, pre: best.pre, T: best.T, S: best.S, n: X.vars[n], k: X.vars[k], y: null, lo, sols };
 }
 /* what is known about factorial equations of a recognized shape */
 function xFactNotes(X) {
@@ -3464,6 +3600,126 @@ function xPillai(X, opts = {}) {
 // x^2 + D = y^(n + c), 2 <= D <= 100, n >= 0 an exponent variable, c >= 2: every solution with exponent >= 3 is in the table of
 // Bugeaud–Mignotte–Siksek (2006, Theorem 1; |x|, |y|, exponent); exponent 2 is (y - x)(y + x) = D.
 const LN_TABLE = (() => { const m = new Map(); for (const part of '2:5.3.3;4:2.2.3,11.5.3;7:1.2.3,181.32.3,3.2.4,5.2.5,181.8.5,11.2.7,181.2.15;8:0.2.3;11:4.3.3,58.15.3;12:2.2.4;13:70.17.3;15:7.4.3,1.2.4,7.2.6;16:0.2.4,4.2.5;17:8.3.4;18:3.3.3,15.3.5;19:18.7.3,22434.55.5;20:14.6.3;23:2.3.3,3.2.5,45.2.11;25:10.5.3;26:1.3.3,207.35.3;27:0.3.3;28:6.4.3,22.8.3,225.37.3,2.2.5,6.2.6,10.2.7,22.2.9,362.2.17;31:15.4.4,1.2.5,15.2.8;32:7.3.4,0.2.5,88.6.5;35:36.11.3;39:5.4.3,31.10.3,103.22.3,5.2.6;40:52.14.3;44:9.5.3;45:96.21.3,6.3.4;47:13.6.3,41.12.3,500.63.3,14.3.5,9.2.7;48:4.4.3,148.28.3,4.2.6;49:524.65.3,24.5.4;53:26.9.3,156.29.3,26.3.6;54:17.7.3;55:3.4.3,419.56.3,3.2.6;56:76.18.3,5.3.4;60:2.4.3,1586.136.3,14.4.4,50354.76.5,2.2.6,14.2.8;61:8.5.3;63:1.4.3,13537.568.3,31.4.5,1.2.6,31.2.10;64:0.4.3,0.2.6,8.2.7;65:4.3.4;67:110.23.3;71:21.8.3,35.6.4,46.3.7,21.2.9;72:12.6.3,3.3.4;74:985.99.3,13.3.5;76:7.5.3,1015.101.3;77:2.3.4;79:89.20.3,7.2.7;80:1.3.4;81:46.13.3,0.3.4;83:140.27.3;87:16.7.3,13.4.4,13.2.8;89:6.5.3;92:6.2.7,90.2.13;95:11.6.3,529.6.7;96:23.5.4;97:48.7.4;99:12.3.5;100:5.5.3,30.10.3,198.34.3,55.5.5'.split(';')) { const [d, rs] = part.split(':'); m.set(BigInt(d), rs.split(',').map(r => r.split('.').map(BigInt))); } return m; })();
+/* one exponent variable and nothing else: f(n) = sum_j c_j n^k_j (-1)^(e_j n) beta_j^n. In each parity class of n the
+   largest beta with a nonzero polynomial coefficient dominates from an explicit N on, so every solution has n < N. */
+function xOneVar(X) {
+  if (X.vars.length !== 1 || !X.ev[0]) return null;
+  if (X.terms.some(t => t.f.some(f => f.v !== undefined || f.fact))) return null;
+  const neg = X.terms.some(t => t.f.some(f => f.b < 0n && f.m % 2));
+  const classes = [];
+  for (const r of neg ? [0, 1] : [null]) {
+    const by = new Map(); // beta -> poly coefficients in n (index = power)
+    for (const t of X.terms) {
+      let beta = 1n, sg = 1n;
+      for (const f of t.f) { const ab = f.b < 0n ? -f.b : f.b; beta *= ab ** BigInt(f.m); if (f.b < 0n && f.m % 2 && r === 1) sg = -sg; }
+      const k = t.p[0] || 0; const P = by.get(beta) || []; while (P.length <= k) P.push(0n); P[k] += sg * t.c; by.set(beta, P);
+    }
+    for (const [b, P] of by) { while (P.length && P[P.length - 1] === 0n) P.pop(); if (!P.length) by.delete(b); }
+    const bs = [...by.keys()].sort((a, b) => (a < b ? 1 : a > b ? -1 : 0));
+    if (!bs.length) return null; // identically zero on a class: every n there solves it (not this method)
+    const top = bs[0], Pt = by.get(top);
+    if (top === 0n) return null;
+    // n0: beyond it the top polynomial has no root and |Pt(n)| >= 1 (an integer)
+    let n0 = 1n; { const cb = Pt.slice(0, -1).reduce((a, c) => a + (c < 0n ? -c : c), 0n); const lc = Pt[Pt.length - 1]; n0 = cb / (lc < 0n ? -lc : lc) + 2n; }
+    let N = n0, why = '';
+    if (bs.length > 1) {
+      const b2 = bs[1]; let C = 0n, K = 0;
+      for (const b of bs.slice(1)) by.get(b).forEach((c, k) => { C += c < 0n ? -c : c; if (c && k > K) K = k; });
+      // for n >= N: C n^K b2^n < top^n, and n^K (b2/top)^n decreases once n > K / ln(top/b2)
+      const mono = Math.ceil(K / Math.log(Number(top) / Number(b2))) + 1;
+      if (BigInt(mono) > N) N = BigInt(mono);
+      let guard = 0; while (!(C * N ** BigInt(K) * b2 ** N < top ** N)) { N++; if (++guard > 5000) return null; }
+      why = { C: String(C), K, b2: String(b2) };
+    } else if (top === 1n) { /* a polynomial in n: n0 bounds its roots */ }
+    classes.push({ r, top: String(top), N: Number(N), Pt: Pt.map(String), why });
+  }
+  const Nmax = Math.max(...classes.map(c => c.N)); if (Nmax > 5000) return null;
+  const sols = []; const lo = X.constraints.positive ? 1 : 0;
+  for (let n = lo; n < Nmax; n++) { const v = [BigInt(n)]; if (xVerify(X, v).ok) sols.push([String(n)]); }
+  return { classes, N: Nmax, solutions: sols };
+}
+/* x_i = L*m + r: the same equation in m (same variable slot). Exponent bases b become b^L times a constant b^r;
+   polynomial powers of x_i expand. Returns null for variable bases raised to x_i. Constraints are dropped (a check on the
+   result covers every m >= 0, a superset). */
+function xSubstClass(X, i, L, r) {
+  const Lb = BigInt(L), rb = BigInt(r); const out = new Map();
+  const binom = (n, k) => { let b = 1n; for (let j = 0; j < k; j++) b = b * BigInt(n - j) / BigInt(j + 1); return b; };
+  for (const t of X.terms) {
+    if (t.f.some(f => f.n === i && (f.v !== undefined || f.fact))) return null;
+    let c = t.c; const f2 = [];
+    for (const f of t.f) {
+      if (f.n !== i) { f2.push(Object.assign({}, f)); continue; }
+      c *= f.b ** (BigInt(f.m) * rb); const nb = f.b ** Lb; if (nb !== 1n) f2.push({ b: nb, n: i, m: f.m });
+    }
+    const k = t.p[i] || 0;
+    for (let j = 0; j <= k; j++) { // (L m + r)^k = sum binom(k, j) L^j r^(k-j) m^j
+      const cj = c * binom(k, j) * Lb ** BigInt(j) * rb ** BigInt(k - j); if (!cj) continue;
+      const p = t.p.slice(); p[i] = j; const key = p.join(',') + '|' + f2.map(f => (f.b !== undefined ? f.b : 'v' + f.v) + '^' + f.n + '^' + f.m).sort().join('*');
+      const o = out.get(key); if (o) o.c += cj; else out.set(key, { c: cj, p, f: f2.map(f => Object.assign({}, f)) });
+    }
+  }
+  const terms = [...out.values()].filter(t => t.c !== 0n);
+  return Object.assign({}, X, { terms, constraints: { positive: false, nonneg: false, nonzero: false, primitive: false, distinct: false } });
+}
+/* is the class x_i = r (mod L) impossible modulo some m? */
+function xClassLocal(X, i, L, r, timeMs) {
+  const X2 = xSubstClass(X, i, L, r); if (!X2) return null;
+  if (!X2.terms.length) return null;
+  const lc = xLocal(X2, { timeMs: timeMs || 600 });
+  return lc.obstruction ? { L, r, m: lc.obstruction.m } : null;
+}
+/* y^2 = G(x) with one exponent variable x (and powers of x): for x = 2m + r where the top term c*b^x has c*b^r = s^2,
+   (y - s b^m)(y + s b^m) = R(m) bounds m once s b^m outgrows R; the other class is closed by a congruence. */
+function xSquareSplit(X, opts = {}) {
+  const deadline = Date.now() + (opts.timeMs || 2000);
+  if (X.vars.length !== 2) return null;
+  const xi = X.ev.findIndex(Boolean); if (xi < 0 || X.ev.filter(Boolean).length !== 1) return null; const yi = 1 - xi;
+  if (X.fv && X.fv.some(Boolean)) return null;
+  const ty = X.terms.filter(t => t.p[yi]); if (ty.length !== 1 || ty[0].p[yi] !== 2 || ty[0].f.length || ty[0].p[xi]) return null;
+  const sy = ty[0].c; if (sy !== 1n && sy !== -1n) return null;
+  if (X.terms.some(t => t.f.some(f => f.v !== undefined || f.n !== xi))) return null;
+  const G = X.terms.filter(t => t !== ty[0]).map(t => ({ c: -sy * t.c, k: t.p[xi] || 0, beta: t.f.reduce((a, f) => a * f.b ** BigInt(f.m), 1n), neg: t.f.some(f => f.b < 0n) }));
+  if (G.some(g => g.neg || g.beta < 1n)) return null;
+  const top = G.reduce((a, g) => g.beta > a ? g.beta : a, 1n); if (top < 2n) return null;
+  const topT = G.filter(g => g.beta === top); if (topT.length !== 1 || topT[0].k) return null;
+  const c0 = topT[0].c; if (c0 <= 0n) return null;
+  const lo = X.constraints.positive ? 1 : 0;
+  const classes = [], sols = [];
+  const Gval = x => G.reduce((a, g) => a + g.c * BigInt(x) ** BigInt(g.k) * g.beta ** BigInt(x), 0n);
+  const addX = x => { const v = Gval(x); if (v < 0n) return; const y = isqrt(v); if (y * y !== v) return; for (const yy of y ? [y, -y] : [y]) { const w = []; w[xi] = BigInt(x); w[yi] = yy; if (xVerify(X, w).ok && !sols.some(u => u[xi] === String(x) && u[yi] === String(yy))) sols.push(w.map(String)); } };
+  for (const r of [0, 1]) {
+    if (Date.now() > deadline) return null;
+    const cr = c0 * top ** BigInt(r), sq = isqrt(cr);
+    if (sq * sq === cr) { // (y - s b^m)(y + s b^m) = R(m), b = top
+      // R(m) = sum of the other terms at x = 2m + r: bases beta^2 < top needed so that s*top^m dominates
+      const others = G.filter(g => g !== topT[0]);
+      if (others.some(g => g.beta * g.beta >= top)) return null;
+      // |R(m)| <= C (2m + r)^K a^m for m >= 1, a = largest beta^2
+      let C = 0n, K = 0, a = 1n; for (const g of others) { C += (g.c < 0n ? -g.c : g.c) * g.beta ** BigInt(r); if (g.k > K) K = g.k; if (g.beta * g.beta > a) a = g.beta * g.beta; }
+      const ratio = Number(top) / Number(a);
+      let M = Math.max(1, Math.ceil(K / Math.log(ratio)) + 1), guard = 0;
+      while (!(sq * top ** BigInt(M) > C * BigInt(2 * M + r) ** BigInt(K) * a ** BigInt(M))) { M++; if (++guard > 3000) return null; }
+      // R(m) = 0 gives y = +-s b^m: zeros of R for m >= M must be found exactly (a one-variable exponential equation)
+      const Rt = others.map(g => ({ c: g.c * g.beta ** BigInt(r), p: [g.k], f: g.beta > 1n ? [{ b: g.beta * g.beta, n: 0, m: 1 }] : [] }));
+      let zeros = [];
+      if (Rt.length) { // in m, with the polynomial (2m + r)^k expanded
+        const out = new Map(); const binom = (n, k) => { let b = 1n; for (let j = 0; j < k; j++) b = b * BigInt(n - j) / BigInt(j + 1); return b; };
+        for (const t of Rt) for (let j = 0; j <= t.p[0]; j++) { const cj = t.c * binom(t.p[0], j) * 2n ** BigInt(j) * BigInt(r) ** BigInt(t.p[0] - j); if (!cj) continue; const key = j + '|' + (t.f.length ? t.f[0].b : 1); const o = out.get(key); if (o) o.c += cj; else out.set(key, { c: cj, p: [j], f: t.f }); }
+        const terms = [...out.values()].filter(t => t.c);
+        if (!terms.length) return null; // R vanishes identically: y = s b^m for every m
+        if (terms.some(t => t.f.length)) { const z = xOneVar({ vars: ['m'], ev: [true], fv: [false], terms, constraints: { positive: false } }); if (!z) return null; zeros = z.solutions.map(q => Number(q[0])); }
+        else { const c = []; for (const t of terms) c[t.p[0]] = (c[t.p[0]] || 0n) + t.c; for (let j = 0; j < c.length; j++) c[j] = c[j] || 0n; zeros = uIntRoots(c).roots.filter(z => z >= 0n).map(Number); }
+      }
+      for (let m = 0; m < M; m++) if (2 * m + r >= lo) addX(2 * m + r);
+      for (const z of zeros) if (2 * z + r >= lo) addX(2 * z + r);
+      classes.push({ r, kind: 'square', s: String(sq), b: String(top), M, C: String(C), K, a: String(a), zeros });
+    } else {
+      const ob = xClassLocal(X, xi, 2, r, 800); if (!ob) return null;
+      classes.push({ r, kind: 'local', m: ob.m });
+    }
+  }
+  return { x: X.vars[xi], y: X.vars[yi], classes, solutions: sols };
+}
 function xLebesgueNagell(X) {
   if (X.vars.length !== 3 || X.ev.filter(Boolean).length !== 1) return null; const n = X.ev.findIndex(Boolean);
   let ty = null, tx = null, K = 0n, xi = -1, yi = -1;
@@ -3475,9 +3731,14 @@ function xLebesgueNagell(X) {
   if (!ty || !tx) return null; const c = ty.p[yi]; if (ty.p.some((e, i) => i !== yi && e)) return null;
   xi = tx.p.findIndex(Boolean); if (xi === yi || xi === n || tx.p[xi] !== 2 || tx.p.some((e, i) => i !== xi && e)) return null;
   const s = ty.c; if ((s !== 1n && s !== -1n) || tx.c !== -s) return null;
-  const Dv = -K * s; if (Dv < 2n || Dv > 100n || c < 2) return null;
+  const Dv = -K * s; if (Dv < 1n || Dv > 100n || c < 2) return null;
   const sols = []; const push = v => { if (xVerify(X, v).ok && !sols.some(w => w.join() === v.join())) sols.push(v); };
   const mk = (x, y, e) => { const v = [0n, 0n, 0n]; v[n] = BigInt(e - c); v[xi] = x; v[yi] = y; return v; };
+  if (Dv === 1n) { // Lebesgue: x^2 + 1 = y^k with k >= 2 forces x = 0, so y^k = 1: y = 1 (any k) or y = -1 (k even)
+    const fam = { plus: false, minus: false };
+    for (let e = c; e < c + 6; e++) { const a = mk(0n, 1n, e), b = mk(0n, -1n, e); if (xVerify(X, a).ok) { fam.plus = true; push(a); } if (e % 2 === 0 && xVerify(X, b).ok) { fam.minus = true; push(b); } }
+    return { D: '1', c, n, x: xi, y: yi, lebesgue: fam, solutions: sols.map(v => v.map(String)) };
+  }
   if (c === 2) for (let d1 = 1n; d1 * d1 <= Dv; d1++) { if (Dv % d1) continue; const d2 = Dv / d1; if ((d1 + d2) % 2n) continue; const y = (d1 + d2) / 2n, x = (d2 - d1) / 2n; for (const sx of [1n, -1n]) for (const sy of [1n, -1n]) push(mk(sx * x, sy * y, 2)); }
   for (const [x, y, e] of LN_TABLE.get(Dv) || []) { if (Number(e) < c) continue; for (const sx of [1n, -1n]) for (const sy of (e % 2n ? [1n] : [1n, -1n])) push(mk(sx * x, sy * y, Number(e))); }
   return { D: String(Dv), c, n, x: xi, y: yi, solutions: sols.map(v => v.map(String)) };
@@ -5480,7 +5741,7 @@ return {
   xFactBound, xFactNotes, xFactSum, factBig, kempner,
   KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,
   grechukMatch, ggVerify, GRECHUK_CERTS, hilbertVerify, hilbertMatch, HILBERT_CERTS, hurwitzData, hurwitzTree, twoSquaresAll, sumSquaresReps, jacobiR4, gaussForm,
-  buildExpo, xVal, xVerify, xSearch, xLocal, xPillai, xPillaiShape, xMordellPlan, xMordellSolve, xCatalan, xNotes, xCodeFor, xTex, xText,
+  divSplit, subSolve, buildExpo, xVal, xVerify, lnTable: D => (LN_TABLE.get(BigInt(D)) || []).map(r => r.slice()), xOneVar, xSquareSplit, xClassLocal, xSearch, xLocal, xPillai, xPillaiShape, xMordellPlan, xMordellSolve, xCatalan, xNotes, xCodeFor, xTex, xText,
   ruleFind, ruleVerify, ruleSolve, binomialSolve, binomialSystem, famConstrain, famMember, famTex, tunnellCounts, nonCongruent, sqClass,
   curveForm, smoothCheck, cubicAnalysis, cubicThird, cubicGroup, cubicWeierstrass, shTorsion, fEval, primT, cubicReport, weierTex, cubicSlices,
 };

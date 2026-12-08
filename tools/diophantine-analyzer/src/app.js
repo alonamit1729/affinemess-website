@@ -733,6 +733,8 @@ function familyApply(P, C, fam) {
   const V = P.vars.map(DE.varTex), n = P.vars.length; const ok = v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } };
   const uniSample = () => { const out = []; const U = fam.U.map(u => u.map(BigInt)); const t0 = BigInt(fam.t0), st = BigInt(fam.step); for (let s = 1n; s <= 40n && out.length < 8; s++) { const v = U.map(u => u.reduceRight((a, c) => a * (t0 + st * s) + c, 0n).toString()); if (ok(v) && !out.some(w => w.join() === v.join())) out.push(v); } return out; };
   let vtext = '', cert = '', sample = [], param = null;
+  const brG = fam.branch ? DE.termsTex(fam.branch.G.map(t => ({ c: BigInt(t.c), e: t.e })), P.vars) : '';
+  const brW = fam.branch ? `on the branch $${brG} = ${fam.branch.r}$ ` : '', brS = fam.branch ? `The equation is a quadratic in $G = ${brG}$ with the root $G = ${fam.branch.r}$, so every solution of $${brG} = ${fam.branch.r}$ solves it. That branch is` : 'The equation is';
   if (fam.method === 'scale') { const w = fam.scale.w; sample = uniSample();
     const lam = (x, c) => { const L = x === 1 ? '\\lambda' : `\\lambda^{${x}}`; return c === '1' ? L : c === '-1' ? '-' + L : c === '0' ? '0' : `${c}${L}`; };
     vtext = `Infinitely many solutions: $(${V.join(', ')}) = (${w.map((x, i) => lam(x, fam.scale.seed[i])).join(', ')})$ for every integer $\\lambda \\ge 1$.`;
@@ -756,9 +758,10 @@ function familyApply(P, C, fam) {
     const q = DE.termsTex([[d.a, [2, 0]], [d.b, [1, 1]], [d.c, [0, 2]], [d.d, [1, 0]], [d.e, [0, 1]], [d.f, [0, 0]]].map(([c, e]) => ({ c: BigInt(c), e })).filter(t => t.c), [pl.i, pl.j].map(q => fam.divide && q === fam.divide.v ? 'u' : P.vars[q]));
     const dvT = fam.divide ? `Writing $${V[fam.divide.v]} = u${V[fam.divide.w]}$ and dividing by $${V[fam.divide.w]}^2$ (every other term contains it), ` : '';
     const fixed = fam.coord.map((m, i) => m && i !== pl.i && i !== pl.j ? `${V[i]} = ${famPolyTex(m, P.vars)}` : null).filter(Boolean);
-    if (!pl.orbit) { vtext = `Infinitely many solutions: ${dvT ? 'w' + dvT.slice(1) : `with $${fixed.join(',\\ ')}$ `}the equation becomes $${q} = 0$, which has the family $${pl.tex}$.`; cert = `Setting $${fixed.join(',\\ ')}$ leaves $${q} = 0$ (discriminant $${d.D}$), solved completely by the binary-quadratic algorithm; one of its families is $${pl.tex}$, for every integer $t$. Members with large $t$ were checked to meet the constraints.`; }
-    else { vtext = `Infinitely many solutions: ${dvT ? 'w' + dvT.slice(1) : `with $${fixed.join(',\\ ')}$ `}the equation becomes $${q} = 0$, a Pell-type equation with infinitely many solutions.`;
-    cert = `${dvT ? dvT + 'the equation becomes' : `Setting $${fixed.join(',\\ ')}$ leaves`} $${q} = 0$, whose discriminant $${d.D}$ is positive and not a square. It has the solution $(${X}, ${Y}) = (${pl.seed.join(', ')})$, and the unit $(${pl.unit[0]} + ${pl.unit[1] === '1' ? '' : pl.unit[1]}\\sqrt{${d.D}})/2$ of norm 1 generates infinitely many more (Lagrange). Members far out along the orbit were checked to meet the constraints.`; } }
+    const withT = fixed.length ? `with $${fixed.join(',\\ ')}$ ` : brW, setT = fixed.length ? `Setting $${fixed.join(',\\ ')}$ leaves` : brS;
+    if (!pl.orbit) { vtext = `Infinitely many solutions: ${dvT ? 'w' + dvT.slice(1) : withT}the equation becomes $${q} = 0$, which has the family $${pl.tex}$.`; cert = `${setT} $${q} = 0$ (discriminant $${d.D}$), solved completely by the binary-quadratic algorithm; one of its families is $${pl.tex}$, for every integer $t$. Members with large $t$ were checked to meet the constraints.`; }
+    else { vtext = `Infinitely many solutions: ${dvT ? 'w' + dvT.slice(1) : withT}the equation becomes $${q} = 0$, a Pell-type equation with infinitely many solutions.`;
+    cert = `${dvT ? dvT + 'the equation becomes' : setT} $${q} = 0$, whose discriminant $${d.D}$ is positive and not a square. It has the solution $(${X}, ${Y}) = (${pl.seed.join(', ')})$, and the unit $(${pl.unit[0]} + ${pl.unit[1] === '1' ? '' : pl.unit[1]}\\sqrt{${d.D}})/2$ of norm 1 generates infinitely many more (Lagrange). Members far out along the orbit were checked to meet the constraints.`; } }
   else if (fam.method === 'quadric') { const qd = fam.quadric; sample = [];
     vtext = `Infinitely many solutions: a nonsingular quadratic form in ${n} variables with the solution $(${qd.seed.join(', ')})$.`;
     cert = `The equation is a quadratic form in ${n} variables with nonzero determinant (${qd.det}), so the quadric is smooth. It has the rational point $(${qd.seed.join(':')})$, so it is rational (project from that point) and its rational points are dense near it in the real topology. The constraints hold on an open neighbourhood of that point, so infinitely many rational points satisfy them, and each gives a different primitive integer solution.`; }
@@ -822,6 +825,29 @@ function theoremSolver(P, C) {
   const sols = [...pts.values()];
   Object.assign(C, { final: true, noSearch: true, verdict: sols.length ? 'complete' : 'none', src: 'complete', solutions: sols,
     vtext: sols.length ? `Exactly ${sols.length} solution${sols.length === 1 ? '' : 's'}${definite ? '' : `, by ${who}`}.` : `No solutions: by ${who}, every solution has a zero coordinate, and the constraints rule those out.`, cert: sols.length ? cert : '', basis: 'cited', relies: [f.data.who || f.title] });
+}
+// x^2 + D = y^n with a fixed n >= 3 and 1 <= D <= 100: Lebesgue (D = 1) and the Bugeaud–Mignotte–Siksek table
+function lebesgueNagellSolver(P, C) {
+  if (P.domain !== 'Z' || P.eqs.length !== 1 || P.vars.length !== 2) return;
+  const ts = P.eqs[0].terms; if (ts.length !== 3) return;
+  for (const [xi, yi] of [[0, 1], [1, 0]]) {
+    const tx = ts.find(t => t.e[xi] === 2 && !t.e[yi]), ty = ts.find(t => t.e[yi] >= 3 && !t.e[xi]), t0 = ts.find(t => !t.e[xi] && !t.e[yi]);
+    if (!tx || !ty || !t0 || (tx.c !== 1n && tx.c !== -1n) || ty.c !== -tx.c) continue;
+    const n = ty.e[yi], D = t0.c * tx.c; if (D < 1n || D > 100n) continue;
+    const pts = D === 1n ? [[0n, 1n, BigInt(n)]] : DE.lnTable(D).filter(r => Number(r[2]) === n);
+    const sols = [];
+    for (const [x, y] of pts) for (const sx of x ? [1n, -1n] : [1n]) for (const sy of n % 2 ? [1n] : [1n, -1n]) {
+      const v = P.vars.map(() => '0'); v[xi] = String(sx * x); v[yi] = String(sy * y);
+      if (DE.verify(P, rationalTuple(v)).ok && !sols.some(w => w.join() === v.join())) sols.push(v); }
+    const X = DE.varTex(P.vars[xi]), Y = DE.varTex(P.vars[yi]);
+    const who = D === 1n ? 'Lebesgue (1850)' : 'Bugeaud–Mignotte–Siksek (2006)';
+    const cert = D === 1n ? `This is $${X}^2 + 1 = ${Y}^{${n}}$. Lebesgue (1850) proved that $x^2 + 1 = y^n$ with $n \\ge 2$ has no solution with $x \\ne 0$: working in $\\mathbb{Z}[i]$, $x + i$ and $x - i$ are coprime, so $x + i$ is a unit times an $n$-th power, and comparing imaginary parts leaves only $x = 0$.` :
+      `This is the Lebesgue–Nagell equation $${X}^2 + ${D} = ${Y}^{${n}}$. Bugeaud, Mignotte and Siksek (2006) found every solution of $x^2 + D = y^n$ with $n \\ge 3$ and $1 \\le D \\le 100$, combining linear forms in logarithms with the modular method; the solutions with $n = ${n}$ are taken from their table, and each was checked by substitution.`;
+    Object.assign(C, { final: true, noSearch: true, verdict: sols.length ? 'complete' : 'none', src: 'complete', solutions: sols,
+      vtext: sols.length ? `Exactly ${sols.length} solution${sols.length === 1 ? '' : 's'}, by ${who}.` : `No solutions, by ${who}.`, cert, basis: 'cited',
+      relies: [D === 1n ? 'Lebesgue (1850): $x^2 + 1 = y^n$ has no solution with $x \\ne 0$' : 'Bugeaud–Mignotte–Siksek (2006): every solution of $x^2 + D = y^n$ with $n \\ge 3$ and $1 \\le D \\le 100$'] });
+    return;
+  }
 }
 // a/(b+c) + b/(c+a) + c/(a+b) = N: the elliptic curve E_N settles it (Mordell-Weil data precomputed with Sage for N <= 200)
 const subDigits = n => String(n).replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[d]);
@@ -1373,6 +1399,7 @@ function quickSolvers() {
       Object.assign(C, { final: true, slices: true, freeOK: !freeVarsOf(P).length, verdict: sols.length ? 'complete' : 'none', solutions: sols,
         cert: `Proven complete. ${cubicCert(cs)}` }); } } catch (e) { console.warn('slices', e); } }
   if (!C.final && !C.verdict) { try { theoremSolver(P, C); } catch (e) { console.warn('theorem', e); } }
+  if (!C.final && !C.verdict) { try { lebesgueNagellSolver(P, C); } catch (e) { console.warn('Lebesgue-Nagell', e); } }
   if (!C.final && !C.verdict) { try { bremnerSolver(P, C); } catch (e) { console.warn('bremner', e); } }
   if (!C.final && !C.verdict) { try { linElimSolver(P, C); } catch (e) { console.warn('linear elimination', e); } }
   const bq = fam('binquad');
@@ -1441,6 +1468,11 @@ function quickSolvers() {
       const how = ps.zero ? `none of the factors has an integer root, so the product is never $0$` : ps.indivisible ? `the factors have integer coefficients with a common content that does not divide the right side, so there are no integer solutions` : `each factor is an integer dividing $${ps.N}$, so running through the divisors of $${ps.N}$ (and the integer roots of each factor minus a divisor) gives all ${ps.all} integer solution${ps.all === 1 ? '' : 's'}${anyC || el ? `, of which ${ps.solutions.length} meet${ps.solutions.length === 1 ? 's' : ''} the constraints` : ''}`;
       Object.assign(C, { final: true, verdict: ps.solutions.length ? 'complete' : 'none', solutions: ps.solutions, prodSplit: el ? null : { vars: P.vars.slice(), factors: ps.factors, N: ps.N, shift: ps.shift },
         cert: `${el ? el.pre : ''}Factor and split: adding $${ps.shift}$ to both sides${BigInt(ps.C) ** BigInt(PP.vars.length - 1) === 1n ? '' : ' and rescaling'}, the equation becomes $${fac} = ${ps.N}$, a product of one-variable factors. Then ${how}.` }); } }
+  if (!C.final && !C.verdict && P.domain === 'Z' && P.eqs.length === 1) { let ds = null; try { ds = DE.divSplit(P); } catch (e) { console.warn('divisor split', e); }
+    if (ds) { const v = DE.varTex(ds.v); const HOW = { binquad: 'a binary quadratic, solved completely', product: 'a product of one-variable factors equal to a constant', box: 'bounded, searched exhaustively', form: 'a binary form with a linear factor', order: 'bounded by ordering the variables', roots: 'an equation in one variable', constant: 'impossible', divides: 'split again the same way' };
+      const cs = ds.cases.map(c => `$${v} = ${c.v}$: ${HOW[c.how] || c.how}${c.how === 'constant' ? '' : ` (${c.count} solution${c.count === 1 ? '' : 's'})`}`).join('; ');
+      Object.assign(C, { final: true, verdict: ds.solutions.length ? 'complete' : 'none', solutions: ds.solutions,
+        cert: `Every term except the constant contains $${v}$, so $${v}$ divides $${ds.N}$. ${ds.cases.length ? `The allowed values give these cases: ${cs}.` : 'No allowed value is left.'}` }); } }
   if (!C.final && !C.verdict && P.domain === 'Z') { let bt = null; try { bt = DE.binomialThue(P); } catch (e) { console.warn('binomial Thue', e); }
     if (bt) { const V = P.vars.map(DE.varTex), nn = bt.n; const F = `${bt.A === '1' ? '' : bt.A === '-1' ? '-' : bt.A}${V[0]}^{${nn}} ${bt.B.startsWith('-') ? '-' : '+'} ${bt.B.replace('-', '') === '1' ? '' : bt.B.replace('-', '')}${V[1]}^{${nn}} = ${bt.m}`;
       const cnt = bt.solutions.length;
@@ -2669,9 +2701,17 @@ function mordellKOf(c) { // j = 0: the Mordell curve y^2 = x^3 + k (k free of si
   for (let p = 2n; p <= 97n; p++) { const p6 = p ** 6n; while (k % p6 === 0n) k /= p6; }
   return k;
 }
+// the Mordell table row for y^2 = x^3 + k, or for its 3-isogenous curve y^2 = x^3 - 27k (same rank) when k is not in the table
+function mtRowFor(k) {
+  if (k === null || !MT) return { row: null };
+  if (MT.d[String(k)]) return { row: MT.d[String(k)], k };
+  let k3 = -27n * k; for (let p = 2n; p <= 97n; p++) { const p6 = p ** 6n; while (k3 % p6 === 0n) k3 /= p6; }
+  return MT.d[String(k3)] ? { row: MT.d[String(k3)], k, k3 } : { row: null };
+}
+const mtIsoText = (L, k) => L.k3 !== undefined ? `, which is 3-isogenous to $y^2 = x^3 ${L.k3 < 0n ? '-' : '+'} ${L.k3 < 0n ? -L.k3 : L.k3}$ (the isogeny $y^2 = x^3 + k \\to y^2 = x^3 - 27k$); isogenous curves have the same rank, and that curve's rank is 0 by the Analyzer's Sage table` : `, whose rank is 0 by the Analyzer's Sage table`;
 function powCubicApply(P, P2, g, c) { // the reduced equation (u = x^g) is a ternary cubic form of rank 0
   if (!c || !c.homog || c.rankLB || !c.tors || !c.tors.pts) return; const C = S.res.complete || (S.res.complete = {}); if (C.final || C.verdict) return;
-  const mtK = mordellKOf(c); const mtRow = mtK !== null && MT && MT.d[String(mtK)]; const viaDesc = !!(c.descent && c.descent.rank === 0);
+  const mtK = mordellKOf(c); const mtL = mtRowFor(mtK), mtRow = mtL.row; const viaDesc = !!(c.descent && c.descent.rank === 0);
   if (!viaDesc && !(mtRow && mtRow[0] === 0)) return;
   const neg = v => v.map(x => (x.startsWith('-') ? x.slice(1) : x === '0' ? '0' : '-' + x));
   const pts = [c.O.user, ...c.tors.pts.map(t => t.user)].filter(u => u && u.some(x => x !== '0'));
@@ -2680,13 +2720,13 @@ function powCubicApply(P, P2, g, c) { // the reduced equation (u = x^g) is a ter
   const V = P.vars.map(DE.varTex); const subs = g.map((k, i) => k >= 2 ? `$${V[i]}^{${k}}$` : null).filter(Boolean);
   const T2 = DE.eqTex(P2.eqs[0], P2.vars);
   Object.assign(C, { final: true, verdict: 'none', solutions: [], src: viaDesc ? undefined : 'Sage table',
-    cert: `The equation involves ${subs.length === 1 ? 'its variable' : 'these variables'} only through ${subs.join(', ')}; calling ${subs.length === 1 ? 'that power' : 'each power'} by its variable's name turns it into the cubic form $${T2}$, and a solution of the equation gives a solution of it with every coordinate ${S.cons.positive ? 'positive' : 'nonzero'}. That cubic defines a smooth curve with a rational point, an elliptic curve whose rank is 0 (${viaDesc ? 'by a 2-isogeny descent' : `isomorphic over $\\mathbb{Q}$ to $y^2 = x^3 ${mtK < 0n ? '-' : '+'} ${mtK < 0n ? -mtK : mtK}$, rank 0 by the Analyzer's Sage table`}), so its rational points are the torsion points: up to sign ${pts.map(q => '$(' + q.join(', ') + ')$').join(', ')}. Every integer solution of the cubic is a multiple of one of them, and ${S.cons.positive ? 'no multiple has all coordinates positive' : 'each has a zero coordinate'}. So there are no solutions.` });
+    cert: `The equation involves ${subs.length === 1 ? 'its variable' : 'these variables'} only through ${subs.join(', ')}; calling ${subs.length === 1 ? 'that power' : 'each power'} by its variable's name turns it into the cubic form $${T2}$, and a solution of the equation gives a solution of it with every coordinate ${S.cons.positive ? 'positive' : 'nonzero'}. That cubic defines a smooth curve with a rational point, an elliptic curve whose rank is 0 (${viaDesc ? 'by a 2-isogeny descent' : `isomorphic over $\\mathbb{Q}$ to $y^2 = x^3 ${mtK < 0n ? '-' : '+'} ${mtK < 0n ? -mtK : mtK}$${mtIsoText(mtL)}`}), so its rational points are the torsion points: up to sign ${pts.map(q => '$(' + q.join(', ') + ')$').join(', ')}. Every integer solution of the cubic is a multiple of one of them, and ${S.cons.positive ? 'no multiple has all coordinates positive' : 'each has a zero coordinate'}. So there are no solutions.` });
 }
 function cubicApply(P) { // verdicts and extra solutions from the group law
   const c = S.res.cubic; if (!c || !c.points) return;
   const anyCons = Object.values(S.cons).some(Boolean);
   const ok = v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } };
-  const mtK = mordellKOf(c); const mtRow = mtK !== null && MT && MT.d[String(mtK)];
+  const mtK = mordellKOf(c); const mtL = mtRowFor(mtK), mtRow = mtL.row;
   const tabRank0 = !!(mtRow && mtRow[0] === 0);
   if (!c.rankLB && c.homog && c.tors && c.tors.pts && ((c.descent && c.descent.rank === 0) || tabRank0)) { // ternary cubic form, rank 0: finitely many projective points
     const C = S.res.complete || (S.res.complete = {}); if (C.final || C.verdict) return;
@@ -2694,7 +2734,7 @@ function cubicApply(P) { // verdicts and extra solutions from the group law
     const neg = v => v.map(x => (x.startsWith('-') ? x.slice(1) : x === '0' ? '0' : '-' + x));
     const pts = []; for (const u of [c.O.user, ...c.tors.pts.map(t => t.user)]) { if (!u || u.every(x => x === '0')) continue; const q = prim(u); if (!pts.some(r => r.join() === q.join() || r.join() === neg(q).join())) pts.push(q); }
     const viaTab = !(c.descent && c.descent.rank === 0);
-    const rankWhy = viaTab ? `Its Weierstrass model is isomorphic over $\\mathbb{Q}$ to the Mordell curve $y^2 = x^3 ${mtK < 0n ? '-' : '+'} ${mtK < 0n ? -mtK : mtK}$ (it has $j = 0$), whose rank is 0 by the Analyzer's Sage table (Mordell–Weil bases by mwrank)` : 'A 2-isogeny descent (see the elliptic-curve card) proves its rank is 0';
+    const rankWhy = viaTab ? `Its Weierstrass model is isomorphic over $\\mathbb{Q}$ to the Mordell curve $y^2 = x^3 ${mtK < 0n ? '-' : '+'} ${mtK < 0n ? -mtK : mtK}$ (it has $j = 0$)${mtIsoText(mtL)} (Mordell–Weil bases by mwrank)` : 'A 2-isogeny descent (see the elliptic-curve card) proves its rank is 0';
     const ptsTex = pts.map(q => '$(' + q.join(', ') + ')$').join(', ');
     const head = `The equation is a homogeneous cubic in three variables and the projective curve it defines is smooth with a rational point, so it is an elliptic curve. ${rankWhy}, so every rational point has finite order: up to sign, the curve has exactly ${pts.length} rational point${pts.length === 1 ? '' : 's'}: ${ptsTex} (torsion group $${c.tors.struct.replace(/×/g, '\\times').replace(/Z\//g, '\\mathbb{Z}/')}$, found by Nagell–Lutz). Every integer solution is an integer multiple of one of them.`;
     const base = { final: true, descent: !viaTab, src: viaTab ? 'Sage table' : undefined };
@@ -2721,7 +2761,7 @@ function cubicApply(P) { // verdicts and extra solutions from the group law
     const what = P.domain === 'Q' ? 'rational' : 'integer';
     Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, src: 'Sage table',
       vtext: sols.length ? `Complete: ${sols.length} ${what} solution${sols.length === 1 ? '' : 's'}.` : `No ${what} solutions${anyCons ? ' meeting the constraints' : ''}.`,
-      cert: `The curve is a smooth cubic with a rational point, so it is an elliptic curve with $j = 0$, isomorphic over $\\mathbb{Q}$ to the Mordell curve $y^2 = x^3 ${mtK < 0n ? '-' : '+'} ${mtK < 0n ? -mtK : mtK}$, whose rank is 0 by the Analyzer's Sage table. So every rational point has finite order: the rational points are the ${c.tors.pts.length + 1} torsion points, ${pts.length} of them affine. ${P.domain === 'Z' ? 'The integer solutions are those with integer coordinates' : 'They are the solutions'}${anyCons ? ' meeting the constraints' : ''}.` });
+      cert: `The curve is a smooth cubic with a rational point, so it is an elliptic curve with $j = 0$, isomorphic over $\\mathbb{Q}$ to the Mordell curve $y^2 = x^3 ${mtK < 0n ? '-' : '+'} ${mtK < 0n ? -mtK : mtK}$${mtIsoText(mtL)}. So every rational point has finite order: the rational points are the ${c.tors.pts.length + 1} torsion points, ${pts.length} of them affine. ${P.domain === 'Z' ? 'The integer solutions are those with integer coordinates' : 'They are the solutions'}${anyCons ? ' meeting the constraints' : ''}.` });
     return;
   }
   if (!c.rankLB && c.descent && c.descent.rank === 0 && c.tors && c.tors.pts && !c.homog) { // rank 0: every rational point is torsion
@@ -2735,13 +2775,17 @@ function cubicApply(P) { // verdicts and extra solutions from the group law
   }
   if (!c.rankLB) return;
   const infinite = P.domain === 'Q' || c.homog;
-  if (infinite && !anyCons) {
+  // with constraints: a found point meeting their strict (open) form has a neighbourhood of rational points meeting them
+  const strictOK = v => v.every(x => x !== '0' || !(S.cons.nonzero || S.cons.positive || S.cons.nonneg)) && v.every(x => !x.startsWith('-') || !(S.cons.positive || S.cons.nonneg)) && (!S.cons.distinct || new Set(v).size === v.length);
+  const openPt = anyCons ? [...c.points.map(q => q.user), ...c.gens.map(g => g.user)].find(v => v && ok(v) && strictOK(v)) : null;
+  if (infinite && (!anyCons || openPt)) {
     const C = S.res.complete || (S.res.complete = {}); if (C.final || C.verdict) return;
-    const sample = c.gens.map(g => g.user).filter(ok).slice(0, 60);
+    const sample = [...(openPt ? [openPt] : []), ...c.gens.map(g => g.user)].filter(ok).filter((v, i, a) => a.findIndex(w => w.join() === v.join()) === i).slice(0, 60);
     const gen = c.points.find(q => q.label); const what = c.homog ? 'primitive integer solutions' : 'rational solutions';
     Object.assign(C, { verdict: 'infinite', order: 'sample', solutions: sample, sampleNote: 'these are small combinations of the points found under the chord-and-tangent law (see the elliptic-curve card).',
       vtext: `Infinitely many ${what}: ${gen && gen.user ? '(' + gen.user.join(', ') + ')' : 'a point'} has infinite order on the elliptic curve.`,
-      cert: `The curve is a smooth cubic with a rational point, so it is an elliptic curve; the point $${gen ? DE.solTex(gen.user) : 'P'}$ has infinite order (none of its first 12 multiples is the origin, and torsion points have order at most 12 by Mazur's theorem), so its multiples are infinitely many distinct ${c.homog ? 'rational points, i.e. primitive solutions' : 'rational points'}. The solutions listed are small combinations from the chord-and-tangent law (see the elliptic-curve card).` });
+      cert: `The curve is a smooth cubic with a rational point, so it is an elliptic curve; the point $${gen ? DE.solTex(gen.user) : 'P'}$ has infinite order (none of its first 12 multiples is the origin, and torsion points have order at most 12 by Mazur's theorem), so its multiples are infinitely many distinct ${c.homog ? 'rational points, i.e. primitive solutions' : 'rational points'}. The solutions listed are small combinations from the chord-and-tangent law (see the elliptic-curve card).` +
+        (openPt ? ` For the constraints: the solution $${DE.solTex(openPt)}$ meets them with room to spare (they are open conditions there), and the multiples of a point of infinite order are dense in the identity component of the real curve, so translating by them puts infinitely many rational points in any neighbourhood of it${c.homog ? '; each gives a primitive integer solution meeting the constraints' : ''}.` : '') });
   } else if (P.domain === 'Z' && !c.homog) {
     const K = S.res.known || (S.res.known = { sols: [], notes: [] });
     for (const g of c.gens) if (g.integral && ok(g.user) && !K.sols.some(s => s.vals.join(',') === g.user.join(','))) K.sols.push({ vals: g.user, by: 'group law: ' + g.how.replace(/[{}_]/g, '') });
@@ -2864,6 +2908,8 @@ function renderSolutions() {
 function runExpo(X) {
   if (X.hasFact) { runFact(X); return; }
   const E = S.X = { X, cat: DE.xCatalan(X), mplan: DE.xMordellPlan(X), pshape: DE.xPillaiShape(X), ln: DE.xLebesgueNagell(X) };
+  try { E.sqs = DE.xSquareSplit(X, { timeMs: 1500 }); } catch (e) { E.sqs = null; console.warn('square split', e); }
+  try { E.onevar = DE.xOneVar(X); } catch (e) { E.onevar = null; console.warn('one variable', e); }
   try { E.stormer = DE.xStormer(X); } catch (e) { E.stormer = null; console.warn('Stormer', e); }
   try { E.pf = E.stormer ? null : DE.xParityFactor(X); } catch (e) { E.pf = null; console.warn('parity factor', e); }
   E.mres = expoMordell(E);
@@ -2955,15 +3001,20 @@ print [${n} : ${n} in [0..200] | ${eqS.replace(/factorial\((\w+)\)/g, 'Factorial
 }
 function factBoundText(E) {
   const b = E.fbound, X = E.X;
+  if (b.kind === 'exp') { const n = DE.varTex(b.n), k = DE.varTex(b.k);
+    const Sx = b.S.length ? `$${k} \\in \\{${b.S.join(', ')}\\}$` : 'impossible';
+    return `If $${n} \\ge ${b.K}$ then $${b.m} \\mid ${n}!$ (${b.K} is the least $N$ with $${b.m} \\mid N!$), so every factorial term vanishes modulo ${b.m}. The powers in $${k}$ modulo ${b.m} repeat with period ${b.T} from $${k} = ${b.pre}$ on, and the rest of the equation vanishes modulo ${b.m} only for ${b.S.length ? `$${k} \\in \\{${b.S.join(', ')}\\}$` : 'no $' + k + '$'}${b.S.length ? `; each of those values leaves an equation in $${n}!$ alone, solved exactly` : ''}. For each $${n} < ${b.K}$ the equation is in $${k}$ alone, and a power of the largest base dominates the other terms from an explicit point on, so it was solved exactly too.`; }
   const ys = b.y ? `$${DE.varTex(b.y)}$` : '';
   return `If $${b.n} \\ge ${b.K}$ then $${b.m} \\mid ${b.n}!$ (${b.K} is the least $N$ with $${b.m} \\mid N!$), so every factorial term vanishes modulo ${b.m}, and the rest of the equation has no solution modulo ${b.m}${ys ? ' for any ' + ys : ''}. So $${b.n} \\le ${b.K - 1}$, and for each such $${b.n}$ the Analyzer solved ${ys ? 'exactly for ' + ys : 'the equation directly'}.`;
 }
 function expoMordell(E) {
   if (!E.mplan || !MT) return null; const rows = {};
   for (const c of E.mplan.cases) { const k = BigInt(c.K), a = k < 0n ? -k : k; if (a > 0n && a <= BigInt(MT.N) && MT.d[c.K]) rows[c.K] = MT.d[c.K][3]; }
-  return DE.xMordellSolve(E.X, E.mplan, rows);
+  const killed = {}; // a case whose curve is not in the table may still be impossible modulo some m
+  for (const c of E.mplan.cases) if (!rows[c.K]) { let ob = null; try { ob = DE.xClassLocal(E.X, E.mplan.n, E.mplan.period, c.r, 800); } catch (e) { ob = null; } if (ob) { killed[c.K] = ob.m; rows[c.K] = []; } }
+  const res = DE.xMordellSolve(E.X, E.mplan, rows); if (res) res.killed = killed; return res;
 }
-const expoSettled = () => { const E = S.X; return !!(E && ((E.cat && E.cat.settles) || (S.res.local && S.res.local.obstruction) || (E.mres && E.mres.solutions) || E.ln || (E.pillai && E.pillai.done) || (E.fbound && E.fbound.done))); };
+const expoSettled = () => { const E = S.X; return !!(E && ((E.cat && E.cat.settles) || (S.res.local && S.res.local.obstruction) || (E.mres && E.mres.solutions) || E.ln || (E.pillai && E.pillai.done) || (E.fbound && E.fbound.done) || E.onevar || E.sqs)); };
 function expoSolutions() {
   const E = S.X; if (!E) return [];
   const seen = new Map(); const add = (v, src) => { const k = v.join(','); if (seen.has(k)) { seen.get(k).src.add(src); return; } if (DE.xVerify(E.X, v).ok) seen.set(k, { vals: v.map(String), src: new Set([src]) }); };
@@ -2974,6 +3025,8 @@ function expoSolutions() {
   if (E.pf) E.pf.solutions.forEach(v => add(v, 'complete'));
   if (E.pillai && E.pillai.sols) E.pillai.sols.forEach(v => add(v, 'complete'));
   if (E.fbound && E.fbound.done) E.fbound.sols.forEach(v => add(v, 'complete'));
+  if (E.onevar) E.onevar.solutions.forEach(v => add(v, 'complete'));
+  if (E.sqs) E.sqs.solutions.forEach(v => add(v, 'complete'));
   if (E.search) E.search.solutions.forEach(v => add(v, 'search'));
   if (E.fam && E.fam.sample) E.fam.sample.forEach(v => add(v, 'complete'));
   return [...seen.values()];
@@ -2993,12 +3046,38 @@ function expoPillaiText(E) {
 }
 const richInline = t => rich(t).replace(/^<p>|<\/p>$/g, '');
 const cfTex = (k, sym) => { k = BigInt(k); return k === 1n ? sym : k === -1n ? '-' + sym : k + '\\,' + sym; };
+function sqSplitText(E) { // y^2 = G(x): even/odd x; a difference of squares bounds one class, a congruence closes the other
+  const Q = E.sqs, x = DE.varTex(Q.x), y = DE.varTex(Q.y);
+  const parts = Q.classes.map(c => {
+    const cls = `${c.r ? 'Odd' : 'Even'} $${x}$, say $${x} = 2m${c.r ? ' + 1' : ''}$: `;
+    if (c.kind === 'local') return cls + `there is no solution modulo ${c.m}, whatever $m$ is (powers modulo ${c.m} repeat, and every case was checked).`;
+    const B = `${c.s === '1' ? '' : c.s + '\\cdot '}${c.b}^m`;
+    return cls + `the top term is the square $(${B})^2$, so $(${y} - ${B})(${y} + ${B}) = R(m)$, where $R$ collects the other terms. If $R(m) \\ne 0$ the first factor is a nonzero integer, so $${B} \\le |${y}| + ${B} \\le |R(m)|$ (taking $${y} \\ge 0$; the sign of $${y}$ is free). But $|R(m)| \\le ${c.C}${c.K ? `\\,(2m + ${c.r})^{${c.K}}` : ''}${c.a !== '1' ? `\\cdot ${c.a}^m` : ''} < ${B}$ for $m \\ge ${c.M}$ (checked there; the ratio only decreases after). ${c.zeros.length ? `$R(m) = 0$ only for $m \\in \\{${c.zeros.join(', ')}\\}$, checked too.` : `$R(m) = 0$ ${c.C === '0' ? 'never happens' : 'has no solution $m \\ge 0$'}${c.C === '0' ? '' : ' that matters'}.`} So $m < ${c.M}$, and each such $m$ was checked exactly.`;
+  });
+  return parts.join(' ');
+}
+function oneVarText(E) { // growth: in each parity class one power of the largest base dominates from N on
+  const O = E.onevar, n = DE.varTex(E.X.vars[0]);
+  const poly = P => { const t = []; for (let k = P.length - 1; k >= 0; k--) { const c = BigInt(P[k]); if (!c) continue; const m = k === 0 ? '' : k === 1 ? n : `${n}^{${k}}`;
+    const a = c < 0n ? -c : c; t.push((c < 0n ? '-' : t.length ? '+' : '') + (a === 1n && m ? '' : String(a)) + m); } return t.join(' ') || '0'; };
+  const parts = O.classes.map(c => {
+    const cls = c.r === null ? '' : `For ${c.r ? 'odd' : 'even'} $${n}$: `;
+    const many = c.Pt.filter(x => x !== '0').length > 1, pt = many ? `(${poly(c.Pt)})` : poly(c.Pt);
+    const lead = c.top === '1' ? `the equation is the polynomial equation $${poly(c.Pt)} = 0$, which has no root $${n} \\ge ${c.N}$` :
+      c.why ? `the term $${pt}\\cdot ${c.top}^{${n}}$ has absolute value at least $${c.top}^{${n}}$ for $${n} \\ge ${c.N}$, while the other terms together are at most $${c.why.C}${c.why.K ? `\\,${n}^{${c.why.K}}` : ''}\\cdot ${c.why.b2}^{${n}} < ${c.top}^{${n}}$ there (checked at $${n} = ${c.N}$; the ratio only decreases after that)` :
+      `only the term $${pt}\\cdot ${c.top}^{${n}}$ is left, which is nonzero for $${n} \\ge ${c.N}$`;
+    return cls + lead + '.';
+  });
+  return `$${n}$ is the only unknown. ${parts.join(' ')} So every solution has $${n} < ${O.N}$, and each of those values was checked exactly.`;
+}
 function expoMordellText(E) {
   const mp = E.mplan, V = E.X.vars.map(DE.varTex), n = V[mp.n], y = V[mp.y];
   const al = BigInt(mp.al);
   const lines = mp.cases.map(cs => {
     const row = E.mres && E.mres.per ? E.mres.per.find(q => q.K === cs.K) : null;
     const map = mp.k === 2 ? `X = ${cfTex(cs.u, mp.A + '^m')},\\ Y = ${cfTex(BigInt(cs.u) * al, y)}` : `X = ${cfTex(BigInt(cs.u) * al, y)},\\ Y = ${cfTex(BigInt(cs.u) ** 2n, mp.A + '^m')}`;
+    const kill = E.mres && E.mres.killed && E.mres.killed[cs.K];
+    if (kill) return '<li>' + richInline(`$${n} = ${mp.period}m${cs.r ? ' + ' + cs.r : ''}$: no solution at all modulo ${kill}, whatever $m$ is (so the curve $Y^2 = X^3 ${BigInt(cs.K) < 0n ? '-' : '+'} ${BigInt(cs.K) < 0n ? -BigInt(cs.K) : cs.K}$ is not needed).`) + '</li>';
     return '<li>' + richInline(`$${n} = ${mp.period}m${cs.r ? ' + ' + cs.r : ''}$: $Y^2 = X^3 ${BigInt(cs.K) < 0n ? '-' : '+'} ${BigInt(cs.K) < 0n ? -BigInt(cs.K) : cs.K}$ with $${map}$. ` +
       (row ? `${row.npts} integral point${row.npts === 1 ? '' : 's'} with $Y \\ge 0$${row.hits.length ? `; ${row.hits.length} of the right shape: ${row.hits.map(h => `$(${h[0]}, ${h[1]})$`).join(', ')}` : '; none of the right shape'}.` : (E.mres && E.mres.missing && E.mres.missing.includes(cs.K) ? `Not in the table${Math.abs(Number(cs.K)) > (MT ? MT.N : 10000) ? ` (|k| > ${MT ? MT.N : 10000})` : ''}: the Sage code below finishes this case.` : ''))) + '</li>';
   });
@@ -3009,9 +3088,16 @@ function expoVerdict() {
   if (E.cat && E.cat.settles) return { b: 'complete', basis: 'cited', relies: ["Mihăilescu's theorem (Catalan's conjecture, 2002)"], t: `Infinitely many solutions: the families below and the sporadic 3² − 2³ = 1 (Mihăilescu's theorem).`, cert: '' };
   if (r.local && r.local.obstruction) { const o = r.local.obstruction; return { b: 'none', t: 'No solutions.', cert: `Certificate: there is no solution modulo ${o.m}, whatever the exponents (powers modulo ${o.m} repeat with period dividing ${o.lam} once the exponent is at least ${o.pre}, and every case was checked).` }; }
   if (E.mres && E.mres.solutions) return { b: n ? 'complete' : 'none', basis: 'cited', relies: [MORDELL_RELIES], t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: `Proof: writing $${DE.varTex(E.X.vars[E.mplan.n])} = ${E.mplan.period}m + r$ turns the equation into ${E.mplan.period} Mordell curves, whose integral points are known exactly; see Certificates & checks.` };
+  if (E.ln && E.ln.lebesgue && !(r.local && r.local.obstruction)) { const L = E.ln, V = E.X.vars.map(DE.varTex), f = L.lebesgue; const e = `${V[L.n]} + ${L.c}`;
+    const fams = [f.plus && `$${V[L.x]} = 0,\\ ${V[L.y]} = 1$ with any $${V[L.n]} \\ge 0$`, f.minus && `$${V[L.x]} = 0,\\ ${V[L.y]} = -1$ with $${e}$ even`].filter(Boolean);
+    return { b: fams.length ? 'complete' : 'none', basis: 'cited', relies: ['Lebesgue (1850): $x^2 + 1 = y^k$ with $k \\ge 2$ has no solution with $x \\ne 0$'],
+      t: fams.length ? `Infinitely many solutions, exactly these: ${fams.join('; and ')}.` : 'No solutions.',
+      cert: `This is $${V[L.x]}^2 + 1 = ${V[L.y]}^k$ with $k = ${e} \\ge ${L.c}$. Lebesgue (1850) proved that $x^2 + 1 = y^k$ with $k \\ge 2$ forces $x = 0$ (in $\\mathbb{Z}[i]$, $x + i$ and $x - i$ are coprime, so $x + i$ is a unit times a $k$-th power, and comparing imaginary parts leaves only $x = 0$). Then $${V[L.y]}^k = 1$: $${V[L.y]} = 1$ for every $k$, or $${V[L.y]} = -1$ for even $k$${fams.length < 2 ? ', kept where the constraints allow' : ''}.` }; }
   if (E.ln && !(r.local && r.local.obstruction)) { const L = E.ln, V = E.X.vars.map(DE.varTex); const e = L.c ? `${V[L.n]} + ${L.c}` : V[L.n];
     return { b: n ? 'complete' : 'none', basis: 'cited', relies: ['Bugeaud–Mignotte–Siksek (2006): every solution of $x^2 + D = y^k$ with $k \\ge 3$ and $1 \\le D \\le 100$'], t: n ? `Complete: ${nSol(n)}.` : 'No solutions.',
       cert: `This is the Lebesgue–Nagell equation $${V[L.x]}^2 + ${L.D} = ${V[L.y]}^k$ with $k = ${e}$. For $k \\ge 3$ every solution is in the table of Bugeaud–Mignotte–Siksek (2006), who solved it for all $1 \\le D \\le 100$ by combining linear forms in logarithms with the modular method${L.c === 2 ? `; for $k = 2$, $(${V[L.y]} - ${V[L.x]})(${V[L.y]} + ${V[L.x]}) = ${L.D}$ leaves finitely many cases, all checked` : ''}. Each listed solution was checked by substitution.` }; }
+  if (E.sqs && !(r.local && r.local.obstruction)) return { b: n ? 'complete' : 'none', basis: 'verified', t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: 'Proof: ' + sqSplitText(E) };
+  if (E.onevar && !(r.local && r.local.obstruction)) return { b: n ? 'complete' : 'none', basis: 'verified', t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: 'Proof: ' + oneVarText(E) };
   if (E.pillai && E.pillai.done) return { b: n ? 'complete' : 'none', basis: 'verified', t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: 'Proof: ' + expoPillaiText(E) };
   if (E.fbound && E.fbound.done) return { b: n ? 'complete' : 'none', basis: 'verified', t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: 'Proof: ' + factBoundText(E) };
   if (E.stormer && !(r.local && r.local.obstruction)) { const St = E.stormer; const dd = St.d;

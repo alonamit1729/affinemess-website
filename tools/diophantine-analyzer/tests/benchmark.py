@@ -1,12 +1,18 @@
 # Coverage benchmark. From tools/diophantine-analyzer:
 #   python3 src/build.py && (python3 -m http.server 8765 &) && python3 tests/benchmark.py [--sec 5] [--only 3,4] [--out results.json]
 #   [--rewrite swap|scale|rename]: the same problems rewritten without changing their solutions; any WRONG is a soundness bug
+#   [--sage]: where the problem is not proven and the Analyzer offers Run in Sage (or the congruent-number card's), click
+#   it as a visitor would; SageMathCell is answered by a local passagemath (tests/local_sagecell.py). A problem proven
+#   that way scores SAGE ("proven with Run in Sage"), kept apart from SOLVED (proven in the browser). Alon, 2026-12-08.
 import asyncio, json, os, sys, time
 from playwright.async_api import async_playwright
 here = os.path.dirname(os.path.abspath(__file__))
 B = json.load(open(os.path.join(here, 'benchmark.json')))
 args = sys.argv[1:]; opt = lambda k, d=None: args[args.index(k) + 1] if k in args else d
 SEC, ONLY, OUT, REWRITE = int(opt('--sec', '5')), opt('--only'), opt('--out'), opt('--rewrite')
+SAGE = '--sage' in args
+if SAGE:
+    sys.path.insert(0, here); import local_sagecell
 import re
 def rewrite(eqs, how):
     # solution-preserving rewrites (Dot, 2026-12-06): the verdict must not change
@@ -50,6 +56,13 @@ async def main():
         br = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await br.new_context(viewport={'width': 1280, 'height': 900})
         if os.path.exists(KATEX): await ctx.route('https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js', lambda r: r.fulfill(path=KATEX, content_type='text/javascript'))
+        if SAGE:
+            from urllib.parse import parse_qs
+            async def cell(route):
+                code = parse_qs(route.request.post_data or '').get('code', [''])[0]
+                ans = await asyncio.get_running_loop().run_in_executor(None, local_sagecell.run, code)
+                await route.fulfill(status=200, content_type='application/json', body=json.dumps(ans), headers={'Access-Control-Allow-Origin': '*'})
+            await ctx.route('https://sagecell.sagemath.org/service', cell)
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(os.environ.get('BENCH_URL', 'http://localhost:8765/build/index.html')); await pg.wait_for_timeout(1200)
         await pg.click(f'[data-sec="{SEC}"]')
@@ -66,15 +79,30 @@ async def main():
                     if (s2['t'], s2['n'], s2['busy']) == (s['t'], s['n'], s['busy']): break
                 await pg.wait_for_timeout(400)
             s = await pg.evaluate('window.__dio.state()')
-            res, why = score(c, s)
-            rows.append({'r': c['r'], 'eq': ' ; '.join(c['eq']), 'd': c.get('d', 'Z'), 'cons': c.get('cons', []), 'res': res, 'why': why, 'verdict': (s['t'] or '')[:90], 'basis': s.get('basis') or '', 'relies': s.get('relies') or [], 'n': s['n'], 'sec': round(time.time() - t0, 1)})
+            res, why = score(c, s); used_sage = False
+            if SAGE and res in ('FOUND', 'MISS'):
+                btn = await pg.evaluate("(() => { for (const id of ['runSage', 'runCnSage']) { const b = document.getElementById(id); if (b && !b.disabled) { b.click(); return id; } } return null; })()")
+                if btn:
+                    used_sage = True; t1 = time.time(); await pg.wait_for_timeout(1500)
+                    while time.time() - t1 < 200:
+                        s = await pg.evaluate('window.__dio.state()')
+                        msg = await pg.evaluate("(() => { const m = document.getElementById('certMsg'); return m ? m.textContent : ''; })()")
+                        if s['b'] in ('complete', 'none') or (msg and not msg.startswith('Running')) or not await pg.evaluate(f"!!document.getElementById('{btn}') && document.getElementById('{btn}').disabled"):
+                            await pg.wait_for_timeout(1000); break
+                        await pg.wait_for_timeout(1000)
+                    s = await pg.evaluate('window.__dio.state()')
+                    r2, why2 = score(c, s)
+                    if r2 == 'SOLVED': res, why = 'SAGE', 'proven with Run in Sage'
+                    elif r2 == 'WRONG': res, why = r2, why2 + ' (after Run in Sage)'
+                    else: why = (why + '; Run in Sage did not settle it: ' + (msg or '')[:80]).strip('; ')
+            rows.append({'r': c['r'], 'eq': ' ; '.join(c['eq']), 'd': c.get('d', 'Z'), 'cons': c.get('cons', []), 'res': res, 'why': why, 'verdict': (s['t'] or '')[:90], 'basis': s.get('basis') or '', 'relies': s.get('relies') or [], 'n': s['n'], 'sec': round(time.time() - t0, 1), 'sage': used_sage})
             print(f"{res:7} r{c['r']:<2} {c.get('d','Z')} {' ; '.join(c['eq'])[:44]:44} {why[:40]}", flush=True)
         await br.close()
-    print('\nregime                         SOLVED FOUND MISS WRONG  (SOLVED: here/cited)')
+    print('\nregime                         SOLVED FOUND MISS WRONG  (SOLVED: here/cited)' + ('  SAGE' if SAGE else ''))
     for r, name in B['regimes'].items():
         rr = [x for x in rows if str(x['r']) == r]
-        if rr: print(f"{r:>2} {name:27} " + ' '.join(f"{sum(1 for x in rr if x['res'] == k):5}" for k in ('SOLVED', 'FOUND', 'MISS', 'WRONG')) + f"  {sum(1 for x in rr if x['res'] == 'SOLVED' and x['basis'] != 'cited')}/{sum(1 for x in rr if x['res'] == 'SOLVED' and x['basis'] == 'cited')}")
-    tot = {k: sum(1 for x in rows if x['res'] == k) for k in ('SOLVED', 'FOUND', 'MISS', 'WRONG')}
+        if rr: print(f"{r:>2} {name:27} " + ' '.join(f"{sum(1 for x in rr if x['res'] == k):5}" for k in ('SOLVED', 'FOUND', 'MISS', 'WRONG')) + f"  {sum(1 for x in rr if x['res'] == 'SOLVED' and x['basis'] != 'cited')}/{sum(1 for x in rr if x['res'] == 'SOLVED' and x['basis'] == 'cited')}" + (f"  {sum(1 for x in rr if x['res'] == 'SAGE'):5}" if SAGE else ''))
+    tot = {k: sum(1 for x in rows if x['res'] == k) for k in ('SOLVED', 'FOUND', 'MISS', 'WRONG') + (('SAGE',) if SAGE else ())}
     print('   total                       ' + ' '.join(f'{v:5}' for v in tot.values()), '| page errors:', len(errs))
     here = sum(1 for x in rows if x['res'] == 'SOLVED' and x['basis'] != 'cited')
     print(f"   SOLVED = {here} proven by the Analyzer + {tot['SOLVED'] - here} proven relying on cited results (a found solution proving existence counts as here)")

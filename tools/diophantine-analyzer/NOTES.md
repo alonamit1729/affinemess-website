@@ -706,6 +706,57 @@ necessary condition (a monomial vanishes); a rule that does not fire proves noth
 - Untested against a live Sage (the sandbox reaches neither SageMathCell nor passagemath); tests/sage_rank_test.py
   checks the code text and that it compiles.
 
+## The remaining benchmark problems, group 1 (2026-12-08, Alon: "sequence all of these")
+
+The 39 problems the Analyzer did not prove on the 545-case benchmark (list: claude.ai artifact VXWyiFfJBrY5zo8aFEqVt9),
+worked in four groups. Group 1, general mechanisms rather than one-off matches:
+- **One exponent variable alone** (`xOneVar`): f(n) = Σ c n^k (±1)^n β^n. In each parity class of n the largest β
+  with a nonzero polynomial coefficient dominates from an explicit N on (C·N^K·β₂^N < β^N, and n^K (β₂/β)^n decreases
+  after K/ln(β/β₂)); n < N is checked exactly. Settles (−1)^(9007199254740993n) + 2^n = 1 (the exponent's parity was
+  always exact; the equation simply had no complete method).
+- **Factorial with an exponent variable** (`xFactExp`, inside `xFactBound`): for n ≥ K(m) the factorial terms vanish
+  mod m; if the rest vanishes mod m only at exponents k before the powers mod m start repeating, k is in a finite set
+  S, and each k ∈ S leaves a polynomial in n!; each n < K(m) leaves a one-variable exponential equation (`xOneVar`).
+  n! + 1 = 2^k (m = 2).
+- **Class-restricted congruences** (`xSubstClass`, `xClassLocal`): x = Lm + r substituted (bases b → b^L, polynomial
+  powers of x expanded, constraints dropped so the check covers a superset), then `xLocal`. Used by:
+  - the Mordell reduction: a case whose curve is not in the table is closed if its class is impossible mod some m
+    (13^x + 3 = y^2: x ≡ 2 mod 3 dies mod 61, so Y^2 = X^3 + 85683 is not needed);
+  - **y^2 = G(x) by parity** (`xSquareSplit`): when the top term c·b^x has c·b^r a square s², then
+    (y − s b^m)(y + s b^m) = R(m) and s b^m ≤ |R(m)| unless R(m) = 0 (zeros of R found by `xOneVar`); this needs every
+    other base β with β² < b. A class where c·b^r is not a square must die by a congruence. 7^x + x^4 + 47 = y^2.
+- **Lebesgue–Nagell with a fixed exponent** (`lebesgueNagellSolver`, app): x^2 + D = y^n, n ≥ 3, 1 ≤ D ≤ 100 from the
+  BMS table (`DE.lnTable`, filtered to e = n; the table lists every representation), D = 1 by Lebesgue (1850). Cited.
+- **Quadratic in a polynomial** (`fpQuadraticIn`, in `familyFinder`): E = a(G² + bG + c) found by an approximate square
+  root (graded order; stop when the remainder's degree is ≤ deg G, then check remainder = bG + c); each rational root r of
+  t² + bt + c gives a branch G = r, which the family methods then try. (n^2 − mn − m^2)^2 = 1: the branch G = 1 is
+  Pell-type. The family text names the branch.
+- **Variable divides the constant** (`divSplit` + `subSolve`, engine; quickSolvers after the product split): a variable
+  in every nonconstant term divides the constant; each divisor is a case solved completely by the quick complete
+  methods (roots, bounded box, product split, form split, binary quadratic with finitely many points, ordering, and
+  `divSplit` again, depth ≤ 3); any case that is not settled, or that leaves a variable free, abandons the split.
+  1 + x + 2xy = xyz. tests/divsplit_test.js (random, brute force on a box under three constraint sets).
+- **Cube sums through the 3-isogeny** (`mtRowFor`): a j = 0 curve y² = x³ + k not in the Mordell table borrows the rank
+  of its 3-isogenous curve y² = x³ − 27k (sixth powers removed). x³ + y³ = 5z³ is y² = x³ − 10800, 3-isogenous to
+  y² = x³ + 400 (rank 0): no nonzero solutions.
+- **Positive rank under constraints** (cubicApply): a found point meeting the strict form of the constraints (nonzero,
+  positive, distinct) has a neighbourhood of rational points meeting them, since multiples of a point of infinite order
+  are dense in the identity component; so "infinitely many" holds under Primitive/Nonzero/Positive/Distinct too.
+  x³ + y³ = 6z³ (gcd 1, nonzero).
+- tests/expo2_test.js: random one-variable, square-split and factorial equations against brute force.
+- **x^2 + 1 = y^(n+c), c ≥ 2, made deterministic**: it was proven only when the family job (seeded by a timed search)
+  happened to find the family, so it flipped with machine load. `xLebesgueNagell` now takes D = 1 (Lebesgue): exactly
+  x = 0, y = 1 for every n, and x = 0, y = −1 for n + c even; a cited family verdict, no search involved.
+- **Run in Sage counts separately** (Alon chose this, 2026-12-08): `benchmark.py --sage` clicks Run in Sage (or the
+  congruent card's) on every problem left unproven, as a visitor would; SageMathCell is answered by a local passagemath
+  (`tests/local_sagecell.py`: preparse, then run with sage.all__sagemath_{repl,schemes,symbolics}; pip install
+  passagemath-schemes passagemath-eclib passagemath-pari passagemath-flint passagemath-symbolics passagemath-repl
+  works in the cloud sandbox now). A problem proven that way scores SAGE ("proven with Run in Sage"), apart from SOLVED.
+  First real test of the generated Sage code: Thue (PARI thue), and integral points work.
+- **Run in Sage for A y^2 + a1 xy + a3 y = c3 x^3 + …** (any A, c3 ≠ 0): X = A c3 x, Y = A² c3 y, times A³c3², is an
+  integral Weierstrass model; the SOLUTIONS line keeps the integral points with X, Y divisible by A c3, A² c3.
+  3y(y + 1) = x(x + 1)(x + 2) now certifies.
+
 ## Scope and design choices (revisitable)
 
 - **No Fibonacci or Lucas input (Alon, 2026-12-07).** The current Analyzer deliberately does not accept explicit
