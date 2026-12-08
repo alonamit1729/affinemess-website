@@ -20,6 +20,8 @@ from the local copy.
 - `run.mjs`: runs them and prints PASS, FAIL, XFAIL (a `knownBug` that still fails) or XPASS (a known bug that now
   passes: delete its `knownBug` note). `GAP` lines are things that are true but the tool is not designed to show yet.
   It also checks that every entry of the Examples menu has a case that loads exactly that entry.
+- Cases in the group `Engine` call one `DynEngine` function directly (`unit: { fn, src, n }`), without the UI, for bugs
+  that are clearest at the level of the exact arithmetic (such as `sqrt(0)` read as 1).
 - `harness.mjs`: serves the repo, opens the applet, and loads a case through `window.OrbitExplorerTest`, a three-line
   hook at the end of the applet's script (`run(example)` resolves with the computed result).
 

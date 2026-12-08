@@ -2173,8 +2173,10 @@ function fpDivmod(F, a, b) {
   return [fpTrim(F, q), r];
 }
 function fpGcd(F, a, b) { while (b.length) [a, b] = [b, fpDivmod(F, a, b)[1]]; return a; }
-/* the squarefree part s and square part t of a positive BigInt m = s t^2, or null if m is too hard to factor */
+/* the squarefree part s and square part t of a nonnegative BigInt m = s t^2 (0 = 1 * 0^2), or null if m is too hard
+   to factor */
 function intSqfree(m) {
+  if (m === 0n) return { s: 1n, t: 0n };   // without this, sqrt(0) came out as 1
   let s = 1n, t = 1n;
   for (let p = 2n; p * p <= m && p < 100000n; p += (p === 2n ? 1n : 2n)) {
     let e = 0; while (m % p === 0n) { m /= p; e++; }

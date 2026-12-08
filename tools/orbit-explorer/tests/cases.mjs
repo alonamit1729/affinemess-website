@@ -13,7 +13,9 @@
 // Check vocabulary (see run.mjs):
 //   cycles   {p: k | [lo, hi] | '>=k'}  number of cycles of least period p found (periods above N: "found by following orbits")
 //   only     true: every period not named in `cycles` has no cycle
-//   continuum {p: 'continuum' | 'none' | 'near'}  ∞ (f^p = id exactly), 0 (a lower iterate is id), '?' (numerically id)
+//   continuum {p: 'continuum' | 'none' | 'near' | 'notid'}  ∞ (f^p = id exactly), 0 (a lower iterate is id),
+//             '?' (numerically id), '?' and proved not exactly id
+//   ids      Engine cases: [bool...], ids[k-1] = DynEngine.certifyIterateIdentity proves f^k = id (state 'proved')
 //   status   {p: 'proved' | 'not certified' | 'provisional' | 'discontinuous'}  certification shown for period p
 //   sharkBest p | null      strongest period with a proved cycle and proved continuity on its span
 //   sharkCond p | null      strongest period that would force others if Sharkovsky's hypotheses hold (not proved)
@@ -237,6 +239,16 @@ export const CASES = [
     math: 'A hyperbolic Möbius map: fixed points φ (attracting) and -1/φ (repelling), no other periodic points (its matrix has real eigenvalues of different size).',
     basis: 'proved', diagram: 'two fixed points; orbits run from −1/φ to φ',
     expect: { cycles: { 1: 2 }, only: true, has: { 1: [[1.6180339887], [-0.6180339887]] }, kinds: { 1: ['attracting', 'repelling'] } } },
+  { id: 'R-sqrt0-near-order-4', group: 'R', input: R('1/(sqrt(2) + (1 - sqrt(0))/1000000000000 - x)', -2, 2, 10),
+    math: 'Dot, 2026-12-08: f_t = 1/(t - x), t = sqrt 2 + 10^-12. f_t^4(x) - x = t(t^2 - 2)(x^2 - tx + 1)/(...), and x^2 - tx + 1 > 0 for 0 < t < 2, t^2 != 2, so f has no real 4-cycle; f^4 is only numerically close to the identity. Before the fix, sqrt(0) was taken as 1 in the exact check over Q(sqrt 2), which then "proved" f^4 = id.',
+    basis: 'proved', diagram: 'nothing drawn as a cycle',
+    expect: { cycles: { 1: 0, 2: 0, 3: 0, 5: 0, 6: 0, 7: 0, 9: 0, 10: 0 }, only: true, continuum: { 4: 'notid', 8: 'notid' }, drawn: [] },
+    gap: { continuum: { 4: null, 8: null } } },   // showed ∞ and "continuum of 4-cycles (proved)" before the sqrt(0) fix
+  { id: 'R-sqrt0-near-order-4-b', group: 'R', input: R('1/(sqrt(2) + 1/1000000000000 - x)', -2, 2, 10),
+    math: 'The same map as the case above, written without sqrt(0) (1 - sqrt 0 = 1): both spellings must give the same answer.',
+    basis: 'proved', diagram: 'nothing drawn as a cycle',
+    expect: { cycles: { 1: 0, 2: 0, 3: 0, 5: 0, 6: 0, 7: 0, 9: 0, 10: 0 }, only: true, continuum: { 4: 'notid', 8: 'notid' }, drawn: [] },
+    gap: { continuum: { 4: null, 8: null } } },
   { id: 'R-abs', group: 'R', input: R('abs(x)', -3, 3, 4),
     math: '|x|: every x ≥ 0 is fixed, f^n = f for all n, so no point has least period > 1. f is not the identity, so ∞ must not be claimed; an honest "?" at period 1 is expected.',
     basis: 'proved', diagram: 'no cycles drawn; a note that f^n looks like the identity on part of the window',
@@ -485,5 +497,31 @@ export const CASES = [
   { id: 'C-z2-quarter-half-i', group: 'C', input: C('z^2 + 0.25 + 0.5i', 3.6, 3),
     math: 'Formal cycle counts of a quadratic polynomial do not depend on c: nu(n)/n = 2, 1, 2 (all roots simple here).',
     basis: 'proved', diagram: 'a filled Julia set; counts complete',
-    expect: { cycles: full2(3), formal: full2(3) } }
+    expect: { cycles: full2(3), formal: full2(3) } },
+
+  // ======================= the exact engine, called directly =======================
+  { id: 'E-sqrt0-constant', group: 'Engine', unit: { fn: 'certifyIterateIdentity', src: '1/(sqrt(2) - sqrt(0)*x)', n: 8 },
+    math: 'Dot, 2026-12-08: f = 1/(sqrt 2 - sqrt 0 x) = 1/sqrt 2 is constant, so no iterate is the identity. Before the fix, sqrt(0) came out as 1 and f^4 = id was "proved".',
+    basis: 'proved', diagram: '–',
+    expect: { ids: [false, false, false, false, false, false, false, false] } },
+  { id: 'E-sqrt0-perturbed', group: 'Engine', unit: { fn: 'certifyIterateIdentity', src: '1/(sqrt(2) + (1 - sqrt(0))/1000000000000 - x)', n: 8 },
+    math: 'Matrix [[0, 1], [-1, t]], t = sqrt 2 + 10^-12: f^k = id iff t = 2cos(pi j/k) for some j coprime to k; t is not one of those for k <= 8 (t^2 != 2 rules out k = 4, 8).',
+    basis: 'proved', diagram: '–',
+    expect: { ids: [false, false, false, false, false, false, false, false] } },
+  { id: 'E-sqrt0-minus-1/x', group: 'Engine', unit: { fn: 'certifyIterateIdentity', src: '-1/(sqrt(0) + x)', n: 8 },
+    math: '-1/(0 + x) = -1/x: f^2 = id, f != id. Before the fix it was read as -1/(1 + x), of order 3.',
+    basis: 'proved', diagram: '–',
+    expect: { ids: [false, true, false, true, false, true, false, true] } },
+  { id: 'E-sqrt2-order-4', group: 'Engine', unit: { fn: 'certifyIterateIdentity', src: '1/(sqrt(2) - x)', n: 8 },
+    math: 'Trace sqrt 2 = 2cos(pi/4), determinant 1: f^4 = id and no lower iterate is.',
+    basis: 'proved', diagram: '–',
+    expect: { ids: [false, false, false, true, false, false, false, true] } },
+  { id: 'E-sqrt8-order-4', group: 'Engine', unit: { fn: 'certifyIterateIdentity', src: '1/(sqrt(8)/2 - x)', n: 8 },
+    math: 'sqrt 8/2 = sqrt 2 (sqrt 8 = 2 sqrt 2: a square factor taken out): the same map as above.',
+    basis: 'proved', diagram: '–',
+    expect: { ids: [false, false, false, true, false, false, false, true] } },
+  { id: 'E-sqrt-square-order-3', group: 'Engine', unit: { fn: 'certifyIterateIdentity', src: '1/(2sqrt(1/4) - x)', n: 8 },
+    math: '2 sqrt(1/4) = 1 (a perfect square): 1/(1 - x), trace 1 = 2cos(pi/3), f^3 = id.',
+    basis: 'proved', diagram: '–',
+    expect: { ids: [false, false, true, false, false, true, false, false] } }
 ];

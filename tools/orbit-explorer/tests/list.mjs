@@ -19,7 +19,7 @@ function expText(e) {
   const out = [];
   const cyc = Object.entries(e.cycles || {}).map(([p, v]) => `${p}: ${Array.isArray(v) ? v.join('–') : v}`);
   if (e.cycles) out.push('cycles ' + (cyc.length ? cyc.join(', ') : 'none') + (e.only ? ' (no others)' : ''));
-  if (e.continuum) out.push(Object.entries(e.continuum).map(([p, v]) => `period ${p}: ${v === 'continuum' ? '∞' : v === 'none' ? '0 (lower iterate is id)' : '?'}`).join(', '));
+  if (e.continuum) out.push(Object.entries(e.continuum).map(([p, v]) => `period ${p}: ${v === 'continuum' ? '∞' : v === 'none' ? '0 (lower iterate is id)' : v === 'notid' ? '? (proved not exactly id)' : v === null ? 'no ∞ or ?' : '?'}`).join(', '));
   if (e.status) out.push(Object.entries(e.status).map(([p, v]) => `period ${p} ${v}`).join(', '));
   if ('sharkBest' in e) out.push(`Sharkovsky: strongest proved ${e.sharkBest ?? 'none'}`);
   if ('sharkCond' in e) out.push(`conditional ${e.sharkCond}`);
@@ -36,6 +36,7 @@ function expText(e) {
     out.push(`Julia: bounded ${b.join(', ') || '–'}; escape ${s.join(', ') || '–'}` + (J.areaFraction ? `; area ${J.areaFraction.join('–')} of the box` : ''));
   }
   if (e.drawn) out.push('diagram draws period ' + e.drawn.join(', '));
+  if (e.ids) { const k = e.ids.map((b, i) => b ? i + 1 : 0).filter(Boolean); out.push(k.length ? `f^k = id exactly for k = ${k.join(', ')} (k ≤ ${e.ids.length})` : `no f^k = id for k ≤ ${e.ids.length}`); }
   if (e.error) out.push(`refuses: "${e.error}…"`);
   return out.join('; ');
 }
@@ -48,7 +49,7 @@ for (const g of groups) {
   md += `\n## ${g} (${L.length})\n\n| # | case | map | where | expected | basis | diagram |\n|---|---|---|---|---|---|---|\n`;
   L.forEach(c => {
     const exp = expText(c.expect) + (c.gap ? `. Gap: ${expText(c.gap)}` : '') + (c.knownBug ? `. **Known bug:** ${c.knownBug}` : '');
-    md += `| ${CASES.indexOf(c) + 1} | ${c.id} | \`${c.input.src}\` | ${where(c.input)} | ${exp.replace(/\|/g, '\\|')}<br><sub>${c.math.replace(/\|/g, '\\|')}</sub> | ${c.basis} | ${c.diagram} |\n`;
+    md += `| ${CASES.indexOf(c) + 1} | ${c.id} | \`${(c.input || c.unit).src}\` | ${c.unit ? `\`DynEngine.${c.unit.fn}\`, n = ${c.unit.n}` : where(c.input)} | ${exp.replace(/\|/g, '\\|')}<br><sub>${c.math.replace(/\|/g, '\\|')}</sub> | ${c.basis} | ${c.diagram} |\n`;
   });
 }
 fs.writeFileSync(path.join(here, 'CASES.md'), md);
