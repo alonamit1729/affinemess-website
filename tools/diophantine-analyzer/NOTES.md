@@ -685,6 +685,18 @@ necessary condition (a monomial vanishes); a rule that does not fire proves noth
   familyApply (replaces "large enough to meet the constraints") and the quadric-surface plane family.
 - Tests: tests/dot_regress_test.py (x = 1, y = z^2 and six more). Benchmark 545: unchanged, 0 wrong.
 
+## Sage rank: "rank not provably correct" (2026-12-08, Alon)
+
+- E.rank() alone is mwrank's 2-descent; on y^2 = x^3 + k for k = 123, 174, 213 it stops with "rank not provably
+  correct". Every generated Sage code that needs a Mordell-Weil group now goes through the helper SAGE_MW
+  (engine.js): rank_and_basis(E) tries E.rank(), then E.rank(only_use_mwrank=False) (L(E,1) != 0 proves rank 0,
+  L'(E,1) != 0 with root number -1 proves rank 1: Gross-Zagier, Kolyvagin), then prints E.rank_bounds() and sets
+  UNPROVEN. Bases come from E.gens(proof=False) saturated with E.saturation; integral points use
+  E.integral_points(mw_base=basis). With UNPROVEN the stamped code prints no PROBLEM line, so its output only
+  verifies solutions. The congruent card prints RANK r proven|lfunction, or RANK_BOUNDS lo hi (no verdict).
+- Untested against a live Sage (the sandbox reaches neither SageMathCell nor passagemath); tests/sage_rank_test.py
+  checks the code text and that it compiles.
+
 ## Scope and design choices (revisitable)
 
 - **No Fibonacci or Lucas input (Alon, 2026-12-07).** The current Analyzer deliberately does not accept explicit

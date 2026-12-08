@@ -1967,7 +1967,7 @@ function eslpFam() { const f = S.cls && S.cls.fam.find(f => f.id === 'eslp'); re
    certified under Positive was reused after Positive was turned off). The key binds the equation, domain, constraints,
    denominator exclusions and the generated Sage code; the code prints it, so pasted output carries it too. */
 const bigJSON = x => JSON.stringify(x, (k, v) => typeof v === 'bigint' ? v.toString() + 'n' : v);
-function sageCodeBody(code) { return String(code || '').replace(/\nprint\("PROBLEM [a-z0-9]+"\)[^\n]*$/, ''); }
+function sageCodeBody(code) { return String(code || '').replace(/\n(?:if not UNPROVEN: )?print\("PROBLEM [a-z0-9]+"\)[^\n]*$/, ''); }
 function problemKey(P, code) {
   if (!P || !P.ok) return null;
   const cons = Object.keys(P.constraints || {}).filter(k => P.constraints[k]).sort().join(',');
@@ -1976,7 +1976,8 @@ function problemKey(P, code) {
 function stampSage(P, code) { // append the problem key to Sage code that prints a SOLUTIONS line
   if (!code || !/SOLUTIONS/.test(code)) return code;
   const body = sageCodeBody(code);
-  return body + `\nprint("PROBLEM ${problemKey(P, body)}")   # ties this output to the exact problem (equation, domain, constraints) and this code`;
+  // code with the Mordell-Weil helper prints the key only when the rank and basis were proven
+  return body + `\n${/\bUNPROVEN = False\b/.test(body) ? 'if not UNPROVEN: ' : ''}print("PROBLEM ${problemKey(P, body)}")   # ties this output to the exact problem (equation, domain, constraints) and this code`;
 }
 function certFor(P) { // a certificate of completeness for exactly this problem and this code
   if (!P || !P.ok || P.domain !== 'Z' || !S.code) return null; const key = problemKey(P, S.code.sage);
@@ -2241,7 +2242,7 @@ function cnVerdict() {
   const inf = curve ? 'Infinitely many rational solutions' : 'Infinitely many solutions';
   switch (I.verdict) {
     case 'congruent': return { b: 'complete', t: `${inf}: $${N}$ is a congruent number.`, basis: 'verified', cert: `A right triangle with rational sides and area $${N}$ was ${I.tri.how === 'Zagier' ? "taken from Zagier's computation" : I.tri.how === 'Sage' ? 'returned by Sage (from a generator of $E(\\mathbb{Q})$)' : 'found by the Analyzer'} and checked exactly by the Analyzer. It gives a point of infinite order on $y^2 = x^3 - n^2x$ with $n = ${N}$, so there are infinitely many; see the congruent number card.` };
-    case 'not-sage': return none(CN_RELIES.sage, `Sage computed the rank of $y^2 = x^3 - ${I.m}^2x$ to be 0 (${I.sage.how === 'proven' ? "mwrank's 2-descent, a proof" : 'its analytic rank, 0, which makes the rank 0 by Coates–Wiles'}), so the curve has only its four torsion points.`);
+    case 'not-sage': return none(CN_RELIES.sage, `Sage computed the rank of $y^2 = x^3 - ${I.m}^2x$ to be 0 (${I.sage.how === 'proven' ? "mwrank's 2-descent, a proof" : "the L-function: $L(E, 1) \\ne 0$, which makes the rank 0 by Coates–Wiles"}), so the curve has only its four torsion points.`);
     case 'not-selmer': return none(CN_RELIES.selmer, `the 2-Selmer rank of $y^2 = x^3 - ${I.m}^2x$ is 0 (computed by the Analyzer with Monsky's formula), so the curve has rank 0.`);
     case 'not-tunnell': return none(CN_RELIES.tunnell, `Tunnell's criterion fails ($A_{${I.m}} = ${I.tunnell.A}$, $2B_{${I.m}} = ${2 * I.tunnell.B}$), which rules it out unconditionally.`);
     case 'congruent-heegner': return { b: 'complete', t: `${inf}: $${N}$ is a congruent number.`, basis: 'cited', relies: [CN_RELIES.heegner], cert: `${I.heegner === 'prime' ? `$${I.m}$ is a prime $\\equiv ${I.r8} \\pmod 8$` : `$${I.m} = 2 \\cdot ${I.m / 2n}$ with $${I.m / 2n} \\equiv 3 \\pmod 4$`}, so it is congruent by a theorem; the Analyzer did not find a triangle (its sides can be enormous).` };
@@ -2262,18 +2263,31 @@ function cnSageCode(I) {
     `E = EllipticCurve(QQ, [-n^2, 0])`,
     `print("Step 1. The congruent number curve E:", E)`,
     `print("        conductor", E.conductor(), "; torsion subgroup", E.torsion_subgroup().invariants(), "(always Z/2 x Z/2: O, (0,0), (n,0), (-n,0))")`,
-    `print("Step 2. The rank of E(Q). E.rank() runs mwrank's 2-descent; it raises an error rather than guess when the descent is inconclusive.")`,
+    `print("Step 2. The rank of E(Q). E.rank() runs mwrank's 2-descent and stops with 'rank not provably correct' when the descent is inconclusive.")`,
+    `print("        Then E.rank(only_use_mwrank=False) tries the L-function: L(E,1) != 0 proves rank 0 (Coates-Wiles), and L'(E,1) != 0 with root number -1 proves rank 1 (Gross-Zagier, Kolyvagin).")`,
+    `r = None`,
     `try:`,
-    `    r = E.rank(only_use_mwrank=False)`,
+    `    r = E.rank()`,
     `    how = "proven"`,
-    `    print("        rank =", r, "(proven)")`,
-    `except (RuntimeError, ValueError) as err:`,
+    `    print("        rank =", r, "(proven by mwrank's 2-descent)")`,
+    `except (RuntimeError, ValueError, ArithmeticError) as err:`,
     `    print("        mwrank could not settle the rank:", err)`,
-    `    r = E.analytic_rank()`,
-    `    how = "analytic"`,
-    `    print("        analytic rank =", r, "(a theorem when it is 0 or 1, by Gross-Zagier-Kolyvagin; otherwise a guess)")`,
-    `print("RANK", r, how)   # one line for the Analyzer to read back`,
-    `if r == 0:`,
+    `    try:`,
+    `        r = E.rank(only_use_mwrank=False)`,
+    `        how = "lfunction" if r <= 1 else "proven"`,
+    `        print("        rank =", r, "(proven, with only_use_mwrank=False)")`,
+    `    except (RuntimeError, ValueError, ArithmeticError) as err2:`,
+    `        try:`,
+    `            lo, hi = E.rank_bounds()`,
+    `        except Exception:`,
+    `            lo, hi = '?', '?'`,
+    `        print("        The rank is NOT proven (%s): Sage shows only %s <= rank <= %s." % (err2, lo, hi))`,
+    `        print("RANK_BOUNDS", lo, hi)   # one line for the Analyzer to read back`,
+    `if r is not None:`,
+    `    print("RANK", r, how)   # one line for the Analyzer to read back`,
+    `if r is None:`,
+    `    print("Step 3. No conclusion: with the rank unproven, Sage cannot say whether", n, "is congruent.")`,
+    `elif r == 0:`,
     `    print("Step 3. Rank 0: E(Q) is just the 4 torsion points, so there is no triangle with area", n, "and", n, "is NOT congruent.")`,
     `else:`,
     `    G = E.gens(proof=False)   # generators of E(Q) modulo torsion`,
@@ -2315,7 +2329,7 @@ function cnMagmaCode(I) {
     `end if;`,
   ].join('\n');
 }
-const CN_ABOUT = 'The congruent number curve. The Sage code computes the rank of $y^2 = x^3 - n^2x$ (mwrank\'s descent, proven; the analytic rank as a fallback), and when it is positive maps a generator back to a triangle with area $n$ and checks it. Magma does the same with Rank and Generators. Rank 0 proves there is no triangle.';
+const CN_ABOUT = 'The congruent number curve. The Sage code computes the rank of $y^2 = x^3 - n^2x$ (mwrank\'s descent; if that is inconclusive, the L-function via only_use_mwrank=False, also a proof; if neither settles it, only rank bounds and no conclusion), and when it is positive maps a generator back to a triangle with area $n$ and checks it. Magma does the same with Rank and Generators. Rank 0 proves there is no triangle.';
 function congruentCard() {
   const I = S.cong; if (!I) return '';
   const N = cnNTex(I), F = I.F, m = I.m, sameM = I.n[1] === 1n && I.n[0] === m;
@@ -2334,7 +2348,7 @@ function congruentCard() {
   if (I.selmer != null) P.push(`**2-Selmer rank.** $s(n) = ${I.selmer}$, computed by the Analyzer from Monsky's matrix of Legendre symbols. The rank of $E$ is at most $s(n)$, and has the same parity if BSD holds. ${I.selmer === 0 ? 'Since $s(n) = 0$, the rank is 0 and $n$ is not congruent; this is unconditional.' : `$n \\equiv ${I.r8} \\pmod 8$, so the root number of $E$ is $${I.rootOdd ? '-1' : '+1'}$${I.rootOdd ? ': under BSD the rank is odd, so positive, and every squarefree $n \\equiv 5, 6, 7 \\pmod 8$ would be congruent' : ''}.`}`);
   P.push(`**What is known unconditionally.** Primes $p \\equiv 3 \\pmod 8$ are not congruent (Genocchi, 1855). Primes $p \\equiv 5, 7 \\pmod 8$ and $2p$ for $p \\equiv 3 \\pmod 4$ are congruent (Heegner 1952, Monsky 1990), by Heegner points. Tian (2014) proved that every residue class $5, 6, 7 \\pmod 8$ contains infinitely many squarefree congruent numbers with any given number of prime factors. That every $n \\equiv 5, 6, 7 \\pmod 8$ is congruent is a consequence of BSD and is open in general. Triangles can be enormous: for $157$ the simplest one (Zagier) has a hypotenuse whose numerator has $48$ digits.${I.heegner ? ` For $n = ${m}$, the Heegner/Monsky theorem applies, so $n$ is congruent.` : ''}`);
   const G = I.sage || {};
-  if (G.state === 'done' && G.rank != null) P.push(`**Sage.** SageMathCell computed the rank of $E$: $${G.rank}$ (${G.how === 'proven' ? "mwrank's 2-descent, a proof" : 'the analytic rank; a theorem when it is 0 or 1'}).${G.rank === 0 ? ` So $E(\\mathbb{Q})$ is the four torsion points and $n = ${m}$ is not congruent.` : G.bad ? ' Its triangle did not check, so the Analyzer ignored it.' : I.tri && I.tri.how === 'Sage' ? ' The triangle above came from its generator.' : ''}`);
+  if (G.state === 'done' && G.rank != null) P.push(`**Sage.** SageMathCell computed the rank of $E$: $${G.rank}$ (${G.how === 'proven' ? "mwrank's 2-descent, a proof" : "with only_use_mwrank=False, from the L-function: $L(E, 1) \\ne 0$ proves rank 0 and $L'(E, 1) \\ne 0$ proves rank 1 (Coates–Wiles, Gross–Zagier, Kolyvagin), a proof"}).${G.rank === 0 ? ` So $E(\\mathbb{Q})$ is the four torsion points and $n = ${m}$ is not congruent.` : G.bad ? ' Its triangle did not check, so the Analyzer ignored it.' : I.tri && I.tri.how === 'Sage' ? ' The triangle above came from its generator.' : ''}`);
   const sageMsg = G.state === 'running' ? 'Running in SageMathCell (this can take a minute)…' : G.state === 'error' ? G.msg : '';
   P.push(`${G.state === 'done' ? 'The' : 'Run in Sage computes the rank of $E$ and, when it is positive, a triangle from a generator, on the public SageMathCell server (only when you click); the Analyzer rechecks the triangle exactly. The'} Sage code is under Compute elsewhere.`);
   const btn = G.state === 'done' ? '' : `<div class="row"><button class="am-btn" id="runCnSage"${G.state === 'running' ? ' disabled' : ''}>Run in Sage</button><span class="msg${G.state === 'error' ? ' bad' : ''}">${esc(sageMsg)}</span></div>`;
@@ -3107,8 +3121,9 @@ async function runCnSage() { // the congruent number card: rank and a triangle f
     const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 180000);
     const r = await fetch('https://sagecell.sagemath.org/service', { method: 'POST', body, signal: ctl.signal }); clearTimeout(timer);
     const j = await r.json(); if (runId !== S.runId || S.cong !== I) return;
-    const out = String(j.stdout || ''), rk = out.match(/^RANK (\d+) (proven|analytic)/m), tr = out.match(/^TRIANGLE (\S+) (\S+) (\S+)/m);
+    const out = String(j.stdout || ''), rk = out.match(/^RANK (\d+) (proven|lfunction)/m), rb = out.match(/^RANK_BOUNDS (\d+) (\d+)/m), tr = out.match(/^TRIANGLE (\S+) (\S+) (\S+)/m);
     if (!j.success && !rk) fail('Sage reported an error: ' + String((j.stderr || j.stdout || '').split('\n').filter(Boolean).slice(-1)[0] || 'unknown').slice(0, 200));
+    else if (!rk && rb) fail(`Sage could not prove the rank: mwrank's descent was inconclusive and the L-function did not settle it either. It shows only ${rb[1]} ≤ rank ≤ ${rb[2]}.`);
     else if (!rk) fail('Sage ran, but did not report the rank (it may have hit its time limit).');
     else {
       I.sage = { state: 'done', rank: Number(rk[1]), how: rk[2] };
@@ -3116,7 +3131,7 @@ async function runCnSage() { // the congruent number card: rank and a triangle f
       if (tr) { let t = null; try { t = { a: q(tr[1]), b: q(tr[2]), c: q(tr[3]), how: 'Sage' }; } catch (e) { t = null; }
         const ok = t && cnCheck(t, [I.m, 1n]) && cnScale(t, I);
         if (ok) { if (!I.tri) { I.tri = ok; I.verdict = 'congruent'; } } else I.sage.bad = true; }
-      else if (I.sage.rank === 0 && !I.tri && (I.sage.how === 'proven' || I.verdict !== 'congruent-heegner')) I.verdict = 'not-sage';
+      else if (I.sage.rank === 0 && !I.tri) I.verdict = 'not-sage'; // both ways of computing the rank are proofs
     }
   } catch (err) { if (runId !== S.runId) return; fail('Could not reach SageMathCell from here (' + (err.name === 'AbortError' ? 'timed out' : 'blocked or offline') + '). Use Open in SageMathCell under Compute elsewhere.'); }
   allSolutions.memo = null; renderAll(); plotFit();

@@ -2738,7 +2738,7 @@ function familyCode(P, cls, poly) {
       const a2 = Sz * A, b2 = Sz * B, c2 = Sz * C; const X = vars[ix], Y = vars[iy], Z = vars[iz];
       const Wt = `${Sz === 1n ? '' : Sz === -1n ? '-' : Sz}${varTex(Z)}`, Qt = termsTex([{ c: a2, e: [4, 0] }, { c: b2, e: [2, 2] }, { c: c2, e: [0, 4] }].filter(t => t.c), ['X', 'Y']), Et = weierTex({ a1: 0n, a2: b2, a3: 0n, a4: a2 * c2, a6: 0n }, 'u', 'v');
       return { about: `A quartic of genus 1: with $W = ${Wt}$, $X = ${varTex(X)}$, $Y = ${varTex(Y)}$ it reads $W^2 = ${Qt}$, which maps to the elliptic curve $${Et}$. The Sage code computes its rank and torsion: rank 0 means finitely many rational points, which it lists.`,
-        sage: `# ${sq} = 0. Put X = ${X}, Y = ${Y}, W = ${Sz}*${Z}: W^2 = (${a2}) X^4 + (${b2}) X^2 Y^2 + (${c2}) Y^4.\n# (X : Y : W) -> (u, v) = (a X^2 / Y^2, a X W / Y^3) with a = ${a2} maps it to E: v^2 = u^3 + b u^2 + a c u.\nE = EllipticCurve([0, ${b2}, 0, ${a2 * c2}, 0])\nprint("E:", E)\nr = E.rank()\nprint("rank of E(Q):", r, "(mwrank, proven)")\nT = E.torsion_points()\nprint("torsion points:", T)\nif r == 0:\n    print("Rank 0: E(Q) is finite, so the quartic has finitely many rational points (X : Y : W),")\n    print("the pullbacks of these torsion points; every integer solution is a multiple of one of them.")\nelse:\n    print("Positive rank: if the quartic has one rational point it has infinitely many. Generators:", E.gens())` }; }
+        sage: `# ${sq} = 0. Put X = ${X}, Y = ${Y}, W = ${Sz}*${Z}: W^2 = (${a2}) X^4 + (${b2}) X^2 Y^2 + (${c2}) Y^4.\n# (X : Y : W) -> (u, v) = (a X^2 / Y^2, a X W / Y^3) with a = ${a2} maps it to E: v^2 = u^3 + b u^2 + a c u.\n${SAGE_MW}\nE = EllipticCurve([0, ${b2}, 0, ${a2 * c2}, 0])\nprint("E:", E)\nr, G = rank_and_basis(E)\nT = E.torsion_points()\nprint("torsion points:", T)\nif r is None:\n    print("No conclusion: the rank of E is not proven, so neither finiteness nor infinitude follows.")\nelif r == 0:\n    print("Rank 0: E(Q) is finite, so the quartic has finitely many rational points (X : Y : W),")\n    print("the pullbacks of these torsion points; every integer solution is a multiple of one of them.")\nelse:\n    print("Positive rank: if the quartic has one rational point it has infinitely many. Generators:", G if G is not None else E.gens(proof=False))` }; }
   }
   const mk = fam('markov');
   if (mk && mk.data) { const a = mk.data.a, fund = mk.data.fund || [];
@@ -2753,6 +2753,55 @@ function familyCode(P, cls, poly) {
       sage: `# ${sq} = 0, searched with all unknowns in [0, B]\nfrom itertools import combinations_with_replacement as cwr\nB = 60; k = ${k}; L = ${es.data.L.length}; Rn = ${es.data.R.length}\nsums = {}\nfor t in cwr(range(B + 1), L):\n    sums.setdefault(sum(v^k for v in t), []).append(t)\nfound = []\nfor t in cwr(range(B + 1), Rn):\n    for l in sums.get(sum(v^k for v in t), []):\n        if sorted(l) != sorted(t):\n            found.append((l, t))\nprint(len(found), "nontrivial solutions with entries up to", B, "; the first 20:")\nfor i, (l, t) in enumerate(found[:20]):\n    print("  %s.  %s and %s" % (i + 1, l, t))` }; }
   return null;
 }
+// Sage helper for every generated code that needs a Mordell-Weil group (Alon, 2026-12-08). E.rank() alone uses only
+// mwrank's 2-descent and stops with "rank not provably correct" on curves such as y^2 = x^3 + 123, 174, 213;
+// E.rank(only_use_mwrank=False) first tries the L-function (a proof when the rank is 0 or 1). If neither proves
+// the rank, the code says so, sets UNPROVEN, and then prints no PROBLEM line (no completeness claim).
+const SAGE_MW = `# --- a proven Mordell-Weil rank and basis, or an honest "not proven" ---
+UNPROVEN = False
+def rank_and_basis(E):
+    """(r, basis) with both proven, or (r or None, None) after printing why not."""
+    global UNPROVEN
+    try:
+        r = E.rank()   # mwrank's 2-descent; raises "rank not provably correct" when it is inconclusive
+        how = "mwrank's 2-descent"
+    except (RuntimeError, ValueError, ArithmeticError) as err:
+        print("  mwrank could not settle the rank (%s); retrying with E.rank(only_use_mwrank=False)." % err)
+        try:
+            # only_use_mwrank=False tries the L-function first: L(E,1) != 0 proves rank 0, and root number -1 with
+            # L'(E,1) != 0 proves rank 1 (Gross-Zagier and Kolyvagin); otherwise it falls back to mwrank.
+            r = E.rank(only_use_mwrank=False)
+            how = "the L-function (only_use_mwrank=False: Gross-Zagier and Kolyvagin)" if r <= 1 else "mwrank's 2-descent"
+        except (RuntimeError, ValueError, ArithmeticError) as err2:
+            try:
+                lo, hi = E.rank_bounds()   # 2-descent bounds, when this Sage has them
+            except Exception:
+                lo, hi = '?', '?'
+            print("  The rank is NOT proven (%s): Sage shows only %s <= rank <= %s." % (err2, lo, hi))
+            UNPROVEN = True
+            return None, None
+    if r == 0:
+        print("  rank 0, proven by %s: E(Q) is finite (torsion only)." % how)
+        return 0, []
+    G = E.gens(proof=False)[:r]
+    if len(G) < r:
+        print("  rank %s, proven by %s, but Sage found only %s independent points: no proven basis." % (r, how, len(G)))
+        UNPROVEN = True
+        return r, None
+    G, index, reg = E.saturation(G)   # saturated: together with the torsion these generate E(Q)
+    print("  rank %s, proven by %s; a basis modulo torsion (saturated): %s" % (r, how, G))
+    return r, G
+def proven_integral_points(E, both_signs=False):
+    r, G = rank_and_basis(E)
+    if G is None:
+        print("  So the integral points below are only those built from the points Sage found: NOT proven complete.")
+        try:
+            return E.integral_points(mw_base=E.gens(proof=False), both_signs=both_signs)
+        except Exception as err:
+            print("  (no search was possible either: %s)" % err)
+            return []
+    return E.integral_points(mw_base=G, both_signs=both_signs)   # elliptic logarithms: complete for a proven basis
+# --- end of helper ---`;
 function codeFor(P, cls) {
   if (matchFamous(P).some(m => m.f.id === 'cattlesys')) return cattleCode();
   const vars = P.vars; const eq = P.eqs[0]; const poly = termsText(eq.terms, vars);
@@ -2827,16 +2876,16 @@ function codeFor(P, cls) {
   if (sage) { /* set above */ } else if (mo) {
     const k = mo.data.k; const xi = mo.data.xi, yi = mo.data.yi;
     const tup = vars.map((v, i) => i === xi ? (mo.data.flipX ? '-P[0]' : 'P[0]') : i === yi ? 'Y' : '0').join(', ');
-    sage = [`E = EllipticCurve([0, 0, 0, 0, ${k}])`, sayPy(`We solve ${pretty} in integers. In X = ${mo.data.flipX ? '-' : ''}${vars[xi]}, Y = ${vars[yi]} it is the elliptic curve E: Y^2 = X^3 + (${k}),`),
-      sayPy('and its integer solutions are the integral points of E.'), sayPy('E has rank %s, generators %s, torsion of order %s.', 'E.rank()', 'E.gens()', 'E.torsion_order()'),
-      'pts = E.integral_points()    # proven (elliptic logarithms); one point of each pair (X, +-Y)', `sols = sorted({(${tup}) for P in pts for Y in (P[1], -P[1])})`,
-      sayPy(`Sage's integral_points() finds them all; as solutions (${vars.join(', ')}) there are %s:`, 'len(sols)'),
+    sage = [SAGE_MW, `E = EllipticCurve([0, 0, 0, 0, ${k}])`, sayPy(`We solve ${pretty} in integers. In X = ${mo.data.flipX ? '-' : ''}${vars[xi]}, Y = ${vars[yi]} it is the elliptic curve E: Y^2 = X^3 + (${k}),`),
+      sayPy('and its integer solutions are the integral points of E. Torsion of order %s.', 'E.torsion_order()'),
+      'pts = proven_integral_points(E)    # rank and basis proven, then elliptic logarithms; one point of each pair (X, +-Y)', `sols = sorted({(${tup}) for P in pts for Y in (P[1], -P[1])})`,
+      `print("%s; as solutions (${vars.join(', ')}) there are %s:" % ("NOT proven complete" if UNPROVEN else "Sage's integral_points() finds them all", len(sols)))`,
       'for i, s in enumerate(sols):', `    ${sayPy('  %s.  %s', 'i + 1', 's')}`, 'print("SOLUTIONS", sols)'].join('\n');
     magma = `E := EllipticCurve([0, 0, 0, 0, ${k}]);\nRank(E); Generators(E);\nIntegralPoints(E);`;
     about = `A Mordell equation. Sage and Magma compute the elliptic curve's rank and generators and then all its integral points (a proven method), so the output is the complete list of integer solutions. SymPy has no solver for this class.`;
   } else if (g1 && g1.data.fx.length === 4 && babs(g1.data.alpha) === 1n) {
     const f = g1.data.fx.map(c => c * g1.data.alpha); const [a6, a4, a2, a0] = [f[0], f[1], f[2], f[3]];
-    if (a0 === 1n) { const xi = g1.data.xi, yi = g1.data.yi; const tup = vars.map((v, i) => i === xi ? 'P[0]' : i === yi ? 'Y' : '0').join(', '); sage = `E = EllipticCurve([0, ${a2}, 0, ${a4}, ${a6}])\nprint("rank:", E.rank(), " generators:", E.gens())\npts = E.integral_points()\nprint("SOLUTIONS", sorted({(${tup}) for P in pts for Y in (P[1], -P[1])}))`; magma = `E := EllipticCurve([0, ${a2}, 0, ${a4}, ${a6}]);\nIntegralPoints(E); Rank(E);`; about = 'A genus 1 curve in Weierstrass form. Sage and Magma compute all integral points on the elliptic curve (a proven method), which gives the complete list of integer solutions.'; }
+    if (a0 === 1n) { const xi = g1.data.xi, yi = g1.data.yi; const tup = vars.map((v, i) => i === xi ? 'P[0]' : i === yi ? 'Y' : '0').join(', '); sage = `${SAGE_MW}\nE = EllipticCurve([0, ${a2}, 0, ${a4}, ${a6}])\npts = proven_integral_points(E)\nif UNPROVEN: print("The list below is NOT proven complete.")\nprint("SOLUTIONS", sorted({(${tup}) for P in pts for Y in (P[1], -P[1])}))`; magma = `E := EllipticCurve([0, ${a2}, 0, ${a4}, ${a6}]);\nIntegralPoints(E); Rank(E);`; about = 'A genus 1 curve in Weierstrass form. Sage and Magma compute all integral points on the elliptic curve (a proven method), which gives the complete list of integer solutions.'; }
   } else if (th) {
     const [xi, yi] = usedVars(eq); const coeffs = [];
     for (const t of eq.terms) if (tdeg(t) > 0) coeffs[t.e[xi]] = t.c;
@@ -2864,7 +2913,7 @@ function codeFor(P, cls) {
   if (cubD) { const cf = curveForm(P); const pts = cubicPoints(cf.F, 8); const O = pts.find(p => isFlex(cf.F, p)) || pts[0];
     const names = cf.homog ? cf.idx.map(i => vars[i]) : [vars[cf.idx[0]], vars[cf.idx[1]], 'z'];
     const Ft = cf.F.map(t => `(${t.c})*${names.map((v, i) => `${v}^${t.e[i]}`).join('*')}`).join(' + ');
-    sage = `R.<${names.join(',')}> = QQ[]\nF = ${Ft}\n` + (O ? `P = [${O.join(', ')}]   # a rational point, used as the origin\nE = EllipticCurve_from_cubic(F, P, morphism=False).minimal_model()\nprint(E, E.conductor(), E.cremona_label())\nprint("rank", E.rank(), "torsion", E.torsion_subgroup().invariants())\nprint("generators", E.gens())\nphi = EllipticCurve_from_cubic(F, P, morphism=True)   # map from the cubic to a Weierstrass model\n# E.integral_points() is not the answer for integer solutions of the cubic: phi has denominators, so integer points of the cubic need not be integral on E` : `C = Curve(F)\nprint(C.genus())\n# no small rational point: try C.rational_points(bound=50), or prove there is none by a descent`);
+    sage = `R.<${names.join(',')}> = QQ[]\nF = ${Ft}\n` + (O ? `${SAGE_MW}\n` +  `P = [${O.join(', ')}]   # a rational point, used as the origin\nE = EllipticCurve_from_cubic(F, P, morphism=False).minimal_model()\nprint(E, E.conductor(), E.cremona_label())\nr, G = rank_and_basis(E)\nprint("rank", r, "torsion", E.torsion_subgroup().invariants())\nprint("generators", G)\nphi = EllipticCurve_from_cubic(F, P, morphism=True)   # map from the cubic to a Weierstrass model\n# E.integral_points() is not the answer for integer solutions of the cubic: phi has denominators, so integer points of the cubic need not be integral on E` : `C = Curve(F)\nprint(C.genus())\n# no small rational point: try C.rational_points(bound=50), or prove there is none by a descent`);
     magma = `P2<${names.join(',')}> := ProjectivePlane(Rationals());\nC := Curve(P2, ${Ft.replace(/\*\*/g, '^')});\n` + (O ? `E, phi := EllipticCurve(C, C![${O.join(', ')}]);\nE := MinimalModel(E);\nRank(E); TorsionSubgroup(E); Generators(E);` : `Genus(C);`); }
   if (cubD) about = 'A smooth plane cubic: an elliptic curve. The code maps it to Weierstrass form from a rational point and computes rank, torsion and generators, which describe every rational point. It does not list integer solutions by itself.';
   if (cubD && P.domain === 'Z' && P.eqs.length === 1) { // already a long Weierstrass equation in the user's variables: Sage's integral points are the answer
@@ -2875,7 +2924,7 @@ function codeFor(P, cls) {
       if (!okShape || sY * co(3, 0) !== -1n) continue;
       const a1 = sY * co(1, 1), a3 = sY * co(0, 1), a2 = -sY * co(2, 0), a4 = -sY * co(1, 0), a6 = -sY * co(0, 0);
       const ord = vars.map((_, k) => (k === iX ? 'P[0]' : k === iY ? 'P[1]' : '0'));
-      sage += `\n\n# The equation is already the Weierstrass equation y^2 + a1 xy + a3 y = x^3 + a2 x^2 + a4 x + a6 with x = ${vars[iX]}, y = ${vars[iY]},\n# so its integer solutions are exactly the integral points of this curve.\nE2 = EllipticCurve([${a1}, ${a2}, ${a3}, ${a4}, ${a6}])\nprint("rank", E2.rank(), "generators", E2.gens())\nprint("Integral points by elliptic logarithms (Sage's integral_points):")\npts = E2.integral_points(both_signs=True)\nprint("SOLUTIONS", [(${ord.join(', ')}) for P in pts])`;
+      sage += `\n${sage.includes('def rank_and_basis') ? '' : '\n' + SAGE_MW}\n# The equation is already the Weierstrass equation y^2 + a1 xy + a3 y = x^3 + a2 x^2 + a4 x + a6 with x = ${vars[iX]}, y = ${vars[iY]},\n# so its integer solutions are exactly the integral points of this curve.\nE2 = EllipticCurve([${a1}, ${a2}, ${a3}, ${a4}, ${a6}])\nprint("Integral points by elliptic logarithms (Sage's integral_points), from a proven rank and basis:")\npts = proven_integral_points(E2, both_signs=True)\nif UNPROVEN: print("The list below is NOT proven complete.")\nprint("SOLUTIONS", [(${ord.join(', ')}) for P in pts])`;
       about = 'An elliptic curve already in Weierstrass form in your variables. The Sage code computes rank and generators, then every integral point by elliptic logarithms (integral_points), which are exactly the integer solutions; its SOLUTIONS line can certify the list here.';
       break;
     }
@@ -3557,12 +3606,13 @@ def power_of(q, A):
     m = 0
     while q % A == 0: q //= A; m += 1
     return m if q == 1 else None
+${SAGE_MW}
 SOLUTIONS = []
 for r in range(${mp.period}):
     u = ${mp.k === 2 ? '-c*al*A^r' : '-c*al^2*A^r'}
     K = ${mp.k === 2 ? '(-d*al)*u^2' : '(d*al^2)*u^3'}
     E = EllipticCurve([0, 0, 0, 0, K])
-    pts = E.integral_points(both_signs=True)
+    pts = proven_integral_points(E, both_signs=True)
     print("r = %d: with ${nV} = ${mp.period}m + %d, the equation becomes Y^2 = X^3 + (%d)  [%s]" % (r, r, K, ${mp.k === 2 ? `"Y = u*al*${yV}, X = u*A^m, u = %d" % u` : `"X = u*al*${yV}, Y = u^2*A^m, u = %d" % u`}))
     print("   integral points (both signs of Y): %s" % [(P[0], P[1]) for P in pts])
     for P in pts:
