@@ -756,6 +756,13 @@ worked in four groups. Group 1, general mechanisms rather than one-off matches:
 - **Run in Sage for A y^2 + a1 xy + a3 y = c3 x^3 + …** (any A, c3 ≠ 0): X = A c3 x, Y = A² c3 y, times A³c3², is an
   integral Weierstrass model; the SOLUTIONS line keeps the integral points with X, Y divisible by A c3, A² c3.
   3y(y + 1) = x(x + 1)(x + 2) now certifies.
+- **Groups 2 and 3.** With `--sage`, the two Thue equations, both elliptic-curve equations and the congruent number 137
+  are proven with Run in Sage. (x(x − 1)/2)² = y(y − 1)/2 is a quartic of genus 1 (integral points on y² = quartic need
+  Magma's IntegralQuarticPoints; Sage has none), still open. Famous entries `serre17` (x⁴ + y⁴ = 17 over ℚ,
+  Flynn–Wetherell 2001) and `casselsguy` (5x³ + 9y³ + 10z³ + 12w³ = 0, Cassels–Guy 1966), cited.
+- **Primitive local check by lifting** (`primLift`, end of `localCheck`): classes mod p with not every coordinate
+  divisible by p, lifted p^n ways per level while they survive, up to 10⁶ evaluations; reaches moduli brute force
+  cannot (x³ + 2y³ = 7(z³ + 2w³), gcd 1: none mod 49). Random forms with a planted primitive zero: never obstructed.
 
 ## Scope and design choices (revisitable)
 

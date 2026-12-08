@@ -505,7 +505,28 @@ function localCheck(P, opts = {}) {
       return { obstruction: { m, p, k, primitive, homogenized: rational && !homogAll }, checked, skipped };
     }
   }
+  if (primitive) { // primitive solutions by lifting: classes mod p^k that survive, each lifted p^n ways (moduli far past brute force)
+    const pr = [...new Set([...coefPrimes, 2, 3, 5, 7])].sort((a, b) => a - b);
+    for (const p of pr) { if (Date.now() - t0 > budget * 2) break; const r = primLift(sys, p, 6, 1e6); if (r && !r.ok) { if (checked.includes(r.m)) continue; checked.push(r.m); return { obstruction: { m: r.m, p, k: r.k, primitive, homogenized: rational && !homogAll, lifted: true }, checked, skipped }; } }
+  }
   return { obstruction: null, checked, skipped, primitive, homogenized: rational && !homogAll };
+}
+// do primitive solutions (not all coordinates divisible by p) exist modulo p^k, k <= K? Lifts the surviving classes level by level.
+function primLift(sys, p, K, limit) {
+  const n = sys.vars.length; if (Math.pow(p, n) > limit) return null;
+  let work = 0, M = p, cls = [];
+  const val = (x, m) => sys.eqs.every(eq => { let v = 0n; const mb = BigInt(m); for (const t of eq.terms) { let w = t.c; for (let j = 0; j < n; j++) if (t.e[j]) w = w * BigInt(x[j]) ** BigInt(t.e[j]) % mb; v += w; } return v % mb === 0n; });
+  const tot = Math.pow(p, n);
+  for (let idx = 0; idx < tot; idx++) { const x = []; let r = idx; for (let i = 0; i < n; i++) { x.push(r % p); r = Math.floor(r / p); } if (x.every(v => v === 0)) continue; if (val(x, p)) cls.push(x); }
+  work += tot; if (!cls.length) return { ok: false, m: p, k: 1 };
+  for (let k = 2; k <= K; k++) {
+    const prev = M; M *= p; const next = [];
+    if (work + cls.length * tot > limit || M > 1e9) return null;
+    for (const c of cls) for (let idx = 0; idx < tot; idx++) { const x = c.slice(); let r = idx; for (let i = 0; i < n; i++) { x[i] += prev * (r % p); r = Math.floor(r / p); } if (val(x, M)) next.push(x); }
+    work += cls.length * tot; if (!next.length) return { ok: false, m: M, k };
+    cls = next;
+  }
+  return { ok: true };
 }
 function solvableMod(sys, m, primP) {
   const n = sys.vars.length;
@@ -3970,6 +3991,12 @@ function evalNumber(eq, xs) { let s = 0; for (const t of eq.terms) { let v = Num
 const ordPow = k => ({ 2: 'squares', 3: 'cubes', 4: 'fourth powers', 5: 'fifth powers', 6: 'sixth powers', 7: 'seventh powers', 8: 'eighth powers', 9: 'ninth powers', 10: 'tenth powers' }[k] || k + 'th powers');
 /* ================= Famous equations: matched up to permuting and negating variables ================= */
 const FAMOUS = [
+  { id: 'serre17', name: "Serre's challenge: x⁴ + y⁴ = 17", eqs: ['x^4 + y^4 = 17'], refs: ['flynnwetherell'], sols: [['1', '2'], ['1', '-2'], ['-1', '2'], ['-1', '-2'], ['2', '1'], ['2', '-1'], ['-2', '1'], ['-2', '-1']],
+    verdict: { Z: ['complete', 'Complete: 8 solutions.'], Q: ['complete', 'Exactly 8 rational solutions, by Flynn–Wetherell (2001).'] },
+    text: 'Serre asked for the rational points of x⁴ + y⁴ = 17, a curve of genus 3. Flynn and Wetherell (2001) proved that the only ones are (±1, ±2) and (±2, ±1): the curve covers genus-2 curves whose Jacobians have rank 2, and a covering collection of elliptic curves over a number field, with Chabauty\'s method on each, finishes it.' },
+  { id: 'casselsguy', name: 'The Cassels–Guy cubic surface', eqs: ['5x^3 + 9y^3 + 10z^3 + 12w^3 = 0'], refs: ['casselsguy'], sols: [['0', '0', '0', '0']],
+    verdict: { Z: ['complete', 'Only the trivial solution (0, 0, 0, 0).'], Q: ['complete', 'Only the trivial solution (0, 0, 0, 0).'] },
+    text: 'Cassels and Guy (1966) showed that 5x³ + 9y³ + 10z³ + 12w³ = 0 has no nontrivial rational solution although it has nontrivial solutions over the reals and over every p-adic field: the first cubic surface known to violate the Hasse principle. In modern terms the obstruction is a Brauer–Manin obstruction.' },
   { id: 'selmer', name: "Selmer's cubic", eqs: ['3x^3 + 4y^3 + 5z^3 = 0'], refs: ['selmer51', 'cassels', 'selmerconrad', 'mo2779'], sols: [['0', '0', '0']],
     verdict: { Z: ['complete', 'Only the trivial solution (0, 0, 0).'], Q: ['complete', 'Only the trivial solution (0, 0, 0).'] },
     text: "Selmer (1951) proved that 3x³ + 4y³ + 5z³ = 0 has no nontrivial solution, although it has nontrivial solutions over the reals and over every p-adic field. It is the most famous counterexample to the Hasse principle for cubic curves; in modern terms the curve is a nontrivial element of the Tate–Shafarevich group of its Jacobian. Readable proofs: Cassels, Lectures on Elliptic Curves §18 (by descent), and Conrad's note Selmer's example; the MathOverflow discussion collects more." },

@@ -227,6 +227,8 @@ const REFS = {
   jesmanowicz: { c: 'L. Jeśmanowicz, Several remarks on Pythagorean numbers, Wiadom. Mat. 1 (1955/56) 196–202.' },
   mahler33: { c: 'K. Mahler, Zur Approximation algebraischer Zahlen I, Math. Ann. 107 (1933) 691–730.', u: 'https://doi.org/10.1007/BF01448915' },
   evertse: { c: 'J.-H. Evertse and K. Győry, Unit Equations in Diophantine Number Theory, Cambridge Studies in Advanced Mathematics 146, CUP, 2015.', u: 'https://doi.org/10.1017/CBO9781316160749' },
+  flynnwetherell: { c: 'E. V. Flynn and J. L. Wetherell, Covering collections and a challenge problem of Serre, Acta Arith. 98 (2001) 197–205.', u: 'https://doi.org/10.4064/aa98-2-9' },
+  casselsguy: { c: 'J. W. S. Cassels and M. J. T. Guy, On the Hasse principle for cubic surfaces, Mathematika 13 (1966) 111–120.', u: 'https://www.cambridge.org/core/journals/mathematika/article/on-the-hasse-principle-for-cubic-surfaces/5F81607DFFB69A2E3BF4B29DA424D6D2' },
   lebesgue1850: { c: 'V. A. Lebesgue, Sur l\'impossibilité, en nombres entiers, de l\'équation xᵐ = y² + 1, Nouv. Ann. Math. (1) 9 (1850) 178–181.' },
   bms06: { c: 'Y. Bugeaud, M. Mignotte and S. Siksek, Classical and modular approaches to exponential Diophantine equations II. The Lebesgue–Nagell equation, Compos. Math. 142 (2006) 31–62.', u: 'https://doi.org/10.1112/S0010437X05001739' },
   bugeaudexp: { c: 'Y. Bugeaud, Linear Forms in Logarithms and Applications, IRMA Lectures in Mathematics and Theoretical Physics 28, EMS, 2018.', u: 'https://doi.org/10.4171/183' },
