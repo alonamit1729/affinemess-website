@@ -92,3 +92,12 @@ export async function runCase(page, c) {
     return out;
   }, { input: c.input, julia: c.julia || null });
 }
+
+/* an Engine case: call one DynEngine function directly (no UI), e.g. certifyIterateIdentity(parse(src).ast, {}, n) */
+export async function runUnit(page, u) {
+  return page.evaluate(({ fn, src, n }) => {
+    const E = window.DynEngine, t0 = performance.now();
+    const r = E[fn](E.parse(src).ast, {}, n);
+    return { kind: 'unit', ms: Math.round(performance.now() - t0), state: r.state, ids: r.ids || null, reason: r.reason || null };
+  }, u);
+}

@@ -3,7 +3,7 @@
 // PASS / FAIL / XFAIL (fails, known bug) / XPASS (a known bug that now passes), plus GAP notes.
 // Exit code 1 if any case FAILs or XPASSes (so a fixed bug prompts removing its knownBug note).
 import fs from 'node:fs';
-import { openApplet, runCase } from './harness.mjs';
+import { openApplet, runCase, runUnit } from './harness.mjs';
 import { CASES } from './cases.mjs';
 
 const args = process.argv.slice(2);
@@ -30,6 +30,11 @@ function check(c, out, ex) {
     return F;
   }
   if (ex.error) { fail(`expected an error containing "${ex.error}", got a ${out.kind} result`); return F; }
+  if (ex.ids) {
+    if (out.kind !== 'unit' || out.state !== 'proved') fail(`certifyIterateIdentity: state ${out.state}${out.reason ? ' (' + out.reason + ')' : ''}, expected proved`);
+    else if (JSON.stringify(out.ids) !== JSON.stringify(ex.ids)) fail(`f^k = id for k = [${out.ids.map((b, i) => b ? i + 1 : 0).filter(Boolean)}], expected [${ex.ids.map((b, i) => b ? i + 1 : 0).filter(Boolean)}]`);
+    return F;
+  }
   const P = p => out.periods.find(q => q.p === +p) || { p: +p, n: 0, proved: 0, kinds: [] };
   for (const [p, want] of Object.entries(ex.cycles || {})) {
     const q = P(p);
@@ -101,7 +106,7 @@ for (const c of list) {
   const errBefore = A.errors.length;
   let out, F, G = [];
   try {
-    out = await runCase(A.page, { input: c.input, julia });
+    out = c.unit ? await runUnit(A.page, c.unit) : await runCase(A.page, { input: c.input, julia });
     F = check(c, out, c.expect);
     if (c.gap) G = check(c, out, c.gap);
   } catch (e) { out = { kind: 'crash' }; F = ['harness: ' + e.message]; }
