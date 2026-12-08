@@ -4453,7 +4453,8 @@
    "cons": [
     "positive"
    ],
-   "n": 1
+   "n": 3,
+   "note": "(1, 1, 2, 2), (11, 16, 13, 17), (16, 11, 17, 13); was labeled 1 (corrected 2026-12-08, brute force to 3000)"
   },
   {
    "r": 19,

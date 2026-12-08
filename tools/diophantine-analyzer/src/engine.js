@@ -1261,10 +1261,35 @@ function famLinFactor(cl, n) {
       if (fpSubst(E, n, sub).size) continue; const Q = fpDivLin(E, n, i, r); if (Q && Q.size && !fpIsConst(Q)) out.push(Q); } }
   return out;
 }
+/* diagonal cubic a(x_i^3 + x_j^3) + a_k x_k^3 [+ a_l x_l^3] + N0 = 0: with x_i + x_j = b (even) the pair is
+   3ab (x_i - b/2)^2 + a b^3/4; if a b^3/4 + a_l c^3 + N0 = 0 for a constant x_l = c, what is left is the cuspidal
+   cubic 3ab U^2 + a_k x_k^3 = 0, parametrized by U = alpha beta^2 t^3, x_k = -alpha beta t^2 (alpha = 3ab, beta = a_k). */
+function famCuspCubes(P) {
+  if (P.eqs.length !== 1) return null; const n = P.vars.length; if (n !== 3 && n !== 4) return null;
+  const ts = P.eqs[0].terms; let N0 = 0n; const a = Array(n).fill(0n);
+  for (const t of ts) { const d = t.e.reduce((x, y) => x + y, 0); if (d === 0) { N0 += t.c; continue; } const i = t.e.findIndex(Boolean); if (t.e[i] !== 3 || d !== 3) return null; a[i] += t.c; }
+  if (a.some(c => !c) || !N0) return null;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { if (a[i] !== a[j]) continue; const rest = [...Array(n).keys()].filter(q => q !== i && q !== j);
+    for (const k of rest) { const l = rest.find(q => q !== k);
+      for (let b = -60n; b <= 60n; b += 2n) { if (!b) continue; const pairC = a[i] * b * b * b / 4n;
+        const cs = l === undefined ? [null] : Array.from({ length: 81 }, (_, q) => BigInt(q - 40));
+        for (const c of cs) { if (pairC + (c === null ? 0n : a[l] * c * c * c) + N0 !== 0n) continue;
+          const al = 3n * a[i] * b, be = a[k]; const U = al * be * be, Z = -al * be; // x_i = b/2 + U t^3, x_k = Z t^2
+          const at = t => { const v = Array(n).fill(0n); v[i] = b / 2n + U * t ** 3n; v[j] = b / 2n - U * t ** 3n; v[k] = Z * t * t; if (l !== undefined) v[l] = c; return v; };
+          const okAll = [1n, 2n, 3n, -1n].every(t => evalTermsInt(ts, at(t)) === 0n);
+          if (!okAll) continue;
+          const sample = []; for (const t of [1n, -1n, 2n, -2n, 3n, 4n, 5n, 6n]) { const v = at(t); if (verify(P, v.map(q => R(q))).ok) sample.push(v.map(String)); }
+          if (sample.length < 3) continue;
+          const coord = Array(n).fill(null); coord[i] = [String(b / 2n), String(U), 3]; coord[j] = [String(b / 2n), String(-U), 3]; coord[k] = ['0', String(Z), 2]; if (l !== undefined) coord[l] = [String(c), '0', 0];
+          return { method: 'cusp', cusp: { i, j, k, l: l === undefined ? null : l, b: String(b), c: c === null ? null : String(c), alpha: String(al), beta: String(be) }, coord, sample };
+        } } } }
+  return null;
+}
 function familyFinder(P, opts = {}) {
   if (!P || !P.ok || P.domain !== 'Z' || P.expo) return null; const n = P.vars.length; if (n < 2 || n > 6) return null;
   const deadline = Date.now() + (opts.timeMs || 4000); const seeds = (opts.seeds || []).slice(0, 60);
   const sc = famScale(P, seeds); if (sc) return Object.assign({ method: 'scale' }, sc);
+  const cu = famCuspCubes(P); if (cu) return cu;
   const np = famNormPower(P); if (np) return Object.assign({ method: 'norm' }, np);
   const qd0 = famQuadric(P, seeds); if (qd0) return Object.assign({ method: 'quadric' }, qd0);
   const cn = famCubicNorm(P, seeds); if (cn) return Object.assign({ method: 'cnorm' }, cn);
@@ -1487,6 +1512,151 @@ function kthRoots(Y, k) { // integers y with y^k = Y
 // Discriminant: the equation is A v^2 + B v + C = 0 with A a nonzero monomial (all variables nonzero), so B^2 - 4AC must be a
 // square. When it is c X^2 G(w) with X a monomial and G a quadratic in one variable w whose square values are finitely many,
 // w lies in a finite set; if the constraints exclude every value there are no solutions.
+/* integer w with G(w) a perfect square, when that set is provably finite: { values, how, B } or null.
+   Bounded (negative leading coefficient, even degree), a difference of squares (degree 2, square leading coefficient),
+   or Runge (even degree >= 4, square leading coefficient): G = T^2 + R with deg R < deg T, so W = +-T unless |R| is
+   at least about 2|T|, which bounds w. */
+function squareValues(G, maxB = 200000n) {
+  G = upTrim(G); const d = G.length - 1; if (d < 2) return null; const lead = G[d];
+  const isSq = t => t >= 0n && isqrt(t) ** 2n === t;
+  const scan = B => { if (B > maxB) return null; const W = []; for (let t = -B; t <= B; t++) if (isSq(upEval(G, t))) W.push(t); return W; };
+  if (lead < 0n && d % 2 === 0) { let mx = 0n; for (let k = 0; k < d; k++) { const a = G[k] < 0n ? -G[k] : G[k]; const q = (a + (-lead) - 1n) / (-lead); if (q > mx) mx = q; } const B = mx + 1n; const W = scan(B); return W && { values: W, how: 'bounded', B: String(B) }; }
+  if (d % 2 || !isSq(lead)) return null;
+  // T with rational coefficients (denominator D a power of 2 times stuff): solve T^2 = G in the top d/2 + 1 coefficients
+  const e = d / 2; const s = isqrt(lead); // T = s w^e + t_{e-1} w^{e-1} + ... ; work with DT, D = (2s)^e
+  const Dd = (2n * s) ** BigInt(e); const T = new Array(e + 1).fill(0n); T[e] = s * Dd; // scaled by Dd
+  const G2 = G.map(c => c * Dd * Dd);
+  for (let k = e - 1; k >= 0; k--) { // coefficient of w^(e + k) in (DT)^2 must equal D^2 G
+    let acc = 0n; for (let i = k + 1; i <= e; i++) { const j = e + k - i; if (j >= 0 && j <= e && j > k) acc += T[i] * T[j]; }
+    // 2 T[e] T[k] + acc = G2[e + k]
+    const num = G2[e + k] - acc; if (num % (2n * T[e])) return null; T[k] = num / (2n * T[e]);
+  }
+  const T2 = new Array(2 * e + 1).fill(0n); for (let i = 0; i <= e; i++) for (let j = 0; j <= e; j++) T2[i + j] += T[i] * T[j];
+  const Rm = upTrim(G2.map((c, k) => c - T2[k])); // D^2 G - (DT)^2, degree < e
+  if (!Rm.length) return null; // G = T^2: every w gives a square
+  if (Rm.length - 1 >= e) return null;
+  // |2 DT(w)| - 1 > |Rm(w)| for |w| > B: |2DT| >= |L| w^e - S1 w^(e-1), |Rm| + 1 <= S2 w^(e-1) for |w| >= 1
+  const L = 2n * T[e]; let S1 = 0n, S2 = 1n; for (let k = 0; k < e; k++) S1 += 2n * (T[k] < 0n ? -T[k] : T[k]); for (const c of Rm) S2 += c < 0n ? -c : c;
+  const B = (S1 + S2) / (L < 0n ? -L : L) + 2n; const W = scan(B); if (!W) return null;
+  // beyond B only W = +-T is possible, i.e. Rm(w) = 0: its integer roots
+  const rr = uIntRoots(Rm, true); for (const r of rr.roots) if ((r > B || r < -B) && isSq(upEval(G, r))) W.push(r);
+  return { values: W, how: e === 1 ? 'factor' : 'runge', B: String(B), T: T.map(String), D: String(Dd) };
+}
+/* F(v, w) = A(w) v^2 + B(w) v + C(w) = 0 in two unknowns: the discriminant B^2 - 4AC = S(w)^2 G(w) (S from repeated
+   rational roots) must make G(w) a square; squareValues finds those w; also w with A(w) = 0 or S(w) = 0. Each w is
+   then solved exactly for v. Under Nonzero/Positive a common monomial factor is divided out first. */
+function discSquare2(P) {
+  if (P.domain !== 'Z' || P.eqs.length !== 1 || P.vars.length !== 2) return null;
+  let F = fpFromTerms(P.eqs[0].terms); const n = 2; if (F.size < 2) return null;
+  const lo = [0, 1].map(i => Math.min(...[...F.keys()].map(k => fpExp(k)[i])));
+  let divided = null;
+  if (lo.some(Boolean)) { if (!(P.constraints.nonzero || P.constraints.positive)) return null; const G = new Map(); for (const [k, c] of F) G.set(fpKey(fpExp(k).map((x, i) => x - lo[i])), c); F = G; divided = lo.slice(); }
+  for (const v of [0, 1]) { const w = 1 - v;
+    const parts = [[], [], []]; let bad = false;
+    for (const [k, c] of F) { const e = fpExp(k); if (e[v] > 2) { bad = true; break; } const a = parts[e[v]]; while (a.length <= e[w]) a.push(0n); a[e[w]] += c; }
+    if (bad) continue; const [Cc, Bc, Ac] = parts.map(upTrim); if (!Ac.length) continue;
+    const mul = (a, b) => { const r = new Array(Math.max(0, a.length + b.length - 1)).fill(0n); a.forEach((x, i) => b.forEach((y, j) => { r[i + j] += x * y; })); return r; };
+    const sub = (a, b) => { const r = new Array(Math.max(a.length, b.length)).fill(0n); a.forEach((x, i) => { r[i] += x; }); b.forEach((y, i) => { r[i] -= y; }); return upTrim(r); };
+    let D = sub(mul(Bc, Bc), mul([4n], mul(Ac, Cc))); if (!D.length) continue;
+    // square factors from repeated rational roots
+    const special = new Set(); let S = [1n];
+    const rr = uRatRoots(D) || []; for (const r of rr) { let m = 0; const lin = [-r.n, r.d]; let q = D; for (;;) { const dv = upDivZ(q, lin); if (!dv) break; q = dv; m++; } if (m >= 2) { for (let j = 0; j < Math.floor(m / 2); j++) { D = upDivZ(D, mul(lin, lin)); S = mul(S, lin); } if (r.d === 1n) special.add(r.n); } }
+    if (!D) continue;
+    const sv = squareValues(D); if (!sv) continue;
+    for (const t of sv.values) special.add(t);
+    for (const r of uRatRoots(Ac) || []) if (r.d === 1n) special.add(r.n);
+    const sols = []; let fail = false;
+    for (const t of special) {
+      const x = [0n, 0n]; x[w] = t; const c = [upEval(Cc, t), upEval(Bc, t), upEval(Ac, t)]; if (c.every(z => !z)) { if (!divided) { fail = true; break; } continue; }
+      for (const r of uIntRoots(upTrim(c), true).roots) { x[v] = r; if (verify(P, x.map(q => R(q))).ok && !sols.some(y => y.join() === x.join())) sols.push(x.slice()); }
+    }
+    if (fail) continue;
+    if (divided) { // the divided-out monomial vanishes only with a zero coordinate, excluded by the constraints
+    }
+    return { v: P.vars[v], w: P.vars[w], A: Ac.map(String), B: Bc.map(String), C: Cc.map(String), S: S.map(String), G: D.map(String), how: sv.how, bound: sv.B, divided, solutions: sols.map(x => x.map(String)) };
+  }
+  return null;
+}
+/* two equations in three unknowns, one of them c u + R = 0 with u not in R: substitute u = -R/c into the other
+   (times c^deg) and solve the resulting two-variable equation completely (discSquare2, else subSolve); u is then
+   read off and each candidate verified. */
+function elimSolve(P) {
+  if (P.domain !== 'Z' || P.eqs.length !== 2 || P.vars.length !== 3) return null; const n = 3;
+  for (let j = 0; j < 2; j++) { const E0 = fpFromTerms(P.eqs[j].terms);
+    for (let u = 0; u < n; u++) { const ku = fpKey([0, 1, 2].map(i => i === u ? 1 : 0)); const cu = E0.get(ku); if (!cu) continue;
+      if ([...E0.keys()].some(k => k !== ku && fpExp(k)[u])) continue;
+      const Rr = new Map(E0); Rr.delete(ku); // u = -Rr / cu
+      const E1 = fpFromTerms(P.eqs[1 - j].terms); const d = Math.max(...[...E1.keys()].map(k => fpExp(k)[u]));
+      // cu^d E1(u = -Rr/cu) = sum_k c_k (-Rr)^k cu^(d-k) (rest)
+      let F = new Map(); for (const [k, c] of E1) { const e = fpExp(k); const ek = e[u]; const e2 = e.slice(); e2[u] = 0;
+        let term = new Map([[fpKey(e2), c * cu ** BigInt(d - ek)]]); for (let q = 0; q < ek; q++) term = fpMul(term, fpScale(Rr, -1n)); F = fpAdd(F, term); }
+      if (!F.size) return null;
+      const others = [0, 1, 2].filter(i => i !== u); const used = fpUsed(F, n); if (used.some(i => i === u)) continue;
+      const terms = fpToTerms(F).map(t => ({ c: t.c, e: others.map(i => t.e[i]) }));
+      const cons = P.constraints || {}; const P2 = buildProblem([termsText(terms, others.map(i => P.vars[i])) + ' = 0'], { domain: 'Z', constraints: { positive: !!cons.positive, nonneg: !!cons.nonneg, nonzero: !!cons.nonzero } });
+      if (!P2.ok || P2.vars.length !== 2 || P2.vars.some(v => !others.map(i => P.vars[i]).includes(v))) continue;
+      let r = null, how = '';
+      try { const d2 = discSquare2(P2); if (d2) { r = d2.solutions; how = 'disc'; } } catch (e) { /* next */ }
+      if (!r) { const ss = subSolve(P2); if (ss) { r = ss.solutions; how = ss.how; } }
+      if (!r) continue;
+      const sols = [];
+      for (const w of r) { const x = [0n, 0n, 0n]; P2.vars.forEach((v, q) => { x[P.vars.indexOf(v)] = BigInt(w[q]); }); const rv = fpEval(Rr, x); if (rv % cu) continue; x[u] = -rv / cu;
+        if (verify(P, x.map(q => R(q))).ok && !sols.some(y => y.join() === x.join())) sols.push(x.map(String)); }
+      return { u: P.vars[u], eq: j, reduced: terms.map(t => ({ c: String(t.c), e: t.e })), vars2: others.map(i => P.vars[i]), how, solutions: sols };
+    } }
+  return null;
+}
+/* Fourier–Motzkin: is { x : a.x + b >= 0 for every row } empty over the reals? rows [a (BigInt[]), b]. true = empty. */
+function fmEmpty(rows, n) {
+  let R0 = rows.map(([a, b]) => [a.slice(), b]);
+  for (let v = 0; v < n; v++) {
+    const pos = R0.filter(r => r[0][v] > 0n), neg = R0.filter(r => r[0][v] < 0n), zer = R0.filter(r => r[0][v] === 0n);
+    const out = zer.slice();
+    for (const p of pos) for (const q of neg) { const cp = -q[0][v], cq = p[0][v]; const a = p[0].map((x, i) => x * cp + q[0][i] * cq); const b = p[1] * cp + q[1] * cq;
+      let g = b < 0n ? -b : b; for (const x of a) g = bgcd(g, x < 0n ? -x : x); if (g > 1n) { for (let i = 0; i < n; i++) a[i] /= g; } out.push([a, g > 1n ? b / g : b]); }
+    if (out.length > 4000) return false;
+    R0 = out;
+  }
+  return R0.some(r => r[1] < 0n);
+}
+/* two equations w1^2 = s1^2 + L1, w2^2 = s2^2 + L2 (positive unknowns, L1, L2 linear with positive coefficients and no
+   w): w_k > s_k, so with d_k = w_k - s_k, L_k = d_k (2 s_k + d_k). Either some d_k = 1 (then L_k = 2 s_k + 1 and the
+   rest is solved by elimSolve), or every d_k >= 2, i.e. L_k >= 4 s_k + 4, which a Fourier–Motzkin check refutes. */
+function squareGapSystem(P) {
+  if (P.domain !== 'Z' || !P.constraints.positive || P.eqs.length !== 2 || P.vars.length !== 4) return null; const n = 4;
+  const gaps = [];
+  for (const eq of P.eqs) { let found = null;
+    for (let w = 0; w < n && !found; w++) for (let sv = 0; sv < n && !found; sv++) { if (w === sv) continue;
+      const tw = eq.terms.find(t => t.e[w] === 2 && t.e.every((x, i) => i === w || !x)), ts = eq.terms.find(t => t.e[sv] === 2 && t.e.every((x, i) => i === sv || !x));
+      if (!tw || !ts || tw.c * ts.c !== -1n) continue; const sg = tw.c; // sg (w^2 - s^2) + rest = 0 -> L = -sg * rest
+      const rest = eq.terms.filter(t => t !== tw && t !== ts); if (!rest.length) continue;
+      if (rest.some(t => t.e[w] || tdeg(t) !== 1 || -sg * t.c <= 0n)) continue;
+      found = { w, s: sv, L: rest.map(t => ({ c: -sg * t.c, i: t.e.findIndex(Boolean) })) }; }
+    if (!found) return null; gaps.push(found); }
+  if (gaps[0].w === gaps[1].w || P.eqs[1 - 0].terms.some(t => t.e[gaps[0].w]) || P.eqs[0].terms.some(t => t.e[gaps[1].w])) return null;
+  // every d_k >= 2: L_k - 4 s_k - 4 >= 0, and each unknown >= 1
+  const rows = gaps.map(g => { const a = Array(n).fill(0n); for (const t of g.L) a[t.i] += t.c; a[g.s] -= 4n; return [a, -4n]; });
+  for (let i = 0; i < n; i++) { const a = Array(n).fill(0n); a[i] = 1n; rows.push([a, -1n]); }
+  if (!fmEmpty(rows, n)) return null;
+  const sols = []; const branches = [];
+  for (let k = 0; k < 2; k++) { const g = gaps[k]; const keep = [0, 1, 2, 3].filter(i => i !== g.w);
+    const linT = g.L.map(t => ({ c: t.c, e: keep.map(i => i === t.i ? 1 : 0) })); const sIdx = keep.indexOf(g.s);
+    linT.push({ c: -2n, e: keep.map((_, q) => q === sIdx ? 1 : 0) }, { c: -1n, e: keep.map(() => 0) });
+    const other = P.eqs[1 - k].terms.map(t => ({ c: t.c, e: keep.map(i => t.e[i]) }));
+    const P3 = buildProblem([termsText(linT, keep.map(i => P.vars[i])) + ' = 0', termsText(other, keep.map(i => P.vars[i])) + ' = 0'], { domain: 'Z', constraints: { positive: true } });
+    if (!P3.ok || P3.vars.length !== 3) return null;
+    const r = elimSolve(P3); if (!r) return null;
+    branches.push({ k, count: r.solutions.length });
+    for (const w3 of r.solutions) { const x = Array(n).fill(0n); P3.vars.forEach((v, q) => { x[P.vars.indexOf(v)] = BigInt(w3[q]); }); x[g.w] = x[g.s] + 1n;
+      if (verify(P, x.map(q => R(q))).ok && !sols.some(y => y.join() === x.join())) sols.push(x.map(String)); }
+  }
+  return { gaps: gaps.map(g => ({ w: P.vars[g.w], s: P.vars[g.s], L: g.L.map(t => ({ c: String(t.c), v: P.vars[t.i] })) })), branches, solutions: sols };
+}
+function upDivZ(a, b) { // exact division of integer polynomials, or null
+  a = upTrim(a); b = upTrim(b); if (!b.length) return null; const q = new Array(Math.max(0, a.length - b.length + 1)).fill(0n); const r = a.slice();
+  for (let k = a.length - b.length; k >= 0; k--) { const c = r[k + b.length - 1]; if (c % b[b.length - 1]) return null; const t = c / b[b.length - 1]; q[k] = t; for (let j = 0; j < b.length; j++) r[k + j] -= t * b[j]; }
+  return upTrim(r).length ? null : q;
+}
 function discSquare(P) {
   if (P.domain !== 'Z' || !(P.constraints.positive || P.constraints.nonzero)) return null;
   const n = P.vars.length; let F = null, elim = null;
@@ -3741,6 +3911,22 @@ function xSquareSplit(X, opts = {}) {
   }
   return { x: X.vars[xi], y: X.vars[yi], classes, solutions: sols };
 }
+/* A^x + e = k x y with e = +-1, k = +-1 (y free): lifting the exponent gives the family x = p^j for an odd prime p
+   dividing A + 1 (e = 1) or A - 1 (e = -1): v_p(A^x + e) = v_p(A + e) + v_p(x) >= j for x = p^j (odd). */
+function xLteFamily(X) {
+  if (X.vars.length !== 2 || X.terms.length !== 3) return null;
+  const xi = X.ev.findIndex(Boolean); if (xi < 0 || X.ev.filter(Boolean).length !== 1) return null; const yi = 1 - xi;
+  const tA = X.terms.find(t => t.f.length), t0 = X.terms.find(t => !t.f.length && !t.p.some(Boolean)), tk = X.terms.find(t => !t.f.length && t.p[xi] === 1 && t.p[yi] === 1);
+  if (!tA || !t0 || !tk || tA.p.some(Boolean) || tA.f.length !== 1 || tA.f[0].v !== undefined || tA.f[0].n !== xi || tA.f[0].m !== 1) return null;
+  const A = tA.f[0].b; if (A < 2n) return null; const c1 = tA.c; if (c1 !== 1n && c1 !== -1n) return null;
+  const e = t0.c * c1, k = -tk.c * c1; if ((e !== 1n && e !== -1n) || (k !== 1n && k !== -1n)) return null;
+  const tgt = A + e; let p = null; for (let q = 3n; q <= 1000n && q <= tgt; q += 2n) if (tgt % q === 0n && isProbablePrime(q)) { p = q; break; }
+  if (!p) return null;
+  const sample = []; let bad = 0;
+  for (let j = 0; j <= 5; j++) { const x = p ** BigInt(j); if (x > 400n) break; const num = A ** x + e; if (num % (k * x)) { bad++; continue; } const v = []; v[xi] = x; v[yi] = num / (k * x); if (xVerify(X, v).ok) sample.push(v.map(String)); else if (j >= 1) bad++; }
+  if (bad || sample.length < 2) return null;
+  return { A: String(A), e: String(e), k: String(k), p: String(p), x: X.vars[xi], y: X.vars[yi], sample, vpA: (() => { let c = 0, t = tgt; while (t % p === 0n) { t /= p; c++; } return c; })() };
+}
 function xLebesgueNagell(X) {
   if (X.vars.length !== 3 || X.ev.filter(Boolean).length !== 1) return null; const n = X.ev.findIndex(Boolean);
   let ty = null, tx = null, K = 0n, xi = -1, yi = -1;
@@ -5768,7 +5954,7 @@ return {
   xFactBound, xFactNotes, xFactSum, factBig, kempner,
   KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,
   grechukMatch, ggVerify, GRECHUK_CERTS, hilbertVerify, hilbertMatch, HILBERT_CERTS, hurwitzData, hurwitzTree, twoSquaresAll, sumSquaresReps, jacobiR4, gaussForm,
-  divSplit, subSolve, buildExpo, xVal, xVerify, lnTable: D => (LN_TABLE.get(BigInt(D)) || []).map(r => r.slice()), xOneVar, xSquareSplit, xClassLocal, xSearch, xLocal, xPillai, xPillaiShape, xMordellPlan, xMordellSolve, xCatalan, xNotes, xCodeFor, xTex, xText,
+  divSplit, subSolve, discSquare2, elimSolve, squareGapSystem, xLteFamily, squareValues, buildExpo, xVal, xVerify, lnTable: D => (LN_TABLE.get(BigInt(D)) || []).map(r => r.slice()), xOneVar, xSquareSplit, xClassLocal, xSearch, xLocal, xPillai, xPillaiShape, xMordellPlan, xMordellSolve, xCatalan, xNotes, xCodeFor, xTex, xText,
   ruleFind, ruleVerify, ruleSolve, binomialSolve, binomialSystem, famConstrain, famMember, famTex, tunnellCounts, nonCongruent, sqClass,
   curveForm, smoothCheck, cubicAnalysis, cubicThird, cubicGroup, cubicWeierstrass, shTorsion, fEval, primT, cubicReport, weierTex, cubicSlices,
 };

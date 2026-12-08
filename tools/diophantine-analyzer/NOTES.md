@@ -763,6 +763,23 @@ worked in four groups. Group 1, general mechanisms rather than one-off matches:
 - **Primitive local check by lifting** (`primLift`, end of `localCheck`): classes mod p with not every coordinate
   divisible by p, lifted p^n ways per level while they survive, up to 10⁶ evaluations; reaches moduli brute force
   cannot (x³ + 2y³ = 7(z³ + 2w³), gcd 1: none mod 49). Random forms with a planted primitive zero: never obstructed.
+- **Group 4 (olympiad arguments), general mechanisms:**
+  - `discSquare2` + `squareValues`: two unknowns, quadratic in v with any leading coefficient A(w). The discriminant
+    is S(w)² G(w) (S from repeated rational roots); G(w) must be a square, found exactly when G is negative outside a
+    range, a difference of squares (degree 2), or by Runge (even degree ≥ 4, square leading coefficient: G = T² + R,
+    deg R < deg T, so W = ±T unless |R| ≳ 2|T|). Also every w with A(w) = 0 or S(w) = 0. Under Nonzero/Positive a common
+    monomial is divided out. x²(y − 1) + y²(x − 1) = 1; (x² + y)(x + y²) = (x − y)³. tests/discsq2_test.js.
+  - `elimSolve`: two equations, three unknowns, one linear in u with a constant coefficient: substitute, clear the
+    denominator, solve the two-unknown equation (`discSquare2`, else `subSolve`), read off u. x³ + y³ + z³ = 3 with
+    x + y + z = 3; x² + y² = z² with xy = 2(x + y + z). tests/elim_test.js.
+  - `squareGapSystem`: w₁² = s₁² + L₁, w₂² = s₂² + L₂ (positive, L linear with positive coefficients): gaps d, e ≥ 1 with
+    L = d(2s + d); both ≥ 2 is refuted by Fourier–Motzkin (`fmEmpty`), and d = 1 or e = 1 leaves a system for
+    `elimSolve`. x² + y = z², x + y² = t² (none); x² + 3y = u², y² + 3x = v² (3 solutions: the benchmark said 1, but
+    (11, 16) and (16, 11) solve it too; label corrected, brute force to 3000).
+  - `xLteFamily`: A^x ± 1 = ±xy has the family x = p^j for an odd prime p | A ± 1 (lifting the exponent). 2^x + 1 = xy.
+  - `famCuspCubes`: diagonal cubics in 3 or 4 unknowns; x_i + x_j = b turns the pair into a square plus a constant, a
+    constant for a fourth unknown can cancel the rest, and α U² + β z³ = 0 is a cusp: U = αβ² t³, z = −αβ t².
+    x³ + y³ + z³ + w³ = 2008: (10 + 60t³, 10 − 60t³, −60t², 2).
 
 ## Scope and design choices (revisitable)
 

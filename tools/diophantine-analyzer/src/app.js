@@ -741,6 +741,10 @@ function familyApply(P, C, fam) {
     const lam = (x, c) => { const L = x === 1 ? '\\lambda' : `\\lambda^{${x}}`; return c === '1' ? L : c === '-1' ? '-' + L : c === '0' ? '0' : `${c}${L}`; };
     vtext = `Infinitely many solutions: $(${V.join(', ')}) = (${w.map((x, i) => lam(x, fam.scale.seed[i])).join(', ')})$ for every integer $\\lambda \\ge 1$.`;
     cert = `With weight ${w.map((x, i) => `$${x}$ for $${V[i]}$`).join(', ')}, every term has the same weighted degree, so $(${V.join(', ')}) \\mapsto (${w.map((x, i) => `\\lambda^{${x}}${V[i]}`).join(', ')})$ multiplies the whole equation by a power of $\\lambda$ and maps solutions to solutions. Starting from the solution $(${fam.scale.seed.join(', ')})$ this gives a different solution for each $\\lambda$.` + familyConsText(P, fam); }
+  else if (fam.method === 'cusp') { const q = fam.cusp; sample = fam.sample;
+    const ct = ([c0, c1, k]) => { const a = BigInt(c1), b0 = BigInt(c0); const m = k === 0 || !a ? '' : (a === 1n ? '' : a === -1n ? '-' : String(a)) + (k === 1 ? 't' : `t^{${k}}`); return !m ? String(b0) : b0 ? `${b0} ${a < 0n ? '-' : '+'} ${m.replace(/^-/, '')}` : m; };
+    vtext = `Infinitely many solutions: $(${V.join(', ')}) = (${fam.coord.map(ct).join(',\\ ')})$ for every integer $t$.`;
+    cert = `With $${V[q.i]} + ${V[q.j]} = ${q.b}$ the two cubes combine to $${V[q.i]}^3 + ${V[q.j]}^3 = ${q.b}^3 - 3\\cdot ${q.b}^2 ${V[q.i]} + 3\\cdot ${q.b}\\, ${V[q.i]}^2$, a perfect square in $${V[q.i]} - ${BigInt(q.b) / 2n}$ plus a constant${q.l !== null ? `, and $${V[q.l]} = ${q.c}$ cancels the rest of the constant` : ''}. What is left has the form $\\alpha U^2 + \\beta ${V[q.k]}^3 = 0$ with $U = ${V[q.i]} - ${BigInt(q.b) / 2n}$, $\\alpha = ${q.alpha}$, $\\beta = ${q.beta}$: a cubic curve with a cusp, parametrized by $U = \\alpha\\beta^2 t^3$, $${V[q.k]} = -\\alpha\\beta t^2$. Substituting the family makes the equation vanish identically in $t$.` + familyConsText(P, fam); }
   else if (fam.method === 'norm') { const { d, k, xi, yi, zi } = fam.norm; sample = uniSample();
     vtext = `Infinitely many solutions: $(${V.join(', ')}) = (${fam.U.map(u => uniTex(u)).join(',\\ ')})$.`;
     cert = `Write $(t + \\sqrt{-${d}})^{${k}} = X + Y\\sqrt{-${d}}$. Taking norms, $X^2 + ${d === '1' ? '' : d}Y^2 = (t^2 + ${d})^{${k}}$, which gives the family above (up to signs). It is an identity in $t$.` + familyConsText(P, fam); }
@@ -1495,6 +1499,25 @@ function quickSolvers() {
       const n = rg.solutions.length;
       Object.assign(C, { final: true, verdict: n ? 'complete' : 'none', solutions: rg.solutions, runge: rg,
         cert: `Runge's method (squeezing between consecutive squares). With $W = ${W}$ the equation reads $W^2 = ${poly(rg.Q)}$. The polynomial part of its square root is $T = ${Tt}$, and with $d = ${rg.d}$ the difference $d^2(${poly(rg.Q)}) - (dT)^2 = ${poly(rg.Rm)}$ has lower degree than $T$. Both $dW$ and $dT$ are integers, so if $|dW| \\ne |dT|$ then $|${poly(rg.Rm)}| = |(dW)^2 - (dT)^2| \\ge |dW| + |dT| \\ge |dT|$, which fails once $|${x}| > ${rg.X0}$ (a root bound for $(dT)^2 - (${poly(rg.Rm)})^2$); and $|dW| = |dT|$ would make $(dW)^2 - (dT)^2 = ${poly(rg.Rm)}$ vanish. So $|${x}| \\le ${rg.X0}$${rg.Rm.length > 1 ? ` or $${x}$ is a root of $${poly(rg.Rm)}$` : ''}; every such $${x}$ was checked exactly${n ? `, giving the ${n} solution${n === 1 ? '' : 's'} listed` : ', and none gives a solution'}.` }); } }
+  if (!C.final && !C.verdict && P.domain === 'Z' && P.eqs.length === 2 && P.vars.length === 4 && S.cons.positive) { let sg = null; try { sg = DE.squareGapSystem(P); } catch (e) { console.warn('square gaps', e); }
+    if (sg) { const V = x => DE.varTex(x); const Lt = g => g.L.map(t => (t.c === '1' ? '' : t.c) + V(t.v)).join(' + '); const nS = sg.solutions.length;
+      const g1 = sg.gaps[0], g2 = sg.gaps[1];
+      Object.assign(C, { final: true, verdict: nS ? 'complete' : 'none', solutions: sg.solutions,
+        cert: `Squeeze between consecutive squares. $${V(g1.w)}^2 = ${V(g1.s)}^2 + ${Lt(g1)} > ${V(g1.s)}^2$, so $${V(g1.w)} = ${V(g1.s)} + d$ with $d \\ge 1$ and $${Lt(g1)} = d(2${V(g1.s)} + d)$; likewise $${V(g2.w)} = ${V(g2.s)} + e$ with $${Lt(g2)} = e(2${V(g2.s)} + e)$. If $d, e \\ge 2$, then $${Lt(g1)} \\ge 4${V(g1.s)} + 4$ and $${Lt(g2)} \\ge 4${V(g2.s)} + 4$, which no positive values satisfy (Fourier–Motzkin elimination). So $d = 1$ or $e = 1$: then $${Lt(g1)} = 2${V(g1.s)} + 1$ (or $${Lt(g2)} = 2${V(g2.s)} + 1$), and the system that is left was solved completely by eliminating an unknown (${sg.branches.map(b => `${b.count} solution${b.count === 1 ? '' : 's'} with ${b.k ? 'e' : 'd'} = 1`).join(', ')}).` }); } }
+  if (!C.final && !C.verdict && P.domain === 'Z' && P.eqs.length === 2 && P.vars.length === 3) { let el = null; try { el = DE.elimSolve(P); } catch (e) { console.warn('eliminate', e); }
+    if (el) { const u = DE.varTex(el.u); const T = DE.termsTex(el.reduced.map(t => ({ c: BigInt(t.c), e: t.e })), el.vars2); const nS = el.solutions.length;
+      const HOW = { disc: 'as a quadratic in one unknown whose discriminant must be a square', binquad: 'as a binary quadratic', product: 'as a product of one-variable factors', box: 'in a bounded box', order: 'by ordering the unknowns', divides: 'by a divisor split', form: 'by a linear factor of its form', roots: 'in one unknown' };
+      Object.assign(C, { final: true, verdict: nS ? 'complete' : 'none', solutions: el.solutions,
+        cert: `Equation ${el.eq + 1} is linear in $${u}$ with a constant coefficient. Substituting it into the other equation (and clearing the denominator) leaves $${T} = 0$ in two unknowns, solved completely ${HOW[el.how] || ''}. Each of its solutions gives $${u}$; those where $${u}$ is an integer meeting the constraints are the solutions.` }); } }
+  if (!C.final && !C.verdict && P.domain === 'Z' && P.eqs.length === 1 && P.vars.length === 2) { let d2 = null; try { d2 = DE.discSquare2(P); } catch (e) { console.warn('discriminant 2', e); }
+    if (d2) { const v = DE.varTex(d2.v), w = DE.varTex(d2.w); const ut = cs => { const t = []; for (let k = cs.length - 1; k >= 0; k--) { const a = BigInt(cs[k]); if (!a) continue; const m = k === 0 ? '' : k === 1 ? w : `${w}^{${k}}`; const g = a < 0n ? -a : a; t.push((a < 0n ? '-' : t.length ? '+' : '') + (g === 1n && m ? '' : String(g)) + m); } return t.join(' ') || '0'; };
+      const par = cs => cs.filter(x => x !== '0').length > 1 ? `(${ut(cs)})` : ut(cs);
+      const Ssq = d2.S.length > 1 ? `${par(d2.S)}^2` : ''; const nS = d2.solutions.length;
+      const howT = d2.how === 'bounded' ? `it is negative once $|${w}| > ${d2.bound}$, and every value up to there was checked` : d2.how === 'factor' ? `its leading coefficient is a square, so $${ut(d2.G)} = s^2$ factors as a difference of squares` :
+        `its leading coefficient is a square, so it lies strictly between the squares of two consecutive integer polynomials in $${w}$ once $|${w}| > ${d2.bound}$ (Runge's argument), and every value up to there was checked`;
+      Object.assign(C, { final: true, verdict: nS ? 'complete' : 'none', solutions: d2.solutions,
+        cert: (d2.divided ? `Since no variable is $0$, divide out the common factor $${DE.termsTex([{ c: 1n, e: d2.divided }], P.vars)}$. ` : '') +
+          `As an equation in $${v}$ it reads $${par(d2.A)}${v}^2 ${d2.B.some(x => x !== '0') ? '+ ' + par(d2.B) + v : ''} + ${par(d2.C)} = 0$. Where the leading coefficient is nonzero, the discriminant ${Ssq ? `$${Ssq}\\,(${ut(d2.G)})$` : `$${ut(d2.G)}$`} must be a perfect square, so${Ssq ? ` (away from the roots of $${ut(d2.S)}$)` : ''} $${ut(d2.G)}$ must be a square: ${howT}. Those values of $${w}$, and those where the leading coefficient${Ssq ? ' or the square factor' : ''} vanishes, were each solved exactly for $${v}$.` }); } }
   if (!C.final && !C.verdict && P.domain === 'Z' && (S.cons.positive || S.cons.nonzero)) { let ds = null; try { ds = DE.discSquare(P); } catch (e) { console.warn('discriminant', e); }
     if (ds) { const V = P.vars.map(DE.varTex), v = V[ds.v], w = V[ds.w];
       const Dtex = DE.termsTex(ds.D.map(t => ({ c: BigInt(t.c), e: t.e })), P.vars);
@@ -2911,6 +2934,7 @@ function runExpo(X) {
   if (X.hasFact) { runFact(X); return; }
   const E = S.X = { X, cat: DE.xCatalan(X), mplan: DE.xMordellPlan(X), pshape: DE.xPillaiShape(X), ln: DE.xLebesgueNagell(X) };
   try { E.sqs = DE.xSquareSplit(X, { timeMs: 1500 }); } catch (e) { E.sqs = null; console.warn('square split', e); }
+  try { E.lte = DE.xLteFamily(X); } catch (e) { E.lte = null; console.warn('LTE family', e); }
   try { E.onevar = DE.xOneVar(X); } catch (e) { E.onevar = null; console.warn('one variable', e); }
   try { E.stormer = DE.xStormer(X); } catch (e) { E.stormer = null; console.warn('Stormer', e); }
   try { E.pf = E.stormer ? null : DE.xParityFactor(X); } catch (e) { E.pf = null; console.warn('parity factor', e); }
@@ -3016,7 +3040,7 @@ function expoMordell(E) {
   for (const c of E.mplan.cases) if (!rows[c.K]) { let ob = null; try { ob = DE.xClassLocal(E.X, E.mplan.n, E.mplan.period, c.r, 800); } catch (e) { ob = null; } if (ob) { killed[c.K] = ob.m; rows[c.K] = []; } }
   const res = DE.xMordellSolve(E.X, E.mplan, rows); if (res) res.killed = killed; return res;
 }
-const expoSettled = () => { const E = S.X; return !!(E && ((E.cat && E.cat.settles) || (S.res.local && S.res.local.obstruction) || (E.mres && E.mres.solutions) || E.ln || (E.pillai && E.pillai.done) || (E.fbound && E.fbound.done) || E.onevar || E.sqs)); };
+const expoSettled = () => { const E = S.X; return !!(E && ((E.cat && E.cat.settles) || (S.res.local && S.res.local.obstruction) || (E.mres && E.mres.solutions) || E.ln || (E.pillai && E.pillai.done) || (E.fbound && E.fbound.done) || E.onevar || E.sqs || E.lte)); };
 function expoSolutions() {
   const E = S.X; if (!E) return [];
   const seen = new Map(); const add = (v, src) => { const k = v.join(','); if (seen.has(k)) { seen.get(k).src.add(src); return; } if (DE.xVerify(E.X, v).ok) seen.set(k, { vals: v.map(String), src: new Set([src]) }); };
@@ -3029,6 +3053,7 @@ function expoSolutions() {
   if (E.fbound && E.fbound.done) E.fbound.sols.forEach(v => add(v, 'complete'));
   if (E.onevar) E.onevar.solutions.forEach(v => add(v, 'complete'));
   if (E.sqs) E.sqs.solutions.forEach(v => add(v, 'complete'));
+  if (E.lte) E.lte.sample.forEach(v => add(v, 'theorem'));
   if (E.search) E.search.solutions.forEach(v => add(v, 'search'));
   if (E.fam && E.fam.sample) E.fam.sample.forEach(v => add(v, 'complete'));
   return [...seen.values()];
@@ -3098,6 +3123,9 @@ function expoVerdict() {
   if (E.ln && !(r.local && r.local.obstruction)) { const L = E.ln, V = E.X.vars.map(DE.varTex); const e = L.c ? `${V[L.n]} + ${L.c}` : V[L.n];
     return { b: n ? 'complete' : 'none', basis: 'cited', relies: ['Bugeaud–Mignotte–Siksek (2006): every solution of $x^2 + D = y^k$ with $k \\ge 3$ and $1 \\le D \\le 100$'], t: n ? `Complete: ${nSol(n)}.` : 'No solutions.',
       cert: `This is the Lebesgue–Nagell equation $${V[L.x]}^2 + ${L.D} = ${V[L.y]}^k$ with $k = ${e}$. For $k \\ge 3$ every solution is in the table of Bugeaud–Mignotte–Siksek (2006), who solved it for all $1 \\le D \\le 100$ by combining linear forms in logarithms with the modular method${L.c === 2 ? `; for $k = 2$, $(${V[L.y]} - ${V[L.x]})(${V[L.y]} + ${V[L.x]}) = ${L.D}$ leaves finitely many cases, all checked` : ''}. Each listed solution was checked by substitution.` }; }
+  if (E.lte && !(r.local && r.local.obstruction)) { const L = E.lte, x = DE.varTex(L.x), y = DE.varTex(L.y), sg = L.e === '1' ? '+' : '-';
+    return { b: 'complete', basis: 'verified', t: `Infinitely many solutions: $${x} = ${L.p}^j$, $${y} = (${L.A}^{${x}} ${sg} 1)/${L.k === '-1' ? '(-' + x + ')' : x}$ for every $j \\ge ${L.sample.some(v => v[E.X.vars.indexOf(L.x)] === '1') ? 0 : 1}$.`,
+      cert: `Lifting the exponent: $${L.p}$ is an odd prime dividing $${L.A} ${sg} 1$ exactly ${L.vpA === 1 ? 'once' : L.vpA + ' times'}, so for odd $n$, $v_{${L.p}}(${L.A}^n ${sg} 1) = v_{${L.p}}(${L.A} ${sg} 1) + v_{${L.p}}(n) = ${L.vpA} + v_{${L.p}}(n)$. With $${x} = ${L.p}^j$ this is at least $j$, so $${x}$ divides $${L.A}^{${x}} ${sg} 1$ and $${y}$ is an integer. Members were checked against the constraints.` }; }
   if (E.sqs && !(r.local && r.local.obstruction)) return { b: n ? 'complete' : 'none', basis: 'verified', t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: 'Proof: ' + sqSplitText(E) };
   if (E.onevar && !(r.local && r.local.obstruction)) return { b: n ? 'complete' : 'none', basis: 'verified', t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: 'Proof: ' + oneVarText(E) };
   if (E.pillai && E.pillai.done) return { b: n ? 'complete' : 'none', basis: 'verified', t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: 'Proof: ' + expoPillaiText(E) };
