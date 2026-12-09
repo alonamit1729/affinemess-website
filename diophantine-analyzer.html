@@ -322,7 +322,7 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
     <aside class="am-about" id="am-about" aria-hidden="true">
       <button class="am-btn am-close">Close</button>
       <h2>Diophantine Analyzer</h2>
-      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-09 · 7b642d</p>
+      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-09 · 3ea240</p>
       <p>Type a polynomial equation (or a system) and choose whether you want <em>integer</em> or <em>rational</em> solutions. The Analyzer normalizes the equation, classifies it, looks for local obstructions, runs exact searches and, where a complete algorithm exists, solves it outright.<span data-claude-only> Then you can ask Claude to go further.</span></p>
       <h3>What counts as an answer</h3>
       <p>Every solution the Analyzer shows has been substituted back into the equations with exact integer arithmetic, whoever proposed it: the search, a published table, <span data-claude-only>Claude, </span>or you. A "no solutions" verdict comes with a certificate: a modulus with no solutions, an empty real locus, or a finite region enumerated completely. When the Analyzer only searched, it says how far.</p>
@@ -9938,15 +9938,55 @@ function cubicApply(P) { // verdicts and extra solutions from the group law
       Object.assign(C, base, { verdict: sols.length ? 'complete' : 'none', solutions: sols, vtext: sols.length ? `Complete: ${sols.length} primitive solution${sols.length === 1 ? '' : 's'}.` : 'No primitive solutions meeting the constraints.', cert: head + ' The primitive solutions are these points and their negatives' + (anyCons ? ', kept when they meet the constraints.' : '.') });
       return;
     }
-    const fams = []; for (const q of pts) { const v = ok(q) ? q : ok(neg(q)) ? neg(q) : null; if (v) fams.push(v); }
+    // The constraints are unchanged by positive scaling, but a denominator is not: lambda*P is excluded exactly when lambda
+    // is a root of the denominator restricted to the line through P (Dot, 2026-12-09: (x^3+y^3-3xyz-4z^3)/(x^2-4) = 0 has
+    // (2k, 2k, k) for k >= 2 although (2, 2, 1) is excluded). So test P against the constraints alone and list the bad scales.
+    const P0 = P.exclusions.length ? Object.assign({}, P, { exclusions: [] }) : P;
+    const ok0 = v => { try { return DE.verify(P0, rationalTuple(v)).ok; } catch (e) { return false; } };
+    const overQ = P.domain === 'Q';
+    const badScales = v => { // rational lambda != 0 with a vanishing denominator at lambda*v: sorted strings; 'all' if some denominator vanishes on the whole line; null if not computable
+      const out = new Map(); const b = v.map(x => BigInt(x));
+      for (const ex of P.exclusions) {
+        const co = []; for (const t of ex) { let val = t.c, d = 0; t.e.forEach((e, i) => { for (let k = 0; k < e; k++) val *= b[i]; d += e; }); co[d] = (co[d] || 0n) + val; }
+        for (let i = 0; i < co.length; i++) if (co[i] === undefined) co[i] = 0n;
+        while (co.length && co[co.length - 1] === 0n) co.pop();
+        if (!co.length) return 'all';
+        let lo = 0; while (co[lo] === 0n) lo++; // lambda = 0 is not a multiple we list
+        const a0 = co[lo] < 0n ? -co[lo] : co[lo], an = co[co.length - 1] < 0n ? -co[co.length - 1] : co[co.length - 1];
+        if (lo === co.length - 1) continue; // a monomial in lambda: no nonzero root
+        if (a0 > 10n ** 12n || an > 10n ** 12n) return null;
+        const divs = n => { const r = []; for (let d = 1n; d * d <= n; d++) if (n % d === 0n) { r.push(d); if (d * d !== n) r.push(n / d); } return r; };
+        for (const pn of divs(a0)) for (const qn of divs(an)) for (const sg of [1n, -1n]) { // root sg*pn/qn: sum co[i] pn^i qn^(deg-i) sg^i = 0
+          let sum = 0n; const deg = co.length - 1; for (let i = lo; i <= deg; i++) sum += co[i] * (sg * pn) ** BigInt(i) * qn ** BigInt(deg - i);
+          if (sum !== 0n) continue; const g = DE.rParse(`${sg * pn}/${qn}`); if (!overQ && g.d !== 1n) continue; out.set(DE.rstr(g), g);
+        }
+      }
+      return [...out.values()].sort((x, y) => (x.n * y.d < y.n * x.d ? -1 : 1));
+    };
+    const scale = (v, g) => v.map(x => DE.rstr(DE.rParse(`${BigInt(x) * g.n}/${g.d}`)));
+    const fams = []; let dead = 0, unknown = false;
+    for (const q of pts) {
+      const v = ok0(q) ? q : ok0(neg(q)) ? neg(q) : null; if (!v) continue;
+      const bad = badScales(v); if (bad === null) { unknown = true; break; } if (bad === 'all') { dead++; continue; }
+      const both = !anyCons || (ok0(q) && ok0(neg(q))); // are negative multiples allowed too?
+      const badHere = bad.filter(g => both || g.n > 0n);
+      let rep = null; for (let k = 1n; k <= BigInt(badHere.length) + 1n && !rep; k++) if (!badHere.some(g => g.d === 1n && g.n === k)) rep = scale(v, { n: k, d: 1n });
+      if (!rep || !ok(rep)) { unknown = true; break; }
+      fams.push({ v, bad: badHere, rep, both });
+    }
+    if (unknown) return; // could not decide which multiples a denominator excludes: no verdict from here
+    const lamSet = overQ ? 'rational' : 'integer';
     if (!fams.length) {
       const z = ok(zero);
-      Object.assign(C, base, { verdict: z ? 'complete' : 'none', solutions: z ? [zero] : [], vtext: z ? 'Complete: only the zero solution.' : 'No solutions meeting the constraints.', cert: head + ` A multiple $\\lambda P$ meets the constraints only if $P$ or $-P$ does (they are unchanged by positive scaling), and none of these points does${z ? ', so only the zero solution remains' : ''}.` });
+      Object.assign(C, base, { verdict: z ? 'complete' : 'none', solutions: z ? [zero] : [], vtext: z ? 'Complete: only the zero solution.' : 'No solutions meeting the constraints.', cert: head + ` A multiple $\\lambda P$ meets the constraints only if $P$ or $-P$ does (they are unchanged by positive scaling), and ${dead ? (dead === pts.length ? 'on each of these lines a denominator vanishes identically' : 'each of these points fails them or lies on a line where a denominator vanishes identically') : 'none of these points does'}${z ? ', so only the zero solution remains' : ''}.` });
       return;
     }
-    Object.assign(C, base, { final: false, verdict: 'infinite', order: 'sample', solutions: fams, sampleNote: 'every solution is an integer multiple of one of these.',
-      vtext: `Infinitely many: exactly the multiples $\\lambda P$ (integer $\\lambda$${anyCons ? ' of the right sign' : ''}) of ${fams.length} primitive solution${fams.length === 1 ? '' : 's'} $P$.`,
-      cert: head + (anyCons ? ' The constraints are unchanged by positive scaling, so the solutions meeting them are the positive multiples of the points listed.' : '') });
+    const anyBad = fams.some(f => f.bad.length);
+    const exTex = anyBad ? ' Except: ' + fams.filter(f => f.bad.length).map(f => `for $P = (${f.v.join(', ')})$ the scale${f.bad.length === 1 ? '' : 's'} $\\lambda = ${f.bad.map(g => DE.rstr(g)).join(', ')}$`).join('; ') + ', where a denominator vanishes.' : '';
+    Object.assign(C, base, { final: false, verdict: 'infinite', order: 'sample', solutions: fams.map(f => f.rep), sampleNote: anyBad ? `every solution is ${overQ ? 'a rational' : 'an integer'} multiple of one of the points $P$ named in the verdict.` : `every solution is ${overQ ? 'a rational' : 'an integer'} multiple of one of these.`,
+      vtext: anyBad ? `Infinitely many: exactly the multiples $\\lambda P$ (${lamSet} $\\lambda \\ne 0$${anyCons ? ' of the right sign' : ''}) of ${fams.map(f => `$P = (${f.v.join(', ')})$`).join(' and ')}, except where a denominator vanishes.`
+        : `Infinitely many: exactly the multiples $\\lambda P$ (${lamSet} $\\lambda$${anyCons ? ' of the right sign' : ''}) of ${fams.length} primitive solution${fams.length === 1 ? '' : 's'} $P$.`,
+      cert: head + (overQ ? ' Over $\\mathbb{Q}$ every rational multiple of a solution is a solution.' : '') + (anyCons ? ' The constraints are unchanged by positive scaling, so the solutions meeting them are the positive multiples of the points listed.' : '') + (P.exclusions.length ? ` A denominator is not unchanged by scaling: on the line $\\lambda P$ it is a polynomial in $\\lambda$, and exactly its ${lamSet} roots are excluded.${exTex}` : '') });
     return;
   }
   if (!c.rankLB && (tabRank0 || (c.descent && c.descent.rank === 0)) && c.tors && c.tors.pts && !c.homog && !(c.descent && c.descent.rank === 0)) { // rank 0 from the Mordell table (j = 0)

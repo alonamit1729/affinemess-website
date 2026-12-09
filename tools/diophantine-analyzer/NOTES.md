@@ -1061,3 +1061,17 @@ Alon's decision after Dot's audit: compute our own table rather than reuse the B
   by PARI's `thue`), which needs no Mordell–Weil group. Extending to |k| ≤ 150,000 is the same run again (Alon asked,
   not urgent).
 
+## Scaled families and denominators (Dot's report, 2026-12-09)
+
+`cubicApply`, rank-0 ternary cubic form: the families λP were built from the points P that pass the full verifier,
+so a point excluded by a denominator took all its multiples with it: (x³ + y³ − 3xyz − 4z³)/(x² − 4) = 0 with
+Positive was "no solutions" although (2k, 2k, k) is a solution for every k ≥ 2. The constraints are unchanged by
+positive scaling; a denominator is not. Now P is tested against the constraints alone (`ok0`), and `badScales(P)` finds
+the scales excluded by each denominator: restricted to the line λP it is a polynomial in λ, whose nonzero integer
+(over ℚ: rational) roots are found by the rational root theorem. A denominator that vanishes on the whole line drops
+the family; coefficients too large for the root search give no verdict. The verdict names P and says "except where a
+denominator vanishes"; the certificate lists the excluded scales; the listed solution is the smallest allowed multiple.
+Primitive over ℤ keeps the representative-only test. Over ℚ the multiples are now called rational, not integer.
+`tests/cubic_scale_test.py`; two benchmark cases (717 in all). Lesson: "unchanged by scaling" has to be checked for
+every condition the verifier applies, denominators included.
+
