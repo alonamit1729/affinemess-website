@@ -887,7 +887,7 @@ about 11 minutes per mode.
 - engine.js `gpCode(P, cls, o)` writes the GP code (Mordell, Weierstrass, monic genus 1, Thue via
   `thue(thueinit(f, 1), m)` so no GRH, hyperelliptic search, quartic rank, conics, affine cubics); `codeFor`
   returns it as `gp`. app.js: `pari(code, timeoutMs)` runs it in a blob Web Worker that loads `PARI_BASE`
-  (`build.py` fills it: relative on the site, affinemess.com for the artifact) on the first click only;
+  (`build.py` fills it: relative on the site, null for the artifact, where claude.ai blocks other hosts, so the GP code is text only) on the first click only;
   `gpBlock` / `runGp` / `certifyFromPari` reuse the Sage certificate rules (PROBLEM key, SOLUTIONS rechecked by
   substitution, basis "relies on a PARI/GP computation"). `cnGpCode` is the congruent card's GP code (text only;
   that card's button still calls Sage).
@@ -895,8 +895,10 @@ about 11 minutes per mode.
   site build served from the repo root on port 8765). Validation 2026-12-09: 20,000 Mordell curves |k| <= 10^4:
   19,640 equal to the table, 0 differ, 358 unsettled (356 rank 1 with a large generator, 2 rank undecided);
   996 random Weierstrass curves against Sage: 981 equal, 15 settled only by PARI, 0 differ.
-- Open: where the 2.5 MB binary lives (CLAUDE.md's 1 MB rule; Alon to decide), the artifact build (loads from
-  affinemess.com, untested), running PARI without a click for Thue and Weierstrass, removing Run in Sage.
+- Decided by Alon 2026-12-09: the binary lives in this repo (exception in CLAUDE.md). Releases cannot be created from
+  a cloud session, so the source archives are in the project files (`analyzer/pari-wasm/`) until Alon attaches them.
+- Open: PARI in the Claude artifact (would need the files published as the artifact's own), running PARI without a
+  click for Thue and Weierstrass, the congruent card's button, removing Run in Sage.
 
 ## Scope and design choices (revisitable)
 
