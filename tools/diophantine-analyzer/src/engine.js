@@ -2765,7 +2765,7 @@ function classify(P) {
   }
   const eq = one; const d = eq.deg; const used = usedVars(eq); const nv = used.length;
   const fpc = formPlusConst(eq); const homog = isHomog(eq);
-  facts.push({ k: 'Variables', v: n }, { k: 'Total degree', v: d }, { k: 'Monomials', v: eq.terms.length }, { k: 'Shape', v: homog ? 'homogeneous' : fpc ? `form of degree ${fpc.d} = constant` : 'mixed degrees' }, { k: 'Size H (Grechuk)', v: grechukSize(eq).toString() });
+  facts.push({ k: 'Variables', v: n }, { k: 'Total degree', v: d }, { k: 'Monomials', v: eq.terms.length }, { k: 'Shape', v: homog ? 'homogeneous' : fpc ? `form of degree ${fpc.d} = constant` : 'mixed degrees' }, { k: 'Size H (Grechuk)', v: grechukSize(eq).toString(), link: { text: 'Grechuk', u: 'https://arxiv.org/abs/2108.08705', title: 'B. Grechuk, Diophantine equations: a systematic approach (arXiv:2108.08705), where the size H is defined' } });
   // univariate
   if (nv === 1) { add({ id: 'univariate', title: 'One variable', status: 'complete', text: 'By the rational root theorem, a rational root p/q in lowest terms has p dividing the constant term and q dividing the leading coefficient. Finite check.' }); return { fam, facts }; }
   if (d === 1) { add({ id: 'linear', title: 'Linear equation', status: 'complete', refs: ['cohen1'], text: P.domain === 'Z' ? 'Solvable iff the gcd of the coefficients divides the constant; then the solutions are one particular solution plus a lattice of rank n−1 (extended Euclid).' : 'Over the rationals any n−1 variables are free.' }); return { fam, facts }; }

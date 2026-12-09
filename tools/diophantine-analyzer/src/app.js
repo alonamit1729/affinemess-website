@@ -2696,7 +2696,7 @@ function renderVerdict() {
   if (!P || !P.ok) { el.innerHTML = `<div class="verdict"><div class="vline">${P && P.error ? `<i>${esc(P.error)}</i>` : 'Type an equation on the left.'}</div></div>`; return; }
   const v = verdict(); const fpc = P.eqs.length === 1 ? DE.formPlusConst(P.eqs[0]) : null;
   const eqs = P.eqs.map(e => DE.eqTex(e, P.vars)).join('\\\\');
-  const facts = (S.cls.facts || []).map(f => `<span>${esc(f.k)} <b>${esc(f.v)}</b></span>`).join('');
+  const facts = (S.cls.facts || []).map(f => `<span>${f.link ? esc(f.k).replace(esc(f.link.text), `<a href="${esc(f.link.u)}" target="_blank" rel="noopener" title="${esc(f.link.title)}">${esc(f.link.text)}</a>`) : esc(f.k)} <b>${esc(f.v)}</b></span>`).join('');
   const excl = P.exclusions.length ? `<li>Excluded: ${P.exclusions.map(x => tex(DE.termsTex(x, P.vars) + ' = 0')).join(', ')} (zeros of denominators).</li>` : '';
   const cons = Object.entries(S.cons).filter(([k, on]) => on && !(S.domain === 'Q' && k === 'primitive')).map(([k]) => CONS.find(c => c.k === k).l.toLowerCase());
   el.innerHTML = `<div class="verdict">

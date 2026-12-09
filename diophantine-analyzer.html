@@ -3173,7 +3173,7 @@ function classify(P) {
   }
   const eq = one; const d = eq.deg; const used = usedVars(eq); const nv = used.length;
   const fpc = formPlusConst(eq); const homog = isHomog(eq);
-  facts.push({ k: 'Variables', v: n }, { k: 'Total degree', v: d }, { k: 'Monomials', v: eq.terms.length }, { k: 'Shape', v: homog ? 'homogeneous' : fpc ? `form of degree ${fpc.d} = constant` : 'mixed degrees' }, { k: 'Size H (Grechuk)', v: grechukSize(eq).toString() });
+  facts.push({ k: 'Variables', v: n }, { k: 'Total degree', v: d }, { k: 'Monomials', v: eq.terms.length }, { k: 'Shape', v: homog ? 'homogeneous' : fpc ? `form of degree ${fpc.d} = constant` : 'mixed degrees' }, { k: 'Size H (Grechuk)', v: grechukSize(eq).toString(), link: { text: 'Grechuk', u: 'https://arxiv.org/abs/2108.08705', title: 'B. Grechuk, Diophantine equations: a systematic approach (arXiv:2108.08705), where the size H is defined' } });
   // univariate
   if (nv === 1) { add({ id: 'univariate', title: 'One variable', status: 'complete', text: 'By the rational root theorem, a rational root p/q in lowest terms has p dividing the constant term and q dividing the leading coefficient. Finite check.' }); return { fam, facts }; }
   if (d === 1) { add({ id: 'linear', title: 'Linear equation', status: 'complete', refs: ['cohen1'], text: P.domain === 'Z' ? 'Solvable iff the gcd of the coefficients divides the constant; then the solutions are one particular solution plus a lattice of rank n−1 (extended Euclid).' : 'Over the rationals any n−1 variables are free.' }); return { fam, facts }; }
@@ -9349,7 +9349,7 @@ function renderVerdict() {
   if (!P || !P.ok) { el.innerHTML = `<div class="verdict"><div class="vline">${P && P.error ? `<i>${esc(P.error)}</i>` : 'Type an equation on the left.'}</div></div>`; return; }
   const v = verdict(); const fpc = P.eqs.length === 1 ? DE.formPlusConst(P.eqs[0]) : null;
   const eqs = P.eqs.map(e => DE.eqTex(e, P.vars)).join('\\\\');
-  const facts = (S.cls.facts || []).map(f => `<span>${esc(f.k)} <b>${esc(f.v)}</b></span>`).join('');
+  const facts = (S.cls.facts || []).map(f => `<span>${f.link ? esc(f.k).replace(esc(f.link.text), `<a href="${esc(f.link.u)}" target="_blank" rel="noopener" title="${esc(f.link.title)}">${esc(f.link.text)}</a>`) : esc(f.k)} <b>${esc(f.v)}</b></span>`).join('');
   const excl = P.exclusions.length ? `<li>Excluded: ${P.exclusions.map(x => tex(DE.termsTex(x, P.vars) + ' = 0')).join(', ')} (zeros of denominators).</li>` : '';
   const cons = Object.entries(S.cons).filter(([k, on]) => on && !(S.domain === 'Q' && k === 'primitive')).map(([k]) => CONS.find(c => c.k === k).l.toLowerCase());
   el.innerHTML = `<div class="verdict">
