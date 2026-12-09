@@ -798,6 +798,70 @@ worked in four groups. Group 1, general mechanisms rather than one-off matches:
     there are infinitely many solutions; the method used to return the finite list from its search range. Found by
     tests/expo2_test.js (random), which now runs clean.
 
+## Dot's 250-case audit (2026-12-09)
+
+Dot ran 250 sourced equations (AoPS, Math.SE, Quora cross-posts, Grechuk's catalog, Bennett–Ghadermarzi Mordell curves
+beyond the table) on the released build: 121 definitive verdicts corroborated, 0 contradicted, 1 browser stall. What was
+done about each recommendation:
+
+1. **The stall, `(x^7-1)/(x-1) = y^5-1`.** Three independent fixes.
+   - `buildProblem` divides out a denominator that still divides the cleared equation (`termsDivExact`, exact division
+     of integer polynomials in any number of variables). Its zeros are excluded anyway, so the solution set on the
+     admissible domain is unchanged; the exclusion stays, and the division is a visible step. The example becomes the
+     degree-6 superelliptic curve.
+   - `smoothCheck` first tries the 13 projective points with coordinates in {−1, 0, 1} (the cleared degree-7 curve is
+     singular at [0 : 1 : 0]), and decides whether the two resultants are coprime with `qCoprime`: a gcd modulo a large
+     prime that divides neither leading coefficient. A trivial gcd mod p proves a trivial gcd over ℚ, and there is no
+     coefficient growth (the old rational Euclid reached 8,900-bit coefficients). A nontrivial gcd modulo all three
+     primes is "not shown coprime", as before.
+   - `smoothCheck(F, d, budgetMs = 1500)` has a time budget; past it the result is `{ smooth: null, timedOut: true }`
+     and the card says "smoothness was not checked". No badge depends on an unfinished check.
+   A worker for `classify` was not needed after this: every degree-7 curve tried classifies in under 150 ms.
+2. **Mordell table to |k| ≤ 100,000: not done, waiting for Alon.** The Bennett–Ghadermarzi page offers the tables as
+   PDFs with no licence or reuse statement. Options: ask the authors, or compute our own shard with `sage/mordell_shard.py`.
+3. **Pell slices** (`familyFinder`, last pass, three unknowns): fix one unknown at k = ±1 … ±60 and keep the slices
+   that are binary quadratics with positive nonsquare discriminant (`famPell`, 1.2 s each, about 2.5 s more in all).
+   x³y² = z² − 6 is settled by x = 19. `famPell` now puts the smaller square coefficient first: with the other order the
+   integrality step of `solveBinQuad` timed out on z² − 6859y² = 6. A slice proves "infinitely many", never completeness;
+   `familyApply` sets `familyOnly`, so the Solutions card says "gives infinitely many more", not "produces them all".
+4. **Completeness.**
+   - `zeroDimSolve` (engine): systems with finitely many solutions, by elimination, over ℤ or ℚ. Steps: an equation in
+     one unknown (rational roots); c·v + R = 0 with c constant (substitute); two equations in the same two unknowns
+     (resultant by evaluation and interpolation, then rational roots). Every rational value allowed by a necessary
+     condition is followed up, so the list is complete when it finishes; an unknown left undetermined makes it give
+     up. AoPS #35 (coefficients that are the roots: 3 rational triples). tests/zerodim_test.js (2,600 systems vs brute force).
+   - `sysOrderBound` (engine): systems in positive or nonnegative integers. Besides the equations it uses their
+     cross-products (p₁p₂ = q₁q₂ and p₁q₂ = q₁p₂ for equations pᵢ = qᵢ split by sign), orders symmetric unknowns, bounds
+     an unknown when the substituted polynomial has coefficients of one sign (as `orderBound`), and hands the rest to
+     `zeroDimSolve`. AoPS #91 (friendly rectangles: 45). tests/sysbound_test.js.
+   - `quadricNear` (app, in `quadricSolver`): an affine quadric over ℚ under Positive, ≥ 0, ≠ 0 or Distinct. These are
+     open conditions; if a solution p meets them strictly, O is a rational point and Q(p − O) ≠ 0 for the quadratic
+     part Q, the second intersection of the line through O is continuous in the direction near p − O, so rational
+     directions nearby give infinitely many solutions meeting the constraints. AoPS #4 (x² + 3y² = 1, positive).
+   - `singularCubicQ` (app): a plane cubic over ℚ with a rational singular point S, no constraints: lines of rational
+     slope t through S meet it at s = −A(t)/B(t); infinitely many rational solutions. AoPS #5, #40.
+   - **Not done: AoPS #19** (x³ + y³ + z³ = n x²y²z², 7 solutions found, not proven complete). Its proof chains a
+     divisibility bound (z² | x³ + y³) with n ≥ 1 and the ordering; none of the general bounds covers that, and a rule
+     for one equation was not added.
+5. **Presentation.** With variables in exponents and ℚ selected, the verdict line is followed by a **Domain** note
+   (`v.domainNote`, set in `verdict()`): the answer is over ℤ. "Infinitely many" stays settled (integers are rationals);
+   a complete list or "no solutions" over ℤ is shown as partial ("Over the integers: …; the rational problem is not
+   settled by this"). For x^y = y^x the note gives the classical rational solutions ((1 + 1/n)^n, (1 + 1/n)^(n+1)), e.g.
+   (9/4, 27/8). Scaling families lead with the least degenerate seed (`prefSeeds`: most distinct absolute values, no
+   zero, then smallest): 1/a² − 1/b² = 1/c² − 1/d² now shows (56λ, 8λ, 14λ, 7λ) instead of (λ, λ, λ, λ).
+6. **Large witnesses.** `KNOWN.threecubes.reps` gained 30, 52, 75, 84, 165, 579, 795, 906 with credits; each is checked
+   exactly (existence only). The seed for 313(x³ + y³) = t³ (Elkies, Math.SE 1613119) is not included: the page was not
+   reachable from the sandbox.
+
+Benchmark regime 21 holds 116 of the audit's cases (all AoPS / Math.SE / Quora cases with a definite expectation that
+were not already in the benchmark, 14 of the Grechuk cases, 4 Mordell curves). tests/audit_test.js covers items 1, 3, 6.
+tests/audit_ui_test.py checks the same on the built page.
+
+Benchmark 661 (tests/results/2026-12-09-audit.json): 613 proven (486 by the Analyzer, 127 cited), 35 correct, 13 no
+answer, 0 wrong; swap and scale 613, rename 612 (the timing-dependent norm form), 0 wrong. Regimes 1–20 are unchanged at
+529 proven; regime 21: 84 proven, 23 correct, 9 no answer. Run as four shards in parallel (regimes 1–8, 9–18, 19–20, 21),
+about 11 minutes per mode.
+
 ## Scope and design choices (revisitable)
 
 - **No Fibonacci or Lucas input (Alon, 2026-12-07).** The current Analyzer deliberately does not accept explicit

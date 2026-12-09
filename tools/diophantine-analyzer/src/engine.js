@@ -285,6 +285,19 @@ function clearToInt(p) { // Map over Q -> Map over Z (scaled), returns scale
   let L = 1n; for (const c of p.values()) L = blcm(L, c.d);
   return new Map([...p].map(([k, c]) => [k, R(c.n * (L / c.d))]));
 }
+// exact division of integer polynomials (terms {c, e}): the quotient's terms, or null when b does not divide a over Z
+function termsDivExact(a, b) {
+  const cmp = (s, t) => { for (let i = 0; i < s.length; i++) if (s[i] !== t[i]) return s[i] - t[i]; return 0; };
+  const lead = m => { let best = null; for (const v of m.values()) if (!best || cmp(v.e, best.e) > 0) best = v; return best; };
+  const rem = new Map(a.map(t => [t.e.join(','), { c: t.c, e: t.e }])); const lb = b.reduce((x, t) => cmp(t.e, x.e) > 0 ? t : x); const q = [];
+  for (let guard = 0; rem.size; guard++) {
+    if (guard > 5000) return null; const lt = lead(rem);
+    if (lt.c % lb.c !== 0n || lt.e.some((x, i) => x < lb.e[i])) return null;
+    const c = lt.c / lb.c, e = lt.e.map((x, i) => x - lb.e[i]); q.push({ c, e });
+    for (const t of b) { const ee = t.e.map((x, i) => x + e[i]), k = ee.join(','); const v = (rem.has(k) ? rem.get(k).c : 0n) - c * t.c; if (v === 0n) rem.delete(k); else rem.set(k, { c: v, e: ee }); }
+  }
+  return q;
+}
 function buildProblem(lines, opts = {}) {
   const domain = opts.domain || 'Z';
   const constraints = Object.assign({ positive: false, nonneg: false, nonzero: false, primitive: false, distinct: false }, opts.constraints || {});
@@ -309,6 +322,15 @@ function buildProblem(lines, opts = {}) {
     if (ts.length && ts[0].c < 0n) ts = ts.map(t => ({ c: -t.c, e: t.e }));
     eqs.push({ terms: ts, deg: ts.length ? Math.max(...ts.map(tdeg)) : -Infinity, src: rp.latex });
     for (const d of rp.dens) { const dd = clearToInt(d); const dt = sortTerms(polyToTerms(dd, vars)); if (!exclusions.some(x => sameTerms(x, dt))) exclusions.push(dt); }
+  });
+  // A denominator that still divides a cleared equation, as x - 1 divides x^7 - 1 in (x^7 - 1)/(x - 1) = ...: its zeros are
+  // excluded anyway, so on the admissible domain the equation is equivalent to the quotient. The exclusion stays.
+  eqs.forEach((eq, idx) => {
+    for (const ex of exclusions) {
+      if (ex.length < 2) continue; let n = 0;
+      for (let q; n < 8 && eq.terms.length > 1 && (q = termsDivExact(eq.terms, ex)); n++) { let ts = sortTerms(q); if (ts[0].c < 0n) ts = ts.map(t => ({ c: -t.c, e: t.e })); eq.terms = ts; eq.deg = Math.max(...ts.map(tdeg)); }
+      if (n) steps.push(`Equation ${idx + 1} still had the factor $${termsTex(ex, vars)}$ after clearing denominators; divided it out${n > 1 ? ` (${n} times)` : ''}. Its zeros stay excluded, since it is a denominator, so no solution is lost or gained.`);
+    }
   });
   return { ok: true, vars, eqs, exclusions, steps, domain, constraints, src: rawPolys.map(r => r.latex) };
 }
@@ -1084,7 +1106,8 @@ function famApplySub(eqs, assign, n, s) {
 // Pell / binary quadratic leftovers: one equation of degree 2 in exactly two free variables
 function famPell(P, cl, deadline) {
   const n = P.vars.length; if (cl.eqs.length !== 1) return null; const E = cl.eqs[0]; const us = fpUsed(E, n); if (us.length !== 2 || fpDeg(E) !== 2) return null;
-  const [i, j] = us; const co = (a, b) => { const e = Array(n).fill(0); e[i] = a; e[j] = b; return E.get(fpKey(e)) || 0n; };
+  let [i, j] = us; { const sq = v => { const e = Array(n).fill(0); e[v] = 2; const c = E.get(fpKey(e)) || 0n; return c < 0n ? -c : c; }; if (sq(i) > sq(j)) [i, j] = [j, i]; } // the smaller square coefficient first: the solver's integrality step is then much cheaper
+  const co = (a, b) => { const e = Array(n).fill(0); e[i] = a; e[j] = b; return E.get(fpKey(e)) || 0n; };
   const dat = { a: co(2, 0), b: co(1, 1), c: co(0, 2), d: co(1, 0), e: co(0, 1), f: co(0, 0) }; dat.D = dat.b * dat.b - 4n * dat.a * dat.c;
   if (dat.D < 0n || (dat.D > 0n && isSquare(dat.D))) return null;
   const res = solveBinQuad(dat, { deadline, X: varTex(P.vars[i]), Y: varTex(P.vars[j]) }); if (!res || res.timeout || !res.families || !res.families.length) return null;
@@ -1288,7 +1311,11 @@ function famCuspCubes(P) {
 function familyFinder(P, opts = {}) {
   if (!P || !P.ok || P.domain !== 'Z' || P.expo) return null; const n = P.vars.length; if (n < 2 || n > 6) return null;
   const deadline = Date.now() + (opts.timeMs || 4000); const seeds = (opts.seeds || []).slice(0, 60);
-  const sc = famScale(P, seeds); if (sc) return Object.assign({ method: 'scale' }, sc);
+  // scaling: lead with the least degenerate seed (most distinct absolute values, no zero, then smallest), so that the
+  // family shown is not the diagonal one when a better one is at hand
+  const nontriv = s => { const a = s.map(x => { const v = BigInt(x); return v < 0n ? -v : v; }); return [-new Set(a.map(String)).size, a.some(v => !v) ? 1 : 0, Number(a.reduce((m, v) => v > m ? v : m, 0n))]; };
+  const byNontriv = (opts.pref || []).concat(seeds).map(s => [nontriv(s), s]).sort((x, y) => x[0][0] - y[0][0] || x[0][1] - y[0][1] || x[0][2] - y[0][2]).map(x => x[1]);
+  const sc = famScale(P, byNontriv); if (sc) return Object.assign({ method: 'scale' }, sc);
   const cu = famCuspCubes(P); if (cu) return cu;
   const np = famNormPower(P); if (np) return Object.assign({ method: 'norm' }, np);
   const qd0 = famQuadric(P, seeds); if (qd0) return Object.assign({ method: 'quadric' }, qd0);
@@ -1321,6 +1348,13 @@ function familyFinder(P, opts = {}) {
   for (const s1 of subs) { if (Date.now() > deadline) break; const a1 = famApplySub(eqs0, as0, n, s1); if (!a1) continue;
     for (const s2 of subs) { if (Date.now() > deadline) break; if (s2.j === s1.j) continue; const a2 = famApplySub(a1.eqs, a1.assign, n, s2); if (!a2) continue; hit = tryCl(famClose(a2.eqs, n, a2.assign), 2); if (hit) return Object.assign(hit, { subs: [s1, s2] }); } }
   const qd = famQuadric(P, seeds); if (qd) return Object.assign({ method: 'quadric' }, qd);
+  // Pell slices: fix one variable at more values than the substitutions above try (|k| up to 60), keeping those that leave
+  // a binary quadratic with positive nonsquare discriminant. A slice with a solution proves infinitely many; a slice
+  // without one says nothing about the others.
+  if (eqs0.length === 1 && n === 3) { const end = deadline + 2500;
+    for (let a = 1n; a <= 60n && Date.now() < end; a++) for (const k of [a, -a]) for (let j = 0; j < n && Date.now() < end; j++) {
+      const s1 = { j, k }; const a1 = famApplySub(eqs0, as0, n, s1); if (!a1) continue; const cl = famClose(a1.eqs, n, a1.assign); if (!cl || cl.eqs.length !== 1 || fpDeg(cl.eqs[0]) !== 2 || fpUsed(cl.eqs[0], n).length !== 2) continue;
+      const pl = famPell(P, cl, Math.min(end, Date.now() + 1200)); if (pl) return Object.assign({ method: 'pell', depth: 1, subs: [s1], slice: true }, pl); } }
   return null;
 }
 // equations with variable exponents: families by scaling with the base, or by a substitution that leaves an identity,
@@ -1613,6 +1647,114 @@ function discSquare2(P) {
     return { v: P.vars[v], w: P.vars[w], A: Ac.map(String), B: Bc.map(String), C: Cc.map(String), S: S.map(String), G: D.map(String), how: sv.how, bound: sv.B, divided, solutions: sols.map(x => x.map(String)) };
   }
   return null;
+}
+/* Systems with finitely many solutions, by elimination. Every step derives a necessary condition and branches over all of
+   its rational solutions, so the list is complete when the procedure finishes; it gives up (null) otherwise.
+   - an equation in one unknown: its rational roots (rational root theorem);
+   - an equation c v + R = 0 with c a nonzero constant and v not in R: v = -R/c is substituted into the others;
+   - two equations in the same two unknowns v, w: Res_w(f, g) is a polynomial in v alone that vanishes at every common
+     zero (computed by evaluating the formal Sylvester determinant at integers and interpolating); its rational roots.
+   A value that leaves an unknown undetermined (a positive-dimensional piece) makes it give up. Each solution is verified. */
+function zeroDimSolve(P, opts = {}) {
+  const n = P.vars.length, m = P.eqs.length; if (!P.ok || m < 2 || n < 2 || n > 6) return null;
+  let eqs0 = P.eqs.map(e => fpFromTerms(e.terms)); if (new Set(eqs0.flatMap(E => fpUsed(E, n))).size < n) return null; // a variable in no equation
+  const val0 = opts.val ? opts.val.slice() : new Array(n).fill(null);
+  const deadline = opts.deadline || Date.now() + (opts.timeMs || 1500); const GIVEUP = { giveup: true }; const sols = []; const log = []; let nodes = 0;
+  const degIn = (A, v) => { let d = 0; for (const k of A.keys()) { const e = fpExp(k)[v]; if (e > d) d = e; } return d; };
+  const setRat = (A, v, r) => { // A at x_v = r.n/r.d, times r.d^deg (still an integer polynomial, same zeros)
+    const d = degIn(A, v); if (!d) return A; const out = new Map();
+    for (const [k, c] of A) { const e = fpExp(k); const j = e[v]; e[v] = 0; fpAddTo(out, fpKey(e), c * r.n ** BigInt(j) * r.d ** BigInt(d - j)); }
+    return out; };
+  const setLin = (A, v, Rp, c) => { // A at x_v = -Rp/c, times c^deg
+    const d = degIn(A, v); if (!d) return A; let out = new Map(); const pw = [fpConst(n, 1n)]; const mR = fpScale(Rp, -1n); for (let j = 1; j <= d; j++) pw.push(fpMul(pw[j - 1], mR));
+    for (const [k, co] of A) { const e = fpExp(k); const j = e[v]; e[v] = 0; out = fpAdd(out, fpMul(new Map([[fpKey(e), co * c ** BigInt(d - j)]]), pw[j])); }
+    return out; };
+  const content = A => { let g = 0n; for (const c of A.values()) g = bgcd(g, c); return g > 1n ? new Map([...A].map(([k, c]) => [k, c / g])) : A; };
+  const resultant = (f, g, v, w) => { // Res_w(f, g) as a polynomial in v (low -> high, integers), or null when it is identically 0
+    const df = degIn(f, w), dg = degIn(g, w); const N = dg * degIn(f, v) + df * degIn(g, v); if (N > 60 || df + dg > 14) throw GIVEUP;
+    const at = (A, d, t) => { const c = new Array(d + 1).fill(0n); const x = new Array(n).fill(0n); x[v] = t; for (const [k, co] of A) { const e = fpExp(k); c[e[w]] += co * t ** BigInt(e[v]); } return c; };
+    const xs = [], ys = []; for (let t = 0; t <= N; t++) { const tt = BigInt(t % 2 ? (t + 1) / 2 : -t / 2); xs.push(Number(tt)); ys.push(resZ(at(f, df, tt), at(g, dg, tt))); if (Date.now() > deadline) throw GIVEUP; }
+    const r = interpQ(xs, ys); if (!r.length) return null; const den = r.reduce((l, c) => blcm(l, c.d), 1n); return r.map(c => c.n * (den / c.d)); };
+  const rec = (eqs, val, defs, trail) => {
+    if (++nodes > 4000 || Date.now() > deadline) throw GIVEUP;
+    eqs = eqs.filter(E => E.size).map(content); if (eqs.some(fpIsConst)) return; // a nonzero constant: no solution on this branch
+    const used = [...new Set(eqs.flatMap(E => fpUsed(E, n)))]; const open = [...Array(n).keys()].filter(i => val[i] === null && !defs.some(d => d.v === i));
+    if (open.some(i => !used.includes(i))) throw GIVEUP; // an unknown left undetermined: not finitely many on this branch
+    if (!eqs.length) { const x = val.slice(); for (let q = defs.length - 1; q >= 0; q--) { const d = defs[q]; let acc = R(0n); for (const [k, c] of d.R) { let t = R(c); fpExp(k).forEach((e, i) => { for (let j = 0; j < e; j++) t = rmul(t, x[i]); }); acc = radd(acc, t); } x[d.v] = rdiv(rneg(acc), R(d.c)); }
+      if (verify(P, x).ok && !sols.some(y => y.every((q, i) => rstr(q) === rstr(x[i])))) sols.push(x); return; }
+    const uni = eqs.find(E => fpUsed(E, n).length === 1);
+    if (uni) { const v = fpUsed(uni, n)[0]; const roots = uRatRoots(fpToUni(uni, v)); if (!roots) throw GIVEUP;
+      if (trail.length < 3) log.push({ kind: 'uni', v, n: roots.length });
+      for (const r of roots) { const w = val.slice(); w[v] = r; rec(eqs.map(E => setRat(E, v, r)), w, defs, trail.concat([v])); } return; }
+    for (const E of eqs) for (const v of fpUsed(E, n)) { // c v + R = 0
+      if (degIn(E, v) !== 1) continue; const e1 = new Array(n).fill(0); e1[v] = 1; const c = E.get(fpKey(e1)) || 0n; if (!c) continue;
+      const Rp = new Map([...E].filter(([k]) => !fpExp(k)[v])); if (Rp.size + 1 !== E.size) continue;
+      if (trail.length < 3) log.push({ kind: 'lin', v });
+      rec(eqs.filter(F => F !== E).map(F => setLin(F, v, Rp, c)), val, defs.concat([{ v, R: Rp, c }]), trail); return; }
+    for (let i = 0; i < eqs.length; i++) for (let j = i + 1; j < eqs.length; j++) { const u = [...new Set([...fpUsed(eqs[i], n), ...fpUsed(eqs[j], n)])]; if (u.length !== 2) continue;
+      for (const [v, w] of [[u[0], u[1]], [u[1], u[0]]]) { if (!degIn(eqs[i], w) || !degIn(eqs[j], w)) continue;
+        const g = resultant(eqs[i], eqs[j], v, w); if (!g) continue; const roots = uRatRoots(g); if (!roots) throw GIVEUP;
+        if (trail.length < 3) log.push({ kind: 'res', v, w, deg: g.length - 1, n: roots.length });
+        for (const r of roots) { const x = val.slice(); x[v] = r; rec(eqs.map(E => setRat(E, v, r)), x, defs, trail.concat([v])); } return; } }
+    throw GIVEUP;
+  };
+  val0.forEach((r, v) => { if (r) eqs0 = eqs0.map(E => setRat(E, v, r)); });
+  try { rec(eqs0, val0, [], []); } catch (e) { if (e === GIVEUP) return null; throw e; }
+  const V = i => varTex(P.vars[i]); const steps = [];
+  for (const l of log.slice(0, 6)) steps.push(l.kind === 'lin' ? `an equation of the form $c\\,${V(l.v)} + R = 0$ ($c$ a nonzero constant, $${V(l.v)}$ not in $R$) is solved for $${V(l.v)}$ and substituted into the others` : l.kind === 'uni' ? `an equation in $${V(l.v)}$ alone has ${l.n === 0 ? 'no rational root' : l.n === 1 ? 'one rational root' : l.n + ' rational roots'} (rational root theorem)` : `two equations in $${V(l.v)}, ${V(l.w)}$ have the resultant $\\operatorname{Res}_{${V(l.w)}}$, a nonzero polynomial of degree ${l.deg} in $${V(l.v)}$ that vanishes at every common solution; it has ${l.n === 0 ? 'no rational root' : l.n === 1 ? 'one rational root' : l.n + ' rational roots'}`);
+  return { solutions: sols.map(x => x.map(rstr)), steps: [...new Set(steps)], nodes };
+}
+/* Bounding by size for a system in positive (or nonnegative) integers. Besides the equations themselves it uses their
+   cross-products: writing each equation as p = q with p, q the parts with positive coefficients, p1 p2 = q1 q2 and
+   p1 q2 = q1 p2 hold at every solution. Symmetric unknowns are ordered inside their block. Greedily, an unknown x is
+   bounded when one of these polynomials, after x = B + s and every other open unknown = (its lower bound) + t, has all
+   coefficients of one sign and a nonzero constant term: it cannot vanish, so x < B. When no further unknown can be
+   bounded, the values fixed so far are substituted and the remaining system must have finitely many solutions
+   (zeroDimSolve); otherwise the method gives up. */
+function sysOrderBound(P, opts = {}) {
+  if (P.domain !== 'Z' || P.eqs.length < 2 || P.eqs.length > 3) return null;
+  const C = P.constraints || {}; if (!C.positive && !C.nonneg) return null;
+  const n = P.vars.length; if (n < 2 || n > 5) return null; const lo = C.positive ? 1n : 0n;
+  const G = permGroup(P); const blockOf = new Array(n).fill(-1); G.blocks.forEach((b, i) => b.forEach(v => { blockOf[v] = i; }));
+  const split = e => [e.terms.filter(t => t.c > 0n), e.terms.filter(t => t.c < 0n).map(t => ({ c: -t.c, e: t.e }))];
+  const tmul = (A, B) => fpToTerms(fpMul(fpFromTerms(A), fpFromTerms(B))), tsub = (A, B) => fpToTerms(fpAdd(fpFromTerms(A), fpFromTerms(B), -1n));
+  const polys = P.eqs.map((e, i) => ({ terms: e.terms, name: `equation ${i + 1}` }));
+  for (let i = 0; i < P.eqs.length; i++) for (let j = i + 1; j < P.eqs.length; j++) { const [p1, q1] = split(P.eqs[i]), [p2, q2] = split(P.eqs[j]); if (!p1.length || !q1.length || !p2.length || !q2.length) continue;
+    const show = (a, b, c, d) => `$(${termsTex(a, P.vars)})(${termsTex(b, P.vars)}) = (${termsTex(c, P.vars)})(${termsTex(d, P.vars)})$`;
+    polys.push({ terms: tsub(tmul(p1, p2), tmul(q1, q2)), name: `the product of equations ${i + 1} and ${j + 1}, ${show(p1, p2, q1, q2)}` });
+    polys.push({ terms: tsub(tmul(p1, q2), tmul(q1, p2)), name: `the cross-product of equations ${i + 1} and ${j + 1}, ${show(p1, q2, q1, p2)}` }); }
+  const deadline = Date.now() + (opts.timeMs || 2500); let nodes = 0, leaves = 0; const sols = []; const usedPoly = new Set(); const boundedVars = []; let fail = false;
+  const testB = (val, v0, B, poly) => { // no solution with x_v0 >= B, given the fixed values
+    const subs = new Array(n);
+    for (let v = 0; v < n; v++) {
+      if (val[v] !== null) subs[v] = { c: val[v], v: [] };
+      else if (v === v0) subs[v] = { c: B, v: [v] };
+      else if (blockOf[v] >= 0 && blockOf[v] === blockOf[v0] && v > v0) subs[v] = { c: B, v: [v0, v] };
+      else { let L = lo; if (blockOf[v] >= 0) for (const u of G.blocks[blockOf[v]]) if (u < v && val[u] !== null && val[u] > L) L = val[u]; subs[v] = { c: L, v: [v] }; } }
+    return obDefinite(obExpand(poly.terms, subs, n), n); };
+  const rec = val => {
+    if (fail) return; if (Date.now() > deadline || ++nodes > 20000) { fail = true; return; }
+    const open = [...Array(n).keys()].filter(v => val[v] === null);
+    if (!open.length) { leaves++; if (verify(P, val.map(x => R(x))).ok) sols.push(val.slice()); return; }
+    if (open.length < n) { // once something is fixed: is the rest already a finite system?
+      const zd = zeroDimSolve(P, { val: val.map(x => x === null ? null : R(x)), deadline: Math.min(deadline, Date.now() + 300) });
+      if (zd) { leaves++; for (const sol of zd.solutions) { const x = sol.map(rParse); if (x.every(rIsInt)) sols.push(x.map(q => q.n)); } return; } }
+    let best = null; // the unknown with the shortest range, among those whose predecessors in their block are fixed
+    for (const v of open) {
+      if (blockOf[v] >= 0 && G.blocks[blockOf[v]].some(u => u < v && val[u] === null)) continue;
+      let L = lo; if (blockOf[v] >= 0) for (const u of G.blocks[blockOf[v]]) if (u < v && val[u] > L) L = val[u];
+      for (let pi = 0; pi < polys.length; pi++) { let B = null; for (let b = L; b <= L + 120n && (!best || b - L < best.B - best.L); b++) if (testB(val, v, b, polys[pi])) { B = b; break; }
+        if (B !== null && (!best || B - L < best.B - best.L)) best = { v, L, B, pi }; } }
+    if (!best) { fail = true; return; }
+    usedPoly.add(best.pi); if (!boundedVars.includes(best.v)) boundedVars.push(best.v);
+    for (let x = best.L; x < best.B; x++) { const w = val.slice(); w[best.v] = x; rec(w); if (fail) return; }
+  };
+  rec(new Array(n).fill(null)); if (fail || !boundedVars.length) return null;
+  const out = [], seen = new Set();
+  for (const w of sols) for (const g of G.perms) { const u = applyPerm(w, g); const k = u.join(','); if (seen.has(k)) continue; seen.add(k); const val = u.map(z => R(z)); if (verify(P, val).ok) out.push(val.map(rstr)); }
+  const ordTex = G.blocks.length ? G.blocks.map(b => b.map(v => varTex(P.vars[v])).join(' \\le ')).join(',\\ ') : '';
+  return { solutions: out, complete: true, nodes, leaves,
+    reason: `the variables are ${C.positive ? 'positive' : 'nonnegative'}${ordTex ? ` and the system is symmetric, so we may assume $${ordTex}$` : ''}. Bounding by size, using ${[...usedPoly].map(i => polys[i].name).join(' and ')} (which holds at every solution): for $${boundedVars.map(v => varTex(P.vars[v])).join(', ')}$ in turn, with the earlier ones fixed, substituting $B + s$ for the unknown and (lower bound) $+ t$ for each other open unknown gives a polynomial in $s, t \\ge 0$ whose coefficients all have one sign and whose constant term is nonzero, so it never vanishes and the unknown is below $B$. For each of the ${leaves} resulting choices, the unknowns still open are determined by a system with finitely many solutions, found by elimination (an equation linear in one unknown is solved for it; an equation in one unknown has its rational roots; two equations in two unknowns share a resultant), and every candidate was checked in the original system` };
 }
 /* two equations in three unknowns, one of them c u + R = 0 with u not in R: substitute u = -R/c into the other
    (times c^deg) and solve the resulting two-variable equation completely (discSquare2, else subSolve); u is then
@@ -2752,7 +2894,7 @@ function classify(P) {
     const g = (d - 1) * (d - 2) / 2; const proj = nv === 2 ? 'The projective closure' : 'The projective curve';
     const smText = sm.smooth ? `${proj} is smooth (checked exactly: after a change of coordinates, the resultants Res_y(F_x, F_y) and Res_y(F_x, F_z) have no common root, so the three partial derivatives never vanish together), so the genus is exactly ${g}.`
       : sm.smooth === false ? `${proj} is singular (at the rational point [${sm.point.join(' : ')}]), ${d === 3 ? 'so if the cubic is irreducible it has genus 0 (a rational curve); otherwise it splits into a line and a conic, or three lines' : `so the genus is less than ${g}`}.`
-      : `Genus at most ${g} (equality iff the projective curve is smooth${d > 7 ? '' : '; the exact check was inconclusive here'}).`;
+      : `Genus at most ${g} (equality iff the projective curve is smooth${d > 7 ? '' : sm.timedOut ? '; smoothness was not checked, because the exact check did not finish in the time allowed' : '; the exact check was inconclusive here'}).`;
     const smooth3 = sm.smooth && d === 3;
     if (nv === 2) add({ id: 'planecurve', title: smooth3 ? 'Smooth plane cubic: genus 1' : `Plane curve of degree ${d}${sm.smooth ? `, genus ${g}` : ''}`, status: d <= 2 ? 'complete' : sm.smooth && P.domain === 'Z' ? 'finite' : 'partial', data: { smooth: sm.smooth, genus: sm.smooth ? g : null, cubic: smooth3 }, refs: smooth3 ? ['silverman', 'cassels', 'grechuk'] : ['grechuk', 'poulakis', 'certify'],
       text: (d >= 3 ? smText + ' ' : '') + (smooth3 ? `With a rational point as origin, a smooth plane cubic is an elliptic curve: its rational points form a finitely generated abelian group under the chord-and-tangent law (Mordell–Weil), infinite iff the rank is positive, and it has only finitely many integer points (Siegel).`
@@ -2771,6 +2913,14 @@ const KNOWN = {
     noPrimitive: [192, 375, 600],
     reps: [
       { k: 3, x: ['569936821221962380720', '-569936821113563493509', '-472715493453327032'], by: 'Booker & Sutherland (2021)', ref: 'boosuth' },
+      { k: 30, x: ['2220422932', '-2218888517', '-283059965'], by: 'Beck, Pine, Tarrant & Yarbrough Jensen (2007)', ref: 'beck3cubes' },
+      { k: 52, x: ['60702901317', '23961292454', '-61922712865'], by: 'Beck, Pine, Tarrant & Yarbrough Jensen (2007)', ref: 'beck3cubes' },
+      { k: 75, x: ['435203083', '-435203231', '4381159'], by: 'Bremner (1995)', ref: 'bernstein3cubes' },
+      { k: 84, x: ['41639611', '-41531726', '-8241191'], by: 'Conn & Vaserstein (1994)', ref: 'bernstein3cubes' },
+      { k: 165, x: ['-385495523231271884', '383344975542639445', '98422560467622814'], by: 'reported by Booker & Sutherland (2021)', ref: 'boosuth' },
+      { k: 579, x: ['143075750505019222645', '-143070303858622169975', '-6941531883806363291'], by: 'reported by Booker & Sutherland (2021)', ref: 'boosuth' },
+      { k: 795, x: ['-14219049725358227', '14197965759741571', '2337348783323923'], by: 'Booker (2019)', ref: 'booker33' },
+      { k: 906, x: ['-74924259395610397', '72054089679353378', '35961979615356503'], by: 'Booker (2019); Booker & Sutherland (2021)', ref: 'boosuth' },
       { k: 33, x: ['8866128975287528', '-8778405442862239', '-2736111468807040'], by: 'Booker (2019)', ref: 'booker33' },
       { k: 42, x: ['-80538738812075974', '80435758145817515', '12602123297335631'], by: 'Booker & Sutherland (2019)', ref: 'boosuth' },
       { k: 74, x: ['-284650292555885', '66229832190556', '283450105697727'], by: 'Huisman (2016)', ref: 'huisman' },
@@ -5452,21 +5602,47 @@ const inY = (F, s, t, deg) => { const c = new Array(deg + 1).fill(0n); for (cons
 /* Is the projective curve F = 0 smooth? Proof: after a change of coordinates making y^(d-1) appear in F_x and y^d in F,
    Res_y(F_x, F_y) and Res_y(F_x, F_z) are binary forms in (x, z) of degree (d-1)^2 that vanish exactly where F_x and F_y
    (resp. F_z) share a root in y; if they have no common root on P^1, the three partials never vanish together. */
-function smoothCheck(F, d) {
+// Do two polynomials over Q (low -> high, R coefficients) have no common root? Decided modulo a large prime that divides
+// neither leading coefficient: a common factor over Q survives the reduction, so a trivial gcd mod p proves a trivial gcd
+// over Q, with no coefficient growth. A nontrivial gcd modulo all three primes is reported as "not shown coprime".
+function qCoprime(f, g) {
+  const toZ = a => { a = qTrim(a); const den = a.reduce((l, c) => blcm(l, c.d), 1n); return a.map(c => c.n * (den / c.d)); };
+  const A = toZ(f), B = toZ(g); if (!A.length || !B.length) return false;
+  for (const p of [2147483647n, 1000000007n, 998244353n]) {
+    if (A[A.length - 1] % p === 0n || B[B.length - 1] % p === 0n) continue;
+    let a = A.map(c => ((c % p) + p) % p), b = B.map(c => ((c % p) + p) % p);
+    while (b.length) { const inv = modInv(b[b.length - 1], p); a = a.slice();
+      while (a.length >= b.length) { const c = a[a.length - 1] * inv % p, sh = a.length - b.length; if (c) for (let i = 0; i < b.length; i++) a[i + sh] = (((a[i + sh] - c * b[i]) % p) + p) % p; a.pop(); }
+      while (a.length && a[a.length - 1] === 0n) a.pop(); [a, b] = [b, a]; }
+    if (a.length === 1) return true;
+  }
+  return false;
+}
+function smoothCheck(F, d, budgetMs = 1500) {
   if (d < 2 || d > 7) return { smooth: null };
+  const t0 = Date.now(); const late = () => Date.now() - t0 > budgetMs;
+  { // cheap first: a singular point with coordinates in {-1, 0, 1} (the coordinate points among them)
+    const g0 = [0, 1, 2].map(i => fDiff(F, i));
+    for (let a = -1n; a <= 1n; a++) for (let b = -1n; b <= 1n; b++) for (let c = 0n; c <= 1n; c++) {
+      const p = primT([a, b, c]); if (!p.some(v => v)) continue;
+      if (g0.every(h => fEval(h, p) === 0n)) return { smooth: false, point: p };
+    }
+  }
   const mats = [[[1n, 0n, 0n], [0n, 1n, 0n], [0n, 0n, 1n]], [[1n, 1n, 0n], [0n, 1n, 0n], [0n, 0n, 1n]], [[1n, 0n, 0n], [1n, 1n, 1n], [0n, 0n, 1n]], [[1n, 2n, 0n], [0n, 1n, 0n], [3n, -1n, 1n]], [[2n, 1n, 1n], [1n, 1n, 0n], [1n, 0n, 1n]], [[1n, 3n, 0n], [-2n, 1n, 1n], [0n, 1n, 1n]]];
   const N = (d - 1) * (d - 1);
   for (const M of mats) {
     const G = fSubst(F, M); const g = [0, 1, 2].map(i => fDiff(G, i));
     const lead = (h, k) => h.filter(t => t.e[1] === k).reduce((s, t) => s + (t.e[0] === 0 && t.e[2] === 0 ? t.c : 0n), 0n);
     if (!lead(g[0], d - 1) || !lead(g[1], d - 1) || !lead(g[2], d - 1)) continue;
+    if (late()) return { smooth: null, timedOut: true };
     const xs = [...Array(N + 1).keys()];
     const r1 = interpQ(xs, xs.map(s => resZ(inY(g[0], BigInt(s), 1n, d - 1), inY(g[1], BigInt(s), 1n, d - 1))));
     const r2 = interpQ(xs, xs.map(s => resZ(inY(g[0], BigInt(s), 1n, d - 1), inY(g[2], BigInt(s), 1n, d - 1))));
     const inf1 = resZ(inY(g[0], 1n, 0n, d - 1), inY(g[1], 1n, 0n, d - 1)), inf2 = resZ(inY(g[0], 1n, 0n, d - 1), inY(g[2], 1n, 0n, d - 1));
     if (!r1.length || !r2.length) continue; // a resultant vanishes identically
-    if (qGcd(r1, r2).length === 1 && (inf1 !== 0n || inf2 !== 0n)) return { smooth: true };
+    if (qCoprime(r1, r2) && (inf1 !== 0n || inf2 !== 0n)) return { smooth: true };
   }
+  if (late()) return { smooth: null, timedOut: true };
   // look for a rational singular point (a common rational zero of the partials)
   const g = [0, 1, 2].map(i => fDiff(F, i));
   for (const s of rationalSingular(F, g, d)) return { smooth: false, point: s };
@@ -6059,7 +6235,7 @@ return {
   KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,
   grechukMatch, ggVerify, GRECHUK_CERTS, hilbertVerify, hilbertMatch, HILBERT_CERTS, hurwitzData, hurwitzTree, twoSquaresAll, sumSquaresReps, jacobiR4, gaussForm,
   divSplit, subSolve, discSquare2, elimSolve, discQuartic, squareSqueeze, squareGapSystem, xLteFamily, squareValues, buildExpo, xVal, xVerify, lnTable: D => (LN_TABLE.get(BigInt(D)) || []).map(r => r.slice()), xOneVar, xKnown, xSquareSplit, xClassLocal, xSearch, xLocal, xPillai, xPillaiShape, xMordellPlan, xMordellSolve, xCatalan, xNotes, xCodeFor, xTex, xText,
-  ruleFind, ruleVerify, ruleSolve, binomialSolve, binomialSystem, famConstrain, famMember, famTex, tunnellCounts, nonCongruent, sqClass,
+  zeroDimSolve, sysOrderBound, ruleFind, ruleVerify, ruleSolve, binomialSolve, binomialSystem, famConstrain, famMember, famTex, tunnellCounts, nonCongruent, sqClass,
   curveForm, smoothCheck, cubicAnalysis, cubicThird, cubicGroup, cubicWeierstrass, shTorsion, fEval, primT, cubicReport, weierTex, cubicSlices,
 };
 }

@@ -5922,6 +5922,1153 @@
     ]
    ],
    "src": "Dot, 2026-12-07: triangle-area rule"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "y^2=x^3-3*x+2"
+   ],
+   "d": "Q",
+   "truth": "infinite",
+   "src": "AoPS 5"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "28*x=19*y+87*z"
+   ],
+   "truth": "infinite",
+   "src": "AoPS 59"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "a^2+c^2=2*b^2",
+    "b^2+d^2=2*c^2"
+   ],
+   "cons": [
+    "distinct"
+   ],
+   "truth": "none",
+   "src": "AoPS 45"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "2*u*v-x*y=16",
+    "x*v-y*u=12"
+   ],
+   "truth": "some",
+   "src": "AoPS 31"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "a^2+b^2=c^2+3"
+   ],
+   "truth": "infinite",
+   "src": "AoPS 36"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "n^5=133^5+110^5+84^5+27^5"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "finite",
+   "n": 1,
+   "src": "AoPS 1"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^3+y^3+z^3=n*x^2*y^2*z^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "finite",
+   "n": 7,
+   "src": "AoPS 19"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^3+y^3=9"
+   ],
+   "d": "Q",
+   "truth": "infinite",
+   "src": "AoPS 6"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "a!*b!=a!+b!+c!"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "finite",
+   "n": 1,
+   "src": "AoPS 82"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^3+2*y^3=4*z^3"
+   ],
+   "truth": "finite",
+   "n": 1,
+   "src": "AoPS 43"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "y*(x^2+36)+x*(y^2-36)+y^2*(y-12)=0"
+   ],
+   "truth": "finite",
+   "n": 5,
+   "src": "AoPS 29"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "5*m^2-6*m*n+7*n^2=1985"
+   ],
+   "truth": "none",
+   "src": "AoPS 34"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^3+y^3+z^3+t^3=1999"
+   ],
+   "truth": "infinite",
+   "src": "AoPS 8"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "a+b+c=-a",
+    "a*b+b*c+c*a=b",
+    "a*b*c=-c"
+   ],
+   "d": "Q",
+   "truth": "finite",
+   "n": 3,
+   "src": "AoPS 35"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "y^2=x^3+16"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "none",
+   "src": "AoPS 13"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^7+y^7=1998^z"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "none",
+   "src": "AoPS 60"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "(x+y)*(1+x*y)=2^z"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "AoPS 90"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^2+3*y^2=1"
+   ],
+   "d": "Q",
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "AoPS 4"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^2+y^5=z^3"
+   ],
+   "cons": [
+    "nonzero"
+   ],
+   "truth": "infinite",
+   "src": "AoPS 14"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "(m-n)^2=4*m*n/(m+n-1)"
+   ],
+   "truth": "infinite",
+   "src": "AoPS 76"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "10*a+2*b-3*c=1997"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "AoPS 58"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "n^13=21982145917308330487013369"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "finite",
+   "n": 1,
+   "src": "AoPS 2"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "2*x-5=11*y"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "AoPS 61"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^4+y^4+4*z^4=1"
+   ],
+   "d": "Q",
+   "truth": "infinite",
+   "src": "AoPS 47"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "(a+b+c+d)^2=n^2*a*b*c*d"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "AoPS 17"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^2+y^2=z^2",
+    "x^2+w^2=y^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "none",
+   "src": "AoPS 52"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "2*(a+b)=c*d",
+    "2*(c+d)=a*b"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "finite",
+   "n": 45,
+   "src": "AoPS 91"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "(x+y)^2-2*(x*y)^2=1"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "src": "AoPS 7"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x+y+z=0",
+    "x*y+x*z+y*z=-1"
+   ],
+   "truth": "finite",
+   "n": 6,
+   "src": "AoPS 42"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "7*x-3*y=4"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "AoPS 62"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^2=y^5-4"
+   ],
+   "truth": "none",
+   "src": "AoPS 15"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "2*(x^5+y^5+1)=5*x*y*(x^2+y^2+1)"
+   ],
+   "truth": "infinite",
+   "src": "AoPS 85"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^3+y^3=x^2+y^2"
+   ],
+   "d": "Q",
+   "truth": "infinite",
+   "src": "AoPS 40"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^(a+b)=a^b*b"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "AoPS 75"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "n!+1=m^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "some",
+   "src": "Math.SE 7938"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "313*(x^3+y^3)=t^3"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "Math.SE 1613119"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "a+b+c=6",
+    "a*b*c=6"
+   ],
+   "d": "Q",
+   "truth": "infinite",
+   "src": "Math.SE 1384653"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^4+5*y^4=z^4"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "Math.SE 2025355"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^2-991*y^2=1"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "Math.SE 171803"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^3+y^3=z^2"
+   ],
+   "truth": "infinite",
+   "src": "Math.SE 369846"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "u*(u+1)+v*(v+1)=w*(w+1)",
+    "v*(v+1)-u*(u+1)=x*(x+1)"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "Math.SE 127514"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "a^3+b^3+c^3=30"
+   ],
+   "truth": "some",
+   "src": "Math.SE 1386034"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "a^2+b^2=c^2+d^2"
+   ],
+   "truth": "infinite",
+   "src": "Math.SE 153603"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "a^2+(a+1)^2=c^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "Math.SE 1651227"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "12*y^2=n^2*(n+1)^2*(2*n^2+2*n-1)"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "Math.SE 217016"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "2*a^2-1=b^2",
+    "2*a^2+1=3*c^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "finite",
+   "n": 1,
+   "src": "Math.SE 1033171"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^2+y^2+z^2=2*x*y*z"
+   ],
+   "truth": "finite",
+   "n": 1,
+   "src": "Math.SE 568860"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x/y+y/z+z/x=n"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "Math.SE 848718"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^2+y^2+1=z^2"
+   ],
+   "truth": "infinite",
+   "src": "Math.SE 74931"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "a^2+b^2=2*c^2"
+   ],
+   "truth": "infinite",
+   "src": "Math.SE 1250912"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "100*x-23*y=-19"
+   ],
+   "truth": "infinite",
+   "src": "Math.SE 67969"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "5^x+7^y=2^z"
+   ],
+   "cons": [
+    "nonneg"
+   ],
+   "truth": "finite",
+   "n": 3,
+   "src": "Math.SE 348538"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^2+2=y^3"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "src": "Math.SE 874226"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "4*x^2+84*x-15=y^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "finite",
+   "n": 4,
+   "src": "Math.SE 1434979"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "p^3-q^5=(p+q)^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "some",
+   "src": "Math.SE 646228"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "n*(n+1)=m!"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "some",
+   "src": "Math.SE 447581"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "3*k+1=x^2",
+    "4*k+1=y^2",
+    "6*k+1=z^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "none",
+   "src": "Math.SE 1487428"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^3=y^3+2*y+1"
+   ],
+   "truth": "finite",
+   "n": 1,
+   "src": "Math.SE 2882685"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "2*a^2=5*b^5"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "Math.SE 2976181"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "m^2+1=(n+1)*a",
+    "n^2+1=(m+1)*b"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "some",
+   "src": "Math.SE 1671427"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^2-y^2=2002"
+   ],
+   "truth": "none",
+   "src": "Math.SE 2191177"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^2-10*y^2=9"
+   ],
+   "truth": "infinite",
+   "src": "Math.SE 81917"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x!=y!+z!"
+   ],
+   "cons": [
+    "nonneg"
+   ],
+   "truth": "finite",
+   "n": 4,
+   "src": "Math.SE 206679"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "3*x^3+3*x+7=y^3"
+   ],
+   "truth": "some",
+   "src": "Math.SE 942064"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "2^n-7=x^2"
+   ],
+   "cons": [
+    "nonneg"
+   ],
+   "truth": "finite",
+   "n": 5,
+   "src": "Math.SE 1126527"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "(x^7-1)/(x-1)=y^5-1"
+   ],
+   "truth": "none",
+   "src": "Math.SE 1591132"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "3^a=b^2+2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "src": "Quora-linked 1429610"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "(a+1)^2*(b+1)^2-4*(a+b+2)=n^2"
+   ],
+   "cons": [
+    "nonneg"
+   ],
+   "truth": "finite",
+   "n": 5,
+   "src": "Quora-linked 3897406"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x/(y+z)+y/(z+x)+z/(x+y)=4"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "Quora-linked 4253237"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^3+y^3=z^3"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "none",
+   "src": "Quora-linked 4938413"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^2*y+y^2+z^2+3=0"
+   ],
+   "truth": "infinite",
+   "src": "Grechuk 27117"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^4-2*y^2+y-4=0"
+   ],
+   "truth": "none",
+   "src": "Grechuk 27828"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "8+x^2+y^2+x*y*z+z^2=0"
+   ],
+   "truth": "none",
+   "src": "Grechuk 27760"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^3+x^2*y+y^3+x+3=0"
+   ],
+   "truth": "none",
+   "src": "Grechuk 27784"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^3+x^2*y+y^3-x+3=0"
+   ],
+   "truth": "none",
+   "src": "Grechuk 27781"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "5-2*x^2+x^2*y+y^2+z^2=0"
+   ],
+   "truth": "none",
+   "src": "Grechuk 27789"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^3+x+y^3-y+z^2=0"
+   ],
+   "truth": "infinite",
+   "src": "Grechuk 27457"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^3*y^2=z^2-6"
+   ],
+   "truth": "infinite",
+   "src": "Grechuk 28048"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^3+x+y^2+y-z^2+1=0"
+   ],
+   "truth": "infinite",
+   "src": "Grechuk 27294"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^3+y^3+z^2-3=0"
+   ],
+   "truth": "infinite",
+   "src": "Grechuk 27405"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "y^2+x^2*y+z^2*x+1=0"
+   ],
+   "truth": "infinite",
+   "src": "Grechuk 27325"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^3*y^2=z^2-3"
+   ],
+   "truth": "infinite",
+   "src": "Grechuk 28009"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^2*y+y^2-y+z^2+1=0"
+   ],
+   "truth": "infinite",
+   "src": "Grechuk 27114"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "y^2+y*z+z^2=x^3-3"
+   ],
+   "truth": "infinite",
+   "src": "Grechuk 27420"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "y^2=x^3-51751"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "src": "Bennett–Ghadermarzi -51751"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "y^2=x^3-24883"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "src": "Bennett–Ghadermarzi -24883"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "y^2=x^3-50143"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "src": "Bennett–Ghadermarzi -50143"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "y^2=x^3-21428"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "src": "Bennett–Ghadermarzi -21428"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "a^4-3*a^3+5*a^2-9*a=b^4-3*b^3+5*b^2-9*b"
+   ],
+   "cons": [
+    "positive",
+    "distinct"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "src": "AoPS 16"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^3=3*n^2+3*n+7"
+   ],
+   "truth": "none",
+   "src": "AoPS 33"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^5+2*y^5+5*z^5=0"
+   ],
+   "truth": "finite",
+   "n": 1,
+   "src": "AoPS 38p5"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^3-3*x*y^2-y^3=1"
+   ],
+   "truth": "finite",
+   "src": "AoPS 49"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "n*(n+1)*(n+2)*(n+3)*(n+4)=y^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "none",
+   "src": "AoPS 51"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "48*x^4+12*x^2+1=y^2"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "src": "Math.SE 1680937"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^2-3628800=y^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "finite",
+   "n": 105,
+   "src": "Math.SE 1446072"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "16*x^3+360*x^2+3720*x+14400=y^3"
+   ],
+   "truth": "some",
+   "src": "Math.SE 2385215"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^2-6*y^2=z^3"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "Math.SE 4188669"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "a^3+b^3=c^3+d^3"
+   ],
+   "truth": "infinite",
+   "src": "Math.SE 5151753"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "1/a^2-1/b^2=1/c^2-1/d^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "Math.SE 4370392"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "2^n-n=m^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "some",
+   "src": "Math.SE 4504471"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "p!*q!=r!"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "Math.SE 150192"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "3*(x^2+y^2+z^2)=10*(x*y+y*z+z*x)"
+   ],
+   "truth": "infinite",
+   "src": "Math.SE 1134075"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "(2*x^2+1)*(2*y^2+1)=4*z^2+1"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "none",
+   "src": "Math.SE 2846566"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^2+2*y^2=z^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "Math.SE 367443"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "a^2+b^2=1"
+   ],
+   "d": "Q",
+   "truth": "infinite",
+   "src": "Math.SE 30818"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "6*y^2=n*(n+1)*(2*n+1)"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "src": "Math.SE 74265"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "3*x^3+4*y^3+5*z^3=0"
+   ],
+   "truth": "finite",
+   "n": 1,
+   "src": "Math.SE 55119"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "54*x^3+1=y^3"
+   ],
+   "truth": "finite",
+   "n": 1,
+   "src": "Math.SE 324540"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "15*x^2-7*y^2=9"
+   ],
+   "truth": "none",
+   "src": "Math.SE 275797"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "21^a+28^b=35^c"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "finite",
+   "n": 1,
+   "src": "Math.SE 3137485"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "(2^n-1)*(3^n-1)=y^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "none",
+   "src": "Math.SE 1854268"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^3+x^2-16=2^y"
+   ],
+   "truth": "finite",
+   "n": 1,
+   "src": "Math.SE 1220402"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^3+y^3+z^3+w^3=1"
+   ],
+   "truth": "infinite",
+   "src": "Math.SE 2466161"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x+y=1-z",
+    "x^3+y^3=1-z^2"
+   ],
+   "truth": "infinite",
+   "src": "Math.SE 1805528"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "3^x=2*y^2+1"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "finite",
+   "n": 3,
+   "src": "Math.SE 1612956"
+  },
+  {
+   "r": 21,
+   "eq": [
+    "x^4-y^4=2*z^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "none",
+   "src": "Math.SE 338169"
   }
  ],
  "regimes": {
@@ -5944,6 +7091,7 @@
   "17": "harder curves",
   "18": "generalized Fermat",
   "19": "Andreescu problem book",
-  "20": "proof rules (congruent numbers)"
+  "20": "proof rules (congruent numbers)",
+  "21": "Dot's 250-case audit"
  }
 }

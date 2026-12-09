@@ -249,6 +249,8 @@ const REFS = {
   boosuth: { c: 'A. R. Booker and A. V. Sutherland, On a question of Mordell, PNAS 118 (2021) e2022377118.', u: 'https://doi.org/10.1073/pnas.2022377118' },
   booker33: { c: 'A. R. Booker, Cracking the problem with 33, Research in Number Theory 5 (2019), article 26.', u: 'https://doi.org/10.1007/s40993-019-0162-1' },
   elsenhans: { c: 'A.-S. Elsenhans and J. Jahnel, New sums of three cubes, Math. Comp. 78 (2009) 1227–1230.', u: 'https://doi.org/10.1090/S0025-5718-08-02168-6' },
+  beck3cubes: { c: 'M. Beck, E. Pine, W. Tarrant and K. Yarbrough Jensen, New integer representations as the sum of three cubes, Math. Comp. 76 (2007) 1683–1690.', u: 'https://doi.org/10.1090/S0025-5718-07-01947-3' },
+  bernstein3cubes: { c: 'D. J. Bernstein, threecubes: a history of the computations, with credits.', u: 'https://cr.yp.to/threecubes.html' },
   huisman: { c: 'S. G. Huisman, Newer sums of three cubes, arXiv:1604.07746 (2016).', u: 'https://arxiv.org/abs/1604.07746' },
   epoch114: { c: 'Epoch AI, FrontierMath open problems: three cubes summing to 114 (open as of July 2026).', u: 'https://epoch.ai/files/open-problems/sum-of-three-cubes.pdf' },
   bremnermacleod: { c: 'A. Bremner and A. Macleod, An unusual cubic representation problem, Annales Math. Inform. 43 (2014) 29–41.', u: 'https://geodesic.mathdoc.fr/item/AMI_2014_43_a3/' },
@@ -696,7 +698,7 @@ function run() {
       S.res.search = await jobs.run(useEslp ? 'eslp' : 'search', P, useEslp ? { timeMs: Math.min(4500, S.searchSec * 1000), cap: S.searchSec >= 60 ? 6000000 : S.searchSec >= 15 ? 3000000 : 1500000 } : { timeMs: S.searchSec * 1000, max: 150, blocks: symBlocks() }); S.res.searching = false; if (id !== S.runId) return;
       renderAll(); plotFit();
       { const C0 = S.res.complete; const sols = (S.res.search && S.res.search.solutions) || [];
-        if (!(C0 && (C0.final || (C0.verdict && !(C0.verdict === 'param' && Object.values(S.cons).some(Boolean))))) && P.domain === 'Z' && !S.X) { const fam = await jobs.run('family', P, { seeds: sols.slice(0, 60), timeMs: Math.min(6000, 1500 + S.searchSec * 300) }); if (id !== S.runId) return;
+        if (!(C0 && (C0.final || (C0.verdict && !(C0.verdict === 'param' && Object.values(S.cons).some(Boolean))))) && P.domain === 'Z' && !S.X) { const fam = await jobs.run('family', P, { seeds: sols.slice(0, 60), pref: prefSeeds(sols), timeMs: Math.min(6000, 1500 + S.searchSec * 300) }); if (id !== S.runId) return;
           if (fam) { const C = S.res.complete || (S.res.complete = {}); try { familyApply(P, C, fam); } catch (e) { console.warn('family text', e); } renderAll(); plotFit(); } } }
       const cu = S.res.cubic; if (cu && cu.points && S.res.search && S.res.search.solutions) { // feed the search's points to the group-law analysis
         const known = new Set(cu.points.filter(q => q.user).map(q => q.user.join(','))); const extra = S.res.search.solutions.filter(v => !known.has(v.join(',')));
@@ -730,6 +732,11 @@ function familyConsText(P, fam) {
   if (famAllT(fam)) return ' Every member meets the constraint gcd $= 1$: one coordinate is the constant $\\pm 1$.';
   const prim = fam.t0 !== undefined && fam.step !== undefined && BigInt(fam.step) !== 1n;
   return ` For every large $t$${prim ? ` of the form $t = ${fam.t0} + ${fam.step}s$` : ''} the members meet the constraints: ${on.includes('positive') || on.includes('nonneg') ? 'each coordinate is a polynomial in $t$ with positive leading coefficient' : 'each coordinate is a nonzero polynomial in $t$'}${on.includes('distinct') ? ', any two differ by a nonzero polynomial' : ''}${on.includes('primitive') ? (prim ? `, and two of them have resultant $\\pm${fam.step}$ and are coprime at $t = ${fam.t0}$, so they are coprime all along the progression` : ', and one coordinate is the constant $\\pm 1$') : ''}.`;
+}
+// the few least degenerate solutions found (most distinct absolute values, no zero coordinate, then smallest): seeds for a scaling family
+function prefSeeds(sols) {
+  const key = s => { try { const a = s.map(x => { const v = BigInt(x); return v < 0n ? -v : v; }); return [-new Set(a.map(String)).size, a.some(v => !v) ? 1 : 0, Number(a.reduce((m, v) => v > m ? v : m, 0n))]; } catch (e) { return null; } };
+  return sols.map(s => [key(s), s]).filter(x => x[0]).sort((x, y) => x[0][0] - y[0][0] || x[0][1] - y[0][1] || x[0][2] - y[0][2]).slice(0, 5).map(x => x[1]);
 }
 function familyApply(P, C, fam) {
   const V = P.vars.map(DE.varTex), n = P.vars.length; const ok = v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } };
@@ -777,7 +784,7 @@ function familyApply(P, C, fam) {
     cert = `With $\\theta = ${th}$, the norm of $${i} + ${j}\\theta + ${k}\\theta^2$ is $${i}^3 ${BigInt(m) < 0n ? '-' : '+'} ${BigInt(m) < 0n ? -BigInt(m) : m}${j}^3 + ${BigInt(m) * BigInt(m)}${k}^3 ${BigInt(m) < 0n ? '+' : '-'} ${3n * (BigInt(m) < 0n ? -BigInt(m) : BigInt(m))}${i}${j}${k}$, so the equation fixes the norm. The element $u = ${el(...cn.unit)}$ has norm $1$ (checked exactly), and it is not a root of unity, so multiplying the solution $(${cn.seed.join(', ')})$ by $u, u^2, u^3, \\dots$ gives infinitely many different solutions, each checked by substitution.`; }
   if (fam.factored && cert) cert = 'After the substitutions the remaining equation has a linear factor; the other factor is used below, and its solutions are solutions of the original equation. ' + cert;
   if (!vtext) return;
-  Object.assign(C, { verdict: 'infinite', order: 'sample', solutions: sample, family: fam, vtext, cert });
+  Object.assign(C, { verdict: 'infinite', order: 'sample', solutions: sample, family: fam, familyOnly: true, vtext, cert });
 }
 function xFamilyText(E) {
   const f = E.fam, V = E.X.vars.map(DE.varTex); const vi = v => DE.varTex(v);
@@ -1142,6 +1149,62 @@ function qsurfSolver(P, C, fam) {
     cert: `On the plane $${nTex}$ the integer points form a lattice in two parameters, and the equation becomes a binary quadratic equation in them, which the binary quadratic solver solves completely; it has infinitely many solutions, so the surface does too.` });
 }
 // rational points on one quadratic equation (any number of variables), via the engine's quadricSolve
+/* An affine quadric over Q under constraints that are open conditions (positive, nonzero, distinct, nonzero denominators):
+   a solution p that meets them strictly, a rational point O != p, and Q(p - O) != 0 for the quadratic part Q. Then the
+   second intersection of the line through O in direction d, O - (L(d)/Q(d)) d, is continuous in d near p - O and equals p
+   there, so rational directions near p - O give infinitely many solutions meeting the constraints. Returns the witness and
+   a few such solutions (each verified), or null. */
+function quadricNear(P, r, got, Ov) {
+  const c = S.cons; if (r.homog || !r.param || !Ov || c.primitive || P.eqs.length !== 1 || P.domain !== 'Q') return null;
+  const eq = P.eqs[0]; if (eq.deg !== 2) return null;
+  const tdeg = t => t.e.reduce((a, b) => a + b, 0); const quad = eq.terms.filter(t => tdeg(t) === 2);
+  const O = Ov.map(DE.rParse); const n = O.length; const zero = DE.R(0n);
+  const second = d => { const A = DE.evalTermsRat(quad, d); if (A.n === 0n) return null; const B = DE.rsub(DE.evalTermsRat(eq.terms, O.map((o, i) => DE.radd(o, d[i]))), A); const k = DE.rneg(DE.rdiv(B, A)); return O.map((o, i) => DE.radd(o, DE.rmul(k, d[i]))); };
+  for (const v of got) {
+    const p = v.map(DE.rParse); if (p.every((x, i) => DE.rstr(x) === DE.rstr(O[i]))) continue;
+    if ((c.nonneg || c.positive) && p.some(x => x.n <= 0n)) continue; // strictly inside the region
+    const d0 = p.map((x, i) => DE.rsub(x, O[i])); const q2 = DE.evalTermsRat(quad, d0); if (q2.n === 0n) continue;
+    const back = second(d0); if (!back || back.some((x, i) => DE.rstr(x) !== DE.rstr(p[i]))) continue;
+    const inst = [];
+    for (let j = 0; j < n && inst.length < 3; j++) for (const m of [1000n, -1000n, 100000n]) {
+      const d = d0.map((x, i) => i === j ? DE.radd(x, DE.R(1n, m)) : x); const w = second(d); if (!w) continue; const ws = w.map(DE.rstr);
+      if (ws.join() === v.join() || inst.some(u => u.join() === ws.join())) continue;
+      try { if (DE.verify(P, rationalTuple(ws)).ok) inst.push(ws); } catch (e) { /* skip */ }
+      if (inst.length >= 3) break;
+    }
+    if (inst.length < 2) continue;
+    const open = [c.positive && 'positivity', c.nonneg && !c.positive && 'here all coordinates of $p$ are positive', c.nonzero && 'nonzero values', c.distinct && 'distinct values', P.exclusions.length && 'nonzero denominators'].filter(Boolean).join(', ');
+    return { p: v, O: Ov, q2: DE.rstr(q2), inst, open: open + ': each holds on a whole neighbourhood of $p$' };
+  }
+  return null;
+}
+/* A plane cubic over Q with a rational singular point S (unconstrained): in coordinates centred at S the equation is
+   G2(u, v) + G3(u, v) = 0 with G2 a nonzero quadratic form and G3 the cubic form. On the line (u, v) = s (1, t) it reads
+   s^2 (A(t) + s B(t)) = 0 with A(t) = G2(1, t), B(t) = G3(1, t), both nonzero polynomials, so every rational t with
+   A(t) B(t) != 0 gives the rational point s = -A(t)/B(t), different from S, and different t give different points. */
+function singularCubicQ(P, C) {
+  if (P.domain !== 'Q' || P.eqs.length !== 1 || P.vars.length !== 2 || P.eqs[0].deg !== 3 || P.exclusions.length || Object.values(S.cons).some(Boolean)) return;
+  const cf = DE.curveForm(P); if (!cf || cf.homog) return; const sm = DE.smoothCheck(cf.F, 3); if (sm.smooth !== false || !sm.point || sm.point[2] === 0n) return;
+  const [X, Y, Z] = sm.point; const G = new Map(); // G(u, v) = Z^3 F((X + u)/Z, (Y + v)/Z), integer coefficients
+  const binom = (n, k) => { let r = 1n; for (let i = 0; i < k; i++) r = r * BigInt(n - i) / BigInt(i + 1); return r; };
+  for (const t of P.eqs[0].terms) { const [i, j] = t.e; for (let a = 0; a <= i; a++) for (let b = 0; b <= j; b++) { const k = a + ',' + b; const c = t.c * binom(i, a) * X ** BigInt(i - a) * binom(j, b) * Y ** BigInt(j - b) * Z ** BigInt(3 - i - j); const w = (G.get(k) || 0n) + c; if (w) G.set(k, w); else G.delete(k); } }
+  const A = [0n, 0n, 0n], B = [0n, 0n, 0n, 0n];
+  for (const [k, c] of G) { const [a, b] = k.split(',').map(Number); if (a + b < 2) return; if (a + b === 2) A[b] += c; else B[b] += c; } // constant and linear parts vanish: S is singular
+  if (A.every(c => !c) || B.every(c => !c)) return;
+  const ev = (c, t) => c.reduce((acc, co, k) => DE.radd(acc, DE.rmul(DE.R(co), k ? Array(k).fill(t).reduce((x, y) => DE.rmul(x, y)) : DE.R(1n))), DE.R(0n));
+  const at = t => { const a = ev(A, t), b = ev(B, t); if (a.n === 0n || b.n === 0n) return null; const sv = DE.rneg(DE.rdiv(a, b)); return [DE.rdiv(DE.radd(DE.R(X), sv), DE.R(Z)), DE.rdiv(DE.radd(DE.R(Y), DE.rmul(t, sv)), DE.R(Z))].map(DE.rstr); };
+  const sols = [], seen = new Set(); const S0 = [DE.rstr(DE.R(X, Z)), DE.rstr(DE.R(Y, Z))];
+  for (let den = 1n; den <= 4n && sols.length < 24; den++) for (let num = -8n; num <= 8n && sols.length < 24; num++) { const t = DE.R(num, den); const k0 = DE.rstr(t); if (seen.has(k0)) continue; seen.add(k0); const v = at(t); if (!v) continue;
+    try { if (DE.verify(P, rationalTuple(v)).ok && !sols.some(w => w.join() === v.join())) sols.push(v); } catch (e) { /* skip */ } }
+  if (sols.length < 6) return;
+  const ptex = (c) => { const parts = []; c.forEach((co, k) => { if (!co) return; const m = co < 0n ? -co : co; parts.push((co < 0n ? '-' : '+') + ' ' + (k && m === 1n ? '' : m) + (k === 0 ? '' : k === 1 ? 't' : `t^{${k}}`)); }); let str = parts.join(' '); return str.startsWith('+ ') ? str.slice(2) : '-' + str.slice(2); };
+  const V = P.vars.map(DE.varTex); const x0 = DE.solTex([S0[0]]).replace(/^\(|\)$/g, ''), y0 = DE.solTex([S0[1]]).replace(/^\(|\)$/g, ''); const zs = Z === 1n ? '' : String(Z);
+  const frac = `\\dfrac{${ptex(A)}}{${zs ? zs + '(' + ptex(B) + ')' : ptex(B)}}`;
+  const param = [`P:For every rational $t$ with nonzero numerator and denominator,`, `${V[0]} = ${S0[0] === '0' ? '' : x0} - ${frac}, \\qquad ${V[1]} = ${S0[1] === '0' ? '' : y0} - t \\cdot ${frac}`, `P:is a rational solution, and different $t$ give different solutions. ($t$ is the slope of the line joining the solution to the singular point.)`];
+  Object.assign(C, { verdict: 'infinite', final: true, noSearch: true, certAlways: true, familyOnly: true, order: 'sample', solutions: sols.slice(0, 16), param,
+    vtext: `Infinitely many rational solutions: the cubic has the singular point $${DE.solTex(S0)}$, and every line through it with rational slope meets the curve in one more rational point.`,
+    cert: `At $S = ${DE.solTex(S0)}$ the equation and both partial derivatives vanish (checked exactly). Writing $(${V.join(', ')}) = S + s\\,(1, t)$${zs ? ` (scaled by ${zs} to clear denominators)` : ''}, the equation becomes $s^2\\,(A(t) + s\\,B(t)) = 0$ with $A(t) = ${ptex(A)}$ and $B(t) = ${ptex(B)}$, nonzero polynomials. So for each rational $t$ with $A(t)B(t) \\ne 0$ the value $s = -A(t)/B(t)$ gives a rational solution other than $S$, on the line of slope $t$ through $S$; different slopes give different solutions, and only finitely many $t$ are excluded. The listed solutions were each checked by substitution.` });
+}
 function quadricSolver(P, C, r) {
   const nv = P.vars.length, names = r.param ? (r.param.m <= 3 ? ['r', 's', 't'].slice(3 - r.param.m) : Array.from({ length: r.param.m }, (_, i) => `s_{${i + 1}}`)) : [];
   const cons = S.cons, anyCons = Object.values(cons).some(Boolean);
@@ -1173,6 +1236,15 @@ function quadricSolver(P, C, r) {
   const param = [];
   if (r.homog) { param.push(`P:Every solution is a rational multiple of`); param.push(`(${V.join(', ')}) = \\left(${Xs.join(',\\ ')}\\right)`); param.push(`P:for integers $${names.join(', ')}$ (not all 0)${r.n >= 4 ? `, apart from points on the lines of the quadric through $(${r.point.join(', ')})$` : ''}. The integer solutions are the integer points on these lines through the origin.`); }
   else { param.push(`P:Every rational solution other than $(${toVals(r.point) ? toVals(r.point).join(', ') : r.point.join(', ')})$${r.n >= 4 ? ' (and the points on the lines of the quadric through it)' : ''} is`); V.forEach((v, i) => param.push(`${v} = \\dfrac{${Xs[i]}}{${Xs[nv]}}`)); param.push(`P:for integers $${names.join(', ')}$ with nonzero denominator.`); }
+  const near = anyCons ? quadricNear(P, r, got, toVals(r.point)) : null;
+  if (near) { // constraints that are open conditions: rational solutions accumulate at one that meets them strictly
+    const cw = S.cons.positive ? 'positive ' : '';
+    const sh = [near.p, ...near.inst].concat(sols.filter(v => !near.inst.some(w => w.join() === v.join()) && v.join() !== near.p.join())).slice(0, 16);
+    Object.assign(C, { verdict: 'infinite', final: true, noSearch: true, certAlways: true, order: 'sample', solutions: sh, param,
+      vtext: `Infinitely many ${cw}rational solutions${cw ? '' : ' meeting the constraints'}: the members of the general solution below that meet the constraints.`,
+      cert: `Diagonalizing gives $\\langle ${diagTex} \\rangle$; a rational point is $O = (${near.O.join(', ')})$, and every line through $O$ with rational direction $d$ meets the quadric in one more rational point, $O - \\dfrac{L(d)}{Q(d)}\\,d$, where $Q$ is the quadratic part of the equation and $L(d)$ its linear term along the line. The solution $p = ${DE.solTex(near.p)}$ meets the constraints with strict inequalities, and $Q(p - O) = ${near.q2} \\ne 0$, so that second point depends continuously on $d$ near $d = p - O$ and equals $p$ there. Rational directions close to $p - O$ therefore give rational solutions as close to $p$ as we like, all meeting the constraints (${near.open}), and different directions give different solutions. For instance ${near.inst.slice(0, 3).map(v => '$' + DE.solTex(v) + '$').join(', ')}, each checked exactly.` });
+    return;
+  }
   Object.assign(C, { verdict: anyCons ? 'param' : 'infinite', final: !anyCons, noSearch: !anyCons, order: 'sample', solutions: sols, param,
     vtext: `Infinitely many ${lead}; the general solution is below.`,
     cert: `Diagonalizing gives $\\langle ${diagTex} \\rangle$; ${r.n === 3 ? "Legendre's descent" : r.n === 4 ? 'splitting it into two binary forms that represent a common value t, each solved by Legendre’s descent,' : 'reducing to four variables'} finds the point $(${r.point.join(', ')})$${r.homog ? '' : ' (last coordinate: the homogenizing variable)'}. Lines through it meet the quadric in exactly one more point, which gives the parametrization. (Legendre; Hasse–Minkowski; Cremona–Rusin.)${anyCons ? ' The constraints are applied to the listed solutions only.' : ''}` });
@@ -1504,6 +1576,13 @@ function quickSolvers() {
       const g1 = sg.gaps[0], g2 = sg.gaps[1];
       Object.assign(C, { final: true, verdict: nS ? 'complete' : 'none', solutions: sg.solutions,
         cert: `Squeeze between consecutive squares. $${V(g1.w)}^2 = ${V(g1.s)}^2 + ${Lt(g1)} > ${V(g1.s)}^2$, so $${V(g1.w)} = ${V(g1.s)} + d$ with $d \\ge 1$ and $${Lt(g1)} = d(2${V(g1.s)} + d)$; likewise $${V(g2.w)} = ${V(g2.s)} + e$ with $${Lt(g2)} = e(2${V(g2.s)} + e)$. If $d, e \\ge 2$, then $${Lt(g1)} \\ge 4${V(g1.s)} + 4$ and $${Lt(g2)} \\ge 4${V(g2.s)} + 4$, which no positive values satisfy (Fourier–Motzkin elimination). So $d = 1$ or $e = 1$: then $${Lt(g1)} = 2${V(g1.s)} + 1$ (or $${Lt(g2)} = 2${V(g2.s)} + 1$), and the system that is left was solved completely by eliminating an unknown (${sg.branches.map(b => `${b.count} solution${b.count === 1 ? '' : 's'} with ${b.k ? 'e' : 'd'} = 1`).join(', ')}).` }); } }
+  if (!C.final && !C.verdict) { try { singularCubicQ(P, C); } catch (e) { console.warn('singular cubic', e); } }
+  if (!C.final && !C.verdict && P.eqs.length >= 2) { let zd = null; try { zd = DE.zeroDimSolve(P); } catch (e) { console.warn('finite system', e); }
+    if (zd) { const what = P.domain === 'Q' ? 'rational' : 'integer';
+      Object.assign(C, { final: true, verdict: zd.solutions.length ? 'complete' : 'none', solutions: zd.solutions,
+        cert: `The system has finitely many solutions, found by elimination. Each step is a necessary condition, and every rational value it allows is followed up: ${zd.steps.join('; ')}. Each value found is substituted and the smaller system is treated the same way, until every unknown is determined. The candidates were then checked in the original equations: ${zd.solutions.length ? `the ${what} solutions${Object.values(S.cons).some(Boolean) ? ' meeting the constraints' : ''} are exactly the ones listed` : `none is ${P.domain === 'Q' ? 'a' : 'an'} ${what} solution${Object.values(S.cons).some(Boolean) ? ' meeting the constraints' : ''}`}.` }); } }
+  if (!C.final && !C.verdict && P.domain === 'Z' && P.eqs.length >= 2 && (S.cons.positive || S.cons.nonneg) && !P.exclusions.length) { let ob = null; try { ob = DE.sysOrderBound(P, { timeMs: 1500 }); } catch (e) { console.warn('system bound', e); }
+    if (ob) Object.assign(C, { final: true, verdict: ob.solutions.length ? 'complete' : 'none', solutions: ob.solutions, cert: `Complete: ${ob.reason}.` }); }
   if (!C.final && !C.verdict && P.domain === 'Z' && P.eqs.length === 2 && P.vars.length === 3) { let el = null; try { el = DE.elimSolve(P); } catch (e) { console.warn('eliminate', e); }
     if (el) { const u = DE.varTex(el.u); const T = DE.termsTex(el.reduced.map(t => ({ c: BigInt(t.c), e: t.e })), el.vars2); const nS = el.solutions.length;
       const HOW = { disc: 'as a quadratic in one unknown whose discriminant must be a square', binquad: 'as a binary quadratic', product: 'as a product of one-variable factors', box: 'in a bounded box', order: 'by ordering the unknowns', divides: 'by a divisor split', form: 'by a linear factor of its form', roots: 'in one unknown' };
@@ -2430,7 +2509,17 @@ function congruentCard() {
 /* ---------------- verdict ---------------- */
 function verdict() { const v = verdict1(); const C0 = S.res && S.res.complete;
   if (v && !v.basis && C0 && C0.final && C0.basis && ['none', 'complete'].includes(v.b)) { v.basis = C0.basis; if (!v.relies) v.relies = C0.relies; } // a solver that rests on a cited theorem says so
-  if (v && !v.basis) v.basis = basisOf(v); if (v) v.reliesOn = v.basis === 'cited' || v.basis === 'conditional' ? reliesOf(v) : []; return v; }
+  if (v && !v.basis) v.basis = basisOf(v); if (v) v.reliesOn = v.basis === 'cited' || v.basis === 'conditional' ? reliesOf(v) : [];
+  if (v && S.X && S.ran && S.ran.d === 'Q' && v.t && !/…$/.test(v.t)) { // variables in exponents are analyzed over Z: say so next to the verdict, and claim nothing more about Q
+    const settled = v.b === 'complete' || v.b === 'none';
+    if (settled && /^Infinitely many/.test(v.t)) v.domainNote = 'Answered over $\\mathbb{Z}$, although $\\mathbb{Q}$ was selected: with variables in exponents the Analyzer works with integers only. The integer solutions are rational solutions too, so there are infinitely many rational ones; rational solutions that are not integers are not looked for or described.';
+    else { if (settled) { v.t = 'Over the integers: ' + v.t.replace(/^Complete: /, '').replace(/^No solutions/, 'no solutions') + (/[.!]$/.test(v.t) ? '' : '.') + ' The rational problem is not settled by this.'; v.b = 'partial'; }
+      v.domainNote = 'Answered over $\\mathbb{Z}$, although $\\mathbb{Q}$ was selected: with variables in exponents the Analyzer works with integers only. What it finds or proves about integer solutions does not settle the rational problem, which can have solutions that are not integers.'; }
+    { const X = S.X.X, T = X.terms; // x^y = y^x: the rational answer is classical, so show what the integers miss
+      if (X.vars.length === 2 && T.length === 2 && T[0].c === -T[1].c && T.every(t => t.p.every(e => !e) && t.f.length === 1 && t.f[0].m === 1 && !t.f[0].fact && t.f[0].v !== undefined) && T[0].f[0].v === T[1].f[0].n && T[0].f[0].n === T[1].f[0].v && T[0].f[0].v !== T[0].f[0].n) {
+        const [a, b] = X.vars.map(DE.varTex); v.domainNote += ` For this equation the positive rational solutions with $${a} \\ne ${b}$ are known (Euler; Sved 1990): $${a} = \\left(1 + \\frac{1}{n}\\right)^{n},\\ ${b} = \\left(1 + \\frac{1}{n}\\right)^{n+1}$ for $n = 1, 2, 3, \\dots$, and the same with $${a}$ and $${b}$ exchanged. Only $n = 1$ gives integers, $(2, 4)$; $n = 2$ gives $\\left(\\frac{9}{4}, \\frac{27}{8}\\right)$.`; } }
+  }
+  return v; }
 /* what a verdict rests on: 'verified' (proved by the Analyzer's own computation), 'cited' (a published proof or an outside
    computation), 'searched' (no proof: a search up to a bound) */
 const MORDELL_RELIES = 'the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell–Weil bases by mwrank, integral points by elliptic logarithms)';
@@ -2489,7 +2578,7 @@ function verdict0() {
   if (t3) return { b: 'none', basis: 'cited', relies: ['Grechuk–Go, arXiv:2610.18916, §5 (a cubic-reciprocity argument)'], t: 'No integer solutions (cited proof; not checked by the Analyzer).', cert: `Grechuk–Go prove this by cubic reciprocity (arXiv:2610.18916, §5, Table 3: $${t3}$); the Analyzer does not replay that argument.${gc ? ' Also in the ' + ggcCite(gc) : ''}` };
   if (gc && gc.m === 'OPEN' && !n) return { b: 'open', basis: 'cited', relies: [`the Grechuk–Go classification reports, class ${gc.id}`], t: 'Open problem: no solution is known.', cert: `The only equation of length at most 12 that the Grechuk–Go classification leaves open. They found no integer solution with $\\min(|x|, |y|) \\le 10^7$. ${ggcCite(gc)}` };
   if (gc && gc.m !== 'OPEN' && gc.m !== 'YES') { if (!n) return { b: 'none', basis: 'cited', relies: [`the Grechuk–Go classification reports, class ${gc.id}`], t: 'No integer solutions (cited proof; not checked by the Analyzer).', cert: `Proved in the literature, not re-checked by the Analyzer: ${ggcCite(gc)}` }; console.error('classification says NO, but solutions were found', gc); }
-  if (C && C.verdict === 'infinite') return { b: 'complete', t: C.vtext || 'Infinitely many solutions; the general solution is below.', cert: C.param ? '' : C.cert };
+  if (C && C.verdict === 'infinite') return { b: 'complete', t: C.vtext || 'Infinitely many solutions; the general solution is below.', cert: C.param && !C.certAlways ? '' : C.cert };
   if (C && C.verdict === 'rank0') return n === C.expected ? { b: 'complete', t: `Complete: ${n} rational solution${n === 1 ? '' : 's'}.`, cert: C.cert } : { b: 'partial', t: `Exactly ${C.expected} rational solution${C.expected === 1 ? '' : 's'}; ${n} found so far.`, cert: C.cert };
   if (C && C.final) return { b: 'complete', t: `Complete: ${countText(groupInfo(allSolutions()))}.`, cert: C.cert };
   if (r.box && r.box.res) return { b: n ? 'complete' : 'none', t: n ? `Complete: ${countText(groupInfo(allSolutions()))}.` : 'No solutions.', cert: r.box.box.kind === 'sub' ? `Equation ${r.box.box.sub + 1} alone has finitely many solutions meeting the constraints (${r.box.box.subKind === 'order' ? '' : 'bounded region: '}${r.box.box.reason}): all ${r.box.box.subCount} of them were found, and those that also satisfy the other equation${P.eqs.length > 2 ? 's' : ''} are the solutions.` : r.box.box.kind === 'split' ? `Complete by splitting: ${r.box.box.reason}.` : r.box.box.kind === 'order' ? `Complete: ${r.box.box.reason}.` : `The region is bounded (${r.box.box.reason}); every point was checked exactly.` };
@@ -2549,7 +2638,7 @@ function scaleFamily(n) {
   const tdeg = t => t.e.reduce((a, b) => a + b, 0);
   const homog = ts => ts.length > 0 && ts.every(t => tdeg(t) === tdeg(ts[0]));
   if (!P.eqs.every(e => DE.isHomog(e) && e.deg > 0) || !P.exclusions.every(homog)) return null;
-  const sols = allSolutions(); const v = sols.map(s => s.vals).find(w => w.some(x => x !== '0')); if (!v) return null;
+  const sols = allSolutions(); const v = prefSeeds(sols.map(s => s.vals))[0] || sols.map(s => s.vals).find(w => w.some(x => x !== '0')); if (!v || v.every(x => x === '0')) return null;
   const k2 = v.map(x => { const q = DE.rParse(x); return DE.R(2n * q.n, q.d); });
   let ok = false; try { ok = DE.verify(P, k2).ok; } catch (e) { /* no */ } if (!ok) return null; // the scaling argument, checked on one multiple
   const any = Object.values(S.cons).some(Boolean);
@@ -2616,7 +2705,7 @@ function renderVerdict() {
     ${v ? `<div class="vline">${badge(v.b)}${v.basis ? ` <span class="basis ${v.basis}">${basisLabel(v)}</span>${tipBtn('basis-' + v.basis, 'What does ' + basisLabel(v) + ' mean?')}` : ''} ${richInline(v.t)}</div>${(v.reliesOn || []).length ? `<div class="note relies">Relies on ${v.reliesOn.map(x => rich(x).replace(/^<p>|<\/p>$/g, '')).join('; ')}.</div>` : ''}${v.cert ? `<div class="note">${rich(v.cert)}</div>` : ''}` : ''}
     ${S.res.search && S.res.search.kind !== 'eslp' && S.res.search.stopped === 'time' && !(v && (v.b === 'complete' || v.b === 'none')) ? `<div class="row" style="margin-top:8px">${S.res.searchingMore ? '<span class="note">Searching further…</span>' : `<button class="am-btn" id="moreSearch">Keep searching (${S.searchSec} s)</button>`}</div>` : ''}
     ${v && v.b && !S.X ? `<div class="row cardrow"><button class="am-btn" id="cardBtn" data-x="proofcard" title="A JSON record of this verdict: the problem, the solutions and every claim with what it rests on, replayable with a short Python script">Download proof card</button>${tipBtn('proof-card', 'What is a proof card?')}</div><div id="cardOut" hidden><p class="note">Downloads are unavailable here; copy the card (selected) and save it as a .json file.</p><textarea readonly rows="8" style="width:100%;font-family:var(--mono);font-size:11px"></textarea></div>` : ''}
-    <ul class="steps">${normSame(P) ? '' : `<li>Normal form: ${tex(P.eqs.length > 1 ? `\\left\\{\\begin{array}{l}${P.eqs.map(e => DE.eqTex(e, P.vars)).join('\\\\')}\\end{array}\\right.` : eqs)}</li>`}${P.steps.map(s => `<li>${proseHtml(s)}</li>`).join('')}${excl}</ul>
+    <ul class="steps">${normSame(P) ? '' : `<li>Normal form: ${tex(P.eqs.length > 1 ? `\\left\\{\\begin{array}{l}${P.eqs.map(e => DE.eqTex(e, P.vars)).join('\\\\')}\\end{array}\\right.` : eqs)}</li>`}${P.steps.map(s => `<li>${s.includes('$') ? rich(s).replace(/^<p>|<\/p>$/g, '') : proseHtml(s)}</li>`).join('')}${excl}</ul>
     <div class="facts">${facts}</div></div>`;
 }
 /* ---------------- proof cards: a downloadable, replayable record of the verdict ----------------
@@ -2848,7 +2937,7 @@ function cubicCard() {
   const lm = `https://www.lmfdb.org/EllipticCurve/Q/?jump=%5B${c.min.a.join('%2C')}%5D`;
   let h = `<p>Origin ${T('O = ' + Otex)}${c.O.user ? '' : ' (at infinity)'}${c.O.flex ? ', a flex: the tangent there meets the curve only at O' : ''}. Sending O to the point at infinity gives the minimal Weierstrass model</p>${D(c.min.tex)}`;
   if (c.mapTex && c.mapTex.join() === 'X = x,Y = y') h += `<p>(the equation is already in this form).</p>`; else if (c.mapTex) h += `<p>by the change of coordinates${c.mapTex.some(m => m.includes('frac')) ? ' (linear over the tangent at O)' : ''}</p>${D(c.mapTex.join(',\\qquad '))}`;
-  else h += `<p class="note">The map is x = ℓ/T, y = G/T² with T the tangent at O, ℓ a line and G a conic chosen by Riemann–Roch (O is not a flex, so it is not a projective change of coordinates).</p>`;
+  else h += `<div class="note">${rich(`The map is $x = \\ell/T$, $y = G/T^2$ with $T$ the tangent at $O$, $\\ell$ a line and $G$ a conic chosen by Riemann–Roch ($O$ is not a flex, so it is not a projective change of coordinates).`)}</div>`;
   h += `<p>${T('\\Delta = ' + c.min.discTex)}, ${T('j = ' + fracTex(c.min.j))}. <a href="${lm}" target="_blank" rel="noopener">Look it up in the LMFDB</a> (conductor, rank, generators).</p>`;
   if (c.tors) { const t = c.tors; const ps = t.primes.slice(0, 6).join(', ');
     h += `<p><b>Torsion:</b> ${t.struct === 'trivial' ? 'trivial' : T(t.struct.replace(/Z\//g, '\\mathbb{Z}/').replace('×', '\\times'))}. ${t.pts === null ? `Its order divides ${t.bound} (the gcd of ${T('\\#E(\\mathbb{F}_p)')} for ${T(`p = ${ps}, \\ldots`)}).` : t.bound === '1' ? `The counts ${T('\\#E(\\mathbb{F}_p)')} for ${T(`p = ${ps}, \\ldots`)} have gcd 1, and the torsion injects into each.` : `The counts ${T('\\#E(\\mathbb{F}_p)')} for ${T(`p = ${ps}, \\ldots`)} have gcd ${t.bound}; by Nagell–Lutz a torsion point has integer coordinates on the short model with ${T('y = 0')} or ${T('y^2')} dividing the discriminant, and checking all of those leaves ${t.pts.length ? t.pts.length + ' point' + (t.pts.length > 1 ? 's' : '') + ' besides O' + (t.pts.some(q => q.user) ? ': ' + t.pts.filter(q => q.user).map(q => T(DE.solTex(q.user))).join(', ') : '') : 'none besides O'}.`}</p>`; }
@@ -3176,7 +3265,7 @@ function renderExpo() {
   $('#verdict').innerHTML = `<div class="verdict">
     <div class="am-label">Integer solutions · ${mathText(evs.join(', ') + ' ≥ 0')}${cons.length ? ' · ' + mathText(cons.join(', ')) : ''}</div>
     <div class="bigeq">${tex(X.src[0], true)}</div>
-    <div class="vline">${badge(v.b)}${v.basis ? ` <span class="basis ${v.basis}">${basisLabel(v)}</span>${tipBtn('basis-' + v.basis, 'What does ' + basisLabel(v) + ' mean?')}` : ''} ${richInline(v.t)}</div>${(v.reliesOn || []).length ? `<div class="note relies">Relies on ${v.reliesOn.map(x => rich(x).replace(/^<p>|<\/p>$/g, '')).join('; ')}.</div>` : ''}${v.cert ? `<div class="note">${rich(v.cert)}</div>` : ''}
+    <div class="vline">${badge(v.b)}${v.basis ? ` <span class="basis ${v.basis}">${basisLabel(v)}</span>${tipBtn('basis-' + v.basis, 'What does ' + basisLabel(v) + ' mean?')}` : ''} ${richInline(v.t)}</div>${v.domainNote ? `<div class="note domnote"><b>Domain.</b> ${rich(v.domainNote).replace(/^<p>|<\/p>$/g, '')}</div>` : ''}${(v.reliesOn || []).length ? `<div class="note relies">Relies on ${v.reliesOn.map(x => rich(x).replace(/^<p>|<\/p>$/g, '')).join('; ')}.</div>` : ''}${v.cert ? `<div class="note">${rich(v.cert)}</div>` : ''}
     <ul class="steps">${same ? '' : `<li>Normal form: ${tex(X.tex)}</li>`}<li>${tex(evs.join(', '))} ${X.hasFact ? (evs.length === 1 ? 'occurs in a factorial or an exponent, so it ranges' : 'occur in factorials or exponents, so they range') : evs.length === 1 ? 'is an exponent, so it ranges' : 'are exponents, so they range'} over the nonnegative integers${others.length ? `; ${tex(others.join(', '))} over the integers` : ''}.</li>${X.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
     <div class="facts"><span>${X.hasFact ? 'factorial' : 'exponent'} variables <b>${esc(X.vars.filter((_, i) => X.ev[i]).join(', '))}</b></span><span>terms <b>${X.terms.length}</b></span></div></div>`;
   const card = (title, b, label, body, refs) => `<div class="card"><h4>${mathText(title)} ${badge(b, label)}</h4>${body}${(refs || []).length ? `<ul class="refs">${refs.map(refItem).join('')}</ul>` : ''}</div>`;
