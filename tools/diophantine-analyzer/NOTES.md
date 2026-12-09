@@ -140,6 +140,13 @@ an API key behind a small server.
   equation and compares with the table's digits, head and tail). The card and the Solutions card link to the file (`bmFileLink`;
   the artifact links to affinemess.com). Above 260,000 digits (17 N, up to 173 million digits) there is no file: say so if asked,
   and ask Alon before adding bigger files (repo size). In-browser BigInt takes 106 s for N = 24, so computing on demand is out.
+- **Python script** (Alon, 2026-12-09: "I can't imagine what anyone would do with such massive files"; do not host files above
+  260,000 digits, offer code instead). `bmPython(b)` fills the template `BM_PY` (plain Python 3, exact fractions as integer pairs,
+  gmpy2 used when installed, checks the equation, writes `bremner-macleod-N<N>.txt`) with the curve, generators, multiples and
+  torsion point; the "Python script (.py)" button is on the elliptic-curve card and the Solutions card for every N with a
+  positive solution. Timed: plain Python 0.7 s at 33,644 digits, 15 s at 259,000, about 9 minutes at 1.6 million (quadratic gcd);
+  with gmpy2 13 s at 1.6 million and 53 s at 5.2 million. `bmPyTime` prints the estimate; N = 200 and 178 were not timed.
+  Generators can be fractions (N = 144), so coordinates are passed as strings. The UI test downloads and runs the script.
 - **"Full numbers" button** (`fullBtn`, `saveText`): saves a text file made in the browser. On: solution chips with a number
   over 120 digits (now shown as first 24…last 24; up to 120 digits are written out, so N = 4 still shows all 81), the huge
   Pell fundamental solution, and the cattle herd (1.9 MB). A `param` line may be `{ full, filename, textFn, label }`.

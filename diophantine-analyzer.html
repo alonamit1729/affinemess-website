@@ -322,7 +322,7 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
     <aside class="am-about" id="am-about" aria-hidden="true">
       <button class="am-btn am-close">Close</button>
       <h2>Diophantine Analyzer</h2>
-      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-09 · 2f608c</p>
+      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-09 · e15545</p>
       <p>Type a polynomial equation (or a system) and choose whether you want <em>integer</em> or <em>rational</em> solutions. The Analyzer normalizes the equation, classifies it, looks for local obstructions, runs exact searches and, where a complete algorithm exists, solves it outright.<span data-claude-only> Then you can ask Claude to go further.</span></p>
       <h3>What counts as an answer</h3>
       <p>Every solution the Analyzer shows has been substituted back into the equations with exact integer arithmetic, whoever proposed it: the search, a published table, <span data-claude-only>Claude, </span>or you. A "no solutions" verdict comes with a certificate: a modulus with no solutions, an empty real locus, or a finite region enumerated completely. When the Analyzer only searched, it says how far.</p>
@@ -7958,6 +7958,106 @@ function identityVerdict() {
   const anyCons = Object.values(S.cons).some(Boolean);
   Object.assign(C, { verdict: 'infinite', familyOnly: true, order: 'sample', solutions: [], vtext: `Infinitely many ${dom} solutions${anyCons ? ' meeting the constraints' : ''}: ${main.name.replace(/ \(\d{4}\).*$/, '')} gives a ${main.params.length === 1 ? 'one' : 'two'}-parameter family (see Certificates & checks; not all solutions).`, cert: 'The identity card below gives the family and its proof.' + (anyCons && main.consWhy ? ` Under the constraints: ${main.consWhy}.` : '') });
 }
+// A self-contained Python script that computes the smallest positive solution of a/(b+c) + b/(a+c) + c/(a+b) = N, every digit
+// (Alon, 2026-12-09: rather than hosting files of millions of digits). Plain Python; gmpy2 is used if present.
+// Timed 2026-12-09: plain Python 15 s at 259,000 digits and quadratic beyond; with gmpy2 13 s at 1.6 million, 53 s at 5.2 million.
+const BM_PY = String.raw`# The smallest positive integer solution of a/(b+c) + b/(a+c) + c/(a+b) = @N@, every digit.
+# Plain Python 3, nothing to install:  python3 @FILE@
+# If the gmpy2 package is installed (pip install gmpy2) it is used, and the script runs much faster.
+# @TIME@
+#
+# Clearing denominators gives a cubic curve, and the substitution of Bremner and Macleod turns it into the
+# elliptic curve  E: y^2 = x^3 + @A2@x^2 + @A4@x.  A rational point (x, y) of E gives a solution by
+#     a : b : c = (8(N+3) - x + y) : (8(N+3) - x - y) : (-8(N+3) - 2(N+2)x).
+# The rational points of E are the sums @KSUM@ + (a torsion point), where @GENWORDS@.
+# The first one, in order of size, that gives a positive solution is @KP@ (Diophantine Analyzer, affinemess.com;
+# A. Bremner and A. Macleod, An unusual cubic representation problem, Annales Math. Inform. 43 (2014) 29-41).
+# This script adds the points up with exact fractions, reads off (a, b, c), and checks the equation.
+import sys, time
+try: from gmpy2 import mpz as big, gcd     # optional, much faster
+except ImportError:
+    from math import gcd
+    big = int
+if hasattr(sys, 'set_int_max_str_digits'): sys.set_int_max_str_digits(0)   # allow printing very long integers
+
+N = @N@
+A2, A4 = big(@A2@), big(@A4@)                 # E: y^2 = x^3 + A2 x^2 + A4 x
+GENERATORS = @GENS@   # the points P of infinite order, as (x, y)
+MULTIPLES = @KS@      # how many times each generator is taken
+TORSION = @TOR@       # the torsion point T that is added, or None
+
+# A point is (xn, xd, yn, yd) for x = xn/xd, y = yn/yd in lowest terms; None is the point at infinity.
+def frac(n, d):
+    g = gcd(n, d)
+    if d < 0: g = -g
+    return n // g, d // g
+def point(x, y):                                                     # coordinates are written as 'n' or 'n/d'
+    xn, xd = (x.split('/') + ['1'])[:2]; yn, yd = (y.split('/') + ['1'])[:2]
+    return (big(xn), big(xd), big(yn), big(yd))
+def add(P, Q):
+    if P is None: return Q
+    if Q is None: return P
+    x1n, x1d, y1n, y1d = P; x2n, x2d, y2n, y2d = Q
+    if x1n == x2n and x1d == x2d:
+        if y1n != y2n or y1n == 0: return None                      # P + (-P)
+        # slope of the tangent: (3x^2 + 2 A2 x + A4) / (2y)
+        ln, ld = frac((3 * x1n * x1n + 2 * A2 * x1n * x1d + A4 * x1d * x1d) * y1d, 2 * y1n * x1d * x1d)
+    else:                                                           # slope of the chord
+        ln, ld = frac((y2n * y1d - y1n * y2d) * x1d * x2d, (x2n * x1d - x1n * x2d) * y1d * y2d)
+    # x3 = slope^2 - A2 - x1 - x2,   y3 = -(slope (x3 - x1) + y1)
+    x3n, x3d = frac(ln * ln * x1d * x2d - (A2 * x1d * x2d + x1n * x2d + x2n * x1d) * ld * ld, ld * ld * x1d * x2d)
+    y3n, y3d = frac(-(ln * (x3n * x1d - x1n * x3d) * y1d + y1n * ld * x3d * x1d), ld * x3d * x1d * y1d)
+    return (x3n, x3d, y3n, y3d)
+def multiple(P, k):                                                  # k P by doubling and adding
+    if k < 0: P, k = (P[0], P[1], -P[2], P[3]), -k
+    R = None
+    for bit in bin(k)[2:]:
+        R = add(R, R)
+        if bit == '1': R = add(R, P)
+    return R
+
+t0 = time.time()
+print(f"Adding up the point @KP@ on E: y^2 = x^3 + {A2}x^2 + {A4}x ...", flush=True)
+Q = point(*TORSION) if TORSION else None
+for g, k in zip(GENERATORS, MULTIPLES):
+    if k: Q = add(Q, multiple(point(*g), k))
+xn, xd, yn, yd = Q
+# a : b : c = (K - x + y) : (K - x - y) : (-K - 2(N+2)x) with K = 8(N+3); multiply through by xd * yd
+K = 8 * (N + 3)
+a = (K * xd - xn) * yd + yn * xd
+b = (K * xd - xn) * yd - yn * xd
+c = (-K * xd - 2 * (N + 2) * xn) * yd
+g = gcd(gcd(a, b), c); a, b, c = a // g, b // g, c // g
+if a < 0: a, b, c = -a, -b, -c
+print(f"Done in {time.time() - t0:.1f} seconds. Checking the equation with exact integers ...", flush=True)
+assert a > 0 and b > 0 and c > 0, "the solution should be positive"
+# a/(b+c) + b/(a+c) + c/(a+b) = N, multiplied by (a+b)(b+c)(c+a):
+assert a * (a + b) * (a + c) + b * (b + a) * (b + c) + c * (c + a) * (c + b) == N * (a + b) * (b + c) * (c + a), "the equation should hold"
+print(f"Checked: a/(b+c) + b/(a+c) + c/(a+b) = {N} exactly, and a, b, c are positive with no common factor.")
+digits = [str(v) for v in (a, b, c)]
+for name, s in zip('abc', digits):
+    print(f"{name} has {len(s):,} digits: {s if len(s) <= 100 else s[:30] + ' ... ' + s[-30:]}")
+out = f"bremner-macleod-N{N}.txt"
+with open(out, 'w') as f:
+    f.write(f"# The smallest positive integer solution of a/(b+c) + b/(a+c) + c/(a+b) = {N}\n\n")
+    for name, s in zip('abc', digits): f.write(f"{name} = {s}\n\n")
+print(f"Every digit is in the file {out}.")
+`;
+function bmPyTime(d) {
+  const say = s => s < 5 ? 'a second or two' : s < 90 ? `about ${Math.round(s / 5) * 5 || 5} seconds` : s < 5400 ? `about ${Math.round(s / 60)} minutes` : s < 172800 ? `about ${Math.round(s / 3600)} hours` : `about ${Math.round(s / 86400)} days`;
+  const plain = 15 * (d / 259000) ** 2, fast = 13 * (d / 1584000) ** 1.2;
+  if (plain < 5) return 'It takes a second or two.';
+  return `The numbers have about ${d.toLocaleString('en-US')} digits. Rough times: ${say(plain)} in plain Python${plain > 86400 ? ' (so install gmpy2)' : ''}, ${say(fast)} with gmpy2${d > 2e7 ? ' (an estimate, not timed; it also needs several GB of memory)' : ''}.`;
+}
+function bmPython(b) {
+  const r = b.row, sm = b.sm, multi = r.gens.length > 1, q = p => `('${p[0]}', '${p[1]}')`;
+  const kP = sm.k.map((k, i) => k ? `${k === 1 ? '' : k === -1 ? '-' : k}P${multi ? i + 1 : ''}` : '').filter(Boolean).join(' + ').replace(/\+ -/g, '- ') + (sm.T ? ' + T' : '');
+  const sub = { N: b.N, FILE: `bremner-macleod-N${b.N}.py`, A2: r.a2, A4: r.a4, KSUM: multi ? 'k1 P1 + k2 P2' : 'k P', TIME: bmPyTime(b.digits),
+    GENWORDS: r.gens.map((g, i) => `P${multi ? i + 1 : ''} = (${g[0]}, ${g[1]})`).join(', '), KP: kP + (sm.T ? ` with T = (${sm.T[0]}, ${sm.T[1]})` : ''),
+    GENS: '[' + r.gens.map(q).join(', ') + ']', KS: '[' + sm.k.join(', ') + ']', TOR: sm.T ? q(sm.T) : 'None' };
+  return BM_PY.replace(/@([A-Z0-9]+)@/g, (m, k) => k in sub ? String(sub[k]) : m);
+}
+const bmPyBtn = b => b && b.sm && b.kTex ? fullBtn('bmpy', `bremner-macleod-N${b.N}.py`, () => bmPython(b), 'Python script (.py)') : '';
 function bmFileLink(b) { // a link to the text file with every digit of the smallest positive solution, when the site hosts one
   const d = b && b.sm && Array.isArray(b.sm.digits) ? b.sm.digits : null; if (!BM_FILES || !d || b.exact) return '';
   const mx = Math.max(...d); if (mx < BM_FILE_LO || mx > BM_FILE_HI) return '';
@@ -7974,10 +8074,10 @@ function bmCard() {
     const sm = b.sm; let tail = '';
     if (b.exact) tail = `<p>The Analyzer computed $${b.kTex}$ exactly and checked the resulting triple by substitution (${b.exact.map(s => s.length).join(', ')} digits).</p>`;
     else if (sm.digitsLit) tail = `<p>The size is from the corrected Table 2 of Bremner–Macleod (2025); the point is too large to write out here.</p>`;
-    else if (sm.head) tail = `<p>Its coordinates, computed exactly with Sage when the table was built: ${sm.head.map((h, i) => `$${h}\\ldots${sm.tail[i]}$ (${sm.digits[i].toLocaleString('en-US')} digits)`).join(', ')}. ${bmFileLink(b) ? '@@BMFILE@@' : 'A text file with every digit would be larger than 1 MB, so it is not offered here.'}</p>`;
-    lines.push(`<p>Every rational point is $${r.rank === 1 ? 'kP' : 'k_1P_1 + k_2P_2'} + T$ with $T$ torsion, and the canonical height is ${r.rank === 1 ? '$\\hat h(kP + T) = k^2\\hat h(P)$' : 'a positive definite quadratic form in $(k_1, k_2)$'}. Scanning points in order of height, the first one that gives a positive triple is $${b.kTex}$${sm.T ? ` with $T = (${sm.T[0]}, ${sm.T[1]})$` : ''} (height ${sm.hhat.toFixed(1)}): the smallest positive solution, with ${b.about || ''}${b.digits.toLocaleString('en-US')} digits.</p>`); if (tail) lines.push(tail);
+    else if (sm.head) tail = `<p>Its coordinates, computed exactly with Sage when the table was built: ${sm.head.map((h, i) => `$${h}\\ldots${sm.tail[i]}$ (${sm.digits[i].toLocaleString('en-US')} digits)`).join(', ')}. ${bmFileLink(b) ? '@@BMFILE@@' : ''}</p>`;
+    lines.push(`<p>Every rational point is $${r.rank === 1 ? 'kP' : 'k_1P_1 + k_2P_2'} + T$ with $T$ torsion, and the canonical height is ${r.rank === 1 ? '$\\hat h(kP + T) = k^2\\hat h(P)$' : 'a positive definite quadratic form in $(k_1, k_2)$'}. Scanning points in order of height, the first one that gives a positive triple is $${b.kTex}$${sm.T ? ` with $T = (${sm.T[0]}, ${sm.T[1]})$` : ''} (height ${sm.hhat.toFixed(1)}): the smallest positive solution, with ${b.about || ''}${b.digits.toLocaleString('en-US')} digits.</p>`); if (tail) lines.push(tail); lines.push(`<p>${b.exact || bmFileLink(b) ? 'To compute it yourself' : 'To get every digit'}, run this self-contained Python script: @@BMPY@@ ${bmPyTime(b.digits).replace(/^The numbers have[^.]*\. /, '')}</p>`);
   }
-  return `<div class="card rich"><h4>The elliptic curve ${badge('complete', 'settled')}</h4>${lines.map(l => rich(l.replace(/^<p>|<\/p>$/g, ''))).join('').replace('@@BMFILE@@', bmFileLink(b))}<ul class="refs"><li>${esc(REFS.bremnermacleod.c)} ${httpsLink(REFS.bremnermacleod.u)}</li><li>${esc(REFS.bmcorr.c)} ${httpsLink(REFS.bmcorr.u)}</li></ul></div>`;
+  return `<div class="card rich"><h4>The elliptic curve ${badge('complete', 'settled')}</h4>${lines.map(l => rich(l.replace(/^<p>|<\/p>$/g, ''))).join('').replace('@@BMFILE@@', bmFileLink(b)).replace('@@BMPY@@', bmPyBtn(b))}<ul class="refs"><li>${esc(REFS.bremnermacleod.c)} ${httpsLink(REFS.bremnermacleod.u)}</li><li>${esc(REFS.bmcorr.c)} ${httpsLink(REFS.bmcorr.u)}</li></ul></div>`;
 }
 function idPointer(w = 'such') { // the equal-sums card names families; say where they are written out
   const ids = (S.idents || []).filter(m => !m.trivial); if (!ids.length) return '';
@@ -10027,8 +10127,8 @@ function renderSolutions() {
   let bmHuge = ''; // the smallest positive solution of a/(b+c) + b/(a+c) + c/(a+b) = N when it is too large to compute in the browser: from the table
   if (S.bm && S.bm.sm && S.bm.kTex && !S.bm.exact && !S.bmJob && (S.cons.positive || S.cons.nonneg)) { const sm = S.bm.sm, b = S.bm;
     bmHuge = `<div class="note rich">${rich(`The smallest positive solution, from $${b.kTex}$ (every reordering is also a solution)${sols.length ? '' : ':'}`)}</div>` + (sm.head
-      ? `<div class="sols"><span class="sol longsol"><span class="longnums">(${sm.head.map((h, i) => `${h}…${sm.tail[i]}`).join(', ')})</span><small>table (Sage) · 6 orderings · ${sm.digits.map(x => x.toLocaleString('en-US')).join(', ')} digits</small> ${bmFileLink(b)}</span></div>`
-      : `<p class="note">It has ${b.about || ''}${b.digits.toLocaleString('en-US')} digits, too many to write out here.</p>`); }
+      ? `<div class="sols"><span class="sol longsol"><span class="longnums">(${sm.head.map((h, i) => `${h}…${sm.tail[i]}`).join(', ')})</span><small>table (Sage) · 6 orderings · ${sm.digits.map(x => x.toLocaleString('en-US')).join(', ')} digits</small> ${bmFileLink(b)} ${bmPyBtn(b)}</span></div>`
+      : `<p class="note">It has ${b.about || ''}${b.digits.toLocaleString('en-US')} digits, too many to write out here. ${bmPyBtn(b)}</p>`); }
   let body = bmHuge && !sols.length ? bmHuge : sols.length ? `${bmHuge}<div class="note rich">${rich(lead)}</div><div class="sols">${G.groups.slice(0, 160).map(g => groupChip(g, G.sym)).join('')}</div>` + (G.groups.length > 160 ? `<p class="note">…and ${G.groups.length - 160} more.</p>` : '') : `<p class="empty">${r.searching ? 'Searching…' : (verdict() || {}).b === 'none' ? 'None: the equation has no solutions.' : 'None found yet.'}</p>`;
   if (eslpFam()) body += S.trivialCount || S.showTrivial ? `<p class="note">${S.showTrivial ? 'Trivial solutions are shown.' : `${S.trivialCount} trivial solution${S.trivialCount === 1 ? '' : 's'} hidden (the two sides are the same numbers rearranged).`} <button class="am-btn" id="toggleTrivial">${S.showTrivial ? 'Hide trivial' : 'Show them'}</button></p>` : `<p class="note">Trivial solutions, where the two sides are the same numbers rearranged, are left out.</p>`;
   if (proj && S.domain === 'Z' && !eslpFam()) body += `<p class="note">Homogeneous equation: listed up to sign are the primitive solutions (gcd 1); every solution is an integer multiple of one of these, and (0, …, 0) is trivial.</p>`;

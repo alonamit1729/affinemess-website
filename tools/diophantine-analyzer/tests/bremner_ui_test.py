@@ -8,6 +8,7 @@
 # From the repo root: python3 -m http.server 8765 &, python3 tools/diophantine-analyzer/src/build.py --site, then
 # python3 tools/diophantine-analyzer/tests/bremner_ui_test.py
 import asyncio, glob, os, sys
+sys.set_int_max_str_digits(0)
 from playwright.async_api import async_playwright
 SITE = 'http://localhost:8765/diophantine-analyzer.html'
 EXE = ([p for p in ['/usr/bin/google-chrome'] if os.path.exists(p)] + glob.glob('/opt/pw-browsers/chromium-*/chrome-linux*/chrome'))[0]
@@ -78,11 +79,24 @@ async def main():
                 async with pg.expect_download() as dl: await a.click()
                 d = await dl.value; t = open(await d.path()).read()
                 ok(d.suggested_filename == 'bremner-macleod-N24.txt' and 'a = 125073026973553' in t and t.rstrip().endswith('471987808485253') and len(t) > 100000, f'N = 24 {cons}: the link in {where} downloads every digit ({len(t):,} bytes)')
+        # the Python script (Alon, 2026-12-09): self-contained, computes every digit; run it and compare with the stored numbers
+        import subprocess, tempfile
+        for N, cons in ((24, ['positive']), (144, ['nonneg']), (4, ['positive'])):  # N = 144: rank 2, generators with fractions
+            await load(F(N), 'Z', cons, 6 if N != 24 else 0)
+            async with pg.expect_download() as dl: await pg.locator('#checks [data-full="bmpy"]').first.click()
+            d = await dl.value; tmp = tempfile.mkdtemp(); py = os.path.join(tmp, d.suggested_filename); await d.save_as(py)
+            out = subprocess.run([sys.executable, py], cwd=tmp, capture_output=True, text=True, timeout=120)
+            txt = open(os.path.join(tmp, f'bremner-macleod-N{N}.txt')).read() if out.returncode == 0 else ''
+            v = [int(l.split('= ')[1]) for l in txt.splitlines() if l[:4] in ('a = ', 'b = ', 'c = ')]
+            good = len(v) == 3 and all(x > 0 for x in v) and sum(v[i] * (v[i] + v[j]) * (v[i] + v[k]) for i, j, k in ((0, 1, 2), (1, 0, 2), (2, 0, 1))) == N * (v[0] + v[1]) * (v[1] + v[2]) * (v[0] + v[2])
+            if N == 24: good = good and f'a = {v[0]}' in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'bremner', 'N24.txt')).read()
+            ok(good and 'Checked' in out.stdout, f'N = {N}: {d.suggested_filename} runs and writes a positive solution ({max(len(str(x)) for x in v) if v else 0} digits) {out.stderr[-200:]}')
+        await load(F(24), 'Z', ['positive']); ok(await pg.locator('#solutions [data-full="bmpy"]').count() == 1, 'N = 24: the Solutions card offers the Python script too')
         # too large for a file (over 1 MB), and too large for anything
         await load(F(38), 'Z', ['positive']); card = await pg.locator('#solutions').inner_text()
         ok('564916759514857…507896089493633' in card and '1,584,369' in card and await pg.locator('#solutions a.fullnum').count() == 0, 'N = 38: abbreviated, no file link (1.6 million digits)')
         await load(F(178), 'Z', ['positive']); card = await pg.locator('#solutions').inner_text()
-        ok('173,112,152 digits' in card and 'None found' not in card, 'N = 178: the size is stated')
+        ok('173,112,152 digits' in card and 'None found' not in card and await pg.locator('#solutions [data-full="bmpy"]').count() == 1, 'N = 178: the size is stated, the Python script is offered')
         # computed in the page: 134 digits are shown by their ends, the button saves all of them
         st = await load(F(6), 'Z', ['nonneg'], True); card = await pg.locator('#solutions').inner_text()
         ok('…' in card and st['n'] == 6, 'N = 6: numbers over 120 digits are shown by their ends')
