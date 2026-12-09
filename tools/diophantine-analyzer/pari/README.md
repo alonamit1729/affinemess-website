@@ -14,8 +14,11 @@ PARI/GP is free software by the PARI group, under the GNU GPL version 2 or later
 the GPL v2. So `pari.js` and `pari.wasm.gz` are distributed under the GPL (v2 or later; text in `COPYING`), with
 no warranty. Their complete source is the two unmodified upstream source trees named in `build.sh`, plus `glue.c`
 and `build.sh` in this folder; the PARI tree is the one bundled in the cypari 2.5.4 source
-distribution. Copies of both source archives are to be attached to this repository's release `pari-wasm-2.15.2`
-when the binary is first published (until then they are in the project files, `analyzer/pari-wasm/`). `am.gp` and `glue.c` are by the Analyzer's authors and are under the GPL v2 or later as well
+distribution. The upstream archives are
+on <https://pari.math.u-bordeaux.fr/download.html> (PARI 2.15.2) and
+<https://gmplib.org/> (GMP 6.2.1); copies of exactly the source that was compiled are kept with
+the site's files and are sent to anyone who asks (see the About tab of affinemess.com for contact), and are to be
+attached to this repository's release `pari-wasm-2.15.2`. `am.gp` and `glue.c` are by the Analyzer's authors and are under the GPL v2 or later as well
 (`am_intpts` follows Sage's `integral_points`, which is GPL).
 
 The Analyzer's page talks to this program only by sending GP text to a Web Worker and reading text back.
