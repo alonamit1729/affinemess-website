@@ -43,13 +43,13 @@ if site and mf:  # the page converts the raw table itself; that only works while
 a = a.replace('/*__PARI_BASE__*/null', json.dumps('tools/diophantine-analyzer/pari/') if site else 'null')  # claude.ai blocks fetches to other hosts, so the artifact shows the GP code as text only)
 # full text files of the huge Bremner-Macleod solutions: the artifact links to the site's copies
 a = a.replace('/*__BM_FILES__*/null', json.dumps(('' if site else 'https://affinemess.com/') + 'tools/diophantine-analyzer/data/bremner/'))
-xd = os.path.join(data, 'mordell100k')  # extension shards (sage/mordell_merge_ext.py), loaded on first use
+xd = os.path.join(data, 'mordell-ext')  # extension shards (sage/mordell_merge_ext.py), loaded on first use
 xf = sorted(f for f in os.listdir(xd) if f.endswith('.json.gz')) if os.path.isdir(xd) else []
 if xf:
     xs = [load(os.path.join(xd, f)) for f in xf]; step = xs[0]['N'] - xs[0]['lo']
     assert [f for f in xf] == ['%02d.json.gz' % i for i in range(len(xf))] and all(x['lo'] == xs[0]['lo'] + i * step and x['N'] == x['lo'] + step for i, x in enumerate(xs))
     ext = {'lo': xs[0]['lo'], 'N': xs[-1]['N'], 'step': step}
-    if site: ext['url'] = 'tools/diophantine-analyzer/data/mordell100k/'
+    if site: ext['url'] = 'tools/diophantine-analyzer/data/mordell-ext/'
     else:  # the artifact cannot fetch: inline the shards without generators and torsion points (gzip, base64)
         import base64, io
         def slim(x):

@@ -1,7 +1,7 @@
-# Independent check of the extension shards (data/mordell100k/): find every integer point of y^2 = x^3 + k with
+# Independent check of the extension shards (data/mordell-ext/): find every integer point of y^2 = x^3 + k with
 # LO < |k| <= HI and x <= XMAX by brute force (for each x, the few y with |y^2 - x^3| <= HI) and compare with the table.
 # Every brute-force point on a curve the table settles must be in the table, and every table point with x <= XMAX
-# must be found. Plain Python.   python3 mordell_ext_check.py data/mordell100k [XMAX]
+# must be found. Plain Python.   python3 mordell_ext_check.py data/mordell-ext [XMAX]
 import sys, os, json, gzip
 from math import isqrt
 d = sys.argv[1]; XMAX = int(sys.argv[2]) if len(sys.argv) > 2 else 10 ** 7

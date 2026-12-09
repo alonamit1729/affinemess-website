@@ -1,9 +1,9 @@
 # Merge shard and retry output (JSON lines from mordell_shard.py / mordell_retry.py) for LO < |k| <= HI into the
-# extension shards the Analyzer loads on demand: data/mordell100k/NN.json.gz, shard NN holding
+# extension shards the Analyzer loads on demand: data/mordell-ext/NN.json.gz, shard NN holding
 # LO + NN*STEP < |k| <= LO + (NN+1)*STEP. Plain Python (no Sage); every point is rechecked exactly.
 #   python3 mordell_merge_ext.py out_dir shard0.jsonl shard1.jsonl ... retry.jsonl
 import sys, json, gzip, os, io
-LO, HI, STEP = 10000, 100000, 10000
+LO, HI, STEP = 10000, int(os.environ.get('HI', '150000')), 10000
 out = sys.argv[1]; pts, fails = {}, {}
 for f in sys.argv[2:]:
     for line in open(f):

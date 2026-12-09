@@ -1542,8 +1542,16 @@ function quickSolvers() {
       Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, src: 'Sage table', cert: `Proven complete list: Sage found a Mordell–Weil basis (rank ${r}, via ${how}), then every integral point by elliptic logarithms (precomputed for all $0 < |k| \\le ${mtN()}$). Independently, Bennett–Ghadermarzi solved $y^2 = x^3 + k$ for every $0 < |k| \\le 10^7$.` });
     } else if (!anyCons) {
       const toUser = pt => { const v = P.vars.map(() => '0'); v[mo.data.xi] = DE.rstr(mo.data.flipX ? DE.rneg(pt.x) : pt.x); v[mo.data.yi] = DE.rstr(pt.y); return v; };
-      const G = (gens || []).map(g => ({ x: DE.rParse(g[0]), y: DE.rParse(g[1]) })), Tp = (tors || []).map(g => ({ x: DE.rParse(g[0]), y: DE.rParse(g[1]) }));
-      if (r > 0 && G.length === r) {
+      const G = (gens || []).map(g => ({ x: DE.rParse(g[0]), y: DE.rParse(g[1]) }));
+      // Torsion points: from the row when it has them. A row without them (the artifact's extension shards) must not read as
+      // "no torsion" (Dot, 2026-12-09): at rank 0 every rational point is torsion, and by Nagell–Lutz every affine torsion point
+      // of y^2 = x^3 + k is integral, so they are exactly the row's integral points; t - 1 of them must be there, else no verdict.
+      let Tp = tors ? tors.map(g => ({ x: DE.rParse(g[0]), y: DE.rParse(g[1]) })) : null, torsHow = '';
+      if (!Tp && r === 0) { const seen = new Set(), L = [];
+        for (let q = 0; q < flat.length; q += 2) { const X = BigInt(flat[q]), Y = BigInt(flat[q + 1]); if (Y * Y !== X * X * X + mo.data.k) continue; for (const y of (Y ? [Y, -Y] : [Y])) { const key = X + ',' + y; if (!seen.has(key)) { seen.add(key); L.push({ x: DE.rParse(X.toString()), y: DE.rParse(y.toString()) }); } } }
+        if (L.length === t - 1) { Tp = L; torsHow = ' They have integer coordinates (Nagell–Lutz), so they are the integral points of the table.'; } }
+      const TpKnown = !!Tp; if (!Tp) Tp = [];
+      if (r > 0 && G.length === r && TpKnown) {
         const sample = ecSample(G, Tp).map(toUser).filter(v => DE.verify(P, rationalTuple(v)).ok);
         const X = DE.varTex(P.vars[mo.data.xi]), Y = DE.varTex(P.vars[mo.data.yi]);
         const gtex = G.map((g, i) => `G_{${i + 1}} = ${DE.solTex(toUser(g))}`).join(',\\ ');
@@ -1551,8 +1559,9 @@ function quickSolvers() {
         Object.assign(C, { verdict: 'infinite', order: 'sample', solutions: sample, vtext: `Infinitely many rational solutions: the Mordell–Weil rank is ${r}.`,
           param: [`P = ${G.map((_, i) => `n_{${i + 1}} G_{${i + 1}}`).join(' + ')} + T,\\quad n_i \\in \\mathbb{Z}`, gtex, ttex],
           cert: `Every rational point is such a combination, uniquely (Mordell–Weil; rank ${r} and a basis proven via ${how}). The sum is the chord-and-tangent law on $Y^2 = X^3 ${mo.data.k < 0n ? '-' : '+'} ${mo.data.k < 0n ? -mo.data.k : mo.data.k}$${mo.data.flipX ? ` (here $X = -${X}$, $Y = ${Y}$)` : ''}: for $P \\ne \\pm Q$ take $\\lambda = (Y_2 - Y_1)/(X_2 - X_1)$, for $P = Q$ take $\\lambda = 3X_1^2/(2Y_1)$; then $X_3 = \\lambda^2 - X_1 - X_2$ and $Y_3 = \\lambda(X_1 - X_3) - Y_1$. $O$ is the point at infinity.` });
-      } else if (r > 0) Object.assign(C, { verdict: 'infinite', vtext: `Infinitely many rational solutions: the Mordell–Weil rank is ${r}.`, cert: `Rank ${r} (proven, via ${how}).` });
-      else Object.assign(C, { final: true, verdict: Tp.length ? 'complete' : 'none', solutions: Tp.map(toUser).filter(v => DE.verify(P, rationalTuple(v)).ok), src: 'Sage table', cert: `Rank 0 (proven, via ${how}): the rational points are exactly the torsion points, ${t - 1} of them besides the point at infinity.` });
+      } else if (r > 0) Object.assign(C, { verdict: 'infinite', src: 'Sage table', vtext: `Infinitely many rational solutions: the Mordell–Weil rank is ${r}.`, cert: `Rank ${r} (proven, via ${how}; from the Analyzer's precomputed table, which holds no generators for this curve).` });
+      else if (TpKnown && Tp.length === t - 1) { const sols = Tp.map(toUser).filter(v => DE.verify(P, rationalTuple(v)).ok);
+        if (sols.length === t - 1) Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, src: 'Sage table', cert: `Rank 0 (proven, via ${how}): the rational points are exactly the torsion points, ${t - 1} of them besides the point at infinity.${torsHow}` }); }
     }
   }
   if (!C.final && !C.verdict && MT && P.domain === 'Z' && P.eqs.length === 1 && P.vars.length === 2) { // a x^2 + b x + c = d y^3: a Mordell curve after completing the square

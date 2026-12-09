@@ -575,6 +575,46 @@
    "n": 1
   },
   {
+   "r": 6,
+   "eq": [
+    "y^2=x^3+10404"
+   ],
+   "d": "Q",
+   "truth": "finite",
+   "n": 2,
+   "must": [
+    [
+     "0",
+     "102"
+    ]
+   ],
+   "src": "Dot, 2026-12-09: rank 0, torsion of order 3 (Mordell table extension)"
+  },
+  {
+   "r": 6,
+   "eq": [
+    "y^2=x^3+15625"
+   ],
+   "d": "Q",
+   "truth": "finite",
+   "n": 5,
+   "must": [
+    [
+     "-25",
+     "0"
+    ],
+    [
+     "0",
+     "125"
+    ],
+    [
+     "50",
+     "375"
+    ]
+   ],
+   "src": "Dot, 2026-12-09: rank 0, torsion of order 6 (Mordell table extension)"
+  },
+  {
    "r": 7,
    "eq": [
     "y^2 = x^4 + 1"

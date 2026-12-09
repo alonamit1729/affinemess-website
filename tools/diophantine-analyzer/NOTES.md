@@ -27,7 +27,7 @@ further. Every solution shown is re-verified with exact arithmetic.
 | `src/build.py` | `python3 src/build.py [out.html]` → `build/index.html` (git-ignored). Injects the newest `data/mordell*.json`. |
 | `data/mordell10000.json.gz` | Proven integral points, rank, torsion, generators of y² = x³ + k, 0 < \|k\| ≤ 10⁴ (Sage), except the curves listed under `fails` (rank not settled in time; the page falls back to search and cites Bennett–Ghadermarzi). Checked 2026-12-02 against von Känel–Matschke: ranks and integral points agree on every curve in both; brute force to \|x\| ≤ 10⁵ finds nothing missing. |
 | `data/ec/` | The small curve table (Cremona's tables, conductor below 10000): see "Curve database". The full one is the repo `affinemess-ecdata`. |
-| `data/mordell100k/NN.json.gz` | Extension of the table: shard NN holds 10⁴(NN+1) < \|k\| ≤ 10⁴(NN+2), same fields plus `fails`. Loaded on first use (`mtGet`): fetched on the site, inlined without generators in the artifact. See "Mordell table extension". |
+| `data/mordell-ext/NN.json.gz` | Extension of the table: shard NN holds 10⁴(NN+1) < \|k\| ≤ 10⁴(NN+2), same fields plus `fails`. Loaded on first use (`mtGet`): fetched on the site, inlined without generators in the artifact. See "Mordell table extension". |
 | `sage/` | Scripts that made the table: `mordell_table.py` (|k| ≤ 1000), `mordell_shard.py` (resumable shards), `mordell_retry.py` (curves where mwrank/ellrank failed: analytic rank 0/1 via Gross–Zagier–Kolyvagin, generator from ellrank or a Heegner point, per-curve time cap), `merge_compare.py` (merge, compare with v K–M). Need passagemath (pip: passagemath-schemes, -eclib, -pari). |
 | `tests/` | `engine_test.js` (node, unit tests), `cubic_test.js` (plane cubics vs LMFDB), `famous_test.js`, `eslp_test.js`, `binquad_crosscheck.js` (random binary quadratics vs brute force), `binquad_one.js` (inspect one), `ui_smoke.py` (Playwright). |
 
@@ -1019,8 +1019,16 @@ Alon's decision after Dot's audit: compute our own table rather than reuse the B
 - **In the Analyzer**: `MT_EXT` (`{lo, N, step, url | b64}`), `MTX`, `mtGet(k)` (replaces every `MT.d[k]`; a first
   lookup in a shard starts loading it and the analysis is redone when it arrives; `__dio.state().busy` stays true
   meanwhile), `mtGetWait` for Claude's `lookup_mordell` tool, `mtN()` for the range named in texts. The site fetches
-  `data/mordell100k/NN.json.gz` (about 400 KB each, 3.6 MB in all); the artifact carries the shards inline without
+  `data/mordell-ext/NN.json.gz` (about 400 KB each, 3.6 MB in all); the artifact carries the shards inline without
   generators and torsion points (about 1.05 MB of base64), so its Mordell card shows no generators for these k.
+- **Rational points on the artifact's shards** (Dot's report, 2026-12-09, fixed the same day): the artifact's shards
+  carry no torsion list, and the rank-0 branch over ℚ read the missing list as "no torsion", so y² = x³ + 10404 was
+  called unsolvable although (0, ±102) are on it (108 curves, 201 points affected; the site build was right). Now a row
+  without a torsion list takes the torsion points from its integral points (rank 0: every rational point is torsion,
+  and by Nagell–Lutz integral), requires exactly t − 1 of them, each verified, and gives no verdict otherwise. A rank
+  > 0 row without generators says "infinitely many" as a cited verdict (`src: 'Sage table'`). `tests/mordell_ext_test.py`
+  runs every rank-0 curve with torsion over ℚ in the artifact build; benchmark cases y² = x³ + 10404 and + 15625 over ℚ.
+  Lesson: a slimmed data row must make "absent" different from "empty".
 - **Benchmark**: before merging with main, 661 problems: 617 proven as written, swapped and scaled (4 more than
   before: Dot's four sampled curves are now proven via citation with no Run in Sage), 615 renamed (the norm form and
   x/y + y/z + z/x = n are timing-dependent there), 0 wrong. After merging (713 problems): 669 proven, 31 correct, 13
