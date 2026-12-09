@@ -118,11 +118,16 @@ input[type=range] { accent-color:var(--accent); }
 .box canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
 #stair { height:150px; touch-action:none; cursor:pointer; }
 #bars { height:140px; }
+#stair .axis-tex { position:absolute; left:26px; right:6px; bottom:-3px; text-align:center; font-size:11px; color:var(--ink-faint); pointer-events:none; line-height:1; }
+#stair .axis-tex .katex { font-size:1.05em; }
 .status { font-size:15px; line-height:1.45; margin:8px 0 14px; }
 .status b { font-weight:500; font-style:italic; }
 .status .rigid { color:var(--accent-deep); }
 .norot { font-size:14px; color:var(--ink-soft); margin:0 0 14px; line-height:1.45; }
-.formula { font-family:var(--mono); font-size:11.5px; line-height:1.65; color:var(--ink); overflow-wrap:anywhere; }
+.am-label .katex, .chk .katex { text-transform:none; letter-spacing:0; font-size:1.25em; }
+.nval .katex, .caption .katex { font-size:1.12em; }
+.status .katex { font-size:1.02em; }
+.facts .katex { font-size:1.08em; color:var(--ink); }
 .legend { font-size:13px; color:var(--ink-soft); margin:4px 0 12px; line-height:1.45; }
 .plot { position:relative; flex:1 1 auto; min-width:0; }
 .plot canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
@@ -180,7 +185,7 @@ input[type=range] { accent-color:var(--accent); }
       <aside class="fpanel" id="fpanel">
         <div id="stairwrap">
           <span class="am-label">least degree as the polygon turns</span>
-          <div class="box" id="stair"><canvas></canvas></div>
+          <div class="box" id="stair"><canvas></canvas><span class="axis-tex tex" data-tex="t=\cos k\varphi">t = cos kφ</span></div>
           <div class="status" id="status"></div>
         </div>
         <p class="norot" id="norot" hidden>In the least possible degree, this Chebyshev position is the only rotation of the polygon that works (up to mirroring in the x-axis). Rotations away from it are explored for the triangle to the hexagon.</p>
@@ -196,8 +201,7 @@ input[type=range] { accent-color:var(--accent); }
           <span class="am-label" id="barlabel">coefficients (signed log scale)</span>
           <div class="box" id="bars"><canvas></canvas></div>
           <div class="legend">Bars: the polynomial drawn. Whiskers: the full range of each coefficient over its family.</div>
-          <span class="am-label">the polynomial drawn (numerical)</span>
-          <div class="formula" id="poly"></div>
+          <div class="fblock"><span class="am-label">the polynomial drawn (numerical)</span><span class="tex-block" id="poly"></span></div>
         </div>
       </aside>
       <div class="plot" id="plot"><canvas id="cv"></canvas><div class="caption" id="cap"></div></div>
@@ -281,9 +285,13 @@ const NAMES = {3:'triangle',4:'square',5:'pentagon',6:'hexagon',7:'heptagon',8:'
 const $ = id => document.getElementById(id);
 const cv = $('cv'), plot = $('plot'), kIn = $('k'), unitIn = $('unit'), rot = $('rot');
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹', SUB = '₀₁₂₃₄₅₆₇₈₉';
-const sup = m => String(m).split('').map(d => SUP[+d]).join('');
-const sub = m => String(m).split('').map(d => SUB[+d]).join('');
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+/* inline math: a span the KaTeX pass renders (texIn); its plain text is only a fallback */
+const tx = s => '<span class="tex" data-tex="' + esc(s) + '">' + esc(s) + '</span>';
+function texIn(el) {
+  if (!window.katex) return;
+  el.querySelectorAll('.tex').forEach(e => { try { katex.render(e.getAttribute('data-tex'), e, { throwOnError: false }); } catch (_) {} });
+}
 const CACHE = {}, ENV = {};
 function envRow(j) {
   const E = ENV[k]; if (!E || !E.rows[j]) return null;
@@ -413,7 +421,6 @@ function drawStair() {
     g.strokeStyle = lsoft; g.beginPath(); g.moveTo(X(tv), H - STP.B); g.lineTo(X(tv), H - STP.B + 3); g.stroke();
     g.fillText(tv === 0 ? '0' : (tv < 0 ? '−' : '') + Math.abs(tv), X(tv), H - STP.B + 5);
   }
-  g.fillText('t = cos kφ', (STP.L + W) / 2, H - STP.B + 17);
   /* the two sides, each a step function ending at t = 0 (open there) */
   g.strokeStyle = ink; g.lineWidth = 2;
   for (const side of [-1, 1]) {
@@ -468,8 +475,8 @@ function texInto(el, s, display) {
   if (window.katex) { try { katex.render(s, el, { throwOnError: false, displayMode: !!display }); return; } catch (_) {} }
   el.textContent = s;
 }
-function fitExpanded(e) {
-  const el = $('fe'), terms = e.slice(5).split(' ');
+function fitExpanded(e) { fitTerms($('fe'), e.slice(5).split(' ')); }
+function fitTerms(el, terms) {
   for (let m = 1; m <= Math.ceil(terms.length / 2); m++) {
     const lines = []; let at = 0;
     for (let q = 0; q < m; q++) { const cnt = Math.ceil((terms.length - at) / (m - q)); lines.push(terms.slice(at, at + cnt).join(' ')); at += cnt; }
@@ -483,37 +490,38 @@ function exactPanel() {
   texInto($('fd'), d.d, true); texInto($('fp'), d.p, true); fitExpanded(d.e);
   texInto($('fa'), 'a=' + (/^\d+$/.test(d.a) ? d.a : d.a + '\\approx ' + fmt(d.aval)), true);
   if (d.s) { $('fs').hidden = false; texInto($('fs'), d.s, false); } else $('fs').hidden = true;
-  $('facts').innerHTML = 'polygon <b>regular ' + k + '-gon</b> (' + NAMES[k] + ')<br>circumradius <b>R = ' + fmt(Rs) + '</b><br>' +
-    'side <b>' + fmt(2 * Rs * Math.sin(Math.PI / k)) + '</b>' + (unit ? ' = 2 sin(π/' + k + ')' : '') + '<br>extrema at <b>x = R cos((2j+1)π/' + (2 * k) + ')</b>';
+  $('facts').innerHTML = 'polygon: regular ' + NAMES[k] + ', ' + tx('k=' + k) + '<br>circumradius ' + tx('R=' + fmt(Rs)) + '<br>' +
+    'side ' + tx(fmt(2 * Rs * Math.sin(Math.PI / k)) + (unit ? '=2\\sin\\tfrac{\\pi}{' + k + '}' : '')) + '<br>extrema at ' + tx('x_j=R\\cos\\tfrac{(2j+1)\\pi}{' + (2 * k) + '}');
+  texIn($('facts'));
 }
 
 /* ---------- text ---------- */
 function texts() {
   const r = R[i], dim = r.deg - 2 * k + 1, atC = i === center;
-  $('kval').textContent = NAMES[k] + ' · n = ' + (k + 1);
+  $('kval').innerHTML = NAMES[k] + ' · ' + tx('n=' + (k + 1)); texIn($('kval'));
   $('exact').hidden = !atC; $('numeric').hidden = atC;
   if (atC) exactPanel();
   if (ROT[k]) {
     let st;
-    if (atC) st = '<span class="rigid"><b>Rigid.</b></span> The Chebyshev position: P′ ∝ T' + sub(k) + '. Degree ' + r.deg + ' is the least any polynomial with ' + k + ' extrema can have, and in that degree this is the only rotation of the ' + NAMES[k] + ' that works (up to mirroring in the x-axis), realized by exactly this one polynomial. Turn the polygon to climb the staircase.';
+    if (atC) st = '<span class="rigid"><b>Rigid.</b></span> The Chebyshev position: ' + tx("P'\\propto T_{" + k + "}") + '. Degree ' + r.deg + ' is the least any polynomial with ' + k + ' extrema can have, and in that degree this is the only rotation of the ' + NAMES[k] + ' that works (up to mirroring in the x-axis), realized by exactly this one polynomial. Turn the polygon to climb the staircase.';
     else if (r.rigid) { const nx = R[i + (i > center ? 1 : -1)]; st = '<span class="rigid"><b>Rigid.</b></span> The end of the degree-' + r.deg + ' step: the family has collapsed to this one polynomial.' + (nx ? ' One notch further needs degree ' + nx.deg + '.' : ' Beyond this, more than degree ' + r.deg + ' is needed.'); }
-    else st = 'Degree ' + r.deg + ' is the least possible here (t = ' + (r.t < 0 ? '−' : '') + Math.abs(r.t).toFixed(4) + '), and the solutions of that degree form a <b>' + dim + '-parameter family</b>.';
-    $('status').innerHTML = st;
+    else st = 'Degree ' + r.deg + ' is the least possible here (' + tx('t=' + (r.t < 0 ? '-' : '') + Math.abs(r.t).toFixed(4)) + '), and the solutions of that degree form a <b>' + dim + '-parameter family</b>.';
+    $('status').innerHTML = st; texIn($('status'));
   }
   if (!atC) {
     const mono = monoScaled(r.c);
-    let s = 'P(x) = ', first = true;
+    const terms = [];
     for (let m = mono.length - 1; m >= 0; m--) {
       const c = mono[m]; if (Math.abs(c) < 5e-4) continue;
-      const a = Math.abs(c), num = a >= 1000 ? a.toExponential(2).replace('e+', '·10^') : a.toPrecision(4);
-      s += (first ? (c < 0 ? '−' : '') : (c < 0 ? ' − ' : ' + ')) + num + (m ? 'x' + (m > 1 ? sup(m) : '') : '');
-      first = false;
+      const a = Math.abs(c), e = a >= 1000 ? Math.floor(Math.log10(a)) : 0;
+      const num = e ? (a / Math.pow(10, e)).toFixed(2) + '\\cdot 10^{' + e + '}' : a.toPrecision(4);
+      terms.push((c < 0 ? '-' : terms.length ? '+' : '') + num + (m ? '\\,x' + (m > 1 ? '^{' + m + '}' : '') : ''));
     }
-    $('poly').textContent = s.replace(/\^(\d+)/g, (_, q) => sup(q));
-    $('barlabel').textContent = 'coefficients of x⁰ … x' + sup(dmax) + ' (signed log scale)';
+    fitTerms($('poly'), terms);
+    $('barlabel').innerHTML = 'coefficients of ' + tx('x^0,\\dots,x^{' + dmax + '}') + ' (signed log scale)'; texIn($('barlabel'));
   }
   const deg = (((r.phi * 180 / Math.PI) % (360 / k)) + 360 / k) % (360 / k);
-  $('cap').textContent = 'n = ' + r.deg + ' · ' + NAMES[k] + ' · ' + (unit ? 'unit circle' : 'unit side') + (atC ? ' · Chebyshev' : r.rigid ? ' · rigid' : ' · ' + dim + '-parameter family');
+  $('cap').innerHTML = tx('n=' + r.deg) + ' · ' + NAMES[k] + ' · ' + (unit ? 'unit circle' : 'unit side') + (atC ? ' · Chebyshev' : r.rigid ? ' · rigid' : ' · ' + dim + '-parameter family'); texIn($('cap'));
 }
 function render() { if (!R.length) return; texts(); drawPlot(); drawStair(); drawBars(); }
 
@@ -572,7 +580,7 @@ const ro = new ResizeObserver(() => { drawPlot(); drawStair(); drawBars(); });
 ro.observe(plot); ro.observe(stairBox); ro.observe($('bars'));
 let lastW = 0;
 new ResizeObserver(() => { const w = $('fpanel').clientWidth; if (w !== lastW) { lastW = w; if (i === center && R.length) exactPanel(); } }).observe($('fpanel'));
-window.addEventListener('katex-ready', () => { if (R.length && i === center) exactPanel(); });
+window.addEventListener('katex-ready', () => { if (R.length) render(); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
 load();
 }
