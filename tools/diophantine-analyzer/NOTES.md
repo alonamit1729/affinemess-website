@@ -786,9 +786,14 @@ worked in four groups. Group 1, general mechanisms rather than one-off matches:
   - `discQuartic`: one equation in x, y, z quadratic in V = z or z² with a constant leading coefficient, whose
     discriminant is an even binary quartic a x⁴ + b x²y² + c y⁴; if `evenQuartic` gives rank 0 and every torsion point
     has xy = 0, Nonzero/Positive leave no solutions. x²y² = z²(z² − x² − y²). tests/discquartic_test.js.
-  - `xKnown`: catalog of known exponential equations, matched by value at sample points under every ordering of the
-    variables up to a constant factor (so swap, scale and rename are recognized). First entry: IMO 1990 Problem 3,
-    n² | 2ⁿ + 1 only for n = 1, 3 (2^x + 1 = x²y). Cited.
+  - `xKnown`: catalog of known exponential equations, matched **exactly**: the normalized terms (numeric bases merged
+    per exponent variable) equal a constant multiple of the catalog equation's terms under some renaming, so swap, scale
+    and rename are recognized and nothing else. First entry: IMO 1990 Problem 3, n² | 2ⁿ + 1 only for n = 1, 3
+    (2^x + 1 = x²y). Cited. The first version (8b5078a) compared values at sample points, and Dot found
+    2^n + 1 = n²y + 3(n−1)(n−4)(n−5)(n−6) taken for it (Complete: 1 solution, missing (3, 5)); fixed 2026-12-09.
+    Rule: a citation applies only to the exact equation. tests/xknown_test.js, tests/recognizer_adversarial_test.js
+    (famous catalog and Lebesgue–Nagell under vanishing-term perturbations). Audit: matchFamous, matchIdentities,
+    Lebesgue–Nagell and the BMS table already match terms exactly; the Lebesgue family now stays out under Distinct.
   - **Soundness fix in `xSquareSplit`**: when every term but the top one vanishes (y² = 2·2^x), R(m) = 0 for every m and
     there are infinitely many solutions; the method used to return the finite list from its search range. Found by
     tests/expo2_test.js (random), which now runs clean.

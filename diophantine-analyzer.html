@@ -4264,24 +4264,43 @@ const LN_TABLE = (() => { const m = new Map(); for (const part of '2:5.3.3;4:2.2
    largest beta with a nonzero polynomial coefficient dominates from an explicit N on, so every solution has n < N. */
 /* known exponential equations, matched by value: X agrees with a constant multiple of the catalog expression at sample
    points, for some ordering of the variables (so renaming, swapping sides and scaling are recognized). */
+/* known exponential equations, matched exactly: the normalized terms of X equal a constant multiple of the catalog
+   equation's terms under some renaming of the variables (so renaming, swapping sides and scaling are recognized, and
+   nothing else: an extra term, even one that vanishes at many points, breaks the match). Soundness report from Dot,
+   2026-12-09: the first version compared values at sample points, and an added multiple of (n-1)(n-4)(n-5)(n-6) fooled it. */
 const X_KNOWN = [
-  { id: 'imo1990', n: 2, f: v => 2n ** v[0] + 1n - v[0] * v[0] * v[1], exp: [0], sols: [['1', '3'], ['3', '1']],
+  { id: 'imo1990', eq: '2^n + 1 = n^2*y', vars: ['n', 'y'], sols: [['1', '3'], ['3', '1']],
     ref: 'imo1990', relies: 'IMO 1990 Problem 3: $n^2 \\mid 2^n + 1$ only for $n = 1, 3$',
     text: v => `This is $${v[0]}^2 \\mid 2^{${v[0]}} + 1$ with quotient $${v[1]}$. By IMO 1990 Problem 3 the only such $${v[0]} \\ge 1$ are $1$ and $3$ (the least prime $p$ dividing $${v[0]}$ has $2^{2${v[0]}} \\equiv 1 \\pmod p$, so the order of $2$ divides $\\gcd(2${v[0]}, p - 1) = 2$ and $p = 3$; lifting the exponent then gives $v_3(2^{${v[0]}} + 1) = 1 + v_3(${v[0]}) \\ge 2 v_3(${v[0]})$, so $3 \\| ${v[0]}$; the harder half of the solution rules out any further prime factor), and $${v[0]} = 0$ fails.` },
 ];
+let X_KNOWN_P = null;
+function xTermKey(t, map) { // canonical key of a term's monomial part, variables renamed by map (X index -> catalog index)
+  const n = t.p.length; const p = new Array(n).fill(0); t.p.forEach((e, i) => { if (e) p[map[i]] = e; });
+  const num = new Map(), other = [];
+  for (const f of t.f) {
+    if (f.fact) { other.push(`!${map[f.n]}^${f.m}`); continue; }
+    if (f.v !== undefined) { other.push(`v${map[f.v]}^${map[f.n]}*${f.m}`); continue; }
+    const k = map[f.n]; num.set(k, (num.get(k) || 1n) * f.b ** BigInt(f.m)); }
+  const nums = [...num.entries()].filter(([, b]) => b !== 1n).sort((a, b) => a[0] - b[0]).map(([k, b]) => `${b}^${k}`);
+  return p.join('.') + '|' + nums.join('*') + '|' + other.sort().join('*');
+}
+function xTermMap(terms, map) { const M = new Map(); for (const t of terms) { const k = xTermKey(t, map); M.set(k, (M.get(k) || 0n) + t.c); } for (const [k, c] of M) if (!c) M.delete(k); return M; }
+function xPermsOf(n) { if (n === 1) return [[0]]; const out = []; for (const q of xPermsOf(n - 1)) for (let i = 0; i <= q.length; i++) { const r = q.slice(); r.splice(i, 0, n - 1); out.push(r); } return out; }
 function xKnown(X) {
-  if (X.hasFact || (X.fv || []).some(Boolean)) return null;
-  for (const K of X_KNOWN) { if (X.vars.length !== K.n) continue;
-    const perms = K.n === 2 ? [[0, 1], [1, 0]] : [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
-    for (const pm of perms) { // catalog variable i is X variable pm[i]
-      if (!K.exp.every(i => X.ev[pm[i]])) continue;
+  if (X.vars.length > 4) return null;
+  if (!X_KNOWN_P) X_KNOWN_P = X_KNOWN.map(K => { const P = buildProblem([K.eq]); return { K, KX: P && P.expo }; });
+  for (const { K, KX } of X_KNOWN_P) { if (!KX || KX.vars.length !== X.vars.length) continue;
+    const n = X.vars.length; const want = xTermMap(KX.terms, [...Array(n).keys()]);
+    for (const pm of xPermsOf(n)) { // X variable i plays catalog variable pm[i]
+      if (X.ev.some((e, i) => !!e !== !!KX.ev[pm[i]]) || (X.fv || []).some((e, i) => !!e !== !!(KX.fv || [])[pm[i]])) continue;
+      const got = xTermMap(X.terms, pm); if (got.size !== want.size) continue;
       let lam = null, ok = true;
-      for (let t = 0; t < 14 && ok; t++) { const cv = Array.from({ length: K.n }, (_, i) => BigInt(1 + ((t * (i + 3) + i * 5 + t * t) % 7))); const xv = new Array(K.n); pm.forEach((j, i) => { xv[j] = cv[i]; });
-        let a, b; try { a = xVal(X, xv); b = K.f(cv); } catch (e) { ok = false; break; }
-        if (b === 0n) { if (a !== 0n) ok = false; continue; } const r = R(a, b); if (!lam) lam = r; else if (r.n !== lam.n || r.d !== lam.d) ok = false; }
-      if (!ok || !lam || lam.n === 0n) continue;
-      const solutions = K.sols.map(sv => { const xv = new Array(K.n); pm.forEach((j, i) => { xv[j] = sv[i]; }); return xv; }).filter(xv => xVerify(X, xv).ok);
-      return { id: K.id, perm: pm, ref: K.ref, relies: K.relies, solutions, text: K.text(pm.map(j => varTex(X.vars[j]))) }; } }
+      for (const [k, c] of got) { const w = want.get(k); if (w === undefined) { ok = false; break; } const r = R(c, w); if (!lam) lam = r; else if (r.n !== lam.n || r.d !== lam.d) { ok = false; break; } }
+      if (!ok || !lam) continue;
+      const inv = new Array(n); pm.forEach((ci, xi) => { inv[ci] = xi; }); // catalog index -> X index
+      const kIdx = K.vars.map(v => KX.vars.indexOf(v)); // K.vars order -> catalog index
+      const solutions = K.sols.map(sv => { const xv = new Array(n); kIdx.forEach((ci, q) => { xv[inv[ci]] = sv[q]; }); return xv; }).filter(xv => xVerify(X, xv).ok);
+      return { id: K.id, perm: kIdx.map(ci => inv[ci]), ref: K.ref, relies: K.relies, solutions, text: K.text(kIdx.map(ci => varTex(X.vars[inv[ci]]))) }; } }
   return null;
 }
 function xOneVar(X) {
@@ -4434,6 +4453,7 @@ function xLebesgueNagell(X) {
   const sols = []; const push = v => { if (xVerify(X, v).ok && !sols.some(w => w.join() === v.join())) sols.push(v); };
   const mk = (x, y, e) => { const v = [0n, 0n, 0n]; v[n] = BigInt(e - c); v[xi] = x; v[yi] = y; return v; };
   if (Dv === 1n) { // Lebesgue: x^2 + 1 = y^k with k >= 2 forces x = 0, so y^k = 1: y = 1 (any k) or y = -1 (k even)
+    if (X.constraints && X.constraints.distinct) return null; // the family's members are not uniform under Distinct (n = 0, 1)
     const fam = { plus: false, minus: false };
     for (let e = c; e < c + 6; e++) { const a = mk(0n, 1n, e), b = mk(0n, -1n, e); if (xVerify(X, a).ok) { fam.plus = true; push(a); } if (e % 2 === 0 && xVerify(X, b).ok) { fam.minus = true; push(b); } }
     return { D: '1', c, n, x: xi, y: yi, lebesgue: fam, solutions: sols.map(v => v.map(String)) };
