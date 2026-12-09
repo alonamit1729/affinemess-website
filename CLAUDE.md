@@ -131,7 +131,10 @@ This repo is the website. It shows research; it is not where research lives.
 - **Paper sources and the code that checks a paper** (LaTeX, programs, data, certificates, logs,
   replays) live in a research repository, never under `tools/`. For planar few-distance sets
   (g(7), g(8), later g(d) papers and their side notes) that is `alonamit1729/planar-distance-sets`,
-  one folder per paper; read its `CLAUDE.md` before adding to it. For a new line of research, ask Alon
+  one folder per paper; read its `CLAUDE.md` before adding to it. For polynomials with prescribed critical
+  points ("Point sets as extremal points of polynomials", the regular-polygon-polynomials applet) it is
+  `alonamit1729/polynomial-critical-points`; the applet's data in `tools/regular-polygon-polynomials/` is a copy
+  of that repo's `point-sets/data/regular-polygons/`, so keep the two identical. For a new line of research, ask Alon
   for a new repository rather than starting a folder here.
 - `tools/<slug>/` holds only what builds or feeds an applet or page: builders, the applet's own data,
   downloads the page offers. A builder that needs research files reads them from a checkout of the
