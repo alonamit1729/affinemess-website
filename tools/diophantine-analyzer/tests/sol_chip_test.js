@@ -46,6 +46,14 @@ const chipInfo = `[...document.querySelectorAll('#solutions .sol')].map(e => { c
   check(/generator \(-5 : 7 : 1\)/.test(await pg.evaluate(`(document.getElementById('sagePlainOut') || {}).textContent || ''`)), 'Q: Run in Sage shows the output in place');
   await run(pg, 'y^2=x^3+174', 'Z');
   check(await pg.evaluate(`!!document.getElementById('runSage') && !document.getElementById('runSagePlain')`), 'Z: certify box keeps its Run in Sage');
+  // The real server sometimes accepts the connection and then says nothing: the page must drop that try and start another.
+  const pg2 = await br.newPage({ viewport: { width: 1440, height: 900 } }); pg2.on('pageerror', e => errs.push(String(e)));
+  await require('./sagecell_mock.js')(pg2, () => ({ success: true, stdout: 'rank 1, proven by mwrank\ngenerator (-5 : 7 : 1)\n' }), { silentFirst: 2 });
+  await pg2.goto(URL); await pg2.waitForTimeout(1500); await run(pg2, 'y^2=x^3+174', 'Q');
+  await pg2.click('#runSagePlain'); await pg2.waitForSelector('#sagePlainOut', { timeout: 12000 }).catch(() => {});
+  check(/generator \(-5 : 7 : 1\)/.test(await pg2.evaluate(`(document.getElementById('sagePlainOut') || {}).textContent || ''`)), 'Run in Sage retries after two silent connections');
+  check(/^Build \d{4}-\d\d-\d\d · [0-9a-f]{6}$/.test(await pg2.evaluate(`document.getElementById('am-build').textContent`)), 'About shows a build stamp');
+  await pg2.close();
   check(!errs.length, 'no page errors ' + errs.join('; '));
   await br.close();
   console.log(fails.length ? `${fails.length} FAILED` : 'all ok'); process.exit(fails.length ? 1 : 0);

@@ -613,6 +613,15 @@ claude.ai artifact BTXJe89csxjQn6W7E3kPcr; cases and harness in the project file
   curve above: 10 integral points in about a second). Tests mock it with `tests/sagecell_mock.{js,py}`. The claude.ai
   artifact's sandbox blocks outside connections, so there the button fails with a message that says so and points to
   affinemess.com; Open in SageMathCell and paste-back work everywhere.
+  **Silent connections** (2026-12-09, Alon's second try waited three minutes on y² + y = x³ + x² − 2x, which Sage does
+  in 2 s): in bursts, up to half the websockets open ("o") and then never say anything, not even `iopub_welcome`
+  (probably another machine than the one holding the kernel; `credentials: 'include'` does not help, and sending
+  `kernel_info_request` first makes the later `execute_request` go unanswered, so don't). A live one greets within
+  0.25 s. So `sageCell` drops a try that is silent for 2.5 s and starts a fresh kernel, up to 8 times; once anything
+  was heard, only the 3 minute limit ends the wait, and a started run is never repeated. To test against the real
+  server use the built-in browser on Alon's computer (the sandbox cannot reach it).
+- **Build stamp** (2026-12-09): `build.py` puts "Build <date> · <6 hex of the sources' hash>" at the top of the About
+  drawer (same for the site page and the artifact). The site footer's version counts website changes only.
 - **Compute elsewhere layout** (Alon, 2026-12-08): the Sage actions sit in one row under the code (Run in Sage, Open in
   SageMathCell, Copy), each explained in a line beneath. Where the code certifies (Z, SOLUTIONS line), Run in Sage checks
   Sage's list; pasting output by hand is folded into "Ran it elsewhere? Paste Sage's output for the Analyzer to check"

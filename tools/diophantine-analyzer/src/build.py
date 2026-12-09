@@ -10,6 +10,17 @@ site = '--site' in sys.argv[1:]
 rd = lambda p: open(os.path.join(here, p)).read()
 t, e, a = rd('app.html'), rd('engine.js').replace("if (typeof module !== 'undefined') module.exports = makeEngine;", ''), rd('app.js')
 assert '</script' not in e and '</script' not in a
+# Build stamp, shown at the top of the About drawer: the date the sources last changed and a short hash of them, so
+# anyone can tell which build a page is (the site's footer version counts changes to the website, not to this applet).
+import hashlib, subprocess, datetime
+srcs = ['app.html', 'engine.js', 'app.js']
+def _git(*c):
+    try: return subprocess.run(['git', *c], cwd=here, capture_output=True, text=True).stdout.strip()
+    except Exception: return ''
+day = datetime.date.today().isoformat() if _git('status', '--porcelain', '--', *srcs) else (_git('log', '-1', '--format=%cs', '--', *srcs) or datetime.date.today().isoformat())
+stamp = day + ' · ' + hashlib.sha256((t + e + a).encode()).hexdigest()[:6]
+assert t.count('<!--__BUILD__-->') == 1
+t = t.replace('<!--__BUILD__-->', stamp); print('build', stamp)
 data = os.path.join(here, '..', 'data')
 def load(f): return json.load(gzip.open(f, 'rt') if f.endswith('.gz') else open(f))
 mfiles = [f for f in os.listdir(data) if f.startswith('mordell') and (f.endswith('.json') or f.endswith('.json.gz'))]
