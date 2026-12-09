@@ -82,8 +82,9 @@ Outside claude.ai the page is not sandboxed, so it can embed a SageMathCell cell
 user's click ("Run in Sage"), one curve or equation at a time: elliptic curves beyond the table (and the unsettled
 k), cubic Thue equations, quartic genus 1, wherever `codeFor` already writes Sage code. Verify every returned point
 as with paste-back, and save results to the log so later visitors get them without Sage. Never auto-run per
-analysis or in bulk: SageMathCell is a free best-effort service; its raw `/service` and `/kernel` endpoints are not
-for third-party scripts (403/CORS reports on the sage-cell list). The page must still give its own answer if Sage
+analysis or in bulk: SageMathCell is a free best-effort service. (As built, 2026-12-09: the page speaks the embedded
+cell's own protocol, `/kernel` plus SockJS, without loading the 1 MB embed script; `/service` has no CORS. See
+"Run in Sage" below.) The page must still give its own answer if Sage
 is slow or down. "Ask Claude" needs a different route there (the `sample` capability exists only in claude.ai):
 an API key behind a small server.
 
@@ -599,12 +600,19 @@ claude.ai artifact BTXJe89csxjQn6W7E3kPcr; cases and harness in the project file
   coefficient, x' = −B/a − x a positive integer; the fundamental region (g(y, z) = F(y, y, z) ≥ 0 and the vertex
   condition) is bounded by coefficient signs after z = Z + t, y = z + s, then searched exactly. "None" only when no
   fundamental solution exists ((x + y + z)² = 7xyz). Not replayed separately.
-- **Run in Sage** (Alon approved 2026-12-07): the certify box POSTs the generated Sage code to
-  https://sagecell.sagemath.org/service (form fields code, accepted_tos) on click only and certifies from its SOLUTIONS
-  line (cited basis, every solution re-verified). PARI's [[a, b], …] output is read. Equations already in long
-  Weierstrass form get `integral_points(both_signs=True)` code. Untested against the live server (the sandbox cannot
-  reach it, and passagemath could not be installed here); if the artifact's sandbox blocks the request, the message
-  says to use Open in SageMathCell and paste.
+- **Run in Sage** (Alon approved 2026-12-07; transport fixed 2026-12-09): on click only, the generated Sage code runs
+  on sagecell.sagemath.org and the certify box certifies from its SOLUTIONS line (cited basis, every solution
+  re-verified). PARI's [[a, b], …] output is read. Equations already in long Weierstrass form get
+  `integral_points(both_signs=True)` code. Transport (`sageCell` in app.js): SageMathCell's one-shot `/service`
+  endpoint sends no `Access-Control-Allow-Origin`, so a page on another site can never read its answer; that is why
+  Alon's first live try (y² + xy + y = x³ − 19x + 26) said "blocked or offline". The page now does what SageMathCell's
+  own embedded cells do: POST `/kernel` (accepted_tos=true; this one allows other origins) returns a kernel id, then
+  a SockJS websocket `wss://sagecell.sagemath.org/sockjs/<3 digits>/<random>/websocket` carries Jupyter messages
+  framed `["<kernel id>/channels,<json>"]`; stdout comes as `stream` messages and the run ends at `status: idle`. A
+  plain websocket to `/kernel/<id>/channels` is refused (1006). Verified live from affinemess.com on 2026-12-09 (the
+  curve above: 10 integral points in about a second). Tests mock it with `tests/sagecell_mock.{js,py}`. The claude.ai
+  artifact's sandbox blocks outside connections, so there the button fails with a message that says so and points to
+  affinemess.com; Open in SageMathCell and paste-back work everywhere.
 - **Compute elsewhere layout** (Alon, 2026-12-08): the Sage actions sit in one row under the code (Run in Sage, Open in
   SageMathCell, Copy), each explained in a line beneath. Where the code certifies (Z, SOLUTIONS line), Run in Sage checks
   Sage's list; pasting output by hand is folded into "Ran it elsewhere? Paste Sage's output for the Analyzer to check"

@@ -57,12 +57,8 @@ async def main():
         ctx = await br.new_context(viewport={'width': 1280, 'height': 900})
         if os.path.exists(KATEX): await ctx.route('https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js', lambda r: r.fulfill(path=KATEX, content_type='text/javascript'))
         if SAGE:
-            from urllib.parse import parse_qs
-            async def cell(route):
-                code = parse_qs(route.request.post_data or '').get('code', [''])[0]
-                ans = await asyncio.get_running_loop().run_in_executor(None, local_sagecell.run, code)
-                await route.fulfill(status=200, content_type='application/json', body=json.dumps(ans), headers={'Access-Control-Allow-Origin': '*'})
-            await ctx.route('https://sagecell.sagemath.org/service', cell)
+            from sagecell_mock import mock_sagecell
+            await mock_sagecell(ctx, lambda code: asyncio.get_running_loop().run_in_executor(None, local_sagecell.run, code))
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(os.environ.get('BENCH_URL', 'http://localhost:8765/build/index.html')); await pg.wait_for_timeout(1200)
         await pg.click(f'[data-sec="{SEC}"]')

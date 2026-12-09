@@ -9956,6 +9956,53 @@ function expoElsewhere() {
 }
 
 /* ---------------- compute elsewhere ---------------- */
+// SageMathCell, spoken to the way its own embedded cells do. Its one-shot /service endpoint sends no CORS header, so a
+// page on another site can post to it but never read the answer (Alon's first live try, 2026-12-09). POST /kernel
+// (which does allow other sites) starts a kernel; one SockJS websocket then carries Jupyter messages, each prefixed
+// "<kernel id>/channels,". Resolves { success, stdout, stderr }; rejects when the server cannot be reached
+// (err.name === 'AbortError' when it ran out of time). On click only, one computation at a time.
+const SAGECELL = 'https://sagecell.sagemath.org/';
+function sageCell(code, ms = 180000) {
+  return new Promise((resolve, reject) => {
+    let ws = null, over = false, opened = false, out = '', errText = '', failed = false;
+    const end = (f, v) => { if (over) return; over = true; clearTimeout(timer); try { if (ws) ws.close(); } catch (_) {} f(v); };
+    const timer = setTimeout(() => end(reject, Object.assign(new Error('timed out'), { name: 'AbortError' })), ms);
+    const word = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijklmnopqrstuvwxyz012345'[b & 31]).join('');
+    fetch(SAGECELL + 'kernel', { method: 'POST', body: new URLSearchParams({ accepted_tos: 'true' }) }).then(r => r.json()).then(k => {
+      if (over) return; if (!k || !k.id) throw new Error('no kernel');
+      const id = 'run-' + word(8), pre = k.id + '/channels,';
+      ws = new WebSocket(SAGECELL.replace(/^http/, 'ws') + 'sockjs/' + (100 + Math.floor(Math.random() * 900)) + '/' + word(8) + '/websocket');
+      ws.onerror = () => end(reject, new Error('websocket'));
+      ws.onclose = () => { if (!opened) end(reject, new Error('websocket')); else end(resolve, { success: false, stdout: out, stderr: errText + (errText && !errText.endsWith('\n') ? '\n' : '') + 'SageMathCell stopped before the computation finished (it may have hit its time limit).' }); };
+      ws.onmessage = e => {
+        const d = String(e.data);
+        if (d === 'o') { // SockJS: the connection is open
+          opened = true;
+          ws.send(JSON.stringify([pre + JSON.stringify({ header: { msg_id: id, username: '', session: word(8), msg_type: 'execute_request', version: '5.0' }, parent_header: {}, metadata: {}, channel: 'shell', content: { code, silent: false, store_history: false, user_expressions: {}, allow_stdin: false } })]));
+          return;
+        }
+        if (d[0] !== 'a') return; // 'h' is a heartbeat, 'c' a close notice (onclose follows)
+        let frames; try { frames = JSON.parse(d.slice(1)); } catch (_) { return; }
+        for (const f of frames) {
+          let m; try { m = JSON.parse(String(f).slice(String(f).indexOf(',') + 1)); } catch (_) { continue; }
+          const t = m && m.header && m.header.msg_type, c = (m && m.content) || {};
+          if (!t || !m.parent_header || m.parent_header.msg_id !== id) continue;
+          if (t === 'stream') { if (c.name === 'stdout') out += c.text || ''; else errText += c.text || ''; }
+          else if (t === 'error') { failed = true; errText += (errText && !errText.endsWith('\n') ? '\n' : '') + (c.ename || 'Error') + ': ' + (c.evalue || '') + '\n'; }
+          else if (t === 'execute_reply' && c.status && c.status !== 'ok') failed = true;
+          else if (t === 'status' && c.execution_state === 'idle') end(resolve, { success: !failed, stdout: out, stderr: errText });
+          else if (t === 'status' && c.execution_state === 'dead') end(resolve, { success: false, stdout: out, stderr: errText + 'SageMathCell stopped before the computation finished (it may have hit its time limit).' });
+        }
+      };
+    }).catch(err => end(reject, err));
+  });
+}
+// What to say when SageMathCell could not be reached. On claude.ai the artifact's sandbox blocks every outside connection.
+function sageUnreachable(err) {
+  if (err && err.name === 'AbortError') return 'SageMathCell did not answer in time.';
+  const h = location.hostname;
+  return /(^|\.)affinemess\.com$/.test(h) || h === 'localhost' || h === '127.0.0.1' ? 'Could not reach SageMathCell (the server may be down, or your network blocks it).' : 'This copy of the Analyzer runs inside claude.ai, which does not let it connect to SageMathCell; Run in Sage works on affinemess.com.';
+}
 function sagecellUrl(code) { return 'https://sagecell.sagemath.org/?lang=sage&c=' + encodeURIComponent(code); }
 function certDoneHtml(c) {
   const n = Array.isArray(c.values) ? c.values.length : 0;
@@ -9991,10 +10038,7 @@ async function runCnSage() { // the congruent number card: rank and a triangle f
   const fail = msg => { I.sage = { state: 'error', msg }; };
   I.sage = { state: 'running' }; renderAll();
   try {
-    const body = new URLSearchParams({ code: cnSageCode(I), accepted_tos: 'true' });
-    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 180000);
-    const r = await fetch('https://sagecell.sagemath.org/service', { method: 'POST', body, signal: ctl.signal }); clearTimeout(timer);
-    const j = await r.json(); if (runId !== S.runId || S.cong !== I) return;
+    const j = await sageCell(cnSageCode(I)); if (runId !== S.runId || S.cong !== I) return;
     const out = String(j.stdout || ''), rk = out.match(/^RANK (\d+) (proven|lfunction)/m), rb = out.match(/^RANK_BOUNDS (\d+) (\d+)/m), tr = out.match(/^TRIANGLE (\S+) (\S+) (\S+)/m);
     if (!j.success && !rk) fail('Sage reported an error: ' + String((j.stderr || j.stdout || '').split('\n').filter(Boolean).slice(-1)[0] || 'unknown').slice(0, 200));
     else if (!rk && rb) fail(`Sage could not prove the rank: mwrank's descent was inconclusive and the L-function did not settle it either. It shows only ${rb[1]} ≤ rank ≤ ${rb[2]}.`);
@@ -10007,7 +10051,7 @@ async function runCnSage() { // the congruent number card: rank and a triangle f
         if (ok) { if (!I.tri) { I.tri = ok; I.verdict = 'congruent'; } } else I.sage.bad = true; }
       else if (I.sage.rank === 0 && !I.tri) I.verdict = 'not-sage'; // both ways of computing the rank are proofs
     }
-  } catch (err) { if (runId !== S.runId) return; fail('Could not reach SageMathCell from here (' + (err.name === 'AbortError' ? 'timed out' : 'blocked or offline') + '). Use Open in SageMathCell under Compute elsewhere.'); }
+  } catch (err) { if (runId !== S.runId) return; fail(sageUnreachable(err) + ' Open in SageMathCell, under Compute elsewhere, still works.'); }
   allSolutions.memo = null; renderAll(); plotFit();
 }
 function sageBlock(P, code, noCert) { // Sage code with all its actions in one row, each explained in a line under it
@@ -10028,13 +10072,10 @@ async function runSagePlain() {
   const code = S.code && S.code.sage; if (!code || (S.sageRun && S.sageRun.code === code && S.sageRun.state === 'running')) return; const runId = S.runId;
   const R = S.sageRun = { code, state: 'running' }; renderElsewhere();
   try {
-    const body = new URLSearchParams({ code, accepted_tos: 'true' });
-    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 180000);
-    const r = await fetch('https://sagecell.sagemath.org/service', { method: 'POST', body, signal: ctl.signal }); clearTimeout(timer);
-    const j = await r.json();
+    const j = await sageCell(code);
     R.out = String(j.stdout || '') + (j.success ? '' : String(j.stderr || ''));
     if (j.success) R.state = 'done'; else Object.assign(R, { state: 'error', msg: 'Sage reported an error; its output is below.' });
-  } catch (err) { Object.assign(R, { state: 'error', msg: 'Could not reach SageMathCell from here (' + (err.name === 'AbortError' ? 'timed out' : 'blocked or offline') + '). Use Open in SageMathCell instead.' }); }
+  } catch (err) { Object.assign(R, { state: 'error', msg: sageUnreachable(err) + ' Open in SageMathCell still works.' }); }
   if (runId === S.runId && S.sageRun === R) renderElsewhere();
 }
 async function runInSage() { // SageMathCell's stateless service: POST the code, read stdout (on click only)
@@ -10042,15 +10083,12 @@ async function runInSage() { // SageMathCell's stateless service: POST the code,
   const code = S.code && S.code.sage; if (!code) return; const runId = S.runId;
   btn.disabled = true; say('Running in SageMathCell (this can take a minute)…');
   try {
-    const body = new URLSearchParams({ code, accepted_tos: 'true' });
-    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 180000);
-    const r = await fetch('https://sagecell.sagemath.org/service', { method: 'POST', body, signal: ctl.signal }); clearTimeout(timer);
-    const j = await r.json(); if (runId !== S.runId) return;
+    const j = await sageCell(code); if (runId !== S.runId) return;
     if (!j.success) { say('Sage reported an error: ' + String((j.stderr || j.stdout || '').split('\n').filter(Boolean).slice(-1)[0] || 'unknown').slice(0, 200), true); btn.disabled = false; return; }
     const out = String(j.stdout || ''); const line = out.split('\n').find(l => l.startsWith('SOLUTIONS'));
     if (!line) { say('Sage ran, but printed no SOLUTIONS line (it may have hit its time limit).', true); btn.disabled = false; return; }
     const pl = out.split('\n').find(l => l.startsWith('PROBLEM')); $('#sageOut').value = line + (pl ? '\n' + pl : ''); await certifyFromSage();
-  } catch (err) { if (runId !== S.runId) return; say('Could not reach SageMathCell from here (' + (err.name === 'AbortError' ? 'timed out' : 'blocked or offline') + '). Use Open in SageMathCell and paste the SOLUTIONS line.', true); }
+  } catch (err) { if (runId !== S.runId) return; say(sageUnreachable(err) + ' Open in SageMathCell still works: run the code there and paste its SOLUTIONS line.', true); }
   const b2 = $('#runSage'); if (b2) b2.disabled = false;
 }
 async function certifyFromSage() {

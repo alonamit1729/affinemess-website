@@ -10,6 +10,8 @@
 import asyncio, json, os, re, sys
 from urllib.parse import parse_qs
 from playwright.async_api import async_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sagecell_mock import mock_sagecell
 here = os.path.dirname(os.path.abspath(__file__))
 URL = os.environ.get('BENCH_URL', 'file://' + os.path.join(here, '..', 'build', 'index.html'))
 KATEX = os.path.join(here, '..', '..', '..', 'quora', 'katex')
@@ -21,11 +23,9 @@ def ok(c, msg):
     if not c: fails += 1
     print('ok  ' if c else 'FAIL', msg)
 
-async def sage(route):
-    code = parse_qs(route.request.post_data or '').get('code', [''])[0]
+def sage(code):
     m = re.search(r'print\("(PROBLEM [a-z0-9]+)"\)', code)
-    out = f'SOLUTIONS {TEN}\n' + (m.group(1) + '\n' if m else '')
-    await route.fulfill(status=200, content_type='application/json', body=json.dumps({'success': True, 'stdout': out}))
+    return {'success': True, 'stdout': f'SOLUTIONS {TEN}\n' + (m.group(1) + '\n' if m else '')}
 
 async def settle(pg):
     st = None
@@ -43,7 +43,7 @@ async def main():
         pg = await (await b.new_context(viewport={'width': 1280, 'height': 900})).new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.route('**/ajax/libs/KaTeX/0.16.11/**', lambda r: r.fulfill(path=os.path.join(KATEX, r.request.url.split('/KaTeX/0.16.11/')[1])))
-        await pg.route('https://sagecell.sagemath.org/service', sage)
+        await mock_sagecell(pg, sage)
         await pg.goto(URL); await pg.wait_for_timeout(1200)
 
         # 1. Positive: the generated code proves the list, Run in Sage certifies it

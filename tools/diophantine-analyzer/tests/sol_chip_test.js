@@ -38,7 +38,7 @@ const chipInfo = `[...document.querySelectorAll('#solutions .sol')].map(e => { c
     await pg.close();
   }
   const pg = await br.newPage({ viewport: { width: 1440, height: 900 } }); pg.on('pageerror', e => errs.push(String(e)));
-  await pg.route('https://sagecell.sagemath.org/service', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ success: true, stdout: 'rank 1, proven by mwrank\ngenerator (-5 : 7 : 1)\n' }) }));
+  await require('./sagecell_mock.js')(pg, () => ({ success: true, stdout: 'rank 1, proven by mwrank\ngenerator (-5 : 7 : 1)\n' }));
   await pg.goto(URL); await pg.waitForTimeout(1500);
   await run(pg, 'y^2=x^3+174', 'Q');
   check(await pg.evaluate(`!!document.getElementById('runSagePlain') && !document.getElementById('runSage')`), 'Q: plain Run in Sage shown, no certify box');

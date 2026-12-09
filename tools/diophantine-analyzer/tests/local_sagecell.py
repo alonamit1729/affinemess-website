@@ -1,5 +1,5 @@
-# A stand-in for SageMathCell's stateless service (POST https://sagecell.sagemath.org/service, fields code and
-# accepted_tos; answer {"success", "stdout", "stderr"}), run on a local passagemath. Used by benchmark.py --sage
+# A local passagemath that answers like SageMathCell ({"success", "stdout", "stderr"}; tests/sagecell_mock.py speaks
+# its kernel protocol to the page and calls run() here). Used by benchmark.py --sage
 # to click Run in Sage the way a visitor would. Needs: pip install passagemath-schemes passagemath-eclib
 # passagemath-pari passagemath-flint passagemath-symbolics passagemath-repl
 #   python3 tests/local_sagecell.py < code.sage     (prints the JSON answer)
