@@ -1,6 +1,7 @@
 # Coverage benchmark. From tools/diophantine-analyzer:
 #   python3 src/build.py && (python3 -m http.server 8765 &) && python3 tests/benchmark.py [--sec 5] [--only 3,4] [--out results.json]
 #   [--rewrite swap|scale|rename]: the same problems rewritten without changing their solutions; any WRONG is a soundness bug
+#   [--no-ec]: without the curve database (data/ec; EC_DIR=<dir> answers from another copy, e.g. the full table)
 #   [--sage]: where the problem is not proven and the Analyzer offers Run in Sage (or the congruent-number card's), click
 #   it as a visitor would; SageMathCell is answered by a local passagemath (tests/local_sagecell.py). A problem proven
 #   that way scores SAGE ("proven with Run in Sage"), kept apart from SOLVED (proven in the browser). Alon, 2026-12-08.
@@ -58,6 +59,14 @@ async def main():
         br = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await br.new_context(viewport={'width': 1280, 'height': 900})
         if os.path.exists(KATEX): await ctx.route('https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js', lambda r: r.fulfill(path=KATEX, content_type='text/javascript'))
+        # the curve database: the page asks for it over the network; answer from EC_DIR (default data/ec, the small table;
+        # point it at a checkout of affinemess-ecdata for the full one). --no-ec: no table, as on a page that cannot reach it.
+        ecdir = os.environ.get('EC_DIR', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'ec'))
+        async def ec_route(r):
+            f = os.path.join(ecdir, r.request.url.rstrip('/').split('/')[-1])
+            if '--no-ec' in args or not os.path.exists(f): await r.fulfill(status=404, body='')
+            else: await r.fulfill(path=f, content_type='application/json' if f.endswith('.json') else 'application/gzip', headers={'access-control-allow-origin': '*'})
+        for pat in ('https://alonamit1729.github.io/affinemess-ecdata/*', 'https://affinemess.com/tools/diophantine-analyzer/data/ec/*'): await ctx.route(pat, ec_route)
         if SAGE:
             from sagecell_mock import mock_sagecell
             await mock_sagecell(ctx, lambda code: asyncio.get_running_loop().run_in_executor(None, local_sagecell.run, code))

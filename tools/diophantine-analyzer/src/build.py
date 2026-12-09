@@ -48,6 +48,10 @@ if os.path.exists(bm):
     rows = load(bm); keep = ['N', 'a2', 'a4', 'rank', 'proved', 'gens', 'torsion', 'torsion_order', 'smallest']
     a = a.replace('/*__BREMNER__*/null', json.dumps([{k: r[k] for k in keep if k in r} for r in rows], separators=(',', ':')))
     print('bremner table', len(rows), 'curves')
+ec = os.path.join(data, 'ec', 'manifest.json')
+if os.path.exists(ec):  # curve database (Cremona's tables): fetched one small file per curve; the artifact asks the site for it
+    a = a.replace('/*__ECDATA_URLS__*/null', json.dumps(['https://alonamit1729.github.io/affinemess-ecdata/', ('' if site else 'https://affinemess.com/') + 'tools/diophantine-analyzer/data/ec/']))
+    print('curve database:', json.load(open(ec))['curves'], 'curves, conductor below', json.load(open(ec))['conductor_below'])
 gc = os.path.join(data, 'gg-classification.json.gz')
 if os.path.exists(gc):  # Grechuk-Go classification lookup: fetched on the site, inlined (gzip, base64) in the artifact
     if site: a = a.replace('/*__GGCLASS_URL__*/null', json.dumps('tools/diophantine-analyzer/data/gg-classification.json.gz'))

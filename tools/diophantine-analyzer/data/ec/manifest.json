@@ -1,0 +1,17 @@
+{
+ "source": "J. E. Cremona's elliptic curve database (github.com/JohnCremona/ecdata), the source of the LMFDB's curves of conductor below 500000",
+ "conductor_below": 10000,
+ "curves": 64687,
+ "shards": 43,
+ "hash": "fnv1a32(ainvs joined by commas) mod shards",
+ "row": [
+  "lmfdb_label",
+  "rank",
+  "rank_proven",
+  "analytic_rank",
+  "torsion_structure",
+  "generators",
+  "sha_an",
+  "integral_x"
+ ]
+}

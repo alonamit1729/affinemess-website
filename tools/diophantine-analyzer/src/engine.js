@@ -5911,12 +5911,15 @@ function cubicPoints(F, B) {
   return out.sort((p, q) => hT(p) - hT(q) || neg(p) - neg(q));
 }
 function cubicAnalysis(F, opts = {}) {
-  const pts = cubicPoints(F, opts.B || 14);
+  let pts = cubicPoints(F, opts.B || 14);
   for (const p of opts.extra || []) { const q = primT(p); if (fEval(F, q) === 0n && !pts.some(r => peqT(r, q))) pts.push(q); }
+  if (opts.first && opts.first.length) { // points to consider first when choosing a basis (generators from the curve database)
+    const fs = []; for (const p of opts.first) { const q = primT(p); if (fEval(F, q) === 0n && !fs.some(r => peqT(r, q))) fs.push(q); }
+    pts = [...fs, ...pts.filter(p => !fs.some(r => peqT(r, p)))]; }
   if (!pts.length) return { pts: [] };
   // origin: a rational flex if one is known (a point at infinity first), else a point at infinity, else the smallest point
   const flexes = pts.filter(p => isFlex(F, p)); const atInf = pts.filter(p => p[2] === 0n);
-  const O = flexes.find(p => p[2] === 0n) || flexes[0] || atInf[0] || pts[0];
+  const O = opts.O || flexes.find(p => p[2] === 0n) || flexes[0] || atInf[0] || pts[0];
   const W = cubicWeierstrass(F, O); if (!W) return { pts, O, fail: 'weierstrass' };
   const Gp = cubicGroup(F, O);
   const tors = W.E.disc ? shTorsion(W.E.A, W.E.B) : null;
@@ -5968,10 +5971,33 @@ function cubicReport(P, opts = {}) {
     if (p[2] === 0n) return null; const v = new Array(nv).fill('0'); v[cf.idx[0]] = rstr(R(p[0], p[2])); v[cf.idx[1]] = rstr(R(p[1], p[2])); return v; };
   const fromUser = v => { const r = v.map(s => rParse(s)); if (cf.homog) { const den = cf.idx.reduce((l, i) => blcm(l, r[i].d), 1n); return cf.idx.map(i => r[i].n * (den / r[i].d)); } const a = r[cf.idx[0]], b = r[cf.idx[1]]; const den = blcm(a.d, b.d); return [a.n * (den / a.d), b.n * (den / b.d), den]; };
   const extra = []; for (const v of opts.extra || []) { try { extra.push(fromUser(v)); } catch (e) { /* skip */ } }
-  const an = cubicAnalysis(cf.F, { extra, ms: opts.ms || 1500, B: opts.B || 12 });
+  let an = cubicAnalysis(cf.F, { extra, ms: opts.db ? 1 : opts.ms || 1500, B: opts.B || 12 }); // with a database row the analysis is redone below, generators first
   const out = { smooth: true, homog: cf.homog, idx: cf.idx, npts: an.pts.length };
   if (!an.pts.length) return Object.assign(out, { noPoint: true });
   if (!an.W) return Object.assign(out, { fail: true });
+  /* opts.db: this curve's row in the curve database (Cremona's tables, as in the LMFDB), found by its minimal model.
+     Nothing in it is trusted blindly: every generator and integral point is checked on the minimal model and carried
+     back to the cubic, exactly. What cannot be rechecked here (the rank, that the generators generate, that the list of
+     integral points is complete) is reported as cited. The generators go first when a basis is chosen. */
+  let db = null;
+  if (opts.db && Array.isArray(opts.db.row) && opts.db.key === [an.W.E.min.a1, an.W.E.min.a2, an.W.E.min.a3, an.W.E.min.a4, an.W.E.min.a6].join(',')) {
+    const m0 = an.W.E.min, row = opts.db.row, W0 = an.W;
+    const onMin = (X, Y) => { const L = radd(radd(rmul(Y, Y), rmul(rmul(R(m0.a1), X), Y)), rmul(R(m0.a3), Y)), Rr = radd(radd(radd(rmul(rmul(X, X), X), rmul(R(m0.a2), rmul(X, X))), rmul(R(m0.a4), X)), R(m0.a6)); return L.n === Rr.n && L.d === Rr.d; };
+    db = { label: String(row[0]), conductor: String(row[0]).split('.')[0], rank: row[1], rankProven: !!row[2], arank: row[3], tors: (row[4] || []).map(String), sha: row[6], gens: [], intpts: [], gensOk: true, intOk: true };
+    for (const g of row[5] || []) { let X, Y, c = null, okg = false;
+      try { const z = BigInt(g[2]); X = R(BigInt(g[0]), z * z); Y = R(BigInt(g[1]), z * z * z); // the tables write a point as [x, y, z] meaning (x/z^2, y/z^3)
+        okg = onMin(X, Y); if (okg) c = W0.fromMin([X, Y]); } catch (e) { okg = false; }
+      if (!okg || !c) db.gensOk = false;
+      db.gens.push({ min: okg ? [rstr(X), rstr(Y)] : null, c }); }
+    if (db.gens.length !== db.rank) db.gensOk = false;
+    for (const x0 of row[7] || []) { let x; try { x = BigInt(x0); } catch (e) { db.intOk = false; continue; }
+      const b = m0.a1 * x + m0.a3, f = x * x * x + m0.a2 * x * x + m0.a4 * x + m0.a6, D = b * b + 4n * f;
+      if (D < 0n) { db.intOk = false; continue; } const s = isqrt(D); if (s * s !== D || (s - b) % 2n !== 0n) { db.intOk = false; continue; }
+      for (const y of s === 0n ? [-b / 2n] : [(-b + s) / 2n, (-b - s) / 2n]) { let c = null; try { c = W0.fromMin([R(x), R(y)]); } catch (e) { c = null; }
+        if (!c) db.intOk = false; db.intpts.push({ min: [x.toString(), y.toString()], c }); } }
+    const first = db.gensOk ? db.gens.map(g => g.c) : [];
+    an = cubicAnalysis(cf.F, { extra, first, O: an.O, ms: opts.ms || 1500, B: opts.B || 12 });
+  }
   const W = an.W, Gp = an.Gp, m = W.E.min;
   const projStr = p => `[${p.join(' : ')}]`;
   const minStr = p => { const im = W.toMin(p); return im ? im.map(rstr) : null; };
@@ -5999,6 +6025,20 @@ function cubicReport(P, opts = {}) {
         gens.push({ user: u, how: combTex(1, c, t !== an.O), digits: dg, integral: !cf.homog && s[2] !== 0n && babs(s[2]) === 1n }); } }
     gens.sort((a, b) => a.digits - b.digits); }
   out.gens = gens.slice(0, 400);
+  if (db) {
+    // is the change of coordinates to the minimal model a polynomial map with integer coefficients? Then every integer
+    // point of the cubic lands on an integral point of the model, so the database's list bounds the integer solutions.
+    let intMap = false;
+    if (W.lin && !cf.homog && W.lin.T[0] === 0n && W.lin.T[1] === 0n && W.lin.T[2] !== 0n) {
+      const co = cs => [0, 1, 2].map(i => rdiv(radd(radd(rmul(cs[0], R(W.lin.l1[i])), rmul(cs[1], R(W.lin.l2[i]))), rmul(cs[2], R(W.lin.T[i]))), R(W.lin.T[2])));
+      intMap = [...co(W.lin.X), ...co(W.lin.Y)].every(v => v.d === 1n); }
+    const isInt = u => !!u && u.every(x => !x.includes('/'));
+    const basisIsDb = db.gensOk && an.basis.length === db.rank && db.gens.every(g => an.basis.some(b => peqT(b, primT(g.c))));
+    out.db = { label: db.label, conductor: db.conductor, rank: db.rank, rankProven: db.rankProven, arank: db.arank, tors: db.tors, sha: db.sha,
+      gensOk: db.gensOk, intOk: db.intOk, intMap, basisIsDb,
+      gens: db.gens.map(g => ({ min: g.min, user: g.c ? toUser(g.c) : null, proj: g.c ? projStr(g.c) : null, label: g.c ? label.get(primT(g.c).join(',')) || null : null })),
+      intpts: db.intpts.map(q => { const u = q.c ? toUser(q.c) : null; return { min: q.min, user: u, integral: isInt(u) }; }) };
+  }
   return out;
 }
 function detF(M) { const n = M.length; const A = M.map(r => r.slice()); let d = 1; for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r; if (Math.abs(A[p][c]) < 1e-15) return 0; if (p !== c) { [A[p], A[c]] = [A[c], A[p]]; d = -d; } d *= A[c][c]; for (let r = c + 1; r < n; r++) { const f = A[r][c] / A[c][c]; for (let k = c; k < n; k++) A[r][k] -= f * A[c][k]; } } return d; }

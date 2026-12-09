@@ -3,6 +3,35 @@ const DE = makeEngine();
 const BREMNER = /*__BREMNER__*/null; // Mordell-Weil data for the Bremner-Macleod curves E_N, N <= 200 (sage/bremner_table.py)
 let MT = /*__MORDELL__*/null; // proven integral points on y^2 = x^3 + k, 0 < |k| <= MT.N (Sage)
 const PARI_BASE = (b => { try { return b ? new URL(b, location.href).href : null; } catch (e) { return null; } })(/*__PARI_BASE__*/null); // where pari.js, pari.wasm.gz and am.gp live
+
+/* Elliptic curve lookup. The LMFDB's API sends no CORS header, so a page on another site cannot read it; the Analyzer
+   keeps its own copy of the LMFDB's source instead (Cremona's tables, built by sage/ecdata_build.py into data/ec/:
+   one small gzip file per group of curves, found by a hash of the minimal model). One file is fetched per analyzed
+   curve; nothing is sent to the LMFDB. See NOTES.md "Curve database". */
+const EC_URLS = /*__ECDATA_URLS__*/null; // directories holding a table (trailing slash), best first: the full one (its own repo,
+// alonamit1729/affinemess-ecdata, all conductors below 500000), then the small one in data/ec (below 10000)
+let EC_URL = null, EC_MAN = null, EC_TRIED = false; const EC_SHARDS = new Map();
+const ecHash = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h; };
+async function ecFetch(url, gz, ms) {
+  const ac = typeof AbortController === 'function' ? new AbortController() : null; const t = ac ? setTimeout(() => ac.abort(), ms) : null;
+  try { const r = await fetch(url, ac ? { signal: ac.signal } : undefined); if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await (gz ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json() : r.json()); }
+  finally { if (t) clearTimeout(t); }
+}
+// { status: 'hit', key, row, below } | { status: 'miss', below } (not among the curves of conductor < below) | { status: 'unavailable' }
+async function ecLookup(ainvs, ms = 6000) {
+  if (!EC_URLS || typeof DecompressionStream !== 'function' || typeof fetch !== 'function') return { status: 'unavailable' };
+  const key = ainvs.join(',');
+  try {
+    if (!EC_MAN && !EC_TRIED) { EC_TRIED = true; // the first table that answers is used for the rest of the visit
+      for (const u of EC_URLS) { try { const m = await ecFetch(u + 'manifest.json', false, ms); if (m && m.shards > 0 && m.conductor_below) { EC_MAN = m; EC_URL = u; break; } } catch (e) { /* next */ } } }
+    if (!EC_MAN) return { status: 'unavailable' };
+    const i = ecHash(key) % EC_MAN.shards;
+    if (!EC_SHARDS.has(i)) { if (EC_SHARDS.size > 8) EC_SHARDS.clear(); EC_SHARDS.set(i, await ecFetch(EC_URL + i + '.json.gz', true, ms)); }
+    const row = EC_SHARDS.get(i)[key];
+    return row ? { status: 'hit', key, row, below: EC_MAN.conductor_below } : { status: 'miss', below: EC_MAN.conductor_below };
+  } catch (e) { console.warn('curve database', e); return { status: 'unavailable' }; }
+}
 const MT_URL = /*__MORDELL_URL__*/null; // site build: the table is fetched (gzip) instead of inlined
 const GGC_B64 = /*__GGCLASS__*/null, GGC_URL = /*__GGCLASS_URL__*/null; // Grechuk–Go classification lookup (certs/make_classification.py)
 let GGC = null; // { rows: Map key -> 'id|method index[|x,y]', methods, lean }
@@ -642,7 +671,7 @@ function run() {
     S.P = P2; S.cls = DE.classify(P2);
   }
   const Pn = S.P; S.code = DE.codeFor(Pn, S.cls); S.famous = DE.matchFamous(Pn); S.split = Pn.eqs.length > 1 ? DE.splitBranches(Pn) : null; if (S.split) S.split.branches.forEach(b => { b.cls = DE.classify(b.sub); });
-  S.bqPending = null; S.sub = null; S.bm = null; S.bmJob = null; S.qdPending = false; S.qsPending = false; S.pg = DE.permGroup(Pn); try { S.idents = DE.matchIdentities(Pn); } catch (e) { S.idents = []; console.warn('identities', e); } S.egPending = Pn.domain === 'Z' && !!DE.unitFractionForm(Pn); S.cubicPending = cubicEligible(Pn); S.res.bqTimeout = null;
+  S.bqPending = null; S.ec = null; S.sub = null; S.bm = null; S.bmJob = null; S.qdPending = false; S.qsPending = false; S.pg = DE.permGroup(Pn); try { S.idents = DE.matchIdentities(Pn); } catch (e) { S.idents = []; console.warn('identities', e); } S.egPending = Pn.domain === 'Z' && !!DE.unitFractionForm(Pn); S.cubicPending = cubicEligible(Pn); S.res.bqTimeout = null;
   try { S.ggc = ggcLookup(S.P); } catch (e) { S.ggc = null; console.warn('classification', e); }
   try { S.cong = congruentInfo(S.P); } catch (e) { S.cong = null; console.warn('congruent', e); }
   if (S.cong && S.code) S.code = Object.assign({}, S.code, { sage: cnSageCode(S.cong), magma: cnMagmaCode(S.cong), about: CN_ABOUT });
@@ -662,6 +691,13 @@ function run() {
       if (S.cubicPending) { // smooth plane cubic: Weierstrass model, torsion, orders, rank estimate (in the worker)
         let out = null; try { out = await jobs.run('cubic', P, { ms: 3000 }); } catch (e) { if (e.message === 'cancelled') throw e; console.warn('cubic', e); }
         if (id !== S.runId) return; S.cubicPending = false; S.res.cubic = out; cubicApply(P); renderAll(); plotDraw();
+        if (out && out.min && EC_URLS) { // the curve database: one small file from the Analyzer's own copy; then recheck its points here
+          S.ec = { status: 'pending' }; renderAll();
+          const L = await ecLookup(out.min.a); if (id !== S.runId) return; if (L.status === 'hit') L.busy = true; S.ec = L;
+          if (L.status === 'hit') { let o2 = null; try { o2 = await jobs.run('cubic', P, { ms: 3000, db: { key: L.key, row: L.row } }); } catch (e) { if (e.message === 'cancelled') throw e; console.warn('cubic+db', e); }
+            if (id !== S.runId) return; L.busy = false; if (o2 && o2.points) { S.res.cubic = o2; cubicApply(P); } }
+          renderAll(); plotFit();
+        }
       }
       if (!S.res.cubic && P.domain === 'Z' && P.eqs.length === 1 && (S.cons.positive || S.cons.nonzero) && !(S.res.complete && (S.res.complete.final || S.res.complete.verdict))) { // x^2, y^2 in place of x, y: maybe a cubic form
         const g = P.vars.map((_, i) => { let d = 0; for (const t of P.eqs[0].terms) { let a = t.e[i], b = d; while (b) [a, b] = [b, a % b]; d = a; } return d; });
@@ -745,7 +781,7 @@ function run() {
           if (fam) { const C = S.res.complete || (S.res.complete = {}); try { familyApply(P, C, fam); } catch (e) { console.warn('family text', e); } renderAll(); plotFit(); } } }
       const cu = S.res.cubic; if (cu && cu.points && S.res.search && S.res.search.solutions) { // feed the search's points to the group-law analysis
         const known = new Set(cu.points.filter(q => q.user).map(q => q.user.join(','))); const extra = S.res.search.solutions.filter(v => !known.has(v.join(',')));
-        if (extra.length) { const out = await jobs.run('cubic', P, { ms: 1500, extra: extra.slice(0, 40) }); if (id !== S.runId) return; if (out && out.points) { S.res.cubic = out; cubicApply(P); renderAll(); plotFit(); } }
+        if (extra.length) { const out = await jobs.run('cubic', P, { ms: 1500, extra: extra.slice(0, 40), db: S.ec && S.ec.status === 'hit' ? { key: S.ec.key, row: S.ec.row } : undefined }); if (id !== S.runId) return; if (out && out.points) { S.res.cubic = out; cubicApply(P); renderAll(); plotFit(); } }
       }
     } catch (e) { if (e.message !== 'cancelled') { S.res.jobError = e.message; S.res.searching = false; renderAll(); } }
   })();
@@ -2635,11 +2671,13 @@ function verdict() { const v = verdict1(); const C0 = S.res && S.res.complete;
 /* what a verdict rests on: 'verified' (proved by the Analyzer's own computation), 'cited' (a published proof or an outside
    computation), 'searched' (no proof: a search up to a bound) */
 const MORDELL_RELIES = 'the table of integral points on Mordell curves $y^2 = x^3 + k$, computed in Sage (Mordell–Weil bases by mwrank, integral points by elliptic logarithms)';
+const EC_RELIES = "cited data: J. E. Cremona's database of elliptic curves over $\\mathbb{Q}$ of conductor below 500000, the source of the LMFDB's pages (ranks by modular symbols and descent, generators by mwrank or Heegner points, integral points by elliptic logarithms, computed there with two independent programs)";
 const famRelies = f => `the published results on ${f.name.replace(/\s+/g, ' ').trim().replace(/^The /, 'the ')} (references in its card below)`;
 function reliesOf(v) {
   if (v.relies) return v.relies;
   const C = S.res && S.res.complete;
   if (v.basis === 'cited' && C && /Sage table/.test(C.src || '')) return [MORDELL_RELIES];
+  if (v.basis === 'cited' && C && /curve database/.test(C.src || '')) return [EC_RELIES];
   return [];
 }
 // the headline: proven by the Analyzer (every step computed by it), proven relying on cited results, or not proven
@@ -2653,7 +2691,7 @@ function basisLabel(v) {
 function basisOf(v) {
   if (v.b === 'partial') return 'searched';
   if (v.b === 'open') return 'cited';
-  if (v.b === 'none' || v.b === 'complete' || v.b === 'finite' || v.b === 'infinite') { const C = S.res && S.res.complete; return C && (C.final || C.verdict === 'infinite') && /Sage table/.test(C.src || '') ? 'cited' : 'verified'; }
+  if (v.b === 'none' || v.b === 'complete' || v.b === 'finite' || v.b === 'infinite') { const C = S.res && S.res.complete; return C && (C.final || C.verdict === 'infinite') && /Sage table|curve database/.test(C.src || '') ? 'cited' : 'verified'; }
   return '';
 }
 const BASIS_LABEL = { verified: GLOSSARY['basis-verified'].tag, cited: GLOSSARY['basis-cited'].tag, searched: GLOSSARY['basis-searched'].tag, conditional: GLOSSARY['basis-conditional'].tag };
@@ -2926,7 +2964,7 @@ async function downloadCard() {
 function cubicEligible(P) {
   if (P.eqs.length !== 1 || P.eqs[0].deg !== 3) return false;
   const cl = S.cls; if (!cl) return false;
-  if (cl.fam.some(f => f.id === 'mordell') && MT) return false; // the Mordell table already has the whole story
+  { const mo = cl.fam.find(f => f.id === 'mordell'); if (mo && MT && (MT.d[String(mo.data.k)] || !EC_URLS)) return false; } // the Mordell table already has the whole story; a k outside it may be in the curve database
   const cf = DE.curveForm(P); if (!cf) return false;
   const pc = cl.fam.find(f => (f.id === 'planecurve' || f.id === 'homog') && f.data);
   return pc ? !!pc.data.cubic : !!DE.smoothCheck(cf.F, 3).smooth;
@@ -2960,22 +2998,31 @@ function powCubicApply(P, P2, g, c) { // the reduced equation (u = x^g) is a ter
   Object.assign(C, { final: true, verdict: 'none', solutions: [], src: viaDesc ? undefined : 'Sage table',
     cert: `The equation involves ${subs.length === 1 ? 'its variable' : 'these variables'} only through ${subs.join(', ')}; calling ${subs.length === 1 ? 'that power' : 'each power'} by its variable's name turns it into the cubic form $${T2}$, and a solution of the equation gives a solution of it with every coordinate ${S.cons.positive ? 'positive' : 'nonzero'}. That cubic defines a smooth curve with a rational point, an elliptic curve whose rank is 0 (${viaDesc ? 'by a 2-isogeny descent' : `isomorphic over $\\mathbb{Q}$ to $y^2 = x^3 ${mtK < 0n ? '-' : '+'} ${mtK < 0n ? -mtK : mtK}$${mtIsoText(mtL)}`}), so its rational points are the torsion points: up to sign ${pts.map(q => '$(' + q.join(', ') + ')$').join(', ')}. Every integer solution of the cubic is a multiple of one of them, and ${S.cons.positive ? 'no multiple has all coordinates positive' : 'each has a zero coordinate'}. So there are no solutions.` });
 }
+// the database row for this curve, when it can back a verdict: the rank is marked proven there, its points checked out here,
+// and it does not contradict what the Analyzer computed itself (a point of infinite order on a "rank 0" curve, another torsion order)
+function ecUsable(c) {
+  const d = c && c.db; if (!d || !d.rankProven || !d.gensOk || d.conflict) return null;
+  if (d.rank === 0 && c.rankLB) { d.conflict = 'the Analyzer found a point of infinite order, the database says rank 0'; return null; }
+  if (c.tors && c.tors.pts) { const n = d.tors.reduce((a, x) => a * Number(x), 1); if (n !== c.tors.pts.length + 1) { d.conflict = 'the torsion orders differ'; return null; } }
+  return d;
+}
 function cubicApply(P) { // verdicts and extra solutions from the group law
   const c = S.res.cubic; if (!c || !c.points) return;
   const anyCons = Object.values(S.cons).some(Boolean);
   const ok = v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } };
   const mtK = mordellKOf(c); const mtL = mtRowFor(mtK), mtRow = mtL.row;
   const tabRank0 = !!(mtRow && mtRow[0] === 0);
-  if (!c.rankLB && c.homog && c.tors && c.tors.pts && ((c.descent && c.descent.rank === 0) || tabRank0)) { // ternary cubic form, rank 0: finitely many projective points
+  const db = ecUsable(c); const dbRank0 = !!(db && db.rank === 0);
+  if (!c.rankLB && c.homog && c.tors && c.tors.pts && ((c.descent && c.descent.rank === 0) || tabRank0 || dbRank0)) { // ternary cubic form, rank 0: finitely many projective points
     const C = S.res.complete || (S.res.complete = {}); if (C.final || C.verdict) return;
     const prim = v => { const b = v.map(x => BigInt(x)); const gg = (a, x) => { a = a < 0n ? -a : a; x = x < 0n ? -x : x; while (x) [a, x] = [x, a % x]; return a; }; const g = b.reduce(gg, 0n) || 1n; return b.map(x => (x / g).toString()); };
     const neg = v => v.map(x => (x.startsWith('-') ? x.slice(1) : x === '0' ? '0' : '-' + x));
     const pts = []; for (const u of [c.O.user, ...c.tors.pts.map(t => t.user)]) { if (!u || u.every(x => x === '0')) continue; const q = prim(u); if (!pts.some(r => r.join() === q.join() || r.join() === neg(q).join())) pts.push(q); }
-    const viaTab = !(c.descent && c.descent.rank === 0);
-    const rankWhy = viaTab ? `Its Weierstrass model is isomorphic over $\\mathbb{Q}$ to the Mordell curve $y^2 = x^3 ${mtK < 0n ? '-' : '+'} ${mtK < 0n ? -mtK : mtK}$ (it has $j = 0$)${mtIsoText(mtL)} (Mordell–Weil bases by mwrank)` : 'A 2-isogeny descent (see the elliptic-curve card) proves its rank is 0';
+    const viaDb = !(c.descent && c.descent.rank === 0) && !tabRank0, viaTab = !(c.descent && c.descent.rank === 0) && !viaDb;
+    const rankWhy = viaDb ? `Its minimal Weierstrass model is the curve ${db.label} of Cremona's database (the source of the LMFDB's page for it), where its rank is 0, proven there by modular symbols (cited, not rechecked by the Analyzer)` : viaTab ? `Its Weierstrass model is isomorphic over $\\mathbb{Q}$ to the Mordell curve $y^2 = x^3 ${mtK < 0n ? '-' : '+'} ${mtK < 0n ? -mtK : mtK}$ (it has $j = 0$)${mtIsoText(mtL)} (Mordell–Weil bases by mwrank)` : 'A 2-isogeny descent (see the elliptic-curve card) proves its rank is 0';
     const ptsTex = pts.map(q => '$(' + q.join(', ') + ')$').join(', ');
     const head = `The equation is a homogeneous cubic in three variables and the projective curve it defines is smooth with a rational point, so it is an elliptic curve. ${rankWhy}, so every rational point has finite order: up to sign, the curve has exactly ${pts.length} rational point${pts.length === 1 ? '' : 's'}: ${ptsTex} (torsion group $${c.tors.struct.replace(/×/g, '\\times').replace(/Z\//g, '\\mathbb{Z}/')}$, found by Nagell–Lutz). Every integer solution is an integer multiple of one of them.`;
-    const base = { final: true, descent: !viaTab, src: viaTab ? 'Sage table' : undefined };
+    const base = { final: true, descent: !viaTab && !viaDb, src: viaDb ? 'curve database' : viaTab ? 'Sage table' : undefined };
     const zero = P.vars.map(() => '0');
     if (S.cons.primitive) {
       const sols = []; for (const q of pts) for (const v of [q, neg(q)]) if (ok(v) && !sols.some(w => w.join() === v.join())) sols.push(v);
@@ -3011,6 +3058,29 @@ function cubicApply(P) { // verdicts and extra solutions from the group law
       cert: `The curve is a smooth cubic with a rational point, so it is an elliptic curve. A 2-isogeny descent (see the elliptic-curve card) proves its rank is 0, so every rational point has finite order: the rational points are the ${c.tors.pts.length + 1} torsion points (torsion group $${c.tors.struct.replace(/×/g, '\\times').replace(/Z\//g, '\\mathbb{Z}/')}$, found by Nagell–Lutz), ${pts.length} of them affine. ${P.domain === 'Z' ? 'The integer solutions are those with integer coordinates' : 'They are the solutions'}${Object.values(S.cons).some(Boolean) ? ' meeting the constraints' : ''}.` });
     return;
   }
+  if (!c.rankLB && dbRank0 && c.tors && c.tors.pts && !c.homog) { // rank 0 by the curve database: every rational point is torsion
+    const C = S.res.complete || (S.res.complete = {}); if (C.final || C.verdict) return;
+    const pts = [c.O.user, ...c.tors.pts.map(t => t.user)].filter(Boolean); const sols = pts.filter(ok);
+    const what = P.domain === 'Q' ? 'rational' : 'integer';
+    Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, src: 'curve database',
+      vtext: sols.length ? `Complete: ${sols.length} ${what} solution${sols.length === 1 ? '' : 's'}.` : `No ${what} solutions${anyCons ? ' meeting the constraints' : ''}.`,
+      cert: `The curve is a smooth cubic with a rational point, so it is an elliptic curve. Its minimal Weierstrass model is the curve ${db.label} of Cremona's database (the source of the LMFDB's page for it), where its rank is 0, proven there by modular symbols (cited, not rechecked by the Analyzer). So every rational point has finite order: the rational points are the ${c.tors.pts.length + 1} torsion points (torsion group $${c.tors.struct.replace(/×/g, '\\times').replace(/Z\//g, '\\mathbb{Z}/')}$, found by the Analyzer with Nagell–Lutz and equal to the database's), ${pts.length} of them affine. ${P.domain === 'Z' ? 'The integer solutions are those with integer coordinates' : 'They are the solutions'}${anyCons ? ' meeting the constraints' : ''}.` });
+    return;
+  }
+  if (db && P.domain === 'Z' && !c.homog && db.intMap && db.intOk) { // integer solutions from the database's integral points
+    const C = S.res.complete || (S.res.complete = {});
+    if (!(C.final || C.verdict)) {
+      const list = db.intpts.filter(q => q.integral).map(q => q.user); const inList = v => list.some(w => w.join() === v.join());
+      const seen = [...c.points.map(q => q.user), ...c.gens.filter(g => g.integral).map(g => g.user), ...((S.res.search && S.res.search.solutions) || [])].filter(v => v && v.every(x => !String(x).includes('/')) && v.length === P.vars.length);
+      if (seen.every(v => inList(v.map(String)))) { // a solution found here but missing there would mean the two disagree: then claim nothing
+        const sols = list.filter(ok); const xs = [...new Set(db.intpts.map(q => q.min[0]))];
+        Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, src: 'curve database',
+          vtext: sols.length ? `Complete: ${sols.length} integer solution${sols.length === 1 ? '' : 's'}.` : `No integer solutions${anyCons ? ' meeting the constraints' : ''}.`,
+          cert: `The curve is a smooth cubic with a rational point, so it is an elliptic curve, and ${c.mapTex && c.mapTex.join() === 'X = x,Y = y' ? 'the equation is already its minimal Weierstrass model' : `the change of coordinates to its minimal Weierstrass model ($${(c.mapTex || []).join(',\\ ')}$) has integer coefficients, so every integer solution gives a point of the model with integer coordinates`}. The model is the curve ${db.label} of Cremona's database (the source of the LMFDB's page for it), of rank ${db.rank}, which lists all its integral points: ${db.intpts.length} of them, with $X \\in \\{${xs.slice(0, 40).join(', ')}${xs.length > 40 ? ', \\ldots' : ''}\\}$. That the list is complete is cited, not rechecked by the Analyzer (it was computed there from the Mordell–Weil generators by elliptic logarithms, with two independent programs); the Analyzer checked that each listed point lies on the curve and carried it back to the equation${anyCons ? ', keeping those that meet the constraints' : ''}.` });
+        return;
+      } else { c.db.conflict = 'a solution the Analyzer found is missing from the database\'s list of integral points'; console.warn('curve database: integral points disagree'); }
+    }
+  }
   if (!c.rankLB) return;
   const infinite = P.domain === 'Q' || c.homog;
   // with constraints: a found point meeting their strict (open) form has a neighbourhood of rational points meeting them
@@ -3037,6 +3107,19 @@ function descentTex(D) {
   const side = (rows, A, B, nm) => { const o = outs(rows); return `${T(nm + ': ' + 'd \\in \\{' + ins(rows).join(', ') + '\\}')}${o.length ? ` (each with a point); the other ${o.length} fail locally (${o.slice(0, 8).map(w => T(`d = ${w.d}`) + ' at ' + T(obs(w))).join(', ')}${o.length > 8 ? ', …' : ''})` : ' (each with a point)'}`; };
   return `<p><b>Rank ${D.rank}, by 2-isogeny descent.</b> The curve has a rational point of order 2. Moving it to ${T('(0,0)')} gives ${T(`Y^2 = X^3 ${D.A === '0' ? '' : (D.A.startsWith('-') ? '- ' + D.A.slice(1) : '+ ' + D.A) + 'X^2'} ${D.B.startsWith('-') ? '- ' + D.B.slice(1) : '+ ' + D.B}X`)}, which is 2-isogenous to ${T(`Y^2 = X^3 ${D.A2 === '0' ? '' : (D.A2.startsWith('-') ? '- ' + D.A2.slice(1) : '+ ' + D.A2) + 'X^2'} ${D.B2.startsWith('-') ? '- ' + D.B2.slice(1) : '+ ' + D.B2}X`)}. For each, the descent map sends a point to a squarefree ${T('d \\mid B')}, and ${T('d')} is in the image exactly when ${T('N^2 = dM^4 + AM^2e^2 + (B/d)e^4')} has a rational point. The images are ${side(D.rows1, D.A, D.B, '\\alpha')} and ${side(D.rows2, D.A2, D.B2, "\\alpha'")}. A local failure means: no real point, or no ${T('M, e')} (not both divisible by ${T('p')}) making the quartic a square modulo ${T('p^k')}. So the images have ${D.n1} and ${D.n2} elements, and ${T(`2^{r+2} = ${D.n1} \\cdot ${D.n2}`)} gives ${T('r = ' + D.rank)}.</p>`;
 }
+// what the curve database says about this curve: everything here is cited; the points were rechecked by the engine
+function ecBlock(c, db, usable) {
+  const T = x => tex(x); const m = db.label.match(/^(\d+)\.([a-z]+)(\d+)$/);
+  const url = m ? `https://www.lmfdb.org/EllipticCurve/Q/${m[1]}/${m[2]}/${m[3]}` : 'https://www.lmfdb.org/EllipticCurve/Q/';
+  const tors = db.tors.length ? T(db.tors.map(n => `\\mathbb{Z}/${n}`).join(' \\times ')) : 'trivial';
+  const pt = q => T(`(${q.map(fracTex).join(', ')})`);
+  let h = `<div class="note"><p><b>In the database</b> ${badge('complete', 'cited data')}: this is the curve <a href="${url}" target="_blank" rel="noopener">${esc(db.label)}</a> (its LMFDB label; the link opens its page there), with conductor ${T(db.conductor)}, rank ${T(String(db.rank))}${db.rankProven ? '' : ' (not marked proven)'}, analytic rank ${T(String(db.arank))}, torsion ${tors} and analytic order of Ш ${db.rank ? T('\\approx ' + db.sha) + ' (rounded)' : T(String(db.sha))}.</p>`;
+  if (db.gens.length) h += `<p>Generators of the Mordell–Weil group modulo torsion, on the minimal model: ${db.gens.map(g => g.min ? pt(g.min) + (g.user && g.user.join() !== g.min.join() ? ', which is ' + T(DE.solTex(g.user)) + ' on the equation' : !g.user && g.proj ? ', which is ' + T(g.proj.replace(/ : /g, ':')) + ' on the equation' : '') + (g.label ? ` (${T(g.label)} below)` : '') : 'a point that failed the check').join('; ')}.</p>`;
+  if (db.intpts.length || db.intOk) { const xs = [...new Set(db.intpts.map(q => q.min[0]))];
+    h += `<p>Integral points of the minimal model: ${db.intpts.length ? `${db.intpts.length}, with ${T('X \\in \\{' + xs.slice(0, 30).join(', ') + (xs.length > 30 ? ', \\ldots' : '') + '\\}')}` : 'none'}.</p>`; }
+  h += `<p>The data comes from the Analyzer's copy of J. E. Cremona's tables, which are what the LMFDB shows for conductors below 500000; nothing was sent to the LMFDB. Rechecked by the Analyzer, exactly: ${db.gensOk && db.intOk ? 'every generator and integral point lies on the curve' : 'some listed points did NOT pass the check, so the data is not used'}${c.tors && c.tors.pts ? ', and the torsion order agrees with the Analyzer\'s own computation' : ''}. Not rechecked: the rank, that the generators generate, that the list of integral points is complete.${db.conflict ? ` <b>The database and the Analyzer disagree (${esc(db.conflict)}), so no verdict rests on it.</b>` : ''}</p></div>`;
+  return h;
+}
 function cubicCard() {
   const P = S.P, c = S.res && S.res.cubic;
   if (!c) return S.cubicPending ? `<div class="card" data-x="elliptic"><h4>Elliptic curve ${badge('partial', 'computing')}</h4><p class="note">Looking for rational points, a Weierstrass model and the group structure…</p></div>` : '';
@@ -3050,7 +3133,9 @@ function cubicCard() {
   let h = `<p>Origin ${T('O = ' + Otex)}${c.O.user ? '' : ' (at infinity)'}${c.O.flex ? ', a flex: the tangent there meets the curve only at O' : ''}. Sending O to the point at infinity gives the minimal Weierstrass model</p>${D(c.min.tex)}`;
   if (c.mapTex && c.mapTex.join() === 'X = x,Y = y') h += `<p>(the equation is already in this form).</p>`; else if (c.mapTex) h += `<p>by the change of coordinates${c.mapTex.some(m => m.includes('frac')) ? ' (linear over the tangent at O)' : ''}</p>${D(c.mapTex.join(',\\qquad '))}`;
   else h += `<div class="note">${rich(`The map is $x = \\ell/T$, $y = G/T^2$ with $T$ the tangent at $O$, $\\ell$ a line and $G$ a conic chosen by Riemann–Roch ($O$ is not a flex, so it is not a projective change of coordinates).`)}</div>`;
-  h += `<p>${T('\\Delta = ' + c.min.discTex)}, ${T('j = ' + fracTex(c.min.j))}. <a href="${lm}" target="_blank" rel="noopener">Look it up in the LMFDB</a> (conductor, rank, generators).</p>`;
+  const db = c.db || null, dbu = ecUsable(c), ec = S.ec || null;
+  h += `<p>${T('\\Delta = ' + c.min.discTex)}, ${T('j = ' + fracTex(c.min.j))}.${db ? '' : ec && (ec.status === 'pending' || ec.busy) ? ' Looking the curve up…' : ec && ec.status === 'miss' ? ` Not among the curves of conductor below ${ec.below} (the Analyzer's copy of Cremona's tables holds all of those), so its conductor is at least ${ec.below}. The <a href="${lm}" target="_blank" rel="noopener">LMFDB</a> also has some curves of larger conductor.` : ` <a href="${lm}" target="_blank" rel="noopener">Look it up in the LMFDB</a> (conductor, rank, generators).`}</p>`;
+  if (db) h += ecBlock(c, db, dbu);
   if (c.tors) { const t = c.tors; const ps = t.primes.slice(0, 6).join(', ');
     h += `<p><b>Torsion:</b> ${t.struct === 'trivial' ? 'trivial' : T(t.struct.replace(/Z\//g, '\\mathbb{Z}/').replace('×', '\\times'))}. ${t.pts === null ? `Its order divides ${t.bound} (the gcd of ${T('\\#E(\\mathbb{F}_p)')} for ${T(`p = ${ps}, \\ldots`)}).` : t.bound === '1' ? `The counts ${T('\\#E(\\mathbb{F}_p)')} for ${T(`p = ${ps}, \\ldots`)} have gcd 1, and the torsion injects into each.` : `The counts ${T('\\#E(\\mathbb{F}_p)')} for ${T(`p = ${ps}, \\ldots`)} have gcd ${t.bound}; by Nagell–Lutz a torsion point has integer coordinates on the short model with ${T('y = 0')} or ${T('y^2')} dividing the discriminant, and checking all of those leaves ${t.pts.length ? t.pts.length + ' point' + (t.pts.length > 1 ? 's' : '') + ' besides O' + (t.pts.some(q => q.user) ? ': ' + t.pts.filter(q => q.user).map(q => T(DE.solTex(q.user))).join(', ') : '') : 'none besides O'}.`}</p>`; }
   if (others.length) {
@@ -3058,17 +3143,24 @@ function cubicCard() {
     h += `<p class="note">A point has infinite order when none of its first 12 multiples is O (Mazur: rational torsion points have order at most 12). Every relation above was checked exactly with the chord-and-tangent law${c.points.some(q => q.rel && q.rel.includes('T')) ? '; T is a torsion point' : ''}.</p>`;
   }
   const r = c.rankEst, hs = (c.heights || []).map(x => (x * 2 / 3).toFixed(4));
-  if (c.rankLB) {
+  if (dbu && c.rankLB) {
+    h += `<p><b>Rank:</b> ${dbu.rank}, from the database (cited). ${dbu.basisIsDb ? `${T(c.points.filter(q => q.label).map(q => q.label).join(', '))} above ${dbu.rank === 1 ? 'is the database\'s generator' : 'are the database\'s generators'}, and every other point found is an exact combination of ${dbu.rank === 1 ? 'it' : 'them'}${c.points.some(q => q.rel && q.rel.includes('T')) ? ' and torsion' : ''}` : 'The points found were not all expressed through the database\'s generators in the time allowed'}. Checked by the Analyzer: ${T(c.points.find(q => q.label).label)} has infinite order, so the rank is at least 1${c.rankEst > 1 ? `; the height pairing of the ${c.rankEst} basis points has determinant ${T('\\approx ' + (c.regulator * Math.pow(2 / 3, c.rankEst)).toFixed(4))}, far from 0` : ''}.</p>`;
+    const big = c.gens.filter(g => g.digits >= 6 && !g.how.startsWith('-')).sort((a, b) => b.digits - a.digits).slice(0, 1);
+    if (big.length) h += `<p>Combinations reach points no search would find, for example ${big.map(g => `${T(g.how.replace(/^\+/, ''))} with ${g.digits}-digit coordinates`).join(' and ')}${P.domain === 'Q' || c.homog ? '; the solutions list shows the small ones' : ''}.</p>`;
+    if (P.domain === 'Z' && !c.homog) h += `<p class="note">Integer solutions: finitely many (Siegel). ${S.res.complete && S.res.complete.final && S.res.complete.src === 'curve database' ? 'The list above is complete: see the certificate under the verdict.' : S.res.complete && S.res.complete.slices ? 'The list above is complete: see the certificate under the verdict (slicing along the asymptote).' : dbu.intMap ? 'Every integer solution is one of the database\'s integral points, carried back to the equation.' : 'The database\'s integral points are those of the minimal model; the change of coordinates from this equation has denominators, so they do not bound its integer solutions.'}</p>`;
+  } else if (dbu && dbu.rank === 0 && !(c.descent && c.descent.rank === 0)) {
+    h += `<p><b>Rank:</b> 0, from the database (cited): every rational point is a torsion point.</p>`;
+  } else if (c.rankLB) {
     h += `<p><b>Rank:</b> at least 1 (proven: ${T(c.points.find(q => q.label).label)} has infinite order). ` + (r === 1 ? `Every other point found is an exact multiple of ${T('P')}${c.points.some(q => q.rel && q.rel.includes('T')) ? ' (up to torsion)' : ''}, which is what rank 1 looks like; ${T('\\hat{h}(P) \\approx ' + hs[0])}.`
       : `${T(c.points.filter(q => q.label).map(q => q.label).join(', '))} look independent: their canonical height pairing has determinant (regulator) ${T('\\approx ' + (c.regulator * Math.pow(2 / 3, r)).toFixed(4))}, far from 0 (heights ${hs.join(', ')}), so the rank is apparently at least ${r}.`) + ` This is an estimate from the points in hand: the rank can be larger (independent points may lie beyond the search), and an upper bound needs a 2-descent (${T('\\texttt{E.rank()}')} in Sage, below).</p>`;
     const big = c.gens.filter(g => g.digits >= 6 && !g.how.startsWith('-')).sort((a, b) => b.digits - a.digits).slice(0, 1);
     if (big.length) h += `<p>Combinations reach points no search would find, for example ${big.map(g => `${T(g.how.replace(/^\+/, ''))} with ${g.digits}-digit coordinates`).join(' and ')}${P.domain === 'Q' || c.homog ? '; the solutions list shows the small ones' : ''}.</p>`;
     if (P.domain === 'Z' && !c.homog) { const ig = c.gens.filter(g => g.integral); h += `<p class="note">Integer solutions: finitely many (Siegel). ${ig.length ? `Integral combinations: ${ig.slice(0, 6).map(g => T(DE.solTex(g.user)) + ' = ' + T(g.how)).join(', ')}.` : ''} ${S.res.complete && S.res.complete.slices ? 'The list above is complete: see the certificate under the verdict (slicing along the asymptote).' : 'Proving the list complete needs more: integral points of the cubic are not integral points of the Weierstrass model (the map has denominators), so Sage’s E.integral_points() does not settle it.'}</p>`; }
-  } else if (others.length && !(c.descent && c.descent.rank === 0)) h += `<p><b>Rank:</b> every point found has finite order. That does not show the rank is 0: generators can be large (on ${T('x^3 + y^3 = 6')} the smallest is ${T('(\\tfrac{17}{21}, \\tfrac{37}{21})')}). A descent decides it (Sage code below).</p>`;
+  } else if (others.length && !(c.descent && c.descent.rank === 0) && !(dbu && dbu.rank > 0)) h += `<p><b>Rank:</b> every point found has finite order. That does not show the rank is 0: generators can be large (on ${T('x^3 + y^3 = 6')} the smallest is ${T('(\\tfrac{17}{21}, \\tfrac{37}{21})')}). A descent decides it (Sage code below).</p>`;
   const dsc = c.descent && c.descent.rank != null ? c.descent : null;
   if (dsc) h += descentTex(dsc);
   else if (c.descent && c.descent.undecided) h += `<p class="note">A 2-isogeny descent was tried (the curve has a point of order 2) but did not settle the rank: for ${T('d = ' + c.descent.undecided)} the quartic ${T('N^2 = dM^4 + \\dots')} has neither a small point nor a local obstruction (an element of the Selmer group that may come from Sha). Sage's ${T('\\texttt{E.rank()}')} below goes further.</p>`;
-  return `<div class="card" data-x="elliptic"><h4>Elliptic curve ${dsc ? badge(dsc.rank ? 'infinite' : 'complete', `rank ${dsc.rank}`) : c.rankLB ? badge('infinite', r > 1 ? `rank ≥ ${r}?` : 'rank ≥ 1') : badge('partial', 'elliptic curve')}</h4>${h}<ul class="refs">${['silverman', 'mazur77', 'cremona', 'lmfdb'].map(refItem).join('')}</ul></div>`;
+  return `<div class="card" data-x="elliptic"><h4>Elliptic curve ${dsc ? badge(dsc.rank ? 'infinite' : 'complete', `rank ${dsc.rank}`) : dbu ? badge(dbu.rank ? 'infinite' : 'complete', `rank ${dbu.rank} (cited)`) : c.rankLB ? badge('infinite', r > 1 ? `rank ≥ ${r}?` : 'rank ≥ 1') : badge('partial', 'elliptic curve')}</h4>${h}<ul class="refs">${['silverman', 'mazur77', 'cremona', 'lmfdb'].map(refItem).join('')}</ul></div>`;
 }
 function renderClasses() {
   const P = S.P; const el = $('#classes'); if (!P || !P.ok) { el.innerHTML = ''; return; }
@@ -3706,6 +3798,7 @@ function engineSummary() {
   if (r.local) lines.push(r.local.obstruction ? `LOCAL OBSTRUCTION: no ${r.local.obstruction.primitive ? 'primitive ' : ''}solution mod ${r.local.obstruction.m}` : `Solvable modulo ${r.local.checked.join(',')}`);
   const C = r.complete; if (C) lines.push(`Complete solver: verdict=${C.verdict}${C.cert ? '; ' + C.cert : ''}`);
   const cu = r.cubic; if (cu && cu.min) lines.push(`ELLIPTIC CURVE (smooth plane cubic, origin ${cu.O.proj}): minimal model ${cu.min.tex} (a-invariants [${cu.min.a.join(',')}], disc ${cu.min.disc}); ${cu.mapTex ? 'map ' + cu.mapTex.join(', ') + '; ' : ''}torsion ${cu.tors ? cu.tors.struct : '?'}; points: ${cu.points.filter(q => q.order !== 1).slice(0, 12).map(q => `${q.user ? '(' + q.user.join(', ') + ')' : q.proj} -> (${q.min ? q.min.join(', ') : 'O'}) ${q.order ? 'order ' + q.order : 'infinite order'}${q.label ? ' =: ' + q.label : q.rel ? ' = ' + q.rel : ''}`).join('; ')}; rank >= ${cu.rankLB}, apparent rank of the points found ${cu.rankEst}${cu.regulator ? ', regulator ~ ' + (cu.regulator * Math.pow(2 / 3, cu.rankEst)).toFixed(4) : ''}.`);
+  if (cu && cu.db) lines.push(`CURVE DATABASE (cited data, Cremona's tables as in the LMFDB; points rechecked by the Analyzer): LMFDB label ${cu.db.label}, conductor ${cu.db.conductor}, rank ${cu.db.rank}${cu.db.rankProven ? ' (proven there)' : ''}, analytic rank ${cu.db.arank}, torsion [${cu.db.tors.join(',')}], analytic Sha ${cu.db.sha}; generators on the minimal model ${cu.db.gens.map(g => g.min ? '(' + g.min.join(', ') + ')' : '?').join(', ') || 'none'}; integral points of the minimal model: ${cu.db.intpts.length} (x in {${[...new Set(cu.db.intpts.map(q => q.min[0]))].slice(0, 40).join(', ')}})${cu.db.conflict ? '; CONFLICT with the Analyzer: ' + cu.db.conflict : ''}`);
   if (r.box && r.box.res) lines.push('Bounded region enumerated completely.');
   if (r.search) lines.push(`Search: radius ${r.search.radius} completed (solved for ${r.search.solvedFor}); ${r.search.solutions.length} solutions.`);
   if ((S.idents || []).length) lines.push('Polynomial identity families matched and proved by the Analyzer: ' + S.idents.map(m => `${m.name}: (${S.P.vars.join(', ')}) = (${m.coordsTex.join('; ')})${m.dval ? ' with d = ' + m.dval : ''}`).join(' | '));
@@ -4312,7 +4405,7 @@ function fmt(v) {
 /* ---------------- 3D view: one equation in three unknowns (or homogeneous in four, chart w = 1) ---------------- */
 const V3 = { on: false, chart: -1, B: 1, mode: '', key: '', rotX: -0.42, rotY: 0.75, dist: 6.9, auto: true, raf: 0, dirty: true, pts: [], hoverI: -1 };
 window.__V3 = V3; // for tests
-window.__dio = { cert: () => !!certFor(S.P), view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), noCite: on => { S.noCite = !!on; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !S.res || !S.res.local, timeout: S.res && S.res.bqTimeout }; } }; // for the benchmark
+window.__dio = { cert: () => !!certFor(S.P), view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), noCite: on => { S.noCite = !!on; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !S.res || !S.res.local || !!(S.ec && (S.ec.status === 'pending' || S.ec.busy)), timeout: S.res && S.res.bqTimeout }; } }; // for the benchmark
 const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 function loadThree() {
   if (window.THREE) return Promise.resolve(window.THREE);

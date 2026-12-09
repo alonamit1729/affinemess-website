@@ -26,6 +26,7 @@ further. Every solution shown is re-verified with exact arithmetic.
 | `src/app.html` | Template (affine·mess am-kit look, light only). `/*__ENGINE__*/` and `/*__APP__*/` are filled by the build. |
 | `src/build.py` | `python3 src/build.py [out.html]` → `build/index.html` (git-ignored). Injects the newest `data/mordell*.json`. |
 | `data/mordell10000.json.gz` | Proven integral points, rank, torsion, generators of y² = x³ + k, 0 < \|k\| ≤ 10⁴ (Sage), except the curves listed under `fails` (rank not settled in time; the page falls back to search and cites Bennett–Ghadermarzi). Checked 2026-12-02 against von Känel–Matschke: ranks and integral points agree on every curve in both; brute force to \|x\| ≤ 10⁵ finds nothing missing. |
+| `data/ec/` | The small curve table (Cremona's tables, conductor below 10000): see "Curve database". The full one is the repo `affinemess-ecdata`. |
 | `sage/` | Scripts that made the table: `mordell_table.py` (|k| ≤ 1000), `mordell_shard.py` (resumable shards), `mordell_retry.py` (curves where mwrank/ellrank failed: analytic rank 0/1 via Gross–Zagier–Kolyvagin, generator from ellrank or a Heegner point, per-curve time cap), `merge_compare.py` (merge, compare with v K–M). Need passagemath (pip: passagemath-schemes, -eclib, -pari). |
 | `tests/` | `engine_test.js` (node, unit tests), `cubic_test.js` (plane cubics vs LMFDB), `famous_test.js`, `eslp_test.js`, `binquad_crosscheck.js` (random binary quadratics vs brute force), `binquad_one.js` (inspect one), `ui_smoke.py` (Playwright). |
 
@@ -939,6 +940,47 @@ about 11 minutes per mode.
   a cloud session, so the source archives are in the project files (`analyzer/pari-wasm/`) until Alon attaches them.
 - Open: PARI in the Claude artifact (would need the files published as the artifact's own), running PARI without a
   click for Thue and Weierstrass, the congruent card's button, removing Run in Sage.
+
+## Curve database: "look it up in the LMFDB" done by the page (2026-12-09, Alon)
+
+- **The LMFDB cannot be read from a web page.** Tested from affinemess.com in a real browser: `/api/ec_curvedata/…`,
+  the curve pages and `download_all` all answer, but none sends `Access-Control-Allow-Origin`, so `fetch` is blocked
+  (and so it is from the claude.ai artifact). An iframe would show the page but give the Analyzer no data.
+- So the Analyzer keeps a copy of the LMFDB's own source, J. E. Cremona's tables (github.com/JohnCremona/ecdata,
+  Artistic License 2.0; every curve of conductor below 500000, 3,064,705 curves). `sage/ecdata_build.py` (plain Python)
+  turns the `curvedata` files into shards: `manifest.json` plus `<n>.json.gz`, each a JSON object
+  `"a1,a2,a3,a4,a6"` → `[lmfdb_label, rank, rank_proven, analytic_rank, torsion_structure, generators, sha_an,
+  integral_x]`; shard = FNV-1a(32) of the key modulo the shard count. **A generator `[x, y, z]` means
+  (x/z², y/z³)**, the tables' convention (not projective coordinates). Regulator and Cremona label are left out
+  (a quarter of the size).
+- **Two copies.** The full table (78 MB, 2043 shards) belongs in its own repo, `alonamit1729/affinemess-ecdata`,
+  served by GitHub Pages (Alon chose this, 2026-12-09, as for Lego). The small one (conductor below 10000, 1.2 MB,
+  43 shards) is `data/ec/` here. `EC_URLS` (set by `build.py`) lists the full table first, then the small one; the first
+  whose manifest answers is used for the visit. A built copy of the full table is in the project files,
+  `analyzer/ecdata/affinemess-ecdata.tar`. Rebuild either only when Cremona's database changes.
+- **Flow** (`ecLookup`, `run`): after the cubic job gives the minimal model, the page fetches one shard (once per curve,
+  nothing goes to the LMFDB), then reruns the cubic job with `opts.db = { key, row }`. The engine (`cubicReport`)
+  checks every generator and integral point on the minimal model exactly, carries them back to the user's cubic
+  (`W.fromMin`), puts the generators first when the basis is chosen, and returns `out.db` (`gensOk`, `intOk`,
+  `intMap`, `basisIsDb`, the points in both coordinates). A row whose points fail is shown as failing and backs nothing.
+- **Verdicts** (`cubicApply`, `ecUsable`), all with `src: 'curve database'`, so basis `cited` and "Relies on cited
+  data: J. E. Cremona's database…" (`EC_RELIES`); never "proven by the Analyzer":
+  - rank 0 there: the rational points are the torsion points (found here by Nagell–Lutz), for cubic forms too;
+  - domain ℤ, and the map to the minimal model is polynomial with integer coefficients (`intMap`: flex at infinity,
+    integer coefficients): the integer solutions are among the listed integral points, carried back. If the page found
+    an integer solution that is not on the list, it claims nothing and reports the conflict;
+  - rank ≥ 1 over ℚ: "infinitely many" stays proven here (a point of infinite order is checked here); the card says
+    the rank is cited.
+  `ecUsable` refuses a row that contradicts the page (rank 0 but a point of infinite order found; torsion orders differ).
+- **Card** (`ecBlock`): label with a link to the curve's LMFDB page, conductor, rank, analytic rank, torsion, analytic
+  order of Ш (exact for rank 0, rounded otherwise), generators, integral points, and what was and was not rechecked.
+  Badge "rank r (cited)". A miss says the conductor is at least the table's bound (the tables are complete below it).
+  No table reachable: the old "Look it up in the LMFDB" link.
+- The artifact asks the same URLs; if claude.ai blocks them it keeps the link. Not yet verified there.
+- PARI/GP in WebAssembly (separate thread) could compute conductor, rank and generators locally; that would be
+  "computed here", and this lookup would remain the cross-check and the source of the label and of the integral points.
+- Tests: `tests/ecdata_test.js` (rows vs the engine, tampered rows refused, one whole shard checked);
+  `tests/benchmark.py` answers the table's URLs from `EC_DIR` (default `data/ec`; `--no-ec` for none).
 
 ## Scope and design choices (revisitable)
 
