@@ -825,7 +825,7 @@ function famExact(P, fam) {
   const member = t => { try { return DE.verify(P, ev(t).map(x => DE.R(x))).ok; } catch (e) { return false; } };
   return (fam._exact = consSetUni(U.map(u => ({ num: u, den: 1n })), member));
 }
-const famHedge = fam => famAllT(fam) ? '' : Object.values(S.cons).some(Boolean) ? ' (large enough to meet the constraints)' : '';
+const famHedge = fam => { const den = S.P && S.P.exclusions && S.P.exclusions.length; return famAllT(fam) && !den ? '' : Object.values(S.cons).some(Boolean) ? (den ? ' (meeting the constraints, and with no denominator zero)' : ' (large enough to meet the constraints)') : den ? ' (except where a denominator vanishes)' : ''; };
 const famForT = fam => { const R = famExact(S.P, fam); return R && !R.finite ? `for ${consSetTex(R, 't')}` : `for every integer $t$${famHedge(fam)}`; };
 const famForFree = (fam, fr) => { const R = famExact(S.P, fam); const r = fam.ray && fam.ray.length === 1 ? fam.ray[0] : null;
   if (R && !R.finite && fr.length === 1 && r && r.a === '1' && r.b === '0') return `for ${consSetTex(R, fr[0])}`;
@@ -1937,7 +1937,7 @@ function quickSolvers() {
   if (!C.final && !C.verdict && P.eqs.every(e => e.deg >= 1)) { let lf = null; try { lf = DE.lineFamily(P); } catch (e) { console.warn('line family', e); }
     if (lf) { const anyC = Object.values(S.cons).some(Boolean); const fr = lf.free.map(v => '$' + DE.varTex(v) + '$');
       Object.assign(C, { verdict: 'infinite', lineFam: lf.rel, order: 'sample', solutions: lf.sample,
-        vtext: `Infinitely many solutions: $${lf.rel}$ satisfies the equation${P.eqs.length > 1 ? 's' : ''} identically, for every value of ${fr.length === 1 ? fr[0] : fr.slice(0, -1).join(', ') + ' and ' + fr[fr.length - 1]}${anyC ? ' large enough to meet the constraints' : ''}.`,
+        vtext: `Infinitely many solutions: $${lf.rel}$ satisfies the equation${P.eqs.length > 1 ? 's' : ''} identically, for every value of ${fr.length === 1 ? fr[0] : fr.slice(0, -1).join(', ') + ' and ' + fr[fr.length - 1]}${anyC ? ' large enough to meet the constraints' : ''}${P.exclusions.length ? ' (except where a denominator vanishes)' : ''}.`,
         cert: `Substituting $${lf.rel}$ makes every equation vanish identically${anyC ? '; the constraints are linear conditions (and the denominators polynomials) in the free variables, so they hold for all large values, checked at three of them' : ''}. Other solutions may exist; the search below lists some.` }); } }
   S.res.complete = Object.keys(C).length ? C : null;
 }

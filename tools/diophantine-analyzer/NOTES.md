@@ -27,7 +27,7 @@ further. Every solution shown is re-verified with exact arithmetic.
 | `src/build.py` | `python3 src/build.py [out.html]` → `build/index.html` (git-ignored). Injects the newest `data/mordell*.json`. |
 | `data/mordell10000.json.gz` | Proven integral points, rank, torsion, generators of y² = x³ + k, 0 < \|k\| ≤ 10⁴ (Sage), except the curves listed under `fails` (rank not settled in time; the page falls back to search and cites Bennett–Ghadermarzi). Checked 2026-12-02 against von Känel–Matschke: ranks and integral points agree on every curve in both; brute force to \|x\| ≤ 10⁵ finds nothing missing. |
 | `data/ec/` | The small curve table (Cremona's tables, conductor below 10000): see "Curve database". The full one is the repo `affinemess-ecdata`. |
-| `data/mordell-ext/NN.json.gz` | Extension of the table: shard NN holds 10⁴(NN+1) < \|k\| ≤ 10⁴(NN+2), same fields plus `fails`. Loaded on first use (`mtGet`): fetched on the site, inlined without generators in the artifact. See "Mordell table extension". |
+| `data/mordell-ext/NN.json.gz` | Extension of the table to \|k\| ≤ 150,000: shard NN (00 to 13) holds 10⁴(NN+1) < \|k\| ≤ 10⁴(NN+2), same fields plus `fails`. Loaded on first use (`mtGet`): fetched on the site, inlined without generators in the artifact. See "Mordell table extension". |
 | `sage/` | Scripts that made the table: `mordell_table.py` (|k| ≤ 1000), `mordell_shard.py` (resumable shards), `mordell_retry.py` (curves where mwrank/ellrank failed: analytic rank 0/1 via Gross–Zagier–Kolyvagin, generator from ellrank or a Heegner point, per-curve time cap), `merge_compare.py` (merge, compare with v K–M). Need passagemath (pip: passagemath-schemes, -eclib, -pari). |
 | `tests/` | `engine_test.js` (node, unit tests), `cubic_test.js` (plane cubics vs LMFDB), `famous_test.js`, `eslp_test.js`, `binquad_crosscheck.js` (random binary quadratics vs brute force), `binquad_one.js` (inspect one), `ui_smoke.py` (Playwright). |
 
@@ -1019,7 +1019,7 @@ about 11 minutes per mode.
 - Truly Diophantine problems only (Alon, 2026-12-05): linear systems with sign constraints are handled, but not
   general inequalities, linear programming or integer programming.
 
-## Mordell table extension, 10⁴ < |k| ≤ 10⁵ (2026-12-09)
+## Mordell table extension, 10⁴ < |k| ≤ 1.5·10⁵ (2026-12-09)
 
 Alon's decision after Dot's audit: compute our own table rather than reuse the Bennett–Ghadermarzi files.
 
@@ -1056,7 +1056,14 @@ Alon's decision after Dot's audit: compute our own table rather than reuse the B
   before: Dot's four sampled curves are now proven via citation with no Run in Sage), 615 renamed (the norm form and
   x/y + y/z + z/x = n are timing-dependent there), 0 wrong. After merging (713 problems): 669 proven, 31 correct, 13
   no answer, 0 wrong; the rewrites of regimes 6 and 14 (the Mordell curves) 0 wrong.
-- **Left**: the 8,754 unsettled curves. More 2-descent effort will not find huge generators; the sound way to close
+- **To |k| ≤ 150,000** (Alon asked; same day): the same two passes on 100,000 < |k| ≤ 150,000 (2.6 hours, then 3.2
+  hours of retries on 9,255 curves): 92,934 settled, 7,066 not (7.1%). The table now has 14 shards, 264,180 of 280,000
+  curves settled, 73,514 points with y ≥ 0; 15,820 unsettled. Brute force to x ≤ 10⁷ on all 280,000 curves (73,701
+  points) agrees. Site: 5.6 MB in all, one 400 KB file per use; artifact: 1.7 MB of base64 inline. The folder is
+  `data/mordell-ext/`; `HI=150000 python3 sage/mordell_merge_ext.py data/mordell-ext shard*.jsonl retry.jsonl`
+  rewrites only shards whose bytes change. The family wording `famHedge` now says "(except where a denominator
+  vanishes)" when the problem has denominators.
+- **Left**: the 15,820 unsettled curves. More 2-descent effort will not find huge generators; the sound way to close
   them is the Thue route Bennett and Ghadermarzi use (binary cubic forms of discriminant −108k, F(u, v) = 1 solved
   by PARI's `thue`), which needs no Mordell–Weil group. Extending to |k| ≤ 150,000 is the same run again (Alon asked,
   not urgent).
