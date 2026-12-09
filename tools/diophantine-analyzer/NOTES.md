@@ -978,6 +978,12 @@ about 11 minutes per mode.
   order of Ш (exact for rank 0, rounded otherwise), generators, integral points, and what was and was not rechecked.
   Badge "rank r (cited)". A miss says the conductor is at least the table's bound (the tables are complete below it).
   No table reachable: the old "Look it up in the LMFDB" link.
+- Beyond the table (2026-12-09, Alon's y² + y = x³ − 19x + 60, LMFDB 1129211.a1): the LMFDB also has prime conductors up
+  to 300 million and 7-smooth conductors; those are not in Cremona's ecdata and no bulk copy is reachable from the
+  sandbox (lmfdb.org and its database mirror are blocked), so they are not in affinemess-ecdata. On a miss the card
+  states the conductor when the minimal discriminant is squarefree (then it is |Δ|; `min.cond`, `min.condPrime`) and
+  links to the LMFDB's jump search for exactly this model. A CORS header on the LMFDB's API would make the table
+  unnecessary for such curves; asking the LMFDB for one is Alon's call.
 - The artifact cannot fetch from other hosts (claude.ai's content security policy), so the small table is published
   with it as its own files: `build.py` writes `build/ec/` (the same shards as plain `.json`, since claude.ai serves no `.gz`; manifest marked
   `plain`) and `publish_files` sends `build/index.html` as `index.html` and each `build/ec/<name>` as `ec/<name>`. The full table is too large for an artifact.

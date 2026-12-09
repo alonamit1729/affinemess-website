@@ -6003,6 +6003,9 @@ function cubicReport(P, opts = {}) {
   const minStr = p => { const im = W.toMin(p); return im ? im.map(rstr) : null; };
   out.O = { proj: projStr(an.O), user: toUser(an.O), flex: W.flex };
   out.min = { a: [m.a1, m.a2, m.a3, m.a4, m.a6].map(String), tex: weierTex(m), disc: m.disc.toString(), discTex: factorTex(m.disc), j: rstr(m.j) };
+  // a squarefree minimal discriminant: every bad prime divides it exactly once, so the reduction there is multiplicative
+  // (additive reduction needs p^2 | disc) and the conductor is |disc|
+  try { const fu = factor(babs(m.disc), 800); if (fu.complete && [...fu.f.values()].every(k => k === 1)) { out.min.cond = babs(m.disc).toString(); out.min.condPrime = fu.f.size === 1; } } catch (e) { /* unknown */ }
   if (W.lin) { const names = cf.homog ? cf.idx.map(i => varTex(P.vars[i])) : [varTex(P.vars[cf.idx[0]]), varTex(P.vars[cf.idx[1]]), ''];
     const comb = cs => { const v = [0, 1, 2].map(i => radd(radd(rmul(cs[0], R(W.lin.l1[i])), rmul(cs[1], R(W.lin.l2[i]))), rmul(cs[2], R(W.lin.T[i])))); const den = v.reduce((l, c) => blcm(l, c.d), 1n); return v.map(c => c.n * (den / c.d)); };
     const frac = cs => { const num = comb(cs); let den = W.lin.T.slice(); const g = [...num, ...den].reduce((a, b) => bgcd(a, b), 0n) || 1n; let nn = num.map(c => c / g), dd = den.map(c => c / g); if (dd.find(c => c) < 0n) { nn = nn.map(c => -c); dd = dd.map(c => -c); } const dc = dd.findIndex(c => c); if (dd.every((c, i) => !c || i === 2) && names[2] === '') { const coef = nn.map(c => R(c, dd[2])); const parts = []; coef.forEach((c, i) => { if (!c.n) return; const sg = c.n < 0n ? '-' : '+'; const a = R(babs(c.n), c.d); const as = a.d === 1n ? (a.n === 1n && names[i] ? '' : a.n.toString()) : `\\tfrac{${a.n}}{${a.d}}`; parts.push(sg + ' ' + as + names[i]); }); return parts.join(' ').replace(/^\+ /, '').replace(/^- /, '-') || '0'; } void dc; return `\\frac{${linTex(nn, names)}}{${linTex(dd, names)}}`; };
