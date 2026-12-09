@@ -33,6 +33,23 @@ async function ecLookup(ainvs, ms = 6000) {
   } catch (e) { console.warn('curve database', e); return { status: 'unavailable' }; }
 }
 const MT_URL = /*__MORDELL_URL__*/null; // site build: the table is fetched (gzip) instead of inlined
+const MT_EXT = /*__MORDELL_EXT__*/null; // extension shards, MT_EXT.lo < |k| <= MT_EXT.N, one per MT_EXT.step of |k|: { lo, N, step, url } (site: fetched) or { lo, N, step, b64: [...] } (artifact: inlined gzip); loaded on first use
+const MTX = { d: {}, st: {}, pr: {}, pending: 0 }; // rows of the loaded shards; st[i] = 'loading' | 'ok' | 'fail'
+function mtRowsOf(raw) { const d = {}; for (const [k, v] of Object.entries(raw.points)) d[k] = [v.r, v.t, v.m, v.p.flat()].concat('g' in v ? [v.g, v.T] : []); return d; }
+function mtShard(k) { // index of the extension shard holding k, or -1
+  if (!MT_EXT || typeof DecompressionStream !== 'function') return -1; let a; try { a = BigInt(k); } catch (_) { return -1; } if (a < 0n) a = -a;
+  return a > BigInt(MT_EXT.lo) && a <= BigInt(MT_EXT.N) ? Number((a - BigInt(MT_EXT.lo) - 1n) / BigInt(MT_EXT.step)) : -1; }
+function mtState(k) { const i = mtShard(k); return i < 0 ? 'none' : (MTX.st[i] || 'idle'); }
+function mtN() { return MT_EXT ? MT_EXT.N : MT ? MT.N : 0; } // the table covers 0 < |k| <= mtN()
+function mtGet(k) { // the table's row for y^2 = x^3 + k; a first lookup in an extension shard starts loading it and the analysis is redone when it arrives
+  const key = String(k); if (MT && MT.d[key]) return MT.d[key]; if (MTX.d[key]) return MTX.d[key];
+  const i = mtShard(key); if (i < 0 || MTX.st[i]) return undefined;
+  MTX.st[i] = 'loading'; MTX.pending++;
+  const body = MT_EXT.b64 ? Promise.resolve(new Blob([Uint8Array.from(atob(MT_EXT.b64[i]), c => c.charCodeAt(0))]).stream()) : fetch(MT_EXT.url + String(i).padStart(2, '0') + '.json.gz').then(r => { if (!r.ok) throw new Error(r.status); return r.body; });
+  MTX.pr[i] = body.then(b => new Response(b.pipeThrough(new DecompressionStream('gzip'))).json()).then(raw => { Object.assign(MTX.d, mtRowsOf(raw)); MTX.st[i] = 'ok'; }).catch(() => { MTX.st[i] = 'fail'; })
+    .then(() => { MTX.pending--; if (!S.dirty) run(); });
+  return undefined; }
+async function mtGetWait(k) { const e = mtGet(k); if (e) return e; const i = mtShard(String(k)); if (i >= 0 && MTX.pr[i]) await MTX.pr[i]; return mtGet(k); }
 const GGC_B64 = /*__GGCLASS__*/null, GGC_URL = /*__GGCLASS_URL__*/null; // Grechuk–Go classification lookup (certs/make_classification.py)
 let GGC = null; // { rows: Map key -> 'id|method index[|x,y]', methods, lean }
 function ggClassKey(P) { // same key as certs/make_classification.py: content removed, least string over signs, swap, overall sign
@@ -883,8 +900,8 @@ function methodText(m) {
 }
 function mordellTexFor(sub, mo) { const X = DE.varTex(sub.vars[mo.data.xi]), Y = DE.varTex(sub.vars[mo.data.yi]); const k = mo.data.k; return `${Y}^2 = ${mo.data.flipX ? `(-${X})` : X}^3 ${k < 0n ? '-' : '+'} ${k < 0n ? -k : k}`; }
 function branchMordell(b) { // complete integer solutions of a split branch via the Mordell table, mapped back to the user's variables
-  const mo = b.cls && b.cls.fam.find(f => f.id === 'mordell'); if (!mo || !MT || !MT.d[String(mo.data.k)] || b.sub.eqs.length !== 1) return null;
-  const [r, , meth, flat] = MT.d[String(mo.data.k)]; const pts = [];
+  const mo = b.cls && b.cls.fam.find(f => f.id === 'mordell'); if (!mo || !MT || !mtGet(String(mo.data.k)) || b.sub.eqs.length !== 1) return null;
+  const [r, , meth, flat] = mtGet(String(mo.data.k)); const pts = [];
   for (let q = 0; q < flat.length; q += 2) { const X = BigInt(flat[q]), Y = BigInt(flat[q + 1]); for (const y of (Y ? [Y, -Y] : [Y])) { const v = b.sub.vars.map(() => '0'); v[mo.data.xi] = (mo.data.flipX ? -X : X).toString(); v[mo.data.yi] = y.toString(); const u = b.back(v); if (DE.verify(S.P, rationalTuple(u)).ok) pts.push(u); } }
   return { k: mo.data.k, r, meth, pts, tex: mordellTexFor(b.sub, mo) };
 }
@@ -1517,12 +1534,12 @@ function quickSolvers() {
   }
   const used = eq ? DE.usedVars(eq) : [];
   const mo = fam('mordell'); const anyCons = Object.values(S.cons).some(Boolean);
-  if (!C.final && mo && MT && MT.d[String(mo.data.k)] && P.eqs.length === 1) {
-    const [r, t, meth, flat, gens, tors] = MT.d[String(mo.data.k)]; const how = methodText(meth);
+  if (!C.final && mo && MT && mtGet(String(mo.data.k)) && P.eqs.length === 1) {
+    const [r, t, meth, flat, gens, tors] = mtGet(String(mo.data.k)); const how = methodText(meth);
     if (P.domain === 'Z') {
       const sols = [];
       for (let q = 0; q < flat.length; q += 2) { const X = BigInt(flat[q]), Y = BigInt(flat[q + 1]); for (const y of (Y ? [Y, -Y] : [Y])) { const v = P.vars.map(() => '0'); v[mo.data.xi] = (mo.data.flipX ? -X : X).toString(); v[mo.data.yi] = y.toString(); if (DE.verify(P, rationalTuple(v)).ok) sols.push(v); } }
-      Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, src: 'Sage table', cert: `Proven complete list: Sage found a Mordell–Weil basis (rank ${r}, via ${how}), then every integral point by elliptic logarithms (precomputed for all $0 < |k| \\le ${MT.N}$). Independently, Bennett–Ghadermarzi solved $y^2 = x^3 + k$ for every $0 < |k| \\le 10^7$.` });
+      Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, src: 'Sage table', cert: `Proven complete list: Sage found a Mordell–Weil basis (rank ${r}, via ${how}), then every integral point by elliptic logarithms (precomputed for all $0 < |k| \\le ${mtN()}$). Independently, Bennett–Ghadermarzi solved $y^2 = x^3 + k$ for every $0 < |k| \\le 10^7$.` });
     } else if (!anyCons) {
       const toUser = pt => { const v = P.vars.map(() => '0'); v[mo.data.xi] = DE.rstr(mo.data.flipX ? DE.rneg(pt.x) : pt.x); v[mo.data.yi] = DE.rstr(pt.y); return v; };
       const G = (gens || []).map(g => ({ x: DE.rParse(g[0]), y: DE.rParse(g[1]) })), Tp = (tors || []).map(g => ({ x: DE.rParse(g[0]), y: DE.rParse(g[1]) }));
@@ -1547,8 +1564,8 @@ function quickSolvers() {
       const s0 = 4n * a * d, D = b * b - 4n * a * c; let m = 1n; for (let q = 2n; q * q * q <= (s0 < 0n ? -s0 : s0); q++) if (s0 % (q * q * q) === 0n) m = q;
       const sX = s0 / (m * m), sY = s0 / (m * m * m), k = D * s0 * s0 / (m ** 6n);
       mr = { xi, yi, a, b, c, d, sX, sY, k, m }; break; }
-    if (mr && mr.k !== 0n && MT.d[String(mr.k)]) {
-      const [r, t, meth, flat] = MT.d[String(mr.k)]; const how = methodText(meth); const sols = [];
+    if (mr && mr.k !== 0n && mtGet(String(mr.k))) {
+      const [r, t, meth, flat] = mtGet(String(mr.k)); const how = methodText(meth); const sols = [];
       for (let q = 0; q < flat.length; q += 2) { const X = BigInt(flat[q]), Y = BigInt(flat[q + 1]);
         if (X % mr.sX) continue; const y = X / mr.sX;
         for (const Yy of (Y ? [Y, -Y] : [Y])) { if (Yy % mr.sY) continue; const u = Yy / mr.sY; if ((u - mr.b) % (2n * mr.a)) continue; const x = (u - mr.b) / (2n * mr.a);
@@ -1556,7 +1573,7 @@ function quickSolvers() {
       const Xv = DE.varTex(P.vars[mr.xi]), Yv = DE.varTex(P.vars[mr.yi]);
       const lin = (cf, body) => cf === 1n ? body : `${cf}${body}`;
       Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, src: 'Sage table',
-        cert: `Completing the square: with $u = ${lin(2n * mr.a, Xv)}${mr.b ? (mr.b > 0n ? ' + ' : ' - ') + (mr.b < 0n ? -mr.b : mr.b) : ''}$ the equation becomes $u^2 = ${4n * mr.a * mr.d}${Yv}^3 ${mr.b * mr.b - 4n * mr.a * mr.c < 0n ? '-' : '+'} ${(mr.b * mr.b - 4n * mr.a * mr.c) < 0n ? -(mr.b * mr.b - 4n * mr.a * mr.c) : mr.b * mr.b - 4n * mr.a * mr.c}$, and $X = ${mr.sX}${Yv}$, $Y = ${mr.sY}u$ turn it into the Mordell curve $Y^2 = X^3 ${mr.k < 0n ? '-' : '+'} ${mr.k < 0n ? -mr.k : mr.k}$. Every integer solution gives an integral point there, and those are known completely: Sage found a Mordell–Weil basis (rank ${r}, via ${how}), then every integral point by elliptic logarithms (precomputed for all $0 < |k| \\le ${MT.N}$; Bennett–Ghadermarzi solved $|k| \\le 10^7$). Mapping the ${flat.length / 2} integral points back and keeping the integer ones gives the list.` });
+        cert: `Completing the square: with $u = ${lin(2n * mr.a, Xv)}${mr.b ? (mr.b > 0n ? ' + ' : ' - ') + (mr.b < 0n ? -mr.b : mr.b) : ''}$ the equation becomes $u^2 = ${4n * mr.a * mr.d}${Yv}^3 ${mr.b * mr.b - 4n * mr.a * mr.c < 0n ? '-' : '+'} ${(mr.b * mr.b - 4n * mr.a * mr.c) < 0n ? -(mr.b * mr.b - 4n * mr.a * mr.c) : mr.b * mr.b - 4n * mr.a * mr.c}$, and $X = ${mr.sX}${Yv}$, $Y = ${mr.sY}u$ turn it into the Mordell curve $Y^2 = X^3 ${mr.k < 0n ? '-' : '+'} ${mr.k < 0n ? -mr.k : mr.k}$. Every integer solution gives an integral point there, and those are known completely: Sage found a Mordell–Weil basis (rank ${r}, via ${how}), then every integral point by elliptic logarithms (precomputed for all $0 < |k| \\le ${mtN()}$; Bennett–Ghadermarzi solved $|k| \\le 10^7$). Mapping the ${flat.length / 2} integral points back and keeping the integer ones gives the list.` });
     }
   }
   if (!C.final && S.split) {
@@ -1564,7 +1581,7 @@ function quickSolvers() {
     if (res.every(x => x.m) && P.domain === 'Z') {
       const seen = new Set(), sols = []; for (const x of res) for (const u of x.m.pts) { const key = u.join(','); if (!seen.has(key)) { seen.add(key); sols.push(u); } }
       Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, src: 'Sage table',
-        cert: `Case split: equation ${S.split.eqIndex + 1} factors into linear factors in $${splitEq}$, so every solution lies in one of ${res.length} cases. ${res.map(x => `Case $${x.b.rel}$: $${x.m.tex}$, a Mordell equation with ${x.m.pts.length ? x.m.pts.length + ' integer solution' + (x.m.pts.length > 1 ? 's' : '') : 'no integer solutions'}`).join('. ')}. Each Mordell equation is solved completely in the precomputed Sage table (Mordell–Weil basis, then all integral points by elliptic logarithms; $0 < |k| \\le ${MT.N}$); independently, Gebel–Pethő–Zimmer solved every $|k| \\le 10^4$ and Bennett–Ghadermarzi every $|k| \\le 10^7$.` });
+        cert: `Case split: equation ${S.split.eqIndex + 1} factors into linear factors in $${splitEq}$, so every solution lies in one of ${res.length} cases. ${res.map(x => `Case $${x.b.rel}$: $${x.m.tex}$, a Mordell equation with ${x.m.pts.length ? x.m.pts.length + ' integer solution' + (x.m.pts.length > 1 ? 's' : '') : 'no integer solutions'}`).join('. ')}. Each Mordell equation is solved completely in the precomputed Sage table (Mordell–Weil basis, then all integral points by elliptic logarithms; $0 < |k| \\le ${mtN()}$); independently, Gebel–Pethő–Zimmer solved every $|k| \\le 10^4$ and Bennett–Ghadermarzi every $|k| \\le 10^7$.` });
     } else if (res.every(x => x.m) && P.domain === 'Q' && res.some(x => x.m.r > 0)) {
       const x = res.find(x => x.m.r > 0);
       Object.assign(C, { verdict: 'infinite', vtext: `Infinitely many rational solutions: one case is a Mordell curve of rank ${x.m.r}.`, cert: `Case split on equation ${S.split.eqIndex + 1}: in the case $${x.b.rel}$ the system becomes $${x.m.tex}$, whose Mordell–Weil rank is ${x.m.r} (precomputed Sage table), so it has infinitely many rational points.` });
@@ -2197,7 +2214,7 @@ function knownData() {
   const nl = fam('nagell');
   if (nl) for (const s of DE.KNOWN.nagell) if (s.n === nl.data.n && s.q === nl.data.q) { const v = P.vars.map(() => '0'); v[nl.data.xi] = s.x; v[nl.data.yi] = s.y; const vv = DE.verify(P, rationalTuple(v)); if (vv.ok) out.sols.push({ vals: v, by: 'Nagell–Ljunggren (classical)', ref: 'bugeaudmignotte' }); const v2 = v.slice(); v2[nl.data.yi] = '-' + s.y; if (s.q % 2 === 0 && DE.verify(P, rationalTuple(v2)).ok) out.sols.push({ vals: v2, by: 'Nagell–Ljunggren (classical)', ref: 'bugeaudmignotte' }); }
   const mo = fam('mordell');
-  if (mo && P.domain === 'Z' && !(MT && MT.d[String(mo.data.k)])) { const k = mo.data.k; const ak = k < 0n ? -k : k; out.notes.push({ html: (MT && ak <= BigInt(MT.N) ? `This k is in the range of the Analyzer's table (|k| ≤ ${MT.N}), but Sage could not settle the rank of this curve within its time limit, so it is missing there. ` : '') + (ak <= 10000000n ? `|k| = ${ak} ≤ 10⁷: the complete list of integer solutions is in the Bennett–Ghadermarzi tables.` : `|k| > 10⁷: beyond the Bennett–Ghadermarzi tables.`), refs: ['bennettghad'] }); }
+  if (mo && P.domain === 'Z' && !(MT && mtGet(String(mo.data.k)))) { const k = mo.data.k; const ak = k < 0n ? -k : k; out.notes.push({ html: (MT && (ak <= BigInt(MT.N) || mtState(k) === 'ok') ? `This k is in the range of the Analyzer's table (|k| ≤ ${mtN()}), but Sage could not settle the rank of this curve within its time limit, so it is missing there. ` : '') + (ak <= 10000000n ? `|k| = ${ak} ≤ 10⁷: the complete list of integer solutions is in the Bennett–Ghadermarzi tables.` : `|k| > 10⁷: beyond the Bennett–Ghadermarzi tables.`), refs: ['bennettghad'] }); }
   return out;
 }
 
@@ -2964,7 +2981,7 @@ async function downloadCard() {
 function cubicEligible(P) {
   if (P.eqs.length !== 1 || P.eqs[0].deg !== 3) return false;
   const cl = S.cls; if (!cl) return false;
-  { const mo = cl.fam.find(f => f.id === 'mordell'); if (mo && MT && (MT.d[String(mo.data.k)] || !EC_URLS)) return false; } // the Mordell table already has the whole story; a k outside it may be in the curve database
+  { const mo = cl.fam.find(f => f.id === 'mordell'); if (mo && MT && (mtGet(String(mo.data.k)) || !EC_URLS)) return false; } // the Mordell table already has the whole story; a k outside it may be in the curve database
   const cf = DE.curveForm(P); if (!cf) return false;
   const pc = cl.fam.find(f => (f.id === 'planecurve' || f.id === 'homog') && f.data);
   return pc ? !!pc.data.cubic : !!DE.smoothCheck(cf.F, 3).smooth;
@@ -2980,9 +2997,9 @@ function mordellKOf(c) { // j = 0: the Mordell curve y^2 = x^3 + k (k free of si
 // the Mordell table row for y^2 = x^3 + k, or for its 3-isogenous curve y^2 = x^3 - 27k (same rank) when k is not in the table
 function mtRowFor(k) {
   if (k === null || !MT) return { row: null };
-  if (MT.d[String(k)]) return { row: MT.d[String(k)], k };
+  if (mtGet(String(k))) return { row: mtGet(String(k)), k };
   let k3 = -27n * k; for (let p = 2n; p <= 97n; p++) { const p6 = p ** 6n; while (k3 % p6 === 0n) k3 /= p6; }
-  return MT.d[String(k3)] ? { row: MT.d[String(k3)], k, k3 } : { row: null };
+  return mtGet(String(k3)) ? { row: mtGet(String(k3)), k, k3 } : { row: null };
 }
 const mtIsoText = (L, k) => L.k3 !== undefined ? `, which is 3-isogenous to $y^2 = x^3 ${L.k3 < 0n ? '-' : '+'} ${L.k3 < 0n ? -L.k3 : L.k3}$ (the isogeny $y^2 = x^3 + k \\to y^2 = x^3 - 27k$); isogenous curves have the same rank, and that curve's rank is 0 by the Analyzer's Sage table` : `, whose rank is 0 by the Analyzer's Sage table`;
 function powCubicApply(P, P2, g, c) { // the reduced equation (u = x^g) is a ternary cubic form of rank 0
@@ -3349,7 +3366,7 @@ function factBoundText(E) {
 }
 function expoMordell(E) {
   if (!E.mplan || !MT) return null; const rows = {};
-  for (const c of E.mplan.cases) { const k = BigInt(c.K), a = k < 0n ? -k : k; if (a > 0n && a <= BigInt(MT.N) && MT.d[c.K]) rows[c.K] = MT.d[c.K][3]; }
+  for (const c of E.mplan.cases) { const k = BigInt(c.K), a = k < 0n ? -k : k; if (a > 0n && a <= BigInt(mtN()) && mtGet(c.K)) rows[c.K] = mtGet(c.K)[3]; }
   const killed = {}; // a case whose curve is not in the table may still be impossible modulo some m
   for (const c of E.mplan.cases) if (!rows[c.K]) { let ob = null; try { ob = DE.xClassLocal(E.X, E.mplan.n, E.mplan.period, c.r, 800); } catch (e) { ob = null; } if (ob) { killed[c.K] = ob.m; rows[c.K] = []; } }
   const res = DE.xMordellSolve(E.X, E.mplan, rows); if (res) res.killed = killed; return res;
@@ -3421,7 +3438,7 @@ function expoMordellText(E) {
     const kill = E.mres && E.mres.killed && E.mres.killed[cs.K];
     if (kill) return '<li>' + richInline(`$${n} = ${mp.period}m${cs.r ? ' + ' + cs.r : ''}$: no solution at all modulo ${kill}, whatever $m$ is (so the curve $Y^2 = X^3 ${BigInt(cs.K) < 0n ? '-' : '+'} ${BigInt(cs.K) < 0n ? -BigInt(cs.K) : cs.K}$ is not needed).`) + '</li>';
     return '<li>' + richInline(`$${n} = ${mp.period}m${cs.r ? ' + ' + cs.r : ''}$: $Y^2 = X^3 ${BigInt(cs.K) < 0n ? '-' : '+'} ${BigInt(cs.K) < 0n ? -BigInt(cs.K) : cs.K}$ with $${map}$. ` +
-      (row ? `${row.npts} integral point${row.npts === 1 ? '' : 's'} with $Y \\ge 0$${row.hits.length ? `; ${row.hits.length} of the right shape: ${row.hits.map(h => `$(${h[0]}, ${h[1]})$`).join(', ')}` : '; none of the right shape'}.` : (E.mres && E.mres.missing && E.mres.missing.includes(cs.K) ? `Not in the table${Math.abs(Number(cs.K)) > (MT ? MT.N : 10000) ? ` (|k| > ${MT ? MT.N : 10000})` : ''}: the Sage code below finishes this case.` : ''))) + '</li>';
+      (row ? `${row.npts} integral point${row.npts === 1 ? '' : 's'} with $Y \\ge 0$${row.hits.length ? `; ${row.hits.length} of the right shape: ${row.hits.map(h => `$(${h[0]}, ${h[1]})$`).join(', ')}` : '; none of the right shape'}.` : (E.mres && E.mres.missing && E.mres.missing.includes(cs.K) ? `Not in the table${Math.abs(Number(cs.K)) > (mtN() || 10000) ? ` (|k| > ${mtN() || 10000})` : ''}: the Sage code below finishes this case.` : ''))) + '</li>';
   });
   return rich(`Write $${n} = ${mp.period}m + r$. Then $${mp.A}^{${n}} = ${mp.A}^r\\,(${mp.A}^m)^{${mp.period === 3 ? 3 : 2}}$, and after scaling each case is a Mordell curve whose integral points are known exactly (Sage, from the Analyzer's table):`) + `<ul class="steps">${lines.join('')}</ul>`;
 }
@@ -3833,7 +3850,7 @@ TOOLS (the Analyzer's own exact arithmetic, running in the user's browser)
 - search_solutions: bounded exact search to a given height.
 - check_modulus: is the system solvable modulo m (primitive solutions for homogeneous/rational problems)?
 - check_identity: does lhs - rhs expand to 0? Use it to confirm every algebraic rewrite you present.
-- lookup_mordell: the Analyzer's complete, proven table for y^2 = x^3 + k, 0 < |k| <= ${MT ? MT.N : 0} (rank, generators, all integral points).
+- lookup_mordell: the Analyzer's complete, proven table for y^2 = x^3 + k, 0 < |k| <= ${mtN()} (rank, generators, all integral points).
 - analyze_equations: classify a reduced equation or system with the Analyzer's engine (families, famous-equation catalog, case splits).
 ${PY.state === 'ready' ? '- run_sympy: run Python with SymPy loaded (print results).\n' : ''}Rules:
 1. Report a solution only if verify_solution confirmed it in this session.
@@ -3857,15 +3874,15 @@ function claudeTools() {
       execute: (inp) => { const r = DE.checkMod(P, inp.m); activity.push(`mod ${r.modulus}: ${r.solvable ? 'solvable' : 'NO solutions'}`); renderClaudePanel(); return r; } },
     { name: 'check_identity', description: 'Check that lhs - rhs expands to zero (polynomials or rational functions, syntax like 2x^3 - (y+1)^2). Returns {identical, difference_numerator}.', inputSchema: { type: 'object', properties: { lhs: { type: 'string' }, rhs: { type: 'string' } }, required: ['lhs', 'rhs'] },
       execute: (inp) => { const r = DE.identityCheck(inp.lhs, inp.rhs); S.idLog.push({ lhs: String(inp.lhs), rhs: String(inp.rhs), ok: r.identical }); activity.push(`identity ${String(inp.lhs).slice(0, 40)} = ${String(inp.rhs).slice(0, 40)}: ${r.identical ? 'holds' : 'fails'}`); renderClaudePanel(); return r; } },
-    { name: 'lookup_mordell', description: `Look up y^2 = x^3 + k in the Analyzer's precomputed Sage table (0 < |k| <= ${MT ? MT.N : 0}). Returns rank, torsion order, generators, and the complete list of integral points, with the method and citations. Use it whenever an equation reduces to a Mordell equation.`, inputSchema: { type: 'object', properties: { k: { type: 'integer' } }, required: ['k'] },
-      execute: (inp) => { const k = String(Math.trunc(Number(inp.k))); const e = MT && MT.d[k]; activity.push(`Mordell table k = ${k}: ${e ? 'found' : 'not in table'}`); renderClaudePanel();
-        if (!e) return { k, in_table: false, note: `Outside the Analyzer's table (0 < |k| <= ${MT ? MT.N : 0}). Complete integral-point lists exist for all 0 < |k| <= 10^7 (Bennett–Ghadermarzi, ref id bennettghad) but are not loaded here; say so rather than giving a list from memory.` };
+    { name: 'lookup_mordell', description: `Look up y^2 = x^3 + k in the Analyzer's precomputed Sage table (0 < |k| <= ${mtN()}). Returns rank, torsion order, generators, and the complete list of integral points, with the method and citations. Use it whenever an equation reduces to a Mordell equation.`, inputSchema: { type: 'object', properties: { k: { type: 'integer' } }, required: ['k'] },
+      execute: async (inp) => { const k = String(Math.trunc(Number(inp.k))); const e = MT && await mtGetWait(k); activity.push(`Mordell table k = ${k}: ${e ? 'found' : 'not in table'}`); renderClaudePanel();
+        if (!e) return { k, in_table: false, note: `Outside the Analyzer's table (0 < |k| <= ${mtN()}). Complete integral-point lists exist for all 0 < |k| <= 10^7 (Bennett–Ghadermarzi, ref id bennettghad) but are not loaded here; say so rather than giving a list from memory.` };
         const [r, t, meth, flat, gens] = e; const pts = []; for (let q = 0; q < flat.length; q += 2) pts.push([flat[q], flat[q + 1]]);
         return { k, in_table: true, rank: r, torsion_order: t, generators: gens, integral_points_with_y_ge_0: pts, count_with_signs: pts.reduce((s, p) => s + (String(p[1]) === '0' ? 1 : 2), 0), complete: true, method: methodText(meth) + ", then Sage integral_points (elliptic logarithms), computed for the Analyzer", cite: ['gpz (|k| <= 10^4)', 'bennettghad (|k| <= 10^7)'] }; } },
     { name: 'analyze_equations', description: 'Run the Analyzer\'s engine on a different (e.g. reduced) equation or system: returns its classification (families such as mordell with k, pell, thue, genus1, ...), any famous-equation match, and any complete answer the Analyzer has (e.g. from the Mordell table). Same domain as the current problem.', inputSchema: { type: 'object', properties: { equations: { type: 'array', items: { type: 'string' } } }, required: ['equations'] },
       execute: (inp) => { const lines = (inp.equations || []).map(String).slice(0, 6); const Q = DE.buildProblem(lines, { domain: S.domain }); activity.push(`analyze ${lines.join(' ; ').slice(0, 60)}`); renderClaudePanel();
         if (!Q.ok) return { ok: false, error: Q.expo ? 'Equations with variables in exponents are analyzed by the Analyzer itself, not by this tool yet.' : Q.error }; const cl = DE.classify(Q); const out = { ok: true, variables: Q.vars, normal_form: DE.problemText(Q), families: cl.fam.map(f => ({ id: f.id, title: f.title, status: f.status, k: f.data && f.data.k != null ? String(f.data.k) : undefined, refs: f.refs })), famous: DE.matchFamous(Q).map(m => m.f.name) };
-        const mo = cl.fam.find(f => f.id === 'mordell'); if (mo && MT && MT.d[String(mo.data.k)]) out.mordell_table = `k = ${mo.data.k} is in the table: call lookup_mordell for the complete answer.`;
+        const mo = cl.fam.find(f => f.id === 'mordell'); if (mo && MT && mtGet(String(mo.data.k))) out.mordell_table = `k = ${mo.data.k} is in the table: call lookup_mordell for the complete answer.`;
         const sp = Q.eqs.length > 1 && DE.splitBranches(Q); if (sp) out.case_split = sp.branches.map(b => ({ case: b.rel, becomes: b.lines, families: DE.classify(b.sub).fam.map(f => f.title) }));
         return out; } },
   ];
@@ -4405,7 +4422,7 @@ function fmt(v) {
 /* ---------------- 3D view: one equation in three unknowns (or homogeneous in four, chart w = 1) ---------------- */
 const V3 = { on: false, chart: -1, B: 1, mode: '', key: '', rotX: -0.42, rotY: 0.75, dist: 6.9, auto: true, raf: 0, dirty: true, pts: [], hoverI: -1 };
 window.__V3 = V3; // for tests
-window.__dio = { cert: () => !!certFor(S.P), view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), noCite: on => { S.noCite = !!on; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !S.res || !S.res.local || !!(S.ec && (S.ec.status === 'pending' || S.ec.busy)), timeout: S.res && S.res.bqTimeout }; } }; // for the benchmark
+window.__dio = { cert: () => !!certFor(S.P), view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), noCite: on => { S.noCite = !!on; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !S.res || !S.res.local || !!(S.ec && (S.ec.status === 'pending' || S.ec.busy)) || MTX.pending > 0, timeout: S.res && S.res.bqTimeout }; } }; // for the benchmark
 const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 function loadThree() {
   if (window.THREE) return Promise.resolve(window.THREE);
@@ -4586,9 +4603,7 @@ renderStaticTex(); buildRows(); syncControls(); run(); if (IN_CLAUDE) renderLog(
 ggcLoad().then(() => { if (S.P && S.P.ok && ggcLookup(S.P) && !S.dirty) run(); }).catch(e => console.warn('classification table', e));
 if (!MT && MT_URL && typeof DecompressionStream === 'function') { // site build: fetch the Mordell table, then redo a Mordell analysis
   fetch(MT_URL).then(r => { if (!r.ok) throw new Error(r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json(); }).then(raw => {
-    const d = {};
-    for (const [k, v] of Object.entries(raw.points)) d[k] = [v.r, v.t, v.m, v.p.flat()].concat('g' in v ? [v.g, v.T] : []);
-    MT = { N: raw.N, d };
+    MT = { N: raw.N, d: mtRowsOf(raw) };
     if (((S.cls && S.cls.fam.some(f => f.id === 'mordell')) || (S.X && S.X.mplan)) && !S.dirty) run();
   }).catch(() => { /* no table: Mordell curves fall back to the search */ });
 }

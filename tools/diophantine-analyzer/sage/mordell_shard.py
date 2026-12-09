@@ -4,6 +4,8 @@
 import sys, json, time, os
 from sage.all__sagemath_schemes import *
 from sage.all__sagemath_eclib import *
+from cysignals.alarm import alarm, AlarmInterrupt, cancel_alarm
+CAP = int(os.environ.get('CAP', '0'))  # per-curve time cap in seconds (0 = none); a capped curve is recorded as a fail for mordell_retry.py
 lo, hi, shard, nsh, out = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
 done = set()
 if os.path.exists(out):
@@ -16,6 +18,7 @@ f = open(out, 'a'); t0 = time.time(); n = 0
 for k in ks:
     E = EllipticCurve([0, 0, 0, 0, k]); method = 'mwrank'; rec = {'k': k}
     try:
+        if CAP: alarm(CAP)
         try:
             B = E.gens(); r = len(B)
         except Exception:
@@ -31,8 +34,12 @@ for k in ks:
         for x, y in pts: assert y * y == x ** 3 + k
         rec.update({'p': [[x, y] for x, y in pts], 'r': r, 't': int(E.torsion_order()), 'm': method,
                     'g': [[str(G[0]), str(G[1])] for G in B], 'T': [[str(Q[0]), str(Q[1])] for Q in E.torsion_points() if Q[2] != 0]})
+    except AlarmInterrupt:
+        rec['fail'] = f'timeout {CAP}s'
     except Exception as e:
         rec['fail'] = repr(e)[:160]
+    finally:
+        cancel_alarm()
     f.write(json.dumps(rec) + '\n'); f.flush(); n += 1
     if n % 200 == 0: print(shard, n, len(ks), int(time.time() - t0), flush=True)
 print('DONE', shard, n, int(time.time() - t0), flush=True)

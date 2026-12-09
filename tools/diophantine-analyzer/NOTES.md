@@ -27,6 +27,7 @@ further. Every solution shown is re-verified with exact arithmetic.
 | `src/build.py` | `python3 src/build.py [out.html]` → `build/index.html` (git-ignored). Injects the newest `data/mordell*.json`. |
 | `data/mordell10000.json.gz` | Proven integral points, rank, torsion, generators of y² = x³ + k, 0 < \|k\| ≤ 10⁴ (Sage), except the curves listed under `fails` (rank not settled in time; the page falls back to search and cites Bennett–Ghadermarzi). Checked 2026-12-02 against von Känel–Matschke: ranks and integral points agree on every curve in both; brute force to \|x\| ≤ 10⁵ finds nothing missing. |
 | `data/ec/` | The small curve table (Cremona's tables, conductor below 10000): see "Curve database". The full one is the repo `affinemess-ecdata`. |
+| `data/mordell100k/NN.json.gz` | Extension of the table: shard NN holds 10⁴(NN+1) < \|k\| ≤ 10⁴(NN+2), same fields plus `fails`. Loaded on first use (`mtGet`): fetched on the site, inlined without generators in the artifact. See "Mordell table extension". |
 | `sage/` | Scripts that made the table: `mordell_table.py` (|k| ≤ 1000), `mordell_shard.py` (resumable shards), `mordell_retry.py` (curves where mwrank/ellrank failed: analytic rank 0/1 via Gross–Zagier–Kolyvagin, generator from ellrank or a Heegner point, per-curve time cap), `merge_compare.py` (merge, compare with v K–M). Need passagemath (pip: passagemath-schemes, -eclib, -pari). |
 | `tests/` | `engine_test.js` (node, unit tests), `cubic_test.js` (plane cubics vs LMFDB), `famous_test.js`, `eslp_test.js`, `binquad_crosscheck.js` (random binary quadratics vs brute force), `binquad_one.js` (inspect one), `ui_smoke.py` (Playwright). |
 
@@ -866,8 +867,9 @@ done about each recommendation:
    - `smoothCheck(F, d, budgetMs = 1500)` has a time budget; past it the result is `{ smooth: null, timedOut: true }`
      and the card says "smoothness was not checked". No badge depends on an unfinished check.
    A worker for `classify` was not needed after this: every degree-7 curve tried classifies in under 150 ms.
-2. **Mordell table to |k| ≤ 100,000: not done, waiting for Alon.** The Bennett–Ghadermarzi page offers the tables as
-   PDFs with no licence or reuse statement. Options: ask the authors, or compute our own shard with `sage/mordell_shard.py`.
+2. **Mordell table to |k| ≤ 100,000: done 2026-12-09, computed here** (Alon chose our own computation; the
+   Bennett–Ghadermarzi page has no licence or reuse statement, so their tables are only cited). See "Mordell table
+   extension" below.
 3. **Pell slices** (`familyFinder`, last pass, three unknowns): fix one unknown at k = ±1 … ±60 and keep the slices
    that are binary quadratics with positive nonsquare discriminant (`famPell`, 1.2 s each, about 2.5 s more in all).
    x³y² = z² − 6 is settled by x = 19. `famPell` now puts the smaller square coefficient first: with the other order the
@@ -993,3 +995,38 @@ about 11 minutes per mode.
   5n² + 4 or 5n² − 4 is a square, so for example "F_n is a perfect square" becomes 5x⁴ ± 4 = y². We may revisit this later.
 - Truly Diophantine problems only (Alon, 2026-12-05): linear systems with sign constraints are handled, but not
   general inequalities, linear programming or integer programming.
+
+## Mordell table extension, 10⁴ < |k| ≤ 10⁵ (2026-12-09)
+
+Alon's decision after Dot's audit: compute our own table rather than reuse the Bennett–Ghadermarzi files.
+
+- **Computation** (passagemath 10.8 in the cloud sandbox, 4 cores, about 4.6 hours for the first pass and 2 hours for
+  the retry): `sage/mordell_shard.py` with `CAP=20` on all 180,000 curves (Mordell–Weil basis by mwrank, else PARI
+  ellrank with matching bounds and saturation; then `integral_points`), then `sage/mordell_retry_quick.py` on the
+  11,697 curves that failed (analytic rank 0 or 1 proves the rank by Gross–Zagier–Kolyvagin; a rank-1 generator from
+  `ellrank(2)`; rank ≥ 2 needs matching ellrank bounds). `sage/mordell_merge_ext.py` writes the shards and rechecks
+  every point. Raw output (JSON lines) is kept in the project folder `analyzer/mordell100k/`, not in the repo.
+- **Result**: 171,246 curves settled (50,002 points with y ≥ 0), 8,754 not settled (4.9%; 8,515 of them have analytic
+  rank 1 and a generator too large for 2-descent to find, the rest are rank ≥ 2 with unequal bounds). The share grows
+  with |k|: 492 in the first shard, 1,312 in the last. The old retry script's Heegner-point step is hopeless at this
+  size (PARI stack overflow at 1 GB on k = −10354), which is why the quick retry skips it. An unsettled curve behaves
+  as before: search, the note "Sage could not settle the rank", and the Bennett–Ghadermarzi citation; Run in Sage is
+  still offered.
+- **Checks**: `sage/mordell_ext_check.py` finds every point with x ≤ 10⁷ on all 180,000 curves by brute force (50,089
+  points): each one on a settled curve is in the table, and every table point with x ≤ 10⁷ is found (65 table points
+  have larger x). The four Bennett–Ghadermarzi curves Dot sampled (k = −51751, −24883, −50143, −21428) agree.
+  `tests/mordell_ext_test.py` loads three curves per shard in both builds.
+- **In the Analyzer**: `MT_EXT` (`{lo, N, step, url | b64}`), `MTX`, `mtGet(k)` (replaces every `MT.d[k]`; a first
+  lookup in a shard starts loading it and the analysis is redone when it arrives; `__dio.state().busy` stays true
+  meanwhile), `mtGetWait` for Claude's `lookup_mordell` tool, `mtN()` for the range named in texts. The site fetches
+  `data/mordell100k/NN.json.gz` (about 400 KB each, 3.6 MB in all); the artifact carries the shards inline without
+  generators and torsion points (about 1.05 MB of base64), so its Mordell card shows no generators for these k.
+- **Benchmark**: before merging with main, 661 problems: 617 proven as written, swapped and scaled (4 more than
+  before: Dot's four sampled curves are now proven via citation with no Run in Sage), 615 renamed (the norm form and
+  x/y + y/z + z/x = n are timing-dependent there), 0 wrong. After merging (713 problems): 669 proven, 31 correct, 13
+  no answer, 0 wrong; the rewrites of regimes 6 and 14 (the Mordell curves) 0 wrong.
+- **Left**: the 8,754 unsettled curves. More 2-descent effort will not find huge generators; the sound way to close
+  them is the Thue route Bennett and Ghadermarzi use (binary cubic forms of discriminant −108k, F(u, v) = 1 solved
+  by PARI's `thue`), which needs no Mordell–Weil group. Extending to |k| ≤ 150,000 is the same run again (Alon asked,
+  not urgent).
+
