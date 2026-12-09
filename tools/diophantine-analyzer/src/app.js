@@ -27,7 +27,7 @@ async function ecLookup(ainvs, ms = 6000) {
       for (const u of EC_URLS) { try { const m = await ecFetch(u + 'manifest.json', false, ms); if (m && m.shards > 0 && m.conductor_below) { EC_MAN = m; EC_URL = u; break; } } catch (e) { /* next */ } } }
     if (!EC_MAN) return { status: 'unavailable' };
     const i = ecHash(key) % EC_MAN.shards;
-    if (!EC_SHARDS.has(i)) { if (EC_SHARDS.size > 8) EC_SHARDS.clear(); EC_SHARDS.set(i, await ecFetch(EC_URL + i + '.json.gz', true, ms)); }
+    if (!EC_SHARDS.has(i)) { if (EC_SHARDS.size > 8) EC_SHARDS.clear(); EC_SHARDS.set(i, await ecFetch(EC_URL + i + (EC_MAN.plain ? '.json' : '.json.gz'), !EC_MAN.plain, ms)); } // plain: the artifact's copy (claude.ai serves no .gz files)
     const row = EC_SHARDS.get(i)[key];
     return row ? { status: 'hit', key, row, below: EC_MAN.conductor_below } : { status: 'miss', below: EC_MAN.conductor_below };
   } catch (e) { console.warn('curve database', e); return { status: 'unavailable' }; }

@@ -50,7 +50,16 @@ if os.path.exists(bm):
     print('bremner table', len(rows), 'curves')
 ec = os.path.join(data, 'ec', 'manifest.json')
 if os.path.exists(ec):  # curve database (Cremona's tables): fetched one small file per curve; the artifact asks the site for it
-    a = a.replace('/*__ECDATA_URLS__*/null', json.dumps(['https://alonamit1729.github.io/affinemess-ecdata/', ('' if site else 'https://affinemess.com/') + 'tools/diophantine-analyzer/data/ec/']))
+    # site: the full table (its own repo), then the small one here. Artifact: claude.ai blocks fetches to other hosts, so the
+    # small table is published with the page as its own files, ec/<name> (publish data/ec/* as ec/*)
+    a = a.replace('/*__ECDATA_URLS__*/null', json.dumps(['https://alonamit1729.github.io/affinemess-ecdata/', 'tools/diophantine-analyzer/data/ec/'] if site else ['ec/']))
+    if not site and not args:  # build/ec: the same shards as plain .json (claude.ai serves no .gz), manifest marked "plain"
+        ed = os.path.join(here, '..', 'build', 'ec'); os.makedirs(ed, exist_ok=True)
+        for f in os.listdir(os.path.dirname(ec)):
+            src = os.path.join(os.path.dirname(ec), f)
+            b = (json.dumps(dict(json.load(open(src)), plain=True)) if f == 'manifest.json' else gzip.open(src, 'rt').read()).encode()
+            dst = os.path.join(ed, f[:-3] if f.endswith('.gz') else f)
+            if not os.path.exists(dst) or open(dst, 'rb').read() != b: open(dst, 'wb').write(b)
     print('curve database:', json.load(open(ec))['curves'], 'curves, conductor below', json.load(open(ec))['conductor_below'])
 gc = os.path.join(data, 'gg-classification.json.gz')
 if os.path.exists(gc):  # Grechuk-Go classification lookup: fetched on the site, inlined (gzip, base64) in the artifact

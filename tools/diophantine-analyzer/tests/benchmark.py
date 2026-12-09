@@ -66,7 +66,7 @@ async def main():
             f = os.path.join(ecdir, r.request.url.rstrip('/').split('/')[-1])
             if '--no-ec' in args or not os.path.exists(f): await r.fulfill(status=404, body='')
             else: await r.fulfill(path=f, content_type='application/json' if f.endswith('.json') else 'application/gzip', headers={'access-control-allow-origin': '*'})
-        for pat in ('https://alonamit1729.github.io/affinemess-ecdata/*', 'https://affinemess.com/tools/diophantine-analyzer/data/ec/*'): await ctx.route(pat, ec_route)
+        for pat in ('https://alonamit1729.github.io/affinemess-ecdata/*', '**/build/ec/*'): await ctx.route(pat, ec_route)
         if SAGE:
             from sagecell_mock import mock_sagecell
             await mock_sagecell(ctx, lambda code: asyncio.get_running_loop().run_in_executor(None, local_sagecell.run, code))

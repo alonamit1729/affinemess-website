@@ -31,7 +31,7 @@ further. Every solution shown is re-verified with exact arithmetic.
 | `tests/` | `engine_test.js` (node, unit tests), `cubic_test.js` (plane cubics vs LMFDB), `famous_test.js`, `eslp_test.js`, `binquad_crosscheck.js` (random binary quadratics vs brute force), `binquad_one.js` (inspect one), `ui_smoke.py` (Playwright). |
 
 Publishing: build, then publish `build/index.html` to the artifact slug above (Claude's artifact tools,
-`publish_files` with the live base version).
+`publish_files` with the live base version; the curve table's files go along as `ec/<name>`, see "Curve database").
 
 ## Pipeline (app.js `run`)
 
@@ -976,7 +976,9 @@ about 11 minutes per mode.
   order of Ш (exact for rank 0, rounded otherwise), generators, integral points, and what was and was not rechecked.
   Badge "rank r (cited)". A miss says the conductor is at least the table's bound (the tables are complete below it).
   No table reachable: the old "Look it up in the LMFDB" link.
-- The artifact asks the same URLs; if claude.ai blocks them it keeps the link. Not yet verified there.
+- The artifact cannot fetch from other hosts (claude.ai's content security policy), so the small table is published
+  with it as its own files: `build.py` writes `build/ec/` (the same shards as plain `.json`, since claude.ai serves no `.gz`; manifest marked
+  `plain`) and `publish_files` sends `build/index.html` as `index.html` and each `build/ec/<name>` as `ec/<name>`. The full table is too large for an artifact.
 - PARI/GP in WebAssembly (separate thread) could compute conductor, rank and generators locally; that would be
   "computed here", and this lookup would remain the cross-check and the source of the label and of the integral points.
 - Tests: `tests/ecdata_test.js` (rows vs the engine, tampered rows refused, one whole shard checked);

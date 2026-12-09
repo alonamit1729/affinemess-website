@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Diophantine Analyzer · affine·mess</title>
+<meta name="claude:search" content="Diophantine Analyzer: type a polynomial or exponential equation, or a system, and get its integer or rational solutions with a verdict that says what is proven, by which method, and what rests on cited results. It classifies the equation, searches, runs exact solvers, shows certificates, elliptic curve data and plots. A solver and reference for Diophantine equations in number theory.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..500,0..100&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -321,7 +322,7 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
     <aside class="am-about" id="am-about" aria-hidden="true">
       <button class="am-btn am-close">Close</button>
       <h2>Diophantine Analyzer</h2>
-      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-09 · 475bf7</p>
+      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-09 · c4e163</p>
       <p>Type a polynomial equation (or a system) and choose whether you want <em>integer</em> or <em>rational</em> solutions. The Analyzer normalizes the equation, classifies it, looks for local obstructions, runs exact searches and, where a complete algorithm exists, solves it outright.<span data-claude-only> Then you can ask Claude to go further.</span></p>
       <h3>What counts as an answer</h3>
       <p>Every solution the Analyzer shows has been substituted back into the equations with exact integer arithmetic, whoever proposed it: the search, a published table, <span data-claude-only>Claude, </span>or you. A "no solutions" verdict comes with a certificate: a modulus with no solutions, an empty real locus, or a finite region enumerated completely. When the Analyzer only searched, it says how far.</p>
@@ -6795,7 +6796,7 @@ async function ecLookup(ainvs, ms = 6000) {
       for (const u of EC_URLS) { try { const m = await ecFetch(u + 'manifest.json', false, ms); if (m && m.shards > 0 && m.conductor_below) { EC_MAN = m; EC_URL = u; break; } } catch (e) { /* next */ } } }
     if (!EC_MAN) return { status: 'unavailable' };
     const i = ecHash(key) % EC_MAN.shards;
-    if (!EC_SHARDS.has(i)) { if (EC_SHARDS.size > 8) EC_SHARDS.clear(); EC_SHARDS.set(i, await ecFetch(EC_URL + i + '.json.gz', true, ms)); }
+    if (!EC_SHARDS.has(i)) { if (EC_SHARDS.size > 8) EC_SHARDS.clear(); EC_SHARDS.set(i, await ecFetch(EC_URL + i + (EC_MAN.plain ? '.json' : '.json.gz'), !EC_MAN.plain, ms)); } // plain: the artifact's copy (claude.ai serves no .gz files)
     const row = EC_SHARDS.get(i)[key];
     return row ? { status: 'hit', key, row, below: EC_MAN.conductor_below } : { status: 'miss', below: EC_MAN.conductor_below };
   } catch (e) { console.warn('curve database', e); return { status: 'unavailable' }; }
