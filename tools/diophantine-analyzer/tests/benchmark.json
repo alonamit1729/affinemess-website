@@ -1,5 +1,5 @@
 {
- "about": "Coverage benchmark. truth: none | finite (n = number of solutions in the domain, affine, after constraints) | infinite | some (solutions exist; whether there are infinitely many is open or beside the point). must: solutions a complete answer contains. d: Z (default) or Q. cons: constraints.",
+ "about": "Coverage benchmark. truth: open (unsolved: settling it either way is WRONG) | none | finite (n = number of solutions in the domain, affine, after constraints) | infinite | some (solutions exist; whether there are infinitely many is open or beside the point). must: solutions a complete answer contains. d: Z (default) or Q. cons: constraints.",
  "cases": [
   {
    "r": 1,
@@ -7069,6 +7069,607 @@
    ],
    "truth": "none",
    "src": "Math.SE 338169"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "y^2 = x^3 - 5"
+   ],
+   "truth": "none",
+   "src": "Examples menu"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "x^2 + y - z = 0",
+    "2x + 5y - 4z = 0"
+   ],
+   "truth": "infinite",
+   "src": "Examples menu",
+   "must": [
+    [
+     "1",
+     "2",
+     "3"
+    ]
+   ]
+  },
+  {
+   "r": 22,
+   "eq": [
+    "3z = x^2 + y^2 + 1"
+   ],
+   "truth": "infinite",
+   "src": "Examples menu",
+   "must": [
+    [
+     "1",
+     "1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "r": 22,
+   "eq": [
+    "x^2 + y - z = 0",
+    "2x + 5y^2 - 4z = 10"
+   ],
+   "truth": "infinite",
+   "src": "Examples menu"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "X^3 + Y^3 + Z^3 = 1000"
+   ],
+   "truth": "infinite",
+   "src": "Examples menu"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "x^3 + y^3 + z^3 = 7"
+   ],
+   "d": "Q",
+   "truth": "infinite",
+   "src": "Examples menu"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "1/a + 1/b + 1/c + 1/d = 4/199"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "finite",
+   "src": "Examples menu"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "1/a + 1/b + 1/c + 1/d + 1/e + 1/f = 1"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "finite",
+   "src": "Examples menu"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "x^3 + y^3 + z^3 = 114"
+   ],
+   "truth": "open",
+   "src": "Examples menu; open problem"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "x^2 - 4729494y^2 = 1"
+   ],
+   "truth": "infinite",
+   "src": "Examples menu"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "x^2 - 410286423278424z^2 = 1"
+   ],
+   "truth": "infinite",
+   "src": "Examples menu"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "W = 5/6 B + Y",
+    "B = 9/20 D + Y",
+    "D = 13/42 W + Y",
+    "w = 7/12 (B + b)",
+    "b = 9/20 (D + d)",
+    "d = 11/30 (Y + y)",
+    "y = 13/42 (W + w)",
+    "W + B = m^2",
+    "D + Y = n(n+1)/2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "Examples menu"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "x^2 + y^2 + z^2 = 3xyz"
+   ],
+   "truth": "infinite",
+   "src": "Examples menu",
+   "must": [
+    [
+     "1",
+     "1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "r": 22,
+   "eq": [
+    "3x^2 + 4y^2 = 5z^2"
+   ],
+   "truth": "finite",
+   "n": 1,
+   "src": "Examples menu; only (0, 0, 0): no solution mod 5"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "3^x + 4^y = 5^z"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "src": "Examples menu; (0, 1, 1) and (2, 2, 2)"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "n(n+1)(2n+1)/6 = m^2"
+   ],
+   "truth": "finite",
+   "n": 6,
+   "src": "Examples menu; n = -1, 0, 1, 24"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "x + y + z = 6",
+    "x^2 + y^2 + z^2 = 14"
+   ],
+   "truth": "finite",
+   "n": 6,
+   "src": "Examples menu"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 4"
+   ],
+   "cons": [
+    "nonneg"
+   ],
+   "truth": "infinite",
+   "src": "Bremner–Macleod; no zero coordinate for N ≠ 2"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 4"
+   ],
+   "truth": "infinite",
+   "src": "Bremner–Macleod",
+   "must": [
+    [
+     "-1",
+     "11",
+     "4"
+    ]
+   ]
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 4"
+   ],
+   "cons": [
+    "nonzero"
+   ],
+   "truth": "infinite",
+   "src": "Bremner–Macleod"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 4"
+   ],
+   "cons": [
+    "distinct"
+   ],
+   "truth": "infinite",
+   "src": "Bremner–Macleod"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 4"
+   ],
+   "cons": [
+    "primitive"
+   ],
+   "truth": "infinite",
+   "src": "Bremner–Macleod"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 4"
+   ],
+   "d": "Q",
+   "truth": "infinite",
+   "src": "Bremner–Macleod"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 4"
+   ],
+   "d": "Q",
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "Bremner–Macleod"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 4"
+   ],
+   "d": "Q",
+   "cons": [
+    "nonneg"
+   ],
+   "truth": "infinite",
+   "src": "Bremner–Macleod"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 6"
+   ],
+   "cons": [
+    "nonneg"
+   ],
+   "truth": "infinite",
+   "src": "Bremner–Macleod: 134 digits"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 24"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "Bremner–Macleod: 33,644 digits"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 178"
+   ],
+   "cons": [
+    "nonneg"
+   ],
+   "truth": "infinite",
+   "src": "Bremner–Macleod: 173 million digits"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 19"
+   ],
+   "cons": [
+    "nonneg"
+   ],
+   "truth": "none",
+   "src": "Bremner–Macleod: no rational point on the egg"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 19"
+   ],
+   "d": "Q",
+   "cons": [
+    "positive"
+   ],
+   "truth": "none",
+   "src": "Bremner–Macleod"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 1"
+   ],
+   "truth": "none",
+   "src": "Bremner–Macleod: rank 0"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 1"
+   ],
+   "cons": [
+    "nonneg"
+   ],
+   "truth": "none",
+   "src": "Bremner–Macleod: rank 0"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "Bremner–Macleod: multiples of (1, 1, 3)",
+   "must": [
+    [
+     "1",
+     "1",
+     "3"
+    ]
+   ]
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 2"
+   ],
+   "cons": [
+    "nonneg"
+   ],
+   "truth": "infinite",
+   "src": "Bremner–Macleod: multiples of (1, 1, 3) and (1, 1, 0)",
+   "must": [
+    [
+     "1",
+     "1",
+     "3"
+    ],
+    [
+     "1",
+     "1",
+     "0"
+    ]
+   ]
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 2"
+   ],
+   "cons": [
+    "distinct"
+   ],
+   "truth": "none",
+   "src": "Bremner–Macleod: rank 0"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 2"
+   ],
+   "cons": [
+    "positive",
+    "primitive"
+   ],
+   "truth": "finite",
+   "n": 3,
+   "src": "Bremner–Macleod: rank 0"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 2"
+   ],
+   "cons": [
+    "primitive"
+   ],
+   "truth": "finite",
+   "n": 12,
+   "src": "Bremner–Macleod: rank 0"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "x^2 + y^2 + z^2 = 3xyz"
+   ],
+   "cons": [
+    "nonneg"
+   ],
+   "truth": "infinite",
+   "src": "Markov, with (0, 0, 0)"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a^3 + b^3 = c^3 + d^3"
+   ],
+   "cons": [
+    "nonneg"
+   ],
+   "truth": "infinite",
+   "src": "taxicab"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a^3 + b^3 = c^3 + d^3"
+   ],
+   "truth": "infinite",
+   "src": "taxicab"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a^2 + b^2 = d^2",
+    "a^2 + c^2 = e^2",
+    "b^2 + c^2 = f^2"
+   ],
+   "cons": [
+    "nonneg"
+   ],
+   "truth": "infinite",
+   "src": "Euler bricks, degenerate ones included"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "1/x + 1/y + 1/z = 4/13"
+   ],
+   "cons": [
+    "nonneg"
+   ],
+   "truth": "finite",
+   "n": 24,
+   "src": "as with Positive: a zero denominator is excluded"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "x^2 + y^2 + z^2 = 100"
+   ],
+   "cons": [
+    "nonneg"
+   ],
+   "truth": "finite",
+   "n": 9
+  },
+  {
+   "r": 22,
+   "eq": [
+    "x^2 + y^2 + z^2 = 100"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "none",
+   "src": "25 is not a sum of three positive squares"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "y^2 = x^3 + 17"
+   ],
+   "cons": [
+    "nonneg"
+   ],
+   "truth": "finite",
+   "n": 6,
+   "src": "x = 2, 4, 8, 43, 52, 5234 with y > 0"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "y^2 = x^3 + 17"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "finite",
+   "n": 6
+  },
+  {
+   "r": 22,
+   "eq": [
+    "x^2 - 61y^2 = 1"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "1766319049",
+     "226153980"
+    ]
+   ]
+  },
+  {
+   "r": 22,
+   "eq": [
+    "x^2 - 61y^2 = 1"
+   ],
+   "cons": [
+    "nonneg"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "1",
+     "0"
+    ]
+   ]
+  },
+  {
+   "r": 22,
+   "eq": [
+    "x^2 + xy + y^2 = 49"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "finite",
+   "n": 2
+  },
+  {
+   "r": 22,
+   "eq": [
+    "x^2 + xy + y^2 = 49"
+   ],
+   "cons": [
+    "nonneg"
+   ],
+   "truth": "finite",
+   "n": 4
+  },
+  {
+   "r": 22,
+   "eq": [
+    "n(n+1)(2n+1)/6 = m^2"
+   ],
+   "cons": [
+    "nonneg"
+   ],
+   "truth": "finite",
+   "n": 3
+  },
+  {
+   "r": 22,
+   "eq": [
+    "3x^2 + 4y^2 = 5z^2"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "none"
   }
  ],
  "regimes": {
@@ -7092,6 +7693,7 @@
   "18": "generalized Fermat",
   "19": "Andreescu problem book",
   "20": "proof rules (congruent numbers)",
-  "21": "Dot's 250-case audit"
+  "21": "Dot's 250-case audit",
+  "22": "Examples menu and constraint variants"
  }
 }

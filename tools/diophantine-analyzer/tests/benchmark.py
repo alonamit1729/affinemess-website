@@ -34,6 +34,8 @@ def score(c, s):
     t, b, n = s['t'] or '', s['b'], s['n']; inf = 'nfinitely' in t; settled = b in ('complete', 'none')
     must_ok = all(any(key(x) == key(m) for x in s['sols']) for m in c.get('must', []))
     tr = c['truth']
+    if tr == 'open':  # an unsolved problem: the only wrong answer is a settled one
+        return ('WRONG', 'claims to settle an open problem') if settled else ('FOUND', 'open problem, left open')
     if tr == 'none':
         if n: return 'WRONG', f'{n} solutions but truth is none'
         return ('SOLVED', '') if b == 'none' else ('MISS', 'not proven')

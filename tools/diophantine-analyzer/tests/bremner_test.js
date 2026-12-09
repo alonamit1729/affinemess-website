@@ -17,4 +17,14 @@ for (const r of T.filter(r => r.smallest && r.smallest.k && r.smallest.hhat < 25
 }
 // the egg (x < 0) decides existence: odd N have none, N = 4 has
 ok(E.bmOnEgg(row(4).gens[0][0]) && !row(19).gens.some(g => E.bmOnEgg(g[0])), 'egg: N = 4 has a point on it, N = 19 does not');
+// the text files with every digit (data/bremner/N<N>.txt, made by sage/bremner_fulltext.py): one for each N whose smallest
+// solution has 6,001 to 260,000 digits; the numbers satisfy the equation and agree with the table's digit counts, heads and tails
+{ const fs = require('fs'); const dir = path.join(__dirname, '..', 'data', 'bremner');
+  const want = T.filter(r => r.smallest && Array.isArray(r.smallest.digits) && Math.max(...r.smallest.digits) >= 6001 && Math.max(...r.smallest.digits) <= 260000).map(r => r.N);
+  const have = fs.readdirSync(dir).map(f => +f.replace(/\D/g, '')).sort((a, b) => a - b);
+  ok(JSON.stringify(have) === JSON.stringify(want), `full-number files exist for exactly N = ${want.join(', ')}`);
+  for (const N of have) { const txt = fs.readFileSync(path.join(dir, `N${N}.txt`), 'utf8'); const v = ['a', 'b', 'c'].map(n => (txt.match(new RegExp('^' + n + ' = (\\d+)$', 'm')) || [])[1]); const sm = row(N).smallest;
+    const good = v.every(Boolean) && sat(N, v) && v.every((s, i) => s.length === sm.digits[i] && s.slice(0, 15) === sm.head[i] && s.slice(-15) === sm.tail[i]) && fs.statSync(path.join(dir, `N${N}.txt`)).size < 1e6;
+    ok(good, `N = ${N}: the file's numbers (${v.map(s => s && s.length).join(', ')} digits) solve the equation and match the table`); } }
 console.log(bad ? bad + ' FAILURES' : 'ALL OK');
+process.exit(bad ? 1 : 0);

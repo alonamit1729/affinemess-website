@@ -120,6 +120,37 @@ an API key behind a small server.
 - Cross-check: all 38 rows of the corrected Table 2 (Bremner–Macleod corrigendum, 2025) agree with ours in the multiple and the digit count. Our table adds the rank-2 N with positive solutions (34, 94, 98, 114, 144, 152, 160, 166), which Table 2 does not list. N = 178's size (173,112,152 digits) is taken from the corrigendum.
 - The browser computes the smallest solution exactly up to ~6,000 digits (reduced rational arithmetic; Jacobian coordinates blow up without gcds).
 
+### Constraints, full numbers, the chart (2026-12-09, Alon)
+- **Constraints.** `bremnerSolver` used to answer only "no constraints" and "Positive alone", over Z; with "≥ 0" it stepped
+  aside and the bounded search could not reach the 81-digit solution (Alon's report). It now handles every setting, over Z and Q:
+  - Rank 0: the rational points are the torsion points, so every solution is listed (± each triple, plus the poles and
+    (0, 0, 0) when the cleared cubic was typed, where the denominators exclude nothing) and each is run through `DE.verify`,
+    which applies the constraints. gcd 1 over Z gives a finite complete list; otherwise "multiples t·(a, b, c)".
+  - Rank > 0 with Positive or ≥ 0: a solution with c = 0 needs a² − Nab + b² = 0, rational only for N = ±2, and two equal
+    coordinates need (2N − 3)(2N + 5) square, only N = 2 (N = −3 is degenerate). E_2 has rank 0, so for rank > 0 a
+    nonnegative solution is positive, and Distinct / ≠ 0 / gcd 1 change nothing. The card says so under ≥ 0.
+  - Rank > 0 without a sign condition: plain Z as before; with ≠ 0, Distinct, gcd 1 or over Q the solver returns and the general
+    cubic route answers ("infinitely many primitive solutions: (−1, 11, 4) has infinite order").
+- **Solutions card.** When the smallest positive solution is too large to compute in the browser (over 6,000 digits) the card
+  shows it from the table's first and last 15 digits, with the digit counts (`bmHuge` in `renderSolutions`); N = 178 has only its size.
+- **Full numbers.** `data/bremner/N<N>.txt` holds every digit for the 15 N whose solution has 6,001 to 260,000 digits (5 MB in
+  all, each file under 1 MB; `sage/bremner_fulltext.py`, plain Python + gmpy2, 4 seconds; it rebuilds the triple, checks the
+  equation and compares with the table's digits, head and tail). The card and the Solutions card link to the file (`bmFileLink`;
+  the artifact links to affinemess.com). Above 260,000 digits (17 N, up to 173 million digits) there is no file: say so if asked,
+  and ask Alon before adding bigger files (repo size). In-browser BigInt takes 106 s for N = 24, so computing on demand is out.
+- **"Full numbers" button** (`fullBtn`, `saveText`): saves a text file made in the browser. On: solution chips with a number
+  over 120 digits (now shown as first 24…last 24; up to 120 digits are written out, so N = 4 still shows all 81), the huge
+  Pell fundamental solution, and the cattle herd (1.9 MB). A `param` line may be `{ full, filename, textFn, label }`.
+- **Chart.** For this family the picture uses the chart a + b + c = 1 (`V.sum`): the line a + b + c = 0 meets the cubic only
+  in the three poles (1, −1, 0), which are on the unbounded component, so the egg is a bounded oval around the dashed triangle
+  a, b, c > 0. In the old chart c = 1 the egg ran to infinity along the axes. For large N the curve is within about 1/N of
+  the three lines a + b = 0, b + c = 0, c + a = 0 (N = 178 looks like three lines; the egg is the triangle between the hollow
+  points), so the "runs along an excluded line" filter is off in this chart.
+- Tests: `tests/bremner_ui_test.py` (site build; 28 constraint cases, the links and buttons, the chart), `tests/bremner_test.js`
+  (the files against the table). Benchmark regime 22 ("Examples menu and constraint variants", 52 cases): every Examples entry
+  is now a benchmark case (17 of 42 were missing), plus Bremner–Macleod and other examples under more constraint settings;
+  truth `open` (x³ + y³ + z³ = 114) scores WRONG only if the Analyzer claims to settle it.
+
 ## Plane curves and smooth plane cubics (2026-12-05)
 - `smoothCheck(F, d)` (d ≤ 7): after a change of coordinates that puts y^(d−1) in all three partials, Res_y(F_x, F_y) and Res_y(F_x, F_z) (binary forms of degree (d−1)², by evaluation and interpolation) with no common root on P¹ prove the projective curve smooth, so the genus is exactly (d−1)(d−2)/2. Singular is reported only with a rational singular point; otherwise "at most". Used by the `planecurve` and ternary `homog` cards.
 - Smooth cubics (`cubicReport`, worker job `cubic`, card "Elliptic curve"): rational points of projective height ≤ 12 plus the search's points; origin O = a rational flex if one is known (points at infinity first). Weierstrass model by Riemann–Roch: T the tangent at O, Q the third point on it, x = ℓ/T (ℓ through Q), y = G/T² (G a conic through O tangent at Q; G = ℓ₂T when O is a flex); the relation among 1, x, y, x², xy, y², x³ is the 1-dimensional kernel of a linear system on sextic forms mod F. Then the reduced minimal model (Kraus–Laska–Connell / Cremona's b2 = −c6 mod 12 construction) and exact maps both ways. With a flex origin the map is linear over T and is shown.

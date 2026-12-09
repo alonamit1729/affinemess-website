@@ -19,7 +19,7 @@ rows = []
 for i, (c, r, sr) in enumerate(zip(cases, base['rows'], sage)):
     assert c['eq'][0] == r['eq'].split(' ; ')[0]
     t = c['truth']
-    known = {'none': 'No solutions', 'infinite': 'Infinitely many', 'some': 'Has solutions'}.get(t) or (
+    known = {'none': 'No solutions', 'infinite': 'Infinitely many', 'some': 'Has solutions', 'open': 'Open problem'}.get(t) or (
         f"Finitely many ({c['n']})" if 'n' in c else 'Finitely many')
     if c.get('src'): known += ' — ' + c['src']
     dom = 'ℤ' if r['d'] == 'Z' else 'ℚ'

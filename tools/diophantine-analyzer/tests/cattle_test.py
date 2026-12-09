@@ -17,8 +17,8 @@ def ok(c, msg):
 CASES = [  # equations, constraints, verdict badge, texts the page must show
     (['x^2 - 4729494y^2 = 1'], [], 'complete', ["Archimedes' cattle problem (the Pell equation)", '109931986732829734979866232821433543901088049', '9314']),
     (['x^2 - 410286423278424z^2 = 1'], [], 'complete', ['103,273 digits', '37653445023472058840', '84777023371728320049', '2329', 'regulator', '237794.587']),
-    (SYS, ['positive'], 'complete', ["Archimedes' cattle problem", 'The reduction.', '410286423278424', '206,545 digits', '7.760271', 'The page checked all nine equations exactly.', '15965108046711445314']),
-    (SYS2, [], 'complete', ["Archimedes' cattle problem", '206,545 digits', 'The page checked all nine equations exactly.']),
+    (SYS, ['positive'], 'complete', ["Archimedes' cattle problem", 'The reduction.', '410286423278424', '206,545 digits', '7.760271', 'The Analyzer checked all nine equations exactly.', '15965108046711445314']),
+    (SYS2, [], 'complete', ["Archimedes' cattle problem", '206,545 digits', 'The Analyzer checked all nine equations exactly.']),
 ]
 
 async def main():
