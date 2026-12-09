@@ -181,7 +181,8 @@ redirect pages at the old paths (`lego-models.html`, `tools/lego-models/{viewer,
 GitHub Pages publishes everything on `main`, and every committed version of a file stays in history for every
 clone. So:
 
-- Don't commit generated or intermediate files over **1 MB** under `tools/`. Exceptions: `tools/fixed-distances/data/catalogs/*`
+- Don't commit generated or intermediate files over **1 MB** under `tools/`. Exceptions: `tools/diophantine-analyzer/pari/pari.wasm.gz`
+  (PARI/GP compiled to WebAssembly, 2.5 MB, committed once per PARI version; Alon, 2026-12-09), `tools/fixed-distances/data/catalogs/*`
   (fetched live by the applet) and `tools/fixed-distances/data/applet_data.json` (slim: the big cells' items live in
   the catalogs; `tools/fixed-distances/datautil.py` merges them back). Anything else that big goes behind a
   `fetch_data.py` + `DATA.md` pointer, as in `tools/fixed-distances/DATA.md` (files stay in history at a pinned
