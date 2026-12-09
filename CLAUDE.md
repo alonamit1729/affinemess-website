@@ -142,7 +142,8 @@ This repo is the website. It shows research; it is not where research lives.
   `tools/16-7-proof/build_page.py` and `tools/fixed-distances/reverify_published.py` do; it does not
   copy them in.
 - Link to a paper's PDF and code where they live (the research repo, or Hexagon/arXiv once posted),
-  not to a copy on affinemess.com. A finished paper listed on the Papers tab may also have its PDF in
+  not to a copy on affinemess.com. Link a Hexagon paper without its version suffix, `https://hexagonmath.org/2612.00385`
+  (not `…v2`, not `/abs/`): that address always opens the latest version, so a new version needs no edit here. A finished paper listed on the Papers tab may also have its PDF in
   `papers/`.
 - `tools/fixed-distances` is the exception: its computations (`g7count/`, `g7fin/`, `cells/`, the
   certifiers, the methods report) are what make the Fixed Distances table, so they are that applet's own
