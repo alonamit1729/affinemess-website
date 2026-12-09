@@ -985,19 +985,29 @@ about 11 minutes per mode.
   order of Ш (exact for rank 0, rounded otherwise), generators, integral points, and what was and was not rechecked.
   Badge "rank r (cited)". A miss says the conductor is at least the table's bound (the tables are complete below it).
   No table reachable: the old "Look it up in the LMFDB" link.
-- Beyond the table (2026-12-09, Alon's y² + y = x³ − 19x + 60, LMFDB 1129211.a1): the LMFDB also has prime conductors up
-  to 300 million and 7-smooth conductors; those are not in Cremona's ecdata and no bulk copy is reachable from the
-  sandbox (lmfdb.org and its database mirror are blocked), so they are not in affinemess-ecdata. On a miss the card
-  states the conductor when the minimal discriminant is squarefree (then it is |Δ|; `min.cond`, `min.condPrime`) and
-  links to the LMFDB's jump search for exactly this model. A CORS header on the LMFDB's API would make the table
-  unnecessary for such curves; asking the LMFDB for one is Alon's call.
+- **Second table, beyond 500000 (2026-12-09, Alon's y² + y = x³ − 19x + 60, LMFDB 1129211.a1).** The LMFDB also lists
+  curves of prime conductor up to 300 million and of 7-smooth conductor; they are not in Cremona's ecdata. Its download
+  routes: search-page downloads (capped by time and size), the API (100 rows a request, offset at most 10000), and the
+  public read-only Postgres mirror (devmirror.lmfdb.xyz, see lmfdb.org/api/options), the only one fit for bulk. The
+  sandbox reaches none of them, so the export ran on Alon's iMac (Remote Control): `ec_curvedata` joined with `ec_mwbsd`
+  for conductor ≥ 500000, 759,667 curves, saved as the branch `lmfdb-extra-raw` of `affinemess-ecdata` (one JSON row a
+  line: label, conductor, ainvs, rank, analytic_rank, torsion_structure, sha, rank_bounds, gens, xcoord_integral_points).
+  `sage/ecdata_build.py <dir>/x --lmfdb <export>` writes it in the same layout to `x/` (506 shards, 17 MB) of the data
+  repo, whose main manifest names it under `"more": ["x/"]`. Checked on every row: generators lie on the curve (same
+  weighted convention), count = rank, rank_bounds meet, every integral generator is among the integral points.
+  `ecLookup` consults the directories in `more` only after a miss in the first table (one more small fetch); a hit is
+  marked `lmfdb: true`, and the wording (`ecSrc`, `EC_RELIES_LMFDB`, `ecBlock`) then names the LMFDB's tables (CC BY-SA
+  4.0, credited in the card and the repo's README), not Cremona's. This table is **not complete** for any conductor
+  range, so a miss in it says nothing about the conductor; the card then says so and keeps the LMFDB search link
+  (and states the conductor when the minimal discriminant is squarefree: `min.cond`, `min.condPrime`). The small
+  table (`data/ec`, the artifact) has no `more`. Refresh `x/` when the LMFDB extends its ranges.
 - The artifact cannot fetch from other hosts (claude.ai's content security policy), so the small table is published
   with it as its own files: `build.py` writes `build/ec/` (the same shards as plain `.json`, since claude.ai serves no `.gz`; manifest marked
   `plain`) and `publish_files` sends `build/index.html` as `index.html` and each `build/ec/<name>` as `ec/<name>`. The full table is too large for an artifact.
 - PARI/GP in WebAssembly (separate thread) could compute conductor, rank and generators locally; that would be
   "computed here", and this lookup would remain the cross-check and the source of the label and of the integral points.
-- Tests: `tests/ecdata_test.js` (rows vs the engine, tampered rows refused, one whole shard checked);
-  `tests/benchmark.py` answers the table's URLs from `EC_DIR` (default `data/ec`; `--no-ec` for none).
+- Tests: `tests/ecdata_test.js` (rows vs the engine, tampered rows refused, one whole shard checked, a row of the second table);
+  `tests/benchmark.py` answers the table's URLs from `EC_DIR` (default `data/ec`; `--no-ec` for none; a checkout of `affinemess-ecdata` gives both tables).
 
 ## Scope and design choices (revisitable)
 

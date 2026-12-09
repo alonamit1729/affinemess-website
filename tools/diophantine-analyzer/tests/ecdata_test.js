@@ -35,4 +35,10 @@ ok(man.row.join() === 'lmfdb_label,rank,rank_proven,analytic_rank,torsion_struct
     if (row[5].length !== row[1] || !row[5].every(g => on(...g.map(BigInt)))) bad++;
     for (const x0 of row[7]) { const x = BigInt(x0), b = a1 * x + a3, D = b * b + 4n * (x * x * x + a2 * x * x + a4 * x + a6); if (D < 0n) { bad++; continue; } let s = BigInt(Math.floor(Math.sqrt(Number(D)))); while (s * s > D) s--; while ((s + 1n) * (s + 1n) <= D) s++; if (s * s !== D) bad++; } }
   ok(n > 1000 && bad === 0, `shard 0: ${n} curves, every generator and integral x checks out`); }
+// a row of the second table (the LMFDB's curves of conductor 500000 and more; same layout): 1129211.a1, rank 4
+{ const row = ['1129211.a1', 4, 1, 4, [], [[2, 5, 1], [1, 6, 1], [3, 5, 1], [-3, 9, 1]], 1, [-5, -4, -3, -2, 1, 2, 3, 5, 8, 10, 12, 18, 32, 87, 116, 141, 205, 331, 366, 607, 1888, 4838]];
+  const { key, r } = rep('y^2+y=x^3-19x+60', 'Z', row); const d = r.db;
+  ok(key === '0,0,1,-19,60' && r.min.cond === '1129211' && r.min.condPrime, '1129211.a1: the key is the minimal model, and the Analyzer finds the prime conductor itself');
+  ok(d && d.conductor === '1129211' && d.rank === 4 && d.rankProven && d.gensOk && d.intOk && d.intMap, '1129211.a1 (LMFDB table): rank 4, generators and integral points check out');
+  ok(d.intpts.length === 44 && d.intpts.every(q => q.integral), '1129211.a1: 44 integral points, all integer solutions'); }
 console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);

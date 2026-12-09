@@ -13,6 +13,14 @@
 #               integers, as strings when longer than 15 digits)
 #   integral_x: x-coordinates of all integral points on the minimal model
 # The page (ecLookup in app.js) fetches one shard per curve. Only plain Python is needed (no Sage).
+#
+# Second table, the LMFDB's curves of conductor 500000 and more (prime conductors up to 300 million, 7-smooth
+# conductors; not in Cremona's files):
+#   python3 ecdata_build.py OUT_DIR/x --lmfdb lmfdb_ec_ge500000.jsonl.gz
+# The input is an export of the LMFDB's tables ec_curvedata and ec_mwbsd (CC BY-SA 4.0) from its public read-only
+# database mirror, one JSON array per line: lmfdb_label, conductor, ainvs, rank, analytic_rank, torsion_structure,
+# sha, rank_bounds, gens, xcoord_integral_points (branch lmfdb-extra-raw of alonamit1729/affinemess-ecdata; the
+# query is in its README.txt). Same row layout and hash; the main manifest names it under "more".
 import gzip, json, os, re, sys, urllib.request
 
 BASE = 'https://raw.githubusercontent.com/JohnCremona/ecdata/master/curvedata/curvedata.'
@@ -57,12 +65,22 @@ def rows(path):
         yield int(g('conductor')), key, [g('lmfdb_label'), rank, 1 if rb == [rank, rank] else 0, int(g('analytic_rank')),
                                          ints(g('torsion_structure')), gens, int(g('sha')), ints(g('xcoord_integral_points'))]
 
+def lmfdb_rows(path):
+    fix = lambda v: v if not isinstance(v, int) or abs(v) < 10**15 else str(v)
+    for line in gzip.open(path, 'rt'):
+        label, N, ainvs, rank, arank, tors, sha, rb, gens, xs = json.loads(line)
+        assert len(gens) == rank
+        yield N, ','.join(str(x) for x in ainvs), [label, rank, 1 if rb == [rank, rank] else 0, arank, tors,
+                                                   [[fix(c) for c in g] for g in gens], sha, [fix(x) for x in xs]]
+
 def main():
     a = sys.argv[1:]
+    if '--lmfdb' in a: return main_lmfdb(a)
     opt = lambda k, dflt: type(dflt)(a[a.index(k) + 1]) if k in a else dflt
     out = a[0]; maxN = opt('--max-conductor', 500000); size = opt('--shard-size', 1500); cache = opt('--cache', '/tmp/ecdata')
     os.makedirs(out, exist_ok=True); os.makedirs(cache, exist_ok=True)
     recs = []
+    write = lambda recs, man: write_table(out, recs, size, man)
     for lo in range(0, maxN, 10000):
         name = '%05d-%05d' % (lo, lo + 9999); p = os.path.join(cache, name)
         if not os.path.exists(p):
@@ -71,6 +89,22 @@ def main():
         recs += [(k, r) for N, k, r in rows(p) if N < maxN]
         print(name, len(recs) - n0, 'curves', flush=True)
         if '--drop' in a: os.remove(p)
+    man = {'source': "J. E. Cremona's elliptic curve database (github.com/JohnCremona/ecdata), the source of the LMFDB's curves of conductor below 500000",
+           'conductor_below': maxN, 'curves': len(recs)}
+    if os.path.exists(os.path.join(out, 'x', 'manifest.json')): man['more'] = ['x/']
+    write(recs, man)
+
+def main_lmfdb(a):
+    out = a[0]; src = a[a.index('--lmfdb') + 1]; size = int(a[a.index('--shard-size') + 1]) if '--shard-size' in a else 1500
+    os.makedirs(out, exist_ok=True)
+    recs = []; lo = hi = None
+    for N, k, r in lmfdb_rows(src):
+        recs.append((k, r)); lo = N if lo is None else min(lo, N); hi = N if hi is None else max(hi, N)
+    write_table(out, recs, size, {'source': "The LMFDB (lmfdb.org), tables ec_curvedata and ec_mwbsd, exported from its public database mirror; CC BY-SA 4.0",
+                                  'conductor_from': lo, 'conductor_max': hi, 'complete': False, 'curves': len(recs),
+                                  'holds': 'the curves of conductor 500000 or more that the LMFDB lists: prime conductor up to 300 million, and conductor divisible only by 2, 3, 5, 7'})
+
+def write_table(out, recs, size, man):
     K = max(1, round(len(recs) / size))
     shards = [dict() for _ in range(K)]
     for k, r in recs:
@@ -83,10 +117,11 @@ def main():
         p = os.path.join(out, '%d.json.gz' % i)
         if not os.path.exists(p) or open(p, 'rb').read() != b: open(p, 'wb').write(b)
         total += len(b)
-    man = {'source': "J. E. Cremona's elliptic curve database (github.com/JohnCremona/ecdata), the source of the LMFDB's curves of conductor below 500000",
-           'conductor_below': maxN, 'curves': len(recs), 'shards': K, 'hash': 'fnv1a32(ainvs joined by commas) mod shards',
-           'row': ['lmfdb_label', 'rank', 'rank_proven', 'analytic_rank', 'torsion_structure', 'generators', 'sha_an', 'integral_x']}
-    json.dump(man, open(os.path.join(out, 'manifest.json'), 'w'), indent=1)
+    man = dict(man, shards=K, hash='fnv1a32(ainvs joined by commas) mod shards',
+               row=['lmfdb_label', 'rank', 'rank_proven', 'analytic_rank', 'torsion_structure', 'generators', 'sha_an', 'integral_x'])
+    b = json.dumps(man, indent=1)
+    p = os.path.join(out, 'manifest.json')
+    if not os.path.exists(p) or open(p).read() != b: open(p, 'w').write(b)
     print(len(recs), 'curves,', K, 'shards,', total, 'bytes gz,', max(len(s) for s in shards), 'max curves per shard')
 
 if __name__ == '__main__':

@@ -63,10 +63,10 @@ async def main():
         # point it at a checkout of affinemess-ecdata for the full one). --no-ec: no table, as on a page that cannot reach it.
         ecdir = os.environ.get('EC_DIR', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'ec'))
         async def ec_route(r):
-            f = os.path.join(ecdir, r.request.url.rstrip('/').split('/')[-1])
+            u = r.request.url.split('?')[0]; f = os.path.join(ecdir, u.split('/ec/')[-1] if '/build/ec/' in u else u.split('affinemess-ecdata/')[-1])
             if '--no-ec' in args or not os.path.exists(f): await r.fulfill(status=404, body='')
             else: await r.fulfill(path=f, content_type='application/json' if f.endswith('.json') else 'application/gzip', headers={'access-control-allow-origin': '*'})
-        for pat in ('https://alonamit1729.github.io/affinemess-ecdata/*', '**/build/ec/*'): await ctx.route(pat, ec_route)
+        for pat in ('https://alonamit1729.github.io/affinemess-ecdata/**', '**/build/ec/**'): await ctx.route(pat, ec_route)
         if SAGE:
             from sagecell_mock import mock_sagecell
             await mock_sagecell(ctx, lambda code: asyncio.get_running_loop().run_in_executor(None, local_sagecell.run, code))
