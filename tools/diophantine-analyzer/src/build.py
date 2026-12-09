@@ -28,6 +28,8 @@ elif mf:
     print('mordell table', len(d), 'entries, fails', len(mt['fails']))
 if site and mf:  # the page converts the raw table itself; that only works while every point fits a double
     assert all(abs(c) < 2**53 for v in tabs[mf]['points'].values() for p in v['p'] for c in p)
+# PARI/GP (WebAssembly): the site loads it from its own folder, the artifact from the site
+a = a.replace('/*__PARI_BASE__*/null', json.dumps('tools/diophantine-analyzer/pari/' if site else 'https://affinemess.com/tools/diophantine-analyzer/pari/'))
 bm = os.path.join(data, 'bremner200.json')
 if os.path.exists(bm):
     rows = load(bm); keep = ['N', 'a2', 'a4', 'rank', 'proved', 'gens', 'torsion', 'torsion_order', 'smallest']
