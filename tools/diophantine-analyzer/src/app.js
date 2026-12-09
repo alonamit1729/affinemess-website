@@ -2,6 +2,7 @@
 const DE = makeEngine();
 const BREMNER = /*__BREMNER__*/null; // Mordell-Weil data for the Bremner-Macleod curves E_N, N <= 200 (sage/bremner_table.py)
 let MT = /*__MORDELL__*/null; // proven integral points on y^2 = x^3 + k, 0 < |k| <= MT.N (Sage)
+const PARI_BASE = (b => { try { return b ? new URL(b, location.href).href : null; } catch (e) { return null; } })(/*__PARI_BASE__*/null); // where pari.js, pari.wasm.gz and am.gp live
 const MT_URL = /*__MORDELL_URL__*/null; // site build: the table is fetched (gzip) instead of inlined
 const GGC_B64 = /*__GGCLASS__*/null, GGC_URL = /*__GGCLASS_URL__*/null; // Grechuk–Go classification lookup (certs/make_classification.py)
 let GGC = null; // { rows: Map key -> 'id|method index[|x,y]', methods, lean }
@@ -583,6 +584,30 @@ function py(code, timeoutMs = 120000) {
 function setPyState(s) { PY.state = s; renderElsewhere(); renderClaudePanel(); }
 async function loadPython() { if (PY.state === 'ready' || PY.state === 'loading') return; setPyState('loading'); try { await py(null, 180000); setPyState('ready'); } catch (e) { setPyState('failed'); PY.err = e.message; } }
 
+/* PARI/GP in a worker: PARI 2.15 compiled to WebAssembly (pari/build.sh), loaded on request. One evaluation at a
+   time; a run that passes its deadline is ended by terminating the worker (PARI's own alarm() does nothing here).
+   The worker reads the Analyzer's GP library pari/am.gp once; when PARI's stack overflows it is enlarged and the
+   code runs again. */
+const pariUrl = URL.createObjectURL(new Blob([`let M=null,ev=null,ready=null,out=[],size=64;
+async function init(base){importScripts(base+'pari.js');
+const r=await fetch(base+'pari.wasm.gz');if(!r.ok)throw new Error('PARI could not be fetched ('+r.status+')');
+const bin=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+const lr=await fetch(base+'am.gp');if(!lr.ok)throw new Error('am.gp could not be fetched ('+lr.status+')');const lib=await lr.text();
+M=await createPari({wasmBinary:bin,print:s=>out.push(s),printErr:s=>out.push(s)});M._am_init(size<<20);ev=M.cwrap('am_eval','string',['string']);out=[];ev(lib);}
+onmessage=async(e)=>{const {id,code,base}=e.data;try{if(!ready)ready=init(base);await ready;if(code==null){postMessage({id,ok:true,out:'ready'});return;}
+for(;;){out=[];const r=String(ev(code)||'').trim();if(/the PARI stack overflows/.test(r)&&size<1024){size*=4;M._am_setsize(size<<20);continue;}postMessage({id,ok:true,out:{text:out.join('\\n')+(r?'\\n'+r:''),error:!!r&&!/^%\\d+ = /.test(r)}});break;}}
+catch(err){postMessage({id,ok:false,err:String(err&&err.message||err)});}};`], { type: 'text/javascript' }));
+const PARI = { w: null, seq: 0, pending: new Map(), state: 'off' };
+function pari(code, timeoutMs = 120000) {
+  if (!PARI_BASE) return Promise.reject(new Error('PARI is not available in this build'));
+  const drop = why => { for (const p of PARI.pending.values()) { clearTimeout(p.t); p.rej(new Error(why)); } PARI.pending.clear(); if (PARI.w) PARI.w.terminate(); PARI.w = null; PARI.state = 'off'; };
+  if (!PARI.w) { PARI.w = new Worker(pariUrl);
+    PARI.w.onmessage = e => { const p = PARI.pending.get(e.data.id); if (!p) return; PARI.pending.delete(e.data.id); clearTimeout(p.t); if (e.data.ok) { PARI.state = 'ready'; p.res(e.data.out); } else { p.rej(new Error(e.data.err)); drop('PARI stopped'); } };
+    PARI.w.onerror = () => drop('PARI could not start here'); }
+  const id = ++PARI.seq;
+  return new Promise((res, rej) => { const t = setTimeout(() => { PARI.pending.delete(id); rej(new Error('timeout')); drop('PARI was stopped'); }, timeoutMs); PARI.pending.set(id, { res, rej, t }); PARI.w.postMessage({ id, code, base: PARI_BASE }); });
+}
+
 /* ---------------- pipeline ---------------- */
 function run() {
   save(); S.ranLines = S.lines.join('\n'); S.dirty = false; syncGo();
@@ -605,7 +630,9 @@ function run() {
   try { S.ggc = ggcLookup(S.P); } catch (e) { S.ggc = null; console.warn('classification', e); }
   try { S.cong = congruentInfo(S.P); } catch (e) { S.cong = null; console.warn('congruent', e); }
   if (S.cong && S.code) S.code = Object.assign({}, S.code, { sage: cnSageCode(S.cong), magma: cnMagmaCode(S.cong), about: CN_ABOUT });
+  if (S.cong && S.code) S.code = Object.assign({}, S.code, { gp: cnGpCode(S.cong) });
   if (S.code && S.code.sage) S.code = Object.assign({}, S.code, { sage: stampSage(S.P, S.code.sage) });
+  if (S.code && S.code.gp) S.code = Object.assign({}, S.code, { gp: stampGp(S.P, S.code.gp) });
   try { quickSolvers(); } catch (e) { console.warn('quick solver', e); }
   try { identityVerdict(); } catch (e) { console.warn('identity verdict', e); }
   freeDemote();
@@ -2115,7 +2142,7 @@ function eslpFam() { const f = S.cls && S.cls.fam.find(f => f.id === 'eslp'); re
    certified under Positive was reused after Positive was turned off). The key binds the equation, domain, constraints,
    denominator exclusions and the generated Sage code; the code prints it, so pasted output carries it too. */
 const bigJSON = x => JSON.stringify(x, (k, v) => typeof v === 'bigint' ? v.toString() + 'n' : v);
-function sageCodeBody(code) { return String(code || '').replace(/\n(?:if not UNPROVEN: )?print\("PROBLEM [a-z0-9]+"\)[^\n]*$/, ''); }
+function sageCodeBody(code) { return String(code || '').replace(/\n(?:if not UNPROVEN: )?print\("PROBLEM [a-z0-9]+"\)[^\n]*$/, '').replace(/\nif \(proven, print\("PROBLEM [a-z0-9]+"\)\);[^\n]*$/, ''); }
 function problemKey(P, code) {
   if (!P || !P.ok) return null;
   const cons = Object.keys(P.constraints || {}).filter(k => P.constraints[k]).sort().join(',');
@@ -2127,9 +2154,14 @@ function stampSage(P, code) { // append the problem key to Sage code that prints
   // code with the Mordell-Weil helper prints the key only when the rank and basis were proven
   return body + `\n${/\bUNPROVEN = False\b/.test(body) ? 'if not UNPROVEN: ' : ''}print("PROBLEM ${problemKey(P, body)}")   # ties this output to the exact problem (equation, domain, constraints) and this code`;
 }
-function certFor(P) { // a certificate of completeness for exactly this problem and this code
-  if (!P || !P.ok || P.domain !== 'Z' || !S.code) return null; const key = problemKey(P, S.code.sage);
-  return (S.sessionCerts || []).find(c => c.problemKey === key && c.complete) || kbView().find(k => k.kind === 'certificate' && k.problemKey === key && k.complete && Array.isArray(k.values)) || null;
+function stampGp(P, code) { // the same for PARI/GP code: the key is printed only when the code has set proven = 1
+  if (!code || !/SOLUTIONS/.test(code)) return code;
+  const body = sageCodeBody(code);
+  return body + `\nif (proven, print("PROBLEM ${problemKey(P, body)}"));   \\\\ ties this output to the exact problem (equation, domain, constraints) and this code`;
+}
+function certFor(P) { // a certificate of completeness for exactly this problem and this code (the Sage code or the PARI/GP code)
+  if (!P || !P.ok || P.domain !== 'Z' || !S.code) return null; const keys = [S.code.sage, S.code.gp].filter(Boolean).map(c => problemKey(P, c));
+  return (S.sessionCerts || []).find(c => keys.includes(c.problemKey) && c.complete) || kbView().find(k => k.kind === 'certificate' && keys.includes(k.problemKey) && k.complete && Array.isArray(k.values)) || null;
 }
 /* ± symmetry: variables that occur only to even powers, and a joint sign flip of the rest */
 function symmetry() { if (!S.P || !S.P.ok || S.cons.positive || S.cons.nonneg) return null; const s = DE.signSymmetry(S.P); return (s.even.length || s.joint) ? s : null; }
@@ -2402,6 +2434,28 @@ function cnVerdict() {
   }
   return null;
 }
+function cnGpCode(I) { // the congruent number question in PARI/GP (pari/am.gp): rank by 2-descent, else by the L-function
+  const m = I.m;
+  return [
+    `\\\\ Is n = ${m} a congruent number, i.e. the area of a right triangle with rational sides a, b, c?   (PARI/GP with the Analyzer's library am.gp, version ${DE.GP_LIB_VERSION})`,
+    `\\\\ A triangle gives the point ((c/2)^2, (a^2 - b^2) c/8) on the curve E: y^2 = x^3 - n^2 x, and the points that arise`,
+    `\\\\ are the doubles of the points of infinite order. So n is congruent exactly when E has positive rank.`,
+    `n = ${m}; E = ellinit([0, 0, 0, -n^2, 0]);`,
+    `print("Step 1. The congruent number curve E: y^2 = x^3 - n^2 x with n = ", n, " (conductor ", ellglobalred(E)[1], "); its torsion is always Z/2 x Z/2: O, (0,0), (n,0), (-n,0).");`,
+    `print("Step 2. The rank of E(Q): a 2-descent (ellrank) bounds it from above, points of infinite order bound it from below;");`,
+    `print("        if they do not meet, the L-function is tried: L(E,1) != 0 proves rank 0 (Coates-Wiles), a simple zero proves rank 1 (Gross-Zagier, Kolyvagin).");`,
+    `m = am_rank(E); V = m[4];`,
+    `{ if (m[2] == m[3] || m[1] >= 1, print("RANK ", m[3], if (m[6], " lfunction", " proven")), print("RANK_BOUNDS ", m[2], " ", m[3])); }`,
+    `{ if (m[3] == 0, print("Step 3. Rank 0: E(Q) is just the 4 torsion points, so there is no triangle with area ", n, ": ", n, " is NOT congruent."),`,
+    `    #V == 0, print("Step 3. ", if (m[2] == m[3], "The rank is positive, so n is congruent, but no point of infinite order was found: the triangle is too large for this search.", "No conclusion: the rank is not proven.")),`,
+    `    my(x = V[1][1], y = V[1][2], a = abs((x^2 - n^2)/y), b = abs(2*n*x/y), c = abs((x^2 + n^2)/y));`,
+    `    print("Step 3. A point of infinite order: P = ", V[1], ", so ", n, " is congruent. The triangle from P (a, b legs, c hypotenuse):");`,
+    `    print("  1. a = ", a); print("  2. b = ", b); print("  3. c = ", c);`,
+    `    print("Check: a^2 + b^2 == c^2 is ", a^2 + b^2 == c^2, "; area a*b/2 == ", n, " is ", a*b/2 == n);`,
+    `    print("TRIANGLE ", a, " ", b, " ", c);`,
+    `    print("Every multiple k*P (k = 2, 3, ...) gives another triangle, so there are infinitely many.")); }`,
+  ].join('\n');
+}
 function cnSageCode(I) {
   const m = I.m;
   return [
@@ -2567,7 +2621,7 @@ function verdict0() {
   if (r.local && r.local.obstruction && r.local.obstruction.primitive && P.eqs.every(e => DE.isHomog(e)) && (() => { try { return DE.verify(P, rationalTuple(P.vars.map(() => '0'))).ok; } catch (e) { return false; } })()) { const o = r.local.obstruction; return { b: 'complete', t: `Only the trivial solution (${P.vars.map(() => '0').join(', ')}).`, cert: `Certificate: there is no primitive solution modulo ${o.m}${o.homogenized ? ' (after homogenizing)' : ''}, so every solution is divisible by every power of each prime involved: only 0 remains.` }; }
   if (r.local && r.local.obstruction) { const o = r.local.obstruction; return { b: 'none', t: 'No solutions.', cert: `Certificate: ${o.homogenized ? 'after clearing denominators (homogenizing), ' : ''}there is no ${o.primitive ? 'primitive ' : ''}solution modulo ${o.m}.` }; }
   const cert = certFor(P);
-  if (cert) { const g = groupInfo(allSolutions()); return { b: n ? 'complete' : 'none', t: n ? `Complete: ${countText(g)}.` : 'No solutions.', relies: ['a Sage computation whose output was pasted into the Analyzer'], cert: `Complete list certified by Sage (output pasted ${cert.created}); the Analyzer re-verified every solution.`, basis: 'cited' }; }
+  if (cert) { const g = groupInfo(allSolutions()); return { b: n ? 'complete' : 'none', t: n ? `Complete: ${countText(g)}.` : 'No solutions.', relies: [cert.by === 'PARI' ? 'a PARI/GP computation, run in the browser by the Analyzer' : 'a Sage computation whose output was pasted into the Analyzer'], cert: cert.by === 'PARI' ? `Complete list certified by PARI/GP, run in the browser (${cert.created}); the Analyzer re-verified every solution.` : `Complete list certified by Sage (output pasted ${cert.created}); the Analyzer re-verified every solution.`, basis: 'cited' }; }
   const fm = (S.famous || []).find(m => m.f.verdict && m.f.verdict[P.domain] && !(m.f.zeroFam && ((S.rules && S.rules.solved) || (S.res.complete && S.res.complete.final))));
   if (fm) { const [b, t] = fm.f.verdict[P.domain]; const listed = (fm.f.sols || []).filter(v => { try { return DE.verify(P, rationalTuple(fm.toUser(v))).ok; } catch (e) { return false; } });
     if (b === 'complete' && fm.f.zeroFam && (S.cons.positive || S.cons.nonzero)) return { b: 'none', t: 'No solutions: every solution has a zero coordinate, and the constraints rule those out.', cert: fm.f.name + ': ' + fm.f.text, basis: 'cited', relies: [famRelies(fm.f)] };
@@ -3298,6 +3352,7 @@ function expoElsewhere() {
   const pyBtn = PY.state === 'ready' ? '<button class="am-btn" id="runPy">Run SymPy here</button>' : PY.state === 'loading' ? '<span class="note">Loading Python…</span>' : PY.state === 'failed' ? '<span class="note">Python could not load here.</span>' : '<button class="am-btn" id="loadPy">Load Python (≈15 MB)</button>';
   el.innerHTML = `<div class="sec" data-x="elsewhere"><span class="am-label">Compute elsewhere</span></div><div class="card">${c.about ? `<p class="about-code">${richInline(c.about)}</p>` : ''}
     ${sageBlock(null, c.sage, true)}
+    ${gpBlock(null, c.gp)}
     ${codeBlock('codeMagma', 'Magma', c.magma, `<a class="am-btn" href="http://magma.maths.usyd.edu.au/calc/" target="_blank" rel="noopener">Magma calculator</a>`)}
     ${codeBlock('codePy', 'SymPy (runs in your browser)', c.sympy, pyBtn)}<pre id="pyOut" hidden></pre></div>`;
 }
@@ -3306,7 +3361,7 @@ function expoElsewhere() {
 function sagecellUrl(code) { return 'https://sagecell.sagemath.org/?lang=sage&c=' + encodeURIComponent(code); }
 function certDoneHtml(c) {
   const n = Array.isArray(c.values) ? c.values.length : 0;
-  return `<div class="certdone" id="certDone"><div>${badge('complete', 'certified')} <b>Complete list certified${c.created ? ' on ' + esc(c.created) : ''}.</b></div><div class="note">Sage's output lists ${n} integer solution${n === 1 ? '' : 's'}. The Analyzer re-checked each by exact substitution, and the list includes every solution the Analyzer had found, so the verdict above now reads Settled.</div></div>`;
+  return `<div class="certdone" id="certDone"><div>${badge('complete', 'certified')} <b>Complete list certified${c.created ? ' on ' + esc(c.created) : ''}.</b></div><div class="note">${c.by === 'PARI' ? "PARI's" : "Sage's"} output lists ${n} integer solution${n === 1 ? '' : 's'}. The Analyzer re-checked each by exact substitution, and the list includes every solution the Analyzer had found, so the verdict above now reads Settled.</div></div>`;
 }
 function codeBlock(id, title, code, extra) { return `<div class="codehead"><span class="am-label">${esc(title)}</span><button class="am-btn" data-copy="${id}">Copy</button>${extra || ''}</div><pre id="${id}">${esc(code)}</pre>`; }
 function renderElsewhere() {
@@ -3316,6 +3371,7 @@ function renderElsewhere() {
   el.innerHTML = `<div class="sec" data-x="elsewhere"><span class="am-label">Compute elsewhere</span></div><div class="card">
     ${c.about ? `<p class="about-code">${richInline(c.about)}</p>` : ''}
     ${sageBlock(P, c.sage)}
+    ${gpBlock(P, c.gp)}
     ${codeBlock('codeMagma', 'Magma', c.magma, `<a class="am-btn" href="http://magma.maths.usyd.edu.au/calc/" target="_blank" rel="noopener">Magma calculator</a>`)}
     ${codeBlock('codePy', 'SymPy (runs in your browser)', c.sympy, pyBtn)}
     <pre id="pyOut" hidden></pre></div>`;
@@ -3330,6 +3386,7 @@ document.addEventListener('click', async e => {
   if (e.target.id === 'runSage') { runInSage(); return; }
   if (e.target.id === 'runSagePlain') { runSagePlain(); return; }
   if (e.target.id === 'runCnSage') { runCnSage(); return; }
+  if (e.target.id === 'runGp') { runGp(); return; }
   if (e.target.id === 'runPy') { const out = $('#pyOut'); out.hidden = false; out.textContent = 'Running…'; try { out.textContent = await py(S.code.sympy, 60000) || '(no output)'; } catch (err) { out.textContent = String(err.message); } }
 });
 
@@ -3370,6 +3427,48 @@ function sageBlock(P, code, noCert) { // Sage code with all its actions in one r
   return `<div class="codehead"><span class="am-label">Sage</span></div><pre id="codeSage">${esc(code)}</pre>${done ? certDoneHtml(done) : ''}
     <div class="row sageacts">${run}<a class="am-btn" href="${esc(sagecellUrl(code))}" target="_blank" rel="noopener">Open in SageMathCell</a><button class="am-btn" data-copy="codeSage">Copy</button>${msg}</div>
     <ul class="note actlist">${what}</ul>${R && R.out ? `<pre id="sagePlainOut">${esc(R.out)}</pre>` : ''}${paste}`;
+}
+function gpBlock(P, code) { // PARI/GP code that runs in the Analyzer's own PARI (WebAssembly)
+  if (!code) return '';
+  const certify = !!P && /SOLUTIONS/.test(code) && S.domain === 'Z', R = S.gpRun && S.gpRun.code === code ? S.gpRun : null;
+  const run = PARI_BASE ? `<button class="am-btn" id="runGp"${R && R.state === 'running' ? ' disabled' : ''}>Run PARI here</button>` : '';
+  const msg = R ? `<span class="msg${R.bad ? ' bad' : ''}" id="gpMsg">${esc(R.msg || '')}</span>` : '';
+  const what = [
+    run && `<li><b>Run PARI here</b> loads PARI/GP (about 2.5 MB, once) and runs the code on your own device; nothing is sent anywhere. ${certify ? 'When the code proves its list complete, the Analyzer verifies each solution by exact substitution and the verdict above becomes Settled.' : 'Its output appears below.'}</li>`,
+    `<li>The functions whose names start with <code>am_</code> come from the Analyzer's GP library <a href="https://affinemess.com/tools/diophantine-analyzer/pari/am.gp" target="_blank" rel="noopener">am.gp</a>: to run this code in your own gp, read that file first (<code>\\r am.gp</code>).</li>`].filter(Boolean).join('');
+  return `<div class="codehead"><span class="am-label">PARI/GP${PARI_BASE ? ' (runs in your browser)' : ''}</span></div><pre id="codeGp">${esc(code)}</pre>
+    <div class="row sageacts">${run}<button class="am-btn" data-copy="codeGp">Copy</button>${msg}</div>
+    <ul class="note actlist">${what}</ul>${R && R.out ? `<pre id="gpOut">${esc(R.out)}</pre>` : ''}`;
+}
+async function runGp() { // run the PARI/GP code in the Analyzer's PARI worker; a SOLUTIONS line is checked and may certify the list
+  const code = S.code && S.code.gp; if (!code || (S.gpRun && S.gpRun.code === code && S.gpRun.state === 'running')) return; const runId = S.runId;
+  const R = S.gpRun = { code, state: 'running', msg: PARI.state === 'ready' ? 'Running PARI…' : 'Loading PARI/GP (about 2.5 MB), then running…' }; renderElsewhere();
+  try {
+    const res = await pari(code, 120000), out = res.text; R.out = out.trim(); R.state = 'done'; R.msg = 'Output from PARI/GP:';
+    if (runId !== S.runId) return;
+    if (res.error || !R.out) Object.assign(R, { bad: true, msg: 'PARI reported an error; its output is below.' });
+    else if (/^SOLUTIONS/m.test(out) && S.P && S.P.ok && S.domain === 'Z') { const [msg, bad] = await certifyFromPari(out, code); Object.assign(R, { msg, bad }); renderAll(); plotFit(); return; }
+  } catch (err) { Object.assign(R, { state: 'error', bad: true, msg: err.message === 'timeout' ? 'PARI did not finish within 2 minutes and was stopped.' : 'PARI could not run here (' + String(err.message).slice(0, 160) + ').' }); }
+  if (runId === S.runId && S.gpRun === R) renderElsewhere();
+}
+async function certifyFromPari(txt, code) { // as certifyFromSage, for output the Analyzer's own PARI just produced; returns [message, bad]
+  const P = S.P, n = P.vars.length; const at = txt.indexOf('SOLUTIONS');
+  const body0 = txt.slice(at + 9).split('\n')[0].replace(/\[\s*\[/g, '[(').replace(/\]\s*,\s*\[/g, '), (').replace(/\]\s*\]/g, ')]');
+  const tuples = [...body0.matchAll(/\(([^()]*)\)/g)].map(m => m[1].split(',').map(x => x.trim()).filter(Boolean)).filter(t => t.length === n && t.every(x => /^-?\d+$/.test(x)));
+  if (!/SOLUTIONS\s*\[\s*\]/.test(txt) && !tuples.length) return ['Could not read any solutions in that output.', true];
+  const bad = tuples.filter(t => !DE.verify(Object.assign({}, P, { constraints: {} }), rationalTuple(t)).ok);
+  if (bad.length) return [`(${bad[0].join(', ')}) is not a solution, so this output was not used.`, true];
+  const set = new Set(tuples.map(t => t.join(',')));
+  const missing = allSolutions().filter(s => !set.has(s.vals.join(',')));
+  const key = problemKey(P, code), pk = (txt.match(/^PROBLEM ([a-z0-9]+)/m) || [])[1];
+  if (missing.length || pk !== key) { // no completeness claim (or a list that misses a known solution): its solutions are kept, nothing more
+    S.sessionSols = (S.sessionSols || []).concat(tuples.map(t => ({ eqKey: DE.eqKey(P), values: t }))); allSolutions.memo = null;
+    return [missing.length ? `PARI's list misses (${missing[0].vals.join(', ')}), a verified solution, so it is not complete; nothing was certified.` : `PARI could not prove its list complete (see its output below). ${tuples.length ? `The ${tuples.length} solution${tuples.length === 1 ? '' : 's'} it found ${tuples.length === 1 ? 'was' : 'were'} verified by substitution.` : ''}`, true];
+  }
+  const cons = Object.keys(P.constraints || {}).filter(k => P.constraints[k]);
+  const entry = { kind: 'certificate', eqKey: DE.eqKey(P), problemKey: key, complete: true, constraints: cons, eqTex: P.src.join(',\\ '), domain: 'Z', values: tuples, status: 'verified', by: 'PARI', source: 'PARI/GP, run in the browser (the Analyzer\'s generated code for this exact problem)', text: `${today()}: PARI/GP certified the complete list of ${tuples.length} integer solution${tuples.length === 1 ? '' : 's'}${cons.length ? ' (constraints: ' + cons.join(', ') + ')' : ''}; each re-verified by exact substitution.` };
+  S.sessionCerts = (S.sessionCerts || []).concat([Object.assign({ created: today() }, entry)]);
+  try { const r = (db || !IN_CLAUDE) ? await addKB(entry) : null; return [IN_CLAUDE ? 'Certified and ' + savedWord(r) + '.' : 'Certified for this visit. PARI\'s output:', false]; } catch (err) { return ['Certified for this session; not logged: ' + err.message, true]; }
 }
 async function runSagePlain() {
   const code = S.code && S.code.sage; if (!code || (S.sageRun && S.sageRun.code === code && S.sageRun.state === 'running')) return; const runId = S.runId;

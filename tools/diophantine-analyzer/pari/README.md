@@ -1,0 +1,42 @@
+# PARI/GP in the browser, for the Diophantine Analyzer
+
+| File | What |
+|---|---|
+| `pari.js`, `pari.wasm.gz` | [PARI/GP](https://pari.math.u-bordeaux.fr/) 2.15.2 with GMP 6.2.1, compiled to WebAssembly by `build.sh` (Emscripten 4.0.10). 7.4 MB, 2.5 MB gzipped. The page loads them only when a visitor clicks **Run PARI here**. |
+| `glue.c` | The three C entry points the page calls: start PARI, resize its stack, evaluate a string of GP code. |
+| `am.gp` | The Analyzer's GP library: a proven Mordell–Weil rank and basis (`am_mw`), all integral points of an elliptic curve (`am_intpts`), and the printed reports the generated code uses (`am_integral`, `am_rank`). |
+| `build.sh` | The exact build. |
+| `COPYING` | The GNU General Public License, version 2. |
+
+## Licence
+
+PARI/GP is free software by the PARI group, under the GNU GPL version 2 or later; GMP is under the LGPL v3 or
+the GPL v2. So `pari.js` and `pari.wasm.gz` are distributed under the GPL (v2 or later; text in `COPYING`), with
+no warranty. Their complete source is the two unmodified upstream source trees named in `build.sh`, plus `glue.c`
+and `build.sh` in this folder; the PARI tree is the one bundled in the cypari 2.5.4 source
+distribution. Copies of both source archives are to be attached to this repository's release `pari-wasm-2.15.2`
+when the binary is first published (until then they are in the project files, `analyzer/pari-wasm/`). `am.gp` and `glue.c` are by the Analyzer's authors and are under the GPL v2 or later as well
+(`am_intpts` follows Sage's `integral_points`, which is GPL).
+
+The Analyzer's page talks to this program only by sending GP text to a Web Worker and reading text back.
+
+## What `am.gp` proves, and what it relies on
+
+- **Rank.** The upper bound is PARI's `ellrank` (2-descent with the Cassels pairing). The lower bound is the number
+  of independent points of infinite order actually exhibited, never a parity argument (`ellrank`'s own lower bound
+  assumes the 2-part of Ш is finite, so it is not used). If the two do not meet, the L-function is tried:
+  `ellanalyticrank` 0 gives rank 0 (Kolyvagin), 1 gives rank 1 (Gross–Zagier, Kolyvagin); this step evaluates
+  L(E, s) numerically.
+- **Basis.** Every non-torsion point has canonical height at least λ: a point with smaller height would have
+  naive height at most λ + B with B Silverman's bound (1990, with Bremner's constant), and `ellratpoints` lists all
+  of those. Then the index of the points found is at most √(Reg·γᵣʳ/λʳ) (Siksek 1995), and `ellsaturation` removes
+  every prime up to that bound.
+- **Integral points.** Elliptic logarithms: David's lower bound for linear forms, LLL reduction, then a check of
+  every remaining combination (Stroeker–Tzanakis, Gebel–Pethő–Zimmer; Cohen, *Number Theory* I, §8.7). The code
+  follows Sage's implementation with two changes: the working precision follows the size of the numbers (Sage uses
+  53 bits throughout), and a failed reduction step is retried at a larger scale.
+- When any step is not proven, the generated code says so and prints no `PROBLEM` line, so the page certifies nothing.
+
+Checked 2026-12-09: all 20,000 curves y² = x³ + k, 0 < |k| ≤ 10⁴: 19,640 agree with the Analyzer's Mordell table
+(rank and every integral point), none disagree, 358 are not settled (356 have rank 1 with a generator too large
+for `ellrank` to find, 2 have an undecided rank). Median 8 ms per curve natively.

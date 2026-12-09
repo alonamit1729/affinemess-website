@@ -3293,7 +3293,7 @@ function codeFor(P, cls) {
   if (matchFamous(P).some(m => m.f.id === 'cattlesys')) return cattleCode();
   const vars = P.vars; const eq = P.eqs[0]; const poly = termsText(eq.terms, vars);
   const fam = (id) => cls.fam.find(f => f.id === id);
-  let sage = '', magma = '', sympy = '';
+  let sage = '', magma = '', sympy = '', wz = null;
   const vlist = vars.join(',');
   sympy = `from sympy import symbols\nfrom sympy.solvers.diophantine.diophantine import diophantine, classify_diop\n${vlist.replace(/,/g, ', ')} = symbols('${vars.join(' ')}', integer=True)\neq = ${poly}\nprint(classify_diop(eq))\nprint(diophantine(eq))`;
   const mo = fam('mordell'), th = fam('thue'), g1 = fam('genus1'), he = fam('hyperelliptic'), bq = fam('binquad'), tq = fam('ternquad');
@@ -3418,6 +3418,7 @@ function codeFor(P, cls) {
       const keep = scaled ? ` if P[0] % (${u}) == 0 and P[1] % (${w}) == 0` : '';
       sage += `\n${sage.includes('def rank_and_basis') ? '' : '\n' + SAGE_MW}\n${intro}\nE2 = EllipticCurve([${a1}, ${a2}, ${a3}, ${a4}, ${a6}])\nprint("Integral points by elliptic logarithms (Sage's integral_points), from a proven rank and basis:")\npts = proven_integral_points(E2, both_signs=True)\nif UNPROVEN: print("The list below is NOT proven complete.")\nprint("SOLUTIONS", [(${ord.join(', ')}) for P in pts${keep}])`;
       about = 'An elliptic curve already in Weierstrass form in your variables. The Sage code computes rank and generators, then every integral point by elliptic logarithms (integral_points), which are exactly the integer solutions; its SOLUTIONS line can certify the list here.';
+      wz = { a: [a1, a2, a3, a4, a6], u, w, iX, iY, scaled };
       break;
     }
   }
@@ -3432,8 +3433,80 @@ function codeFor(P, cls) {
       : 'Only structure: the Sage and Magma code factor the polynomial. This can split the problem, but the code does not solve the equation.';
     about += sympyOK ? ' SymPy\'s diophantine() solves this class.' : ' SymPy is run as a check: it classifies the equation and solves it only if the class is one it knows.'; }
   else if (sympyOK && !/SymPy/.test(about)) about += ' SymPy\'s diophantine() solves this class too.';
-  return { sage, magma, sympy, about };
+  let gp = '';
+  try { gp = gpCode(P, cls, { poly, pretty, wz }) || ''; } catch (e) { gp = ''; }
+  return { sage, magma, sympy, gp, about };
 }
+// PARI/GP code for the classes where the Analyzer hands the work to a computer algebra system. It runs in the Analyzer's
+// own PARI (WebAssembly, loaded on request) together with the library pari/am.gp, whose functions start with am_.
+// Code that prints a SOLUTIONS line sets `proven` (1 only when the list is proven complete); the Analyzer appends the
+// PROBLEM line, printed only when proven is 1.
+function gpCode(P, cls, o) {
+  if (P.eqs.length !== 1) return '';
+  const vars = P.vars, eq = P.eqs[0], fam = id => cls.fam.find(f => f.id === id);
+  const q = t => JSON.stringify(String(t).replace(/[^\x20-\x7e]/g, '?'));
+  const head = `\\\\ ${o.pretty}   (PARI/GP with the Analyzer's library am.gp, version ${GP_LIB_VERSION})`;
+  const listing = lead => [`print(if (proven, ${q(lead + ' (' + vars.join(', ') + '), proven complete: ')}, ${q('NOT proven complete. Solutions found (' + vars.join(', ') + '): ')}), #sols);`,
+    'for (i = 1, #sols, print("  ", i, ".  ", sols[i]));', 'print("SOLUTIONS ", sols);'];
+  const mo = fam('mordell'), th = fam('thue'), g1 = fam('genus1'), he = fam('hyperelliptic'), tq = fam('ternquad'), bq = fam('binquad');
+  if (P.domain === 'Z' && mo) { const k = mo.data.k, xi = mo.data.xi, yi = mo.data.yi;
+    const tup = vars.map((v, i) => i === xi ? (mo.data.flipX ? '-pts[i][1]' : 'pts[i][1]') : i === yi ? 'pts[i][2]' : '0').join(', ');
+    return [head, `E = ellinit([0, 0, 0, 0, ${k}]);`,
+      `print(${q(`We solve ${o.pretty} in integers. With X = ${mo.data.flipX ? '-' : ''}${vars[xi]} and Y = ${vars[yi]} it is the elliptic curve E: Y^2 = X^3 + (${k}),`)});`,
+      `print("and its integer solutions are the integral points of E.");`, `[proven, pts] = am_integral(E);`, `sols = Set(vector(#pts, i, [${tup}]));`, ...listing('The integer solutions')].join('\n'); }
+  if (P.domain === 'Z' && g1 && g1.data.fx.length === 4 && babs(g1.data.alpha) === 1n) {
+    const f = g1.data.fx.map(c => c * g1.data.alpha); const [a6, a4, a2, a0] = [f[0], f[1], f[2], f[3]];
+    if (a0 === 1n) { const xi = g1.data.xi, yi = g1.data.yi; const tup = vars.map((v, i) => i === xi ? 'pts[i][1]' : i === yi ? 'pts[i][2]' : '0').join(', ');
+      return [head, `E = ellinit([0, ${a2}, 0, ${a4}, ${a6}]);`, `print(${q(`We solve ${o.pretty} in integers: the integral points of the elliptic curve E: Y^2 = X^3 + (${a2}) X^2 + (${a4}) X + (${a6}), with X = ${vars[xi]}, Y = ${vars[yi]}.`)});`,
+        `[proven, pts] = am_integral(E);`, `sols = Set(vector(#pts, i, [${tup}]));`, ...listing('The integer solutions')].join('\n'); } }
+  if (P.domain === 'Z' && th) { const [xi, yi] = usedVars(eq); const coeffs = [];
+    for (const t of eq.terms) if (tdeg(t) > 0) coeffs[t.e[xi]] = t.c;
+    const fstr = coeffs.map((c, k) => c ? `(${c})*x^${k}` : '').filter(Boolean).join(' + ');
+    const tup = vars.map((v, i) => i === xi ? 'v[i][1]' : i === yi ? 'v[i][2]' : '0').join(', ');
+    return [head, `f = ${fstr};`, `print(${q(`We solve ${o.pretty} in integers: a Thue equation F(${vars[xi]}, ${vars[yi]}) = ${th.data.m}, where F(x, 1) = f = `)}, f, ".");`,
+      `print("Over Q, f factors as ", factor(f), ".");`,
+      `print("thue() finds every solution, from Baker's bounds for linear forms in logarithms and lattice reduction (Bilu-Hanrot);");`,
+      `print("thueinit(f, 1) certifies the class group and units it uses, so the result does not assume GRH.");`,
+      `v = thue(thueinit(f, 1), ${th.data.m});`, `sols = Set(vector(#v, i, [${tup}]));`, 'proven = 1;', ...listing('The integer solutions')].join('\n'); }
+  if (P.domain === 'Z' && o.wz) { const z = o.wz;
+    const tup = vars.map((v, k) => k === z.iX ? `pts[i][1]/(${z.u})` : k === z.iY ? `pts[i][2]/(${z.w})` : '0').join(', ');
+    return [head, `E = ellinit([${z.a.join(', ')}]);`,
+      `print(${q(z.scaled ? `We solve ${o.pretty} in integers. With X = ${z.u}*${vars[z.iX]} and Y = ${z.w}*${vars[z.iY]} it becomes the integral Weierstrass equation` : `We solve ${o.pretty} in integers. It is the Weierstrass equation`)});`,
+      `print("E: Y^2 + a1 XY + a3 Y = X^3 + a2 X^2 + a4 X + a6 with [a1, a2, a3, a4, a6] = ", E[1..5], ${q(z.scaled ? `; the integer solutions are the integral points with X divisible by ${z.u} and Y divisible by ${z.w}.` : '; the integer solutions are its integral points.')});`,
+      `[proven, pts] = am_integral(E);`, `pts = select(Q -> Q[1] % (${z.u}) == 0 && Q[2] % (${z.w}) == 0, pts);`, `sols = Set(vector(#pts, i, [${tup}]));`, ...listing('The integer solutions')].join('\n'); }
+  if (he) { const f = he.data.fx.map(c => c * he.data.alpha); const fs = f.map((c, k) => c ? `(${c})*x^${k}` : '').filter(Boolean).join(' + ');
+    return [head, `f = ${fs};`, `print("The curve y^2 = f(x) with f = ", f, " has genus ", (poldegree(f) - 1) \\ 2, ".");`,
+      `pts = hyperellratpoints(f, 10000);`, `print("Rational points with numerator and denominator of x up to 10000 (a search: it proves nothing about completeness): ", #pts);`,
+      'for (i = 1, #pts, print("  ", i, ".  ", pts[i]));'].join('\n'); }
+  if (vars.length === 3 && eq.deg === 4) { // a X^4 + b X^2 Y^2 + c Y^4 = s Z^2: rank of v^2 = u^3 + b u^2 + a c u
+    const g = (e0, e1, e2) => eq.terms.filter(t => t.e[0] === e0 && t.e[1] === e1 && t.e[2] === e2).reduce((a, t) => a + t.c, 0n);
+    for (const [ix, iy, iz] of [[0, 1, 2], [0, 2, 1], [1, 2, 0]]) { const ex = (a, b, c) => { const e = [0, 0, 0]; e[ix] = a; e[iy] = b; e[iz] = c; return e; };
+      const A = g(...ex(4, 0, 0)), B = g(...ex(2, 2, 0)), C = g(...ex(0, 4, 0)), Sz = -g(...ex(0, 0, 2));
+      if (!Sz || eq.terms.length !== [A, B, C, Sz].filter(Boolean).length) continue;
+      const a2 = Sz * A, b2 = Sz * B, c2 = Sz * C;
+      return [head, `print(${q(`With X = ${vars[ix]}, Y = ${vars[iy]}, W = ${Sz}*${vars[iz]} the equation reads W^2 = (${a2}) X^4 + (${b2}) X^2 Y^2 + (${c2}) Y^4,`)});`,
+        `print(${q(`and (X : Y : W) -> (u, v) = (a X^2 / Y^2, a X W / Y^3) with a = ${a2} maps it to the elliptic curve E: v^2 = u^3 + (${b2}) u^2 + (${a2 * c2}) u.`)});`,
+        `E = ellinit([0, ${b2}, 0, ${a2 * c2}, 0]);`, 'm = am_rank(E);',
+        '{ if (m[3] == 0, print("Rank 0: E has finitely many rational points, so the quartic has finitely many rational points up to scaling; they map to these torsion points of E: ", am_torsion(E)),',
+        '  m[1] == 0, print("No conclusion without the rank."),', '  print("Positive rank: the quartic has infinitely many rational points up to scaling if it has one.")); }'].join('\n'); } }
+  const gpName = v => /^[a-zA-Z]$/.test(v) && !'fvsGmEijpqIO'.includes(v); // user variables that are safe to use as GP variables here
+  if (tq || (bq && P.domain === 'Q')) { const used = usedVars(eq).map(i => vars[i]); if (used.length < 2 || used.length > 3) return ''; if (!used.every(gpName)) return '';
+    const hv = used.length === 3 ? used : [...used, 'zz'];
+    return [head, `f = ${o.poly.replace(/\*\*/g, '^')};`, used.length === 2 ? `f = zz^2 * subst(subst(f, ${used[0]}, ${used[0]}/zz), ${used[1]}, ${used[1]}/zz);   \\\\ homogenized with zz` : '',
+      `v = [${hv.join(', ')}];`, 'G = matrix(3, 3, i, j, simplify(deriv(deriv(f, v[i]), v[j])));   \\\\ the symmetric integer matrix of twice the quadratic form',
+      'print("Twice the conic is the quadratic form with matrix ", G, " in the variables ", v, ".");', 's = qfsolve(G);',
+      '{ if (type(s) == "t_COL",', '  print("A rational point (Legendre\'s theorem, made effective by qfsolve): ", s~);',
+      '  print("Every rational point, from the lines through it: ", v, " = ", (qfparam(G, s) * [\'p^2, \'p*\'q, \'q^2]~)~, " for coprime integers p, q, up to scaling."),',
+      '  print("No rational point: the form has no nonzero solution ", if (s == -1, "over the real numbers", Str("modulo powers of ", s, " (it is not soluble in the ", s, "-adic numbers)")), ".")); }'].filter(Boolean).join('\n'); }
+  const cub = fam('planecurve') || fam('homog');
+  if (cub && cub.data && cub.data.cubic) { const cf = curveForm(P); if (!cf || cf.homog) return '';
+    const names = [vars[cf.idx[0]], vars[cf.idx[1]]]; if (!names.every(gpName)) return '';
+    return [head, `f = ${o.poly.replace(/\*\*/g, '^')};`, `E = ellinit(ellfromeqn(substvec(f, [${names.join(', ')}], [x, y])));`,
+      'print("A smooth plane cubic. Its Jacobian is the elliptic curve E with [a1, a2, a3, a4, a6] = ", E[1..5], " (ellfromeqn);");',
+      'print("when the cubic has a rational point it is isomorphic to E, so its rational points form a group of the same rank.");', 'm = am_rank(E);'].join('\n'); }
+  return '';
+}
+const GP_LIB_VERSION = '1';
 
 /* ================= Exponential equations: variables in exponents =================
    An equation such as 2^n - 7 = x^2 or 3^x - 2^y = 1. The exponent variables range over the nonnegative integers;
@@ -6232,7 +6305,7 @@ return {
   classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, definiteBox, formSplit, sturmAbove, realRootBound, twoIsogenyDescent, evenQuartic, orderBound, lineFamily, prodSplit, familyFinder, upResultant, xFamily, fpToTerms, binomialThue, xLebesgueNagell, xStormer, xParityFactor, linSplit, qrProductObstruction, padicDescent, discSquare, rungeSquares, vietaDescent, twoQuadricShape, bgcd, isqrt, gfShape, gfStatus, gfCandidates, verify, parseAssignment, checkConstraints,
   solveLinearZ, pellFundamental, pellBySquare, log10Big, cattleHerd, CATTLE_V, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
   xFactBound, xFactNotes, xFactSum, factBig, kempner,
-  KNOWN, codeFor, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,
+  KNOWN, codeFor, GP_LIB_VERSION, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,
   grechukMatch, ggVerify, GRECHUK_CERTS, hilbertVerify, hilbertMatch, HILBERT_CERTS, hurwitzData, hurwitzTree, twoSquaresAll, sumSquaresReps, jacobiR4, gaussForm,
   divSplit, subSolve, discSquare2, elimSolve, discQuartic, squareSqueeze, squareGapSystem, xLteFamily, squareValues, buildExpo, xVal, xVerify, lnTable: D => (LN_TABLE.get(BigInt(D)) || []).map(r => r.slice()), xOneVar, xKnown, xSquareSplit, xClassLocal, xSearch, xLocal, xPillai, xPillaiShape, xMordellPlan, xMordellSolve, xCatalan, xNotes, xCodeFor, xTex, xText,
   zeroDimSolve, sysOrderBound, ruleFind, ruleVerify, ruleSolve, binomialSolve, binomialSystem, famConstrain, famMember, famTex, tunnellCounts, nonCongruent, sqClass,

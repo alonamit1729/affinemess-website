@@ -862,6 +862,34 @@ answer, 0 wrong; swap and scale 613, rename 612 (the timing-dependent norm form)
 529 proven; regime 21: 84 proven, 23 correct, 9 no answer. Run as four shards in parallel (regimes 1–8, 9–18, 19–20, 21),
 about 11 minutes per mode.
 
+## PARI/GP in the browser (2026-12-09, Alon: "explore compiled PARI/GP"; prototype, not yet pushed)
+
+- `pari/`: PARI/GP 2.15.2 + GMP 6.2.1 compiled to WebAssembly (`build.sh`, Emscripten 4.0.10; `pari.js` 81 KB,
+  `pari.wasm.gz` 2.5 MB, 7.4 MB unpacked). GPL v2+: `COPYING` ships with it and the source archives must be offered
+  (release `pari-wasm-2.15.2`). Build gotchas: PARI's mmap stack must be off (`HAS_MMAP`), the stack is resized
+  through `am_setsize` in `glue.c` (never `default(parisize)` inside an eval), and `alarm()` does nothing in
+  WebAssembly, so the only deadline is terminating the worker.
+- `pari/am.gp` (version in `am_version`, mirrored by `GP_LIB_VERSION` in engine.js): `am_mw` proven rank and basis
+  (upper bound `ellrank`; lower bound only from exhibited independent points, never `ellrank`'s parity-based lower
+  bound; fallback `ellanalyticrank` 0/1; saturation by Silverman bound + `ellratpoints` + Siksek index bound +
+  `ellsaturation`), `am_intpts` integral points by elliptic logarithms (after Sage's `integral_points`, with
+  adaptive precision), `am_integral` / `am_rank` printed reports. Heegner points are off (`am_heegner=0`): they
+  cannot be interrupted in the browser. GP gotchas: parenthesize `x -> seq` closures; closures capture by value
+  (a `listput` inside one is lost); multi-line statements need braces.
+- engine.js `gpCode(P, cls, o)` writes the GP code (Mordell, Weierstrass, monic genus 1, Thue via
+  `thue(thueinit(f, 1), m)` so no GRH, hyperelliptic search, quartic rank, conics, affine cubics); `codeFor`
+  returns it as `gp`. app.js: `pari(code, timeoutMs)` runs it in a blob Web Worker that loads `PARI_BASE`
+  (`build.py` fills it: relative on the site, affinemess.com for the artifact) on the first click only;
+  `gpBlock` / `runGp` / `certifyFromPari` reuse the Sage certificate rules (PROBLEM key, SOLUTIONS rechecked by
+  substitution, basis "relies on a PARI/GP computation"). `cnGpCode` is the congruent card's GP code (text only;
+  that card's button still calls Sage).
+- Tests: `tests/pari_node.js` (runs GP in node as the worker does), `tests/pari_ui_test.py` (Playwright against the
+  site build served from the repo root on port 8765). Validation 2026-12-09: 20,000 Mordell curves |k| <= 10^4:
+  19,640 equal to the table, 0 differ, 358 unsettled (356 rank 1 with a large generator, 2 rank undecided);
+  996 random Weierstrass curves against Sage: 981 equal, 15 settled only by PARI, 0 differ.
+- Open: where the 2.5 MB binary lives (CLAUDE.md's 1 MB rule; Alon to decide), the artifact build (loads from
+  affinemess.com, untested), running PARI without a click for Thue and Weierstrass, removing Run in Sage.
+
 ## Scope and design choices (revisitable)
 
 - **No Fibonacci or Lucas input (Alon, 2026-12-07).** The current Analyzer deliberately does not accept explicit
