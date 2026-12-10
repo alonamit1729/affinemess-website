@@ -339,7 +339,8 @@ an API key behind a small server.
   Mihăilescu plus the elementary cases; settles with no constraint or "positive"); `xSearch` (exponents by increasing max, last
   non-exponent variable solved exactly). Literature notes in `xNotes` (Ramanujan–Nagell, Pillai, S-unit / Jeśmanowicz, Lebesgue–Nagell).
 - Random check: 150 random c1 A^x − c2 B^y = c, 83 proven by the sieve, 0 disagreements with brute force (exponents ≤ 70).
-  tests/expo_test.js. Benchmark regime 11 (7 cases). Not yet: three exponential terms (3^x + 4^y = 5^z is only searched), shared
+  tests/expo_test.js. Benchmark regime 11 (7 cases). (Since 2026-12-10 a polynomial equal to a product of prime powers,
+  such as x(x+1) = 2^a, is proved by coprime factors: see that section.) Not yet: three exponential terms (3^x + 4^y = 5^z is only searched), shared
   bases (2^x − 2^y = 6 is only searched), Lebesgue–Nagell x^2 + D = y^n, the picture, Ask Claude tools for these equations.
 
 ## Sums of three and four squares (2026-12-05, roadmap family 2)
@@ -1319,3 +1320,42 @@ Results from the Analyzer's own table of Mordell curves are "Proven" by the Anal
 with Bennett–Ghadermarzi as "also checked against"; the curve database stays cited. "Submit a solution (or a
 comment)" is on every result, exponential ones included (those are checked with `xVerify` and kept for the visit).
 `setHtml` re-renders a pane without closing the folds the visitor opened.
+## A polynomial equal to a product of prime powers: coprime factors (2026-12-10, Alon: x(x+1) = 2^a)
+
+Alon's case: $x(x+1) = 2^a$ was only searched (two solutions, "completeness not established"). The general method is
+`xCoprime` (engine), for $F(x) = c\,p_1^{e_1} \cdots p_k^{e_k}$: one polynomial variable $x$, exactly one term with
+exponent variables, whose bases are numbers (so $6^a$ and $2^{a+b}$ are fine); `copShape` recognizes it.
+
+- **Proof.** $F = (\text{content}) \prod f_j^{k_j}$: linear factors from the rational roots, the rest as one factor
+  (`copCore`). Each $f_j(x)$ divides the right side, so it is $\pm$ (a divisor of the part of $c$ prime to the $p_i$)
+  times powers of the $p_i$. $\gcd(f_i(x), f_j(x))$ divides $\mathrm{Res}(f_i, f_j)$, and $f_j(x)$ is never divisible by
+  $p^{k+1}$ when $f_j$ has no root modulo $p^{k+1}$ (`copVmax`, which also settles one-factor cases such as $x^2 + 1 = 2^a$).
+  So for each prime, only its "owner" (the factor where its exponent is largest) can hold a high power. Every choice of
+  owners is a case: a factor that owns no prime takes finitely many values, solved exactly; if every factor owns a prime,
+  a linear factor $f_i = a_1x - b_1$ and a factor $f_j$ with $a_1^d f_j = h_d f_i^d + h_0$ (always so when $f_j$ is linear;
+  also $x$ with $x^2 + 1$) give a two-term equation $c_1U_1 + c_2U_2 + c_0 = 0$ between products of powers of disjoint sets
+  of primes.
+- **Two-term equations** (`copTwoUnit`): same signs → bounded; one prime a side → `xPillai`'s sieve; $|c_0| \le 2$ →
+  `xStormer` (Lehmer's bound: the verdict is then "relies on cited results"); a prime of a side dividing $c_0$ is split
+  off (exponent 0, or moved into the coefficient and divided out). Anything else is not settled and the whole method
+  declines (returns null), so the page falls back to the search as before. Nothing is claimed from a partial case list.
+- **Candidates** are put back into the equation and the exponents solved exactly; every solution passes `xVerify`, which
+  applies the constraints. So Positive, ≥ 0, ≠ 0, Distinct and gcd = 1 only filter a complete list.
+- **Over ℚ** (`X.domainAsked`, set by `buildExpo`): the exponents stay nonnegative integers, so the right side is an
+  integer and a rational $x$ has denominator dividing the leading coefficient $L$; the proof is run for $y = Lx$ with
+  $L^{d-1}F(y/L)$. `qExtra` holds the rational solutions that are not integers ($2x(2x+1) = 2^a$: $x = 1/2$), `qNote` the
+  Domain text. This is the one place where an equation with exponent variables is answered over ℚ; everywhere else the
+  verdict is still downgraded to "over the integers" there. Not with gcd = 1.
+- **App** (four hooks, kept small because the results page was being redesigned at the same time): `E.cop` in `runExpo`,
+  `expoSettled`, `expoSolutions`, and `copV()` in `expoVerdict` (after a local obstruction over ℤ, before the Mordell
+  reduction, so $x^2 - 1 = 2^a$ is now proven here instead of resting on the table). The proof text is built by the
+  engine (`copText`). `xNotes` adds the card "A polynomial whose values are products of fixed primes" (finitely many:
+  Pólya, Siegel, Mahler) when $F$ has two different roots.
+- **Not done:** two-term equations with several primes on a side and a constant other than $\pm 1, \pm 2$ after the
+  splitting ($x(x+5) = 2^a3^b7^c$ leads to $2^i3^j - 7^k = \pm 5$): that is the general S-unit equation, which needs Baker
+  bounds and lattice reduction (de Weger). A nonlinear factor that is not a binomial in a linear one. More than one
+  polynomial variable ($xy = 2^a$, $x^2 - y^2 = 2^a$: infinite families by distributing the primes), which would be a
+  families answer, not a finite list. Exponent variables on the polynomial side.
+- Tests: `tests/coprime_test.js` (fixed cases; 273 random equations settled, all equal to brute force over $|x| \le 30000$;
+  the two-term solver alone). Benchmark regime 25 (29 cases, counts from an independent brute force): 28 proven (24 here,
+  4 cited via Lehmer), 1 found (the known gap above). Example "Three consecutive integers from 2s and 3s".

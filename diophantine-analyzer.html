@@ -448,7 +448,7 @@ h3.sub .katex { text-transform:none; letter-spacing:0; margin-left:6px; }
     <aside class="am-about" id="am-about" aria-hidden="true">
       <button class="am-btn am-close">Close</button>
       <h2>Diophantine Analyzer</h2>
-      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-10 · 973883</p>
+      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-10 · 62cb44</p>
       <p>Type a polynomial equation (or a system) and choose whether you want <em>integer</em> or <em>rational</em> solutions. The Analyzer normalizes the equation, classifies it, looks for local obstructions, runs exact searches and, where a complete algorithm exists, solves it outright.<span data-claude-only> Then you can ask Claude to go further.</span></p>
       <h3>What counts as an answer</h3>
       <p>Every solution the Analyzer shows has been substituted back into the equations with exact integer arithmetic, whoever proposed it: the search, a published table, <span data-claude-only>Claude, </span>or you. A "no solutions" verdict comes with a certificate: a modulus with no solutions, an empty real locus, or a finite region enumerated completely. When the Analyzer only searched, it says how far.</p>
@@ -4146,9 +4146,9 @@ function buildExpo(pq, opts = {}) {
   let terms = raw.map(t => ({ c: t.c, p: vars.map(v => t.p[v] || 0), f: Object.entries(t.x).map(([k, m]) => { const [b, n] = k.split('~'); return b === 'F' ? { fact: true, n: vars.indexOf(n), m } : /^-?\d+$/.test(b) ? { b: BigInt(b), n: vars.indexOf(n), m } : { v: vars.indexOf(b), n: vars.indexOf(n), m }; }) }));
   terms.sort((s, t) => (t.f.length - s.f.length) || (t.p.reduce((a, b) => a + b, 0) - s.p.reduce((a, b) => a + b, 0)));
   if (terms[0].c < 0n) terms.forEach(t => { t.c = -t.c; });
-  if (opts.domain === 'Q') steps.push('Variables in exponents: the Analyzer treats these equations over the integers.');
+  if (opts.domain === 'Q') steps.push('Variables in exponents: the Analyzer treats these equations over the integers, except where the Domain note says that its proof covers rational values too.');
   const constraints = Object.assign({ positive: false, nonneg: false, nonzero: false, primitive: false, distinct: false }, opts.constraints || {});
-  const X2 = { ok: true, expo: true, vars, ev: vars.map(v => expVars.has(v)), fv: vars.map(v => factVars.has(v)), hasFact: factVars.size > 0, terms, steps, domain: 'Z', constraints, src: [pq.latex] };
+  const X2 = { ok: true, expo: true, domainAsked: opts.domain === 'Q' ? 'Q' : 'Z', vars, ev: vars.map(v => expVars.has(v)), fv: vars.map(v => factVars.has(v)), hasFact: factVars.size > 0, terms, steps, domain: 'Z', constraints, src: [pq.latex] };
   X2.tex = xTex(X2);
   return X2;
 }
@@ -4531,6 +4531,264 @@ function xParityFactor(X) {
     return { p: String(p), A: Ap.f[0].n, B: Bs.f[0].n, C: Cs.f[0].n, b: String(Bq.base), c: String(Cq.base), bHalf: Bq.half, cHalf: Cq.half, bWhy: Bq.why, cWhy: Cq.why, sub: st.solutions.map(s0 => [s0[iw], s0[iv]]), solutions: sols };
   }
   return null;
+}
+/* A polynomial in one variable equal to a constant times powers of fixed primes with exponent variables:
+   F(x) = c p_1^(e_1) ... p_k^(e_k), for instance x(x + 1) = 2^a, x(x + 1)(x + 2) = 2^a 3^b, n(n + k) = p^a, x^2 + 1 = 2^a.
+   Write F = (content) f_1^(k_1) ... f_m^(k_m): the linear factors from the rational roots, plus the rest as one factor.
+   Each f_j(x) divides the right side, so it is +-(a divisor of the prime-free part of c) times powers of the p_i. Two
+   factors have a bounded common divisor: gcd(f_i(x), f_j(x)) divides Res(f_i, f_j). And f_j(x) is never divisible by
+   p^(k+1) when f_j has no root modulo p^(k+1). So for each prime p, the factor in which p occurs to the highest power (its
+   "owner") is the only one where the exponent of p is not bounded. Every way of choosing the owners is a case:
+   - a factor that owns no prime is one of finitely many numbers: solve f_j(x) = value exactly;
+   - if every factor owns a prime, two linear factors a_1 x - b_1 = c_1 U_1, a_2 x - b_2 = c_2 U_2 (U_i products of powers of
+     disjoint sets of primes) give a_2 c_1 U_1 - a_1 c_2 U_2 = a_1 b_2 - a_2 b_1, a two-term S-unit equation, solved by
+     copTwoUnit (bounded when the signs agree, xPillai's sieve for one prime a side, Stormer-Lehmer for a difference of
+     1 or 2, after splitting off primes that divide the constant). If one of them is not settled, the method gives up (null).
+   The candidates x are then put back into the equation and the exponents solved exactly. Over Q (domainAsked): a rational
+   x with F(x) an integer has denominator dividing the leading coefficient L, so y = L x is an integer and
+   L^(d-1) F(y / L) is a polynomial with integer coefficients in y: the same problem. */
+const copVal = (n, p) => { let k = 0; n = babs(n); if (n === 0n) return Infinity; while (n % p === 0n) { n /= p; k++; } return k; };
+function copPolyTex(c, v) {
+  const parts = [];
+  for (let k = c.length - 1; k >= 0; k--) { const a = c[k]; if (!a) continue; const m = k === 0 ? '' : k === 1 ? v : `${v}^{${k}}`; const u = babs(a);
+    parts.push((a < 0n ? (parts.length ? ' - ' : '-') : (parts.length ? ' + ' : '')) + (u === 1n && m ? '' : u.toString()) + m); }
+  return parts.join('') || '0';
+}
+function copDivLinear(g, a, b) { // g / (a x - b) over Z, or null when not exact
+  const n = g.length - 1; if (n < 1) return null; const q = new Array(n);
+  if (g[n] % a) return null; q[n - 1] = g[n] / a;
+  for (let k = n - 1; k >= 1; k--) { const t = g[k] + b * q[k]; if (t % a) return null; q[k - 1] = t / a; }
+  return g[0] + b * q[0] === 0n ? q : null;
+}
+function copVmax(c, p) { // sup of v_p(f(x)) over the integers x: a finite k is proved (no root modulo p^(k+1)); Infinity = not bounded here
+  if (c.length === 2) return c[1] % p === 0n ? 0 : Infinity; // primitive linear: p | a forces p not dividing b
+  if (p > 2000n) return Infinity;
+  let roots = []; for (let r = 0n; r < p; r++) if (uEval(c, r) % p === 0n) roots.push(r);
+  let k = 0, pk = p;
+  while (roots.length) {
+    k++; if (pk > (1n << 60n) || k > 60) return Infinity;
+    const next = []; const q = pk * p;
+    for (const r of roots) for (let t = 0n; t < p; t++) { const r2 = r + t * pk; if (uEval(c, r2) % q === 0n) { next.push(r2); if (next.length > 300) return Infinity; } }
+    roots = next; pk = q;
+  }
+  return k;
+}
+const copIsUnit = (U, S) => { if (U < 1n) return false; for (const p of S) while (U % p === 0n) U /= p; return U === 1n; };
+function copUnitsUpTo(S, B, cap = 20000) { // all products of powers of the primes S that are <= B
+  let out = [1n]; if (B < 1n) return [];
+  for (const p of S) { const nx = []; for (const u of out) { let q = u; while (q <= B) { nx.push(q); q *= p; if (nx.length > cap) return null; } } out = nx; }
+  return out;
+}
+// all (U1, U2) with c1 U1 + c2 U2 + c0 = 0, U_i >= 1 a product of powers of the primes S_i (S1, S2 disjoint, c's nonzero); null = not settled
+function copTwoUnit(c1, S1, c2, S2, c0, ctx, depth = 0) {
+  if (Date.now() > ctx.deadline || depth > 24) return null;
+  if (S1.length && S2.length && S2[0] < S1[0]) { const r = copTwoUnit(c2, S2, c1, S1, c0, ctx, depth); return r && r.map(([a, b]) => [b, a]); } // one order per equation
+  let g = bgcd(bgcd(c1, c2), c0); if (g > 1n) { c1 /= g; c2 /= g; c0 /= g; }
+  if (c1 < 0n) { c1 = -c1; c2 = -c2; c0 = -c0; }
+  const key = [c1, S1.join('.'), c2, S2.join('.'), c0].join('|'); if (ctx.memo.has(key)) return ctx.memo.get(key);
+  const done = (sols, how) => { if (how && sols) ctx.leaves.push({ c1, S1, c2, S2, c0, how, sols }); ctx.memo.set(key, sols); return sols; };
+  for (const p of S1) if (c1 % p === 0n && c0 % p === 0n && c2 % p !== 0n) return done([], null);
+  for (const p of S2) if (c2 % p === 0n && c0 % p === 0n && c1 % p !== 0n) return done([], null);
+  if (!S1.length || !S2.length) { // one side is a bare coefficient: the other is determined
+    if (!S1.length && !S2.length) return done(c1 + c2 + c0 === 0n ? [[1n, 1n]] : [], null);
+    const [cf, cu, Su] = S1.length ? [c2, c1, S1] : [c1, c2, S2]; const V = -(c0 + cf);
+    if (V % cu !== 0n || !copIsUnit(V / cu, Su)) return done([], null);
+    return done([S1.length ? [V / cu, 1n] : [1n, V / cu]], null);
+  }
+  const sg = v => v < 0n ? -1 : 1;
+  if (sg(c1) === sg(c2)) { // same sign: both terms are at most |c0|
+    if (sg(c0) === sg(c1)) return done([], 'signs');
+    const us = copUnitsUpTo(S1, babs(c0) / babs(c1)); if (!us) return done(null, null);
+    const sols = []; for (const U1 of us) { const V = -(c0 + c1 * U1); if (V % c2 === 0n && copIsUnit(V / c2, S2)) sols.push([U1, V / c2]); }
+    return done(sols, 'bounded');
+  }
+  const str = v => v < 0n ? `(0 - ${-v})` : String(v);
+  if (S1.length === 1 && S2.length === 1) { // c1 p^u + c2 q^v + c0 = 0: the modular sieve
+    let sub = null; try { const P = buildProblem([`${str(c1)}*${S1[0]}^u + ${str(c2)}*${S2[0]}^v + ${str(c0)} = 0`], { domain: 'Z' }); sub = P && P.expo; } catch (e) { sub = null; }
+    if (sub && sub.ok) { let r = null; try { r = xPillai(sub, { timeMs: Math.max(50, Math.min(1500, ctx.deadline - Date.now())) }); } catch (e) { r = null; }
+      if (r && r.done) { const iu = sub.vars.indexOf('u'), iv = sub.vars.indexOf('v');
+        const sols = r.sols.map(s => [S1[0] ** BigInt(s[iu]), S2[0] ** BigInt(s[iv])]).filter(([U1, U2]) => c1 * U1 + c2 * U2 + c0 === 0n);
+        return done(sols, r.how === 'sieve' ? 'sieve' : 'bounded'); } }
+  }
+  if (babs(c0) <= 2n && S1.length + S2.length <= 8) { // Stormer-Lehmer: two smooth numbers that differ by 1 or 2
+    const t0 = Date.now(), budget = Math.max(50, Math.min(4000, ctx.deadline - t0));
+    let sub = null; try { const P = buildProblem([`${str(c1)}*${S1.map((p, i) => `${p}^u${i + 1}`).join('*')} + ${str(c2)}*${S2.map((p, i) => `${p}^v${i + 1}`).join('*')} + ${str(c0)} = 0`], { domain: 'Z' }); sub = P && P.expo; } catch (e) { sub = null; }
+    if (sub && sub.ok) { let r = null; try { r = xStormer(sub, { timeMs: budget }); } catch (e) { r = null; }
+      if (r && Date.now() - t0 < budget) { const sols = [];
+        for (const s of r.solutions) { let U1 = 1n, U2 = 1n; S1.forEach((p, i) => { U1 *= p ** BigInt(s[sub.vars.indexOf('u' + (i + 1))]); }); S2.forEach((p, i) => { U2 *= p ** BigInt(s[sub.vars.indexOf('v' + (i + 1))]); });
+          if (c1 * U1 + c2 * U2 + c0 === 0n && !sols.some(q => q[0] === U1 && q[1] === U2)) sols.push([U1, U2]); }
+        ctx.lehmer = true; return done(sols, 'lehmer'); } }
+  }
+  // a prime of S1 or S2 that divides the constant: its exponent is 0, or the prime moves into the coefficient
+  for (const [S, first] of [[S1, true], [S2, false]]) for (const p of S) {
+    if (c0 % p !== 0n) continue;
+    const rest = S.filter(q => q !== p);
+    const A = first ? copTwoUnit(c1, rest, c2, S2, c0, ctx, depth + 1) : copTwoUnit(c1, S1, c2, rest, c0, ctx, depth + 1); if (!A) return done(null, null);
+    const B = first ? copTwoUnit(c1 * p, S1, c2, S2, c0, ctx, depth + 1) : copTwoUnit(c1, S1, c2 * p, S2, c0, ctx, depth + 1); if (!B) return done(null, null);
+    const sols = A.slice(); for (const [U1, U2] of B) { const s = first ? [U1 * p, U2] : [U1, U2 * p]; if (!sols.some(q => q[0] === s[0] && q[1] === s[1])) sols.push(s); }
+    return done(sols, null);
+  }
+  return done(null, null);
+}
+// every integer y for which each factor of G(y) is +-(a divisor of K's prime-to-S part)(a product of powers of the primes S); null = not settled
+function copCore(G, K, S, deadline) {
+  let g = uTrim(G); const cont = g.reduce((a, v) => bgcd(a, v), 0n); g = g.map(v => v / cont); if (g[g.length - 1] < 0n) g = g.map(v => -v);
+  const roots = uRatRoots(g); if (!roots) return null;
+  const fac = [];
+  for (const r of roots) { let k = 0; for (;;) { const q = copDivLinear(g, r.d, r.n); if (!q) break; g = q; k++; } if (k) fac.push({ c: [-r.n, r.d], k, lin: true }); }
+  if (g.length > 1) fac.push({ c: g, k: 1, lin: false });
+  const m = fac.length; if (!m || m > 8) return null;
+  let Kp = babs(K); for (const p of S) while (Kp % p === 0n) Kp /= p;
+  const divs = divisors(Kp, 64); if (!divs) return null;
+  const vmax = fac.map(f => S.map(p => copVmax(f.c, p)));
+  const res = fac.map(() => new Array(m).fill(0n));
+  for (let i = 0; i < m; i++) for (let j = i + 1; j < m; j++) { const r = babs(resZ(fac[i].c, fac[j].c)); if (r === 0n) return null; res[i][j] = res[j][i] = r; }
+  if (Math.pow(m, S.length) > 5000) return null;
+  const ctx = { deadline, memo: new Map(), leaves: [], lehmer: false };
+  const cands = new Set(), seenFin = new Set(), seenPair = new Set(), finVals = new Set();
+  let allFinite = true, nCases = 0, nPair = 0;
+  const values = (j, bnd) => { // +-(divisor of Kp)(bounded powers): every value factor j can take apart from its own free primes
+    let vs = divs.slice();
+    S.forEach((p, t) => { if (bnd[t] === Infinity || bnd[t] === 0) return; const nx = []; for (const v of vs) { let q = v; for (let e = 0; e <= bnd[t]; e++) { nx.push(q); q *= p; } } vs = nx; });
+    return vs; };
+  const count = bnd => bnd.reduce((a, b) => a * (b === Infinity ? 1 : b + 1), divs.length);
+  const owner = new Array(S.length).fill(0);
+  for (;;) {
+    if (Date.now() > deadline) return null;
+    nCases++;
+    const bnd = fac.map((f, j) => S.map((p, t) => owner[t] === j ? vmax[j][t] : Math.min(vmax[j][t], copVal(res[j][owner[t]], p))));
+    const free = bnd.map(b => S.filter((p, t) => b[t] === Infinity));
+    let jf = -1; for (let j = 0; j < m; j++) if (!free[j].length && (jf < 0 || count(bnd[j]) < count(bnd[jf]))) jf = j;
+    if (jf >= 0) {
+      const key = jf + ':' + bnd[jf].join(',');
+      if (!seenFin.has(key)) { seenFin.add(key);
+        if (count(bnd[jf]) > 20000) return null;
+        const f = fac[jf];
+        for (const v0 of values(jf, bnd[jf])) for (const v of [v0, -v0]) {
+          finVals.add(v0);
+          if (f.lin) { const num = v - f.c[0]; if (num % f.c[1] === 0n) cands.add(num / f.c[1]); } // a y - b = v, with c = [-b, a]
+          else { let c = f.c.slice(); c[0] -= v; while (c.length > 1 && c[0] === 0n) { cands.add(0n); c = c.slice(1); } // integer roots of f_j = v: 0, or a divisor of the constant term
+            if (c.length > 1) { const ds = divisors(c[0]); if (!ds) return null; for (const q of ds) for (const r of [q, -q]) if (uEval(c, r) === 0n) cands.add(r); } }
+        } }
+    } else {
+      allFinite = false;
+      // a linear factor f_i = a1 y - b1 and a factor f_j of degree d with a1^d f_j = h_d f_i^d + h_0 (always so for d = 1)
+      let best = null;
+      for (let i = 0; i < m; i++) { if (!fac[i].lin) continue; const [nb1, a1] = fac[i].c, b1 = -nb1;
+        for (let j = 0; j < m; j++) { if (j === i || (fac[j].lin && j < i)) continue; const fj = fac[j].c, d = fj.length - 1;
+          // H(t) = a1^d f_j((t + b1) / a1) = sum_k fj[k] a1^(d-k) (t + b1)^k, by Horner
+          let H = [0n]; for (let k = d; k >= 0; k--) { const nx = new Array(H.length + 1).fill(0n); H.forEach((h, q) => { nx[q + 1] += h; nx[q] += h * b1; }); H = nx; H[0] += fj[k] * a1 ** BigInt(d - k); }
+          H = uTrim(H); if (H.length !== d + 1 || H[0] === 0n || H.slice(1, d).some(h => h !== 0n)) continue;
+          const cost = (free[i].length === 1 && free[j].length === 1 ? 0 : 100) + free[i].length + free[j].length + d + count(bnd[i]) * count(bnd[j]) / 1000;
+          if (!best || cost < best.cost) best = { i, j, cost, d, hd: H[d], h0: H[0], a1, b1 }; } }
+      if (!best) return null;
+      const { i, j, d, hd, h0, a1, b1 } = best; const key = i + ',' + j + ':' + bnd[i].join(',') + ':' + bnd[j].join(',');
+      if (!seenPair.has(key)) { seenPair.add(key); nPair++;
+        if (count(bnd[i]) * count(bnd[j]) > 4000) return null;
+        // f_i = c1 U1, f_j = c2 U2: hd c1^d U1^d - a1^d c2 U2 + h0 = 0, and U1^d is again a product of powers of the primes of U1
+        for (const w1 of values(i, bnd[i])) for (const w2 of values(j, bnd[j])) for (const s1 of [1n, -1n]) for (const s2 of [1n, -1n]) {
+          const c1 = s1 * w1, c2 = s2 * w2;
+          const sols = copTwoUnit(hd * c1 ** BigInt(d), free[i], -(a1 ** BigInt(d)) * c2, free[j], h0, ctx); if (!sols) return null;
+          for (const [V1] of sols) { const U1 = d === 1 ? V1 : exactRoot(V1, d); if (U1 === null) continue; const num = c1 * U1 + b1; if (num % a1 === 0n) cands.add(num / a1); }
+        } }
+    }
+    let t = 0; while (t < S.length && ++owner[t] === m) owner[t++] = 0;
+    if (t === S.length) break;
+  }
+  return { fac, cont, Kp, vmax, res, cands: [...cands].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)), allFinite, nCases, nPair, finVals: [...finVals].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)), leaves: ctx.leaves, lehmer: ctx.lehmer };
+}
+function copShape(X) { // F(x) + c (primes to exponent variables) = 0 with one polynomial variable x: { xi, T, S, F } or null
+  if (X.hasFact) return null;
+  const Q = []; X.ev.forEach((e, i) => { if (!e) Q.push(i); }); if (Q.length !== 1) return null; const xi = Q[0];
+  const Te = X.terms.filter(t => t.f.length); if (Te.length !== 1) return null; const T = Te[0];
+  if (T.p.some(Boolean) || T.f.some(f => f.v !== undefined || f.fact || f.b === undefined)) return null;
+  const S = [...new Set(T.f.filter(f => f.b >= 2n).map(f => f.b.toString()))].map(BigInt).sort((a, b) => (a < b ? -1 : 1));
+  if (!S.length || S.length > 6 || S.some(p => !isProbablePrime(p))) return null;
+  for (let i = 0; i < X.vars.length; i++) if (X.ev[i] && !T.f.some(f => f.n === i && f.b >= 2n)) return null;
+  const F = [];
+  for (const t of X.terms) { if (t === T) continue; if (t.p.some((e, i) => e && i !== xi)) return null; const d = t.p[xi]; if (d > 12) return null; while (F.length <= d) F.push(0n); F[d] += t.c; }
+  const Ft = uTrim(F); if (Ft.length < 2) return null;
+  return { xi, T, S, F: Ft };
+}
+function xCoprime(X, opts = {}) {
+  const sh = copShape(X); if (!sh) return null; const { xi, T, S, F: Ft } = sh; const d = Ft.length - 1;
+  const deadline = Date.now() + (opts.timeMs || 2500);
+  const askedQ = X.domainAsked === 'Q' && !X.constraints.primitive;
+  const L = babs(Ft[d]); const scaled = askedQ && L > 1n;
+  // F(x) + T.c U = 0. Over Q with L > 1: y = L x, G(y) = L^(d-1) F(y / L), G(y) + L^(d-1) T.c U = 0
+  const G = scaled ? Ft.map((c, k) => k === d ? c / L : c * L ** BigInt(d - 1 - k)) : Ft;
+  const K = scaled ? T.c * L ** BigInt(d - 1) : T.c;
+  let core = null; try { core = copCore(G, K, S, deadline); } catch (e) { core = null; }
+  if (!core) return null;
+  // put each candidate back: -K prod b^(m n) = G(y), exponents bounded by the valuations of G(y)
+  const E = []; X.ev.forEach((e, i) => { if (e) E.push(i); });
+  const solutions = [], qExtra = []; const c = X.constraints;
+  for (const y of core.cands) {
+    const V = uEval(G, y); if (V === 0n) continue;
+    const hi = E.map(i => { let b = Infinity; for (const f of T.f) if (f.n === i && f.b >= 2n) b = Math.min(b, Math.floor((copVal(V, f.b) - copVal(K, f.b)) / f.m)); return b; });
+    if (hi.some(h => h < 0)) continue;
+    if (hi.reduce((a, h) => a * (h + 1), 1) > 50000) return null;
+    const ex = new Array(E.length).fill(0);
+    for (;;) {
+      let val = -K; for (const f of T.f) val *= f.b ** BigInt(f.m * ex[E.indexOf(f.n)]);
+      if (val === V) {
+        const v = new Array(X.vars.length).fill(0n); E.forEach((i, t) => { v[i] = BigInt(ex[t]); });
+        if (!scaled || y % L === 0n) { v[xi] = scaled ? y / L : y; if (xVerify(X, v).ok) solutions.push(v.map(String)); }
+        else { const xr = R(y, L); const es = E.map((i, t) => BigInt(ex[t]));
+          const ok = !(c.positive && (xr.n <= 0n || es.some(q => q <= 0n))) && !(c.nonneg && xr.n < 0n) && !(c.nonzero && es.some(q => q === 0n));
+          if (ok) { const out = v.map(String); out[xi] = rstr(xr); qExtra.push(out); } }
+      }
+      let t = 0; while (t < E.length && ++ex[t] > hi[t]) ex[t++] = 0;
+      if (t === E.length) break;
+    }
+  }
+  const out = { done: true, x: xi, S: S.map(String), L: L.toString(), scaled, askedQ, lehmer: core.lehmer, allFinite: core.allFinite, cands: core.cands.map(String), solutions, qExtra,
+    factors: core.fac.map(f => ({ c: f.c.map(String), k: f.k })), leaves: core.leaves.map(l => ({ c1: String(l.c1), S1: l.S1.map(String), c2: String(l.c2), S2: l.S2.map(String), c0: String(l.c0), how: l.how, sols: l.sols.map(s => s.map(String)) })) };
+  out.text = copText(X, out, core, G, K);
+  if (askedQ) out.qNote = copQNote(X, out);
+  return out;
+}
+function copText(X, o, core, G, K) {
+  const v = o.scaled ? (X.vars.includes('y') ? 'Y' : 'y') : varTex(X.vars[o.x]), x = varTex(X.vars[o.x]);
+  const ft = f => f.lin && f.c[0] === 0n && f.c[1] === 1n ? v : copPolyTex(f.c, v);
+  const fp = f => { const t = ft(f); return (t === v ? t : `(${t})`) + (f.k > 1 ? `^{${f.k}}` : ''); };
+  const S = o.S, m = core.fac.length; const andList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; const primesTex = andList(S.map(p => `$${p}$`));
+  const prod = m === 1 && core.fac[0].k === 1 ? (core.cont > 1n ? `${core.cont}\\,(${ft(core.fac[0])})` : ft(core.fac[0])) : (core.cont > 1n ? core.cont + '\\,' : '') + core.fac.map(fp).join('');
+  const pw = S.length === 1 ? `a power of $${S[0]}$` : `a product of powers of ${primesTex}`;
+  const parts = [];
+  if (o.scaled) parts.push(`A rational $${x}$ that makes the polynomial side an integer has a denominator dividing its leading coefficient $${o.L}$, so $${v} = ${o.L}${x}$ is an integer; multiplying the equation by $${o.L}^{${G.length - 2}}$ turns it into an equation in $${v}$ with integer coefficients.`.replace(/\^\{1\}/, ''));
+  parts.push(`The polynomial side ${m > 1 || core.fac[0].k > 1 || core.cont > 1n ? 'factors as' : 'is'} $${prod}$, and the other side is $\\pm$ ${core.Kp > 1n || babs(K) > 1n ? `$${babs(K)}$ times ` : ''}${pw}. So ${m > 1 ? 'each factor' : 'it'} is $\\pm$ ${core.Kp > 1n ? `a divisor of $${core.Kp}$ times ` : ''}${pw}.`);
+  if (m > 1) {
+    const pairs = []; for (let i = 0; i < m; i++) for (let j = i + 1; j < m; j++) pairs.push(`$\\gcd(${ft(core.fac[i])},\\ ${ft(core.fac[j])})$ divides $${core.res[i][j]}$`);
+    parts.push(`A common divisor of two factors divides their resultant: ${pairs.length > 6 ? pairs.slice(0, 6).join(', ') + ', and so on' : andList(pairs)}.`);
+  }
+  const never = []; core.fac.forEach((f, j) => S.forEach((p, t) => { const k = core.vmax[j][t]; if (k !== Infinity) never.push(`$${ft(f)}$ is never divisible by $${k ? `${p}^{${k + 1}}` : p}$`); }));
+  if (never.length) parts.push(`Also, ${andList(never.slice(0, 8))}${never.length > 8 ? ', and so on' : ''} (${never.length > 1 ? 'they have' : 'it has'} no root modulo that number).`.replace(/\^\{1\}/g, ''));
+  if (m > 1) parts.push(S.length === 1 ? `So only one factor can contain a high power of $${S[0]}$; in the others its exponent is bounded by the numbers above.` : `So each prime can occur to a high power in only one factor (the one where its exponent is largest); in the others its exponent is bounded by the numbers above.`);
+  const fv = core.finVals; const fvTex = fv.length && fv.length <= 12 ? ` ($\\pm ${fv.join(', \\pm ')}$)` : '';
+  const letters = ['i', 'j', 'k', 'l', 'r', 's', 't', 'u', 'w', 'h'].filter(q => !X.vars.includes(q)); const lt = new Map(); S.forEach((p, t) => lt.set(p, letters[t] || 'e_{' + (t + 1) + '}'));
+  const side = (cf, Sx, first) => { const a = BigInt(cf), u = babs(a); const body = Sx.map(p => `${p}^{${lt.get(p)}}`).join(' \\cdot '); return (a < 0n ? (first ? '-' : ' - ') : (first ? '' : ' + ')) + (u === 1n ? '' : u + ' \\cdot ') + body; };
+  const leafTex = l => { const eq = `${side(l.c1, l.S1, true)}${side(l.c2, l.S2, false)} = ${-BigInt(l.c0)}`;
+    const ex = s => '(' + [...l.S1.map(p => copVal(BigInt(s[0]), BigInt(p))), ...l.S2.map(p => copVal(BigInt(s[1]), BigInt(p)))].join(', ') + ')';
+    const names = '(' + [...l.S1, ...l.S2].map(p => lt.get(p)).join(', ') + ')';
+    const how = l.how === 'sieve' ? 'by a modular sieve' : l.how === 'lehmer' ? "by Størmer's method with Lehmer's bound" : l.how === 'signs' ? 'by signs' : 'by size';
+    return `$${eq}$: ${l.sols.length ? `$${names} = ${l.sols.slice(0, 8).map(ex).join(', ')}${l.sols.length > 8 ? ', \\dots' : ''}$` : 'no solution'} (${how})`; };
+  if (core.allFinite) parts.push(m === 1 ? `So it takes one of finitely many values${fvTex}.` : `${S.length === 1 ? 'Whichever factor that is' : 'Whichever factors those are'}, another factor is left without a prime of its own${m > S.length && S.length > 1 ? ` (there are ${m} factors and only ${S.length} primes)` : ''}, so it takes one of finitely many values${fvTex}.`);
+  else {
+    const shown = o.leaves.filter(l => l.how !== 'signs'); const withSol = shown.filter(l => l.sols.length), without = shown.filter(l => !l.sols.length);
+    const list = [...withSol, ...without].slice(0, 6);
+    parts.push(`${fv.length ? `If some factor is left without a prime of its own, it takes one of finitely many values${fvTex}. Otherwise` : 'Then'} every factor is a bounded number times powers of its own primes. Eliminating $${v}$ between two of the factors then gives an equation between two such products with a fixed difference, and each of these has finitely many solutions, all found: ${list.map(leafTex).join('; ')}${shown.length > list.length ? `; and ${shown.length - list.length} more of the same kind, ${withSol.length > 6 ? 'treated the same way' : 'none with a solution'}` : ''}.`);
+  }
+  const cs = o.cands; const n = o.solutions.length + o.qExtra.length;
+  parts.push(`That leaves ${cs.length ? `$${v} \\in \\{${cs.length > 40 ? cs.slice(0, 40).join(', ') + ', \\dots' : cs.join(', ')}\\}$` : `no value of $${v}$ at all`}${cs.length ? `. Each candidate was put back into the equation and the exponents solved exactly: ${n ? (n === 1 ? 'one works' : n + ' solutions come out') : 'none works'}${Object.values(X.constraints).some(Boolean) ? ' under the constraints' : ''}` : ''}.`);
+  return parts.join(' ');
+}
+function copQNote(X, o) {
+  const x = varTex(X.vars[o.x]);
+  if (o.L === '1') return `Over $\\mathbb{Q}$ the answer is the same: the polynomial side has integer coefficients and leading coefficient $\\pm 1$, and the other side is an integer (the exponents are nonnegative integers), so a rational $${x}$ that solves the equation is an integer (rational root theorem).`;
+  const names = '(' + X.vars.map(varTex).join(', ') + ')';
+  const ex = o.qExtra.map(s => '$(' + s.map(q => { const mm = /^(-?)(\d+)\/(\d+)$/.exec(q); return mm ? `${mm[1]}\\tfrac{${mm[2]}}{${mm[3]}}` : q; }).join(', ') + ')$');
+  return `Over $\\mathbb{Q}$ (the exponents stay nonnegative integers): a rational $${x}$ that solves the equation has a denominator dividing the leading coefficient $${o.L}$, and the proof was run for the integer $${o.L}${x}$. ` + (ex.length ? `Besides the integer solutions there ${ex.length === 1 ? 'is one rational solution that is not an integer' : 'are ' + ex.length + ' rational solutions that are not integers'}, $${names} = $ ${ex.join(', ')}.` : 'Every rational solution turns out to be an integer.');
 }
 function xLogExact(q, B) { if (q < 1n) return -1; let k = 0; while (q % B === 0n) { q /= B; k++; } return q === 1n ? k : -1; }
 function xPillai(X, opts = {}) {
@@ -4917,6 +5175,9 @@ function xNotes(X, extra = {}) {
     const pyth = bases[0] ** 2 + bases[1] ** 2 === bases[2] ** 2;
     notes.push({ id: 'sunit', title: 'Three exponential terms (S-unit equation)', status: 'finite', refs: pyth ? ['sierpinski55', 'jesmanowicz'] : ['mahler33', 'evertse'], text: `An equation a^x + b^y = c^z with fixed bases has finitely many solutions (Mahler 1933; the S-unit theorem), and Baker's method makes the bound effective.` + (pyth ? ` Here the bases form a Pythagorean triple: Jeśmanowicz conjectured (1956) that x = y = z = 2 is then the only solution in positive integers. Sierpiński proved it for 3, 4, 5 (1955); the conjecture is still open in general.` : ' The Analyzer does not yet prove completeness for three exponential terms; it searches.') });
   }
+  { const sh = copShape(X); // a polynomial with two different roots equal to a product of prime powers
+    if (sh && qgcdDeg(sh.F, sh.F.slice(1).map((c, i) => c * BigInt(i + 1))) < sh.F.length - 2) notes.push({ id: 'coprime', title: 'A polynomial whose values are products of fixed primes', status: 'finite', refs: ['mahler33', 'evertse'],
+      text: `A polynomial with at least two different roots takes values built only from a fixed set of primes finitely often (Pólya 1918 for quadratics; Siegel and Mahler in general; Baker's method makes it effective). When the polynomial factors there is an elementary route: two factors have a bounded common divisor, so each prime sits almost entirely in one factor. That leaves finitely many values for a factor, or a two-term equation between products of prime powers. The Analyzer follows this route and proves the list complete whenever those two-term equations are within reach of its modular sieve or of Størmer's method.` }); }
   // Lebesgue–Nagell: x^2 + D = y^n (a variable base)
   const lnShape = X.terms.length === 3 && X.terms.some(t => t.f.length === 1 && t.f[0].v !== undefined && !t.p.some(Boolean)) && X.terms.some(t => !t.f.length && t.p.filter(Boolean).length === 1 && t.p.includes(2)) && X.terms.some(t => !t.f.length && !t.p.some(Boolean));
   if (lnShape) notes.push({ id: 'ln', title: 'Lebesgue–Nagell type: x² + D = yⁿ', status: 'partial', refs: ['lebesgue1850', 'bms06'], text: `Lebesgue (1850) showed x² + 1 = yⁿ has no solutions with n ≥ 2 and x ≠ 0. Bugeaud, Mignotte and Siksek (2006) solved x² + D = yⁿ completely for 1 ≤ D ≤ 100 (modular methods with linear forms in logarithms). The Analyzer only searches here.` });
@@ -7247,7 +7508,7 @@ return {
   // parsing & problems
   parseEquation, buildProblem, eqTex, termsTex, termsText, varTex, tdeg, isHomog, grechukSize, formPlusConst, usedVars,
   // analysis
-  classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, definiteBox, formSplit, sturmAbove, realRootBound, twoIsogenyDescent, evenQuartic, orderBound, lineFamily, prodSplit, familyFinder, upResultant, xFamily, fpToTerms, binomialThue, xLebesgueNagell, xStormer, xParityFactor, linSplit, qrProductObstruction, padicDescent, discSquare, rungeSquares, vietaDescent, twoQuadricShape, bgcd, isqrt, gfShape, gfStatus, gfCandidates, verify, parseAssignment, checkConstraints,
+  classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, definiteBox, formSplit, sturmAbove, realRootBound, twoIsogenyDescent, evenQuartic, orderBound, lineFamily, prodSplit, familyFinder, upResultant, xFamily, fpToTerms, binomialThue, xLebesgueNagell, xStormer, xParityFactor, xCoprime, copTwoUnit, linSplit, qrProductObstruction, padicDescent, discSquare, rungeSquares, vietaDescent, twoQuadricShape, bgcd, isqrt, gfShape, gfStatus, gfCandidates, verify, parseAssignment, checkConstraints,
   solveLinearZ, pellFundamental, pellBySquare, log10Big, cattleHerd, CATTLE_V, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
   xFactBound, xFactNotes, xFactSum, factBig, kempner,
   KNOWN, codeFor, GP_LIB_VERSION, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,
@@ -7832,6 +8093,7 @@ const EXAMPLES = [
   { t: 'Ramanujan–Nagell', e: ['2^n - 7 = x^2'], g: ['expo', 'famous'], n: 'Ramanujan\'s question, settled by Nagell: $n = 3, 4, 5, 7, 15$.' },
   { t: 'Catalan\'s equation', e: ['x^a - y^b = 1'], c: { positive: true }, g: ['expo', 'famous'], n: 'Mihăilescu\'s theorem: 8 and 9 are the only consecutive perfect powers.' },
   { t: 'A Pillai equation', e: ['2^x - 3^y = 13'], g: ['expo'], n: 'A fixed difference between a power of 2 and a power of 3.' },
+  { t: 'Three consecutive integers from 2s and 3s', e: ['x(x+1)(x+2) = 2^a*3^b'], g: ['expo'], n: 'The factors are nearly coprime, so each prime sits in one of them: only $1 \\cdot 2 \\cdot 3$ and $2 \\cdot 3 \\cdot 4$.' },
   { t: 'Sierpiński\'s $3^x + 4^y = 5^z$', e: ['3^x + 4^y = 5^z'], g: ['expo', 'famous'], n: 'The Pythagorean triple 3, 4, 5 with unknown exponents.' },
   { t: 'Brocard\'s problem', e: ['n! + 1 = m^2'], g: ['expo', 'open', 'famous'], n: 'Known for $n = 4, 5, 7$. Whether there are others is open.' },
   // unit fractions
@@ -10374,6 +10636,7 @@ function verdict() { const v = verdict1(); const C0 = S.res && S.res.complete;
   if (v && v.basis === 'verified' && C0 && C0.final && C0.rt && C0.basisHow && ['none', 'complete'].includes(v.b)) v.basisHow = C0.basisHow; if (v) v.reliesOn = v.basis === 'cited' || v.basis === 'conditional' ? reliesOf(v) : [];
   if (v && S.X && S.ran && S.ran.d === 'Q' && v.t && !/…$/.test(v.t)) { // variables in exponents are analyzed over Z: say so next to the verdict, and claim nothing more about Q
     const settled = v.b === 'complete' || v.b === 'none';
+    if (settled && S.X.cop && S.X.cop.done && S.X.cop.qNote) { v.domainNote = S.X.cop.qNote; return v; } // coprime factors: the proof covers rational values of the variable
     if (settled && /^Infinitely many/.test(v.t)) v.domainNote = 'Answered over $\\mathbb{Z}$, although $\\mathbb{Q}$ was selected: with variables in exponents the Analyzer works with integers only. The integer solutions are rational solutions too, so there are infinitely many rational ones; rational solutions that are not integers are not looked for or described.';
     else { if (settled) { v.t = 'Over the integers: ' + v.t.replace(/^Complete: /, '').replace(/^No solutions/, 'no solutions') + (/[.!]$/.test(v.t) ? '' : '.') + ' The rational problem is not settled by this.'; v.b = 'partial'; }
       v.domainNote = 'Answered over $\\mathbb{Z}$, although $\\mathbb{Q}$ was selected: with variables in exponents the Analyzer works with integers only. What it finds or proves about integer solutions does not settle the rational problem, which can have solutions that are not integers.'; }
@@ -10709,7 +10972,7 @@ function expoCard() { // variables in exponents: the solutions are replayed; the
     created: new Date().toISOString(), page: 'https://affinemess.com/diophantine-analyzer.html',
     replay: `python3 replay_card.py card.json   (script: ${CARD_REPLAY}; needs Python 3 and SymPy)`,
     bases: { verified: 'computed on the Analyzer page; the replay script rechecks what it can independently', cited: 'proved in a cited source or by an outside computation; not rechecked', searched: 'searched up to a bound; not a proof' },
-    problem: { input: S.ran.l, domain: 'Z', constraints: cons, variables: X.vars, exponent_variables: X.vars.filter((_, i) => X.ev[i]), equations: [DE.xText(X) + ' = 0'] },
+    problem: { input: S.ran.l, domain: S.ran.d === 'Q' && E.cop && E.cop.done && E.cop.qNote ? 'Q' : 'Z', constraints: cons, variables: X.vars, exponent_variables: X.vars.filter((_, i) => X.ev[i]), equations: [DE.xText(X) + ' = 0'] },
     verdict: { kind: v.b, text: v.t, basis: v.basis || '', basis_meaning: basisLabel(v), relies_on: (v.reliesOn || []).map(plainCert), argument: plainCert(v.cert) },
     solutions: sols, claims };
 }
@@ -11158,6 +11421,7 @@ function runExpo(X) {
   try { E.known = DE.xKnown(X); } catch (e) { E.known = null; console.warn('known exponential', e); }
   try { E.stormer = DE.xStormer(X); } catch (e) { E.stormer = null; console.warn('Stormer', e); }
   try { E.pf = E.stormer ? null : DE.xParityFactor(X); } catch (e) { E.pf = null; console.warn('parity factor', e); }
+  try { E.cop = DE.xCoprime(X, { timeMs: 2000 }); } catch (e) { E.cop = null; console.warn('coprime factors', e); }
   E.mres = expoMordell(E);
   E.notes = DE.xNotes(X, { mordell: E.mplan, catalan: !!E.cat, pillai: E.pshape ? { shape: E.pshape } : null });
   S.code = DE.xCodeFor(X, { mordell: E.mplan });
@@ -11260,7 +11524,7 @@ function expoMordell(E) {
   for (const c of E.mplan.cases) if (!rows[c.K]) { let ob = null; try { ob = DE.xClassLocal(E.X, E.mplan.n, E.mplan.period, c.r, 800); } catch (e) { ob = null; } if (ob) { killed[c.K] = ob.m; rows[c.K] = []; } }
   const res = DE.xMordellSolve(E.X, E.mplan, rows); if (res) res.killed = killed; return res;
 }
-const expoSettled = () => { const E = S.X; return !!(E && ((E.cat && E.cat.settles) || (S.res.local && S.res.local.obstruction) || (E.mres && E.mres.solutions) || E.ln || (E.pillai && E.pillai.done) || (E.fbound && E.fbound.done) || E.onevar || E.sqs || E.lte || E.known)); };
+const expoSettled = () => { const E = S.X; return !!(E && ((E.cat && E.cat.settles) || (S.res.local && S.res.local.obstruction) || (E.mres && E.mres.solutions) || E.ln || (E.pillai && E.pillai.done) || (E.fbound && E.fbound.done) || E.onevar || E.sqs || E.lte || E.known || (E.cop && E.cop.done))); };
 function expoSolutions() {
   const E = S.X; if (!E) return [];
   const seen = new Map(); const add = (v, src) => { const k = v.join(','); if (seen.has(k)) { seen.get(k).src.add(src); return; } if (DE.xVerify(E.X, v).ok) seen.set(k, { vals: v.map(String), src: new Set([src]) }); };
@@ -11268,6 +11532,7 @@ function expoSolutions() {
   if (E.mres && E.mres.solutions) E.mres.solutions.forEach(v => add(v, 'complete'));
   if (E.ln) E.ln.solutions.forEach(v => add(v, 'complete'));
   if (E.stormer) E.stormer.solutions.forEach(v => add(v, 'complete'));
+  if (E.cop && E.cop.done) { E.cop.solutions.forEach(v => add(v, 'complete')); if (S.ran && S.ran.d === 'Q') E.cop.qExtra.forEach(v => { if (!seen.has(v.join(','))) seen.set(v.join(','), { vals: v.slice(), src: new Set(['complete']) }); }); } // qExtra: rational, checked exactly by the engine
   if (E.pf) E.pf.solutions.forEach(v => add(v, 'complete'));
   if (E.pillai && E.pillai.sols) E.pillai.sols.forEach(v => add(v, 'complete'));
   if (E.fbound && E.fbound.done) E.fbound.sols.forEach(v => add(v, 'complete'));
@@ -11335,7 +11600,10 @@ function expoMordellText(E) {
 function expoVerdict() {
   const E = S.X, r = S.res; const n = expoSolutions().length;
   if (E.cat && E.cat.settles) return { b: 'complete', basis: 'cited', relies: ["Mihăilescu's theorem (Catalan's conjecture, 2002)"], t: `Infinitely many solutions: the families below and the sporadic 3² − 2³ = 1 (Mihăilescu's theorem).`, cert: '' };
+  const copV = () => ({ b: n ? 'complete' : 'none', basis: E.cop.lehmer ? 'cited' : 'verified', relies: E.cop.lehmer ? ["Lehmer's theorem (1964) on Størmer's problem: a solution of $x^2 - Dy^2 = 1$ whose $y$ has only prime factors $\\le P$ is among the first $\\max(3, (P+1)/2)$ powers of the fundamental solution"] : undefined, t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: 'Proof: ' + E.cop.text });
+  if (E.cop && E.cop.done && E.cop.qNote && S.ran && S.ran.d === 'Q') return copV(); // the rational answer comes from this proof, not from a congruence for integers
   if (r.local && r.local.obstruction) { const o = r.local.obstruction; return { b: 'none', t: 'No solutions.', cert: `Certificate: there is no solution modulo ${o.m}, whatever the exponents (powers modulo ${o.m} repeat with period dividing ${o.lam} once the exponent is at least ${o.pre}, and every case was checked).` }; }
+  if (E.cop && E.cop.done) return copV();
   if (E.mres && E.mres.solutions) return { b: n ? 'complete' : 'none', t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: `Proof: writing $${DE.varTex(E.X.vars[E.mplan.n])} = ${E.mplan.period}m + r$ turns the equation into ${E.mplan.period} Mordell curves, whose integral points are known exactly; see How it was obtained.` };
   if (E.ln && E.ln.lebesgue && !(r.local && r.local.obstruction)) { const L = E.ln, V = E.X.vars.map(DE.varTex), f = L.lebesgue; const e = `${V[L.n]} + ${L.c}`;
     const fams = [f.plus && `$${V[L.x]} = 0,\\ ${V[L.y]} = 1$ with any $${V[L.n]} \\ge 0$`, f.minus && `$${V[L.x]} = 0,\\ ${V[L.y]} = -1$ with $${e}$ even`].filter(Boolean);
@@ -11381,8 +11649,9 @@ function renderExpo() {
   const evs = X.vars.filter((_, i) => X.ev[i]).map(DE.varTex), others = X.vars.filter((_, i) => !X.ev[i]).map(DE.varTex);
   const cons = Object.entries(S.cons).filter(([k, on]) => on).map(([k]) => CONS.find(c => c.k === k).l.toLowerCase());
   const same = squash(X.tex) === squash(X.src[0]) && !X.steps.length;
+  const overQ = !!(S.ran && S.ran.d === 'Q' && E.cop && E.cop.done && E.cop.qNote); // the coprime-factors proof covers rational values of the variable
   $('#answer').classList.remove('off');
-  $('#problem').innerHTML = problemHtml({ dom: 'Integer solutions of', eqTex: X.src[0], unknowns: tex(V.join(', ')), domain: `integers ${tex('\\mathbb{Z}')}, with ${tex(evs.join(', ') + ' \\ge 0')}`, cons: cons.length ? mathText(cons.join(', ')) : 'none',
+  $('#problem').innerHTML = problemHtml({ dom: overQ ? 'Rational solutions of' : 'Integer solutions of', eqTex: X.src[0], unknowns: tex(V.join(', ')), domain: overQ ? `rationals ${tex('\\mathbb{Q}')}, with ${tex(evs.join(', '))} ${evs.length === 1 ? 'a nonnegative integer' : 'nonnegative integers'}` : `integers ${tex('\\mathbb{Z}')}, with ${tex(evs.join(', ') + ' \\ge 0')}`, cons: cons.length ? mathText(cons.join(', ')) : 'none',
     kind: E.notes.length ? mathText(E.notes[0].title) : E.fact ? 'factorial Diophantine equation' : 'exponential Diophantine equation' });
   $('#answerHead').innerHTML = secHead(1, 'Answer', 'eq');
   $('#vhead').innerHTML = headHtml(v);
@@ -11406,7 +11675,7 @@ function renderExpo() {
   if (r.jobError) items.push(`<div class="card"><p class="msg bad">${esc(r.jobError)}</p></div>`);
   const sols = expoSolutions(), n = sols.length, settledV = settledB(v.b);
   const kind = X.hasFact ? (evs.length === 1 ? 'occurs in a factorial or an exponent, so it ranges' : 'occur in factorials or exponents, so they range') : evs.length === 1 ? 'is an exponent, so it ranges' : 'are exponents, so they range';
-  const read = { title: 'Read the equation', body: `<ul class="steps">${same ? '' : `<li>Normal form: ${tex(X.tex)}</li>`}<li>${tex(evs.join(', '))} ${kind} over the nonnegative integers${others.length ? `; ${tex(others.join(', '))} over the integers` : ''}.</li>${X.steps.map(st => `<li>${esc(st)}</li>`).join('')}</ul><div class="facts"><span>${X.hasFact ? 'factorial' : 'exponent'} variables <b>${esc(X.vars.filter((_, i) => X.ev[i]).join(', '))}</b></span><span>terms <b>${X.terms.length}</b></span></div>` };
+  const read = { title: 'Read the equation', body: `<ul class="steps">${same ? '' : `<li>Normal form: ${tex(X.tex)}</li>`}<li>${tex(evs.join(', '))} ${kind} over the nonnegative integers${others.length ? `; ${tex(others.join(', '))} over the ${overQ ? 'rationals' : 'integers'}` : ''}.</li>${X.steps.map(st => `<li>${esc(st)}</li>`).join('')}</ul><div class="facts"><span>${X.hasFact ? 'factorial' : 'exponent'} variables <b>${esc(X.vars.filter((_, i) => X.ev[i]).join(', '))}</b></span><span>terms <b>${X.terms.length}</b></span></div>` };
   const names = E.notes.map(nt => mathText(nt.title));
   const kindSt = { title: 'Recognized the kind', body: `<p>${names.length ? names.slice(0, 4).join('; ') + '. ' : ''}${E.fact ? 'Variables in factorials' : 'Variables in exponents'}: no general method exists, so the Analyzer tries the special ones. What is known in general is under About this kind of equation.</p>` };
   const cards = items.map(cardToStep);

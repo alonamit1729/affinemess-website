@@ -568,6 +568,7 @@ const EXAMPLES = [
   { t: 'Ramanujan–Nagell', e: ['2^n - 7 = x^2'], g: ['expo', 'famous'], n: 'Ramanujan\'s question, settled by Nagell: $n = 3, 4, 5, 7, 15$.' },
   { t: 'Catalan\'s equation', e: ['x^a - y^b = 1'], c: { positive: true }, g: ['expo', 'famous'], n: 'Mihăilescu\'s theorem: 8 and 9 are the only consecutive perfect powers.' },
   { t: 'A Pillai equation', e: ['2^x - 3^y = 13'], g: ['expo'], n: 'A fixed difference between a power of 2 and a power of 3.' },
+  { t: 'Three consecutive integers from 2s and 3s', e: ['x(x+1)(x+2) = 2^a*3^b'], g: ['expo'], n: 'The factors are nearly coprime, so each prime sits in one of them: only $1 \\cdot 2 \\cdot 3$ and $2 \\cdot 3 \\cdot 4$.' },
   { t: 'Sierpiński\'s $3^x + 4^y = 5^z$', e: ['3^x + 4^y = 5^z'], g: ['expo', 'famous'], n: 'The Pythagorean triple 3, 4, 5 with unknown exponents.' },
   { t: 'Brocard\'s problem', e: ['n! + 1 = m^2'], g: ['expo', 'open', 'famous'], n: 'Known for $n = 4, 5, 7$. Whether there are others is open.' },
   // unit fractions
@@ -3110,6 +3111,7 @@ function verdict() { const v = verdict1(); const C0 = S.res && S.res.complete;
   if (v && v.basis === 'verified' && C0 && C0.final && C0.rt && C0.basisHow && ['none', 'complete'].includes(v.b)) v.basisHow = C0.basisHow; if (v) v.reliesOn = v.basis === 'cited' || v.basis === 'conditional' ? reliesOf(v) : [];
   if (v && S.X && S.ran && S.ran.d === 'Q' && v.t && !/…$/.test(v.t)) { // variables in exponents are analyzed over Z: say so next to the verdict, and claim nothing more about Q
     const settled = v.b === 'complete' || v.b === 'none';
+    if (settled && S.X.cop && S.X.cop.done && S.X.cop.qNote) { v.domainNote = S.X.cop.qNote; return v; } // coprime factors: the proof covers rational values of the variable
     if (settled && /^Infinitely many/.test(v.t)) v.domainNote = 'Answered over $\\mathbb{Z}$, although $\\mathbb{Q}$ was selected: with variables in exponents the Analyzer works with integers only. The integer solutions are rational solutions too, so there are infinitely many rational ones; rational solutions that are not integers are not looked for or described.';
     else { if (settled) { v.t = 'Over the integers: ' + v.t.replace(/^Complete: /, '').replace(/^No solutions/, 'no solutions') + (/[.!]$/.test(v.t) ? '' : '.') + ' The rational problem is not settled by this.'; v.b = 'partial'; }
       v.domainNote = 'Answered over $\\mathbb{Z}$, although $\\mathbb{Q}$ was selected: with variables in exponents the Analyzer works with integers only. What it finds or proves about integer solutions does not settle the rational problem, which can have solutions that are not integers.'; }
@@ -3445,7 +3447,7 @@ function expoCard() { // variables in exponents: the solutions are replayed; the
     created: new Date().toISOString(), page: 'https://affinemess.com/diophantine-analyzer.html',
     replay: `python3 replay_card.py card.json   (script: ${CARD_REPLAY}; needs Python 3 and SymPy)`,
     bases: { verified: 'computed on the Analyzer page; the replay script rechecks what it can independently', cited: 'proved in a cited source or by an outside computation; not rechecked', searched: 'searched up to a bound; not a proof' },
-    problem: { input: S.ran.l, domain: 'Z', constraints: cons, variables: X.vars, exponent_variables: X.vars.filter((_, i) => X.ev[i]), equations: [DE.xText(X) + ' = 0'] },
+    problem: { input: S.ran.l, domain: S.ran.d === 'Q' && E.cop && E.cop.done && E.cop.qNote ? 'Q' : 'Z', constraints: cons, variables: X.vars, exponent_variables: X.vars.filter((_, i) => X.ev[i]), equations: [DE.xText(X) + ' = 0'] },
     verdict: { kind: v.b, text: v.t, basis: v.basis || '', basis_meaning: basisLabel(v), relies_on: (v.reliesOn || []).map(plainCert), argument: plainCert(v.cert) },
     solutions: sols, claims };
 }
@@ -3894,6 +3896,7 @@ function runExpo(X) {
   try { E.known = DE.xKnown(X); } catch (e) { E.known = null; console.warn('known exponential', e); }
   try { E.stormer = DE.xStormer(X); } catch (e) { E.stormer = null; console.warn('Stormer', e); }
   try { E.pf = E.stormer ? null : DE.xParityFactor(X); } catch (e) { E.pf = null; console.warn('parity factor', e); }
+  try { E.cop = DE.xCoprime(X, { timeMs: 2000 }); } catch (e) { E.cop = null; console.warn('coprime factors', e); }
   E.mres = expoMordell(E);
   E.notes = DE.xNotes(X, { mordell: E.mplan, catalan: !!E.cat, pillai: E.pshape ? { shape: E.pshape } : null });
   S.code = DE.xCodeFor(X, { mordell: E.mplan });
@@ -3996,7 +3999,7 @@ function expoMordell(E) {
   for (const c of E.mplan.cases) if (!rows[c.K]) { let ob = null; try { ob = DE.xClassLocal(E.X, E.mplan.n, E.mplan.period, c.r, 800); } catch (e) { ob = null; } if (ob) { killed[c.K] = ob.m; rows[c.K] = []; } }
   const res = DE.xMordellSolve(E.X, E.mplan, rows); if (res) res.killed = killed; return res;
 }
-const expoSettled = () => { const E = S.X; return !!(E && ((E.cat && E.cat.settles) || (S.res.local && S.res.local.obstruction) || (E.mres && E.mres.solutions) || E.ln || (E.pillai && E.pillai.done) || (E.fbound && E.fbound.done) || E.onevar || E.sqs || E.lte || E.known)); };
+const expoSettled = () => { const E = S.X; return !!(E && ((E.cat && E.cat.settles) || (S.res.local && S.res.local.obstruction) || (E.mres && E.mres.solutions) || E.ln || (E.pillai && E.pillai.done) || (E.fbound && E.fbound.done) || E.onevar || E.sqs || E.lte || E.known || (E.cop && E.cop.done))); };
 function expoSolutions() {
   const E = S.X; if (!E) return [];
   const seen = new Map(); const add = (v, src) => { const k = v.join(','); if (seen.has(k)) { seen.get(k).src.add(src); return; } if (DE.xVerify(E.X, v).ok) seen.set(k, { vals: v.map(String), src: new Set([src]) }); };
@@ -4004,6 +4007,7 @@ function expoSolutions() {
   if (E.mres && E.mres.solutions) E.mres.solutions.forEach(v => add(v, 'complete'));
   if (E.ln) E.ln.solutions.forEach(v => add(v, 'complete'));
   if (E.stormer) E.stormer.solutions.forEach(v => add(v, 'complete'));
+  if (E.cop && E.cop.done) { E.cop.solutions.forEach(v => add(v, 'complete')); if (S.ran && S.ran.d === 'Q') E.cop.qExtra.forEach(v => { if (!seen.has(v.join(','))) seen.set(v.join(','), { vals: v.slice(), src: new Set(['complete']) }); }); } // qExtra: rational, checked exactly by the engine
   if (E.pf) E.pf.solutions.forEach(v => add(v, 'complete'));
   if (E.pillai && E.pillai.sols) E.pillai.sols.forEach(v => add(v, 'complete'));
   if (E.fbound && E.fbound.done) E.fbound.sols.forEach(v => add(v, 'complete'));
@@ -4071,7 +4075,10 @@ function expoMordellText(E) {
 function expoVerdict() {
   const E = S.X, r = S.res; const n = expoSolutions().length;
   if (E.cat && E.cat.settles) return { b: 'complete', basis: 'cited', relies: ["Mihăilescu's theorem (Catalan's conjecture, 2002)"], t: `Infinitely many solutions: the families below and the sporadic 3² − 2³ = 1 (Mihăilescu's theorem).`, cert: '' };
+  const copV = () => ({ b: n ? 'complete' : 'none', basis: E.cop.lehmer ? 'cited' : 'verified', relies: E.cop.lehmer ? ["Lehmer's theorem (1964) on Størmer's problem: a solution of $x^2 - Dy^2 = 1$ whose $y$ has only prime factors $\\le P$ is among the first $\\max(3, (P+1)/2)$ powers of the fundamental solution"] : undefined, t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: 'Proof: ' + E.cop.text });
+  if (E.cop && E.cop.done && E.cop.qNote && S.ran && S.ran.d === 'Q') return copV(); // the rational answer comes from this proof, not from a congruence for integers
   if (r.local && r.local.obstruction) { const o = r.local.obstruction; return { b: 'none', t: 'No solutions.', cert: `Certificate: there is no solution modulo ${o.m}, whatever the exponents (powers modulo ${o.m} repeat with period dividing ${o.lam} once the exponent is at least ${o.pre}, and every case was checked).` }; }
+  if (E.cop && E.cop.done) return copV();
   if (E.mres && E.mres.solutions) return { b: n ? 'complete' : 'none', t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: `Proof: writing $${DE.varTex(E.X.vars[E.mplan.n])} = ${E.mplan.period}m + r$ turns the equation into ${E.mplan.period} Mordell curves, whose integral points are known exactly; see How it was obtained.` };
   if (E.ln && E.ln.lebesgue && !(r.local && r.local.obstruction)) { const L = E.ln, V = E.X.vars.map(DE.varTex), f = L.lebesgue; const e = `${V[L.n]} + ${L.c}`;
     const fams = [f.plus && `$${V[L.x]} = 0,\\ ${V[L.y]} = 1$ with any $${V[L.n]} \\ge 0$`, f.minus && `$${V[L.x]} = 0,\\ ${V[L.y]} = -1$ with $${e}$ even`].filter(Boolean);
@@ -4117,8 +4124,9 @@ function renderExpo() {
   const evs = X.vars.filter((_, i) => X.ev[i]).map(DE.varTex), others = X.vars.filter((_, i) => !X.ev[i]).map(DE.varTex);
   const cons = Object.entries(S.cons).filter(([k, on]) => on).map(([k]) => CONS.find(c => c.k === k).l.toLowerCase());
   const same = squash(X.tex) === squash(X.src[0]) && !X.steps.length;
+  const overQ = !!(S.ran && S.ran.d === 'Q' && E.cop && E.cop.done && E.cop.qNote); // the coprime-factors proof covers rational values of the variable
   $('#answer').classList.remove('off');
-  $('#problem').innerHTML = problemHtml({ dom: 'Integer solutions of', eqTex: X.src[0], unknowns: tex(V.join(', ')), domain: `integers ${tex('\\mathbb{Z}')}, with ${tex(evs.join(', ') + ' \\ge 0')}`, cons: cons.length ? mathText(cons.join(', ')) : 'none',
+  $('#problem').innerHTML = problemHtml({ dom: overQ ? 'Rational solutions of' : 'Integer solutions of', eqTex: X.src[0], unknowns: tex(V.join(', ')), domain: overQ ? `rationals ${tex('\\mathbb{Q}')}, with ${tex(evs.join(', '))} ${evs.length === 1 ? 'a nonnegative integer' : 'nonnegative integers'}` : `integers ${tex('\\mathbb{Z}')}, with ${tex(evs.join(', ') + ' \\ge 0')}`, cons: cons.length ? mathText(cons.join(', ')) : 'none',
     kind: E.notes.length ? mathText(E.notes[0].title) : E.fact ? 'factorial Diophantine equation' : 'exponential Diophantine equation' });
   $('#answerHead').innerHTML = secHead(1, 'Answer', 'eq');
   $('#vhead').innerHTML = headHtml(v);
@@ -4142,7 +4150,7 @@ function renderExpo() {
   if (r.jobError) items.push(`<div class="card"><p class="msg bad">${esc(r.jobError)}</p></div>`);
   const sols = expoSolutions(), n = sols.length, settledV = settledB(v.b);
   const kind = X.hasFact ? (evs.length === 1 ? 'occurs in a factorial or an exponent, so it ranges' : 'occur in factorials or exponents, so they range') : evs.length === 1 ? 'is an exponent, so it ranges' : 'are exponents, so they range';
-  const read = { title: 'Read the equation', body: `<ul class="steps">${same ? '' : `<li>Normal form: ${tex(X.tex)}</li>`}<li>${tex(evs.join(', '))} ${kind} over the nonnegative integers${others.length ? `; ${tex(others.join(', '))} over the integers` : ''}.</li>${X.steps.map(st => `<li>${esc(st)}</li>`).join('')}</ul><div class="facts"><span>${X.hasFact ? 'factorial' : 'exponent'} variables <b>${esc(X.vars.filter((_, i) => X.ev[i]).join(', '))}</b></span><span>terms <b>${X.terms.length}</b></span></div>` };
+  const read = { title: 'Read the equation', body: `<ul class="steps">${same ? '' : `<li>Normal form: ${tex(X.tex)}</li>`}<li>${tex(evs.join(', '))} ${kind} over the nonnegative integers${others.length ? `; ${tex(others.join(', '))} over the ${overQ ? 'rationals' : 'integers'}` : ''}.</li>${X.steps.map(st => `<li>${esc(st)}</li>`).join('')}</ul><div class="facts"><span>${X.hasFact ? 'factorial' : 'exponent'} variables <b>${esc(X.vars.filter((_, i) => X.ev[i]).join(', '))}</b></span><span>terms <b>${X.terms.length}</b></span></div>` };
   const names = E.notes.map(nt => mathText(nt.title));
   const kindSt = { title: 'Recognized the kind', body: `<p>${names.length ? names.slice(0, 4).join('; ') + '. ' : ''}${E.fact ? 'Variables in factorials' : 'Variables in exponents'}: no general method exists, so the Analyzer tries the special ones. What is known in general is under About this kind of equation.</p>` };
   const cards = items.map(cardToStep);
