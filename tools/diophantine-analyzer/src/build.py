@@ -62,9 +62,24 @@ if xf:
     print('mordell extension', ext['lo'], '< |k| <=', ext['N'], len(xf), 'shards,', sum(len(x['points']) for x in xs), 'curves, fails', sum(len(x['fails']) for x in xs))
 bm = os.path.join(data, 'bremner200.json')
 if os.path.exists(bm):
-    rows = load(bm); keep = ['N', 'a2', 'a4', 'rank', 'proved', 'gens', 'torsion', 'torsion_order', 'smallest']
-    a = a.replace('/*__BREMNER__*/null', json.dumps([{k: r[k] for k in keep if k in r} for r in rows], separators=(',', ':')))
-    print('bremner table', len(rows), 'curves')
+    rows = load(bm); keep = ['N', 'a2', 'a4', 'rank', 'proved', 'rankProof', 'saturation', 'gens', 'torsion', 'torsion_order', 'smallest']
+    slim = [{k: r[k] for k in keep if k in r} for r in rows]
+    # The minimality certificate (certs/bremner/certify.py) is bound to the table: a row gets its certificate only while the
+    # row's key (a hash of its data, certs/bremner/rowkey.py) is the one the certificate was computed for. A row without one
+    # is shown as a candidate, not as the smallest solution.
+    cf, bound = os.path.join(data, 'bremner200-cert.json'), 0
+    if os.path.exists(cf):
+        sys.path.insert(0, os.path.join(here, '..', 'certs', 'bremner'))
+        from rowkey import rowkey
+        cert = load(cf)
+        for r, o in zip(rows, slim):
+            m = cert['minima'].get(str(r['N']))
+            if m and m['key'] == rowkey(r) and r['smallest'] and m['k'] == r['smallest']['k']:
+                o['cert'] = {'buffer': m['buffer'], 'window': m['window'], 'vectors': m['vectors'], 'orbits': m['positive_orbits'], 'rivals': [x['max_digits'] for x in m['rivals']]}
+                bound += 1
+            elif r.get('smallest'): print('WARNING: no matching minimality certificate for N =', r['N'], '(rerun certs/bremner/certify.py --write)')
+    a = a.replace('/*__BREMNER__*/null', json.dumps(slim, separators=(',', ':')))
+    print('bremner table', len(rows), 'curves,', bound, 'minimality certificates bound')
 ec = os.path.join(data, 'ec', 'manifest.json')
 if os.path.exists(ec):  # curve database (Cremona's tables): fetched one small file per curve; the artifact asks the site for it
     # site: the full table (its own repo), then the small one here. Artifact: claude.ai blocks fetches to other hosts, so the

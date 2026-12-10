@@ -7569,6 +7569,73 @@
   {
    "r": 22,
    "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 34"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "Bremner–Macleod: rank 2, 270 digits (minimality certificate; height order fails on this curve)"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 34"
+   ],
+   "d": "Q",
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "Bremner–Macleod: rank 2, primitive integer representative"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 200"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "Bremner–Macleod: 30.9 million digits"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 111"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "none",
+   "src": "Bremner–Macleod: rank 2, no rational point on the egg"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 84"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "none",
+   "src": "Bremner–Macleod: rank 0 by a central L-value"
+  },
+  {
+   "r": 22,
+   "eq": [
+    "a/(b+c) + b/(c+a) + c/(a+b) = 125"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "none",
+   "src": "Bremner–Macleod: rank 0"
+  },
+  {
+   "r": 22,
+   "eq": [
     "x^2 + y^2 + z^2 = 3xyz"
    ],
    "cons": [

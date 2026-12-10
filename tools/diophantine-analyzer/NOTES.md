@@ -117,8 +117,8 @@ an API key behind a small server.
 - Candidates for the same treatment: Catalan/Mihăilescu (x^a − y^b = 1), Beal-type cases with known theorems (Darmon–Merel x^n + y^n = 2z^n, x^n + y^n = z^2 and z^3), Markov-type equations already handled.
 
 ## Bremner–Macleod, N ≤ 200 (2026-12-03)
-- `data/bremner200.json` (46 KB): for each N ≤ 200, E_N: y² = x³ + (4N²+12N−3)x² + 32(N+3)x with proven rank (mwrank, or analytic rank 0 for N = 84, 122), generators, torsion, and the smallest positive point in canonical height (`k`, `T`, `hhat`), with exact digit counts and first/last 15 digits where Sage computed it. Built by `sage/bremner_table.py` → `bremner_smallest.py` (elliptic logs; scan in height order) → `bremner_exact.py`.
-- Ranks: 95 × 0, 95 × 1, 10 × 2. Positive solutions exist for 44 N; the rest have rank 0 or no rational point on the egg (x < 0). Checked: N = 4 → 9P (81 digits); N = 24 → 107P + T (33,644 digits), matching Alon's HackMD note; N = 178 → 2945P (≈173 million digits).
+- `data/bremner200.json` (46 KB): for each N ≤ 200, E_N: y² = x³ + (4N²+12N−3)x² + 32(N+3)x with proven rank (how each rank is proved is in `rankProof`, see "Minimality certificate" below; the flag `proved` alone cannot tell mwrank from PARI), generators, torsion, and the point giving the smallest positive solution (`k`, `T`, `hhat`; found as the first positive point in canonical height, proved smallest by the certificate), with exact digit counts and first/last 15 digits where Sage computed it. Built by `sage/bremner_table.py` → `bremner_smallest.py` (elliptic logs; scan in height order) → `bremner_exact.py`.
+- Ranks: 95 × 0, 95 × 1, 10 × 2. Positive solutions exist for 47 N: the 46 rows with a `smallest` point (38 of rank 1, 8 of rank 2) and N = 2, where the torsion gives (1, 1, 3) (an earlier version of this note said 44). The rest have rank 0 or no rational point on the egg (x < 0). Checked: N = 4 → 9P (81 digits); N = 24 → 107P + T (33,644 digits), matching Alon's HackMD note; N = 178 → 2945P (≈173 million digits).
 - N = 156 and 198: PARI found no point on E_N, but a 2-isogenous curve has a small one; mapping it back and saturating gives the generator (`sage/bremner_isogeny.py`, the trick Bremner–Macleod used). Smallest: 353P + T (5,231,784 digits) and 121P + T (726,373 digits).
 - Cross-check: all 38 rows of the corrected Table 2 (Bremner–Macleod corrigendum, 2025) agree with ours in the multiple and the digit count. Our table adds the rank-2 N with positive solutions (34, 94, 98, 114, 144, 152, 160, 166), which Table 2 does not list. N = 178's size (173,112,152 digits) is taken from the corrigendum.
 - The browser computes the smallest solution exactly up to ~6,000 digits (reduced rational arithmetic; Jacobian coordinates blow up without gcds).
@@ -160,6 +160,36 @@ an API key behind a small server.
   (the files against the table). Benchmark regime 22 ("Examples menu and constraint variants", 52 cases): every Examples entry
   is now a benchmark case (17 of 42 were missing), plus Bremner–Macleod and other examples under more constraint settings;
   truth `open` (x³ + y³ + z³ = 114) scores WRONG only if the Analyzer claims to settle it.
+
+### Minimality certificate (2026-12-10, after an outside audit shared by Alon)
+- **The gap.** The card used to argue "scanning points in order of height, the first positive one is the smallest solution".
+  That is not a proof: the digits of a triple are about 0.65 ĥ only up to a bounded error, and on E₃₄ the point
+  1008P₁ + 917P₂ + T is higher than 1497P₁ − 604P₂ yet gives a smaller triple (8,858,942 against 8,858,943 digits; computed
+  exactly here too). All 46 listed solutions were nevertheless right.
+- **"Smallest" is defined everywhere**: least largest entry among positive integer solutions, reorderings counted once (then
+  also least sum and fewest digits). Over Q the page says "smallest primitive integer representative" (verdict, card,
+  Solutions card), since rational solutions scale.
+- **The certificate** (`certs/bremner/`, README there has the proof): a bound ln max(a, b, c), ln(a + b + c) = (3/2)ĥ(Q) + O(1)
+  with explicit constants gives a buffer W_N (< 67.3) such that any positive point above ĥ(P) + W_N has a larger triple; all
+  points up to ĥ(P) + 80 are then decided by interval arithmetic (21,806 vectors, 43,612 sign tests). The same run proves the
+  rank and that the generators are saturated for all 105 rows of positive rank, and that the other 153 values of N (all but N = 2) have no
+  positive solution. Pure Python, ~40 s, explicit raises (survives `python3 -O`). Output: `data/bremner200-cert.json`.
+- **Binding.** Each certificate entry has the `key` of its row (`certs/bremner/rowkey.py`). `build.py` gives a row its `cert`
+  only if the key matches; without it `S.bm.certd` is false and the verdict, card, Solutions card, text file and script say
+  "a positive solution … a candidate for the smallest, not certified". After any change to `bremner200.json` run
+  `python3 certs/bremner/certify.py --write`.
+- **Provenance.** Rows now carry `rankProof` {method: descent | lvalue | pari-ellrank, lower, upper} and, for rank > 0,
+  `saturation` {status, indexBound, primes}; `rankWhy` and `satWhy` in `bremnerSolver` word them. 176 ranks by 2-isogeny
+  descent, 22 by a certified central L-value, N = 1 and 125 by PARI's ellrank. The old wording "proved by 2-descent with
+  mwrank" for every `proved: true` was not recoverable from the data and is gone.
+- **The Python script** (`BM_PY`): asserts replaced by `fail()` (raises ArithmeticError), because `python3 -O` strips asserts
+  and the script then printed "Checked" for P in place of 9P. It now checks its input (points on the curve, one multiple per
+  generator, a sum that is not the point at infinity), rechecks gcd 1, and says that it does not prove minimality (17P for
+  N = 4 passes every check: a valid 286-digit solution) and where the proof is.
+- The hosted text files `data/bremner/N<N>.txt` keep their headers ("The smallest positive integer solution"): true, and
+  rewriting them would add 5 MB to the repo's history for one line.
+- Tests: `tests/bremner_cert_test.py` (recomputes the certificate, also under -O; the two controls; page wording; script
+  controls; a page with one certificate removed). Benchmark regime 22: six more cases (N = 34 over Z and Q, 200, 111, 84, 125).
 
 ## Plane curves and smooth plane cubics (2026-12-05)
 - `smoothCheck(F, d)` (d ≤ 7): after a change of coordinates that puts y^(d−1) in all three partials, Res_y(F_x, F_y) and Res_y(F_x, F_z) (binary forms of degree (d−1)², by evaluation and interpolation) with no common root on P¹ prove the projective curve smooth, so the genus is exactly (d−1)(d−2)/2. Singular is reported only with a rational singular point; otherwise "at most". Used by the `planecurve` and ternary `homog` cards.

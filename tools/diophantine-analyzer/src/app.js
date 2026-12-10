@@ -326,6 +326,7 @@ const REFS = {
   epoch114: { c: 'Epoch AI, FrontierMath open problems: three cubes summing to 114 (open as of July 2026).', u: 'https://epoch.ai/files/open-problems/sum-of-three-cubes.pdf' },
   bremnermacleod: { c: 'A. Bremner and A. Macleod, An unusual cubic representation problem, Annales Math. Inform. 43 (2014) 29–41.', u: 'https://geodesic.mathdoc.fr/item/AMI_2014_43_a3/' },
   bmcorr: { c: 'A. Bremner and A. Macleod, Corrigendum: An unusual cubic representation problem, Annales Math. Inform. 62 (2025) 26–27 (corrects Table 2).', u: 'https://doi.org/10.33039/ami.2025.10.022' },
+  bmcert: { c: 'The certificate for this table (ranks, generators, and the proof that each listed solution is the smallest) and the Python program that rechecks it.', u: 'https://github.com/alonamit1729/affinemess-website/tree/main/tools/diophantine-analyzer/certs/bremner' },
   bremnerguy: { c: 'A. Bremner and R. K. Guy, Two more representation problems, Proc. Edinburgh Math. Soc. 40 (1997) 1–17.', u: 'https://doi.org/10.1017/S0013091500023397' },
   amitquora: { c: 'A. Amit, How do you find the positive integer solutions to x/(y+z) + y/(z+x) + z/(x+y) = 4? (Quora; cited in the Bremner–Macleod corrigendum).', u: 'https://www.quora.com/How-do-you-find-the-positive-integer-solutions-to-frac-x-y+z-+-frac-y-z+x-+-frac-z-x+y-4' },
   stewart54: { c: 'B. M. Stewart, Sums of distinct divisors, Amer. J. Math. 76 (1954) 779–785: finitely many t-term representations, found by exhaustive search.', u: 'https://doi.org/10.2307/2372651' },
@@ -1104,8 +1105,13 @@ function bremnerSolver(P, C) {
   const torsTriples = pts.map(p => DE.bmTriple(cv, p)).filter(Boolean);
   const egg = row.gens.some(g => DE.bmOnEgg(g[0])) || (row.torsion || []).some(t => DE.bmOnEgg(t[0]));
   const E = `E_{${N}}: y^2 = x^3 + ${row.a2}x^2 + ${row.a4}x`;
-  const rankWhy = row.proved === true ? 'proved by 2-descent with mwrank' : 'proved: ' + String(row.proved);
-  S.bm = { N, row, E, egg, rankWhy, used, extra: [] };
+  // how the rank was proved (rankProof, written by certs/bremner/certify.py) is kept apart from the old flag `proved`,
+  // which cannot say whether mwrank or PARI gave the proof
+  const rp = row.rankProof && row.rankProof.lower === row.rank && row.rankProof.upper === row.rank ? row.rankProof.method : null;
+  const rankWhy = rp === 'descent' ? 'proved by 2-isogeny descent' : rp === 'lvalue' ? `proved: $L(E_{${N}}, 1) \\ne 0$ by a certified computation, so the rank is 0 by Kolyvagin's theorem`
+    : rp === 'pari-ellrank' ? "proved by 2-descent: the lower and upper bounds of PARI's ellrank agree" : row.proved === true ? 'proved by 2-descent' : 'proved: ' + String(row.proved);
+  const satWhy = row.rank && row.saturation && row.saturation.status === 'proved' ? `The generator${row.rank > 1 ? 's generate' : ' generates'} $E_{${N}}(\\mathbb{Q})$ modulo torsion: ${row.saturation.indexBound <= 1 ? 'a height bound shows the index is 1' : `a height bound shows the index is at most ${row.saturation.indexBound}, and reduction modulo good primes rules out the prime${row.saturation.primes.length > 1 ? 's' : ''} $${row.saturation.primes.join(', ')}$`}.` : '';
+  S.bm = { N, row, E, egg, rankWhy, satWhy, used, extra: [], certd: !!(row.smallest && row.cert) };
   // The poles of the map to E_N are the triples where a denominator vanishes. The fraction form excludes them; when the cleared cubic
   // was typed they (and the zero triple) can be solutions, so they are checked one by one. Up to scaling they have entries in {-1, 0, 1}.
   const poles = []; let zeroOK = false;
@@ -1150,7 +1156,7 @@ function bremnerSolver(P, C) {
     const why = `no rational point of the elliptic curve E${subDigits(N)} lies on its bounded real component (the "egg"), where the positive solutions live`;
     Object.assign(C, { final: true, noSearch: true, verdict: extra.length ? 'complete' : 'none', solutions: extra, ...(extra.length ? { src: 'complete' } : {}),
       vtext: extra.length ? `Exactly one nonnegative solution, (0, 0, 0): ${why}.` : `No ${kind}solutions: ${why}.`,
-      cert: `$${E}$ has rank ${row.rank} (${rankWhy}). The egg is the part with $x < 0$; lying on it is a homomorphism $E(\\mathbb{Q}) \\to \\mathbb{Z}/2$, and no generator or torsion point lies on it.${zeroNote}` });
+      cert: `$${E}$ has rank ${row.rank} (${rankWhy}). The egg is the part with $x < 0$; lying on it is a homomorphism $E(\\mathbb{Q}) \\to \\mathbb{Z}/2$, and no generator or torsion point lies on it.${satWhy ? ' ' + satWhy : ''}${zeroNote}` });
     return;
   }
   const sm = row.smallest; if (!sm || !sm.k) return;
@@ -1158,9 +1164,14 @@ function bremnerSolver(P, C) {
   const exactD = Array.isArray(sm.digits) ? Math.max(...sm.digits) : typeof sm.digits === 'number' ? sm.digits : sm.digitsLit || null;
   const digits = exactD || Math.round(sm.hhat * 0.6512), about = exactD ? '' : 'about ';
   S.bm.kTex = kTex; S.bm.digits = digits; S.bm.sm = sm;
-  const also = [cons.nonneg ? `Every nonnegative solution${zeroOK ? ' other than (0, 0, 0)' : ''} is positive. ` : '', Qd ? 'The positive rational solutions are the positive rational multiples of the positive integer ones. ' : ''].join('');
+  const also = [cons.nonneg ? `Every nonnegative solution${zeroOK ? ' other than (0, 0, 0)' : ''} is positive. ` : '', Qd ? 'Every positive rational solution is a positive rational multiple of a primitive positive integer one (so there is no smallest rational solution). ' : ''].join('');
+  // "smallest" always means: the least largest entry, reorderings counted once. It is claimed only with a certificate
+  // bound to this row (S.bm.certd); without one the listed point is a candidate.
+  const from = `it comes from ${kTex.replace(/_\{(\d+)\}/g, (m, d) => subDigits(d))} on the elliptic curve E${subDigits(N)}`;
+  const small = S.bm.certd ? `The ${Qd ? 'smallest primitive integer representative' : 'smallest one'} (least largest entry, up to reordering) has ${about}${digits.toLocaleString('en-US')} digits; ${from}.`
+    : `A ${Qd ? 'primitive integer representative' : 'positive solution'} with ${about}${digits.toLocaleString('en-US')} digits is known (a candidate for the smallest, not certified); ${from}.`;
   Object.assign(C, { final: true, noSearch: true, verdict: 'infinite', order: 'sample', familyOnly: true, solutions: extra.slice(),
-    vtext: `Infinitely many ${kind}solutions. ${also}The smallest ${Qd ? 'in integers ' : ''}has ${about}${digits.toLocaleString('en-US')} digits; it comes from ${kTex.replace(/_\{(\d+)\}/g, (m, d) => subDigits(d))} on the elliptic curve E${subDigits(N)}.`, cert: '' });
+    vtext: `Infinitely many ${kind}solutions. ${also}${small}`, cert: '' });
   S.bm.about = about;
   if (digits <= 6000) S.bmJob = sm;
 }
@@ -1315,9 +1326,12 @@ function identityVerdict() {
   Object.assign(C, { verdict: 'infinite', familyOnly: true, order: 'sample', solutions: [], vtext: `Infinitely many ${dom} solutions${anyCons ? ' meeting the constraints' : ''}: ${main.name.replace(/ \(\d{4}\).*$/, '')} gives a ${main.params.length === 1 ? 'one' : 'two'}-parameter family (see Certificates & checks; not all solutions).`, cert: 'The identity card below gives the family and its proof.' + (anyCons && main.consWhy ? ` Under the constraints: ${main.consWhy}.` : '') });
 }
 // A self-contained Python script that computes the smallest positive solution of a/(b+c) + b/(a+c) + c/(a+b) = N, every digit
+// Every check in it is an explicit `raise`: an `assert` disappears under `python3 -O`, and the script would still report success.
+// The script rebuilds one point and checks its triple; it cannot show that the triple is the smallest (17P for N = 4 passes
+// every check too), so its text points to the table certificate for that.
 // (Alon, 2026-12-09: rather than hosting files of millions of digits). Plain Python; gmpy2 is used if present.
 // Timed 2026-12-09: plain Python 15 s at 259,000 digits and quadratic beyond; with gmpy2 13 s at 1.6 million, 53 s at 5.2 million.
-const BM_PY = String.raw`# The smallest positive integer solution of a/(b+c) + b/(a+c) + c/(a+b) = @N@, every digit.
+const BM_PY = String.raw`# @WHAT@ of a/(b+c) + b/(a+c) + c/(a+b) = @N@, every digit.
 # Plain Python 3, nothing to install:  python3 @FILE@
 # If the gmpy2 package is installed (pip install gmpy2) it is used, and the script runs much faster.
 # @TIME@
@@ -1326,9 +1340,11 @@ const BM_PY = String.raw`# The smallest positive integer solution of a/(b+c) + b
 # elliptic curve  E: y^2 = x^3 + @A2@x^2 + @A4@x.  A rational point (x, y) of E gives a solution by
 #     a : b : c = (8(N+3) - x + y) : (8(N+3) - x - y) : (-8(N+3) - 2(N+2)x).
 # The rational points of E are the sums @KSUM@ + (a torsion point), where @GENWORDS@.
-# The first one, in order of size, that gives a positive solution is @KP@ (Diophantine Analyzer, affinemess.com;
+# The point used here is @KP@ (Diophantine Analyzer, affinemess.com;
 # A. Bremner and A. Macleod, An unusual cubic representation problem, Annales Math. Inform. 43 (2014) 29-41).
-# This script adds the points up with exact fractions, reads off (a, b, c), and checks the equation.
+# This script adds the points up with exact fractions, reads off (a, b, c), and checks that the triple is positive,
+# has no common factor, and satisfies the equation.
+# @MINIMAL@
 import sys, time
 try: from gmpy2 import mpz as big, gcd     # optional, much faster
 except ImportError:
@@ -1372,11 +1388,23 @@ def multiple(P, k):                                                  # k P by do
         if bit == '1': R = add(R, P)
     return R
 
+def on_curve(P):                                                     # y^2 = x^3 + A2 x^2 + A4 x, with denominators cleared
+    xn, xd, yn, yd = P
+    return xd > 0 and yd > 0 and yn * yn * xd ** 3 == (xn ** 3 + A2 * xn * xn * xd + A4 * xn * xd * xd) * yd * yd
+def fail(why): raise ArithmeticError(why)                            # a real error, also under python3 -O
+
+# Check the input before using it.
+if len(GENERATORS) != len(MULTIPLES) or not any(MULTIPLES): fail("one multiple is needed for each generator, not all zero")
+points = [point(*g) for g in GENERATORS] + ([point(*TORSION)] if TORSION else [])
+if not all(on_curve(P) for P in points): fail("a listed point is not on the curve")
+
 t0 = time.time()
 print(f"Adding up the point @KP@ on E: y^2 = x^3 + {A2}x^2 + {A4}x ...", flush=True)
 Q = point(*TORSION) if TORSION else None
 for g, k in zip(GENERATORS, MULTIPLES):
     if k: Q = add(Q, multiple(point(*g), k))
+if Q is None: fail("the points add up to the point at infinity, which gives no solution")
+if not on_curve(Q): fail("the sum is not on the curve")
 xn, xd, yn, yd = Q
 # a : b : c = (K - x + y) : (K - x - y) : (-K - 2(N+2)x) with K = 8(N+3); multiply through by xd * yd
 K = 8 * (N + 3)
@@ -1386,16 +1414,20 @@ c = (-K * xd - 2 * (N + 2) * xn) * yd
 g = gcd(gcd(a, b), c); a, b, c = a // g, b // g, c // g
 if a < 0: a, b, c = -a, -b, -c
 print(f"Done in {time.time() - t0:.1f} seconds. Checking the equation with exact integers ...", flush=True)
-assert a > 0 and b > 0 and c > 0, "the solution should be positive"
+if min(a, b, c) <= 0: fail("the triple is not positive")
+if gcd(gcd(a, b), c) != 1: fail("the triple has a common factor")
 # a/(b+c) + b/(a+c) + c/(a+b) = N, multiplied by (a+b)(b+c)(c+a):
-assert a * (a + b) * (a + c) + b * (b + a) * (b + c) + c * (c + a) * (c + b) == N * (a + b) * (b + c) * (c + a), "the equation should hold"
+if a * (a + b) * (a + c) + b * (b + a) * (b + c) + c * (c + a) * (c + b) != N * (a + b) * (b + c) * (c + a): fail("the equation does not hold")
 print(f"Checked: a/(b+c) + b/(a+c) + c/(a+b) = {N} exactly, and a, b, c are positive with no common factor.")
+print("@MINIMALSHORT@")
 digits = [str(v) for v in (a, b, c)]
 for name, s in zip('abc', digits):
     print(f"{name} has {len(s):,} digits: {s if len(s) <= 100 else s[:30] + ' ... ' + s[-30:]}")
 out = f"bremner-macleod-N{N}.txt"
 with open(out, 'w') as f:
-    f.write(f"# The smallest positive integer solution of a/(b+c) + b/(a+c) + c/(a+b) = {N}\n\n")
+    f.write(f"# @WHAT@ of a/(b+c) + b/(a+c) + c/(a+b) = {N}\n")
+    f.write("# Checked by the script that wrote this file: positive, no common factor, satisfies the equation.\n")
+    f.write("# @MINIMALSHORT@\n\n")
     for name, s in zip('abc', digits): f.write(f"{name} = {s}\n\n")
 print(f"Every digit is in the file {out}.")
 `;
@@ -1408,7 +1440,12 @@ function bmPyTime(d) {
 function bmPython(b) {
   const r = b.row, sm = b.sm, multi = r.gens.length > 1, q = p => `('${p[0]}', '${p[1]}')`;
   const kP = sm.k.map((k, i) => k ? `${k === 1 ? '' : k === -1 ? '-' : k}P${multi ? i + 1 : ''}` : '').filter(Boolean).join(' + ').replace(/\+ -/g, '- ') + (sm.T ? ' + T' : '');
-  const sub = { N: b.N, FILE: `bremner-macleod-N${b.N}.py`, A2: r.a2, A4: r.a4, KSUM: multi ? 'k1 P1 + k2 P2' : 'k P', TIME: bmPyTime(b.digits),
+  // what the script may claim: "smallest" only with a certificate bound to this row of the table
+  const WHAT = b.certd ? 'The positive integer solution with the least largest entry (the smallest one; reorderings count once)' : 'A positive integer solution';
+  const MINIMAL = b.certd ? `That this triple is the smallest is not checked here. It is proved by the certificate of the Analyzer's table\n# (a bound on the size of a solution in terms of the height of its point, and an exhaustive check below that bound):\n# ${REFS.bmcert.u}`
+    : 'Whether this triple is the smallest positive solution is not checked here, and it is not certified: treat it as a candidate.';
+  const MINIMALSHORT = b.certd ? `That it is the smallest is proved separately: ${REFS.bmcert.u}` : 'Whether it is the smallest positive solution is not certified.';
+  const sub = { WHAT, MINIMAL, MINIMALSHORT, N: b.N, FILE: `bremner-macleod-N${b.N}.py`, A2: r.a2, A4: r.a4, KSUM: multi ? 'k1 P1 + k2 P2' : 'k P', TIME: bmPyTime(b.digits),
     GENWORDS: r.gens.map((g, i) => `P${multi ? i + 1 : ''} = (${g[0]}, ${g[1]})`).join(', '), KP: kP + (sm.T ? ` with T = (${sm.T[0]}, ${sm.T[1]})` : ''),
     GENS: '[' + r.gens.map(q).join(', ') + ']', KS: '[' + sm.k.join(', ') + ']', TOR: sm.T ? q(sm.T) : 'None' };
   return BM_PY.replace(/@([A-Z0-9]+)@/g, (m, k) => k in sub ? String(sub[k]) : m);
@@ -1419,21 +1456,34 @@ function bmFileLink(b) { // a link to the text file with every digit of the smal
   const mx = Math.max(...d); if (mx < BM_FILE_LO || mx > BM_FILE_HI) return '';
   return `<a class="am-btn fullnum" href="${esc(BM_FILES)}N${b.N}.txt" download="bremner-macleod-N${b.N}.txt" target="_blank" rel="noopener" title="A text file with every digit; the numbers in it were checked by substitution">Full numbers (.txt, ${Math.round((d[0] + d[1] + d[2]) / 1024)} KB)</a>`;
 }
+// the line above the solution on the Solutions card. Over Q every positive multiple is a solution, so there the triple is named
+// as what it is: the smallest primitive integer representative. Without a certificate nothing is called smallest.
+function bmLead(b) {
+  const Qd = S.P && S.P.domain === 'Q', also = Qd ? 'every reordering and every positive rational multiple is also a solution' : 'every reordering is also a solution';
+  return b.certd ? `The ${Qd ? 'smallest primitive integer representative' : 'smallest positive solution'}, from $${b.kTex}$: its largest entry is the least possible (${also})`
+    : `A ${Qd ? 'primitive integer representative' : 'positive solution'}, from $${b.kTex}$; a candidate for the smallest, not certified (${also})`;
+}
 function bmCard() {
   const b = S.bm; if (!b) return ''; const r = b.row;
   const pt = (p, i) => { const [x, y] = p; const short = s => s.length > 40 ? s.slice(0, 18) + '…' + s.slice(-12) + ` (${s.length} chars)` : s; return `$P${r.gens.length > 1 ? `_{${i + 1}}` : ''} = (${short(x)},\\ ${short(y)})$`; };
   const lines = [`<p>Clearing denominators gives a cubic curve; the substitution of Bremner–Macleod turns it into $${b.E}$, with the inverse map $a : b : c = \\bigl(8(N+3) - x + y\\bigr) : \\bigl(8(N+3) - x - y\\bigr) : \\bigl(-8(N+3) - 2(N+2)x\\bigr)$.</p>`,
-    `<p>Rank ${r.rank} (${esc(b.rankWhy)}); torsion of order ${r.torsion_order}${r.rank ? `; generator${r.gens.length > 1 ? 's' : ''} ${r.gens.map(pt).join(', ')}` : ''}.</p>`];
+    `<p>Rank ${r.rank} (${b.rankWhy}); torsion of order ${r.torsion_order}${r.rank ? `; generator${r.gens.length > 1 ? 's' : ''} ${r.gens.map(pt).join(', ')}` : ''}.${b.satWhy ? ' ' + b.satWhy : ''}</p>`];
   if (r.rank) lines.push(`<p>The real points form two components; the positive solutions lie on the bounded one (the "egg", $x < 0$). ${b.egg ? 'Some rational point lies on it, so rational points are dense in it and there are infinitely many positive solutions.' : 'No rational point lies on it, so there are no positive solutions.'}</p>`);
   if (r.rank && b.zeroNote) lines.push(`<p>${b.zeroNote.trim()}</p>`);
   if (b.sm && b.kTex) {
     const sm = b.sm; let tail = '';
     if (b.exact) tail = `<p>The Analyzer computed $${b.kTex}$ exactly and checked the resulting triple by substitution (${b.exact.map(s => s.length).join(', ')} digits).</p>`;
-    else if (sm.digitsLit) tail = `<p>The size is from the corrected Table 2 of Bremner–Macleod (2025); the point is too large to write out here.</p>`;
+    else if (sm.digitsLit) tail = `<p>The size is the one in the corrected Table 2 of Bremner–Macleod (2025)${r.cert ? ', and the certificate confirms it without writing the numbers out' : ''}; the point is too large to write out here.</p>`;
     else if (sm.head) tail = `<p>Its coordinates, computed exactly with Sage when the table was built: ${sm.head.map((h, i) => `$${h}\\ldots${sm.tail[i]}$ (${sm.digits[i].toLocaleString('en-US')} digits)`).join(', ')}. ${bmFileLink(b) ? '@@BMFILE@@' : ''}</p>`;
-    lines.push(`<p>Every rational point is $${r.rank === 1 ? 'kP' : 'k_1P_1 + k_2P_2'} + T$ with $T$ torsion, and the canonical height is ${r.rank === 1 ? '$\\hat h(kP + T) = k^2\\hat h(P)$' : 'a positive definite quadratic form in $(k_1, k_2)$'}. Scanning points in order of height, the first one that gives a positive triple is $${b.kTex}$${sm.T ? ` with $T = (${sm.T[0]}, ${sm.T[1]})$` : ''} (height ${sm.hhat.toFixed(1)}): the smallest positive solution, with ${b.about || ''}${b.digits.toLocaleString('en-US')} digits.</p>`); if (tail) lines.push(tail); lines.push(`<p>${b.exact || bmFileLink(b) ? 'To compute it yourself' : 'To get every digit'}, run this self-contained Python script: @@BMPY@@ ${bmPyTime(b.digits).replace(/^The numbers have[^.]*\. /, '')}</p>`);
+    const ct = r.cert, Qd = S.P && S.P.domain === 'Q', hgt = sm.hhat.toFixed(1), n = x => Number(x).toLocaleString('en-US');
+    const the = `$${b.kTex}$${sm.T ? ` with $T = (${sm.T[0]}, ${sm.T[1]})$` : ''} (height ${hgt})`;
+    lines.push(`<p>Every rational point is $${r.rank === 1 ? 'kP' : 'k_1P_1 + k_2P_2'} + T$ with $T$ torsion, and the canonical height is ${r.rank === 1 ? '$\\hat h(kP + T) = k^2\\hat h(P)$' : 'a positive definite quadratic form in $(k_1, k_2)$'}. ` + (ct
+      ? `**The smallest ${Qd ? 'primitive integer representative' : 'positive solution'}** comes from ${the}: among all positive integer solutions its largest entry is the least possible, and it is the only one with that largest entry, up to reordering. It has ${b.about || ''}${n(b.digits)} digits.${Qd ? ' (Over $\\mathbb{Q}$ every positive rational multiple of a solution is a solution, so there is no smallest rational one; each is a multiple of exactly one primitive positive integer triple.)' : ''}</p>`
+      : `Scanning points in order of height, the first one that gives a positive triple is ${the}, with ${b.about || ''}${n(b.digits)} digits. It is a candidate for the smallest positive solution: there is no certificate for this row.</p>`));
+    if (ct) lines.push(`<p>**Why it is the smallest.** The height only orders the search; a point of larger height can give a smaller triple${b.N === 34 ? ' (on this very curve, $1008P_1 + 917P_2 + T$ is higher than $1497P_1 - 604P_2$, yet its triple is smaller)' : ' (this happens on $E_{34}$)'}. The proof is a bound on size in terms of height: if a point $Q$ gives the primitive positive triple $(a, b, c)$, then $\\ln\\max(a, b, c)$ and $\\ln(a + b + c)$ both lie within explicit constants of $\\tfrac32\\hat h(Q)$. For this curve it follows that every positive point of height above $${hgt} + ${(Math.ceil((Number(ct.buffer) + 0.05) * 10) / 10).toFixed(1)}$ has a largest entry bigger than the sum $a + b + c$ of the triple above. Below that, each of the ${n(ct.vectors)} points $${r.rank === 1 ? 'kP' : 'k_1P_1 + k_2P_2'}$ (up to sign) of height at most $${hgt} + ${ct.window}$ was tested with $T = O$ and $T = (0, 0)$, in interval arithmetic (the sign and the other torsion points only reorder the triple): ${ct.orbits === 1 ? 'only this one gives a positive triple' : `${ct.orbits} give positive triples, and the other${ct.orbits > 2 ? 's have' : ' has'} a largest entry of ${ct.rivals.map(n).join(', ')} digits`}. So this triple also has the least sum and the fewest digits. The certificate is computed for the whole table and rechecked by a short Python program (see the last reference).</p>`);
+    if (tail) lines.push(tail); lines.push(`<p>${b.exact || bmFileLink(b) ? 'To compute it yourself' : 'To get every digit'}, run this self-contained Python script: @@BMPY@@ ${bmPyTime(b.digits).replace(/^The numbers have[^.]*\. /, '')}</p>`);
   }
-  return `<div class="card rich"><h4>The elliptic curve ${badge('complete', 'settled')}</h4>${lines.map(l => rich(l.replace(/^<p>|<\/p>$/g, ''))).join('').replace('@@BMFILE@@', bmFileLink(b)).replace('@@BMPY@@', bmPyBtn(b))}<ul class="refs"><li>${esc(REFS.bremnermacleod.c)} ${httpsLink(REFS.bremnermacleod.u)}</li><li>${esc(REFS.bmcorr.c)} ${httpsLink(REFS.bmcorr.u)}</li></ul></div>`;
+  return `<div class="card rich"><h4>The elliptic curve ${badge('complete', 'settled')}</h4>${lines.map(l => rich(l.replace(/^<p>|<\/p>$/g, ''))).join('').replace('@@BMFILE@@', bmFileLink(b)).replace('@@BMPY@@', bmPyBtn(b))}<ul class="refs"><li>${esc(REFS.bremnermacleod.c)} ${httpsLink(REFS.bremnermacleod.u)}</li><li>${esc(REFS.bmcorr.c)} ${httpsLink(REFS.bmcorr.u)}</li>${r.rankProof || r.cert ? `<li>${esc(REFS.bmcert.c)} ${httpsLink(REFS.bmcert.u)}</li>` : ''}</ul></div>`;
 }
 function idPointer(w = 'such') { // the equal-sums card names families; say where they are written out
   const ids = (S.idents || []).filter(m => !m.trivial); if (!ids.length) return '';
@@ -3593,7 +3643,7 @@ function groupChip(g, sym) {
   const srcs = [...g.src]; const lit = g.by ? ` · ${g.by}` : '';
   if (g.rep.some(v => v.length > 30)) { const cut = g.rep.some(v => v.replace('-', '').length > 120); let btn = '';
     if (cut) { const P = S.P, bm = S.bm && S.bm.exact && S.bm.exact.slice().sort().join() === S.bm.used.map(i => g.rep[i]).sort().join() ? S.bm : null; const eqText = S.lines.filter(Boolean).join('; ');
-      btn = ' ' + fullBtn('sol:' + g.rep.map(v => v.slice(0, 16) + v.length).join(), bm ? `bremner-macleod-N${bm.N}.txt` : 'solution.txt', () => fullText([...(bm ? [`The smallest positive integer solution of ${eqText}.`, `It comes from the point ${bm.kTex.replace(/[{}_]/g, '')} on the elliptic curve ${bm.E.replace(/[{}]/g, '')}.`] : [`A solution of ${eqText} (${P.domain === 'Q' ? 'rationals' : 'integers'}).`]), 'Checked by substitution (exact arithmetic).', FULL_BY], P.vars.map((n, i) => [n, g.rep[i]]))); }
+      btn = ' ' + fullBtn('sol:' + g.rep.map(v => v.slice(0, 16) + v.length).join(), bm ? `bremner-macleod-N${bm.N}.txt` : 'solution.txt', () => fullText([...(bm ? [bm.certd ? `The smallest positive integer solution of ${eqText}: the one with the least largest entry (reorderings count once).` : `A positive integer solution of ${eqText} (a candidate for the smallest, not certified).`, `It comes from the point ${bm.kTex.replace(/[{}_]/g, '')} on the elliptic curve ${bm.E.replace(/[{}]/g, '')}.`] : [`A solution of ${eqText} (${P.domain === 'Q' ? 'rationals' : 'integers'}).`]), 'Checked by substitution (exact arithmetic).', FULL_BY], P.vars.map((n, i) => [n, g.rep[i]]))); }
     return `<span class="sol longsol"><span class="longnums">(${g.rep.map(v => esc(longNum(v))).join(', ')})</span><small>${esc(srcs.join(' + ') + lit)}${g.pc > 1 ? ` · ${g.pc} orderings` : ''} · ${g.rep.map(v => v.replace('-', '').length.toLocaleString('en-US')).join(', ')} digits · verified</small>${btn}</span>`; }
   return `<span class="sol${srcs.includes('literature') ? ' lit' : ''}">${tex(groupTex(g, sym))}<small>${esc(srcs.join(' + ') + lit)}${g.pc > 1 ? ` · ${g.pc} orderings` : ''} · verified</small></span>`;
 }
@@ -3608,10 +3658,10 @@ function renderSolutions() {
   const pm = G.sym && G.groups.length < G.total ? ' Each ± stands for both signs.' : '';
   const ed = eslpFam(); let sqNote = '';
   if (ed && ed.k >= 4 && ed.k % 2 === 0 && ed.L.length === ed.R.length && G.groups.length) { const sq = arr => arr.reduce((t, x) => { const q = DE.rParse(x); return t + q.n * q.n; }, 0n); const agree = G.groups.filter(g => sq(g.ek.a) === sq(g.ek.b)).length; sqNote = ` In ${agree} of these ${G.groups.length} the sums of squares agree as well.`; }
-  const lead = !sols.length ? '' : S.bm && S.bm.exact && (S.cons.positive || S.cons.nonneg) ? `The smallest positive solution, from $${S.bm.kTex}$ (every reordering is also a solution)${S.bm.extra && S.bm.extra.length ? ', and the zero solution' : ''}:` : ed && ed.infinite && r.search && r.search.kind === 'eslp' ? (r.search.radius == null ? `Infinitely many solutions are known. Here are some, not necessarily the smallest.` : (() => { const R = BigInt(r.search.radius); const mx = g => g.rep.reduce((m, x) => { const v = DE.rParse(x); const t = v.n < 0n ? -v.n : v.n; return t > m ? t : m; }, 0n); const within = G.groups.filter(g => mx(g) <= R).length, beyond = G.groups.length - within; return beyond ? `Infinitely many solutions are known. ${within ? `All ${within} with every value at most ${r.search.radius} are listed first` : `None has every value at most ${r.search.radius}`}; the ${beyond === 1 ? 'one' : beyond} beyond that ${beyond === 1 ? 'comes' : 'come'} from the literature.` : `Infinitely many solutions are known. Here are all ${G.groups.length} with every value at most ${r.search.radius}, smallest first.`; })()) + sqNote : inf ? (C.order === 'ordered' ? `Infinitely many solutions. Here are the first ${G.groups.length}${G.sym ? ' up to sign' : ''}, by ${C.orderKey === 'max' ? 'the largest coordinate' : 'the size of $' + DE.varTex(P.vars[C.orderKey]) + '$'}; ${C && C.sampleNote ? C.sampleNote : C && C.familyOnly ? 'the family under Certificates & checks gives infinitely many more.' : 'the general solution under Certificates & checks produces them all.'}` : `Infinitely many solutions. Here are a few, not necessarily the smallest; ${C && C.sampleNote ? C.sampleNote : C && C.familyOnly ? 'the family under Certificates & checks gives infinitely many more.' : 'the general solution under Certificates & checks produces them all.'}`) + pm : countText(G) + '.' + pm + sqNote;
+  const lead = !sols.length ? '' : S.bm && S.bm.exact && (S.cons.positive || S.cons.nonneg) ? `${bmLead(S.bm)}${S.bm.extra && S.bm.extra.length ? ', and the zero solution' : ''}:` : ed && ed.infinite && r.search && r.search.kind === 'eslp' ? (r.search.radius == null ? `Infinitely many solutions are known. Here are some, not necessarily the smallest.` : (() => { const R = BigInt(r.search.radius); const mx = g => g.rep.reduce((m, x) => { const v = DE.rParse(x); const t = v.n < 0n ? -v.n : v.n; return t > m ? t : m; }, 0n); const within = G.groups.filter(g => mx(g) <= R).length, beyond = G.groups.length - within; return beyond ? `Infinitely many solutions are known. ${within ? `All ${within} with every value at most ${r.search.radius} are listed first` : `None has every value at most ${r.search.radius}`}; the ${beyond === 1 ? 'one' : beyond} beyond that ${beyond === 1 ? 'comes' : 'come'} from the literature.` : `Infinitely many solutions are known. Here are all ${G.groups.length} with every value at most ${r.search.radius}, smallest first.`; })()) + sqNote : inf ? (C.order === 'ordered' ? `Infinitely many solutions. Here are the first ${G.groups.length}${G.sym ? ' up to sign' : ''}, by ${C.orderKey === 'max' ? 'the largest coordinate' : 'the size of $' + DE.varTex(P.vars[C.orderKey]) + '$'}; ${C && C.sampleNote ? C.sampleNote : C && C.familyOnly ? 'the family under Certificates & checks gives infinitely many more.' : 'the general solution under Certificates & checks produces them all.'}` : `Infinitely many solutions. Here are a few, not necessarily the smallest; ${C && C.sampleNote ? C.sampleNote : C && C.familyOnly ? 'the family under Certificates & checks gives infinitely many more.' : 'the general solution under Certificates & checks produces them all.'}`) + pm : countText(G) + '.' + pm + sqNote;
   let bmHuge = ''; // the smallest positive solution of a/(b+c) + b/(a+c) + c/(a+b) = N when it is too large to compute in the browser: from the table
   if (S.bm && S.bm.sm && S.bm.kTex && !S.bm.exact && !S.bmJob && (S.cons.positive || S.cons.nonneg)) { const sm = S.bm.sm, b = S.bm;
-    bmHuge = `<div class="note rich">${rich(`The smallest positive solution, from $${b.kTex}$ (every reordering is also a solution)${sols.length ? '' : ':'}`)}</div>` + (sm.head
+    bmHuge = `<div class="note rich">${rich(`${bmLead(b)}${sols.length ? '' : ':'}`)}</div>` + (sm.head
       ? `<div class="sols"><span class="sol longsol"><span class="longnums">(${sm.head.map((h, i) => `${h}…${sm.tail[i]}`).join(', ')})</span><small>table (Sage) · 6 orderings · ${sm.digits.map(x => x.toLocaleString('en-US')).join(', ')} digits</small> ${bmFileLink(b)} ${bmPyBtn(b)}</span></div>`
       : `<p class="note">It has ${b.about || ''}${b.digits.toLocaleString('en-US')} digits, too many to write out here. ${bmPyBtn(b)}</p>`); }
   let body = bmHuge && !sols.length ? bmHuge : sols.length ? `${bmHuge}<div class="note rich">${rich(lead)}</div><div class="sols">${G.groups.slice(0, 160).map(g => groupChip(g, G.sym)).join('')}</div>` + (G.groups.length > 160 ? `<p class="note">…and ${G.groups.length - 160} more.</p>` : '') : `<p class="empty">${r.searching ? 'Searching…' : (verdict() || {}).b === 'none' ? 'None: the equation has no solutions.' : 'None found yet.'}</p>`;

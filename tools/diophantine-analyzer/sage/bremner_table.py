@@ -1,6 +1,8 @@
 # Mordell-Weil data for the Bremner-Macleod curves E_N: y^2 = x^3 + (4N^2+12N-3)x^2 + 32(N+3)x, which parametrize
 # a/(b+c) + b/(c+a) + c/(a+b) = N. Resumable: one JSON line per N in out.jsonl.
-# Rank and generators: mwrank (provably complete when it certifies), else PARI ellrank + saturation; 'proved' says which.
+# Rank and generators: mwrank (provably complete when it certifies), else PARI ellrank + saturation. 'proved' is true in both
+# cases, so it does not say which program proved the rank: certs/bremner/certify.py --write re-proves every rank and records the
+# method in each row's rankProof, and the saturation of the generators in saturation (2026-12-10).
 import sys, json, os, signal
 from sage.all__sagemath_schemes import *
 from sage.all__sagemath_eclib import *
