@@ -508,6 +508,8 @@ const EXAMPLES = [
   { l: 'Thue, too hard for a browser: x³ − 1000003x²y + 7xy² − 11y³ = 1', e: ['x^3 - 1000003x^2*y + 7x*y^2 - 11y^3 = 1'] },
   { l: 'Equal sixth powers (Brudno sextic)', e: ['x^6 + y^6 + z^6 = a^6 + b^6 + c^6'], c: { nonzero: true } },
   { l: 'Taxicab: a³ + b³ = c³ + d³', e: ['a^3 + b^3 = c^3 + d^3'], c: { positive: true } },
+  { l: 'Elliptic fibres: a/(a²+1) + b/(b²+1) = c/(c²+1) over ℚ', e: ['a/(a^2+1) + b/(b^2+1) = c/(c^2+1)'], d: 'Q', c: { positive: true } },
+  { l: "Euler's quartic: a⁴ + b⁴ = c⁴ + d⁴", e: ['a^4 + b^4 = c^4 + d^4'], c: { positive: true, distinct: true } },
   { l: 'Ellipse: x² + xy + y² = 49', e: ['x^2 + xy + y^2 = 49'] },
   { l: 'Hyperbola: 3x² − xy − y² = 36 (6 families)', e: ['3x^2 - xy - y^2 = 36'] },
   { l: 'Parabola: x² − 2xy + y² = y', e: ['x^2 - 2xy + y^2 = y'] },
@@ -614,6 +616,7 @@ else if(op==='family')out=DE.familyFinder(P,opts);
 else if(op==='xfamily')out=DE.xFamily(P,opts);
 else if(op==='xfact')out=DE.xFactBound(P,opts);
 else if(op==='cubic')out=DE.cubicReport(P,opts);
+else if(op==='fibration')out=DE.fibrationFinder(P,opts);
 else if(op==='eslp')out=DE.eslpSearch(P,DE.eslpData(P),opts);
 else if(op==='bmsmall'){out=DE.bmEvalA(opts.N,opts.row,opts.k,opts.T);out=out&&out.map(String);}
 else if(op==='mforms')out=DE.mordellForms(opts.k,opts);
@@ -816,6 +819,7 @@ function run() {
   if (S.cong && S.code) S.code = Object.assign({}, S.code, { gp: cnGpCode(S.cong) });
   if (S.code && S.code.sage) S.code = Object.assign({}, S.code, { sage: stampSage(S.P, S.code.sage) });
   if (S.code && S.code.gp) S.code = Object.assign({}, S.code, { gp: stampGp(S.P, S.code.gp) });
+  S.fib = null; S.fibPending = false; try { const fs = DE.fibrationShape(Pn); if (fs && fs.applicable) S.fibPending = true; else if (fs) S.fib = fs; } catch (e) { console.warn('fibration', e); }
   try { quickSolvers(); } catch (e) { console.warn('quick solver', e); }
   S.rtWait = Pn.domain === 'Z' && Pn.eqs.length === 1 && Pn.vars.length === 2 && S.cls.fam.some(f => f.id === 'thue' || f.id === 'mordell'); // the runtime solver may still come (for __dio.state)
   try { identityVerdict(); } catch (e) { console.warn('identity verdict', e); }
@@ -924,7 +928,7 @@ function run() {
         if (extra.length) { const out = await jobs.run('cubic', P, { ms: 1500, extra: extra.slice(0, 40), db: S.ec && S.ec.status === 'hit' ? { key: S.ec.key, row: S.ec.row } : undefined }); if (id !== S.runId) return; if (out && out.points) { S.res.cubic = out; cubicApply(P); renderAll(); plotFit(); } }
       }
     } catch (e) { if (e.message !== 'cancelled') { S.res.jobError = e.message; S.res.searching = false; S.rtWait = false; renderAll(); } }
-  })();
+  })().then(() => fibJob(id)).catch(e => console.warn('fibration', e));
 }
 const rationalTuple = vals => vals.map(v => DE.rParse(v));
 /* "infinitely many" from an explicit family (engine: familyFinder, xFamily) */
@@ -1508,6 +1512,88 @@ function qsurfSolver(P, C, fam) {
   if (!far) { Object.assign(C, { solutions: sols }); return; }
   Object.assign(C, { verdict: 'infinite', familyOnly: true, solutions: sols, order: 'sample', param, vtext: 'Infinitely many integer solutions; an explicit infinite family is below (not all solutions).',
     cert: `On the plane $${nTex}$ the integer points form a lattice in two parameters, and the equation becomes a binary quadratic equation in them, which the binary quadratic solver solves completely; it has infinitely many solutions, so the surface does too.` });
+}
+/* ---------------- curves of genus 1 on a surface (engine: fibrationFinder) ----------------
+   Runs last, when nothing has settled the problem. The card is shown whenever the method was considered: with what
+   was tried and found, or with the reason it does not apply (Alon, 2026-12-10: tell the user either way). */
+const fibDigits = v => Math.max(...v.flatMap(x => x.replace('-', '').split('/')).map(x => x.length));
+const fibShort = v => v.join('').length <= 90;
+const fibPt = v => fibShort(v) ? `$${DE.solTex(v)}$` : `a point whose coordinates have up to ${fibDigits(v)} digits`;
+async function fibJob(id) {
+  if (id !== S.runId || !S.fibPending) return;
+  const P = S.P, C = S.res.complete, v = verdict();
+  const settled = (C && C.final) || (S.res.box && S.res.box.res) || (v && (v.b === 'none' || (v.b === 'complete' && !/nfinitely many/.test(v.t || '')))); // a complete answer needs no more points
+  if (settled) { S.fibPending = false; renderAll(); return; }
+  const already = !!(C && C.verdict === 'infinite') || !!(v && v.b === 'complete');
+  let out = null; try { out = await jobs.run('fibration', P, { seeds: allSolutions().slice(0, 60).map(s => s.vals), timeMs: already ? 2500 : Math.min(12000, 2000 + S.searchSec * 300) }); } catch (e) { if (e.message === 'cancelled') return; console.warn('fibration', e); }
+  if (id !== S.runId) return;
+  S.fibPending = false; S.fib = out || { applicable: false, why: 'error' };
+  try { fibApply(P, S.fib); } catch (e) { console.warn('fibration verdict', e); }
+  renderAll(); plotFit();
+}
+// the argument for one fibre, as prose with $...$ math
+function fibWhy(o, f) {
+  const anyCons = Object.values(S.cons).some(Boolean);
+  const cut = `${o.slice ? `With $${o.slice}$, the` : 'The'} plane $${f.fibre}$ cuts the surface in`;
+  const baseT = f.base && !f.baseInf ? ' (apart from the line common to all planes of the pencil, which lies on the surface)' : '';
+  if (f.infinite) {
+    const pts = f.O && f.Pt ? `It passes through $A = ${DE.solTex(f.O)}$ and $B = ${DE.solTex(f.Pt)}$` : f.Pt ? `It passes through $B = ${DE.solTex(f.Pt)}$; let $A$ be one of its rational points at infinity` : f.O ? `It passes through $A = ${DE.solTex(f.O)}$; let $B$ be one of its rational points at infinity` : 'Let $A$ and $B$ be two of its rational points at infinity (points of the curve that are not solutions themselves)';
+    return `${cut} a curve of genus 1${baseT}${f.route === 'quartic' ? ': it is quadratic in one coordinate, and its discriminant is a square times a squarefree quartic' : ''}${f.model ? `. It is an elliptic curve with minimal model $${f.model}$` : ''}. ${pts}. With $A$ as origin of the group law, none of the first 12 multiples of $B$ is the origin, and a rational point of finite order has order at most 12 (Mazur), so $B$ has infinite order: its multiples are infinitely many rational points of this one curve, and all but finitely many of them are solutions.` +
+      (anyCons ? ` The constraints: the multiples of $B$, and their sums with the other rational points found, are dense in a union of real components of the curve, so each such point is a limit of others. The constraints are open conditions, and ${f.strict} of the ${f.generated} points generated meet them strictly, so infinitely many points do.` : '');
+  }
+  const kind = f.route === 'singular' ? `a cubic curve with a singular point${baseT}. Each line through the singular point with rational slope meets the curve in one more point, which is rational` : f.route === 'conic' ? `a conic${baseT} with a rational point${f.from ? ` $${DE.solTex(f.from)}$` : ''}. Each line through that point with rational slope meets the conic in one more rational point`
+    : f.route === 'conicbundle' ? `a curve that is quadratic in one coordinate, with discriminant a square times a quadratic polynomial: a conic in disguise, with a rational point${f.from ? ` $${DE.solTex(f.from)}$` : ''}. Lines through that point parametrize it`
+    : 'a curve that is quadratic in one coordinate with a perfect-square discriminant, so it splits into two graphs, each with a point for every rational value of the other coordinate';
+  return `${cut} ${kind}. So this one curve has infinitely many rational points, and all but finitely many of them are solutions.` + (anyCons ? ` The constraints are open conditions, and ${f.strict} of the points generated meet them strictly, so infinitely many do.` : '');
+}
+function fibApply(P, o) {
+  if (!o || !o.applicable || o.status !== 'infinite' || !o.found.length) return;
+  const C = S.res.complete || (S.res.complete = {}); if (C.final || C.verdict) return; // already answered another way; the card still reports
+  const f = o.found[0], anyCons = Object.values(S.cons).some(Boolean);
+  const what = o.shape === 'proj' ? (P.domain === 'Q' ? 'rational solutions, no two proportional' : 'primitive integer solutions') : 'rational solutions';
+  const short = f.sols.filter(fibShort); const sols = (short.length ? short : f.sols.slice(0, 1)).slice(0, 12);
+  Object.assign(C, { verdict: 'infinite', familyOnly: true, order: 'sample', solutions: sols, fib: true,
+    vtext: `Infinitely many ${what}${anyCons ? ' meeting the constraints' : ''}: ${f.infinite ? 'a curve of genus 1 on the surface has a rational point of infinite order' : 'a rational curve on the surface has infinitely many rational points'}. This is not a complete list.`,
+    cert: fibWhy(o, f) + ' This proves that there are infinitely many solutions; it does not describe all of them. More in the fibration card.' });
+}
+function fibCard() {
+  const o = S.fib; if (!S.fibPending && !o) return '';
+  const P = S.P, anyCons = Object.values(S.cons).some(Boolean);
+  const head = (b, label) => `<div class="card" data-x="fibration"><h4>Curves of genus 1 on the surface ${badge(b, label)}</h4>`;
+  const intro = `<p>${richInline('A surface can be swept by a family of curves: one in each plane of a pencil such as $z = t$. If those curves have genus 1 (an elliptic fibration) and one of them has a rational point of infinite order, that single curve carries infinitely many rational points of the surface. This can prove that there are infinitely many solutions. It cannot prove that a list is complete.')}</p>`;
+  const refs = `<ul class="refs">${['mazur77', 'silverman'].map(refItem).join('')}</ul>`;
+  if (S.fibPending) return head('partial', 'working') + intro + '<p class="note">Looking for such curves…</p></div>';
+  if (!o.applicable) {
+    const why = o.why === 'integers' ? `Not used for this problem: it asks for integer solutions of an equation that is not homogeneous, and a curve of genus 1 has only finitely many integer points (Siegel), so no single fibre can give infinitely many. Over $\\mathbb{Q}$ the method applies: choose $\\mathbb{Q}$ as the domain to run it.`
+      : o.why === 'dimension' ? `Not attempted: the Analyzer does this for surfaces, and for threefolds after cutting them by a hyperplane. This equation defines a variety of dimension ${o.dim}${o.dim === 4 && o.d === 6 ? '. The known infinite families for equal sums of sixth powers do come from elliptic curves, on surfaces inside this variety cut out by further equations (see the equal-sums card)' : ''}.`
+      : o.why === 'size' ? `Not attempted: the equation is too large for this search (degree ${o.d}).`
+      : o.why === 'noslice' ? 'Not attempted: the equation defines a threefold, and none of the hyperplane sections tried (one unknown set to a small constant, or two unknowns made equal up to sign) is a surface that meets the constraints.'
+      : 'The search for curves of genus 1 failed to run.';
+    return head('partial', 'not attempted') + intro + `<p>${richInline(why)}</p></div>`;
+  }
+  const affine = o.shape !== 'proj';
+  const types = o.counts || {}; const nHigh = (types.other || 0) + (types.double || 0);
+  const tried = `${o.slice ? `The equation defines a threefold, so it was first cut by a hyperplane (${o.slicesTried} tried); what follows is for $${o.slice}$. ` : ''}Tried: ${o.nPencils} pencils of planes $L_1 = t\\,L_2$, where $L_1, L_2$ are unknowns or sums and differences of two${affine ? ' (or the constant 1)' : ''}. ` +
+    (o.nEll ? `In ${o.nEll} of them the planes cut the surface in curves of genus 1${o.ellPencils.length ? `, for example ${o.ellPencils.slice(0, 3).map(p => `$${p.tex}$`).join(', ')}` : ''}${o.ellPencils.some(p => p.base) ? ' (after removing a line that lies on the surface and in every plane of the pencil)' : ''}. ` : 'In none of them do the planes cut the surface in curves of genus 1. ') +
+    (o.nRat ? `In ${o.nRat} the curves have genus 0. ` : '') + (nHigh ? `In ${o.nEll || o.nRat ? 'the other ' : 'all '}${nHigh} the curves have higher degree, and in general higher genus. ` : '') +
+    (o.stats.fibres ? `${o.stats.fibres} planes were examined one by one: ${o.stats.genus1} gave a curve of genus 1, ${o.stats.withPoint} of those with a rational point found${o.stats.torsionOnly ? `, ${o.stats.torsionOnly} with only points of finite order among those found` : ''}.` : '');
+  const late = o.timedOut ? ' The search stopped at its time limit; a longer Time limit gives it more time.' : '';
+  const ex = (list, n = 4) => { const s = list.filter(fibShort).slice(0, n); return s.length ? s.map(v => `$${DE.solTex(v)}$`).join(', ') : list.length ? fibPt(list[0]) : ''; };
+  let b = 'partial', label = 'nothing found', body = '';
+  if (o.status === 'infinite') { b = 'infinite'; label = 'infinitely many';
+    const good = o.found.filter(f => f.strict), f = good[0], more = good.slice(1, 3);
+    body = `<p>${richInline(`**Found.** ${fibWhy(o, f)}`)}</p><p class="note">${richInline(`${f.nSols} of the points generated on this curve are solutions${anyCons ? ' meeting the constraints' : ''}, for example ${ex(f.sols)}${f.sols.some(v => !fibShort(v)) ? `; the largest has numbers of ${Math.max(...f.sols.map(fibDigits))} digits` : ''}.`)}</p>` +
+      (more.length ? `<p class="note">${richInline(`The same holds on ${more.map(g => `the plane $${g.fibre}$${g.model ? ` (the curve $${g.model}$)` : ''}`).join(' and on ')}.`)}</p>` : '') +
+      `<p class="note">${richInline('This proves that there are infinitely many solutions. It says nothing about solutions off these curves.')}</p>`; }
+  else if (o.status === 'unconstrained') { label = 'constraints not met'; const f = o.found[0];
+    body = `<p>${richInline(`**Found, but not under the constraints.** ${fibWhy(o, f).replace(/ The constraints.*$/, '')} None of the ${f.generated} points generated on it meets the constraints${f.free && f.free.length ? `; without them, for example ${ex(f.free, 3)}` : ''}. This settles nothing under the constraints: other curves, or larger points on this one, may meet them.`)}</p>`; }
+  else if (o.status === 'torsion') { label = 'no point of infinite order';
+    body = `<p>${richInline('**Nothing proven.** Curves of genus 1 with rational points were found, but every rational point found on them has finite order. That does not mean the curves have finitely many points: a point of infinite order may be too large for this search.')}</p>`; }
+  else if (o.status === 'nopoint' || o.status === 'unscanned') { label = 'no rational point found';
+    body = `<p>${richInline(o.status === 'unscanned' ? '**Nothing proven.** The time ran out before the curves of genus 1 could be examined.' : '**Nothing proven.** No rational point of small height was found on the curves of genus 1 examined, so there was nothing to start from.')}</p>`; }
+  else { label = 'no fibration found';
+    body = `<p>${richInline(`**Nothing found.** ${o.status === 'rational-nopoint' ? 'No rational point was found on the curves of genus 0 examined, and none of the pencils has curves of genus 1.' : 'None of these pencils has curves of genus 0 or 1.'} The surface may still have elliptic fibrations of another kind (by curves that are not plane sections of this sort); those are not tried.`)}</p>`; }
+  return head(b, label) + intro + body + `<p class="note">${richInline(tried + late)}</p>` + (o.status === 'infinite' || o.status === 'unconstrained' ? refs : '') + '</div>';
 }
 // rational points on one quadratic equation (any number of variables), via the engine's quadricSolve
 /* An affine quadric over Q under constraints that are open conditions (positive, nonzero, distinct, nonzero denominators):
@@ -3061,7 +3147,7 @@ function coverText(s) {
    "under Certificates & checks") become links that scroll to that card and flash it. Targets carry data-x keys;
    a phrase is linked only while its target is shown. tests/xref_test.py checks that every link resolves. */
 const XREF = [['the congruent number card', 'congruent'], ['the proof-rule card', 'proofrule'], ['the classification card', 'classification'], ['the equal-sums card', 'equal-sums'],
-  ['the elliptic-curve card', 'elliptic'], ['the identity card below', 'identities'], ['the identity card', 'identities'], ['the proof card', 'proofcard'],
+  ['the elliptic-curve card', 'elliptic'], ['the fibration card', 'fibration'], ['the identity card below', 'identities'], ['the identity card', 'identities'], ['the proof card', 'proofcard'],
   ['its card below', 'classification'], ['Certificates & checks', 'checks'], ['Classification & methods', 'classes'], ['Compute elsewhere', 'elsewhere']];
 const XREF_RE = new RegExp(XREF.map(([p]) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi');
 const xrefKey = s => (XREF.find(([p]) => p.toLowerCase() === s.toLowerCase()) || [])[1];
@@ -3477,6 +3563,7 @@ function renderChecks() {
   { const cc = congruentCard(); if (cc) items.push(cc); }
   { const rc = ruleCard(); if (rc) items.push(rc); }
   { const tc = rtCard(); if (tc) items.push(tc); }
+  { let fc = ''; try { fc = fibCard(); } catch (e) { console.warn('fibration card', e); } if (fc) items.push(fc); }
   if (r.bqTimeout) items.push(`<div class="card"><h4>Exact solver: out of time ${badge('partial', S.searchSec + ' s')}</h4><p>This equation has a complete method, but it stopped after ${S.searchSec} seconds while computing ${esc(r.bqTimeout)}. ${S.searchSec < 60 ? '<button class="am-btn" id="bqMore">Try again with 60 s</button> or choose a longer time limit above.' : 'Larger time limits are not offered; the search below still looks for solutions.'}</p></div>`);
   if (C && C.param) items.push(`<div class="card"><h4>General solution</h4>${(Array.isArray(C.param) ? C.param.map(paramLine) : [`<div class="bigeq param">${tex(C.param, true)}</div>`]).join('')}${C.cert ? `<p class="note">${rich(C.cert)}</p>` : ''}</div>`);
   const settled = !!(C && C.final && S.cls.fam.some(f => f.settles)); // a theorem settles it: congruences add nothing
@@ -4701,7 +4788,7 @@ function fmt(v) {
 /* ---------------- 3D view: one equation in three unknowns (or homogeneous in four, chart w = 1) ---------------- */
 const V3 = { on: false, chart: -1, B: 1, mode: '', key: '', rotX: -0.42, rotY: 0.75, dist: 6.9, auto: true, raf: 0, dirty: true, pts: [], hoverI: -1 };
 window.__V3 = V3; // for tests
-window.__dio = { cert: () => !!certFor(S.P), view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), noCite: on => { S.noCite = !!on; }, rtBudget: ms => { S.rtTest = ms || 0; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !S.res || !S.res.local || !!(S.ec && (S.ec.status === 'pending' || S.ec.busy)) || MTX.pending > 0 || !!S.rtWait, timeout: S.res && S.res.bqTimeout, rt: S.rt ? S.rt.state : null }; } }; // for the benchmark
+window.__dio = { cert: () => !!certFor(S.P), view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), noCite: on => { S.noCite = !!on; }, rtBudget: ms => { S.rtTest = ms || 0; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !!S.fibPending || !S.res || !S.res.local || !!(S.ec && (S.ec.status === 'pending' || S.ec.busy)) || MTX.pending > 0 || !!S.rtWait, timeout: S.res && S.res.bqTimeout, rt: S.rt ? S.rt.state : null }; } }; // for the benchmark
 const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 function loadThree() {
   if (window.THREE) return Promise.resolve(window.THREE);

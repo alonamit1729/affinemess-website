@@ -8001,6 +8001,169 @@
     ]
    ],
    "note": "too large for the runtime method: expected FOUND"
+  },
+  {
+   "r": 24,
+   "eq": [
+    "a/(a^2+1) + b/(b^2+1) = c/(c^2+1)"
+   ],
+   "d": "Q",
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 24,
+   "eq": [
+    "a/(a^2+1) + b/(b^2+1) = c/(c^2+1)"
+   ],
+   "d": "Q",
+   "truth": "infinite"
+  },
+  {
+   "r": 24,
+   "eq": [
+    "a^4 + b^4 = c^4 + d^4"
+   ],
+   "cons": [
+    "positive",
+    "distinct"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 24,
+   "eq": [
+    "a^4 + b^4 = c^4 + d^4"
+   ],
+   "cons": [
+    "positive",
+    "distinct",
+    "primitive"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 24,
+   "eq": [
+    "x^3 + y^3 + z^3 = 1"
+   ],
+   "d": "Q",
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 24,
+   "eq": [
+    "x^3 + y^3 + z^3 = 3"
+   ],
+   "d": "Q",
+   "cons": [
+    "positive",
+    "distinct"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 24,
+   "eq": [
+    "y^2 = x^3 + z^4 + 1"
+   ],
+   "d": "Q",
+   "cons": [
+    "nonzero"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 24,
+   "eq": [
+    "x^3 + 2y^3 + 3z^3 = 4w^3"
+   ],
+   "cons": [
+    "nonzero",
+    "primitive"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 24,
+   "eq": [
+    "x^3 + y^3 + z^3 = x + y + z"
+   ],
+   "d": "Q",
+   "cons": [
+    "positive",
+    "distinct"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 24,
+   "eq": [
+    "x*y*z = x + y + z + 1"
+   ],
+   "d": "Q",
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 24,
+   "eq": [
+    "x^2*y^2 + y^2*z^2 + z^2*x^2 = 3*x*y*z"
+   ],
+   "d": "Q",
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 24,
+   "eq": [
+    "x^3 + y^3 + z^3 + w^3 = 1"
+   ],
+   "d": "Q",
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 24,
+   "eq": [
+    "x^3 + y^3 + z^3 = w^3 + v^3"
+   ],
+   "cons": [
+    "positive",
+    "distinct",
+    "primitive"
+   ],
+   "truth": "infinite"
+  },
+  {
+   "r": 24,
+   "eq": [
+    "x^3 + y^3 + z^3 = -1"
+   ],
+   "d": "Q",
+   "cons": [
+    "positive"
+   ],
+   "truth": "none"
+  },
+  {
+   "r": 24,
+   "eq": [
+    "a/(a^2+1) + b/(b^2+1) = c/(c^2+1) + 5"
+   ],
+   "d": "Q",
+   "truth": "none"
   }
  ],
  "regimes": {
@@ -8026,6 +8189,7 @@
   "20": "proof rules (congruent numbers)",
   "21": "Dot's 250-case audit",
   "22": "Examples menu and constraint variants",
-  "23": "runtime PARI: Thue equations, Mordell beyond the table"
+  "23": "runtime PARI: Thue equations, Mordell beyond the table",
+  "24": "Surfaces: curves of genus 1"
  }
 }

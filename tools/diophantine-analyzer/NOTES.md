@@ -1184,3 +1184,59 @@ the proof rules), ℤ only, one equation, two variables:
 - Timings (browser, PARI loaded): Mordell k ≈ 10⁶: under a second; k = 10⁹ + 1: about a minute, one Thue equation
   takes most of it; x³ − 1003x²y + 7xy² − 11y³ = 1: a few seconds; the same with 10007: minutes; with 1000003: not
   within 5 minutes. Degree is not the obstacle (x¹³ − 2y¹³ = 1 takes a second); a large regulator is.
+## Curves of genus 1 on a surface: elliptic fibrations (2026-12-10, Alon)
+
+Alon's prompt: Gram Zeppi's Quora answer on a/(a²+1) + b/(b²+1) = c/(c²+1) finds positive rational points by fixing
+c and working on the fibre, an elliptic curve. "Not a way to find all rational points, but a good way of finding some";
+consider the corner cases, and tell the user that it was tried whether it succeeded or failed.
+
+**What runs** (`fibrationFinder` in the engine, worker job `fibration`, started by `fibJob` after everything else,
+unless the problem is completely settled):
+
+- One equation of degree ≥ 3 defining a surface: three unknowns over ℚ, or a homogeneous equation in four unknowns
+  (ℤ or ℚ; points are primitive integer tuples up to sign). The affine case is homogenized with a fourth coordinate w.
+- Pencils of planes L₁ = t·L₂, with L₁, L₂ among the coordinates and xᵢ ± xⱼ (58 pencils after removing duplicates;
+  with w a coordinate, "x = t" and "x + y = t" are pencils). The plane gets a basis whose first two vectors span the
+  base line L₁ = L₂ = 0, so a base line lying on the surface shows as a power of the third coordinate and is divided
+  out. That is how Euler's quartic a⁴ + b⁴ = c⁴ + d⁴ works: the planes through one of its lines leave plane cubics.
+- A fibre is used when it is a plane cubic (smooth: genus 1; with a rational singular point: a rational curve), a conic,
+  or of degree 2 in one plane coordinate y: A y² + B y + C with D = B² − 4AC = S²·D₀, D₀ squarefree (Yun's algorithm,
+  checked by multiplying back). Then v² = D₀(x), v = (2Ay + B)/S: genus 1 when D₀ has projective degree 4, a conic
+  for degree 2, two graphs for degree 0, genus ≥ 2 beyond (not used). Where A(x) = 0 the equation is linear in y and
+  v = B/S is its root y = −C/B (the other root is at infinity).
+- **Everything of genus 1 becomes a plane cubic**, so one group law serves all (`cubicGroup`, integer chord and
+  tangent). v² = quartic with a rational point: move the point to X = 0 (a unimodular change of the binary quartic),
+  E(0) = V₀². If V₀ ≠ 0, V = V₀ + X·s gives the cubic e₄X³ + e₃X² + e₂X + e₁ − 2V₀s − Xs² = 0; if V₀ = 0, U = 1/X,
+  W = V/X² gives W² = e₁U³ + e₂U² + e₃U + e₄ (this covers a cubic D₀: the point at infinity). `smoothCheck` must prove
+  the cubic smooth, or the fibre is skipped.
+- Rational points on the cubic: small height (`cubicPoints`), points of the quartic model of small height, and the
+  solutions already found (they also choose which planes to look at first when there are constraints). With one point
+  as origin, another whose first 12 multiples are not the origin has infinite order (Mazur). Its multiples, and their
+  sums with the other points, are carried back to the surface and **each is verified in the user's equation**, with
+  constraints and denominators.
+- Rational fibres give families too: lines through a point of a conic, or through the singular point of a cubic.
+- Threefolds (four unknowns over ℚ, or five homogeneous): cut by a hyperplane first (an unknown set to 1, 2, 1/2, 0,
+  −1, 3, −2; or xᵢ = 0, ±xⱼ, 2xⱼ, xⱼ/2), skipping cuts the constraints rule out. Dimension 4 and more: not attempted.
+
+**Why "infinitely many" is proven.** A point of infinite order gives infinitely many rational points on the fibre; the
+map back to the surface is injective and defined at all but finitely many of them. Under constraints: the multiples
+kP + Q are dense in a closed one-dimensional subgroup of the real points and its cosets, so each is a limit of others;
+positive, nonzero and distinct are open conditions, so one point meeting them strictly (nonnegative is tested as
+positive) is surrounded by infinitely many. With no such point the result is "unconstrained": reported, no verdict.
+Over ℤ with a non-homogeneous equation the method is not used: a genus-1 curve has finitely many integer points.
+
+**The card** ("Curves of genus 1 on the surface", in Certificates & checks, `fibCard`) is shown whenever the method
+was considered: found (with the plane, the minimal model when its numbers are small, the points A and B, the count of
+solutions generated); found but not under the constraints; only torsion points; no rational point; no fibration among
+the pencils (x⁴ + y⁴ + z⁴ = w⁴: Elkies's fibration is not a pencil of planes); not attempted, with the reason
+(integers, dimension, size). It always lists what was tried. No card when the problem is completely settled. The
+verdict is set only when nothing else gave one (`fibApply`); otherwise the card stands beside the other answer.
+
+**Limits and gotchas.** The minimal model is computed only when the cubic's coefficients are below 10⁷: `factor` (rho)
+does not watch the clock, and one fibre once took 16 s there. Time: 2 s + 0.3 × Time limit, at most 12 s; 2.5 s when
+another method already answered. The Brudno sextic (a fourfold) only gets the "not attempted" card: its families live
+on surfaces cut out by further equations, so it needs systems, which this does not take. Not done: fibrations that
+are not plane pencils, sections over ℚ(t) (families in a parameter, as in Zeppi's answer), rank beyond "one point of
+infinite order", systems of equations defining a surface.
+
+Tests: `tests/fibration_test.js` (node). Benchmark regime 24 (15 cases): 14 proven, 3 before this.

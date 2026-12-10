@@ -6421,6 +6421,286 @@ function mordellFromForm(F, u, v, k) {
   const H = (b * b - 3n * a * c) * u * u + (b * c - 9n * a * d) * u * v + (c * c - 3n * b * d) * v * v; if (H % 9n) return null;
   const X = H / 9n, y2 = X * X * X + k; if (y2 < 0n) return null; const Y = isqrt(y2); return Y * Y === y2 ? [X, Y] : null;
 }
+/* ================= Elliptic fibrations of a surface =================
+   One equation that defines a surface: three unknowns over Q, or a homogeneous equation in four unknowns (a surface in
+   P^3; rational points = primitive integer points up to sign). The surface is cut by the planes of a pencil
+   L1 = t L2 (L1, L2 among x_i and x_i +- x_j; for an affine equation the fourth coordinate is the constant 1, so
+   "x = t" is a pencil too). When the base line L1 = L2 = 0 lies on the surface it is divided out of every fibre.
+   A fibre is used when it is
+     - a plane cubic: smooth (genus 1) or with a rational singular point (a rational curve);
+     - of degree 2 in one plane coordinate y, A y^2 + B y + C = 0: with D = B^2 - 4AC = S^2 D0, D0 squarefree, the fibre
+       is v^2 = D0(x), v = (2Ay + B)/S: genus 1 when D0 has (projective) degree 4, a conic for degree 2, two graphs
+       for degree 0;
+     - a conic.
+   Every genus-1 fibre with a rational point is brought to a plane cubic K (below), so one group law serves all:
+   Mazur's theorem makes a point whose first 12 multiples are not the origin a point of infinite order, and its
+   multiples are infinitely many rational points of the fibre. Each point shown is carried back to the surface and
+   verified in the user's equation, constraints and denominators included.
+   v^2 = E(X, Z), E a binary quartic with E(0, 1) = V0^2 (a rational point moved to X = 0):
+     V0 != 0: V = V0 + X s gives the cubic e4 X^3 + e3 X^2 + e2 X + e1 - 2 V0 s - X s^2 = 0;
+     V0 = 0:  U = Z/X, W = V/X^2 gives W^2 = e1 U^3 + e2 U^2 + e3 U + e4.
+   Constraints: the multiples kP (and their translates by other rational points) are dense in a closed 1-dimensional
+   subgroup of the real points (and its cosets), so each of them is a limit of others; positivity, nonvanishing and
+   distinctness are open conditions, so one point meeting them strictly is surrounded by infinitely many. */
+function fibrationShape(P) { // null: not a case for this method (a curve, a quadric, a system); else whether it applies
+  if (!P || !P.ok || !P.eqs || P.eqs.length !== 1 || !['Z', 'Q'].includes(P.domain)) return null;
+  const eq = P.eqs[0], used = usedVars(eq), d = eq.deg, homog = isHomog(eq), n = P.vars.length;
+  if (used.length !== n || d < 3) return null;
+  const dim = homog ? n - 2 : n - 1; if (dim < 2) return null;
+  if (dim > 3) return { applicable: false, why: 'dimension', dim, d };
+  if (!homog && P.domain !== 'Q') return { applicable: false, why: 'integers', dim, d };
+  if (d > 8 || eq.terms.length > 90) return { applicable: false, why: 'size', dim, d };
+  return { applicable: true, dim, d, homog };
+}
+function fibrationFinder(P, opts = {}) {
+  const sh = fibrationShape(P); if (!sh || !sh.applicable) return sh;
+  const eq = P.eqs[0], d = eq.deg, homog = sh.homog, n = P.vars.length, dim = sh.dim;
+  const tStart = Date.now(), total = opts.timeMs || 4000;
+  const seedR = []; for (const v of opts.seeds || []) { try { const r = v.map(s => rParse(String(s))); if (r.length === n && r.some(c => c.n)) seedR.push(r); } catch (e) { /* skip */ } }
+  const toX = (r, affine) => { const den = r.reduce((l, c) => blcm(l, c.d), 1n); const X = r.map(c => c.n * (den / c.d)); if (affine) X.push(den); return X; };
+  const gcdAll = v => v.reduce((a, b) => bgcd(a, b), 0n);
+  const combine = ts => { const m = new Map(); for (const t of ts) { const k = t.e.join(','); m.set(k, (m.get(k) || 0n) + t.c); } return [...m].filter(([, c]) => c).map(([k, c]) => ({ c, e: k.split(',').map(Number) })); };
+  if (dim === 2) {
+    const F4 = homog ? eq.terms.map(t => ({ c: t.c, e: t.e.slice() })) : eq.terms.map(t => ({ c: t.c, e: [...t.e, d - tdeg(t)] }));
+    const userOf = homog ? X => { const g = gcdAll(X); if (!g) return []; const w = X.map(x => x / g); return [w.map(x => R(x)), w.map(x => R(-x))]; } : X => X[3] === 0n ? [] : [X.slice(0, 3).map(x => R(x, X[3]))];
+    return fibrationCore(P, F4, d, homog ? 'proj' : 'affine', homog ? P.vars.map(varTex) : [...P.vars.map(varTex), ''], userOf, seedR.map(r => toX(r, !homog)), Object.assign({}, opts, { timeMs: total }));
+  }
+  // a threefold: cut it by a hyperplane first (one unknown set to a small constant, or two unknowns equal up to sign)
+  const slices = []; const C = P.constraints || {}; const sign = C.positive || C.nonneg;
+  const cTex = (p, q) => q === 1n ? String(p) : `${p < 0n ? '-' : ''}\\tfrac{${babs(p)}}{${q}}`;
+  if (!homog) { for (const [p, q] of [[1n, 1n], [2n, 1n], [1n, 2n], [0n, 1n], [-1n, 1n], [3n, 1n], [-2n, 1n]]) { if ((p < 0n && sign) || (!p && (C.positive || C.nonzero))) continue; for (let i = 0; i < n; i++) slices.push({ i, p, q, tex: `${varTex(P.vars[i])} = ${cTex(p, q)}` }); } }
+  else { if (!(C.positive || C.nonzero)) for (let i = 0; i < n; i++) slices.push({ i, p: 0n, q: 1n, tex: `${varTex(P.vars[i])} = 0` });
+    for (const [p, q] of [[1n, 1n], [-1n, 1n], [2n, 1n], [1n, 2n]]) { if ((p < 0n && sign) || (p === 1n && q === 1n && C.distinct)) continue; for (let j = 0; j < n; j++) for (let i = j + 1; i < n; i++) slices.push({ i, j, p, q, tex: q === 1n ? `${varTex(P.vars[i])} = ${p === 1n ? '' : p === -1n ? '-' : p}${varTex(P.vars[j])}` : `${q}${varTex(P.vars[i])} = ${p === 1n ? '' : p}${varTex(P.vars[j])}` }); } }
+  const rank = r => ({ infinite: 0, unconstrained: 1, torsion: 2, nopoint: 3, unscanned: 4, 'rational-nopoint': 5, nofibration: 6 })[r.status];
+  let best = null, tried = 0, timedOut = false;
+  for (const sl of slices) { const left = total - (Date.now() - tStart); if (left < 150) { timedOut = true; break; }
+    const keep = [...Array(n).keys()].filter(q => q !== sl.i);
+    const sub0 = combine(eq.terms.map(t => { const k = t.e[sl.i]; if (k && !sl.p) return null; const e2 = t.e.slice(); if (sl.j !== undefined) e2[sl.j] += k; return { c: t.c * sl.p ** BigInt(k) * sl.q ** BigInt(d - k), e: keep.map(q => e2[q]) }; }).filter(Boolean));
+    const g0 = gcdAll(sub0.map(t => t.c)) || 1n; const sub = sub0.map(t => ({ c: t.c / g0, e: t.e }));
+    if (!sub.length || keep.some((_, q) => !sub.some(t => t.e[q]))) continue;
+    const dd = Math.max(...sub.map(t => t.e.reduce((a, b) => a + b, 0))); if (dd < 3) continue;
+    if (!homog && sub.every(t => t.e.reduce((a, b) => a + b, 0) === dd)) continue; // a cone
+    const F4 = homog ? sub : sub.map(t => ({ c: t.c, e: [...t.e, dd - t.e.reduce((a, b) => a + b, 0)] }));
+    const lift = w => { const v = new Array(n); keep.forEach((q, k) => { v[q] = w[k]; }); v[sl.i] = sl.j !== undefined ? rmul(R(sl.p, sl.q), w[keep.indexOf(sl.j)]) : R(sl.p, sl.q); return v; };
+    const userOf = homog ? X => { const g = gcdAll(X); if (!g) return []; const w = X.map(x => x / g); return [lift(w.map(x => R(x))), lift(w.map(x => R(-x)))]; } : X => X[3] === 0n ? [] : [lift(X.slice(0, 3).map(x => R(x, X[3])))];
+    const sd = seedR.filter(r => { const tgt = sl.j !== undefined ? rmul(R(sl.p, sl.q), r[sl.j]) : R(sl.p, sl.q); return r[sl.i].n === tgt.n && r[sl.i].d === tgt.d; }).map(r => toX(keep.map(q => r[q]), !homog)).filter(X => X.some(x => x));
+    const names = homog ? keep.map(q => varTex(P.vars[q])) : [...keep.map(q => varTex(P.vars[q])), ''];
+    let r = null; try { r = fibrationCore(P, F4, dd, homog ? 'proj' : 'affine', names, userOf, sd, Object.assign({}, opts, { timeMs: Math.min(left, Math.max(400, total / 6)) })); } catch (e) { r = null; }
+    tried++; if (!r) continue; r.slice = sl.tex; if (!best || rank(r) < rank(best)) best = r; if (r.status === 'infinite') break; }
+  if (!best) return { applicable: false, why: 'noslice', dim, d };
+  return Object.assign(best, { dim, d, slicesTried: tried, timedOut: best.timedOut || (timedOut && best.status !== 'infinite'), ms: Date.now() - tStart });
+}
+function fibrationCore(P, F4, d, shape, names, userOf, seeds, opts) {
+  const tStart = Date.now(), deadline = tStart + (opts.timeMs || 4000); const late = () => Date.now() > deadline;
+  const Pstrict = Object.assign({}, P, { constraints: Object.assign({}, P.constraints, { positive: P.constraints.positive || P.constraints.nonneg }) });
+  const gcdAll = v => v.reduce((a, b) => bgcd(a, b), 0n);
+  const Pfree = Object.assign({}, P, { constraints: {} }); const hasCons = Object.values(P.constraints || {}).some(Boolean);
+  const check = (X, Pv) => { for (const u of userOf(X)) { let ok = false; try { ok = verify(Pv, u).ok; } catch (e) { ok = false; } if (ok) return u.map(rstr); } return null; };
+  const anyUser = X => { const u = userOf(X); return u.length ? u[0].map(rstr) : null; };
+  const dot4 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+  const kerZ = rows => nullspaceQ(rows.map(r => r.map(v => R(v))), 4).map(v => { const den = v.reduce((l, c) => blcm(l, c.d), 1n); const w = v.map(c => c.n * (den / c.d)); const g = gcdAll(w) || 1n; return w.map(x => x / g); });
+  const one3 = new Map([['0,0,0', 1n]]);
+  const restrict = B => { // the surface on the plane spanned by B[0], B[1], B[2]: a ternary form
+    const L = [0, 1, 2, 3].map(i => linZ([B[0][i], B[1][i], B[2][i]])); const pw = L.map(() => [one3]);
+    const pow = (i, k) => { while (pw[i].length <= k) pw[i].push(zm(pw[i][pw[i].length - 1], L[i])); return pw[i][k]; };
+    let out = new Map(); for (const t of F4) { let m = new Map([['0,0,0', t.c]]); for (let i = 0; i < 4 && m.size; i++) if (t.e[i]) m = zm(m, pow(i, t.e[i])); out = za(out, m); }
+    return [...out].map(([k, c]) => ({ c, e: k.split(',').map(Number) }));
+  };
+  const det3 = (a, b, c) => a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]);
+  const planeCoords = (B, X) => { // X = u B0 + v B1 + s B2, projectively; null when X is not in the plane
+    for (const rows of [[0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3]]) { const c = [0, 1, 2].map(j => rows.map(r => B[j][r])), x = rows.map(r => X[r]); const D = det3(c[0], c[1], c[2]); if (!D) continue;
+      const p = [det3(x, c[1], c[2]), det3(c[0], x, c[2]), det3(c[0], c[1], x)]; const Y = [0, 1, 2, 3].map(i => p[0] * B[0][i] + p[1] * B[1][i] + p[2] * B[2][i]);
+      return Y.every((y, i) => y === D * X[i]) && p.some(v => v) ? primT(p) : null; }
+    return null; };
+  const digits = p => Math.max(...p.map(x => babs(x).toString().length));
+  // univariate polynomials over Q (low -> high)
+  const Z0 = R(0n), qmul = (a, b) => { if (!a.length || !b.length) return []; const o = new Array(a.length + b.length - 1).fill(Z0); a.forEach((x, i) => b.forEach((y, j) => { o[i + j] = radd(o[i + j], rmul(x, y)); })); return qTrim(o); };
+  const qsub = (a, b) => { const o = []; for (let i = 0; i < Math.max(a.length, b.length); i++) o.push(rsub(a[i] || Z0, b[i] || Z0)); return qTrim(o); };
+  const qder = a => qTrim(a.slice(1).map((c, i) => rmul(c, R(BigInt(i + 1)))));
+  const qdivmod = (a, b) => { a = a.slice(); const q = new Array(Math.max(0, a.length - b.length + 1)).fill(Z0); const lb = b[b.length - 1]; for (let i = a.length - b.length; i >= 0; i--) { const c = rdiv(a[i + b.length - 1], lb); q[i] = c; if (c.n) for (let j = 0; j < b.length; j++) a[i + j] = rsub(a[i + j], rmul(c, b[j])); } return [qTrim(q), qTrim(a.slice(0, b.length - 1))]; };
+  const qgcd = (a, b) => { a = qTrim(a); b = qTrim(b); while (b.length) { const r = qdivmod(a, b)[1]; a = b; b = r; } return a.length ? a.map(c => rdiv(c, a[a.length - 1])) : a; };
+  const qev = (a, x) => a.reduceRight((s, c) => radd(rmul(s, x), c), Z0);
+  const qeq = (a, b) => a.length === b.length && a.every((c, i) => c.n === b[i].n && c.d === b[i].d);
+  const oddPart = D => { // D = lead * S^2 * D0 with D0 squarefree (Yun), checked by multiplying back
+    let D0 = [R(1n)], S = [R(1n)]; const lead = D[D.length - 1];
+    if (D.length > 1) { const f = D.map(c => rdiv(c, lead)), fd = qder(f), a0 = qgcd(f, fd); let b = qdivmod(f, a0)[0], c = qdivmod(fd, a0)[0], dd = qsub(c, qder(b)), i = 1;
+      while (b.length > 1) { const a = qgcd(b, dd); if (a.length > 1) { if (i % 2) D0 = qmul(D0, a); for (let k = 0; k < (i >> 1); k++) S = qmul(S, a); } b = qdivmod(b, a)[0]; c = qdivmod(dd, a)[0]; dd = qsub(c, qder(b)); if (++i > 60) return null; } }
+    if (!qeq(qmul(qmul(S, S), D0).map(c => rmul(c, lead)), D)) return null;
+    if (D0.length > 2 && qgcd(D0, qder(D0)).length > 1) return null;
+    return { D0, S, lead };
+  };
+  const smallRats = H => { const o = []; for (let q = 1; q <= H; q++) for (let p = -H; p <= H; p++) { let a = Math.abs(p), b = q; while (b) [a, b] = [b, a % b]; if (a === 1) o.push([p, q]); } o.sort((x, y) => Math.max(Math.abs(x[0]), x[1]) - Math.max(Math.abs(y[0]), y[1]) || Math.abs(x[0]) + x[1] - Math.abs(y[0]) - y[1] || y[0] - x[0]); return o.map(([p, q]) => [BigInt(p), BigInt(q)]); };
+  const RATS = smallRats(7);
+  const SMALL3 = []; for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) for (let c = 0; c <= 3; c++) { if (!a && !b && !c) continue; let g = Math.abs(a), h = Math.abs(b); while (h) [g, h] = [h, g % h]; h = c; while (h) [g, h] = [h, g % h]; if (g !== 1) continue; SMALL3.push([BigInt(a), BigInt(b), BigInt(c)]); }
+  SMALL3.sort((p, q) => Math.max(...p.map(x => Number(babs(x)))) - Math.max(...q.map(x => Number(babs(x)))));
+
+  /* one fibre: the plane with basis B (B[0], B[1] span the base line). full = false only classifies. */
+  const fibre = (B, known, full) => {
+    let G = restrict(B); if (!G.length) return { type: 'inside' };
+    const k = Math.min(...G.map(t => t.e[2])); if (k) G = G.map(t => ({ c: t.c, e: [t.e[0], t.e[1], t.e[2] - k] }));
+    const g = gcdAll(G.map(t => t.c)) || 1n; G = G.map(t => ({ c: t.c / g, e: t.e })); const e = d - k;
+    const toX = p => [0, 1, 2, 3].map(i => p[0] * B[0][i] + p[1] * B[1][i] + p[2] * B[2][i]);
+    const res = { type: 'other', e, base: k };
+    const kn = full ? known.map(X => planeCoords(B, X)).filter(p => p && fEval(G, p) === 0n) : [];
+    // collect verified surface points from plane points
+    const sols = new Map(), free = new Map(); let strict = 0, tried = 0;
+    const take = pl => { if (!pl || !pl.some(v => v) || fEval(G, pl) !== 0n) return; const X = toX(pl); tried++; const u = check(X, P); if (!u) { if (hasCons && free.size < 12) { const w = check(X, Pfree); if (w) free.set(w.join(','), w); } return; } const key = u.join(','); if (sols.has(key)) return; sols.set(key, u); if (check(X, Pstrict)) strict++; };
+    const finish = extra => Object.assign(res, extra, { sols: [...sols.values()], free: [...free.values()], strict, tried });
+    const project = (p0, what) => { // lines through p0: a point of a conic, or a singular point of a cubic
+      const seen = new Set();
+      for (const dv of SMALL3) { if (peqT(dv, p0)) continue; const gd = fEval(G, dv), c1 = fEval(G, p0.map((x, i) => x + dv[i])) - gd; if (!gd || !c1) continue;
+        const pt = primT(p0.map((x, i) => gd * x - c1 * dv[i])); if (!pt.some(v => v) || peqT(pt, p0) || fEval(G, pt) !== 0n) continue; const key = pt.join(','); if (seen.has(key)) continue; seen.add(key); take(pt); if (seen.size >= 60) break; }
+      return finish({ type: what, genus: 0, family: seen.size >= 4, from: anyUser(toX(p0)) });
+    };
+    const elliptic = (K, back, pre, route) => { // K: smooth plane cubic; back: K point -> plane point of the fibre
+      if (!full) return Object.assign(res, { type: route, genus: 1 });
+      const sm = smoothCheck(K, 3, 500); if (sm.smooth !== true) return Object.assign(res, { type: 'unknown' });
+      const seen = new Set(), pts = []; for (const p0 of [...pre, ...cubicPoints(K, 9)]) { const p = primT(p0); const key = p.join(','); if (!seen.has(key) && p.some(v => v) && fEval(K, p) === 0n) { seen.add(key); pts.push(p); } }
+      Object.assign(res, { type: route, genus: 1, points: pts.length });
+      if (!pts.length) return res;
+      const vis = p => { try { const pl = back(p); return pl && pl.some(v => v) && fEval(G, pl) === 0n ? anyUser(toX(pl)) : null; } catch (e2) { return null; } }; // the point in the user's unknowns, when it is an affine point of the surface
+      const visOf = new Map(pts.map(p => [p, vis(p)]));
+      pts.sort((p, q) => (visOf.get(p) ? 0 : 1) - (visOf.get(q) ? 0 : 1) || digits(p) - digits(q)); const O = pts[0], Gp = cubicGroup(K, O);
+      for (const p of pts) { try { take(back(p)); } catch (e2) { /* undefined there */ } }
+      let inf = null; for (const p of pts.slice(1)) { if (digits(p) > 45) continue; if (Gp.order(p) === 0) { inf = p; break; } if (late()) break; }
+      if (!inf) return finish({ torsion: true, O: visOf.get(O) });
+      const cand = []; const cap = opts.digits || 500; const others = pts.filter(p => p !== O && p !== inf).slice(0, 4); const ni = Gp.neg(inf);
+      let q = inf, qn = ni; for (let m = 1; m <= 12; m++) { if (m > 1) { q = Gp.add(q, inf); qn = Gp.add(qn, ni); } if (digits(q) > cap) break; cand.push(q, qn); for (const t of others) cand.push(Gp.add(q, t), Gp.add(qn, t)); if (late() && m >= 3) break; }
+      for (const p of cand) { try { take(back(p)); } catch (e2) { /* undefined there */ } }
+      let model = null; if (!late() && K.every(t => babs(t.c) < 10n ** 7n)) { try { const W = cubicWeierstrass(K, O); if (W && W.E && W.E.min) model = weierTex(W.E.min); } catch (e2) { model = null; } }
+      return finish({ infinite: true, O: visOf.get(O), Pt: visOf.get(inf), model, generated: cand.length + pts.length });
+    };
+    if (e <= 1) return Object.assign(res, { type: 'line', genus: 0 });
+    if (e === 2) { if (!full) return Object.assign(res, { type: 'conic', genus: 0 });
+      let p0 = kn[0] || null; if (!p0) for (const v of SMALL3) { if (fEval(G, v) === 0n) { p0 = v; break; } const w = [v[0], v[1], -v[2]]; if (fEval(G, w) === 0n) { p0 = primT(w); break; } }
+      if (!p0) return Object.assign(res, { type: 'conic', genus: 0, points: 0 }); take(p0); return project(p0, 'conic'); }
+    if (e === 3) { if (!full) return Object.assign(res, { type: 'cubic', genus: 1 });
+      const sm = smoothCheck(G, 3, 500);
+      if (sm.smooth === false && sm.point) { const sp = sm.point.map(BigInt); return project(sp, 'singular'); }
+      if (sm.smooth !== true) return Object.assign(res, { type: 'unknown' });
+      return elliptic(G, p => p, kn, 'cubic'); }
+    // degree >= 4: a double cover of a line, when some plane coordinate occurs to degree exactly 2
+    let best = null;
+    for (const yi of [1, 0, 2]) { if (Math.max(...G.map(t => t.e[yi])) !== 2) continue;
+      const [xi, zi] = yi === 2 ? [0, 1] : [yi === 1 ? 0 : 1, 2];
+      const co = kk => { const c = new Array(e + 1).fill(0n); for (const t of G) if (t.e[yi] === kk) c[t.e[xi]] += t.c; return qTrim(c.map(v => R(v))); };
+      const Aq = co(2), Bq = co(1), Cq = co(0); if (!Aq.length) continue;
+      const D = qsub(qmul(Bq, Bq), qmul(qmul(Aq, Cq), [R(4n)])); if (!D.length) continue;
+      const op = oddPart(D); if (!op) continue;
+      const minf = 2 * e - 2 - (D.length - 1); const pdeg = op.D0.length - 1 + (minf % 2);
+      const cand = { yi, xi, zi, Aq, Bq, Cq, op, pdeg }; if (!best || (pdeg === 4 && best.pdeg !== 4) || (best.pdeg !== 4 && pdeg < best.pdeg)) best = cand;
+      if (pdeg === 4) break; }
+    if (!best) return Object.assign(res, { type: 'other' });
+    const { yi, xi, zi, Aq, Bq, Cq, op, pdeg } = best;
+    if (pdeg > 4) return Object.assign(res, { type: 'double', genus: pdeg / 2 - 1 });
+    const route = pdeg === 4 ? 'quartic' : pdeg === 2 ? 'conicbundle' : 'graphs';
+    if (!full) return Object.assign(res, { type: route, genus: pdeg === 4 ? 1 : 0 });
+    // v^2 = D0int(x), v = (2 A y + B)/Sx, with integer D0int
+    const kd = op.D0.map(c => rmul(c, op.lead)); const m = kd.reduce((l, c) => blcm(l, c.d), 1n); let dz = kd.map(c => c.n * (m * m / c.d)); let Sx = op.S.map(c => rdiv(c, R(m)));
+    { let g2 = gcdAll(dz); for (const p of [2n, 3n, 5n, 7n, 11n, 13n, 17n, 19n, 23n, 29n, 31n]) while (g2 && g2 % (p * p) === 0n) { g2 /= p * p; dz = dz.map(c => c / (p * p)); Sx = Sx.map(c => rmul(c, R(p))); } }
+    const toPlane = (x, v) => { const a = qev(Aq, x), bx = qev(Bq, x), num = rsub(rmul(qev(Sx, x), v), bx); if (!a.n && (num.n || !bx.n)) return null; // A(x) = 0: the equation is linear in y; v = B/S is its root y = -C/B, v = -B/S the root at infinity
+      const y = a.n ? rdiv(num, rmul(R(2n), a)) : rneg(rdiv(qev(Cq, x), bx)); const den = blcm(x.d, y.d); const pt = [0n, 0n, 0n]; pt[xi] = x.n * (den / x.d); pt[yi] = y.n * (den / y.d); pt[zi] = den; return pt; };
+    const fromPlane = pl => { if (pl[zi] === 0n) return null; const x = R(pl[xi], pl[zi]), y = R(pl[yi], pl[zi]); const sx = qev(Sx, x); if (!sx.n) return null; return [x, rdiv(radd(rmul(rmul(R(2n), qev(Aq, x)), y), qev(Bq, x)), sx)]; };
+    while (dz.length < 5) dz.push(0n);
+    const Dh = (p, q) => { let s = 0n; for (let i = 0; i <= 4; i++) if (dz[i]) s += dz[i] * p ** BigInt(i) * q ** BigInt(4 - i); return s; };
+    if (pdeg === 0) { // D is a constant times a square: two graphs y = (+-sqrt(k) S - B)/(2A) when k is a square
+      const k0 = dz[0]; if (k0 < 0n || isqrt(k0) ** 2n !== k0) return Object.assign(res, { type: route, genus: 0, points: 0, nonsquare: k0.toString() });
+      const r = R(isqrt(k0)); for (const [p, q] of RATS) { const x = R(p, q); take(toPlane(x, r)); take(toPlane(x, rneg(r))); }
+      return finish({ type: route, genus: 0, family: sols.size >= 4 }); }
+    if (pdeg === 2) { // a conic v^2 = d2 x^2 + d1 x + d0
+      let base = null; for (const pl of kn) { const xv = fromPlane(pl); if (xv) { base = xv; break; } }
+      if (!base) for (const [p, q] of smallRats(12)) { const val = dz[2] * p * p + dz[1] * p * q + dz[0] * q * q; if (val < 0n) continue; const r = isqrt(val); if (r * r === val) { base = [R(p, q), R(r, q)]; break; } }
+      if (!base) return Object.assign(res, { type: route, genus: 0, points: 0 });
+      const [x0, v0] = base; take(toPlane(x0, v0)); take(toPlane(x0, rneg(v0))); const d2 = R(dz[2]), sl = radd(R(dz[1]), rmul(R(2n), rmul(d2, x0)));
+      for (const [p, q] of RATS) { const mm = R(p, q); const den = rsub(rmul(mm, mm), d2); if (!den.n) continue; const lam = rdiv(rsub(sl, rmul(R(2n), rmul(mm, v0))), den); const x = radd(x0, lam), v = radd(v0, rmul(mm, lam)); take(toPlane(x, v)); take(toPlane(x, rneg(v))); }
+      return finish({ type: route, genus: 0, family: sols.size >= 4, from: (() => { const pl = toPlane(x0, v0); return pl ? anyUser(toX(pl)) : null; })() }); }
+    // genus 1: weighted points (p : q : V), V^2 = Dh(p, q)
+    const wp = []; const seenW = new Set(); const addW = (p, q, V) => { if (q < 0n) { p = -p; q = -q; } const key = p + ',' + q + ',' + V; if (!seenW.has(key)) { seenW.add(key); wp.push([p, q, V]); } };
+    for (const pl of kn) { const xv = fromPlane(pl); if (!xv) continue; const V = rmul(xv[1], R(xv[0].d * xv[0].d)); if (V.d !== 1n || V.n * V.n !== Dh(xv[0].n, xv[0].d)) continue; addW(xv[0].n, xv[0].d, V.n); addW(xv[0].n, xv[0].d, -V.n); }
+    const nKnown = wp.length;
+    for (const [p, q] of [[1n, 0n], ...smallRats(opts.H || 24)]) { const val = Dh(p, q); if (val < 0n) continue; const r = isqrt(val); if (r * r === val) { addW(p, q, r); addW(p, q, -r); } }
+    if (!wp.length) return Object.assign(res, { type: route, genus: 1, points: 0 });
+    const b0 = wp.slice(nKnown).find(w => w[2] !== 0n) || wp.find(w => w[2] !== 0n) || wp[0]; const [p0, q0] = b0; const V0 = babs(b0[2]);
+    // (p, q) = (r X + p0 Z, s X + q0 Z) with r q0 - s p0 = 1
+    let r, s; { let [a, b, u0, u1, w0, w1] = [q0, p0, 1n, 0n, 0n, 1n]; while (b) { const qq = a / b; [a, b] = [b, a - qq * b]; [u0, u1] = [u1, u0 - qq * u1]; [w0, w1] = [w1, w0 - qq * w1]; } if (a < 0n) { a = -a; u0 = -u0; w0 = -w0; } if (a !== 1n) return Object.assign(res, { type: 'unknown' }); r = u0; s = -w0; } // u0 q0 + w0 p0 = 1
+    const bmul = (a, b) => { const o = new Array(a.length + b.length - 1).fill(0n); a.forEach((x, i) => b.forEach((y, j) => { o[i + j] += x * y; })); return o; };
+    const lp = [p0, r], lq = [q0, s]; const pwL = (l, k) => { let o = [1n]; for (let i = 0; i < k; i++) o = bmul(o, l); return o; };
+    const E = [0n, 0n, 0n, 0n, 0n]; for (let i = 0; i <= 4; i++) if (dz[i]) bmul(pwL(lp, i), pwL(lq, 4 - i)).forEach((c, j) => { E[j] += dz[i] * c; });
+    if (E[0] !== V0 * V0) return Object.assign(res, { type: 'unknown' });
+    const xvOf = (Xa, V) => { const p = radd(rmul(R(r), Xa), R(p0)), q = radd(rmul(R(s), Xa), R(q0)); if (!q.n) return null; return [rdiv(p, q), rdiv(V, rmul(q, q))]; };
+    let K, backW, fwdW;
+    if (V0 !== 0n) {
+      K = [{ c: E[4], e: [3, 0, 0] }, { c: E[3], e: [2, 0, 1] }, { c: E[2], e: [1, 0, 2] }, { c: E[1], e: [0, 0, 3] }, { c: -2n * V0, e: [0, 1, 2] }, { c: -1n, e: [1, 2, 0] }].filter(t => t.c);
+      backW = kp => { if (kp[2] === 0n) return null; const Xa = R(kp[0], kp[2]), sa = R(kp[1], kp[2]); return xvOf(Xa, radd(R(V0), rmul(Xa, sa))); };
+      fwdW = ([p, q, V]) => { const X = q0 * p - p0 * q, Z = -s * p + r * q; if (Z === 0n) return null; if (X === 0n) return V === V0 ? [0n, E[1], 2n * V0] : [0n, 1n, 0n]; const Xa = R(X, Z), Vn = R(V, Z * Z); const sg = rdiv(rsub(Vn, R(V0)), Xa); const den = blcm(Xa.d, sg.d); return [Xa.n * (den / Xa.d), sg.n * (den / sg.d), den]; };
+    } else {
+      K = [{ c: 1n, e: [0, 2, 1] }, { c: -E[1], e: [3, 0, 0] }, { c: -E[2], e: [2, 0, 1] }, { c: -E[3], e: [1, 0, 2] }, { c: -E[4], e: [0, 0, 3] }].filter(t => t.c);
+      backW = kp => { if (kp[2] === 0n) return q0 ? [R(p0, q0), Z0] : null; const Ua = R(kp[0], kp[2]), Wa = R(kp[1], kp[2]); const p = radd(R(r), rmul(R(p0), Ua)), q = radd(R(s), rmul(R(q0), Ua)); if (!q.n) return null; return [rdiv(p, q), rdiv(Wa, rmul(q, q))]; };
+      fwdW = ([p, q, V]) => { const X = q0 * p - p0 * q, Z = -s * p + r * q; if (X === 0n) return [0n, 1n, 0n]; const Ua = R(Z, X), Wa = R(V, X * X); const den = blcm(Ua.d, Wa.d); return [Ua.n * (den / Ua.d), Wa.n * (den / Wa.d), den]; };
+    }
+    const gK = gcdAll(K.map(t => t.c)) || 1n; if (gK !== 1n) K = K.map(t => ({ c: t.c / gK, e: t.e }));
+    const pre = wp.map(fwdW).filter(Boolean);
+    return elliptic(K, kp => { const xv = backW(kp); return xv ? toPlane(xv[0], xv[1]) : null; }, pre, 'quartic');
+  };
+
+  // the pencils
+  const forms = []; for (let i = 0; i < 4; i++) { const v = [0n, 0n, 0n, 0n]; v[i] = 1n; forms.push(v); }
+  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) for (const sg of [1n, -1n]) { const v = [0n, 0n, 0n, 0n]; v[i] = 1n; v[j] = sg; forms.push(v); }
+  const wt = v => v.filter(x => x).length;
+  const pencils = []; const seenP = new Set();
+  for (let i = 0; i < forms.length; i++) for (let j = 0; j < forms.length; j++) { if (i === j) continue; const L1 = forms[i], L2 = forms[j];
+    if (wt(L1) < wt(L2)) continue; // the heavier form on the left, so that L2 is a single coordinate when possible
+    const base = kerZ([L1, L2]); if (base.length !== 2) continue;
+    const key = (() => { const rows = nullspaceQ(base.map(b => b.map(v => R(v))), 4); return rows.map(v => v.map(rstr).join(',')).sort().join('|'); })();
+    if (seenP.has(key)) continue; seenP.add(key);
+    const aff = shape === 'affine' && wt(L2) === 1 && L2[3] === 1n;
+    if (shape === 'affine' && wt(L1) === 1 && L1[3] === 1n) continue; // "1 = t L2": the same pencil is listed with the roles exchanged
+    pencils.push({ L1, L2, base, rank: (aff ? 0 : 2) + wt(L1) + wt(L2) - 2 }); }
+  pencils.sort((a, b) => a.rank - b.rank);
+  const sideTex = (L, mult) => { const s = linTex(L, names); const multi = wt(L) > 1; if (mult === '1') return s; if (mult === '-1') return multi ? `-(${s})` : '-' + s; if (s === '1') return mult; return mult + (multi ? `(${s})` : /^\d/.test(s) ? ' \\cdot ' + s : '\\,' + s); };
+  const pencilTex = pc => `${linTex(pc.L1, names)} = ${sideTex(pc.L2, 't')}`;
+  const fibreTex = (pc, p, q) => q === 0n ? `${linTex(pc.L2, names)} = 0` : p === 0n ? `${linTex(pc.L1, names)} = 0` : q === 1n ? `${linTex(pc.L1, names)} = ${sideTex(pc.L2, p.toString())}` : wt(pc.L2) === 1 && pc.L2[3] === 1n && shape === 'affine' ? `${linTex(pc.L1, names)} = ${p < 0n ? '-' : ''}\\tfrac{${babs(p)}}{${q}}` : `${sideTex(pc.L1, q.toString())} = ${sideTex(pc.L2, p.toString())}`;
+  const planeOf = (pc, p, q) => { const N = pc.L1.map((v, i) => q * v - p * pc.L2[i]); if (N.every(v => !v)) return null; const ker = kerZ([N]); const b2 = ker.find(v => dot4(pc.L2, v) !== 0n || dot4(pc.L1, v) !== 0n); return b2 ? [pc.base[0], pc.base[1], b2] : null; };
+
+  // 1. the generic fibre of each pencil
+  const counts = {}; let timedOut = false;
+  for (const pc of pencils) { if (late()) { timedOut = true; pc.type = pc.type || 'skipped'; continue; }
+    let best = null; for (const [p, q] of [[3n, 1n], [5n, 2n]]) { const B = planeOf(pc, p, q); if (!B) continue; let f = null; try { f = fibre(B, [], false); } catch (e) { f = null; } if (!f) continue; if (!best || (f.genus === 1 && best.genus !== 1)) best = f; if (best.genus === 1) break; }
+    pc.type = best ? best.type : 'other'; pc.genus = best ? best.genus : undefined; pc.e = best ? best.e : d; pc.baseMult = best ? best.base : 0;
+    counts[pc.type] = (counts[pc.type] || 0) + 1; }
+  // 2. scan fibres: genus-1 pencils first, then pencils of rational curves
+  const found = []; const stats = { fibres: 0, genus1: 0, withPoint: 0, torsionOnly: 0, rational: 0 };
+  const tKey = (p, q) => p + '/' + q;
+  const scan = (pc, maxFibres) => {
+    const ts = []; const seenT = new Set(); const addT = (p, q) => { if (!p && !q) return; const g = bgcd(p, q) || 1n; p /= g; q /= g; if (q < 0n) { p = -p; q = -q; } if (q === 0n) p = 1n; const k = tKey(p, q); if (!seenT.has(k)) { seenT.add(k); ts.push([p, q]); } };
+    // under constraints the known solutions say where to look; without them the simplest planes come first
+    if (hasCons) for (const X of seeds) addT(dot4(pc.L1, X), dot4(pc.L2, X));
+    const nSeed = ts.length; for (const [p, q] of RATS.slice(0, hasCons ? RATS.length : 24)) addT(p, q); addT(1n, 0n);
+    if (!hasCons) { for (const X of seeds) addT(dot4(pc.L1, X), dot4(pc.L2, X)); for (const [p, q] of RATS) addT(p, q); }
+    let nf = 0, hit = null;
+    for (let i = 0; i < ts.length && nf < maxFibres; i++) { if (late()) { timedOut = true; break; } const [p, q] = ts[i]; const B = planeOf(pc, p, q); if (!B) continue;
+      let f = null; try { f = fibre(B, seeds, true); } catch (e) { f = null; } nf++; stats.fibres++; if (!f) continue;
+      if (f.genus === 1 && f.type !== 'unknown') { stats.genus1++; if (f.points) stats.withPoint++; if (f.torsion) stats.torsionOnly++; }
+      const good = (f.infinite || f.family) && f.sols && (f.sols.length || f.free.length);
+      if (good) { const entry = { pencil: pencilTex(pc), fibre: fibreTex(pc, p, q), route: f.type, genus: f.genus, infinite: !!f.infinite, family: !!f.family, O: f.O || null, Pt: f.Pt || null, from: f.from || null, model: f.model || null, base: f.base, baseInf: shape === 'affine' && wt(pc.L2) === 1 && pc.L2[3] === 1n, e: f.e, sols: f.sols, free: f.free.slice(0, 6), strict: f.strict, generated: f.generated || f.tried, fromSeed: i < nSeed };
+        if (f.genus === 0) stats.rational++;
+        if (!hit || (entry.strict && !hit.strict) || (entry.infinite && !hit.infinite && !!entry.strict === !!hit.strict) || (!hit.strict && !entry.strict && entry.sols.length > hit.sols.length)) hit = entry;
+        if (hit.strict && hit.infinite) break; } }
+    if (hit) found.push(hit); return hit;
+  };
+  const ell = pencils.filter(pc => pc.genus === 1), rat = pencils.filter(pc => pc.genus === 0 && pc.type !== 'line');
+  const enough = () => found.filter(f => f.strict && f.infinite).length >= 2 || found.filter(f => f.strict).length >= 3;
+  for (const pc of ell) { if (late() || enough()) break; scan(pc, hasCons ? 40 : 14); }
+  if (!found.some(f => f.strict)) for (const pc of rat) { if (late() || enough()) break; scan(pc, hasCons ? 20 : 8); }
+  if (late()) timedOut = true;
+  const bySize = v => v.join('').length; for (const f of found) { f.sols.sort((a, b) => bySize(a) - bySize(b)); f.free.sort((a, b) => bySize(a) - bySize(b)); }
+  found.sort((a, b) => (b.strict ? 1 : 0) - (a.strict ? 1 : 0) || (b.infinite ? 1 : 0) - (a.infinite ? 1 : 0));
+  const best = found[0] || null;
+  const status = best && best.strict ? 'infinite' : best ? 'unconstrained' : stats.torsionOnly ? 'torsion' : stats.genus1 ? 'nopoint' : ell.length ? 'unscanned' : rat.length ? 'rational-nopoint' : 'nofibration';
+  return { applicable: true, shape, dim: 2, d, status, hasCons, timedOut, ms: Date.now() - tStart, nPencils: pencils.length, counts, ellPencils: ell.slice(0, 6).map(pc => ({ tex: pencilTex(pc), type: pc.type, base: shape === 'affine' && wt(pc.L2) === 1 && pc.L2[3] === 1n ? 0 : pc.baseMult })), nEll: ell.length, nRat: rat.length,
+    stats, found: found.slice(0, 4).map(f => Object.assign({}, f, { nSols: f.sols.length, sols: f.sols.slice(0, 40) })) };
+}
+
 /* ================= Public API ================= */
 return {
   // arithmetic
@@ -6436,7 +6716,7 @@ return {
   divSplit, subSolve, discSquare2, elimSolve, discQuartic, squareSqueeze, squareGapSystem, xLteFamily, squareValues, buildExpo, xVal, xVerify, lnTable: D => (LN_TABLE.get(BigInt(D)) || []).map(r => r.slice()), xOneVar, xKnown, xSquareSplit, xClassLocal, xSearch, xLocal, xPillai, xPillaiShape, xMordellPlan, xMordellSolve, xCatalan, xNotes, xCodeFor, xTex, xText,
   zeroDimSolve, sysOrderBound, ruleFind, ruleVerify, ruleSolve, binomialSolve, binomialSystem, famConstrain, famMember, famTex, tunnellCounts, nonCongruent, sqClass,
   mordellForms, cubicFormSplit, mordellFromForm, cubicDisc,
-  curveForm, smoothCheck, cubicAnalysis, cubicThird, cubicGroup, cubicWeierstrass, shTorsion, fEval, primT, cubicReport, weierTex, cubicSlices,
+  curveForm, smoothCheck, cubicAnalysis, cubicThird, cubicGroup, cubicWeierstrass, shTorsion, fEval, primT, cubicReport, weierTex, cubicSlices, fibrationFinder, fibrationShape,
 };
 }
 if (typeof module !== 'undefined') module.exports = makeEngine;
