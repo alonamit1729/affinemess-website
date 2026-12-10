@@ -59,4 +59,8 @@ const allVerified = (P, r) => r.found.every(f => f.sols.every(v => DE.verify(P, 
   const t = Date.now(); const [P, r] = run('a/(a^2+1) + b/(b^2+1) = c/(c^2+1)', 'Q', { positive: true }, { seeds: [['22/3', '28/75', '2/3']], timeMs: 3000 });
   ok(r.status === 'infinite' && allVerified(P, r) && Date.now() - t < 6000, 'seeded scan within the time limit');
 }
+{ // Dot, 2026-12-10: every plane section of y^2 = (x+z+1)^3 is rational; the screen's candidates must not be counted as genus 1
+  const [P, r] = run('y^2 = (x+z+1)^3', 'Q', { positive: true });
+  ok(r.status === 'infinite' && allVerified(P, r) && r.nEll > 0 && r.stats.fibres > 0 && r.stats.genus1 === 0 && r.found.every(f => !f.infinite), 'y^2=(x+z+1)^3: no genus-1 section confirmed, infinite through a rational section');
+}
 console.log(fails ? `${fails} FAILED` : 'ALL OK (fibrations)'); process.exit(fails ? 1 : 0);

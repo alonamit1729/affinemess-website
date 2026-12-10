@@ -6471,7 +6471,7 @@ function fibrationFinder(P, opts = {}) {
   if (!homog) { for (const [p, q] of [[1n, 1n], [2n, 1n], [1n, 2n], [0n, 1n], [-1n, 1n], [3n, 1n], [-2n, 1n]]) { if ((p < 0n && sign) || (!p && (C.positive || C.nonzero))) continue; for (let i = 0; i < n; i++) slices.push({ i, p, q, tex: `${varTex(P.vars[i])} = ${cTex(p, q)}` }); } }
   else { if (!(C.positive || C.nonzero)) for (let i = 0; i < n; i++) slices.push({ i, p: 0n, q: 1n, tex: `${varTex(P.vars[i])} = 0` });
     for (const [p, q] of [[1n, 1n], [-1n, 1n], [2n, 1n], [1n, 2n]]) { if ((p < 0n && sign) || (p === 1n && q === 1n && C.distinct)) continue; for (let j = 0; j < n; j++) for (let i = j + 1; i < n; i++) slices.push({ i, j, p, q, tex: q === 1n ? `${varTex(P.vars[i])} = ${p === 1n ? '' : p === -1n ? '-' : p}${varTex(P.vars[j])}` : `${q}${varTex(P.vars[i])} = ${p === 1n ? '' : p}${varTex(P.vars[j])}` }); } }
-  const rank = r => ({ infinite: 0, unconstrained: 1, torsion: 2, nopoint: 3, unscanned: 4, 'rational-nopoint': 5, nofibration: 6 })[r.status];
+  const rank = r => ({ infinite: 0, unconstrained: 1, torsion: 2, nopoint: 3, noconfirmed: 4, unscanned: 5, 'rational-nopoint': 6, nofibration: 7 })[r.status];
   let best = null, tried = 0, timedOut = false;
   for (const sl of slices) { const left = total - (Date.now() - tStart); if (left < 150) { timedOut = true; break; }
     const keep = [...Array(n).keys()].filter(q => q !== sl.i);
@@ -6696,7 +6696,7 @@ function fibrationCore(P, F4, d, shape, names, userOf, seeds, opts) {
   const bySize = v => v.join('').length; for (const f of found) { f.sols.sort((a, b) => bySize(a) - bySize(b)); f.free.sort((a, b) => bySize(a) - bySize(b)); }
   found.sort((a, b) => (b.strict ? 1 : 0) - (a.strict ? 1 : 0) || (b.infinite ? 1 : 0) - (a.infinite ? 1 : 0));
   const best = found[0] || null;
-  const status = best && best.strict ? 'infinite' : best ? 'unconstrained' : stats.torsionOnly ? 'torsion' : stats.genus1 ? 'nopoint' : ell.length ? 'unscanned' : rat.length ? 'rational-nopoint' : 'nofibration';
+  const status = best && best.strict ? 'infinite' : best ? 'unconstrained' : stats.torsionOnly ? 'torsion' : stats.genus1 ? 'nopoint' : ell.length && !stats.fibres ? 'unscanned' : ell.length ? 'noconfirmed' : rat.length ? 'rational-nopoint' : 'nofibration';
   return { applicable: true, shape, dim: 2, d, status, hasCons, timedOut, ms: Date.now() - tStart, nPencils: pencils.length, counts, ellPencils: ell.slice(0, 6).map(pc => ({ tex: pencilTex(pc), type: pc.type, base: shape === 'affine' && wt(pc.L2) === 1 && pc.L2[3] === 1n ? 0 : pc.baseMult })), nEll: ell.length, nRat: rat.length,
     stats, found: found.slice(0, 4).map(f => Object.assign({}, f, { nSols: f.sols.length, sols: f.sols.slice(0, 40) })) };
 }

@@ -8231,6 +8231,17 @@
    ],
    "d": "Q",
    "truth": "none"
+  },
+  {
+   "r": 24,
+   "eq": [
+    "y^2 = (x+z+1)^3"
+   ],
+   "d": "Q",
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite"
   }
  ],
  "regimes": {

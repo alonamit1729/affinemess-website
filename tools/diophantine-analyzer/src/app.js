@@ -1611,7 +1611,7 @@ function fibApply(P, o) {
 function fibCard() {
   const o = S.fib; if (!S.fibPending && !o) return '';
   const P = S.P, anyCons = Object.values(S.cons).some(Boolean);
-  const head = (b, label) => `<div class="card" data-x="fibration"><h4>Curves of genus 1 on the surface ${badge(b, label)}</h4>`;
+  const head = (b, label) => `<div class="card" data-x="fibration"><h4>Plane sections of the surface ${badge(b, label)}</h4>`;
   const intro = `<p>${richInline('A surface can be swept by a family of curves: one in each plane of a pencil such as $z = t$. If those curves have genus 1 (an elliptic fibration) and one of them has a rational point of infinite order, that single curve carries infinitely many rational points of the surface. This can prove that there are infinitely many solutions. It cannot prove that a list is complete.')}</p>`;
   const refs = `<ul class="refs">${['mazur77', 'silverman'].map(refItem).join('')}</ul>`;
   if (S.fibPending) return head('partial', 'working') + intro + '<p class="note">Looking for such curves…</p></div>';
@@ -1625,10 +1625,10 @@ function fibCard() {
   }
   const affine = o.shape !== 'proj';
   const types = o.counts || {}; const nHigh = (types.other || 0) + (types.double || 0);
-  const tried = `${o.slice ? `The equation defines a threefold, so it was first cut by a hyperplane (${o.slicesTried} tried); what follows is for $${o.slice}$. ` : ''}Tried: ${o.nPencils} pencils of planes $L_1 = t\\,L_2$, where $L_1, L_2$ are unknowns or sums and differences of two${affine ? ' (or the constant 1)' : ''}. ` +
-    (o.nEll ? `In ${o.nEll} of them the planes cut the surface in curves of genus 1${o.ellPencils.length ? `, for example ${o.ellPencils.slice(0, 3).map(p => `$${p.tex}$`).join(', ')}` : ''}${o.ellPencils.some(p => p.base) ? ' (after removing a line that lies on the surface and in every plane of the pencil)' : ''}. ` : 'In none of them do the planes cut the surface in curves of genus 1. ') +
-    (o.nRat ? `In ${o.nRat} the curves have genus 0. ` : '') + (nHigh ? `In ${o.nEll || o.nRat ? 'the other ' : 'all '}${nHigh} the curves have higher degree, and in general higher genus. ` : '') +
-    (o.stats.fibres ? `${o.stats.fibres} planes were examined one by one: ${o.stats.genus1} gave a curve of genus 1, ${o.stats.withPoint} of those with a rational point found${o.stats.torsionOnly ? `, ${o.stats.torsionOnly} with only points of finite order among those found` : ''}.` : '');
+  const tried = `${o.slice ? `The equation defines a threefold, so it was first cut by a hyperplane (${o.slicesTried} tried); what follows is for $${o.slice}$. ` : ''}Screened ${o.nPencils} pencils of planes $L_1 = t\\,L_2$, where $L_1, L_2$ are unknowns or sums and differences of two${affine ? ' (or the constant 1)' : ''}. The screen only looks at the shape of the section in two sample planes; it proves nothing about genus. ` +
+    (o.nEll ? `By that screen ${o.nEll} pencils are candidates for sections of genus 1 (a cubic, or a double cover branched at four points, has genus 1 only if it is smooth)${o.ellPencils.length ? `, for example ${o.ellPencils.slice(0, 3).map(p => `$${p.tex}$`).join(', ')}` : ''}${o.ellPencils.some(p => p.base) ? ' (after removing a line that lies on the surface and in every plane of the pencil)' : ''}. ` : 'By that screen no pencil is a candidate for sections of genus 1. ') +
+    (o.nRat ? `${o.nRat} ${o.nRat === 1 ? 'has' : 'have'} sections of genus 0. ` : '') + (nHigh ? `${o.nEll || o.nRat ? 'The other ' : 'All '}${nHigh} have sections of higher degree, and in general higher genus. ` : '') +
+    (o.stats.fibres ? `Examined ${o.stats.fibres} planes individually; confirmed ${o.stats.genus1} ${o.stats.genus1 === 1 ? 'section' : 'sections'} of genus 1${o.stats.genus1 ? `, ${o.stats.withPoint} of them with a rational point found${o.stats.torsionOnly ? `, ${o.stats.torsionOnly} with only points of finite order among those found` : ''}` : ''}${o.stats.rational ? `; ${o.stats.rational} of the sections examined turned out to be rational or reducible curves` : ''}.` : 'No plane was examined individually.');
   const late = o.timedOut ? ' The search stopped at its time limit; a longer Time limit gives it more time.' : '';
   const ex = (list, n = 4) => { const s = list.filter(fibShort).slice(0, n); return s.length ? s.map(v => `$${DE.solTex(v)}$`).join(', ') : list.length ? fibPt(list[0]) : ''; };
   let b = 'partial', label = 'nothing found', body = '';
@@ -1643,8 +1643,10 @@ function fibCard() {
     body = `<p>${richInline('**Nothing proven.** Curves of genus 1 with rational points were found, but every rational point found on them has finite order. That does not mean the curves have finitely many points: a point of infinite order may be too large for this search.')}</p>`; }
   else if (o.status === 'nopoint' || o.status === 'unscanned') { label = 'no rational point found';
     body = `<p>${richInline(o.status === 'unscanned' ? '**Nothing proven.** The time ran out before the curves of genus 1 could be examined.' : '**Nothing proven.** No rational point of small height was found on the curves of genus 1 examined, so there was nothing to start from.')}</p>`; }
+  else if (o.status === 'noconfirmed') { label = 'no section of genus 1';
+    body = `<p>${richInline('**Nothing proven.** The screen suggested pencils whose sections could have genus 1, but none of the planes examined gave a curve of genus 1: every section examined was singular (a rational or reducible curve), and none of those gave a family of solutions. Other planes of these pencils were not examined.')}</p>`; }
   else { label = 'no fibration found';
-    body = `<p>${richInline(`**Nothing found.** ${o.status === 'rational-nopoint' ? 'No rational point was found on the curves of genus 0 examined, and none of the pencils has curves of genus 1.' : 'None of these pencils has curves of genus 0 or 1.'} The surface may still have elliptic fibrations of another kind (by curves that are not plane sections of this sort); those are not tried.`)}</p>`; }
+    body = `<p>${richInline(`**Nothing found.** ${o.status === 'rational-nopoint' ? 'No rational point was found on the curves of genus 0 examined, and the screen found no pencil whose sections could have genus 1.' : 'The screen found no pencil whose sections could have genus 0 or 1.'} The surface may still have elliptic fibrations of another kind (by curves that are not plane sections of this sort); those are not tried.`)}</p>`; }
   return head(b, label) + intro + body + `<p class="note">${richInline(tried + late)}</p>` + (o.status === 'infinite' || o.status === 'unconstrained' ? refs : '') + '</div>';
 }
 // rational points on one quadratic equation (any number of variables), via the engine's quadricSolve

@@ -1257,7 +1257,7 @@ positive, nonzero and distinct are open conditions, so one point meeting them st
 positive) is surrounded by infinitely many. With no such point the result is "unconstrained": reported, no verdict.
 Over ℤ with a non-homogeneous equation the method is not used: a genus-1 curve has finitely many integer points.
 
-**The card** ("Curves of genus 1 on the surface", in Certificates & checks, `fibCard`) is shown whenever the method
+**The card** ("Plane sections of the surface", in Certificates & checks, `fibCard`; renamed 2026-12-10 after Dot's note: the pencil count is a quick screen by shape at two sample planes and proves nothing about genus, so the card reports "screened N pencils, examined K planes individually, confirmed G sections of genus 1"; on y^2 = (x+z+1)^3 the screen names 55 candidate pencils and G = 0, status `noconfirmed` when nothing else is found) is shown whenever the method
 was considered: found (with the plane, the minimal model when its numbers are small, the points A and B, the count of
 solutions generated); found but not under the constraints; only torsion points; no rational point; no fibration among
 the pencils (x⁴ + y⁴ + z⁴ = w⁴: Elkies's fibration is not a pencil of planes); not attempted, with the reason
