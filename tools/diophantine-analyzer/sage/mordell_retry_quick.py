@@ -2,6 +2,9 @@
 # curve whose generator is huge) and a short cap, so that the pass over ~10^4 failed curves takes about an hour.
 # Rank 0 and rank 1 are proved by the analytic rank (root number, L(1) or L'(1) nonzero; Gross-Zagier-Kolyvagin);
 # rank >= 2 needs matching ellrank bounds. A curve that is still not settled stays a fail.
+# AUDIT (2026-12-10): ellanalyticrank is numerical and E.saturation(...)[0] drops eclib's success flag, so the output
+# of this script is not yet a proof. Run mordell_audit_rank.py and mordell_audit_saturation.py on the merged table,
+# then mordell_audit_apply.py, which refuses any row without its certificate. See NOTES "Mordell table audit".
 #   CAP=25 NP=4 PART=0 python3 mordell_retry_quick.py shard0.jsonl,shard1.jsonl out.jsonl
 import sys, json, os, time
 from sage.all__sagemath_schemes import *
@@ -33,7 +36,7 @@ for k in ks:
             if ar >= 2 and not (l == h == ar): raise RuntimeError(f'rank bounds {l}..{h}, analytic {ar}')
             B = E.saturation([E(list(p)) for p in Ps])[0] if Ps else []
             if len(B) != ar: raise RuntimeError('generator not found' if ar == 1 else 'basis size mismatch')
-            method = 'analytic rank 1 + ellrank point' if ar == 1 else 'pari ellrank(4)'  # labels the page already explains
+            method = 'analytic rank 1 + ellrank point' if ar == 1 else 'pari ellrank(2)'
         ip = E.integral_points(mw_base=list(B))
         pts = sorted({(int(Q[0]), abs(int(Q[1]))) for Q in ip})
         for x, y in pts: assert y * y == x ** 3 + k

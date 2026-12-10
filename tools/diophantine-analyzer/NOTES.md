@@ -26,6 +26,7 @@ further. Every solution shown is re-verified with exact arithmetic.
 | `src/app.html` | Template (affine·mess am-kit look, light only). `/*__ENGINE__*/` and `/*__APP__*/` are filled by the build. |
 | `src/build.py` | `python3 src/build.py [out.html]` → `build/index.html` (git-ignored). Injects the newest `data/mordell*.json`. |
 | `data/mordell10000.json.gz` | Proven integral points, rank, torsion, generators of y² = x³ + k, 0 < \|k\| ≤ 10⁴ (Sage), except the curves listed under `fails` (rank not settled in time; the page falls back to search and cites Bennett–Ghadermarzi). Checked 2026-12-02 against von Känel–Matschke: ranks and integral points agree on every curve in both; brute force to \|x\| ≤ 10⁵ finds nothing missing. |
+| `data/lvalue-cert-mordell.json.gz` | L-value certificates for the 2,966 table rows whose rank rests on Gross–Zagier–Kolyvagin: `{k: [conductor, root number, terms summed, certified lower bound for \|L(E,1)\| or \|L'(E,1)\|]}`. A record, not loaded by the Analyzer. See "Mordell table audit". |
 | `data/ec/` | The small curve table (Cremona's tables, conductor below 10000): see "Curve database". The full one is the repo `affinemess-ecdata`. |
 | `data/mordell-ext/NN.json.gz` | Extension of the table to \|k\| ≤ 150,000: shard NN (00 to 13) holds 10⁴(NN+1) < \|k\| ≤ 10⁴(NN+2), same fields plus `fails`. Loaded on first use (`mtGet`): fetched on the site, inlined without generators in the artifact. See "Mordell table extension". |
 | `sage/` | Scripts that made the table: `mordell_table.py` (|k| ≤ 1000), `mordell_shard.py` (resumable shards), `mordell_retry.py` (curves where mwrank/ellrank failed: analytic rank 0/1 via Gross–Zagier–Kolyvagin, generator from ellrank or a Heegner point, per-curve time cap), `merge_compare.py` (merge, compare with v K–M). Need passagemath (pip: passagemath-schemes, -eclib, -pari). |
@@ -1030,7 +1031,8 @@ Alon's decision after Dot's audit: compute our own table rather than reuse the B
   `ellrank(2)`; rank ≥ 2 needs matching ellrank bounds). `sage/mordell_merge_ext.py` writes the shards and rechecks
   every point. Raw output (JSON lines) is kept in the project folder `analyzer/mordell100k/`, not in the repo.
 - **Result**: 171,246 curves settled (50,002 points with y ≥ 0), 8,754 not settled (4.9%; 8,515 of them have analytic
-  rank 1 and a generator too large for 2-descent to find, the rest are rank ≥ 2 with unequal bounds). The share grows
+  rank 1 and a generator too large for 2-descent to find; the other 239 have matching ellrank bounds r ≥ 2 but fewer
+  than r independent points were found, recorded as `basis size mismatch`). The share grows
   with |k|: 492 in the first shard, 1,312 in the last. The old retry script's Heegner-point step is hopeless at this
   size (PARI stack overflow at 1 GB on k = −10354), which is why the quick retry skips it. An unsettled curve behaves
   as before: search, the note "Sage could not settle the rank", and the Bennett–Ghadermarzi citation; Run in Sage is
@@ -1067,6 +1069,49 @@ Alon's decision after Dot's audit: compute our own table rather than reuse the B
   them is the Thue route Bennett and Ghadermarzi use (binary cubic forms of discriminant −108k, F(u, v) = 1 solved
   by PARI's `thue`), which needs no Mordell–Weil group. Extending to |k| ≤ 150,000 is the same run again (Alon asked,
   not urgent).
+
+## Mordell table audit (2026-12-10)
+
+Alon had the 10⁴ < |k| ≤ 10⁵ extension audited independently (ChatGPT; note and scripts in the project folder
+`analyzer/mordell-audit/`). It found no wrong list but showed that three links of the proof were not certified. All
+its claims were checked here and are right. What was done, for the whole table (|k| ≤ 150,000, the first 10⁴ included):
+
+- **Rank** (5,110 rows labelled "analytic rank", from PARI's `ellanalyticrank`, a numerical test with no error bound).
+  `sage/mordell_audit_rank.py`: for a rank 1 row, PARI `ellrank` seeded with the stored generator returns the upper
+  bound 1 on 2,144 of 2,211 rows, an algebraic proof (these rows are now labelled `pari`); the bound stays 3 on 67.
+  Those 67 and all 2,899 rank 0 rows have a certified nonzero L(E,1) or L'(E,1) (`sage/lvalue_cert.py`): exact
+  conductor, root number and a_n from PARI; the sum 2·Σ aₙ/n·qⁿ, q = exp(−2π/√N) (with E₁(2πn/√N) in place of qⁿ for
+  the derivative), in Arb ball arithmetic at 128 bits; tail after M terms at most 4q^(M+1)/(1−q) from |aₙ| ≤ 2n.
+  Smallest certified lower bound: 5.31; most terms: 9.1 million. Certificates: `data/lvalue-cert-mordell.json.gz`.
+  Gross–Zagier–Kolyvagin then gives the rank without any conjecture. The two rows of the Bremner–Macleod table with
+  "analytic rank 0" (N = 84, 122) were certified the same way (L(E,1) ≥ 3.82 and 4.26).
+- **Saturation**. `E.saturation(...)[0]` prints a warning and still returns points when eclib fails, and `E.gens()`
+  saturates only at primes below 1,000. `sage/mordell_audit_saturation.py` reruns eclib on the stored generators of
+  every positive-rank row with `max_prime=-1` and requires `ok`, index 1 and the stored rank: all 185,093 rows pass.
+- **Integral points**. Sage's `integral_points` has an open bug report (sagemath/sage#27015, Cremona 2019: 12 points
+  missed on 11 curves of his database, each just beyond a too-small bound on the Mordell–Weil coefficients; the fix,
+  PR 43044, is not merged). Rerunning Sage cannot rule this out, so the table was compared with the published
+  lists of Bennett and Ghadermarzi, who solved every |k| ≤ 10⁷ through Thue equations (`sage/mordell_bg_compare.py`;
+  Alon, 2026-12-10: compare only, their data is not used or stored in the repo). **All 283,993 settled rows
+  agree exactly**, except k = −10000, where their file has no row (it jumps from −9989 to −10007 at a seam) and the
+  table has the solution (25, ±75). So no point was missed, and every list but that one has an independent check.
+- **Labels and NOTES**: the 122 extension rows labelled `pari ellrank(4)` were computed at effort 2 and are now
+  `pari ellrank(2)`; the description of the 239 `basis size mismatch` failures above was wrong and is corrected.
+- **Unsettled curves** (`sage/mordell_unsettled_iso.py`): 220 more are settled, 199 with a generator carried over the
+  3-isogeny from E₍₋ₖ/₂₇₎ when 27 | k and that curve is a rank 1 row (label `3-isogeny generator`; the rank bound 1
+  is from ellrank and the saturation is strict, so the row does not depend on the source row being right), 21 by
+  ellrank seeded with searched points. All 220 agree with Bennett–Ghadermarzi. A wider search (`ellratpoints` to
+  height 20,000 on E_k and on E₍₋₂₇ₖ₎) found no further generator: 478 curves have rank bound 2 and one known point,
+  184 curves with |k| ≤ 10⁴ have rank 1 and no point found. Unsettled now: 185 with |k| ≤ 10⁴, 15,602 above.
+  Bennett–Ghadermarzi list solutions for 282 of these 15,787 curves and none for the rest; that is not shown.
+- **Order of work for any further extension**: `mordell_shard.py`, `mordell_retry_quick.py`, `mordell_merge_ext.py`,
+  then `mordell_audit_rank.py`, `mordell_audit_saturation.py`, `mordell_unsettled_iso.py`, `mordell_bg_compare.py`,
+  and `mordell_audit_apply.py`, which refuses to write a row that lacks its certificate.
+- **Still trusted, not proved here**: PARI's exact arithmetic and descent, eclib's saturation, Arb's enclosures,
+  and, for the completeness of each list, Sage's elliptic-logarithm routine together with the agreement with
+  Bennett–Ghadermarzi. A proof independent of both would be our own Thue solver (see "PARI/GP in the browser").
+- **In the Analyzer**: `methodText` (certified L-values, `pari ellrank…`, `3-isogeny generator`), `MORDELL_RELIES`
+  and the Mordell certificate now say what was certified and that the list matches Bennett–Ghadermarzi's.
 
 ## Scaled families and denominators (Dot's report, 2026-12-09)
 
