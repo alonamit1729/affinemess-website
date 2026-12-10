@@ -15,7 +15,7 @@ async function run(pg, eq, d) {
 }
 const chipInfo = `[...document.querySelectorAll('#solutions .sol')].map(e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e), bx = parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth), by = parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
   const glyphs = [...e.querySelectorAll('.katex .mord, .katex .mopen, .katex .mclose, .katex .frac-line, .longnums')].map(g => g.getBoundingClientRect()).filter(g => g.width > 0);
-  const card = e.closest('.card').getBoundingClientRect(), widest = Math.max(0, ...[...e.querySelectorAll('.katex-html > .base')].map(b => b.getBoundingClientRect().width));
+  const card = e.closest('#verdict').getBoundingClientRect(), widest = Math.max(0, ...[...e.querySelectorAll('.katex-html > .base')].map(b => b.getBoundingClientRect().width));
   return { vbar: Math.round(e.offsetWidth - e.clientWidth - bx), hbar: Math.round(e.offsetHeight - e.clientHeight - by), hscroll: e.scrollWidth > e.clientWidth + 1, oneTooWide: widest > e.clientWidth - 16,
     clipped: glyphs.some(g => g.top < r.top - 0.5 || g.bottom > r.bottom + 0.5), inCard: r.left >= card.left - 0.5 && r.right <= card.right + 0.5, oy: cs.overflowY, long: e.classList.contains('longsol') }; })`;
 (async () => {
@@ -26,7 +26,7 @@ const chipInfo = `[...document.querySelectorAll('#solutions .sol')].map(e => { c
     await run(pg, 'y^2=x^3+174', 'Q');
     const c = await pg.evaluate(chipInfo);
     check(c.length >= 3 && c.some((x, i) => i > 0), `${W}px: ${c.length} chips over Q`);
-    check(await pg.evaluate(`!!document.querySelector('#solutions > .card .sols')`), `${W}px: Solutions sit in a card`);
+    check(await pg.evaluate(`!!document.querySelector('#verdict > #solutions > .sols')`), `${W}px: Solutions sit in the Answer box`);
     check(c.every(x => x.vbar === 0 && x.hbar === 0), `${W}px: no scrollbar on any chip ${JSON.stringify(c.map(x => [x.vbar, x.hbar]))}`);
     check(c.every(x => !x.clipped), `${W}px: no fraction clipped`);
     check(c.every(x => x.inCard && !x.hscroll), `${W}px: every chip fits its card without scrolling`);

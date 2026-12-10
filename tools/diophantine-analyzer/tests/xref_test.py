@@ -43,7 +43,7 @@ async def framed(br, lines, d, cons):
     before = await pg.evaluate(snap); res = 'ok'
     k = await f.evaluate("document.querySelectorAll('#report a.xref').length")
     for i in range(k):
-        await f.evaluate('i => document.querySelectorAll("#report a.xref")[i].click()', i); await pg.wait_for_timeout(700)
+        await f.evaluate('i => document.querySelectorAll("#report a.xref")[i].click()', i); await pg.wait_for_timeout(1500)
         inner = await f.evaluate('''() => { const a = document.querySelector('.am-app'); return [scrollX, scrollY, document.documentElement.scrollTop, document.body.scrollTop, a ? a.scrollTop : 0, a ? a.scrollLeft : 0]; }''')
         after = await pg.evaluate(snap)
         if after != before or any(inner): res = f'link {i} moved the page: host {before} -> {after}, inside {inner}'; break

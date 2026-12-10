@@ -1286,3 +1286,36 @@ Tests: `tests/fibration_test.js` (node). Benchmark regime 24 (15 cases): 14 prov
   checks it (and that equations parse, tags are declared, titles are unique). 68 examples at the start; the 19 new ones were
   chosen among existing benchmark cases, so the benchmark did not change.
 - Tests reach examples through `__dio.examples()` and `__dio.example(i)`; tests/math_text_scan.py scans the drawer too.
+
+## The report's structure (2026-12-10, Alon: redesign for a structure users can follow)
+
+One order for every result, polynomial or exponential. The mockup Alon approved is in
+`/mnt/project-files/analyzer/results-redesign/` (project files, not this repo).
+
+- **Problem** (`#problem`): the equation as typed, then Unknowns / Domain / Constraints / Kind.
+- **1 Answer** (`#answer`; the box is `#verdict` with `#vhead`, `#general`, `#solutions`, `#rests`): a status label
+  (Settled / Partial / Open, a dot marker, never a filled box), one sentence, the general solution when there is one,
+  the solutions, then **What this rests on** (`restsRows`): one claim per row, tagged Proven, Proven cited, Cited,
+  Conditional, Searched, Not known. The main row carries `class="main"` and `data-label` (the old basis label; tests read it).
+- **2 How it was obtained** (`#checks`, `renderChecks` / `howHtml`): numbered steps in the order they happened (read,
+  kind, the argument, the method cards, catalog, search, verification), then **Not used** with a reason per method.
+  The existing cards are turned into steps by `cardToStep`: a card's `<h4>` is the step title, its badge the outcome
+  chip; a folded card, a body starting "Not needed:" / "Not available:" / "Not applicable:", or a badge "not attempted /
+  not run / not used" lands under Not used. So a new method only has to produce a card, as before.
+- **3 What you can do next** (`#next`: `renderOffers`, `renderElsewhere` → `codeOffer`, `renderClaudePanel`,
+  `renderKeep`, `renderContribute`): offers grouped Verify / Discover / Understand / Keep and contribute. Every offer
+  is `offer({ title, get, why, body })`: the title is the result the visitor gets, "You get" and "Why" are mandatory.
+  The code offer is never "compute elsewhere": its title depends on the state (confirm a settled answer, settle an
+  unsettled one, compute the rank, search further), "You get" is the engine's `about` text; each tool shows its
+  actions and keeps its code in a fold (`codeFold`; Copy reads it folded).
+- **About this kind of equation** (`#classes`): the classification cards, marked "the class, not your equation".
+  `placeClasses` moves it into the right column (`#rail`, under the picture) at 1400px and wider, to the end of the
+  report otherwise. Cross-references look in both (`xrefTarget`).
+
+Rules (Alon): a fact appears once (the count is in the headline, not again above the chips; source tags on chips only
+when the sources differ; "verified" is one row under What this rests on). A filled button is an action and every
+button in the report is filled; toggles keep the kit's look. A named work or algorithm is a link where it is named.
+Results from the Analyzer's own table of Mordell curves are "Proven" by the Analyzer (`v.table`, basis `verified`),
+with Bennett–Ghadermarzi as "also checked against"; the curve database stays cited. "Submit a solution (or a
+comment)" is on every result, exponential ones included (those are checked with `xVerify` and kept for the visit).
+`setHtml` re-renders a pane without closing the folds the visitor opened.

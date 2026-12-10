@@ -56,7 +56,7 @@ async def main():
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(URL); await pg.wait_for_timeout(1500)
         await pg.evaluate("window.__dio.load(['(x^3-y^3+x*y-y)/z=0'], 'Z', ['primitive'])"); s = await settle(pg)
-        txt = await pg.evaluate("document.querySelector('#checks').innerText")
+        txt = await pg.evaluate("document.querySelector('#report').innerText")
         check('(1, 1)' in s['t'] and '(0, 0, 1)' in s['t'] and '(0, 0, -1)' in s['t'], 'verdict names the family (1,1,z) and the exceptions (0,0,±1): ' + s['t'])
         check('(0, 0, 1)' in txt and 'Every solution is of one of these forms' in txt, 'general solution lists the exceptions')
         await pg.evaluate("window.__dio.load(['(x^3-y^3+x*y-2*x)/z=0'], 'Z', ['primitive'])"); s = await settle(pg)
@@ -82,7 +82,7 @@ async def main():
             c = await pg.evaluate('window.__dio.card()'); e = list(V.iter_errors(c)) if c else ['no card']
             cl = [x for x in (c or {}).get('claims', []) if x['kind'] == 'congruent-number']
             check(not e and cl and c['verdict']['basis'] == want, f"congruent card for {' ; '.join(eqs)}: basis {c and c['verdict']['basis']} (want {want}), schema errors {[getattr(x, 'message', x) for x in e[:2]]}")
-            if want == 'conditional': check('conditional on BSD' in await pg.evaluate("document.querySelector('#verdict').innerText"), 'the headline says conditional on BSD')
+            if want == 'conditional': check((lambda x: 'CONDITIONAL' in x.upper() and 'Birch–Swinnerton-Dyer' in x)(await pg.evaluate("document.querySelector('#rests').innerText")), 'What this rests on says the answer is conditional on BSD')
             with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as f: _j.dump(c, f)
             r = subprocess.run([sys.executable, os.path.join(here, '..', 'replay', 'replay_card.py'), f.name], capture_output=True, text=True)
             check(r.returncode == 0 and 'Tunnell' in r.stdout, f"replay of the congruent card for {' ; '.join(eqs)}: " + (r.stdout + r.stderr)[-300:])

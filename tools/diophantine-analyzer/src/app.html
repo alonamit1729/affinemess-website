@@ -254,6 +254,88 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
 .logentry .d { font-family:var(--mono); font-size:11.5px; color:var(--ink-faint); }
 .logentry .x { float:right; padding:3px 7px; font-size:9.5px; }
 .empty { color:var(--ink-faint); font-style:italic; font-size:15px; }
+
+/* ---- the report: problem, 1 Answer, 2 How it was obtained, 3 What you can do next; the class in the side column ---- */
+.rail { display:none; }
+.rail p, .rail li { max-width:72ch; }
+#problem .dom { display:block; margin-bottom:2px; }
+#problem .bigeq { font-size:clamp(24px, 2.6vw, 32px); padding:2px 0 8px; }
+.readas { display:flex; flex-wrap:wrap; gap:4px 22px; margin:2px 0 0; padding:0; list-style:none; font-size:15px; color:var(--ink-soft); }
+.readas li { max-width:none; }
+.readas b { font-family:var(--mono); font-weight:400; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); margin-right:6px; }
+.sec { margin:34px 0 8px; flex-wrap:wrap; gap:10px 12px; }
+.sec .n { font-family:var(--mono); font-size:10.5px; letter-spacing:.14em; color:var(--ink-faint); }
+.sec h2 { font-family:var(--serif); font-style:italic; font-weight:450; font-size:23px; line-height:1.2; margin:0; font-variation-settings:"opsz" 60, "SOFT" 60; }
+.scope { margin-left:auto; font-family:var(--mono); font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; padding:3px 7px; border-radius:2px; border:1px solid var(--ink); color:var(--ink); white-space:nowrap; }
+.scope.cls { border:1px dashed var(--ink-faint); color:var(--ink-soft); }
+#verdict { background:var(--paper-card); border:1px solid var(--line); border-radius:4px; padding:18px 20px; }
+#verdict:empty, #answer.off #verdict { display:none; }
+#verdict.plain { border-color:var(--line-soft); }
+.status { display:block; font-family:var(--mono); font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink); margin:0 0 4px; }
+.status::before, .tag::before { content:''; display:inline-block; width:9px; height:9px; margin-right:8px; border:1px solid var(--ink); border-radius:50%; }
+.status.settled::before, .tag.proven::before { background:var(--ink); }
+.status.partial, .tag.searched { color:var(--accent-deep); }
+.status.partial::before, .tag.searched::before { border-color:var(--accent); background:repeating-linear-gradient(45deg, var(--accent) 0 1.5px, transparent 1.5px 3px); }
+.status.open, .tag.unknown { color:var(--ink-faint); }
+.status.open::before, .tag.unknown::before { border-style:dashed; border-color:var(--ink-faint); }
+.tag.cited::before, .tag.conditional::before { background:linear-gradient(90deg, var(--ink) 50%, transparent 50%); }
+.say { display:block; font-size:22px; line-height:1.35; }
+.say i { color:var(--accent-deep); }
+#general:not(:empty) { margin:14px 0 4px; padding:12px 14px; background:var(--paper); border:1px solid var(--line-soft); border-radius:3px; overflow-x:auto; }
+#general > :last-child { margin-bottom:0; }
+#solutions:not(:empty) { margin-top:12px; }
+#solutions .note:first-child { margin-top:0; }
+h3.sub { font-family:var(--mono); font-weight:400; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); margin:20px 0 0; padding-top:14px; border-top:1px solid var(--line-soft); }
+.ledger { margin:4px 0 0; padding:0; list-style:none; }
+.ledger > li { display:grid; grid-template-columns:136px minmax(0, 1fr); gap:4px 16px; padding:11px 0; border-top:1px solid var(--line-soft); max-width:none; }
+.ledger > li:first-child { border-top:0; }
+.ledger > li:last-child { padding-bottom:0; }
+.tag { font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; padding:3px 0; color:var(--ink); }
+.ledger .claim { display:block; font-size:16.5px; }
+.ledger .how { display:block; font-size:14.5px; color:var(--ink-soft); margin-top:2px; }
+.ledger .how p { margin:0 0 6px; font-size:inherit; } .ledger .how p:last-child { margin:0; }
+.ledger .refs { margin-top:4px; }
+ol.hsteps { margin:0; padding:0; list-style:none; counter-reset:st; }
+ol.hsteps > li { counter-increment:st; display:grid; grid-template-columns:26px minmax(0, 1fr); gap:0 10px; padding:12px 0; border-top:1px solid var(--line-soft); max-width:none; }
+ol.hsteps > li:first-child { border-top:0; padding-top:2px; }
+ol.hsteps > li:last-child { padding-bottom:2px; }
+ol.hsteps > li::before { content:counter(st); font-family:var(--mono); font-size:11px; color:var(--ink-faint); padding-top:5px; }
+.hstep > h4 { font-family:var(--serif); font-style:italic; font-weight:450; font-size:17.5px; margin:0 0 4px; line-height:1.3; display:flex; gap:6px 10px; align-items:baseline; flex-wrap:wrap; }
+.hstep p { margin:0 0 8px; font-size:15.5px; } .hstep > :last-child { margin-bottom:0; }
+.hstep .facts { margin-top:6px; }
+.out, .hstep > h4 .badge { font-family:var(--mono); font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; border:1px solid var(--line); border-radius:2px; padding:2px 6px; color:var(--ink-soft); white-space:nowrap; font-style:normal; background:transparent; }
+ul.unused { margin:6px 0 0; padding:0; list-style:none; }
+ul.unused > li { font-size:15px; color:var(--ink-soft); padding:4px 0; max-width:none; }
+ul.unused > li > b { font-weight:450; font-style:italic; color:var(--ink); }
+ul.unused p { margin:4px 0 6px; font-size:15px; }
+ul.unused details > summary { display:inline; margin-left:6px; }
+h3.goal { font-family:var(--mono); font-weight:400; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); margin:18px 0 6px; }
+h3.goal span { text-transform:none; letter-spacing:0; font-family:var(--serif); font-style:italic; font-size:14px; margin-left:8px; }
+.act { border:1px solid var(--line-soft); border-radius:4px; background:var(--paper-card); padding:13px 16px; margin:0 0 8px; }
+.act > h3 { font-family:var(--serif); font-style:italic; font-weight:450; font-size:18.5px; line-height:1.3; margin:0 0 6px; }
+.act dl.gw { display:grid; grid-template-columns:76px minmax(0, 1fr); gap:3px 12px; margin:0 0 10px; font-size:15.5px; }
+.act dl.gw dt { font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-faint); padding-top:5px; }
+.act dl.gw dd { margin:0; max-width:68ch; }
+.act .btns { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.act .tool { padding-top:10px; margin-top:10px; border-top:1px solid var(--line-soft); }
+.act .tool:first-of-type { border-top:0; margin-top:0; padding-top:0; }
+.act .tool > .am-label { display:block; margin-bottom:6px; }
+/* in the report a filled button is an action, and every action is a filled button (toggles keep the kit's look) */
+#report .am-btn:not(.am-seg .am-btn) { color:var(--paper-card); background:var(--ink); border-color:var(--ink); text-decoration:none; display:inline-block; }
+#report .am-btn:not(.am-seg .am-btn):hover, #report .am-btn:not(.am-seg .am-btn):focus-visible { background:var(--accent-deep); border-color:var(--accent-deep); color:var(--paper-card); }
+#report .am-btn:disabled { opacity:.4; }
+.codefold { margin-top:6px; } .codefold > summary { cursor:pointer; font-size:14.5px; color:var(--ink-soft); } .codefold > pre { margin-top:6px; }
+.act .tool .note { margin:6px 0 0; } .act .form .btns { margin-top:8px; } .act > .note { margin:8px 0 0; }
+h3.sub .katex { text-transform:none; letter-spacing:0; margin-left:6px; }
+#solutions .sols { margin-top:8px; }
+.classbox { margin-top:34px; }
+.classbox .card { background:transparent; border-style:dashed; border-color:var(--line); }
+.classbox .clsnote { font-size:14.5px; color:var(--ink-soft); margin:0 0 8px; }
+@media (max-width:600px) {
+  .ledger > li { grid-template-columns:minmax(0,1fr); }
+  .act dl.gw { grid-template-columns:minmax(0,1fr); }
+  .scope { margin-left:0; }
+}
 @media (max-height:640px) and (min-width:900px) and (max-width:1399px) { /* short window (the site's viewer): the left column scrolls as a whole */
   .left { overflow-y:auto; }
   .editor { max-height:none; flex:none; overflow:visible; }
@@ -262,11 +344,14 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
 /* Shared affinemess breakpoints (CLAUDE.md, Applet layout): three panes above 1400px (inputs, results, chart),
    two at 900-1399px (inputs over chart, results), one column below 900px (inputs, results, then chart) */
 @media (min-width:1400px) {
-  .app { grid-template-columns:minmax(320px, 400px) minmax(0, 1fr) minmax(360px, 30%); grid-template-rows:minmax(0, 1fr); }
+  .app { grid-template-columns:minmax(320px, 400px) minmax(0, 1fr) minmax(380px, 30%); grid-template-rows:auto minmax(0, 1fr); }
   .left { display:contents; }
-  .editor { grid-column:1; grid-row:1; max-height:none; background:var(--paper); border-right:1px solid var(--line); }
-  .report { grid-column:2; grid-row:1; }
-  .plotwrap { grid-column:3; grid-row:1; border-top:0; border-left:1px solid var(--line); min-height:0; }
+  .editor { grid-column:1; grid-row:1 / 3; max-height:none; background:var(--paper); border-right:1px solid var(--line); }
+  .report { grid-column:2; grid-row:1 / 3; }
+  .plotwrap { grid-column:3; grid-row:1; border-top:0; border-left:1px solid var(--line); min-height:0; height:clamp(240px, 44vh, 560px); flex:none; }
+  .plotwrap.noplot { height:120px; }
+  .rail { display:block; grid-column:3; grid-row:2; overflow-y:auto; min-height:0; border-left:1px solid var(--line); border-top:1px solid var(--line); padding:18px 20px 40px; }
+  .rail .classbox { margin:0; } .rail .classbox > .sec:first-child { margin-top:0; }
 }
 @media (max-width:899px) {
   .am-stage { overflow-y:auto; }
@@ -313,14 +398,26 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
         </div>
       </div>
       <main class="report" id="report" aria-live="polite">
-        <section id="verdict"></section>
-        <section id="classes"></section>
-        <section id="checks"></section>
-        <section id="solutions"></section>
-        <section id="claude"></section>
-        <section id="elsewhere"></section>
-        <section id="contribute"></section>
+        <!-- The report: the problem as read, 1 Answer, 2 How it was obtained, 3 What you can do next. Background on the
+             class of equation (#classes) sits in the side column under the picture on wide windows, else at the end. -->
+        <section id="problem" aria-label="Problem"></section>
+        <section id="answer" aria-label="Answer">
+          <div id="answerHead"></div>
+          <div id="verdict"><div id="vhead"></div><div id="general"></div><div id="solutions"></div><div id="rests"></div></div>
+        </section>
+        <section id="checks" aria-label="How it was obtained"></section>
+        <section id="next" aria-label="What you can do next">
+          <div id="nextHead"></div>
+          <div id="offersA"></div>
+          <div id="elsewhere"></div>
+          <div id="offersB"></div>
+          <div id="claude"></div>
+          <div id="keep"></div>
+          <div id="contribute"></div>
+        </section>
+        <section id="classes" class="classbox" aria-label="About this kind of equation"></section>
       </main>
+      <aside class="rail" id="rail" aria-label="About this kind of equation"></aside>
     </div>
 
     <aside class="am-about" id="logpane" aria-hidden="true">
@@ -355,6 +452,8 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
       <p>Type a polynomial equation (or a system) and choose whether you want <em>integer</em> or <em>rational</em> solutions. The Analyzer normalizes the equation, classifies it, looks for local obstructions, runs exact searches and, where a complete algorithm exists, solves it outright.<span data-claude-only> Then you can ask Claude to go further.</span></p>
       <h3>What counts as an answer</h3>
       <p>Every solution the Analyzer shows has been substituted back into the equations with exact integer arithmetic, whoever proposed it: the search, a published table, <span data-claude-only>Claude, </span>or you. A "no solutions" verdict comes with a certificate: a modulus with no solutions, an empty real locus, or a finite region enumerated completely. When the Analyzer only searched, it says how far.</p>
+      <h3>Reading the report</h3>
+      <p>Every report has the same three parts. <em>Answer</em> gives the status (settled, partial or open), one sentence, the solutions, and under <em>What this rests on</em> one line per claim, marked Proven, Proven and cited, Cited, Conditional, Searched or Not known. <em>How it was obtained</em> lists the steps in the order they happened, and under <em>Not used</em> the methods that were skipped, each with the reason. <em>What you can do next</em> offers actions, each saying what you get and why it is offered: code that confirms a settled answer, code or more time that may settle an unsettled one, an explanation, a record to keep. Background on the kind of equation, which is not about your equation in particular, is kept apart under <em>About this kind of equation</em>.</p>
       <h3>Scope</h3>
       <p>Polynomial Diophantine equations, and single exponential equations such as 2<sup>n</sup> − 7 = x<sup>2</sup> or 3<sup>x</sup> − 2<sup>y</sup> = 1, where a variable in an exponent ranges over the nonnegative integers (over ℤ only). No factorials, no variables restricted to primes. Fractions are allowed; the Analyzer clears denominators and remembers which values are excluded.</p>
       <h3>Typing</h3>

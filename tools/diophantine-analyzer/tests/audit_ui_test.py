@@ -31,7 +31,7 @@ async def main():
                     await pg.wait_for_timeout(800); s2 = await pg.evaluate('window.__dio.state()')
                     if (s2['t'], s2['n'], s2['busy']) == (s['t'], s['n'], s['busy']): break
                 await pg.wait_for_timeout(400)
-            s = await pg.evaluate('window.__dio.state()'); s['text'] = await pg.evaluate("document.querySelector('#verdict').innerText"); s['sec'] = time.time() - t0
+            s = await pg.evaluate('window.__dio.state()'); s['text'] = await pg.evaluate("document.querySelector('#report').innerText"); s['sec'] = time.time() - t0
             return s
         s = await run(['(x^7-1)/(x-1)=y^5-1'])
         check(s['t'] and not s['t'].startswith('Analyzing') and s['sec'] < 20, f"1: the IMO 2006 N5 input returns a verdict (got {s['t']!r} after {s['sec']:.1f} s)")

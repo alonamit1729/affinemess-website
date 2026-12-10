@@ -16,8 +16,8 @@ async def solve(pg, eq, d='Z', cons=(), limit=60):
         s = await pg.evaluate('window.__dio.state()')
         if not s['busy'] and not (s['t'] or '').startswith(('Searching', 'Solving', 'Analyzing')): break
         await pg.wait_for_timeout(300)
-    s['label'] = await pg.evaluate("(() => { const b = document.querySelector('.vline .basis'); return b ? b.textContent : '' })()")
-    s['checks'] = await pg.inner_text('#checks'); return s
+    s['label'] = await pg.evaluate("(() => { const b = document.querySelector('#rests li.main'); return b ? b.dataset.label : '' })()")
+    s['checks'] = await pg.inner_text('#checks') + '\n' + await pg.inner_text('#next'); return s
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])

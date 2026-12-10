@@ -26,7 +26,7 @@ async def main():
         msg, out = await run_gp(pg)
         ok('SOLUTIONS [[-1, -1], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 1], [3, -5], [3, 5], [5, -11], [5, 11], [56, -419], [56, 419]]' in out, 'y^2 = x^3 - x + 1: the 12 integral points')
         ok('PROBLEM ' in out and 'Certified' in msg, 'the output names the problem and is certified: ' + msg)
-        after = await pg.inner_text('#verdict')
+        after = await pg.inner_text('#verdict') + await pg.inner_text('#checks')
         ok(await pg.evaluate('window.__dio.cert()') and 'PARI' in after, 'verdict relies on the PARI computation: ' + after[:160].replace('\n', ' '))
         # Mordell beyond the table
         await analyze(pg, 'y^2 = x^3 + 20001'); msg, out = await run_gp(pg)

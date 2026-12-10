@@ -254,6 +254,88 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
 .logentry .d { font-family:var(--mono); font-size:11.5px; color:var(--ink-faint); }
 .logentry .x { float:right; padding:3px 7px; font-size:9.5px; }
 .empty { color:var(--ink-faint); font-style:italic; font-size:15px; }
+
+/* ---- the report: problem, 1 Answer, 2 How it was obtained, 3 What you can do next; the class in the side column ---- */
+.rail { display:none; }
+.rail p, .rail li { max-width:72ch; }
+#problem .dom { display:block; margin-bottom:2px; }
+#problem .bigeq { font-size:clamp(24px, 2.6vw, 32px); padding:2px 0 8px; }
+.readas { display:flex; flex-wrap:wrap; gap:4px 22px; margin:2px 0 0; padding:0; list-style:none; font-size:15px; color:var(--ink-soft); }
+.readas li { max-width:none; }
+.readas b { font-family:var(--mono); font-weight:400; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); margin-right:6px; }
+.sec { margin:34px 0 8px; flex-wrap:wrap; gap:10px 12px; }
+.sec .n { font-family:var(--mono); font-size:10.5px; letter-spacing:.14em; color:var(--ink-faint); }
+.sec h2 { font-family:var(--serif); font-style:italic; font-weight:450; font-size:23px; line-height:1.2; margin:0; font-variation-settings:"opsz" 60, "SOFT" 60; }
+.scope { margin-left:auto; font-family:var(--mono); font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; padding:3px 7px; border-radius:2px; border:1px solid var(--ink); color:var(--ink); white-space:nowrap; }
+.scope.cls { border:1px dashed var(--ink-faint); color:var(--ink-soft); }
+#verdict { background:var(--paper-card); border:1px solid var(--line); border-radius:4px; padding:18px 20px; }
+#verdict:empty, #answer.off #verdict { display:none; }
+#verdict.plain { border-color:var(--line-soft); }
+.status { display:block; font-family:var(--mono); font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink); margin:0 0 4px; }
+.status::before, .tag::before { content:''; display:inline-block; width:9px; height:9px; margin-right:8px; border:1px solid var(--ink); border-radius:50%; }
+.status.settled::before, .tag.proven::before { background:var(--ink); }
+.status.partial, .tag.searched { color:var(--accent-deep); }
+.status.partial::before, .tag.searched::before { border-color:var(--accent); background:repeating-linear-gradient(45deg, var(--accent) 0 1.5px, transparent 1.5px 3px); }
+.status.open, .tag.unknown { color:var(--ink-faint); }
+.status.open::before, .tag.unknown::before { border-style:dashed; border-color:var(--ink-faint); }
+.tag.cited::before, .tag.conditional::before { background:linear-gradient(90deg, var(--ink) 50%, transparent 50%); }
+.say { display:block; font-size:22px; line-height:1.35; }
+.say i { color:var(--accent-deep); }
+#general:not(:empty) { margin:14px 0 4px; padding:12px 14px; background:var(--paper); border:1px solid var(--line-soft); border-radius:3px; overflow-x:auto; }
+#general > :last-child { margin-bottom:0; }
+#solutions:not(:empty) { margin-top:12px; }
+#solutions .note:first-child { margin-top:0; }
+h3.sub { font-family:var(--mono); font-weight:400; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); margin:20px 0 0; padding-top:14px; border-top:1px solid var(--line-soft); }
+.ledger { margin:4px 0 0; padding:0; list-style:none; }
+.ledger > li { display:grid; grid-template-columns:136px minmax(0, 1fr); gap:4px 16px; padding:11px 0; border-top:1px solid var(--line-soft); max-width:none; }
+.ledger > li:first-child { border-top:0; }
+.ledger > li:last-child { padding-bottom:0; }
+.tag { font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; padding:3px 0; color:var(--ink); }
+.ledger .claim { display:block; font-size:16.5px; }
+.ledger .how { display:block; font-size:14.5px; color:var(--ink-soft); margin-top:2px; }
+.ledger .how p { margin:0 0 6px; font-size:inherit; } .ledger .how p:last-child { margin:0; }
+.ledger .refs { margin-top:4px; }
+ol.hsteps { margin:0; padding:0; list-style:none; counter-reset:st; }
+ol.hsteps > li { counter-increment:st; display:grid; grid-template-columns:26px minmax(0, 1fr); gap:0 10px; padding:12px 0; border-top:1px solid var(--line-soft); max-width:none; }
+ol.hsteps > li:first-child { border-top:0; padding-top:2px; }
+ol.hsteps > li:last-child { padding-bottom:2px; }
+ol.hsteps > li::before { content:counter(st); font-family:var(--mono); font-size:11px; color:var(--ink-faint); padding-top:5px; }
+.hstep > h4 { font-family:var(--serif); font-style:italic; font-weight:450; font-size:17.5px; margin:0 0 4px; line-height:1.3; display:flex; gap:6px 10px; align-items:baseline; flex-wrap:wrap; }
+.hstep p { margin:0 0 8px; font-size:15.5px; } .hstep > :last-child { margin-bottom:0; }
+.hstep .facts { margin-top:6px; }
+.out, .hstep > h4 .badge { font-family:var(--mono); font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; border:1px solid var(--line); border-radius:2px; padding:2px 6px; color:var(--ink-soft); white-space:nowrap; font-style:normal; background:transparent; }
+ul.unused { margin:6px 0 0; padding:0; list-style:none; }
+ul.unused > li { font-size:15px; color:var(--ink-soft); padding:4px 0; max-width:none; }
+ul.unused > li > b { font-weight:450; font-style:italic; color:var(--ink); }
+ul.unused p { margin:4px 0 6px; font-size:15px; }
+ul.unused details > summary { display:inline; margin-left:6px; }
+h3.goal { font-family:var(--mono); font-weight:400; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); margin:18px 0 6px; }
+h3.goal span { text-transform:none; letter-spacing:0; font-family:var(--serif); font-style:italic; font-size:14px; margin-left:8px; }
+.act { border:1px solid var(--line-soft); border-radius:4px; background:var(--paper-card); padding:13px 16px; margin:0 0 8px; }
+.act > h3 { font-family:var(--serif); font-style:italic; font-weight:450; font-size:18.5px; line-height:1.3; margin:0 0 6px; }
+.act dl.gw { display:grid; grid-template-columns:76px minmax(0, 1fr); gap:3px 12px; margin:0 0 10px; font-size:15.5px; }
+.act dl.gw dt { font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-faint); padding-top:5px; }
+.act dl.gw dd { margin:0; max-width:68ch; }
+.act .btns { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.act .tool { padding-top:10px; margin-top:10px; border-top:1px solid var(--line-soft); }
+.act .tool:first-of-type { border-top:0; margin-top:0; padding-top:0; }
+.act .tool > .am-label { display:block; margin-bottom:6px; }
+/* in the report a filled button is an action, and every action is a filled button (toggles keep the kit's look) */
+#report .am-btn:not(.am-seg .am-btn) { color:var(--paper-card); background:var(--ink); border-color:var(--ink); text-decoration:none; display:inline-block; }
+#report .am-btn:not(.am-seg .am-btn):hover, #report .am-btn:not(.am-seg .am-btn):focus-visible { background:var(--accent-deep); border-color:var(--accent-deep); color:var(--paper-card); }
+#report .am-btn:disabled { opacity:.4; }
+.codefold { margin-top:6px; } .codefold > summary { cursor:pointer; font-size:14.5px; color:var(--ink-soft); } .codefold > pre { margin-top:6px; }
+.act .tool .note { margin:6px 0 0; } .act .form .btns { margin-top:8px; } .act > .note { margin:8px 0 0; }
+h3.sub .katex { text-transform:none; letter-spacing:0; margin-left:6px; }
+#solutions .sols { margin-top:8px; }
+.classbox { margin-top:34px; }
+.classbox .card { background:transparent; border-style:dashed; border-color:var(--line); }
+.classbox .clsnote { font-size:14.5px; color:var(--ink-soft); margin:0 0 8px; }
+@media (max-width:600px) {
+  .ledger > li { grid-template-columns:minmax(0,1fr); }
+  .act dl.gw { grid-template-columns:minmax(0,1fr); }
+  .scope { margin-left:0; }
+}
 @media (max-height:640px) and (min-width:900px) and (max-width:1399px) { /* short window (the site's viewer): the left column scrolls as a whole */
   .left { overflow-y:auto; }
   .editor { max-height:none; flex:none; overflow:visible; }
@@ -262,11 +344,14 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
 /* Shared affinemess breakpoints (CLAUDE.md, Applet layout): three panes above 1400px (inputs, results, chart),
    two at 900-1399px (inputs over chart, results), one column below 900px (inputs, results, then chart) */
 @media (min-width:1400px) {
-  .app { grid-template-columns:minmax(320px, 400px) minmax(0, 1fr) minmax(360px, 30%); grid-template-rows:minmax(0, 1fr); }
+  .app { grid-template-columns:minmax(320px, 400px) minmax(0, 1fr) minmax(380px, 30%); grid-template-rows:auto minmax(0, 1fr); }
   .left { display:contents; }
-  .editor { grid-column:1; grid-row:1; max-height:none; background:var(--paper); border-right:1px solid var(--line); }
-  .report { grid-column:2; grid-row:1; }
-  .plotwrap { grid-column:3; grid-row:1; border-top:0; border-left:1px solid var(--line); min-height:0; }
+  .editor { grid-column:1; grid-row:1 / 3; max-height:none; background:var(--paper); border-right:1px solid var(--line); }
+  .report { grid-column:2; grid-row:1 / 3; }
+  .plotwrap { grid-column:3; grid-row:1; border-top:0; border-left:1px solid var(--line); min-height:0; height:clamp(240px, 44vh, 560px); flex:none; }
+  .plotwrap.noplot { height:120px; }
+  .rail { display:block; grid-column:3; grid-row:2; overflow-y:auto; min-height:0; border-left:1px solid var(--line); border-top:1px solid var(--line); padding:18px 20px 40px; }
+  .rail .classbox { margin:0; } .rail .classbox > .sec:first-child { margin-top:0; }
 }
 @media (max-width:899px) {
   .am-stage { overflow-y:auto; }
@@ -313,14 +398,26 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
         </div>
       </div>
       <main class="report" id="report" aria-live="polite">
-        <section id="verdict"></section>
-        <section id="classes"></section>
-        <section id="checks"></section>
-        <section id="solutions"></section>
-        <section id="claude"></section>
-        <section id="elsewhere"></section>
-        <section id="contribute"></section>
+        <!-- The report: the problem as read, 1 Answer, 2 How it was obtained, 3 What you can do next. Background on the
+             class of equation (#classes) sits in the side column under the picture on wide windows, else at the end. -->
+        <section id="problem" aria-label="Problem"></section>
+        <section id="answer" aria-label="Answer">
+          <div id="answerHead"></div>
+          <div id="verdict"><div id="vhead"></div><div id="general"></div><div id="solutions"></div><div id="rests"></div></div>
+        </section>
+        <section id="checks" aria-label="How it was obtained"></section>
+        <section id="next" aria-label="What you can do next">
+          <div id="nextHead"></div>
+          <div id="offersA"></div>
+          <div id="elsewhere"></div>
+          <div id="offersB"></div>
+          <div id="claude"></div>
+          <div id="keep"></div>
+          <div id="contribute"></div>
+        </section>
+        <section id="classes" class="classbox" aria-label="About this kind of equation"></section>
       </main>
+      <aside class="rail" id="rail" aria-label="About this kind of equation"></aside>
     </div>
 
     <aside class="am-about" id="logpane" aria-hidden="true">
@@ -351,10 +448,12 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
     <aside class="am-about" id="am-about" aria-hidden="true">
       <button class="am-btn am-close">Close</button>
       <h2>Diophantine Analyzer</h2>
-      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-10 · 8c66e4</p>
+      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-10 · 973883</p>
       <p>Type a polynomial equation (or a system) and choose whether you want <em>integer</em> or <em>rational</em> solutions. The Analyzer normalizes the equation, classifies it, looks for local obstructions, runs exact searches and, where a complete algorithm exists, solves it outright.<span data-claude-only> Then you can ask Claude to go further.</span></p>
       <h3>What counts as an answer</h3>
       <p>Every solution the Analyzer shows has been substituted back into the equations with exact integer arithmetic, whoever proposed it: the search, a published table, <span data-claude-only>Claude, </span>or you. A "no solutions" verdict comes with a certificate: a modulus with no solutions, an empty real locus, or a finite region enumerated completely. When the Analyzer only searched, it says how far.</p>
+      <h3>Reading the report</h3>
+      <p>Every report has the same three parts. <em>Answer</em> gives the status (settled, partial or open), one sentence, the solutions, and under <em>What this rests on</em> one line per claim, marked Proven, Proven and cited, Cited, Conditional, Searched or Not known. <em>How it was obtained</em> lists the steps in the order they happened, and under <em>Not used</em> the methods that were skipped, each with the reason. <em>What you can do next</em> offers actions, each saying what you get and why it is offered: code that confirms a settled answer, code or more time that may settle an unsettled one, an explanation, a record to keep. Background on the kind of equation, which is not about your equation in particular, is kept apart under <em>About this kind of equation</em>.</p>
       <h3>Scope</h3>
       <p>Polynomial Diophantine equations, and single exponential equations such as 2<sup>n</sup> − 7 = x<sup>2</sup> or 3<sup>x</sup> − 2<sup>y</sup> = 1, where a variable in an exponent ranges over the nonnegative integers (over ℤ only). No factorials, no variables restricted to primes. Fractions are allowed; the Analyzer clears denominators and remembers which values are excluded.</p>
       <h3>Typing</h3>
@@ -3223,7 +3322,7 @@ function classify(P) {
       const kind = chi > 1 + 1e-12 ? 'spherical' : Math.abs(chi - 1) < 1e-12 ? 'Euclidean' : 'hyperbolic';
       const G = P.domain === 'Z' ? gfShape(P) : null, st = G ? gfStatus(...G.sig) : null;
       const stText = !st ? '' : st.kind !== 'hyperbolic' ? '' : st.solved ? ` For coefficients 1 this signature is solved: the survey of Ratcliffe–Grechuk lists it under ${st.row}${st.grh ? ' (the proof assumes GRH)' : ''}, so the primitive solutions are exactly the known ones (their Table 1.2 lists the ten known primitive solutions with 1/p + 1/q + 1/r < 1).` : ` For coefficients 1 this signature is not among the solved cases in the survey of Ratcliffe–Grechuk.${st.beal ? ' All exponents are at least 3, so the Beal conjecture predicts no primitive solution with xyz ≠ 0.' : ''}`;
-      add({ id: 'genfermat', title: `Generalized Fermat equation, signature ${sig}`, status: kind === 'hyperbolic' ? 'finite' : 'partial', data: G ? { sig: G.sig, status: st } : null, refs: ['darmongranville', 'bennettfermat', ...(st ? ['ratcliffegrechuk'] : []), ...(kind === 'spherical' ? ['beukers98'] : [])], text: `Ax^p + By^q = Cz^r with 1/p + 1/q + 1/r = ${chi.toFixed(4)}: the ${kind} case. ` + (kind === 'hyperbolic' ? 'Darmon–Granville (1995): finitely many primitive solutions (gcd 1). Each signature needs its own proof — the modular method, descent, Chabauty.' : kind === 'Euclidean' ? 'Primitive solutions correspond to rational points on elliptic curves: (2,3,6), (2,4,4), (3,3,3).' : 'Primitive solutions come in finitely many polynomial parametric families (Beukers).') + stText });
+      add({ id: 'genfermat', title: `Generalized Fermat equation, signature ${sig}`, status: kind === 'hyperbolic' ? 'finite' : 'partial', data: G ? { sig: G.sig, status: st } : null, refs: ['darmongranville', 'bennettfermat', ...(st ? ['ratcliffegrechuk'] : []), ...(kind === 'spherical' ? ['beukers98'] : [])], text: `Ax^p + By^q = Cz^r with 1/p + 1/q + 1/r = ${(() => { const den = ex.reduce((m, e) => m * e, 1), num = ex.reduce((t, e) => t + den / e, 0); const g = (function gc(u, v) { return v ? gc(v, u % v) : u; })(num, den); return den / g === 1 ? String(num / g) : `${num / g}/${den / g}`; })()}: the ${kind} case. ` + (kind === 'hyperbolic' ? 'Darmon–Granville (1995): finitely many primitive solutions (gcd 1). Each signature needs its own proof — the modular method, descent, Chabauty.' : kind === 'Euclidean' ? 'Primitive solutions correspond to rational points on elliptic curves: (2,3,6), (2,4,4), (3,3,3).' : 'Primitive solutions come in finitely many polynomial parametric families (Beukers).') + stText });
     }
   }
   // equal sums of like powers
@@ -7593,11 +7692,11 @@ const REFS = {
 $('#biblio').innerHTML = Object.values(REFS).map(r => `<li>${mathText(r.c)} ${httpsLink(r.u)}</li>`).join('');
 /* ---------------- glossary: one source for the ⓘ popovers, the About drawer's Glossary and the verdict tags ---------------- */
 const GLOSSARY = {
-  'basis-verified': { t: 'Proven by the Analyzer', tag: 'proven by the Analyzer', x: 'The Analyzer proved the verdict itself: each listed solution was checked exactly, and the argument that there are no others (a congruence, a certificate, a complete algorithm) ran in the Analyzer, in exact arithmetic. The proof card records every step. With “(PARI thue, unconditional)” the complete algorithm was PARI/GP’s Thue solver, which the Analyzer runs in your browser; see the longer note in About.' },
-  'basis-cited': { t: 'Relies on cited results', tag: 'relies on cited results', x: 'Proven, but not end to end by the Analyzer: the verdict rests on a published proof or an outside computation, named under the verdict (a paper, the Grechuk–Go classification reports, a Sage table). The Analyzer checks what it can, such as the listed solutions, and names the source, but does not redo the proof.' },
-  'basis-conditional': { t: 'Conditional on BSD', tag: 'conditional on BSD', x: 'Not proven: the verdict follows from the Birch–Swinnerton-Dyer conjecture, which is widely believed and checked in many cases but open. Here it is the congruent number criterion: Tunnell\'s counts are equal (or $n \\equiv 5, 6, 7 \\pmod 8$), which makes $n$ congruent if BSD holds.' },
+  'basis-verified': { t: 'Proven', tag: 'proven by the Analyzer', x: 'The Analyzer proved the verdict itself: each listed solution was checked exactly, and the argument that there are no others (a congruence, a certificate, a complete algorithm) ran in the Analyzer, in exact arithmetic. The table of Mordell curves that the Analyzer carries, computed in Sage, counts as its own computation. The proof card records every step. With “(PARI thue, unconditional)” the complete algorithm was PARI/GP’s Thue solver, which the Analyzer runs in your browser; see the longer note in About.' },
+  'basis-cited': { t: 'Proven, cited', tag: 'relies on cited results', x: 'Proven, but not end to end by the Analyzer: the verdict rests on a published proof or an outside computation, named under What this rests on (a paper, the Grechuk–Go classification reports, the elliptic-curve database). The Analyzer checks what it can, such as the listed solutions, and names the source, but does not redo the proof.' },
+  'basis-conditional': { t: 'Conditional', tag: 'conditional on BSD', x: 'Not proven: the verdict follows from the Birch–Swinnerton-Dyer conjecture, which is widely believed and checked in many cases but open. Here it is the congruent number criterion: Tunnell\'s counts are equal (or $n \\equiv 5, 6, 7 \\pmod 8$), which makes $n$ congruent if BSD holds.' },
   congruent: { t: 'Congruent numbers', x: 'A positive rational $n$ is congruent if it is the area of a right triangle with rational sides, as $6$ is for $3, 4, 5$. Equivalently $y^2 = x^3 - n^2x$ has a rational point with $y \\ne 0$, or $x^2 - n$, $x^2$, $x^2 + n$ are all rational squares. Tunnell\'s theorem decides it, one direction assuming BSD.' },
-  'basis-searched': { t: 'Not proven: searched up to a bound', tag: 'searched up to a bound', x: 'No proof. The Analyzer searched for solutions up to a bound. Every solution shown is real, but "no more found" only covers the range searched; larger solutions may exist.' },
+  'basis-searched': { t: 'Searched', tag: 'searched up to a bound', x: 'No proof. The Analyzer searched for solutions up to a bound. Every solution shown is real, but "no more found" only covers the range searched; larger solutions may exist.' },
   'proof-card': { t: 'Proof card', x: 'A JSON file recording this verdict: the equation, domain and constraints as analyzed, the solutions, and each claim with what it rests on. The script replay_card.py (Python 3 and SymPy) re-checks every claim on its own: `python3 replay_card.py card.json`. Cited and searched claims are labelled as such; the format is specified here.' },
   domain: { t: 'Integers or rationals', x: 'Solve in integers ($\\mathbb{Z}$) or in rationals ($\\mathbb{Q}$). The answers can differ sharply: $y^2 = x^3 - 2$ has only the integer solutions $(3, \\pm 5)$ but infinitely many rational ones, and $x^2 + y^2 = 3$ has no rational solution at all.' },
   constraints: { t: 'Constraints', x: 'Restrict which solutions count: Positive (every variable > 0), ≥ 0, ≠ 0, Distinct (no two variables equal) and gcd = 1 (the variables share no common factor). The verdict, the solution list and the proof card all respect the constraints in force when you pressed Analyze.' },
@@ -7609,8 +7708,8 @@ const GLOSSARY = {
 const GLOSSARY_MORE = {
   'basis-conditional': '"Conditional on BSD" means the verdict is what the Birch–Swinnerton-Dyer conjecture predicts, and the Analyzer says so instead of calling it proven. BSD relates the rank of an elliptic curve to the order of vanishing of its L-function at $s = 1$; it is one of the Millennium Prize problems, proved in many special cases (rank 0 and 1, by Gross–Zagier and Kolyvagin) but open in general.\n\nFor congruent numbers it enters like this: if Tunnell\'s counts satisfy $A = 2B$ (and always when $n \\equiv 5, 6, 7 \\pmod 8$, where the root number is $-1$), BSD says the curve $y^2 = x^3 - n^2x$ has positive rank, so $n$ is congruent. Finding an actual triangle turns such a verdict into a proof; the opposite direction (unequal counts, so not congruent) is a theorem and needs no conjecture.',
   congruent: 'The congruent number problem asks which $n$ are areas of rational right triangles. A triangle with legs $a, b$, hypotenuse $c$ and area $n$ gives the point $((c/2)^2, (a^2 - b^2)c/8)$ on $E_n: y^2 = x^3 - n^2x$, and the points arising this way are exactly the doubles $2Q$ of the points of infinite order (the torsion points are $O$, $(0, 0)$, $(\\pm n, 0)$). So $n$ is congruent exactly when $E_n$ has positive rank, and then there are infinitely many triangles. Only the squarefree part of $n$ matters.\n\nThe Analyzer (1) searches for a triangle from primitive Pythagorean triples and checks it exactly; (2) runs Tunnell\'s test: for odd squarefree $n$, $A_n = \\#\\{x^2 + 2y^2 + 8z^2 = n\\}$ and $B_n = \\#\\{x^2 + 2y^2 + 32z^2 = n\\}$ (with $4y^2$ and $n/2$ for even $n$); $A_n \\ne 2B_n$ proves $n$ is not congruent, and $A_n = 2B_n$ makes it congruent under BSD; (3) computes the 2-Selmer rank by Monsky\'s matrix, where rank 0 proves $n$ is not congruent. Proven unconditionally: primes $p \\equiv 3 \\pmod 8$ are not congruent; primes $p \\equiv 5, 7 \\pmod 8$ and $2p$ with $p \\equiv 3 \\pmod 4$ are (Heegner, Monsky). Triangles can be huge: Zagier\'s for $157$ has a 48-digit hypotenuse numerator.',
-  'basis-verified': '"Proven by the Analyzer" means the Analyzer proved the verdict itself, end to end, by its own exact computation: no floating point, no step taken on trust. The proof depends on the equation: a complete algorithm run to the end, a congruence with no solutions, or a certificate whose identities are checked exactly. The steps are shown under Certificates & checks.\n\nMost of these proofs can also be rechecked away from the Analyzer: download the proof card and run replay_card.py, which recomputes the solutions, the congruences and the certificate identities with SymPy. Where a step is rechecked only by the Analyzer (for example the local Hilbert symbols of a reciprocity certificate), the card says so.\n\nWhen the label adds "(PARI thue, unconditional)", the complete algorithm was the Thue solver of PARI/GP, a number theory system that the Analyzer carries with it (compiled to WebAssembly) and runs on your device. That solver works with high-precision real numbers under rigorous error bounds (Baker\'s method and lattice reduction), and it certifies the class group and units it uses, so the result does not assume the generalized Riemann hypothesis. The solutions it returns are then substituted back exactly. What is trusted is the correctness of PARI\'s implementation. The proof card cannot replay this step with SymPy.',
-  'basis-cited': '"Proven, relies on cited results" means the verdict is a theorem, but at least one step rests on a proof the Analyzer did not carry out (each such step is named under the verdict): a published theorem, a classification such as the Grechuk–Go classification reports, or an outside computation such as a Sage table. The Analyzer recognizes that the equation is the one the source covers (up to renaming variables and signs), checks every solution it lists, and names the source; the source\'s argument itself is taken on trust.\n\nThat is a different kind of evidence from "proven by the Analyzer", though usually a very good one: refereed papers, proofs formalized in Lean 4 (as some Grechuk–Go proofs are), or reproducible computations. The proof card records the reference and, for a classification, the normalized key of the cited class, so anyone can confirm it is the same equation and look the proof up.',
+  'basis-verified': '"Proven" (by the Analyzer) means the Analyzer proved the verdict itself, end to end, by its own exact computation: no floating point, no step taken on trust. The proof depends on the equation: a complete algorithm run to the end, a congruence with no solutions, or a certificate whose identities are checked exactly. The steps are shown under How it was obtained.\n\nMost of these proofs can also be rechecked away from the Analyzer: download the proof card and run replay_card.py, which recomputes the solutions, the congruences and the certificate identities with SymPy. Where a step is rechecked only by the Analyzer (for example the local Hilbert symbols of a reciprocity certificate), the card says so.\n\nWhen the label adds "(PARI thue, unconditional)", the complete algorithm was the Thue solver of PARI/GP, a number theory system that the Analyzer carries with it (compiled to WebAssembly) and runs on your device. That solver works with high-precision real numbers under rigorous error bounds (Baker\'s method and lattice reduction), and it certifies the class group and units it uses, so the result does not assume the generalized Riemann hypothesis. The solutions it returns are then substituted back exactly. What is trusted is the correctness of PARI\'s implementation. The proof card cannot replay this step with SymPy.',
+  'basis-cited': '"Proven, cited" means the answer is a theorem, but at least one step rests on a proof the Analyzer did not carry out (each such step is named under What this rests on): a published theorem, a classification such as the Grechuk–Go classification reports, or an outside computation such as the database of elliptic curves. The Analyzer recognizes that the equation is the one the source covers (up to renaming variables and signs), checks every solution it lists, and names the source; the source\'s argument itself is taken on trust.\n\nThat is a different kind of evidence from "proven by the Analyzer", though usually a very good one: refereed papers, proofs formalized in Lean 4 (as some Grechuk–Go proofs are), or reproducible computations. The proof card records the reference and, for a classification, the normalized key of the cited class, so anyone can confirm it is the same equation and look the proof up.',
   'basis-searched': 'There is no proof, only a search. The Analyzer looked for solutions in a box (the bound is stated) and lists what it found. Every listed solution is checked exactly, so the list is right as far as it goes, but it says nothing about solutions outside the box.\n\nSolutions can hide far out: the smallest solution of $x^3 + y^3 + z^3 = 42$, found by Booker–Sutherland, has 17-digit numbers. For many equations finiteness is known in principle (Siegel, Faltings) without any usable bound, and for others nothing is known. A searched verdict is a statement about the box, not about the equation; the proof card records the bound, and replay_card.py can rerun the search.',
   'proof-card': 'A proof card is a JSON file that records one verdict, so it can be checked, cited or archived without the Analyzer. It holds the problem as analyzed (the equations after clearing denominators, the domain, the constraints and the denominators that must not vanish); the verdict and its basis; every solution, as exact numbers; and the claims the verdict rests on, each with its own basis: a certificate with all its polynomial identities, a congruence modulus, a citation with its class key, or the bound of a search.\n\nTo replay a card, save replay_card.py next to it and run `python3 replay_card.py card.json` (Python 3 with SymPy). It rechecks every verified claim from scratch, reruns a search to a smaller bound, prints cited claims as references, and exits with status 1 if anything fails. Each card carries a schema version; the format is specified here.',
   domain: 'Over $\\mathbb{Z}$ the Analyzer looks for integer solutions, over $\\mathbb{Q}$ for rational ones, and the two theories differ. For rational points on a curve the genus decides the shape of the answer: a conic has none or infinitely many, an elliptic curve has a finitely generated group of them (Mordell–Weil), and a curve of genus at least 2 has finitely many (Faltings). Integer points on an affine curve of genus at least 1 are always finite (Siegel), and often computable.\n\nSo the same equation can be easy over one domain and hard over the other. Over $\\mathbb{Q}$ the gcd = 1 constraint does not apply, and congruence checks use the homogenized equation.',
@@ -7993,16 +8092,10 @@ async function rtRun(P, id) {
       const X = new Map(); for (const f of forms) { f.pts = []; for (const [u, v] of f.sols) { const p = DE.mordellFromForm(f.F, u, v, k); if (!p) throw new Error('a Thue solution did not give a point'); f.pts.push(p); X.set(String(p[0]), p); } }
       const all = []; for (const [x, y] of [...X.values()].sort((p, q2) => (p[0] < q2[0] ? -1 : p[0] > q2[0] ? 1 : 0))) for (const yy of (y ? [y, -y] : [y])) { const t = P.vars.map(() => '0'); t[mo.data.xi] = (mo.data.flipX ? -x : x).toString(); t[mo.data.yi] = yy.toString(); all.push(t); }
       const nR = forms.length - irr.length;
-      finish(all, `Proven complete list, computed by the Analyzer through the classical reduction to Thue equations (Mordell; Bennett–Ghadermarzi 2015). An integer solution $(X, Y)$ of $Y^2 = X^3 ${k < 0n ? '-' : '+'} ${k < 0n ? -k : k}$ gives the binary cubic form $x^3 - 3Xxy^2 + 2Yy^3$, of discriminant $-108k = ${fr.D}$, which takes the value 1 at $(1, 0)$; conversely, if $F(u, v) = 1$ for a form $F$ of that discriminant, then $X = H_F(u, v)/9$, with $H_F$ the Hessian of $F$. The Analyzer listed a reduced form in every class of such forms (${forms.length} form${forms.length === 1 ? '' : 's'}) and solved $F(u, v) = 1$ for each: ${irr.length ? `the ${irr.length} irreducible one${irr.length === 1 ? '' : 's'} with PARI/GP's thue, run in your browser with the class group and units certified (no GRH)` : ''}${irr.length && nR ? ', and ' : ''}${nR ? `the ${nR} reducible one${nR === 1 ? '' : 's'} by factoring` : ''}. Every solution was verified by substitution. The forms and their solutions are under Certificates & checks.`, irr.length ? 'PARI thue, unconditional' : '');
+      finish(all, `Proven complete list, computed by the Analyzer through the classical reduction to Thue equations (Mordell; Bennett–Ghadermarzi 2015). An integer solution $(X, Y)$ of $Y^2 = X^3 ${k < 0n ? '-' : '+'} ${k < 0n ? -k : k}$ gives the binary cubic form $x^3 - 3Xxy^2 + 2Yy^3$, of discriminant $-108k = ${fr.D}$, which takes the value 1 at $(1, 0)$; conversely, if $F(u, v) = 1$ for a form $F$ of that discriminant, then $X = H_F(u, v)/9$, with $H_F$ the Hessian of $F$. The Analyzer listed a reduced form in every class of such forms (${forms.length} form${forms.length === 1 ? '' : 's'}) and solved $F(u, v) = 1$ for each: ${irr.length ? `the ${irr.length} irreducible one${irr.length === 1 ? '' : 's'} with PARI/GP's thue, run in your browser with the class group and units certified (no GRH)` : ''}${irr.length && nR ? ', and ' : ''}${nR ? `the ${nR} reducible one${nR === 1 ? '' : 's'} by factoring` : ''}. Every solution was verified by substitution. The forms and their solutions are under How it was obtained.`, irr.length ? 'PARI thue, unconditional' : '');
     }
   } catch (e) { if (e.message === 'cancelled') throw e; if (id === S.runId) { R.state = e.message === 'timeout' ? 'timeout' : 'error'; R.err = e.message; } }
   finally { R.ms = performance.now() - R.t0; if (id === S.runId) { S.res.solving = false; if (S.rt && S.rt.state === 'run') S.rt.state = 'error'; if (S.rt && S.rt.up && S.rt.state !== 'done') S.rt = null; renderAll(); plotFit(); } }
-}
-// under the verdict: the complete method exists but did not finish (or could not run) here
-function rtHint(v) {
-  const R = S.rt; if (!R || !['timeout', 'toobig', 'nopari'].includes(R.state) || (v && (v.b === 'complete' || v.b === 'none'))) return '';
-  const t = R.state === 'nopari' ? 'A complete method exists for this equation (PARI/GP at run time), but it cannot run inside claude.ai; on affinemess.com it runs automatically.' : R.state === 'toobig' ? (S.rtLong ? 'A complete method exists for this equation, but it is too large to solve in a browser in a reasonable time.' : 'A complete method exists for this equation, but it was too large to start within the time limit.') : `A complete method exists for this equation, but PARI/GP did not finish it in ${rtSec(R.budget)}${S.rtLong ? ': it is too hard for the browser in a reasonable time' : ''}.`;
-  return `<div class="note" style="margin-top:8px">${esc(t)} Details are under <a href="#checks">Certificates &amp; checks</a>.${R.state !== 'nopari' && !S.rtLong ? ' <button class="am-btn" id="rtMore" style="margin-left:6px">Keep going (up to 5 minutes)</button>' : ''}</div>`;
 }
 const rtFormTex = F => { const [a, b, c, d] = F, mono = ['x^3', 'x^2y', 'xy^2', 'y^3']; let s = ''; [a, b, c, d].forEach((co, i) => { if (!co) return; const mag = co < 0n ? -co : co; s += (co < 0n ? (s ? ' - ' : '-') : (s ? ' + ' : '')) + (mag === 1n ? '' : mag) + mono[i]; }); return s; };
 function rtCard() {
@@ -8012,7 +8105,7 @@ function rtCard() {
   const siteLink = (() => { const h = S.ran && encodeProblem(S.ran); return h ? `<a href="https://affinemess.com/diophantine-analyzer.html#${h}" target="_blank" rel="noopener">Open this equation on affinemess.com &#8599;</a>` : `<a href="https://affinemess.com/#applets/diophantine-analyzer" target="_blank" rel="noopener">Open the Analyzer on affinemess.com &#8599;</a>`; })();
   if (R.state === 'nopari') return card('Runtime solver: needs PARI/GP', 'partial', 'not run', `${isM ? `This $k$ is not in the table. The Analyzer can solve it at run time through ${R.nIrr} cubic Thue equation${R.nIrr === 1 ? '' : 's'}` : 'The Analyzer can solve a Thue equation completely at run time'}, with PARI/GP compiled for the browser. This copy runs inside claude.ai, which does not let it load PARI, so nothing was proven. On affinemess.com it is solved automatically.`, siteLink) + '</div>';
   if (R.state === 'toobig') return card('Runtime solver: too large', 'partial', 'not run', `Outside its table the Analyzer solves $y^2 = x^3 + k$ through the binary cubic forms of discriminant $-108k$. ${S.rtLong ? 'For $|k|$ this large (roughly beyond $10^{10}$) listing those forms alone takes too long in a browser, so this equation is too hard to solve in a browser in a reasonable time.' : 'For $|k|$ beyond about $10^8$ listing those forms alone takes more than a moment, so it was not attempted within the time limit.'} The search below still looks for solutions, without proving the list complete.`, S.rtLong ? '' : '<button class="am-btn" id="rtMore2">Keep going (up to 5 minutes)</button>') + '</div>';
-  if (R.state === 'timeout') return card(`Runtime solver: too hard in ${rtSec(R.budget)}`, 'partial', 'out of time', `The method is complete, but PARI/GP did not finish ${isM ? `Thue equation ${R.at} of ${R.nIrr}` : 'the Thue equation'} within the ${rtSec(R.budget)} allowed${isM && R.at > 1 ? ` (${R.at - 1} ${R.at === 2 ? 'was' : 'were'} solved)` : ''}, so nothing is claimed. The slow part is usually certifying the class group and units of the number field.${S.rtLong ? ' This equation is too hard for the browser in a reasonable time. The search below still looks for solutions, without proving the list complete; the PARI/GP code under Compute elsewhere has no time limit in your own gp.' : isM && R.at > 1 ? ' The equations already solved are kept.' : ''}`, S.rtLong ? '' : '<button class="am-btn" id="rtMore2">Keep going (up to 5 minutes)</button>') + '</div>';
+  if (R.state === 'timeout') return card(`Runtime solver: too hard in ${rtSec(R.budget)}`, 'partial', 'out of time', `The method is complete, but PARI/GP did not finish ${isM ? `Thue equation ${R.at} of ${R.nIrr}` : 'the Thue equation'} within the ${rtSec(R.budget)} allowed${isM && R.at > 1 ? ` (${R.at - 1} ${R.at === 2 ? 'was' : 'were'} solved)` : ''}, so nothing is claimed. The slow part is usually certifying the class group and units of the number field.${S.rtLong ? ' This equation is too hard for the browser in a reasonable time. The search below still looks for solutions, without proving the list complete; the PARI/GP code under What you can do next has no time limit in your own gp.' : isM && R.at > 1 ? ' The equations already solved are kept.' : ''}`, S.rtLong ? '' : '<button class="am-btn" id="rtMore2">Keep going (up to 5 minutes)</button>') + '</div>';
   if (R.state === 'error') return card('Runtime solver: no result', 'partial', 'not used', `The runtime solver stopped without a result that could be trusted (${String(R.err || 'unknown').slice(0, 200).replace(/[$`*]/g, '')}), so nothing is claimed from it.`) + '</div>';
   if (!isM) return card('Runtime solver: Thue equation', 'complete', 'solved', `PARI/GP (compiled to WebAssembly, running on your device) solved the Thue equation with \`thue(thueinit(f, 1), m)\` and returned ${R.n} solution${R.n === 1 ? '' : 's'}; each was verified by substitution.${took}`) + '</div>';
   const rows = R.forms.slice(0, 60).map(f => `<tr><td>${tex(rtFormTex(f.F))}</td><td>${f.split ? 'factoring' : 'PARI thue'}</td><td>${f.sols.length ? tex(f.sols.map(s => `(${s[0]}, ${s[1]})`).join(',\\ ')) : 'none'}</td><td>${f.pts.length ? tex(f.pts.map(p => p[1] ? `(${p[0]}, \\pm ${p[1]})` : `(${p[0]}, 0)`).join(',\\ ')) : ''}</td></tr>`).join('');
@@ -8551,7 +8644,7 @@ function identityVerdict() {
   const ok = ids.filter(m => m.consInf !== false); if (!ok.length) return;
   const main = ok.find(m => !m.trivial) || ok[0]; const dom = P.domain === 'Q' ? 'rational' : 'integer';
   const anyCons = Object.values(S.cons).some(Boolean);
-  Object.assign(C, { verdict: 'infinite', familyOnly: true, order: 'sample', solutions: [], vtext: `Infinitely many ${dom} solutions${anyCons ? ' meeting the constraints' : ''}: ${main.name.replace(/ \(\d{4}\).*$/, '')} gives a ${main.params.length === 1 ? 'one' : 'two'}-parameter family (see Certificates & checks; not all solutions).`, cert: 'The identity card below gives the family and its proof.' + (anyCons && main.consWhy ? ` Under the constraints: ${main.consWhy}.` : '') });
+  Object.assign(C, { verdict: 'infinite', familyOnly: true, order: 'sample', solutions: [], vtext: `Infinitely many ${dom} solutions${anyCons ? ' meeting the constraints' : ''}: ${main.name.replace(/ \(\d{4}\).*$/, '')} gives a ${main.params.length === 1 ? 'one' : 'two'}-parameter family (see How it was obtained; not all solutions).`, cert: 'The identity card below gives the family and its proof.' + (anyCons && main.consWhy ? ` Under the constraints: ${main.consWhy}.` : '') });
 }
 // A self-contained Python script that computes the smallest positive solution of a/(b+c) + b/(a+c) + c/(a+b) = N, every digit
 // Every check in it is an explicit `raise`: an `assert` disappears under `python3 -O`, and the script would still report success.
@@ -8717,7 +8810,7 @@ function bmCard() {
 }
 function idPointer(w = 'such') { // the equal-sums card names families; say where they are written out
   const ids = (S.idents || []).filter(m => !m.trivial); if (!ids.length) return '';
-  return ` ${ids.length === 1 ? `One ${w} family` : ids.length === 2 ? `Two ${w} families` : `${ids.length} ${w} families`} (${ids.map(m => m.name.replace(/^The /, '').replace(/ \(\d{4}\).*$/, '')).join(', ')}) ${ids.length === 1 ? 'is' : 'are'} written out under Certificates & checks below, proved, and evaluated at several parameter values.`;
+  return ` ${ids.length === 1 ? `One ${w} family` : ids.length === 2 ? `Two ${w} families` : `${ids.length} ${w} families`} (${ids.map(m => m.name.replace(/^The /, '').replace(/ \(\d{4}\).*$/, '')).join(', ')}) ${ids.length === 1 ? 'is' : 'are'} written out under How it was obtained, proved, and evaluated at several parameter values.`;
 }
 function instances(m) { // a few members of a family, each with its parameter values; every one re-verified by substitution
   if (!m.members.length) return '';
@@ -9116,7 +9209,7 @@ function quickSolvers() {
   S.gg = null;
   if (!C.final && P.eqs.length === 1 && P.vars.length === 2 && P.domain === 'Z') { // a quadratic certificate from the catalog, verified by the Analyzer
     try { S.gg = DE.grechukMatch(P); } catch (e) { console.warn('certificate', e); }
-    if (S.gg && S.gg.ok) Object.assign(C, { final: true, verdict: 'none', cert: S.gg.kind === 'hilbert' ? `Proof by a reciprocity certificate (Grechuk–Go): on an integer solution the Hilbert symbols of ${S.gg.pairs.length === 1 ? 'a pair' : S.gg.pairs.length + ' pairs'} of polynomial values would violate the product formula. Each step is checked under Certificates & checks.` : `Proof by a quadratic certificate (Grechuk–Go): every integer solution would force an odd prime that does not exist. Each step is checked under Certificates & checks.` });
+    if (S.gg && S.gg.ok) Object.assign(C, { final: true, verdict: 'none', cert: S.gg.kind === 'hilbert' ? `Proof by a reciprocity certificate (Grechuk–Go): on an integer solution the Hilbert symbols of ${S.gg.pairs.length === 1 ? 'a pair' : S.gg.pairs.length + ' pairs'} of polynomial values would violate the product formula. Each step is checked under How it was obtained.` : `Proof by a quadratic certificate (Grechuk–Go): every integer solution would force an odd prime that does not exist. Each step is checked under How it was obtained.` });
   }
   if (C.final) C.freeOK = true; // these hold whatever the other variables are
   if (!C.final && (S.cons.positive || S.cons.nonneg)) { // sign obstruction: every term has the same sign on positive (nonnegative) values
@@ -9485,7 +9578,7 @@ function ruleCard() {
   const R0 = S.rules; if (!R0 || !R0.cert) return ''; const P = S.P, C = R0.cert; const v = DE.ruleVerify(P, C);
   const head = C.d === '1' ? "Fermat's right-triangle theorem" : `Congruent numbers: $${C.d}$ is not congruent`;
   const variant = { diagonal: 'Two of the derived equations have the shape $X^2 + dY^2 = Z^2$, $X^2 - dY^2 = W^2$ (found by exact row reduction over $\\mathbb{Q}$, whatever combination of the given equations they are).', 'right-triangle': 'The equations contain a Pythagorean relation and a product relation: the legs of a right triangle and its area.', curve: 'The equation is the curve $y^2 = x^3 - d^2x$ up to a change of scale, whose points with $y \\ne 0$ give right triangles of area $d$.', 'quartic-sum': 'The equation says that a fourth power plus a fourth power (or a constant) is a square, which gives a right triangle with legs $su^2$ and $kv^2$.', 'quartic-difference': 'The equation says that a difference of fourth powers is a square, which gives a right triangle by Euclid\'s formula.' }[C.variant] || '';
-  const tail = R0.solved ? (R0.verdict === 'none' && R0.why === 'constraints' ? 'The constraints exclude a zero coordinate, so there are no solutions.' : 'Substituting the zero and solving the rest exactly settles the problem: see the verdict.') : 'What is left after substituting the zero is not of a shape the rule solves; it is a proven necessary condition, and the other methods continue.';
+  const tail = R0.solved ? (R0.verdict === 'none' && R0.why === 'constraints' ? 'The constraints exclude a zero coordinate, so there are no solutions.' : 'Substituting the zero and solving the rest exactly settles the problem: see the Answer.') : 'What is left after substituting the zero is not of a shape the rule solves; it is a proven necessary condition, and the other methods continue.';
   return `<div class="card" data-x="proofrule"><h4>Proof rule: ${richInline(head)} ${badge(v.ok ? 'complete' : 'partial', v.ok ? 'certificate verified' : 'certificate failed')}</h4>
     <p>${richInline('**Theorem.** If $d$ is not a congruent number, no right triangle with rational sides has area $d$ times a nonzero rational square. So rationals $a, b, c, q$ with $a^2 + b^2 = c^2$ and $ab = 2\\delta q^2$, where $|\\delta| = d r^2$ with $r \\ne 0$ rational, must have $q = 0$.')}</p>
     <p>${richInline(variant)}</p><p>${richInline('**Certificate.** ' + ruleProofTex(P, C))}</p><p>${richInline(tail)}</p>
@@ -10265,7 +10358,7 @@ function congruentCard() {
   const G = I.sage || {};
   if (G.state === 'done' && G.rank != null) P.push(`**Sage.** SageMathCell computed the rank of $E$: $${G.rank}$ (${G.how === 'proven' ? "mwrank's 2-descent, a proof" : "with only_use_mwrank=False, from the L-function: $L(E, 1) \\ne 0$ proves rank 0 and $L'(E, 1) \\ne 0$ proves rank 1 (Coates–Wiles, Gross–Zagier, Kolyvagin), a proof"}).${G.rank === 0 ? ` So $E(\\mathbb{Q})$ is the four torsion points and $n = ${m}$ is not congruent.` : G.bad ? ' Its triangle did not check, so the Analyzer ignored it.' : I.tri && I.tri.how === 'Sage' ? ' The triangle above came from its generator.' : ''}`);
   const sageMsg = G.state === 'running' ? 'Running in SageMathCell (this can take a minute)…' : G.state === 'error' ? G.msg : '';
-  P.push(`${G.state === 'done' ? 'The' : 'Run in Sage computes the rank of $E$ and, when it is positive, a triangle from a generator, on the public SageMathCell server (only when you click); the Analyzer rechecks the triangle exactly. The'} Sage code is under Compute elsewhere.`);
+  P.push(`${G.state === 'done' ? 'The' : 'Run in Sage computes the rank of $E$ and, when it is positive, a triangle from a generator, on the public SageMathCell server (only when you click); the Analyzer rechecks the triangle exactly. The'} Sage code is under What you can do next.`);
   const btn = G.state === 'done' ? '' : `<div class="row"><button class="am-btn" id="runCnSage"${G.state === 'running' ? ' disabled' : ''}>Run in Sage</button><span class="msg${G.state === 'error' ? ' bad' : ''}">${esc(sageMsg)}</span></div>`;
   const refs = (`<ul class="refs">${['tunnell', 'coateswiles', 'heathbrown94', 'heegner52', 'monsky90', 'tian14', 'koblitz'].map(refItem).join('')}</ul>`);
   const lab = { 'not-sage': ['none', 'not congruent'], congruent: ['complete', 'congruent'], 'congruent-heegner': ['complete', 'congruent'], 'not-selmer': ['none', 'not congruent'], 'not-tunnell': ['none', 'not congruent'], bsd: ['partial', 'congruent under BSD'], 'bsd-parity': ['partial', 'congruent under BSD'], unknown: ['partial', 'undecided'] }[I.verdict];
@@ -10275,7 +10368,10 @@ function congruentCard() {
 /* ---------------- verdict ---------------- */
 function verdict() { const v = verdict1(); const C0 = S.res && S.res.complete;
   if (v && !v.basis && C0 && C0.final && C0.basis && ['none', 'complete'].includes(v.b)) { v.basis = C0.basis; if (!v.relies) v.relies = C0.relies; } // a solver that rests on a cited theorem says so
-  if (v && !v.basis) v.basis = basisOf(v); if (v && v.basis === 'verified' && C0 && C0.final && C0.rt && C0.basisHow && ['none', 'complete'].includes(v.b)) v.basisHow = C0.basisHow; if (v) v.reliesOn = v.basis === 'cited' || v.basis === 'conditional' ? reliesOf(v) : [];
+  if (v && !v.basis) v.basis = basisOf(v);
+  // the Analyzer's own table of Mordell curves is part of the Analyzer (Alon, 2026-12-10): proven by it, with the outside table as an extra check
+  if (v && v.basis === 'verified' && settledB(v.b) && ((S.X && S.X.mres && S.X.mres.solutions) || (!S.X && C0 && (C0.final || C0.verdict === 'infinite') && /Sage table/.test(C0.src || '')))) { v.table = true; v.basisHow = 'its table of Mordell curves, computed in Sage'; }
+  if (v && v.basis === 'verified' && C0 && C0.final && C0.rt && C0.basisHow && ['none', 'complete'].includes(v.b)) v.basisHow = C0.basisHow; if (v) v.reliesOn = v.basis === 'cited' || v.basis === 'conditional' ? reliesOf(v) : [];
   if (v && S.X && S.ran && S.ran.d === 'Q' && v.t && !/…$/.test(v.t)) { // variables in exponents are analyzed over Z: say so next to the verdict, and claim nothing more about Q
     const settled = v.b === 'complete' || v.b === 'none';
     if (settled && /^Infinitely many/.test(v.t)) v.domainNote = 'Answered over $\\mathbb{Z}$, although $\\mathbb{Q}$ was selected: with variables in exponents the Analyzer works with integers only. The integer solutions are rational solutions too, so there are infinitely many rational ones; rational solutions that are not integers are not looked for or described.';
@@ -10293,7 +10389,7 @@ const EC_RELIES_LMFDB = "cited data: the LMFDB's tables of elliptic curves over 
 // which table the current curve came from, as a phrase after "the curve <label> of"
 const ecSrc = () => S.ec && S.ec.lmfdb ? "the LMFDB's tables for conductors of 500000 and more" : "Cremona's database (the source of the LMFDB's page for it)";
 const EC_RELIES = "cited data: J. E. Cremona's database of elliptic curves over $\\mathbb{Q}$ of conductor below 500000, the source of the LMFDB's pages (ranks by modular symbols and descent, generators by mwrank or Heegner points, integral points by elliptic logarithms, computed there with two independent programs)";
-const famRelies = f => `the published results on ${f.name.replace(/\s+/g, ' ').trim().replace(/^The /, 'the ')} (references in its card below)`;
+const famRelies = f => `the published results on ${f.name.replace(/\s+/g, ' ').trim().replace(/^The /, 'the ')} (references in the classification card)`;
 function reliesOf(v) {
   if (v.relies) return v.relies;
   const C = S.res && S.res.complete;
@@ -10312,7 +10408,7 @@ function basisLabel(v) {
 function basisOf(v) {
   if (v.b === 'partial') return 'searched';
   if (v.b === 'open') return 'cited';
-  if (v.b === 'none' || v.b === 'complete' || v.b === 'finite' || v.b === 'infinite') { const C = S.res && S.res.complete; return C && (C.final || C.verdict === 'infinite') && /Sage table|curve database/.test(C.src || '') ? 'cited' : 'verified'; }
+  if (v.b === 'none' || v.b === 'complete' || v.b === 'finite' || v.b === 'infinite') { const C = S.res && S.res.complete; return C && (C.final || C.verdict === 'infinite') && /curve database/.test(C.src || '') ? 'cited' : 'verified'; }
   return '';
 }
 const BASIS_LABEL = { verified: GLOSSARY['basis-verified'].tag, cited: GLOSSARY['basis-cited'].tag, searched: GLOSSARY['basis-searched'].tag, conditional: GLOSSARY['basis-conditional'].tag };
@@ -10426,14 +10522,14 @@ function coverText(s) {
 }
 /* ---------------- rendering ---------------- */
 /* Cross-references: phrases in the report that name another card or section ("see the congruent number card",
-   "under Certificates & checks") become links that scroll to that card and flash it. Targets carry data-x keys;
+   "under How it was obtained") become links that scroll to that card and flash it. Targets carry data-x keys;
    a phrase is linked only while its target is shown. tests/xref_test.py checks that every link resolves. */
 const XREF = [['the congruent number card', 'congruent'], ['the proof-rule card', 'proofrule'], ['the classification card', 'classification'], ['the equal-sums card', 'equal-sums'],
   ['the elliptic-curve card', 'elliptic'], ['the fibration card', 'fibration'], ['the identity card below', 'identities'], ['the identity card', 'identities'], ['the proof card', 'proofcard'],
-  ['its card below', 'classification'], ['Certificates & checks', 'checks'], ['Classification & methods', 'classes'], ['Compute elsewhere', 'elsewhere']];
+  ['How it was obtained', 'checks'], ['About this kind of equation', 'classes'], ['What this rests on', 'rests'], ['What you can do next', 'next']];
 const XREF_RE = new RegExp(XREF.map(([p]) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi');
 const xrefKey = s => (XREF.find(([p]) => p.toLowerCase() === s.toLowerCase()) || [])[1];
-const xrefTarget = k => document.querySelector(`#report [data-x~="${k}"]`);
+const xrefTarget = k => document.querySelector(`#report [data-x~="${k}"], #rail [data-x~="${k}"]`);
 // Scroll only the Analyzer's own scrolling pane (the report, or the stage on phones), never the window: scrollIntoView would also
 // scroll the site that frames the Analyzer (affinemess.com, claude.ai) and boxes with overflow:hidden.
 function xrefScroll(t) {
@@ -10443,8 +10539,9 @@ function xrefScroll(t) {
   const top = p.scrollTop + (tr.top - pr.top) - (tall ? 12 : (pr.height - tr.height) / 2);
   p.scrollTo({ top: Math.max(0, Math.min(top, p.scrollHeight - p.clientHeight)), behavior: 'smooth' });
 }
-function xrefPass() {
-  const root = document.getElementById('report'); if (!root) return;
+function xrefPass() { for (const id of ['report', 'rail']) xrefPass1(document.getElementById(id)); }
+function xrefPass1(root) {
+  if (!root) return;
   root.querySelectorAll('a.xref').forEach(a => { if (!xrefTarget(a.dataset.xref)) a.replaceWith(document.createTextNode(a.textContent)); });
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('.katex, a, button, .sec, textarea, script, style, h4, input') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
   const todo = []; for (let n; (n = w.nextNode());) { XREF_RE.lastIndex = 0; if (XREF_RE.test(n.data)) todo.push(n); }
@@ -10454,32 +10551,125 @@ function xrefPass() {
     if (last) { frag.append(n.data.slice(last)); n.replaceWith(frag); } }
 }
 { let queued = false; const ob = new MutationObserver(() => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; xrefPass(); ob.takeRecords(); }); });
-  const rep = document.getElementById('report'); if (rep) ob.observe(rep, { childList: true, subtree: true, characterData: true }); }
+  for (const id of ['report', 'rail']) { const rep = document.getElementById(id); if (rep) ob.observe(rep, { childList: true, subtree: true, characterData: true }); } }
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a.xref'); if (!a) return; e.preventDefault();
   const t = xrefTarget(a.dataset.xref); if (!t) return; const d = t.closest('details'); if (d) d.open = true;
   xrefScroll(t); t.classList.remove('xflash'); void t.offsetWidth; t.classList.add('xflash');
   if (t.tagName === 'BUTTON') t.focus({ preventScroll: true }); });
-function renderAll() { if (S.X) { renderExpo(); return; } renderVerdict(); renderClasses(); renderChecks(); renderSolutions(); renderClaudePanel(); renderElsewhere(); renderContribute(); }
+function renderAll() { if (S.X) { renderExpo(); placeClasses(); return; } renderVerdict(); renderClasses(); renderChecks(); renderSolutions(); renderNext(); placeClasses(); }
+function renderNext() { renderOffers(); renderClaudePanel(); renderElsewhere(); renderKeep(); renderContribute(); }
+/* 3 What you can do next. Every offer says what you get and why it is offered now. Groups, in this order:
+   Verify (settled answers: the code offer), Discover (unsettled: more search, more time for a complete method, the
+   code offer; always: the other domain), Understand (Claude), Keep and contribute (the proof card, a solution or comment). */
+function renderOffers() {
+  const P = S.P, X = S.X; if (!X && !(P && P.ok)) { for (const id of ['nextHead', 'offersA', 'offersB']) $('#' + id).innerHTML = ''; return; }
+  const v = verdict() || {}, settled = settledB(v.b), done = v.b === 'complete' || v.b === 'none', r = S.res, d = [], after = [];
+  const s = !X && r.search;
+  if (s && s.kind !== 'eslp' && s.stopped === 'time' && !done) d.push(offer({ title: 'Search further for solutions', get: `Another ${S.searchSec} seconds of search, starting where this one stopped${s.radius != null ? ` (beyond ${s.radius})` : ''}. Any new solution joins the list, and the range covered grows.`,
+    why: 'The search stopped at its time limit, not because it ran out of candidates.', body: `<div class="btns">${r.searchingMore ? '<span class="note">Searching further…</span>' : `<button class="am-btn" id="moreSearch">Keep searching (${S.searchSec} s)</button>`}</div>` }));
+  if (!X && r.bqTimeout && S.searchSec < 60) d.push(offer({ title: 'Give the exact solver more time', get: 'The complete answer, if the method finishes within 60 seconds.', why: `This equation has a complete method, but it stopped after ${S.searchSec} seconds while computing ${r.bqTimeout}.`, body: '<div class="btns"><button class="am-btn" id="bqMore">Try again with 60 s</button></div>' }));
+  const R = !X && S.rt;
+  if (R && ['timeout', 'toobig', 'nopari'].includes(R.state) && !done) {
+    const h = S.ran && encodeProblem(S.ran);
+    if (R.state === 'nopari') d.push(offer({ title: 'Solve it completely on affinemess.com', get: 'A proven, complete list of solutions, when the method finishes: there the Analyzer runs PARI/GP on its own.', why: 'A complete method exists for this equation, but PARI/GP cannot run inside claude.ai.',
+      body: `<div class="btns"><a class="am-btn" href="https://affinemess.com/${h ? 'diophantine-analyzer.html#' + h : '#applets/diophantine-analyzer'}" target="_blank" rel="noopener">${h ? 'Open this equation on affinemess.com' : 'Open the Analyzer on affinemess.com'} &#8599;</a></div>` }));
+    else if (!S.rtLong) d.push(offer({ title: 'Let the complete method run longer', get: 'A proven, complete list of solutions, if PARI/GP finishes within 5 minutes on your device.', why: R.state === 'toobig' ? 'A complete method exists for this equation, but it was too large to start within the time limit.' : `A complete method exists for this equation, but PARI/GP did not finish it in ${rtSec(R.budget)}.`, body: '<div class="btns"><button class="am-btn" id="rtMore">Keep going (up to 5 minutes)</button></div>' }));
+  }
+  if (!X && !(S.cls.fam || []).some(f => f.id === 'homog')) { const to = S.domain === 'Z' ? 'Q' : 'Z';
+    after.push(offer({ title: to === 'Q' ? 'Ask for the rational solutions instead' : 'Ask for the integer solutions instead', get: `The same equation analyzed over ${to === 'Q' ? 'the rationals' : 'the integers'}, as a new answer.`,
+      why: to === 'Q' ? 'Everything above is about integer solutions. Over the rationals the question is a different one, often with a different answer and different methods.' : 'Everything above is about rational solutions. Which of them are integers is a different question, often a harder one.',
+      body: `<div class="btns"><button class="am-btn" id="switchDom" data-dom="${to}">Analyze over ${tex(to === 'Q' ? '\\mathbb{Q}' : '\\mathbb{Z}')}</button></div>` })); }
+  $('#nextHead').innerHTML = secHead(3, 'What you can do next', '', 'next');
+  setHtml($('#offersA'), settled ? (S.code ? goalHead('verify') : '') : goalHead('discover') + d.join(''));
+  setHtml($('#offersB'), settled ? (after.length ? goalHead('discover') + after.join('') : '') : after.join(''));
+}
+function renderKeep() {
+  const el = $('#keep'); if (!S.X && !(S.P && S.P.ok)) { el.innerHTML = ''; return; }
+  const v = verdict() || {};
+  el.innerHTML = goalHead('keep') + (v.b && !S.X ? offer({ x: 'proofcard', title: 'Download a proof card', get: 'A JSON file that records this answer: the problem as analyzed, the solutions, and every claim with what it rests on.',
+    why: 'To cite, archive or re-check the answer without the Analyzer: a short Python script replays it.',
+    body: `<div class="btns"><button class="am-btn" id="cardBtn">Download proof card</button>${tipBtn('proof-card', 'What is a proof card?')}</div><div id="cardOut" hidden><p class="note">Downloads are unavailable here; copy the card (selected) and save it as a .json file.</p><textarea readonly rows="8" style="width:100%;font-family:var(--mono);font-size:11px"></textarea></div>` }) : '');
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#switchDom'); if (b) setDomain(b.dataset.dom); });
 const badge = (b, label) => b ? `<span class="badge ${b}">${mathText(label || ({ complete: 'settled', none: 'no solutions', partial: 'partial', open: 'open', finite: 'finitely many', infinite: 'infinitely many' }[b] || b))}</span>` : '';
 const squash = s => String(s).replace(/\\cdot|\s+/g, '');
 function normSame(P) { return P.src.length === P.eqs.length && P.eqs.every((e, i) => squash(DE.eqTex(e, P.vars)) === squash(P.src[i])) && !P.steps.length; }
+/* ---------------- the report's frame ----------------
+   One order for every result (Alon, 2026-12-10): the problem as read; 1 Answer (status, one sentence, the solutions,
+   then "What this rests on": one claim per row, marked proven / cited / searched / not known); 2 How it was obtained
+   (numbered steps in the order they happened, then "Not used" with the reason for each method that was skipped);
+   3 What you can do next (offers grouped Verify / Discover / Understand / Keep and contribute, each saying what you get
+   and why). Background on the class of equation is kept apart: in the side column on wide windows, at the end otherwise.
+   Rules: a fact appears once; a filled button is an action and every action is a filled button; a named work is a link. */
+const secHead = (n, title, scope, x) => `<div class="sec"${x ? ` data-x="${x}"` : ''}>${n ? `<span class="n">${n}</span>` : ''}<h2>${title}</h2>${scope === 'eq' ? '<span class="scope">This equation</span>' : scope === 'cls' ? '<span class="scope cls">The class, not your equation</span>' : ''}</div>`;
+const GOALS = { verify: ['Verify', 'confirm what is claimed above, independently'], discover: ['Discover', 'find something the Analyzer does not have yet'], understand: ['Understand', 'learn why'], keep: ['Keep and contribute', ''] };
+const goalHead = g => `<h3 class="goal">${GOALS[g][0]}${GOALS[g][1] ? `<span>${GOALS[g][1]}</span>` : ''}</h3>`;
+const offer = o => `<div class="act"${o.x ? ` data-x="${o.x}"` : ''}><h3>${richInline(o.title)}</h3><dl class="gw"><dt>You get</dt><dd>${richInline(o.get)}</dd><dt>Why</dt><dd>${richInline(o.why)}</dd></dl>${o.body || ''}</div>`;
+// replace a pane's HTML without closing the folds the visitor opened (a job finishing re-renders the report)
+function setHtml(el, html) { const open = [...el.querySelectorAll('details[open][data-fold]')].map(d => d.dataset.fold); el.innerHTML = html; for (const k of open) { const d = el.querySelector(`details[data-fold="${k}"]`); if (d) d.open = true; } }
+const settledB = b => b === 'complete' || b === 'none' || b === 'infinite';
+const WIDE = window.matchMedia('(min-width:1400px)');
+function placeClasses() { const c = $('#classes'), to = WIDE.matches ? $('#rail') : $('#report'); if (c && to && c.parentElement !== to) to.appendChild(c); }
+WIDE.addEventListener('change', placeClasses);
+function problemHtml(o) { // o: { dom, eqTex, unknowns, domain, cons, kind }
+  return `<span class="am-label dom">${o.dom}</span><div class="bigeq">${tex(o.eqTex, true)}</div>
+    <ul class="readas"><li><b>Unknowns</b>${o.unknowns}</li><li><b>Domain</b>${o.domain}</li><li><b>Constraints</b>${o.cons}</li><li><b>Kind</b>${o.kind}</li></ul>`;
+}
+const stripP = h => String(h).replace(/^<p>|<\/p>$/g, '');
+function headHtml(v) { // the status and the one-sentence answer
+  if (!v) return '';
+  const cls = v.b === 'partial' || v.b === 'finite' ? 'partial' : v.b === 'open' ? 'open' : v.b ? 'settled' : '';
+  const label = { complete: 'Settled', none: 'Settled', partial: 'Partial', open: 'Open', finite: 'Finitely many', infinite: 'Infinitely many' }[v.b] || '';
+  const t = String(v.t || '').replace(/^Complete: (.)/, (m, c) => c.toUpperCase());
+  return `${label ? `<span class="status ${cls}">${label}</span>` : ''}<span class="say vline">${richInline(t)}</span>${v.domainNote ? `<div class="note domnote"><b>Domain.</b> ${stripP(rich(v.domainNote))}</div>` : ''}`;
+}
+const BG_ALSO = `Also checked against the independent table of <a href="${'https://arxiv.org/abs/1311.7077'}" target="_blank" rel="noopener">Bennett and Ghadermarzi (2015)</a>.`;
+/* "What this rests on": one claim per row. tag: proven (by the Analyzer's own computation, its Sage tables included),
+   cited (a published proof, or a status taken from the literature), conditional, searched, unknown. */
+function restsRows(v) {
+  const X = !!S.X, r = S.res, C = r.complete, rows = [];
+  const n = (X ? expoSolutions() : allSolutions()).length;
+  const eqw = !X && S.P.eqs.length > 1 ? 'equations' : 'equation', anyCons = Object.values(S.cons).some(Boolean);
+  if (n) rows.push(['proven', 'Proven', n === 1 ? `The solution shown satisfies the ${eqw}${anyCons ? ' and the constraints' : ''}.` : `Every solution shown satisfies the ${eqw}${anyCons ? ' and the constraints' : ''}.`, 'By the Analyzer: exact substitution.']);
+  if (!v || !v.b) return rows;
+  const notes = !X && r.known ? r.known.notes.slice() : [], noteHtml = nt => proseHtml(nt.html) + ((nt.refs || []).length ? `<ul class="refs">${nt.refs.map(refItem).join('')}</ul>` : '');
+  const relies = (v.reliesOn || []).map(x => stripP(rich(x))).join('; ');
+  const table = !!v.table;
+  const s = X ? S.X.search : r.search;
+  const cover = s ? (X ? expoCover(s) : coverText(s)) : '';
+  const fin = !X && S.cls && S.cls.fam.find(f => f.status === 'finite');
+  if (settledB(v.b)) {
+    const inf = /^Infinitely many/.test(v.t || '') || v.b === 'infinite' || (C && C.verdict === 'infinite');
+    const gen = (C && C.param && !C.familyOnly) || (X && S.X.cat && S.X.cat.settles);
+    const claim = v.b === 'none' ? 'There are no solutions.' : inf ? (gen ? 'The general solution above gives every solution.' : /all of them are|every solution is/i.test(v.t || '') ? 'The solutions are exactly the ones described above.' : 'There are infinitely many solutions.') : n ? 'There are no other solutions.' : stripP(rich(v.t));
+    const hasArg = !!(v.cert || (C && C.cert));
+    if (v.basis === 'cited') rows.push(['cited', 'Proven, cited', claim, `Relies on ${relies || 'a cited result'}.${hasArg ? ' The argument is under How it was obtained.' : ''}`, 'basis-cited']);
+    else if (v.basis === 'conditional') rows.push(['conditional', 'Conditional', claim, `This follows from the Birch–Swinnerton-Dyer conjecture; it is not proven.${relies ? ' Relies on ' + relies + '.' : ''}`, 'basis-conditional']);
+    else rows.push(['proven', 'Proven', claim, `By the Analyzer${table ? ': its table of Mordell curves $y^2 = x^3 + k$, computed in Sage (the rank, a Mordell–Weil basis, then every integral point by elliptic logarithms)'.replace(/\$(.+?)\$/, (m, t) => tex(t)) : v.basisHow ? ' (' + esc(v.basisHow) + ')' : ''}.${hasArg ? ' The argument is under How it was obtained.' : ''}${table ? ' ' + BG_ALSO : ''}`, 'basis-verified']);
+  } else {
+    if (v.basis === 'cited' || v.basis === 'conditional') { const nt = !relies && notes.length ? notes.shift() : null; rows.push([v.basis, v.basis === 'cited' ? 'Cited' : 'Conditional', v.b === 'open' ? 'No solution is known to anyone.' : stripP(rich(v.t)), relies ? `Relies on ${relies}.` : nt ? noteHtml(nt) : 'The source is under How it was obtained.']); }
+    if (cover) rows.push(['searched', 'Searched', n ? 'There is no other solution in the range searched.' : 'There is no solution in the range searched.', `By the Analyzer: ${stripP(rich(cover.replace(/^[A-Z]/, c => c.toLowerCase())))} This says nothing beyond that range.`, v.basis === 'searched' ? 'basis-searched' : '']);
+    if (r.local && !r.local.obstruction && r.local.checked && r.local.checked.length && !n) rows.push(['proven', 'Proven', 'No congruence rules a solution out.', `By the Analyzer: solvable modulo each of the ${new Set(r.local.checked).size} moduli tried (up to ${Math.max(...r.local.checked)}). This does not show that a solution exists.`]);
+    if (!r.searching && !r.solving) rows.push(['unknown', 'Not known', v.b === 'finite' ? 'The complete list of solutions.' : n ? 'Whether these are all the solutions.' : 'Whether a solution exists.', fin ? 'The theory says there are finitely many, but it gives no list.' : v.b === 'open' ? 'This is an open problem.' : 'Neither a proof nor a complete method is in hand here.']);
+  }
+  for (const nt of notes) rows.push(['cited', 'Cited', 'From the literature on this equation', noteHtml(nt)]);
+  return rows;
+}
+function restsHtml(v) { const rows = restsRows(v); return rows.length ? `<h3 class="sub">What this rests on</h3><ul class="ledger" data-x="rests">${rows.map(([t, label, claim, how, tip]) => `<li${tip ? ` class="main" data-label="${esc(basisLabel(v))}"` : ''}><span class="tag ${t}">${label}${tip ? tipBtn(tip, 'What does ' + label + ' mean?') : ''}</span><span><span class="claim">${claim}</span>${how ? `<span class="how">${how}</span>` : ''}</span></li>`).join('')}</ul>` : ''; }
 function renderVerdict() {
-  const P = S.P; const el = $('#verdict');
-  if (!P || !P.ok) { el.innerHTML = `<div class="verdict"><div class="vline">${P && P.error ? `<i>${esc(P.error)}</i>` : 'Type an equation on the left.'}</div></div>`; return; }
-  const v = verdict(); const fpc = P.eqs.length === 1 ? DE.formPlusConst(P.eqs[0]) : null;
-  const eqs = P.eqs.map(e => DE.eqTex(e, P.vars)).join('\\\\');
-  const facts = (S.cls.facts || []).map(f => `<span>${f.link ? esc(f.k).replace(esc(f.link.text), `<a href="${esc(f.link.u)}" target="_blank" rel="noopener" title="${esc(f.link.title)}">${esc(f.link.text)}</a>`) : esc(f.k)} <b>${esc(f.v)}</b></span>`).join('');
-  const excl = P.exclusions.length ? `<li>Excluded: ${P.exclusions.map(x => tex(DE.termsTex(x, P.vars) + ' = 0')).join(', ')} (zeros of denominators).</li>` : '';
+  const P = S.P; const off = !P || !P.ok; $('#answer').classList.toggle('off', off);
+  if (off) { $('#problem').innerHTML = `<div class="verdict"><div class="vline">${P && P.error ? `<i>${esc(P.error)}</i>` : 'Type an equation on the left.'}</div></div>`; for (const id of ['answerHead', 'vhead', 'general', 'rests', 'nextHead', 'offersA', 'offersB', 'keep']) $('#' + id).innerHTML = ''; return; }
+  const v = verdict();
   const cons = Object.entries(S.cons).filter(([k, on]) => on && !(S.domain === 'Q' && k === 'primitive')).map(([k]) => CONS.find(c => c.k === k).l.toLowerCase());
-  el.innerHTML = `<div class="verdict">
-    <div class="am-label">${S.domain === 'Z' ? 'Integer' : 'Rational'} solutions${cons.length ? ' · ' + mathText(cons.join(', ')) : ''}</div>
-    <div class="bigeq">${tex(P.src.length > 1 ? `\\left\\{\\begin{array}{l}${P.src.join('\\\\')}\\end{array}\\right.` : P.src[0], true)}</div>
-    ${v ? `<div class="vline">${badge(v.b)}${v.basis ? ` <span class="basis ${v.basis}">${basisLabel(v)}</span>${tipBtn('basis-' + v.basis, 'What does ' + basisLabel(v) + ' mean?')}` : ''} ${richInline(v.t)}</div>${(v.reliesOn || []).length ? `<div class="note relies">Relies on ${v.reliesOn.map(x => rich(x).replace(/^<p>|<\/p>$/g, '')).join('; ')}.</div>` : ''}${v.cert ? `<div class="note">${rich(v.cert)}</div>` : ''}` : ''}
-    ${rtHint(v)}
-    ${S.res.search && S.res.search.kind !== 'eslp' && S.res.search.stopped === 'time' && !(v && (v.b === 'complete' || v.b === 'none')) ? `<div class="row" style="margin-top:8px">${S.res.searchingMore ? '<span class="note">Searching further…</span>' : `<button class="am-btn" id="moreSearch">Keep searching (${S.searchSec} s)</button>`}</div>` : ''}
-    ${v && v.b && !S.X ? `<div class="row cardrow"><button class="am-btn" id="cardBtn" data-x="proofcard" title="A JSON record of this verdict: the problem, the solutions and every claim with what it rests on, replayable with a short Python script">Download proof card</button>${tipBtn('proof-card', 'What is a proof card?')}</div><div id="cardOut" hidden><p class="note">Downloads are unavailable here; copy the card (selected) and save it as a .json file.</p><textarea readonly rows="8" style="width:100%;font-family:var(--mono);font-size:11px"></textarea></div>` : ''}
-    <ul class="steps">${normSame(P) ? '' : `<li>Normal form: ${tex(P.eqs.length > 1 ? `\\left\\{\\begin{array}{l}${P.eqs.map(e => DE.eqTex(e, P.vars)).join('\\\\')}\\end{array}\\right.` : eqs)}</li>`}${P.steps.map(s => `<li>${s.includes('$') ? rich(s).replace(/^<p>|<\/p>$/g, '') : proseHtml(s)}</li>`).join('')}${excl}</ul>
-    <div class="facts">${facts}</div></div>`;
+  const fm = (S.famous || [])[0], f0 = (S.cls.fam || [])[0];
+  $('#problem').innerHTML = problemHtml({ dom: `${S.domain === 'Z' ? 'Integer' : 'Rational'} solutions of`, eqTex: P.src.length > 1 ? `\\left\\{\\begin{array}{l}${P.src.join('\\\\')}\\end{array}\\right.` : P.src[0],
+    unknowns: tex(P.vars.map(DE.varTex).join(', ')), domain: S.domain === 'Z' ? `integers ${tex('\\mathbb{Z}')}` : `rationals ${tex('\\mathbb{Q}')}`, cons: cons.length ? mathText(cons.join(', ')) : 'none',
+    kind: fm ? mathText(fm.f.name) : f0 ? mathText(f0.title) : 'no special structure recognized' });
+  $('#answerHead').innerHTML = secHead(1, 'Answer', 'eq');
+  $('#vhead').innerHTML = headHtml(v);
+  const C = S.res.complete;
+  $('#general').innerHTML = C && C.param ? (Array.isArray(C.param) ? C.param.map(paramLine) : [`<div class="bigeq param">${tex(C.param, true)}</div>`]).join('') : '';
+  $('#rests').innerHTML = restsHtml(v);
 }
 /* ---------------- proof cards: a downloadable, replayable record of the verdict ----------------
    Every claim says what it rests on: 'verified' (computed by the Analyzer; the replay script rechecks it independently
@@ -10563,7 +10753,7 @@ function proofCard0() {
   else if (r.box && r.box.res && r.box.box.kind === 'order') claims.push({ basis: 'verified', kind: 'order-bound', statement: plainCert(v.cert), order: r.box.box.order, blocks: r.box.box.blocks, lower: r.box.box.lo, cases: r.box.box.nodes });
   else if (r.box && r.box.res && r.box.box.kind === 'split') claims.push({ basis: 'verified', kind: 'form-split', statement: plainCert(v.cert), factor: r.box.box.factor, m: r.box.box.m, lines: r.box.box.lines });
   else if (v.basis === 'searched' && r.search && r.search.kind !== 'eslp') { const s = r.search; claims.push({ basis: 'searched', kind: 'search', statement: plainCert(v.cert) || 'A search up to a bound.', bound: s.radius, bounded: s.others, solvedFor: s.solvedFor, rational: !!s.rational, projective: !!s.projective, theory: (S.cls.fam || []).filter(f => f.status === 'finite').map(f => f.title) }); }
-  else if (v.cert || (C && C.cert)) claims.push({ basis: v.basis || 'verified', kind: v.basis === 'cited' ? 'reference' : 'computation', statement: plainCert(v.cert || C.cert), replayed: v.basis === 'cited' ? 'the reference is given; the proof is not rechecked' : 'rerun the Analyzer on the problem; this card records the argument, not a replay' });
+  else if (v.cert || (C && C.cert)) claims.push({ basis: v.basis || 'verified', kind: v.basis === 'cited' ? 'reference' : 'computation', statement: plainCert(v.cert || C.cert), replayed: v.basis === 'cited' ? 'the reference is given; the proof is not rechecked' : v.table ? "the Analyzer's own table of Mordell curves (precomputed in Sage) gives the list; this card records the argument, not a replay" : 'rerun the Analyzer on the problem; this card records the argument, not a replay' });
   (r.known ? r.known.notes : []).filter(x => x.text).slice(0, 6).forEach(x => claims.push({ basis: 'cited', kind: 'literature', statement: plainCert(x.title + ': ' + x.text), refs: (x.refs || []).map(id => REFS[id] ? REFS[id].c : id) }));
   return {
     schema_version: CARD_SCHEMA_VERSION, schema: CARD_SCHEMA,
@@ -10697,7 +10887,7 @@ function cubicApply(P) { // verdicts and extra solutions from the group law
     }
     const anyBad = fams.some(f => f.bad.length);
     const exTex = anyBad ? ' Except: ' + fams.filter(f => f.bad.length).map(f => `for $P = (${f.v.join(', ')})$ the scale${f.bad.length === 1 ? '' : 's'} $\\lambda = ${f.bad.map(g => DE.rstr(g)).join(', ')}$`).join('; ') + ', where a denominator vanishes.' : '';
-    Object.assign(C, base, { final: false, verdict: 'infinite', order: 'sample', solutions: fams.map(f => f.rep), sampleNote: anyBad ? `every solution is ${overQ ? 'a rational' : 'an integer'} multiple of one of the points $P$ named in the verdict.` : `every solution is ${overQ ? 'a rational' : 'an integer'} multiple of one of these.`,
+    Object.assign(C, base, { final: false, verdict: 'infinite', order: 'sample', solutions: fams.map(f => f.rep), sampleNote: anyBad ? `every solution is ${overQ ? 'a rational' : 'an integer'} multiple of one of the points $P$ named in the Answer.` : `every solution is ${overQ ? 'a rational' : 'an integer'} multiple of one of these.`,
       vtext: anyBad ? `Infinitely many: exactly the multiples $\\lambda P$ (${lamSet} $\\lambda \\ne 0$${anyCons ? ' of the right sign' : ''}) of ${fams.map(f => `$P = (${f.v.join(', ')})$`).join(' and ')}, except where a denominator vanishes.`
         : `Infinitely many: exactly the multiples $\\lambda P$ (${lamSet} $\\lambda$${anyCons ? ' of the right sign' : ''}) of ${fams.length} primitive solution${fams.length === 1 ? '' : 's'} $P$.`,
       cert: head + (overQ ? ' Over $\\mathbb{Q}$ every rational multiple of a solution is a solution.' : '') + (anyCons ? ' The constraints are unchanged by positive scaling, so the solutions meeting them are the positive multiples of the points listed.' : '') + (P.exclusions.length ? ` A denominator is not unchanged by scaling: on the line $\\lambda P$ it is a polynomial in $\\lambda$, and exactly its ${lamSet} roots are excluded.${exTex}` : '') });
@@ -10825,17 +11015,21 @@ function cubicCard() {
   else if (c.descent && c.descent.undecided) h += `<p class="note">A 2-isogeny descent was tried (the curve has a point of order 2) but did not settle the rank: for ${T('d = ' + c.descent.undecided)} the quartic ${T('N^2 = dM^4 + \\dots')} has neither a small point nor a local obstruction (an element of the Selmer group that may come from Sha). Sage's ${T('\\texttt{E.rank()}')} below goes further.</p>`;
   return `<div class="card" data-x="elliptic"><h4>Elliptic curve ${dsc ? badge(dsc.rank ? 'infinite' : 'complete', `rank ${dsc.rank}`) : dbu ? badge(dbu.rank ? 'infinite' : 'complete', `rank ${dbu.rank} (cited)`) : c.rankLB ? badge('infinite', r > 1 ? `rank ≥ ${r}?` : 'rank ≥ 1') : badge('partial', 'elliptic curve')}</h4>${h}<ul class="refs">${['silverman', 'mazur77', 'cremona', 'lmfdb'].map(refItem).join('')}</ul></div>`;
 }
+// what is known about this very equation (a split into cases, a famous equation), as cards for How it was obtained
+function eqCards() {
+  const splitCard = S.split ? `<div class="card"><h4>Splits into cases ${badge('complete', 'reduction')}</h4><p>Equation ${S.split.eqIndex + 1} is a product of linear factors in ${tex(DE.varTex(S.split.vars[0]))} and ${tex(DE.varTex(S.split.vars[1]))}, so each solution satisfies one of:</p><ul class="steps">${S.split.branches.map(b => { const mo = b.cls.fam.find(f => f.id === 'mordell'); return `<li>${tex(b.rel)}: ${mo ? tex(mordellTexFor(b.sub, mo)) + ', a Mordell equation' : tex(b.sub.eqs.map(e => DE.eqTex(e, b.sub.vars)).join(',\\ ')) + (b.cls.fam[0] ? ' (' + esc(b.cls.fam[0].title.split('  ')[0]) + ')' : '')}</li>`; }).join('')}</ul></div>` : '';
+  const famCards = (S.famous || []).map(m => `<div class="card"><h4>${mathText(m.f.name)} ${badge('complete', 'famous equation')}</h4><p>${proseHtml(m.f.text)}</p>${m.f.param ? m.f.param.map(paramLine).join('') : ''}${m.f.live === 'cattle' ? cattleLines(m) : ''}<ul class="refs">${m.f.refs.map(refItem).join('')}</ul></div>`).join('');
+  return [splitCard, famCards].filter(Boolean);
+}
 function renderClasses() {
   const P = S.P; const el = $('#classes'); if (!P || !P.ok) { el.innerHTML = ''; return; }
   const fam = S.cls.fam;
-  const splitCard = S.split ? `<div class="card"><h4>Splits into cases ${badge('complete', 'reduction')}</h4><p>Equation ${S.split.eqIndex + 1} is a product of linear factors in ${tex(DE.varTex(S.split.vars[0]))} and ${tex(DE.varTex(S.split.vars[1]))}, so each solution satisfies one of:</p><ul class="steps">${S.split.branches.map(b => { const mo = b.cls.fam.find(f => f.id === 'mordell'); return `<li>${tex(b.rel)}: ${mo ? tex(mordellTexFor(b.sub, mo)) + ', a Mordell equation' : tex(b.sub.eqs.map(e => DE.eqTex(e, b.sub.vars)).join(',\\ ')) + (b.cls.fam[0] ? ' (' + esc(b.cls.fam[0].title.split('  ')[0]) + ')' : '')}</li>`; }).join('')}</ul></div>` : '';
-  const famCards = splitCard + (S.famous || []).map(m => `<div class="card"><h4>${mathText(m.f.name)} ${badge('complete', 'famous equation')}</h4><p>${proseHtml(m.f.text)}</p>${m.f.param ? m.f.param.map(paramLine).join('') : ''}${m.f.live === 'cattle' ? cattleLines(m) : ''}<ul class="refs">${m.f.refs.map(refItem).join('')}</ul></div>`).join('');
   const famShown = fam.some(f => f.settles) ? fam.filter(f => f.id !== 'homog') : fam;
-  el.innerHTML = `<div class="sec" data-x="classes"><span class="am-label">Classification &amp; methods</span></div>` + famCards + (famShown.length ? famShown.map(f => `<div class="card" data-x="classification${f.id === 'eslp' ? ' equal-sums' : ''}"><h4>${mathText(f.title)} ${badge(f.status === 'complete' || f.status === 'theorem' ? 'complete' : f.status === 'none' ? 'none' : f.status === 'open' ? 'open' : f.status === 'finite' ? 'finite' : f.status === 'infinite' ? 'infinite' : 'partial', { complete: 'algorithm exists', theorem: 'settled', none: 'no solutions', open: 'no general method', finite: 'finitely many', infinite: 'infinitely many', partial: 'partial theory' }[f.status] || f.status)}</h4><p>${proseHtml(f.text)}${f.id === 'eslp' ? idPointer() : ''}</p>${(f.refs || []).length ? `<ul class="refs">${f.refs.map(refItem).join('')}</ul>` : ''}</div>`).join('') : '<p class="empty">No special structure recognized.</p>') + cubicCard();
+  el.innerHTML = secHead('', 'About this kind of equation', 'cls', 'classes') + `<p class="clsnote">Background on the family. What is known about your equation itself is under Answer.</p>` + (famShown.length ? famShown.map(f => `<div class="card" data-x="classification${f.id === 'eslp' ? ' equal-sums' : ''}"><h4>${mathText(f.title)} ${badge(f.status === 'complete' || f.status === 'theorem' ? 'complete' : f.status === 'none' ? 'none' : f.status === 'open' ? 'open' : f.status === 'finite' ? 'finite' : f.status === 'infinite' ? 'infinite' : 'partial', { complete: 'algorithm exists', theorem: 'settled', none: 'no solutions', open: 'no general method', finite: 'finitely many', infinite: 'infinitely many', partial: 'partial theory' }[f.status] || f.status)}</h4><p>${proseHtml(f.text)}${f.id === 'eslp' ? idPointer() : ''}</p>${(f.refs || []).length ? `<ul class="refs">${f.refs.map(refItem).join('')}</ul>` : ''}</div>`).join('') : '<p class="empty">No special structure recognized.</p>');
 }
 function renderChecks() {
   const P = S.P, el = $('#checks'); if (!P || !P.ok) { el.innerHTML = ''; return; }
-  const r = S.res; const items = [];
+  const r = S.res; const items = [...eqCards()]; { const cc = cubicCard(); if (cc) items.push(cc); }
   const C = r.complete;
   const knownSol = (() => { const sols = allSolutions().filter(s => !s.vals.every(v => v === '0')); if (!sols.length) return null; const v = sols.slice().sort((p, q) => p.vals.join('').length - q.vals.join('').length)[0].vals; return v.length === 1 ? `${DE.varTex(P.vars[0])} = ${v[0].includes('/') ? `\\tfrac{${v[0].split('/')[0]}}{${v[0].split('/')[1]}}` : v[0]}` : `(${v.map(x => x.includes('/') ? `\\tfrac{${x.split('/')[0]}}{${x.split('/')[1]}}` : x).join(', ')})`; })();
   const solvedElse = !!((C && (C.final || C.verdict === 'infinite')) || (r.box && r.box.res) || certFor(P) || (S.famous || []).some(m => m.f.verdict && m.f.verdict[P.domain]));
@@ -10846,63 +11040,110 @@ function renderChecks() {
   { const rc = ruleCard(); if (rc) items.push(rc); }
   { const tc = rtCard(); if (tc) items.push(tc); }
   { let fc = ''; try { fc = fibCard(); } catch (e) { console.warn('fibration card', e); } if (fc) items.push(fc); }
-  if (r.bqTimeout) items.push(`<div class="card"><h4>Exact solver: out of time ${badge('partial', S.searchSec + ' s')}</h4><p>This equation has a complete method, but it stopped after ${S.searchSec} seconds while computing ${esc(r.bqTimeout)}. ${S.searchSec < 60 ? '<button class="am-btn" id="bqMore">Try again with 60 s</button> or choose a longer time limit above.' : 'Larger time limits are not offered; the search below still looks for solutions.'}</p></div>`);
-  if (C && C.param) items.push(`<div class="card"><h4>General solution</h4>${(Array.isArray(C.param) ? C.param.map(paramLine) : [`<div class="bigeq param">${tex(C.param, true)}</div>`]).join('')}${C.cert ? `<p class="note">${rich(C.cert)}</p>` : ''}</div>`);
+  if (r.bqTimeout) items.push(`<div class="card"><h4>Exact solver: out of time ${badge('partial', S.searchSec + ' s')}</h4><p>This equation has a complete method, but it stopped after ${S.searchSec} seconds while computing ${esc(r.bqTimeout)}. ${S.searchSec < 60 ? 'More time is offered under What you can do next.' : 'Larger time limits are not offered; the search still looks for solutions.'}</p></div>`);
   const settled = !!(C && C.final && S.cls.fam.some(f => f.settles)); // a theorem settles it: congruences add nothing
   if (r.local && !(settled && !r.local.obstruction)) {
     if (r.local.obstruction) { const o = r.local.obstruction; items.push(`<div class="card"><h4>Local obstruction ${badge('none', 'certificate')}</h4><p>No ${o.primitive ? 'primitive ' : ''}solution modulo ${o.m}${o.homogenized ? ' (for the homogenized equation, which captures rational solutions)' : ''}. Every ${S.domain === 'Z' ? 'integer' : 'rational'} solution would give one, so there are none.</p></div>`); }
     else if (knownSol) items.push(`<div class="card"><h4>Congruences${tipBtn('congruences')}</h4><p class="note">Not needed: ${tex(knownSol)} is a solution, so the ${P.eqs.length > 1 ? 'system' : 'equation'} is solvable modulo every <i>m</i>.</p></div>`);
-    else if (solvedElse) items.push(`<details class="card fold"><summary><h4>Congruences</h4><span class="note">not needed here; expand for the local checks</span></summary><p>Solvable modulo ${r.local.checked.join(', ')}${r.local.primitive ? ' (primitive solutions)' : ''}. No obstruction from these moduli.</p></details>`);
-    else items.push(`<div class="card"><h4>Congruences${tipBtn('congruences')}</h4><p>Solvable modulo ${r.local.checked.join(', ')}${r.local.primitive ? ' (primitive solutions)' : ''}. No obstruction from these moduli${r.local.skipped.length ? `; ${r.local.skipped.length} larger moduli skipped for time` : ''}.</p><p class="note">${(S.famous || []).some(m => m.f.id === 'selmer' || m.f.id.startsWith('lind')) ? 'This is exactly the famous case where solvability modulo every m (and over the reals) does not give a global solution.' : "Local solvability everywhere does not imply a global solution (e.g. Selmer's " + tex('3x^3 + 4y^3 + 5z^3 = 0') + ').'}</p></div>`);
+    else if (solvedElse) items.push(`<details class="card fold"><summary><h4>Congruences</h4><span class="note">not needed here; expand for the local checks</span></summary><p>Solvable modulo ${[...new Set(r.local.checked)].sort((a, b) => a - b).join(', ')}${r.local.primitive ? ' (primitive solutions)' : ''}. No obstruction from these moduli.</p></details>`);
+    else items.push(`<div class="card"><h4>Congruences${tipBtn('congruences')}</h4><p>Solvable modulo ${[...new Set(r.local.checked)].sort((a, b) => a - b).join(', ')}${r.local.primitive ? ' (primitive solutions)' : ''}. No obstruction from these moduli${r.local.skipped.length ? `; ${r.local.skipped.length} larger moduli skipped for time` : ''}.</p><p class="note">${(S.famous || []).some(m => m.f.id === 'selmer' || m.f.id.startsWith('lind')) ? 'This is exactly the famous case where solvability modulo every m (and over the reals) does not give a global solution.' : "Local solvability everywhere does not imply a global solution (e.g. Selmer's " + tex('3x^3 + 4y^3 + 5z^3 = 0') + ').'}</p></div>`);
   } else if (knownSol && !settled) items.push(`<div class="card"><h4>Congruences${tipBtn('congruences')}</h4><p class="note">Not needed: ${tex(knownSol)} is a solution, so the ${P.eqs.length > 1 ? 'system' : 'equation'} is solvable modulo every <i>m</i>.</p></div>`);
   else if (!solvedElse) items.push(`<div class="card"><h4>Congruences${tipBtn('congruences')}</h4><p class="note">Checking small moduli…</p></div>`);
-  if (r.known && r.known.notes.length) items.push(...r.known.notes.map(nt => `<div class="card"><h4>From the literature ${nt.status ? badge(nt.status) : ''}</h4><p>${proseHtml(nt.html)}</p>${(nt.refs || []).length ? `<ul class="refs">${nt.refs.map(refItem).join('')}</ul>` : ''}</div>`));
   if (r.jobError) items.push(`<div class="card"><p class="msg bad">${esc(r.jobError)}</p></div>`);
-  el.innerHTML = `<div class="sec" data-x="checks"><span class="am-label">Certificates &amp; checks</span></div>` + items.join('');
+  const v = verdict() || {}, n = allSolutions().length, settledV = settledB(v.b);
+  // the argument behind the verdict, unless a card already carries it (a famous equation, a congruence obstruction)
+  const arg = v.cert || (C && C.param && C.cert) || '';
+  const o = r.local && r.local.obstruction, famArg = (S.famous || []).some(m => arg.startsWith(m.f.name));
+  const argStep = arg && !famArg && !(!settledV && r.search && coverText(r.search) && arg.startsWith(coverText(r.search))) ? [{ title: settledV ? 'The argument' : 'Where this stands', out: settledV ? (v.basis === 'cited' ? 'cited proof' : v.basis === 'conditional' ? 'conditional' : 'proof') : '', body: rich(arg) }] : [];
+  const cards = (o && arg && new RegExp('modulo ' + o.m + '\\b').test(arg) ? items.filter(h => !/<h4>Local obstruction/.test(h)) : items).map(cardToStep);
+  const steps = [readStep(P), kindStep(), ...argStep, ...cards.filter(c => !c.unused)], unused = cards.filter(c => c.unused);
+  if (r.known && r.known.notes.length) steps.push({ title: 'Looked in the catalog of known results', out: r.known.notes.some(x => x.status === 'open') ? 'listed as open' : nOf(r.known.notes.length, 'note'), body: '<p>What it says is under What this rests on.</p>' });
+  const s = r.search;
+  if (r.searching) steps.push({ title: 'Searching for solutions', out: 'running', body: '<p class="note">A bounded search is under way.</p>' });
+  else if (s) { const k = allSolutions().filter(x => x.src.has('search')).length; steps.push({ title: 'Searched for solutions', out: k ? 'found ' + k : 'found nothing', body: `<p>${settledV || !coverText(s) ? richInline(coverText(s) || 'A bounded search.') : `A bounded search${s.stopped === 'time' ? ', stopped by the time limit' : ''}. The range it covered is stated under What this rests on.`}</p>` }); }
+  else if (settledV) unused.push({ title: 'Search', why: 'not needed: the answer is proven.' });
+  if (!settledV && v.basis === 'searched' && !r.solving && !r.searching && !S.cubicPending && !r.bqTimeout && !(S.rt && ['timeout', 'toobig', 'nopari'].includes(S.rt.state))) unused.push({ title: 'Exact solver', why: 'the Analyzer has no complete method for this equation.' });
+  if (n) steps.push({ title: n === 1 ? 'Verified the solution' : 'Verified every solution', out: `${n} of ${n}`, body: `<p>Exact substitution into the ${P.eqs.length > 1 ? 'equations' : 'equation'} as typed${Object.values(S.cons).some(Boolean) ? ', with the constraints' : ''}${P.exclusions.length ? ' and the denominators' : ''}.</p>` });
+  setHtml(el, howHtml(steps, unused));
 }
-function solChip(s) {
-  const srcs = [...s.src]; const lit = s.by ? ` · ${s.by}` : '';
-  return `<span class="sol${srcs.includes('literature') ? ' lit' : ''}">${tex(DE.solTex(s.vals))}<small>${esc(srcs.join(' + ') + lit)} · verified</small></span>`;
+const nOf = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+function howHtml(steps, unused) {
+  return secHead(2, 'How it was obtained', 'eq', 'checks') + `<div class="card"><ol class="hsteps">${steps.map(st => `<li${st.x ? ` data-x="${st.x}"` : ''}><div class="hstep"><h4>${st.title}${st.out ? ` <span class="out">${esc(st.out)}</span>` : ''}</h4>${st.body || ''}</div></li>`).join('')}</ol>
+    ${unused.length ? `<h3 class="sub">Not used</h3><ul class="unused">${unused.map(u => `<li${u.x ? ` data-x="${u.x}"` : ''}><b>${u.title}</b>${u.out ? ` <span class="out">${esc(u.out)}</span>` : ''}${u.why ? ': ' + u.why : ''}${u.more ? `<details data-fold="unused-${esc(u.key || u.title)}"><summary>Why</summary>${u.more}</details>` : ''}</li>`).join('')}</ul>` : ''}</div>`;
 }
+function readStep(P) {
+  const eqs = P.eqs.map(e => DE.eqTex(e, P.vars)).join('\\\\');
+  const facts = (S.cls.facts || []).map(f => `<span>${f.link ? esc(f.k).replace(esc(f.link.text), `<a href="${esc(f.link.u)}" target="_blank" rel="noopener" title="${esc(f.link.title)}">${esc(f.link.text)}</a>`) : esc(f.k)} <b>${esc(f.v)}</b></span>`).join('');
+  const excl = P.exclusions.length ? `<li>Excluded: ${P.exclusions.map(x => tex(DE.termsTex(x, P.vars) + ' = 0')).join(', ')} (zeros of denominators).</li>` : '';
+  const lis = `${normSame(P) ? '' : `<li>Normal form: ${tex(P.eqs.length > 1 ? `\\left\\{\\begin{array}{l}${eqs}\\end{array}\\right.` : eqs)}</li>`}${P.steps.map(st => `<li>${st.includes('$') ? stripP(rich(st)) : proseHtml(st)}</li>`).join('')}${excl}`;
+  return { title: 'Read the equation', body: `<p>${nOf(P.vars.length, 'unknown')}, ${S.domain === 'Z' ? 'integer' : 'rational'} solutions wanted${Object.values(S.cons).some(Boolean) ? ', with the constraints shown above' : ', no constraints'}.</p>${lis ? `<ul class="steps">${lis}</ul>` : ''}<div class="facts">${facts}</div>` };
+}
+function kindStep() {
+  const fam = S.cls.fam || [], names = [...(S.famous || []).map(m => mathText(m.f.name)), ...fam.map(f => mathText(f.title))];
+  return { title: 'Recognized the kind', body: names.length ? `<p>${names.slice(0, 4).join('; ')}. The general theory, which is not about your equation in particular, is under About this kind of equation.</p>` : '<p>No special structure recognized, so only the general tools apply: congruences and a bounded search.</p>' };
+}
+// an existing card (<div class="card"><h4>Title <badge></h4>body</div>, or a folded <details class="card fold">) as a step, or as a "Not used" line
+const NOT_USED = /^(not attempted|not run|not used|not needed)$/i;
+function cardToStep(html) {
+  const t = document.createElement('template'); t.innerHTML = String(html).trim(); const root = t.content.firstElementChild; if (!root) return { title: 'Note', body: String(html) };
+  const x = root.getAttribute('data-x') || '';
+  if (root.tagName === 'DETAILS') { const h = root.querySelector('summary h4'), nt = root.querySelector('summary .note'); const sm = root.querySelector('summary'); if (sm) sm.remove();
+    return { unused: true, x, title: h ? h.innerHTML : 'Check', why: nt ? esc(nt.textContent.replace(/;.*$/, '').replace(/ here$/, '')) + '.' : '', more: root.innerHTML, key: h ? h.textContent : '' }; }
+  const h4 = root.querySelector(':scope > h4'); let out = '', title = 'Note';
+  if (h4) { const b = h4.querySelector('.badge'); if (b) { out = b.textContent.trim(); b.remove(); } title = h4.innerHTML.trim(); h4.remove(); }
+  const body = root.innerHTML, text = root.textContent.trim();
+  if (/^Not needed: /.test(text) && text.length < 260) return { unused: true, x, title, why: stripP(body.replace(/<p class="note">/, '<p>')).replace(/^Not needed: /, 'not needed: ') };
+  if (/^Not (available|applicable): /.test(text)) return { unused: true, x, title, why: stripP(body).replace(/^Not (available|applicable): /, (m, w) => 'not ' + w + ': ') };
+  if (NOT_USED.test(out)) return { unused: true, x, title, out, more: body, key: title.replace(/<[^>]+>/g, '') };
+  return { x, title, out, body };
+}
+// Source tags on the chips are shown only when the solutions do not all come from the same place; that every one
+// was verified is said once, under What this rests on.
+let SOL_SRC = true;
+const chipSmall = (...parts) => { const t = parts.filter(Boolean).join(' · '); return t ? `<small>${t}</small>` : ''; };
+const chipSrc = x => [SOL_SRC ? esc([...x.src].join(' + ')) : '', x.by ? esc(x.by) : ''].filter(Boolean).join(' · ');
+function solChip(s) { return `<span class="sol${s.src.has('literature') ? ' lit' : ''}">${tex(DE.solTex(s.vals))}${chipSmall(chipSrc(s))}</span>`; }
 function eslpTex(g, k) { const side = arr => arr.length ? arr.map(x => `{${x}}^{${k}}`).join(' + ') : '0'; return side(g.ek.a) + ' = ' + side(g.ek.b); }
 function groupChip(g, sym) {
   const ed = eslpFam();
   if (ed) {
     const srcs = [...g.src]; let extra = '';
     if (ed.k >= 4 && ed.k % 2 === 0 && ed.L.length === ed.R.length) { const sq = arr => arr.reduce((s, x) => { const r = DE.rParse(x); return s + r.n * r.n; }, 0n); extra = sq(g.ek.a) === sq(g.ek.b) ? ' · squares agree too' : ' · squares differ'; }
-    return `<span class="sol${srcs.includes('literature') ? ' lit' : ''}">${tex(eslpTex(g, ed.k))}<small>${esc(srcs.join(' + '))}${extra} · verified</small></span>`;
+    return `<span class="sol${srcs.includes('literature') ? ' lit' : ''}">${tex(eslpTex(g, ed.k))}${chipSmall(chipSrc(g), extra.replace(/^ · /, ''))}</span>`;
   }
   const srcs = [...g.src]; const lit = g.by ? ` · ${g.by}` : '';
   if (g.rep.some(v => v.length > 30)) { const cut = g.rep.some(v => v.replace('-', '').length > 120); let btn = '';
     if (cut) { const P = S.P, bm = S.bm && S.bm.exact && S.bm.exact.slice().sort().join() === S.bm.used.map(i => g.rep[i]).sort().join() ? S.bm : null; const eqText = S.lines.filter(Boolean).join('; ');
       btn = ' ' + fullBtn('sol:' + g.rep.map(v => v.slice(0, 16) + v.length).join(), bm ? `bremner-macleod-N${bm.N}.txt` : 'solution.txt', () => fullText([...(bm ? [bm.certd ? `The smallest positive integer solution of ${eqText}: the one with the least largest entry (reorderings count once).` : `A positive integer solution of ${eqText} (a candidate for the smallest, not certified).`, `It comes from the point ${bm.kTex.replace(/[{}_]/g, '')} on the elliptic curve ${bm.E.replace(/[{}]/g, '')}.`] : [`A solution of ${eqText} (${P.domain === 'Q' ? 'rationals' : 'integers'}).`]), 'Checked by substitution (exact arithmetic).', FULL_BY], P.vars.map((n, i) => [n, g.rep[i]]))); }
-    return `<span class="sol longsol"><span class="longnums">(${g.rep.map(v => esc(longNum(v))).join(', ')})</span><small>${esc(srcs.join(' + ') + lit)}${g.pc > 1 ? ` · ${g.pc} orderings` : ''} · ${g.rep.map(v => v.replace('-', '').length.toLocaleString('en-US')).join(', ')} digits · verified</small>${btn}</span>`; }
-  return `<span class="sol${srcs.includes('literature') ? ' lit' : ''}">${tex(groupTex(g, sym))}<small>${esc(srcs.join(' + ') + lit)}${g.pc > 1 ? ` · ${g.pc} orderings` : ''} · verified</small></span>`;
+    return `<span class="sol longsol"><span class="longnums">(${g.rep.map(v => esc(longNum(v))).join(', ')})</span>${chipSmall(chipSrc(g), g.pc > 1 ? `${g.pc} orderings` : '', g.rep.map(v => v.replace('-', '').length.toLocaleString('en-US')).join(', ') + ' digits')}${btn}</span>`; }
+  return `<span class="sol${srcs.includes('literature') ? ' lit' : ''}">${tex(groupTex(g, sym))}${chipSmall(chipSrc(g), g.pc > 1 ? `${g.pc} orderings` : '')}</span>`;
 }
 function renderSolutions() {
   const P = S.P, el = $('#solutions'); if (!P || !P.ok) { el.innerHTML = ''; return; }
   const sols = allSolutions(); const r = S.res;
-  const head = `<div class="sec"><span class="am-label">Solutions</span><span class="note">${tex('(' + P.vars.map(DE.varTex).join(', ') + ')')}</span></div>`;
+  const label = `<h3 class="sub">Solutions ${tex('(' + P.vars.map(DE.varTex).join(', ') + ')')}</h3>`;
   const s = r.search; const proj = s && s.projective;
   const C = r.complete;
   const G = groupInfo(sols); const inf = C && (C.verdict === 'infinite' || C.verdict === 'param');
+  SOL_SRC = new Set(G.groups.map(g => [...g.src].sort().join('+'))).size > 1;
   if (inf && C.order === 'ordered') { const key = C.orderKey === 'max' ? (g => g.rep.reduce((m, x) => { const v = DE.rParse(x); const a = v.n < 0n ? -v.n : v.n; return a > m ? a : m; }, 0n)) : (g => { const v = DE.rParse(g.rep[C.orderKey]); return v.n < 0n ? -v.n : v.n; }); G.groups.sort((a, b) => { const p = key(a), q = key(b); return p < q ? -1 : p > q ? 1 : 0; }); }
   const pm = G.sym && G.groups.length < G.total ? ' Each ± stands for both signs.' : '';
   const ed = eslpFam(); let sqNote = '';
   if (ed && ed.k >= 4 && ed.k % 2 === 0 && ed.L.length === ed.R.length && G.groups.length) { const sq = arr => arr.reduce((t, x) => { const q = DE.rParse(x); return t + q.n * q.n; }, 0n); const agree = G.groups.filter(g => sq(g.ek.a) === sq(g.ek.b)).length; sqNote = ` In ${agree} of these ${G.groups.length} the sums of squares agree as well.`; }
-  const lead = !sols.length ? '' : S.bm && S.bm.exact && (S.cons.positive || S.cons.nonneg) ? `${bmLead(S.bm)}${S.bm.extra && S.bm.extra.length ? ', and the zero solution' : ''}:` : ed && ed.infinite && r.search && r.search.kind === 'eslp' ? (r.search.radius == null ? `Infinitely many solutions are known. Here are some, not necessarily the smallest.` : (() => { const R = BigInt(r.search.radius); const mx = g => g.rep.reduce((m, x) => { const v = DE.rParse(x); const t = v.n < 0n ? -v.n : v.n; return t > m ? t : m; }, 0n); const within = G.groups.filter(g => mx(g) <= R).length, beyond = G.groups.length - within; return beyond ? `Infinitely many solutions are known. ${within ? `All ${within} with every value at most ${r.search.radius} are listed first` : `None has every value at most ${r.search.radius}`}; the ${beyond === 1 ? 'one' : beyond} beyond that ${beyond === 1 ? 'comes' : 'come'} from the literature.` : `Infinitely many solutions are known. Here are all ${G.groups.length} with every value at most ${r.search.radius}, smallest first.`; })()) + sqNote : inf ? (C.order === 'ordered' ? `Infinitely many solutions. Here are the first ${G.groups.length}${G.sym ? ' up to sign' : ''}, by ${C.orderKey === 'max' ? 'the largest coordinate' : 'the size of $' + DE.varTex(P.vars[C.orderKey]) + '$'}; ${C && C.sampleNote ? C.sampleNote : C && C.familyOnly ? 'the family under Certificates & checks gives infinitely many more.' : 'the general solution under Certificates & checks produces them all.'}` : `Infinitely many solutions. Here are a few, not necessarily the smallest; ${C && C.sampleNote ? C.sampleNote : C && C.familyOnly ? 'the family under Certificates & checks gives infinitely many more.' : 'the general solution under Certificates & checks produces them all.'}`) + pm : countText(G) + '.' + pm + sqNote;
+  const lead = !sols.length ? '' : S.bm && S.bm.exact && (S.cons.positive || S.cons.nonneg) ? `${bmLead(S.bm)}${S.bm.extra && S.bm.extra.length ? ', and the zero solution' : ''}:` : ed && ed.infinite && r.search && r.search.kind === 'eslp' ? (r.search.radius == null ? `Infinitely many solutions are known. Here are some, not necessarily the smallest.` : (() => { const R = BigInt(r.search.radius); const mx = g => g.rep.reduce((m, x) => { const v = DE.rParse(x); const t = v.n < 0n ? -v.n : v.n; return t > m ? t : m; }, 0n); const within = G.groups.filter(g => mx(g) <= R).length, beyond = G.groups.length - within; return beyond ? `Infinitely many solutions are known. ${within ? `All ${within} with every value at most ${r.search.radius} are listed first` : `None has every value at most ${r.search.radius}`}; the ${beyond === 1 ? 'one' : beyond} beyond that ${beyond === 1 ? 'comes' : 'come'} from the literature.` : `Infinitely many solutions are known. Here are all ${G.groups.length} with every value at most ${r.search.radius}, smallest first.`; })()) + sqNote : inf ? (C.order === 'ordered' ? `Infinitely many solutions. Here are the first ${G.groups.length}${G.sym ? ' up to sign' : ''}, by ${C.orderKey === 'max' ? 'the largest coordinate' : 'the size of $' + DE.varTex(P.vars[C.orderKey]) + '$'}; ${C && C.sampleNote ? C.sampleNote : C && C.familyOnly ? 'the family under How it was obtained gives infinitely many more.' : 'the general solution above produces them all.'}` : `Infinitely many solutions. Here are a few, not necessarily the smallest; ${C && C.sampleNote ? C.sampleNote : C && C.familyOnly ? 'the family under How it was obtained gives infinitely many more.' : 'the general solution above produces them all.'}`) + pm : ((G.groups.length < G.total || sqNote) && !String((verdict() || {}).t || '').includes(countText(G)) ? countText(G) + '.' : '') + pm + sqNote;
+  const lead1 = /^Infinitely many/.test(String((verdict() || {}).t || '')) ? lead.replace(/^Infinitely many solutions(?: are known)?\. Here/, 'Here') : lead;
   let bmHuge = ''; // the smallest positive solution of a/(b+c) + b/(a+c) + c/(a+b) = N when it is too large to compute in the browser: from the table
   if (S.bm && S.bm.sm && S.bm.kTex && !S.bm.exact && !S.bmJob && (S.cons.positive || S.cons.nonneg)) { const sm = S.bm.sm, b = S.bm;
     bmHuge = `<div class="note rich">${rich(`${bmLead(b)}${sols.length ? '' : ':'}`)}</div>` + (sm.head
       ? `<div class="sols"><span class="sol longsol"><span class="longnums">(${sm.head.map((h, i) => `${h}…${sm.tail[i]}`).join(', ')})</span><small>table (Sage) · 6 orderings · ${sm.digits.map(x => x.toLocaleString('en-US')).join(', ')} digits</small> ${bmFileLink(b)} ${bmPyBtn(b)}</span></div>`
       : `<p class="note">It has ${b.about || ''}${b.digits.toLocaleString('en-US')} digits, too many to write out here. ${bmPyBtn(b)}</p>`); }
-  let body = bmHuge && !sols.length ? bmHuge : sols.length ? `${bmHuge}<div class="note rich">${rich(lead)}</div><div class="sols">${G.groups.slice(0, 160).map(g => groupChip(g, G.sym)).join('')}</div>` + (G.groups.length > 160 ? `<p class="note">…and ${G.groups.length - 160} more.</p>` : '') : `<p class="empty">${r.searching ? 'Searching…' : (verdict() || {}).b === 'none' ? 'None: the equation has no solutions.' : 'None found yet.'}</p>`;
+  let body = bmHuge && !sols.length ? bmHuge : sols.length ? `${bmHuge}${lead1 ? `<div class="note rich">${rich(lead1)}</div>` : ''}<div class="sols">${G.groups.slice(0, 160).map(g => groupChip(g, G.sym)).join('')}</div>` + (G.groups.length > 160 ? `<p class="note">…and ${G.groups.length - 160} more.</p>` : '') : r.searching ? '<p class="note">Searching…</p>' : '';
   if (eslpFam()) body += S.trivialCount || S.showTrivial ? `<p class="note">${S.showTrivial ? 'Trivial solutions are shown.' : `${S.trivialCount} trivial solution${S.trivialCount === 1 ? '' : 's'} hidden (the two sides are the same numbers rearranged).`} <button class="am-btn" id="toggleTrivial">${S.showTrivial ? 'Hide trivial' : 'Show them'}</button></p>` : `<p class="note">Trivial solutions, where the two sides are the same numbers rearranged, are left out.</p>`;
   if (proj && S.domain === 'Z' && !eslpFam()) body += `<p class="note">Homogeneous equation: listed up to sign are the primitive solutions (gcd 1); every solution is an integer multiple of one of these, and (0, …, 0) is trivial.</p>`;
   if (s && s.rational) body += `<p class="note">Rational points are found by searching integer points on the homogenized equation; a point is listed once, in lowest terms.</p>`;
   if (s && s.families && s.families.length) body += `<p class="note">On these fibers the remaining variable is free: ${esc(s.families.join('; '))}.</p>`;
   if (sols.some(x => x.by)) body += `<ul class="refs">${[...new Set(sols.filter(x => x.ref).map(x => x.ref))].map(refItem).join('')}</ul>`;
-  el.innerHTML = head + `<div class="card">${body}</div>`;
+  el.innerHTML = body ? (sols.length || bmHuge ? label : '') + body : '';
 }
 
 /* ---------------- exponential equations (variables in exponents) ---------------- */
@@ -11035,6 +11276,7 @@ function expoSolutions() {
   if (E.lte) E.lte.sample.forEach(v => add(v, 'theorem'));
   if (E.known) E.known.solutions.forEach(v => add(v, 'theorem'));
   if (E.search) E.search.solutions.forEach(v => add(v, 'search'));
+  if (E.user) E.user.forEach(v => add(v, 'you'));
   if (E.fam && E.fam.sample) E.fam.sample.forEach(v => add(v, 'complete'));
   return [...seen.values()];
 }
@@ -11094,7 +11336,7 @@ function expoVerdict() {
   const E = S.X, r = S.res; const n = expoSolutions().length;
   if (E.cat && E.cat.settles) return { b: 'complete', basis: 'cited', relies: ["Mihăilescu's theorem (Catalan's conjecture, 2002)"], t: `Infinitely many solutions: the families below and the sporadic 3² − 2³ = 1 (Mihăilescu's theorem).`, cert: '' };
   if (r.local && r.local.obstruction) { const o = r.local.obstruction; return { b: 'none', t: 'No solutions.', cert: `Certificate: there is no solution modulo ${o.m}, whatever the exponents (powers modulo ${o.m} repeat with period dividing ${o.lam} once the exponent is at least ${o.pre}, and every case was checked).` }; }
-  if (E.mres && E.mres.solutions) return { b: n ? 'complete' : 'none', basis: 'cited', relies: [MORDELL_RELIES], t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: `Proof: writing $${DE.varTex(E.X.vars[E.mplan.n])} = ${E.mplan.period}m + r$ turns the equation into ${E.mplan.period} Mordell curves, whose integral points are known exactly; see Certificates & checks.` };
+  if (E.mres && E.mres.solutions) return { b: n ? 'complete' : 'none', t: n ? `Complete: ${nSol(n)}.` : 'No solutions.', cert: `Proof: writing $${DE.varTex(E.X.vars[E.mplan.n])} = ${E.mplan.period}m + r$ turns the equation into ${E.mplan.period} Mordell curves, whose integral points are known exactly; see How it was obtained.` };
   if (E.ln && E.ln.lebesgue && !(r.local && r.local.obstruction)) { const L = E.ln, V = E.X.vars.map(DE.varTex), f = L.lebesgue; const e = `${V[L.n]} + ${L.c}`;
     const fams = [f.plus && `$${V[L.x]} = 0,\\ ${V[L.y]} = 1$ with any $${V[L.n]} \\ge 0$`, f.minus && `$${V[L.x]} = 0,\\ ${V[L.y]} = -1$ with $${e}$ even`].filter(Boolean);
     return { b: fams.length ? 'complete' : 'none', basis: 'cited', relies: ['Lebesgue (1850): $x^2 + 1 = y^k$ with $k \\ge 2$ has no solution with $x \\ne 0$'],
@@ -11139,20 +11381,20 @@ function renderExpo() {
   const evs = X.vars.filter((_, i) => X.ev[i]).map(DE.varTex), others = X.vars.filter((_, i) => !X.ev[i]).map(DE.varTex);
   const cons = Object.entries(S.cons).filter(([k, on]) => on).map(([k]) => CONS.find(c => c.k === k).l.toLowerCase());
   const same = squash(X.tex) === squash(X.src[0]) && !X.steps.length;
-  $('#verdict').innerHTML = `<div class="verdict">
-    <div class="am-label">Integer solutions · ${mathText(evs.join(', ') + ' ≥ 0')}${cons.length ? ' · ' + mathText(cons.join(', ')) : ''}</div>
-    <div class="bigeq">${tex(X.src[0], true)}</div>
-    <div class="vline">${badge(v.b)}${v.basis ? ` <span class="basis ${v.basis}">${basisLabel(v)}</span>${tipBtn('basis-' + v.basis, 'What does ' + basisLabel(v) + ' mean?')}` : ''} ${richInline(v.t)}</div>${v.domainNote ? `<div class="note domnote"><b>Domain.</b> ${rich(v.domainNote).replace(/^<p>|<\/p>$/g, '')}</div>` : ''}${(v.reliesOn || []).length ? `<div class="note relies">Relies on ${v.reliesOn.map(x => rich(x).replace(/^<p>|<\/p>$/g, '')).join('; ')}.</div>` : ''}${v.cert ? `<div class="note">${rich(v.cert)}</div>` : ''}
-    <ul class="steps">${same ? '' : `<li>Normal form: ${tex(X.tex)}</li>`}<li>${tex(evs.join(', '))} ${X.hasFact ? (evs.length === 1 ? 'occurs in a factorial or an exponent, so it ranges' : 'occur in factorials or exponents, so they range') : evs.length === 1 ? 'is an exponent, so it ranges' : 'are exponents, so they range'} over the nonnegative integers${others.length ? `; ${tex(others.join(', '))} over the integers` : ''}.</li>${X.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
-    <div class="facts"><span>${X.hasFact ? 'factorial' : 'exponent'} variables <b>${esc(X.vars.filter((_, i) => X.ev[i]).join(', '))}</b></span><span>terms <b>${X.terms.length}</b></span></div></div>`;
+  $('#answer').classList.remove('off');
+  $('#problem').innerHTML = problemHtml({ dom: 'Integer solutions of', eqTex: X.src[0], unknowns: tex(V.join(', ')), domain: `integers ${tex('\\mathbb{Z}')}, with ${tex(evs.join(', ') + ' \\ge 0')}`, cons: cons.length ? mathText(cons.join(', ')) : 'none',
+    kind: E.notes.length ? mathText(E.notes[0].title) : E.fact ? 'factorial Diophantine equation' : 'exponential Diophantine equation' });
+  $('#answerHead').innerHTML = secHead(1, 'Answer', 'eq');
+  $('#vhead').innerHTML = headHtml(v);
+  $('#general').innerHTML = E.cat ? E.cat.lines.map(paramLine).join('') + (E.cat.settles ? '' : '<p class="note">With these constraints the Analyzer does not filter the families; the description is for the stated domain.</p>') : '';
+  $('#rests').innerHTML = restsHtml(v);
   const card = (title, b, label, body, refs) => `<div class="card"><h4>${mathText(title)} ${badge(b, label)}</h4>${body}${(refs || []).length ? `<ul class="refs">${refs.map(refItem).join('')}</ul>` : ''}</div>`;
   const stat = { complete: ['complete', 'algorithm exists'], theorem: ['complete', 'settled'], finite: ['finite', 'finitely many'], partial: ['partial', 'partial theory'], open: ['open', 'open'] };
-  $('#classes').innerHTML = `<div class="sec" data-x="classes"><span class="am-label">Classification &amp; methods</span></div>` +
+  $('#classes').innerHTML = secHead('', 'About this kind of equation', 'cls', 'classes') + `<p class="clsnote">Background on the family. What is known about your equation itself is under Answer.</p>` +
     (E.fact ? card('Factorial Diophantine equation', 'partial', 'no general method', `<p>Some variables occur in factorials (they range over ${tex('n \\ge 0')}). No general method is known. The Analyzer tries: congruences, using that ${tex('m \\mid n!')} once ${tex('n')} reaches the least ${tex('N')} with ${tex('m \\mid N!')}, so the factorial terms vanish modulo ${tex('m')} and, if the rest has no root modulo ${tex('m')}, ${tex('n < N')}; a growth argument for ${tex('x! + y! = z!')}; and a bounded search, solving exactly for the remaining variable.</p>`, ['dabrowski96']) :
     card('Exponential Diophantine equation', 'partial', 'no general method', `<p>Some variables are exponents. No algorithm is known that solves every exponential Diophantine equation; families are settled by special methods. The Analyzer tries: congruences over a full period of the exponents; for a square or cube equal to ${tex('c \\cdot A^n + d')}, the reduction of ${tex('n')} modulo 3 or 2 to Mordell curves; a modular sieve for two-term equations ${tex('c_1A^x + c_2B^y = c')}; Mihăilescu's theorem for Catalan's equation; and a bounded search.</p>`, ['bugeaudexp'])) +
     E.notes.map(nt => card(nt.title, (stat[nt.status] || stat.partial)[0], (stat[nt.status] || stat.partial)[1], `<p>${proseHtml(nt.text)}</p>`, nt.refs)).join('');
   const items = [];
-  if (E.cat) items.push(`<div class="card"><h4>General solution</h4>${E.cat.lines.map(paramLine).join('')}${E.cat.settles ? '' : '<p class="note">With these constraints the Analyzer does not filter the families; the description above is for the stated domain.</p>'}</div>`);
   if (r.local && r.local.obstruction) { const o = r.local.obstruction; items.push(card('Local obstruction', 'none', 'certificate', `<p>No solution modulo ${o.m}. Modulo ${o.m}, each power repeats with period dividing ${o.lam} once its exponent is at least ${o.pre}, so finitely many cases cover every exponent; none of them works.</p>`)); }
   else if (r.local) items.push(expoSettled() ? `<details class="card fold"><summary><h4>Congruences</h4><span class="note">not needed here; expand for the local checks</span></summary><p>Solvable modulo ${r.local.checked.join(', ')}.</p></details>` : card('Congruences', '', '', `<p>Solvable modulo ${r.local.checked.join(', ')} (${E.fact ? 'every factorial value checked up to where it vanishes modulo m' : 'every exponent checked over a full period'}). No obstruction from these moduli.</p>`));
   else items.push(card('Congruences', '', '', '<p class="note">Checking small moduli…</p>'));
@@ -11161,24 +11403,26 @@ function renderExpo() {
   if (E.fbound && E.fbound.done) items.push(card('Factorials vanish modulo ' + E.fbound.m, 'complete', 'proof', rich(factBoundText(E))));
   else if (E.fbound && !E.fbound.done) items.push(card('Factorial bound', 'partial', 'no proof', `<p>${esc('Not available: ' + E.fbound.why + '.')}</p>`));
   else if (E.pillai && !E.pillai.done) items.push(card('Modular sieve', 'partial', 'no proof yet', `<p>${E.pillai.fail ? esc('Not applicable: ' + E.pillai.fail + '.') : 'The sieve found no combination of moduli that closes within the time limit. Linear forms in logarithms (Baker) bound the exponents in principle; the search below looks for solutions.'}</p>`));
-  if (E.search) items.push(card('Search', 'partial', 'bounded', `<p>${richInline(expoCover(E.search))}${E.search.families.length ? ` For some exponents every value of the last variable works, e.g. at (${esc(E.search.families[0].map((z, i) => z === null ? X.vars[i] : X.vars[i] + ' = ' + z).join(', '))}).` : ''}</p>`));
   if (r.jobError) items.push(`<div class="card"><p class="msg bad">${esc(r.jobError)}</p></div>`);
-  $('#checks').innerHTML = `<div class="sec" data-x="checks"><span class="am-label">Certificates &amp; checks</span></div>` + items.join('');
-  const sols = expoSolutions();
-  $('#solutions').innerHTML = `<div class="sec"><span class="am-label">Solutions</span><span class="note">${tex('(' + V.join(', ') + ')')}</span></div><div class="card">` + (sols.length
-    ? `<div class="note rich">${rich(E.cat && E.cat.settles ? 'Infinitely many solutions. Here are some from each family; the general solution under Certificates & checks gives them all.' : v.b === 'complete' ? `All ${nSol(sols.length)}.` : `${nSol(sols.length)} found.`)}</div><div class="sols">${sols.slice(0, 160).map(solChip).join('')}</div>${sols.length > 160 ? `<p class="note">…and ${sols.length - 160} more.</p>` : ''}`
-    : `<p class="empty">${r.searching ? 'Searching…' : v.b === 'none' ? 'None: the equation has no solutions.' : 'None found yet.'}</p>`) + '</div>';
-  expoElsewhere(); $('#claude').innerHTML = ''; $('#contribute').innerHTML = '';
+  const sols = expoSolutions(), n = sols.length, settledV = settledB(v.b);
+  const kind = X.hasFact ? (evs.length === 1 ? 'occurs in a factorial or an exponent, so it ranges' : 'occur in factorials or exponents, so they range') : evs.length === 1 ? 'is an exponent, so it ranges' : 'are exponents, so they range';
+  const read = { title: 'Read the equation', body: `<ul class="steps">${same ? '' : `<li>Normal form: ${tex(X.tex)}</li>`}<li>${tex(evs.join(', '))} ${kind} over the nonnegative integers${others.length ? `; ${tex(others.join(', '))} over the integers` : ''}.</li>${X.steps.map(st => `<li>${esc(st)}</li>`).join('')}</ul><div class="facts"><span>${X.hasFact ? 'factorial' : 'exponent'} variables <b>${esc(X.vars.filter((_, i) => X.ev[i]).join(', '))}</b></span><span>terms <b>${X.terms.length}</b></span></div>` };
+  const names = E.notes.map(nt => mathText(nt.title));
+  const kindSt = { title: 'Recognized the kind', body: `<p>${names.length ? names.slice(0, 4).join('; ') + '. ' : ''}${E.fact ? 'Variables in factorials' : 'Variables in exponents'}: no general method exists, so the Analyzer tries the special ones. What is known in general is under About this kind of equation.</p>` };
+  const cards = items.map(cardToStep);
+  const argStep = v.cert && settledV && !cards.some(c => !c.unused && c.out === 'proof') ? [{ title: settledV ? 'The argument' : 'Where this stands', out: settledV ? (v.basis === 'cited' ? 'cited proof' : 'proof') : '', body: rich(v.cert) }] : [];
+  const steps = [read, kindSt, ...argStep, ...cards.filter(c => !c.unused)], unused = cards.filter(c => c.unused);
+  if (r.searching) steps.push({ title: 'Searching for solutions', out: 'running', body: '<p class="note">A bounded search is under way.</p>' });
+  else if (E.search) { const k = sols.filter(x => x.src.has('search')).length; steps.push({ title: 'Searched for solutions', out: k ? 'found ' + k : 'found nothing', body: `<p>${richInline(expoCover(E.search))}${E.search.families.length ? ` For some exponents every value of the last variable works, e.g. at (${esc(E.search.families[0].map((z, i) => z === null ? X.vars[i] : X.vars[i] + ' = ' + z).join(', '))}).` : ''}</p>` }); }
+  else if (settledV) unused.push({ title: 'Search', why: 'not needed: the answer is proven.' });
+  if (n) steps.push({ title: n === 1 ? 'Verified the solution' : 'Verified every solution', out: `${n} of ${n}`, body: `<p>Exact substitution into the equation as typed${cons.length ? ', with the constraints' : ''}.</p>` });
+  setHtml($('#checks'), howHtml(steps, unused));
+  SOL_SRC = new Set(sols.map(x => [...x.src].sort().join('+'))).size > 1;
+  const lead = E.cat && E.cat.settles ? 'Here are some from each family; the general solution above gives them all.' : '';
+  $('#solutions').innerHTML = n ? `<h3 class="sub">Solutions ${tex('(' + V.join(', ') + ')')}</h3>${lead ? `<div class="note rich">${rich(lead)}</div>` : ''}<div class="sols">${sols.slice(0, 160).map(solChip).join('')}</div>${n > 160 ? `<p class="note">…and ${n - 160} more.</p>` : ''}` : r.searching ? '<p class="note">Searching…</p>' : '';
+  renderOffers(); expoElsewhere(); $('#claude').innerHTML = ''; renderKeep(); renderContribute();
 }
-function expoElsewhere() {
-  const c = S.code, el = $('#elsewhere'); if (!c) { el.innerHTML = ''; return; }
-  const pyBtn = PY.state === 'ready' ? '<button class="am-btn" id="runPy">Run SymPy here</button>' : PY.state === 'loading' ? '<span class="note">Loading Python…</span>' : PY.state === 'failed' ? '<span class="note">Python could not load here.</span>' : '<button class="am-btn" id="loadPy">Load Python (≈15 MB)</button>';
-  el.innerHTML = `<div class="sec" data-x="elsewhere"><span class="am-label">Compute elsewhere</span></div><div class="card">${c.about ? `<p class="about-code">${richInline(c.about)}</p>` : ''}
-    ${sageBlock(null, c.sage, true)}
-    ${gpBlock(null, c.gp)}
-    ${codeBlock('codeMagma', 'Magma', c.magma, `<a class="am-btn" href="http://magma.maths.usyd.edu.au/calc/" target="_blank" rel="noopener">Magma calculator</a>`)}
-    ${codeBlock('codePy', 'SymPy (runs in your browser)', c.sympy, pyBtn)}<pre id="pyOut" hidden></pre></div>`;
-}
+function expoElsewhere() { const c = S.code, el = $('#elsewhere'); if (!c) { el.innerHTML = ''; return; } setHtml(el, codeOffer(null, c, true)); }
 
 /* ---------------- compute elsewhere ---------------- */
 // SageMathCell, spoken to the way its own embedded cells do. Its one-shot /service endpoint sends no CORS header, so a
@@ -11248,23 +11492,37 @@ function sageUnreachable(err) {
 function sagecellUrl(code) { return 'https://sagecell.sagemath.org/?lang=sage&c=' + encodeURIComponent(code); }
 function certDoneHtml(c) {
   const n = Array.isArray(c.values) ? c.values.length : 0;
-  return `<div class="certdone" id="certDone"><div>${badge('complete', 'certified')} <b>Complete list certified${c.created ? ' on ' + esc(c.created) : ''}.</b></div><div class="note">${c.by === 'PARI' ? "PARI's" : "Sage's"} output lists ${n} integer solution${n === 1 ? '' : 's'}. The Analyzer re-checked each by exact substitution, and the list includes every solution the Analyzer had found, so the verdict above now reads Settled.</div></div>`;
+  return `<div class="certdone" id="certDone"><div>${badge('complete', 'certified')} <b>Complete list certified${c.created ? ' on ' + esc(c.created) : ''}.</b></div><div class="note">${c.by === 'PARI' ? "PARI's" : "Sage's"} output lists ${n} integer solution${n === 1 ? '' : 's'}. The Analyzer re-checked each by exact substitution, and the list includes every solution the Analyzer had found, so the answer now reads Settled.</div></div>`;
 }
-function codeBlock(id, title, code, extra) { return `<div class="codehead"><span class="am-label">${esc(title)}</span><button class="am-btn" data-copy="${id}">Copy</button>${extra || ''}</div><pre id="${id}">${esc(code)}</pre>`; }
+// the code behind an offer: folded, since the offer says what it does; Copy reads it folded or not
+const codeFold = (id, name, code) => `<details class="codefold" data-fold="${id}"><summary>Show the ${name} code</summary><pre id="${id}">${esc(code)}</pre></details>`;
+function codeBlock(id, title, code, extra, what) { return code ? `<div class="tool"><span class="am-label">${esc(title)}</span><div class="btns">${extra || ''}<button class="am-btn" data-copy="${id}">Copy the code</button></div>${what ? `<p class="note">${what}</p>` : ''}${codeFold(id, title.replace(/ \(.*$/, ''), code)}</div>` : ''; }
+/* The code offer (Alon, 2026-12-10): never a bare "compute elsewhere". The title says what running the code is for
+   (to confirm the answer, to settle it, or to look further), "You get" is what the code computes for this equation
+   (the engine's `about`), "Why" is the reason it is offered in this state. Each tool then has its actions in view
+   and its code folded. */
+function codeOffer(P, c, noCert) {
+  const v = verdict() || {}, settled = settledB(v.b);
+  const canCert = !noCert && !settled && S.domain === 'Z' && (/SOLUTIONS/.test(c.sage || '') || /SOLUTIONS/.test(c.gp || ''));
+  const cong = !!S.cong && !S.X;
+  const title = settled ? 'Run code that confirms this answer independently' : canCert ? 'Run code that can settle this equation' : cong ? 'Run code that computes the rank of the curve' : 'Run code that searches further';
+  const why = settled ? 'The answer above was computed by the Analyzer. Sage, PARI/GP, Magma and SymPy are separate implementations: when they agree, that is a second, independent check.'
+    : canCert ? 'A complete method exists for this equation in these systems, but the Analyzer did not finish it on its own here. Run it, and the Analyzer checks the output: each solution by exact substitution, and when the code proves its list complete the answer becomes Settled.'
+    : cong ? 'The rank decides the question, and Sage and Magma compute it with methods the Analyzer does not have in the browser.'
+    : 'The Analyzer searched only as far as its time limit allows in a browser. The same search can run as long as you like on your own machine, and these systems have stronger methods for some equations.';
+  const pyBtn = PY.state === 'ready' ? '<button class="am-btn" id="runPy">Run SymPy here</button>' : PY.state === 'loading' ? '<span class="note">Loading Python…</span>' : PY.state === 'failed' ? `<span class="note">Python could not load here${PY.err ? ': ' + esc(PY.err) : ''}.</span>` : '<button class="am-btn" id="loadPy">Load Python (≈15 MB)</button>';
+  return offer({ x: 'elsewhere', title, get: c.about || 'Code for Sage, PARI/GP, Magma and SymPy that works on this equation and prints what it finds, step by step.', why,
+    body: `${sageBlock(P, c.sage, noCert)}${gpBlock(P, c.gp)}
+    ${codeBlock('codeMagma', 'Magma', c.magma, `<a class="am-btn" href="http://magma.maths.usyd.edu.au/calc/" target="_blank" rel="noopener">Open the Magma calculator &#8599;</a>`, 'Copy the code and paste it into the online Magma calculator (free, with a time limit).')}
+    ${codeBlock('codePy', 'SymPy (runs in your browser)', c.sympy, pyBtn, 'Python with SymPy, on your own device; nothing is sent anywhere.')}<pre id="pyOut" hidden></pre>` });
+}
 function renderElsewhere() {
   if (S.X) { expoElsewhere(); return; }
   const P = S.P, el = $('#elsewhere'); if (!P || !P.ok || !S.code) { el.innerHTML = ''; return; }
-  const c = S.code; const pyBtn = PY.state === 'ready' ? '<button class="am-btn" id="runPy">Run SymPy here</button>' : PY.state === 'loading' ? '<span class="note">Loading Python…</span>' : PY.state === 'failed' ? `<span class="note">Python could not load here${PY.err ? ': ' + esc(PY.err) : ''}.</span>` : '<button class="am-btn" id="loadPy">Load Python (≈15 MB)</button>';
-  el.innerHTML = `<div class="sec" data-x="elsewhere"><span class="am-label">Compute elsewhere</span></div><div class="card">
-    ${c.about ? `<p class="about-code">${richInline(c.about)}</p>` : ''}
-    ${sageBlock(P, c.sage)}
-    ${gpBlock(P, c.gp)}
-    ${codeBlock('codeMagma', 'Magma', c.magma, `<a class="am-btn" href="http://magma.maths.usyd.edu.au/calc/" target="_blank" rel="noopener">Magma calculator</a>`)}
-    ${codeBlock('codePy', 'SymPy (runs in your browser)', c.sympy, pyBtn)}
-    <pre id="pyOut" hidden></pre></div>`;
+  setHtml(el, codeOffer(P, S.code));
 }
 document.addEventListener('click', async e => {
-  const cp = e.target.closest('[data-copy]'); if (cp) { const t = $('#' + cp.dataset.copy); try { await navigator.clipboard.writeText(t.textContent); cp.textContent = 'Copied'; setTimeout(() => { cp.textContent = 'Copy'; }, 1200); } catch (_) { cp.textContent = 'Select & copy'; } return; }
+  const cp = e.target.closest('[data-copy]'); if (cp) { const t = $('#' + cp.dataset.copy); try { await navigator.clipboard.writeText(t.textContent); const was = cp.textContent; cp.textContent = 'Copied'; setTimeout(() => { cp.textContent = was; }, 1200); } catch (_) { cp.textContent = 'Select & copy'; } return; }
   if (e.target.id === 'loadPy') { loadPython(); return; }
   if (e.target.id === 'moreSearch') { keepSearching(); return; }
   if (e.target.id === 'cardBtn') { downloadCard(); return; }
@@ -11295,7 +11553,7 @@ async function runCnSage() { // the congruent number card: rank and a triangle f
         if (ok) { if (!I.tri) { I.tri = ok; I.verdict = 'congruent'; } } else I.sage.bad = true; }
       else if (I.sage.rank === 0 && !I.tri) I.verdict = 'not-sage'; // both ways of computing the rank are proofs
     }
-  } catch (err) { if (runId !== S.runId) return; fail(sageUnreachable(err) + ' Open in SageMathCell, under Compute elsewhere, still works.'); }
+  } catch (err) { if (runId !== S.runId) return; fail(sageUnreachable(err) + ' Open in SageMathCell, under What you can do next, still works.'); }
   allSolutions.memo = null; renderAll(); plotFit();
 }
 function sageBlock(P, code, noCert) { // Sage code with all its actions in one row, each explained in a line under it
@@ -11304,13 +11562,14 @@ function sageBlock(P, code, noCert) { // Sage code with all its actions in one r
   const run = done ? '' : `<button class="am-btn" id="${certify ? 'runSage' : 'runSagePlain'}"${R && R.state === 'running' ? ' disabled' : ''}>Run in Sage</button>`;
   const msg = certify ? '<span class="msg" id="certMsg"></span>' : R ? `<span class="msg${R.state === 'error' ? ' bad' : ''}">${esc(R.state === 'running' ? 'Running in SageMathCell (this can take a minute)…' : R.state === 'error' ? R.msg : 'Output from SageMathCell:')}</span>` : '';
   const what = [
-    run && `<li><b>Run in Sage</b> sends the code to the public SageMathCell server (sagecell.sagemath.org), only when you click, and ${certify ? 'checks the solutions Sage prints: each is verified by exact substitution, and since this code proves its list complete, the verdict above becomes Settled.' : 'shows its output here.'}</li>`,
+    run && `<li><b>Run in Sage</b> sends the code to the public SageMathCell server (sagecell.sagemath.org), only when you click, and ${certify ? 'checks the solutions Sage prints: each is verified by exact substitution, and since this code proves its list complete, the answer becomes Settled.' : 'shows its output here.'}</li>`,
     `<li><b>Open in SageMathCell</b> opens the code there in a new tab, to read, edit or run it (press <em>Evaluate</em>).</li>`,
-    `<li><b>Copy</b> copies the code, to run in your own Sage.</li>`].filter(Boolean).join('');
+    `<li><b>Copy the code</b> to run it in your own Sage.</li>`].filter(Boolean).join('');
   const paste = certify && !done ? `<details class="pastecheck"><summary>Ran it elsewhere? Paste Sage's output for the Analyzer to check</summary><p class="note">Paste the lines that start with <code>SOLUTIONS</code> and <code>PROBLEM</code>. The Analyzer verifies every solution by exact substitution and, if the output was made for this exact problem, certifies the list as complete.</p><textarea class="am-input" id="sageOut" placeholder="SOLUTIONS [(...), ...]" style="font-family:var(--mono);font-size:13px;min-height:60px"></textarea><div class="row"><button class="am-btn" id="certify">Check pasted output</button></div></details>` : '';
-  return `<div class="codehead"><span class="am-label">Sage</span></div><pre id="codeSage">${esc(code)}</pre>${done ? certDoneHtml(done) : ''}
-    <div class="row sageacts">${run}<a class="am-btn" href="${esc(sagecellUrl(code))}" target="_blank" rel="noopener">Open in SageMathCell</a><button class="am-btn" data-copy="codeSage">Copy</button>${msg}</div>
-    <ul class="note actlist">${what}</ul>${R && R.out ? `<pre id="sagePlainOut">${esc(R.out)}</pre>` : ''}${paste}`;
+  if (!code) return '';
+  return `<div class="tool"><span class="am-label">Sage</span>${done ? certDoneHtml(done) : ''}
+    <div class="btns sageacts">${run}<a class="am-btn" href="${esc(sagecellUrl(code))}" target="_blank" rel="noopener">Open in SageMathCell &#8599;</a><button class="am-btn" data-copy="codeSage">Copy the code</button>${msg}</div>
+    <ul class="note actlist">${what}</ul>${R && R.out ? `<pre id="sagePlainOut">${esc(R.out)}</pre>` : ''}${paste}${codeFold('codeSage', 'Sage', code)}</div>`;
 }
 function gpBlock(P, code) { // PARI/GP code that runs in the Analyzer's own PARI (WebAssembly)
   if (!code) return '';
@@ -11318,11 +11577,11 @@ function gpBlock(P, code) { // PARI/GP code that runs in the Analyzer's own PARI
   const run = PARI_BASE ? `<button class="am-btn" id="runGp"${R && R.state === 'running' ? ' disabled' : ''}>Run PARI here</button>` : '';
   const msg = R ? `<span class="msg${R.bad ? ' bad' : ''}" id="gpMsg">${esc(R.msg || '')}</span>` : '';
   const what = [
-    run && `<li><b>Run PARI here</b> loads PARI/GP (about 2.5 MB, once) and runs the code on your own device; nothing is sent anywhere. ${certify ? 'When the code proves its list complete, the Analyzer verifies each solution by exact substitution and the verdict above becomes Settled.' : 'Its output appears below.'}</li>`,
+    run && `<li><b>Run PARI here</b> loads PARI/GP (about 2.5 MB, once) and runs the code on your own device; nothing is sent anywhere. ${certify ? 'When the code proves its list complete, the Analyzer verifies each solution by exact substitution and the answer becomes Settled.' : 'Its output appears here.'}</li>`,
     `<li>The functions whose names start with <code>am_</code> come from the Analyzer's GP library <a href="https://affinemess.com/tools/diophantine-analyzer/pari/am.gp" target="_blank" rel="noopener">am.gp</a>: to run this code in your own gp, read that file first (<code>\\r am.gp</code>).</li>`].filter(Boolean).join('');
-  return `<div class="codehead"><span class="am-label">PARI/GP${PARI_BASE ? ' (runs in your browser)' : ''}</span></div><pre id="codeGp">${esc(code)}</pre>
-    <div class="row sageacts">${run}<button class="am-btn" data-copy="codeGp">Copy</button>${msg}</div>
-    <ul class="note actlist">${what}</ul>${R && R.out ? `<pre id="gpOut">${esc(R.out)}</pre>` : ''}`;
+  return `<div class="tool"><span class="am-label">PARI/GP${PARI_BASE ? ' (runs in your browser)' : ''}</span>
+    <div class="btns sageacts">${run}<button class="am-btn" data-copy="codeGp">Copy the code</button>${msg}</div>
+    <ul class="note actlist">${what}</ul>${R && R.out ? `<pre id="gpOut">${esc(R.out)}</pre>` : ''}${codeFold('codeGp', 'PARI/GP', code)}</div>`;
 }
 async function runGp() { // run the PARI/GP code in the Analyzer's PARI worker; a SOLUTIONS line is checked and may certify the list
   const code = S.code && S.code.gp; if (!code || (S.gpRun && S.gpRun.code === code && S.gpRun.state === 'running')) return; const runId = S.runId;
@@ -11403,7 +11662,7 @@ async function certifyFromSage() {
 }
 async function keepSearching() {
   const prev = S.res.search; if (!prev || S.res.searchingMore) return; const id = S.runId;
-  S.res.searchingMore = true; renderVerdict();
+  S.res.searchingMore = true; renderOffers();
   try {
     const r = await jobs.run('search', S.P, { timeMs: S.searchSec * 1000, max: 150, start: prev.radius + 1, blocks: symBlocks() }); if (id !== S.runId) return;
     const seen = new Set(prev.solutions.map(v => v.join(',')));
@@ -11424,28 +11683,29 @@ S.tier = 'complex';
 let claudeCtl = null; const activity = [];
 function renderClaudePanel() {
   const el = $('#claude'); const P = S.P; if (!P || !P.ok) { el.innerHTML = ''; return; }
-  const head = `<div class="sec"><span class="am-label">Ask Claude</span></div>`;
   const v = verdict() || {}; const settled = v.b === 'complete' || v.b === 'none';
-  if (!IN_CLAUDE) { // affinemess.com: Claude runs in the Claude version of the page, on the visitor's own account
+  const title = settled ? 'Ask Claude to explain this answer' : 'Ask Claude to find out more about this equation';
+  const get = settled ? 'A written explanation: why the method works, a proof you can follow, the history and the literature, and related equations worth trying.' : 'A report on what Claude could add: a transformation or a proof if it finds one, more solutions (found with the Analyzer\'s exact tools, each verified), the literature, and an honest account of what is known.';
+  const why = settled ? 'The Analyzer gives the answer and what it rests on, not an exposition.' : 'The Analyzer has not settled this equation, and Claude can try ideas that are not built into it.';
+  const head = goalHead('understand');
+  if (!IN_CLAUDE) { // affinemess.com: Claude runs in the Claude version of the Analyzer, on the visitor's own account
     const h = S.ran && encodeProblem(S.ran);
-    el.innerHTML = head + `<div class="card"><p>${esc(settled ? 'Claude can add what the Analyzer cannot: why the method works, a proof you can follow, the history and literature, and related equations worth trying.' : 'Claude can look for a transformation or a proof, search for more solutions with the Analyzer\'s exact tools, connect it to the literature, and say honestly what is known.')}</p>
-      ${h ? `<div class="claude-actions"><a class="am-btn is-on" href="${esc(CLAUDE_URL + '#' + h)}" target="_blank" rel="noopener" style="text-decoration:none">${settled ? 'Ask Claude to explain' : 'Ask Claude to dig deeper'} &#8599;</a></div>
+    el.innerHTML = head + offer({ x: 'claude', title, get, why, body: h ? `<div class="btns claude-actions"><a class="am-btn" href="${esc(CLAUDE_URL + '#' + h)}" target="_blank" rel="noopener">${settled ? 'Ask Claude to explain' : 'Ask Claude to dig deeper'} &#8599;</a></div>
       <p class="note">This opens the same Analyzer inside Claude, with this equation filled in. Ask Claude runs there, on your own Claude account, so you need to be signed in to Claude; you approve it the first time.</p>`
-      : `<div class="claude-actions"><button class="am-btn" id="copyProblem">Copy the problem</button><a class="am-btn is-on" href="${esc(CLAUDE_URL)}" target="_blank" rel="noopener" style="text-decoration:none">Open the Analyzer in Claude &#8599;</a></div>
-      <p class="note">This problem is too long to send in a link, so it is not filled in for you: copy it, open the Analyzer in Claude, and paste it into the first equation box (each line becomes its own equation)${S.ran && (S.ran.d === 'Q' || S.ran.c.length) ? ', then set ' + esc([S.ran.d === 'Q' ? 'rational solutions' : ''].concat(S.ran.c.map(k => (CONS.find(c => c.k === k) || { l: k }).l)).filter(Boolean).join(', ')) + ' again' : ''}. Ask Claude runs there, on your own Claude account.</p>`}</div>`;
+      : `<div class="btns claude-actions"><button class="am-btn" id="copyProblem">Copy the problem</button><a class="am-btn" href="${esc(CLAUDE_URL)}" target="_blank" rel="noopener">Open the Analyzer in Claude &#8599;</a></div>
+      <p class="note">This problem is too long to send in a link, so it is not filled in for you: copy it, open the Analyzer in Claude, and paste it into the first equation box (each line becomes its own equation)${S.ran && (S.ran.d === 'Q' || S.ran.c.length) ? ', then set ' + esc([S.ran.d === 'Q' ? 'rational solutions' : ''].concat(S.ran.c.map(k => (CONS.find(c => c.k === k) || { l: k }).l)).filter(Boolean).join(', ')) + ' again' : ''}. Ask Claude runs there, on your own Claude account.</p>` });
     return;
   }
-  const why = settled ? 'The Analyzer has settled this equation. Claude can add what it cannot: why the method works, a proof you can follow, the history and literature, and related equations worth trying.' : 'The Analyzer has not settled this equation. Claude can look for a transformation or a proof, search for more solutions with the Analyzer\'s exact tools, connect it to the literature, and say honestly what is known.';
   const state = S.claudeBusy ? '' : S.claude ? `<p class="note">Claude's report for this equation is below (${esc(TIERS.find(t => t[0] === S.claude.tier)?.[1] || S.claude.tier)}${S.claude.fromCache ? ', saved' : ''}).</p>` : `<p class="note">Not run yet for this equation. It runs only when you click, on your own Claude usage.</p>`;
   const tierHelp = `<p class="note">Quick: a short take in seconds. Standard: about a minute. Deep: the most capable model, a few minutes, best for unsettled equations.</p>`;
-  if (!sample) { el.innerHTML = head + `<div class="card"><p class="note">${hasClaude ? 'Connecting to Claude…' : 'Open the Analyzer inside Claude to let Claude analyze the equation with the Analyzer\'s tools.'}</p></div>` + (S.claude ? claudeReportHtml(S.claude) : ''); return; }
+  if (!sample) { el.innerHTML = head + offer({ x: 'claude', title, get, why, body: `<p class="note">${hasClaude ? 'Connecting to Claude…' : 'Open the Analyzer inside Claude to let Claude analyze the equation with the Analyzer\'s tools.'}</p>` }) + (S.claude ? claudeReportHtml(S.claude) : ''); return; }
   const cached = S.cachedReport && !S.claude ? `<p class="note">A saved report from ${esc(S.cachedReport.created)} (${esc(S.cachedReport.tier)}) exists for this equation. <button class="am-btn" id="showCached">Show it</button></p>` : '';
   const tiers = `<span class="am-seg">${TIERS.map(([k, l]) => `<button class="am-btn${S.tier === k ? ' is-on' : ''}" data-tier="${k}" aria-pressed="${S.tier === k}">${l}</button>`).join('')}</span>`;
   const pyNote = PY.state === 'ready' ? '<span class="note">SymPy available to Claude.</span>' : '';
-  const ctrl = S.claudeBusy ? `<button class="am-btn" id="stopClaude">Stop</button><span class="note">${esc(S.claudeStatus || 'Thinking…')}</span>` : `<button class="am-btn is-on" id="askClaude">${S.claude ? 'Ask again' : settled ? 'Ask Claude to explain' : 'Ask Claude to dig deeper'}</button>${tiers}${pyNote}`;
+  const ctrl = S.claudeBusy ? `<button class="am-btn" id="stopClaude">Stop</button><span class="note">${esc(S.claudeStatus || 'Thinking…')}</span>` : `<button class="am-btn" id="askClaude">${S.claude ? 'Ask again' : settled ? 'Ask Claude to explain' : 'Ask Claude to dig deeper'}</button>${tiers}${pyNote}`;
   const acts = activity.length ? `<ul class="activity">${activity.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : '';
   const stream = S.claudeBusy && S.stream ? `<div class="stream">${esc(S.stream.slice(-700))}</div>` : '';
-  el.innerHTML = head + `<div class="card"><p>${esc(why)}</p>${state}<div class="claude-actions">${ctrl}</div>${S.claudeBusy ? '' : tierHelp}${cached}${acts}${stream}${S.claudeErr ? `<p class="msg bad">${esc(S.claudeErr)}</p>` : ''}</div>` + (S.claude ? claudeReportHtml(S.claude) : '');
+  el.innerHTML = head + offer({ x: 'claude', title, get, why, body: `${state}<div class="btns claude-actions">${ctrl}</div>${S.claudeBusy ? '' : tierHelp}${cached}${acts}${stream}${S.claudeErr ? `<p class="msg bad">${esc(S.claudeErr)}</p>` : ''}` }) + (S.claude ? claudeReportHtml(S.claude) : '');
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-tier]'); if (t) { S.tier = t.dataset.tier; renderClaudePanel(); return; }
@@ -11768,34 +12028,48 @@ async function loadCachedReport() { S.cachedReport = null; if (!db || !S.P || !S
 /* ---------------- disagree / contribute ---------------- */
 function renderContribute() { // keeps what the visitor is typing across re-renders (a search finishing re-renders the report)
   const keep = ['cKind', 'cText', 'cSrc'].map(id => { const x = $('#' + id); return x && x.type !== 'hidden' ? [id, x.value] : null; }).filter(Boolean);
-  const key0 = S.contribKey; S.contribKey = S.P && S.P.ok ? DE.eqKey(S.P) : null;
+  const key0 = S.contribKey; S.contribKey = S.X ? 'x:' + S.X.X.tex : S.P && S.P.ok ? DE.eqKey(S.P) : null;
+  const m0 = $('#cMsg'), msg = m0 ? [m0.className, m0.innerHTML] : null; // and the answer to what they last submitted
   renderContribute0();
-  if (key0 === S.contribKey) for (const [id, v] of keep) { const x = $('#' + id); if (x) x.value = v; }
+  if (key0 === S.contribKey) { for (const [id, v] of keep) { const x = $('#' + id); if (x) x.value = v; } const m1 = $('#cMsg'); if (m1 && msg) { m1.className = msg[0]; m1.innerHTML = msg[1]; } }
 }
+// "Submit a solution or a comment": on every result, settled ones too (Alon, 2026-12-10)
 function renderContribute0() {
-  const P = S.P, el = $('#contribute'); if (!P || !P.ok) { el.innerHTML = ''; return; }
-  const key = DE.eqKey(P); const mine = kbView().filter(k => k.eqKey === key && k.kind !== 'solution');
-  if (!IN_CLAUDE) {
-    el.innerHTML = `<div class="sec"><span class="am-label">Know a solution it missed?</span></div><div class="card">
-    <p class="note">Type it here and the Analyzer checks it by exact substitution. A verified solution joins the list and the picture for this visit.</p>
-    <div class="form"><input type="hidden" id="cKind" value="solution"><input type="hidden" id="cSrc" value="">
+  const P = S.P, el = $('#contribute'); if (!S.X && !(P && P.ok)) { el.innerHTML = ''; return; }
+  if (!IN_CLAUDE || S.X) { // no shared log here (affinemess.com), or variables in exponents: a solution is checked on the spot
+    el.innerHTML = offer({ x: 'contribute', title: 'Submit a solution', get: 'An exact check of your solution by substitution. A verified solution joins the list for this visit.',
+      why: `The Analyzer may have missed a solution, and a list it did not prove complete can always grow.${IN_CLAUDE ? '' : ' Comments and references can be sent from the Analyzer inside Claude, which keeps a shared log.'}`,
+      body: `<div class="form"><input type="hidden" id="cKind" value="solution"><input type="hidden" id="cSrc" value="">
     <textarea class="am-input" id="cText" placeholder="e.g. (x, y) = (3, 5), or x=3, y=5"></textarea>
-    <div class="row"><button class="am-btn" id="cSubmit">Check</button><span class="msg" id="cMsg"></span></div></div></div>`;
+    <div class="btns"><button class="am-btn" id="cSubmit">Check my solution</button><span class="msg" id="cMsg"></span></div></div>` });
     return;
   }
-  el.innerHTML = `<div class="sec"><span class="am-label">Disagree, or know more?</span></div><div class="card">
-    <p class="note">Tell the Analyzer what it missed: a solution, a reference, an argument that there are no (more) solutions. Solutions are checked on the spot; other claims are logged and can be sent to Claude for an assessment.</p>
-    <div class="form"><div class="row"><select class="am-input" id="cKind"><option value="solution">A solution</option><option value="reference">A reference</option><option value="argument">An argument / proof</option><option value="other">Something else</option></select></div>
+  const key = DE.eqKey(P); const mine = kbView().filter(k => k.eqKey === key && k.kind !== 'solution');
+  el.innerHTML = offer({ x: 'contribute', title: 'Submit a solution or a comment', get: 'A solution is checked on the spot by exact substitution and joins the list. A reference, an argument or any other comment is logged for this equation and can be sent to Claude for an assessment.',
+    why: 'You may know something the Analyzer does not: a solution it missed, a paper, a proof that there are no more.',
+    body: `<div class="form"><div class="row"><select class="am-input" id="cKind"><option value="solution">A solution</option><option value="reference">A reference</option><option value="argument">An argument / proof</option><option value="other">Something else</option></select></div>
     <textarea class="am-input" id="cText" placeholder="e.g. (x, y) = (3, 5), or a citation, or an argument"></textarea>
     <input class="am-input wide" id="cSrc" placeholder="Source (optional): a link or citation">
-    <div class="row"><button class="am-btn" id="cSubmit">Check &amp; save</button>${sample ? '<button class="am-btn" id="cAsk">Ask Claude to assess</button>' : ''}<span class="msg" id="cMsg"></span></div></div>
-    ${mine.length ? `<span class="am-label lab">Logged for this equation</span>${mine.map(k => `<div class="logentry"><span class="d">${esc(k.created)}</span> ${badge(k.status === 'supported' ? 'ok' : k.status === 'refuted' ? 'bad' : 'open', k.status)}<br>${esc(k.text)}${k.assessment ? `<div class="note rich">Claude: ${rich(k.assessment)}</div>` : ''}</div>`).join('')}` : ''}</div>`;
+    <div class="btns"><button class="am-btn" id="cSubmit">Check &amp; save</button>${sample ? '<button class="am-btn" id="cAsk">Ask Claude to assess</button>' : ''}<span class="msg" id="cMsg"></span></div></div>
+    ${mine.length ? `<span class="am-label lab">Logged for this equation</span>${mine.map(k => `<div class="logentry"><span class="d">${esc(k.created)}</span> ${badge(k.status === 'supported' ? 'ok' : k.status === 'refuted' ? 'bad' : 'open', k.status)}<br>${esc(k.text)}${k.assessment ? `<div class="note rich">Claude: ${rich(k.assessment)}</div>` : ''}</div>`).join('')}` : ''}` });
 }
 document.addEventListener('click', async e => {
   if (e.target.id !== 'cSubmit' && e.target.id !== 'cAsk') return;
   const P = S.P; const kind = $('#cKind').value, text = $('#cText').value.trim(), src = $('#cSrc').value.trim(), msg = $('#cMsg');
-  if (!text) return; const key = DE.eqKey(P);
+  if (!text) return;
   const say = (t, bad) => { msg.textContent = t; msg.className = 'msg' + (bad ? ' bad' : ''); };
+  if (S.X) { // variables in exponents: checked against the equation as analyzed, kept for this visit
+    const X = S.X.X; let vals;
+    const named = [...text.matchAll(/([A-Za-z][A-Za-z0-9_]*)\s*=\s*([+\-−]?[0-9]+)/g)];
+    if (named.length) { const o = {}; for (const m of named) o[m[1].replace('_', '')] = m[2].replace('−', '-'); vals = X.vars.map(n => o[n]); }
+    else vals = text.replace(/^[(\[]|[)\]]$/g, '').replace(/−/g, '-').split(/[,\s]+/).filter(Boolean);
+    if (vals.length !== X.vars.length || vals.some(x => !/^[+-]?\d+$/.test(x || ''))) { say(`Could not read the values: expected ${X.vars.length} integers (${X.vars.join(', ')}). Try (3, 5) or x=3, y=5.`, true); return; }
+    const res = DE.xVerify(X, vals.map(BigInt));
+    if (!res.ok) { say(`That does not check out: ${res.why.join('; ') || 'the two sides differ'}.`, true); return; }
+    (S.X.user = S.X.user || []).push(vals.map(x => BigInt(x).toString())); const shown = vals.map(x => BigInt(x).toString()).join(', ');
+    renderAll(); plotDraw(); const m2 = $('#cMsg'); if (m2) m2.textContent = `Verified: (${shown}) is a solution. Added to the list for this visit.`; return;
+  }
+  const key = DE.eqKey(P);
   if (kind === 'solution' && e.target.id === 'cSubmit') {
     let vals; try { vals = DE.parseAssignment(P, text); } catch (err) { say('Could not read the values: ' + err.message + '. Try (3, 5) or x=3, y=5.', true); return; }
     const v = DE.verify(P, vals); const tup = vals.map(DE.rstr);

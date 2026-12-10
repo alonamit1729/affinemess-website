@@ -44,7 +44,7 @@ async def main():
                 await pg.wait_for_timeout(400); s = await pg.evaluate('window.__dio.state()')
                 want = sorted((str(x), str(sy * y)) for x, y in pts for sy in ([1, -1] if y else [1]))
                 got = sorted((str(v[0]), str(v[1])) for v in s['sols'])
-                ok = s['b'] == ('complete' if pts else 'none') and got == want and s['basis'] == 'cited'
+                ok = s['b'] == ('complete' if pts else 'none') and got == want and s['basis'] == 'verified'
                 if not ok: bad += 1; print('FAIL', url, k, s['b'], s['basis'], got[:4], want[:4])
             for k, pts, want_b in (qs if url == URLS[0] else qs[::12] + qs[-2:]):
                 await pg.evaluate('([l]) => window.__dio.load(l, "Q", [])', [[f'y^2 = x^3 {"+" if k > 0 else "-"} {abs(k)}']])
@@ -54,7 +54,7 @@ async def main():
                     if not s['busy']: break
                     await pg.wait_for_timeout(300)
                 await pg.wait_for_timeout(300); s = await pg.evaluate('window.__dio.state()')
-                ok = (s['t'] or '').startswith('Infinitely many') if want_b == 'infinite' else s['b'] == want_b and s['basis'] == 'cited'
+                ok = (s['t'] or '').startswith('Infinitely many') if want_b == 'infinite' else s['b'] == want_b and s['basis'] == 'verified'
                 if pts is not None:
                     want = sorted((str(x), str(sy * y)) for x, y in pts for sy in ([1, -1] if y else [1]))
                     ok = ok and sorted((str(v[0]), str(v[1])) for v in s['sols']) == want
