@@ -427,7 +427,7 @@ const REFS = {
 $('#biblio').innerHTML = Object.values(REFS).map(r => `<li>${mathText(r.c)} ${httpsLink(r.u)}</li>`).join('');
 /* ---------------- glossary: one source for the ⓘ popovers, the About drawer's Glossary and the verdict tags ---------------- */
 const GLOSSARY = {
-  'basis-verified': { t: 'Proven by the Analyzer', tag: 'proven by the Analyzer', x: 'The Analyzer proved the verdict itself: each listed solution was checked exactly, and the argument that there are no others (a congruence, a certificate, a complete algorithm) ran in the Analyzer, in exact arithmetic. The proof card records every step.' },
+  'basis-verified': { t: 'Proven by the Analyzer', tag: 'proven by the Analyzer', x: 'The Analyzer proved the verdict itself: each listed solution was checked exactly, and the argument that there are no others (a congruence, a certificate, a complete algorithm) ran in the Analyzer, in exact arithmetic. The proof card records every step. With “(PARI thue, unconditional)” the complete algorithm was PARI/GP’s Thue solver, which the Analyzer runs in your browser; see the longer note in About.' },
   'basis-cited': { t: 'Relies on cited results', tag: 'relies on cited results', x: 'Proven, but not end to end by the Analyzer: the verdict rests on a published proof or an outside computation, named under the verdict (a paper, the Grechuk–Go classification reports, a Sage table). The Analyzer checks what it can, such as the listed solutions, and names the source, but does not redo the proof.' },
   'basis-conditional': { t: 'Conditional on BSD', tag: 'conditional on BSD', x: 'Not proven: the verdict follows from the Birch–Swinnerton-Dyer conjecture, which is widely believed and checked in many cases but open. Here it is the congruent number criterion: Tunnell\'s counts are equal (or $n \\equiv 5, 6, 7 \\pmod 8$), which makes $n$ congruent if BSD holds.' },
   congruent: { t: 'Congruent numbers', x: 'A positive rational $n$ is congruent if it is the area of a right triangle with rational sides, as $6$ is for $3, 4, 5$. Equivalently $y^2 = x^3 - n^2x$ has a rational point with $y \\ne 0$, or $x^2 - n$, $x^2$, $x^2 + n$ are all rational squares. Tunnell\'s theorem decides it, one direction assuming BSD.' },
@@ -443,7 +443,7 @@ const GLOSSARY = {
 const GLOSSARY_MORE = {
   'basis-conditional': '"Conditional on BSD" means the verdict is what the Birch–Swinnerton-Dyer conjecture predicts, and the Analyzer says so instead of calling it proven. BSD relates the rank of an elliptic curve to the order of vanishing of its L-function at $s = 1$; it is one of the Millennium Prize problems, proved in many special cases (rank 0 and 1, by Gross–Zagier and Kolyvagin) but open in general.\n\nFor congruent numbers it enters like this: if Tunnell\'s counts satisfy $A = 2B$ (and always when $n \\equiv 5, 6, 7 \\pmod 8$, where the root number is $-1$), BSD says the curve $y^2 = x^3 - n^2x$ has positive rank, so $n$ is congruent. Finding an actual triangle turns such a verdict into a proof; the opposite direction (unequal counts, so not congruent) is a theorem and needs no conjecture.',
   congruent: 'The congruent number problem asks which $n$ are areas of rational right triangles. A triangle with legs $a, b$, hypotenuse $c$ and area $n$ gives the point $((c/2)^2, (a^2 - b^2)c/8)$ on $E_n: y^2 = x^3 - n^2x$, and the points arising this way are exactly the doubles $2Q$ of the points of infinite order (the torsion points are $O$, $(0, 0)$, $(\\pm n, 0)$). So $n$ is congruent exactly when $E_n$ has positive rank, and then there are infinitely many triangles. Only the squarefree part of $n$ matters.\n\nThe Analyzer (1) searches for a triangle from primitive Pythagorean triples and checks it exactly; (2) runs Tunnell\'s test: for odd squarefree $n$, $A_n = \\#\\{x^2 + 2y^2 + 8z^2 = n\\}$ and $B_n = \\#\\{x^2 + 2y^2 + 32z^2 = n\\}$ (with $4y^2$ and $n/2$ for even $n$); $A_n \\ne 2B_n$ proves $n$ is not congruent, and $A_n = 2B_n$ makes it congruent under BSD; (3) computes the 2-Selmer rank by Monsky\'s matrix, where rank 0 proves $n$ is not congruent. Proven unconditionally: primes $p \\equiv 3 \\pmod 8$ are not congruent; primes $p \\equiv 5, 7 \\pmod 8$ and $2p$ with $p \\equiv 3 \\pmod 4$ are (Heegner, Monsky). Triangles can be huge: Zagier\'s for $157$ has a 48-digit hypotenuse numerator.',
-  'basis-verified': '"Proven by the Analyzer" means the Analyzer proved the verdict itself, end to end, by its own exact computation: no floating point, no step taken on trust. The proof depends on the equation: a complete algorithm run to the end, a congruence with no solutions, or a certificate whose identities are checked exactly. The steps are shown under Certificates & checks.\n\nMost of these proofs can also be rechecked away from the Analyzer: download the proof card and run replay_card.py, which recomputes the solutions, the congruences and the certificate identities with SymPy. Where a step is rechecked only by the Analyzer (for example the local Hilbert symbols of a reciprocity certificate), the card says so.',
+  'basis-verified': '"Proven by the Analyzer" means the Analyzer proved the verdict itself, end to end, by its own exact computation: no floating point, no step taken on trust. The proof depends on the equation: a complete algorithm run to the end, a congruence with no solutions, or a certificate whose identities are checked exactly. The steps are shown under Certificates & checks.\n\nMost of these proofs can also be rechecked away from the Analyzer: download the proof card and run replay_card.py, which recomputes the solutions, the congruences and the certificate identities with SymPy. Where a step is rechecked only by the Analyzer (for example the local Hilbert symbols of a reciprocity certificate), the card says so.\n\nWhen the label adds "(PARI thue, unconditional)", the complete algorithm was the Thue solver of PARI/GP, a number theory system that the Analyzer carries with it (compiled to WebAssembly) and runs on your device. That solver works with high-precision real numbers under rigorous error bounds (Baker\'s method and lattice reduction), and it certifies the class group and units it uses, so the result does not assume the generalized Riemann hypothesis. The solutions it returns are then substituted back exactly. What is trusted is the correctness of PARI\'s implementation. The proof card cannot replay this step with SymPy.',
   'basis-cited': '"Proven, relies on cited results" means the verdict is a theorem, but at least one step rests on a proof the Analyzer did not carry out (each such step is named under the verdict): a published theorem, a classification such as the Grechuk–Go classification reports, or an outside computation such as a Sage table. The Analyzer recognizes that the equation is the one the source covers (up to renaming variables and signs), checks every solution it lists, and names the source; the source\'s argument itself is taken on trust.\n\nThat is a different kind of evidence from "proven by the Analyzer", though usually a very good one: refereed papers, proofs formalized in Lean 4 (as some Grechuk–Go proofs are), or reproducible computations. The proof card records the reference and, for a classification, the normalized key of the cited class, so anyone can confirm it is the same equation and look the proof up.',
   'basis-searched': 'There is no proof, only a search. The Analyzer looked for solutions in a box (the bound is stated) and lists what it found. Every listed solution is checked exactly, so the list is right as far as it goes, but it says nothing about solutions outside the box.\n\nSolutions can hide far out: the smallest solution of $x^3 + y^3 + z^3 = 42$, found by Booker–Sutherland, has 17-digit numbers. For many equations finiteness is known in principle (Siegel, Faltings) without any usable bound, and for others nothing is known. A searched verdict is a statement about the box, not about the equation; the proof card records the bound, and replay_card.py can rerun the search.',
   'proof-card': 'A proof card is a JSON file that records one verdict, so it can be checked, cited or archived without the Analyzer. It holds the problem as analyzed (the equations after clearing denominators, the domain, the constraints and the denominators that must not vanish); the verdict and its basis; every solution, as exact numbers; and the claims the verdict rests on, each with its own basis: a certificate with all its polynomial identities, a congruence modulus, a citation with its class key, or the bound of a search.\n\nTo replay a card, save replay_card.py next to it and run `python3 replay_card.py card.json` (Python 3 with SymPy). It rechecks every verified claim from scratch, reruns a search to a smaller bound, prints cited claims as references, and exits with status 1 if anything fails. Each card carries a schema version; the format is specified here.',
@@ -502,6 +502,10 @@ const EXAMPLES = [
   { l: "Lucas's cannonballs: 1² + ⋯ + n² = m²", e: ['n(n+1)(2n+1)/6 = m^2'] },
   { l: 'Euler bricks', e: ['a^2 + b^2 = d^2', 'a^2 + c^2 = e^2', 'b^2 + c^2 = f^2'], c: { positive: true } },
   { l: 'Thue: x³ − 2y³ = 1', e: ['x^3 - 2y^3 = 1'] },
+  { l: 'Thue, solved by PARI as you watch: x³ + x²y − 2xy² − y³ = 1', e: ['x^3 + x^2*y - 2x*y^2 - y^3 = 1'] },
+  { l: 'Mordell beyond the table: y² = x³ + 1000004', e: ['y^2 = x^3 + 1000004'] },
+  { l: 'Mordell, hard (needs Keep going): y² = x³ + 1000000001', e: ['y^2 = x^3 + 1000000001'] },
+  { l: 'Thue, too hard for a browser: x³ − 1000003x²y + 7xy² − 11y³ = 1', e: ['x^3 - 1000003x^2*y + 7x*y^2 - 11y^3 = 1'] },
   { l: 'Equal sixth powers (Brudno sextic)', e: ['x^6 + y^6 + z^6 = a^6 + b^6 + c^6'], c: { nonzero: true } },
   { l: 'Taxicab: a³ + b³ = c³ + d³', e: ['a^3 + b^3 = c^3 + d^3'], c: { positive: true } },
   { l: 'Ellipse: x² + xy + y² = 49', e: ['x^2 + xy + y^2 = 49'] },
@@ -612,6 +616,7 @@ else if(op==='xfact')out=DE.xFactBound(P,opts);
 else if(op==='cubic')out=DE.cubicReport(P,opts);
 else if(op==='eslp')out=DE.eslpSearch(P,DE.eslpData(P),opts);
 else if(op==='bmsmall'){out=DE.bmEvalA(opts.N,opts.row,opts.k,opts.T);out=out&&out.map(String);}
+else if(op==='mforms')out=DE.mordellForms(opts.k,opts);
 else if(op==='egypt'){const r=DE.egyptianSolve(P,{deadline:Date.now()+opts.timeMs});out=r;}
 else if(op==='qsurf')out=DE.quadricSurfaceFamily(P,{deadline:Date.now()+opts.timeMs});
 else if(op==='quadric')out=DE.quadricSolve(P,{deadline:Date.now()+opts.timeMs});
@@ -668,15 +673,121 @@ onmessage=async(e)=>{const {id,code,base}=e.data;try{if(!ready)ready=init(base);
 for(;;){out=[];const r=String(ev(code)||'').trim();if(/the PARI stack overflows/.test(r)&&size<1024){size*=4;M._am_setsize(size<<20);continue;}postMessage({id,ok:true,out:{text:out.join('\\n')+(r?'\\n'+r:''),error:!!r&&!/^%\\d+ = /.test(r)}});break;}}
 catch(err){postMessage({id,ok:false,err:String(err&&err.message||err)});}};`], { type: 'text/javascript' }));
 const PARI = { w: null, seq: 0, pending: new Map(), state: 'off' };
+function pariStop(why) { for (const p of PARI.pending.values()) { clearTimeout(p.t); p.rej(new Error(why)); } PARI.pending.clear(); if (PARI.w) PARI.w.terminate(); PARI.w = null; PARI.state = 'off'; }
 function pari(code, timeoutMs = 120000) {
   if (!PARI_BASE) return Promise.reject(new Error('PARI is not available in this build'));
-  const drop = why => { for (const p of PARI.pending.values()) { clearTimeout(p.t); p.rej(new Error(why)); } PARI.pending.clear(); if (PARI.w) PARI.w.terminate(); PARI.w = null; PARI.state = 'off'; };
+  const drop = pariStop;
   if (!PARI.w) { PARI.w = new Worker(pariUrl);
     PARI.w.onmessage = e => { const p = PARI.pending.get(e.data.id); if (!p) return; PARI.pending.delete(e.data.id); clearTimeout(p.t); if (e.data.ok) { PARI.state = 'ready'; p.res(e.data.out); } else { p.rej(new Error(e.data.err)); drop('PARI stopped'); } };
     PARI.w.onerror = () => drop('PARI could not start here'); }
   const id = ++PARI.seq;
   return new Promise((res, rej) => { const t = setTimeout(() => { PARI.pending.delete(id); rej(new Error('timeout')); drop('PARI was stopped'); }, timeoutMs); PARI.pending.set(id, { res, rej, t }); PARI.w.postMessage({ id, code, base: PARI_BASE }); });
 }
+
+/* ---------------- runtime solvers: PARI/GP run by the Analyzer itself, without a click ----------------
+   (Alon, 2026-12-10.) Two families where a complete method exists and PARI's thue() is the engine:
+   - a Thue equation F(x, y) = m, F irreducible of degree >= 3: thue(thueinit(f, 1), m), unconditional (flag 1
+     certifies the class group and units, so no GRH);
+   - Mordell's equation y^2 = x^3 + k when the table has no row: every reduced binary cubic form of discriminant -108k
+     (engine: mordellForms), F(u, v) = 1 for each (PARI for the irreducible ones, cubicFormSplit for the others), and
+     X = H(u, v)/9 (mordellFromForm). No Mordell-Weil group is needed.
+   The budget is 4 x the Time limit (20 / 60 / 240 s), or 5 minutes after "Keep going"; a run that passes it ends by
+   terminating PARI's worker, and the Analyzer says the equation was too hard in that time. Solved Thue equations are
+   remembered for the visit (RTC), so "Keep going" does not start over. S.rt: { kind, state: run | done | timeout |
+   toobig | nopari | error, step, ... }. */
+const RTC = new Map();
+const rtBudget = () => S.rtTest || (S.rtLong ? 300000 : S.searchSec * 4000); // S.rtTest: a budget set by the tests (__dio.rtBudget)
+const rtSec = ms => ms >= 60000 ? `${Math.round(ms / 60000)} minute${Math.round(ms / 60000) === 1 ? '' : 's'}` : `${Math.round(ms / 1000)} s`;
+function rtPlan(P) {
+  if (!P || !P.ok || P.expo || P.domain !== 'Z' || P.eqs.length !== 1 || P.vars.length !== 2 || !S.cls) return null;
+  const fam = id => S.cls.fam.find(f => f.id === id), mo = fam('mordell'), th = fam('thue');
+  const C = S.res.complete, up = !!(C && C.final && C.basis === 'cited' && !C.rt && th); // a Thue equation settled by a cited theorem: try to prove it here as well (quietly, small degrees only)
+  if ((C && (C.final || C.verdict) && !up) || (S.res.local && S.res.local.obstruction) || certFor(P)) return null;
+  if (mo) return MTX.pending > 0 || (MT && mtGet(String(mo.data.k))) ? null : { kind: 'mordell', mo };
+  if (th) { const eq = P.eqs[0], used = DE.usedVars(eq), fp = DE.formPlusConst(eq); if (used.length !== 2 || !fp || fp.d < 3 || fp.m === 0n) return null;
+    const co = new Array(fp.d + 1).fill(0n); for (const t of fp.form) co[t.e[used[0]]] = t.c; const ab = v => v < 0n ? -v : v;
+    if (ab(co[fp.d]) > ab(co[0]) && co[0] !== 0n) { co.reverse(); used.reverse(); } // PARI is much faster on the variable with the smaller leading coefficient (monic if possible)
+    return up && fp.d > 7 ? null : { kind: 'thue', co, m: fp.m, d: fp.d, xi: used[0], yi: used[1], up }; }
+  return null;
+}
+// one Thue equation sum co[j] x^j y^(d-j) = m in PARI: [[u, v], ...] as strings, or 'reducible'; throws Error('timeout')
+async function rtThue(co, m, deadline) {
+  const d = co.length - 1, key = co.join(',') + '|' + m; if (RTC.has(key)) return RTC.get(key);
+  const ms = deadline - performance.now(); if (ms < 250) throw new Error('timeout');
+  const f = co.map((c, j) => c ? `(${c})*x^${j}` : '').filter(Boolean).join('+') || '0';
+  const res = await pari(`{my(f=${f});if(poldegree(f)<${d}||!polisirreducible(f),print("REDUCIBLE"),print(thue(thueinit(f,1),${m})))}`, ms);
+  const line = String(res.text || '').trim().split('\n').pop().trim(); let out = null;
+  if (line === 'REDUCIBLE') out = 'reducible';
+  else { const ps = [...line.matchAll(/\[(-?\d+), (-?\d+)\]/g)].map(q => [q[1], q[2]]); if (!res.error && '[' + ps.map(q => `[${q[0]}, ${q[1]}]`).join(', ') + ']' === line) out = ps; } // the whole line must be read, or nothing is
+  if (out === null) throw new Error('PARI: ' + line.slice(0, 160));
+  RTC.set(key, out); return out;
+}
+async function rtRun(P, id) {
+  const plan = rtPlan(P); if (!plan) return;
+  const R = S.rt = { kind: plan.kind, state: 'run', step: '', t0: performance.now(), budget: plan.up ? Math.min(10000, rtBudget()) : rtBudget(), usedPari: false, up: !!plan.up }; const deadline = R.t0 + R.budget;
+  let last = 0; const say = (t, force) => { R.step = t; if (id === S.runId && (force || performance.now() - last > 400)) { last = performance.now(); renderAll(); } };
+  const pariStep = t => say(`${PARI.state === 'ready' ? 'PARI/GP' : 'loading PARI/GP (2.5 MB, once), then'}: ${t} (up to ${rtSec(R.budget)})`, PARI.state !== 'ready');
+  S.res.solving = true; say('', true);
+  const known = allSolutions().map(s => s.vals.join(','));
+  const finish = (all, cert, how) => { // all: every integer solution (tuples of strings), each checked below
+    const bad = all.find(v => { try { return !DE.verify(Object.assign({}, P, { constraints: {}, exclusions: [] }), rationalTuple(v)).ok; } catch (e) { return true; } });
+    const set = new Set(all.map(v => v.join(','))), miss = known.find(s => !set.has(s));
+    if (bad || miss) { console.error('runtime solver: inconsistent result', bad, miss); R.state = 'error'; R.err = bad ? `(${bad.join(', ')}) is not a solution` : `the list misses the verified solution (${miss})`; return; }
+    const sols = all.filter(v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } });
+    const C = S.res.complete || (S.res.complete = {}); R.state = 'done'; R.n = all.length;
+    Object.assign(C, { final: true, rt: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, src: 'runtime', basisHow: how, cert, basis: undefined, relies: undefined, vtext: undefined }, !sols.length && all.length ? { vtext: 'No solutions satisfying the constraints.' } : {});
+    allSolutions.memo = null; };
+  try {
+    if (plan.kind === 'thue') {
+      if (!PARI_BASE) { R.state = 'nopari'; return; }
+      pariStep('solving the Thue equation'); R.usedPari = true;
+      const out = await rtThue(plan.co.map(String), String(plan.m), deadline); if (id !== S.runId) return;
+      if (out === 'reducible') { S.rt = null; return; } // not a Thue equation in the strict sense: the other methods take it
+      R.sols = out;
+      finish(out.map(([u, v]) => { const t = P.vars.map(() => '0'); t[plan.xi] = u; t[plan.yi] = v; return t; }),
+        `Proven complete list, computed by the Analyzer: the left side is an irreducible binary form of degree ${plan.d}, so this is a Thue equation with finitely many solutions (Thue 1909), and PARI/GP's thue found all of them from Baker's bounds for linear forms in logarithms and lattice reduction (Bilu–Hanrot). It ran in your browser, with the class group and units of the number field certified (thueinit with flag 1), so the result does not assume GRH. Every solution was then verified by substitution.`, 'PARI thue, unconditional');
+    } else {
+      const mo = plan.mo, k = mo.data.k; say('listing the binary cubic forms', true);
+      const fr = await jobs.run('mforms', P, { k: String(k), maxWork: S.rtLong ? 1.5e9 : 6e7 }); if (id !== S.runId) return;
+      if (!fr || fr.tooBig) { R.state = 'toobig'; return; }
+      const forms = fr.forms.map(F => ({ F, split: DE.cubicFormSplit(F) })); R.forms = forms; R.D = fr.D;
+      if (forms.some(f => f.split && f.split.unknown)) { R.state = 'error'; R.err = 'a reducible form could not be factored'; return; }
+      const irr = forms.filter(f => !f.split); R.nIrr = irr.length;
+      if (irr.length && !PARI_BASE && !irr.every(f => RTC.has([f.F[3], f.F[2], f.F[1], f.F[0]].join(',') + '|1'))) { R.state = 'nopari'; return; }
+      let q = 0; for (const f of forms) {
+        if (f.split) f.sols = f.split.sols.map(s => s.map(String));
+        else { q++; R.at = q; pariStep(`Thue equation ${q} of ${irr.length}`); R.usedPari = true; const out = await rtThue([f.F[3], f.F[2], f.F[1], f.F[0]].map(String), '1', deadline); if (id !== S.runId) return; if (out === 'reducible') throw new Error('PARI and the Analyzer disagree on a factorization'); f.sols = out; }
+      }
+      const X = new Map(); for (const f of forms) { f.pts = []; for (const [u, v] of f.sols) { const p = DE.mordellFromForm(f.F, u, v, k); if (!p) throw new Error('a Thue solution did not give a point'); f.pts.push(p); X.set(String(p[0]), p); } }
+      const all = []; for (const [x, y] of [...X.values()].sort((p, q2) => (p[0] < q2[0] ? -1 : p[0] > q2[0] ? 1 : 0))) for (const yy of (y ? [y, -y] : [y])) { const t = P.vars.map(() => '0'); t[mo.data.xi] = (mo.data.flipX ? -x : x).toString(); t[mo.data.yi] = yy.toString(); all.push(t); }
+      const nR = forms.length - irr.length;
+      finish(all, `Proven complete list, computed by the Analyzer through the classical reduction to Thue equations (Mordell; Bennett–Ghadermarzi 2015). An integer solution $(X, Y)$ of $Y^2 = X^3 ${k < 0n ? '-' : '+'} ${k < 0n ? -k : k}$ gives the binary cubic form $x^3 - 3Xxy^2 + 2Yy^3$, of discriminant $-108k = ${fr.D}$, which takes the value 1 at $(1, 0)$; conversely, if $F(u, v) = 1$ for a form $F$ of that discriminant, then $X = H_F(u, v)/9$, with $H_F$ the Hessian of $F$. The Analyzer listed a reduced form in every class of such forms (${forms.length} form${forms.length === 1 ? '' : 's'}) and solved $F(u, v) = 1$ for each: ${irr.length ? `the ${irr.length} irreducible one${irr.length === 1 ? '' : 's'} with PARI/GP's thue, run in your browser with the class group and units certified (no GRH)` : ''}${irr.length && nR ? ', and ' : ''}${nR ? `the ${nR} reducible one${nR === 1 ? '' : 's'} by factoring` : ''}. Every solution was verified by substitution. The forms and their solutions are under Certificates & checks.`, irr.length ? 'PARI thue, unconditional' : '');
+    }
+  } catch (e) { if (e.message === 'cancelled') throw e; if (id === S.runId) { R.state = e.message === 'timeout' ? 'timeout' : 'error'; R.err = e.message; } }
+  finally { R.ms = performance.now() - R.t0; if (id === S.runId) { S.res.solving = false; if (S.rt && S.rt.state === 'run') S.rt.state = 'error'; if (S.rt && S.rt.up && S.rt.state !== 'done') S.rt = null; renderAll(); plotFit(); } }
+}
+// under the verdict: the complete method exists but did not finish (or could not run) here
+function rtHint(v) {
+  const R = S.rt; if (!R || !['timeout', 'toobig', 'nopari'].includes(R.state) || (v && (v.b === 'complete' || v.b === 'none'))) return '';
+  const t = R.state === 'nopari' ? 'A complete method exists for this equation (PARI/GP at run time), but it cannot run inside claude.ai; on affinemess.com it runs automatically.' : R.state === 'toobig' ? (S.rtLong ? 'A complete method exists for this equation, but it is too large to solve in a browser in a reasonable time.' : 'A complete method exists for this equation, but it was too large to start within the time limit.') : `A complete method exists for this equation, but PARI/GP did not finish it in ${rtSec(R.budget)}${S.rtLong ? ': it is too hard for the browser in a reasonable time' : ''}.`;
+  return `<div class="note" style="margin-top:8px">${esc(t)} Details are under <a href="#checks">Certificates &amp; checks</a>.${R.state !== 'nopari' && !S.rtLong ? ' <button class="am-btn" id="rtMore" style="margin-left:6px">Keep going (up to 5 minutes)</button>' : ''}</div>`;
+}
+const rtFormTex = F => { const [a, b, c, d] = F, mono = ['x^3', 'x^2y', 'xy^2', 'y^3']; let s = ''; [a, b, c, d].forEach((co, i) => { if (!co) return; const mag = co < 0n ? -co : co; s += (co < 0n ? (s ? ' - ' : '-') : (s ? ' + ' : '')) + (mag === 1n ? '' : mag) + mono[i]; }); return s; };
+function rtCard() {
+  const R = S.rt, P = S.P; if (!R || R.state === 'run' || !P) return '';
+  const isM = R.kind === 'mordell', took = R.ms ? ` It took ${R.ms < 950 ? Math.round(R.ms) + ' ms' : (R.ms / 1000).toFixed(1) + ' s'}.` : '';
+  const card = (title, b, label, text, html = '') => `<div class="card"><h4>${title} ${badge(b, label)}</h4><p>${richInline(text)}${html ? ' ' + html : ''}</p>`;
+  const siteLink = (() => { const h = S.ran && encodeProblem(S.ran); return h ? `<a href="https://affinemess.com/diophantine-analyzer.html#${h}" target="_blank" rel="noopener">Open this equation on affinemess.com &#8599;</a>` : `<a href="https://affinemess.com/#applets/diophantine-analyzer" target="_blank" rel="noopener">Open the Analyzer on affinemess.com &#8599;</a>`; })();
+  if (R.state === 'nopari') return card('Runtime solver: needs PARI/GP', 'partial', 'not run', `${isM ? `This $k$ is not in the table. The Analyzer can solve it at run time through ${R.nIrr} cubic Thue equation${R.nIrr === 1 ? '' : 's'}` : 'The Analyzer can solve a Thue equation completely at run time'}, with PARI/GP compiled for the browser. This copy runs inside claude.ai, which does not let it load PARI, so nothing was proven. On affinemess.com it is solved automatically.`, siteLink) + '</div>';
+  if (R.state === 'toobig') return card('Runtime solver: too large', 'partial', 'not run', `Outside its table the Analyzer solves $y^2 = x^3 + k$ through the binary cubic forms of discriminant $-108k$. ${S.rtLong ? 'For $|k|$ this large (roughly beyond $10^{10}$) listing those forms alone takes too long in a browser, so this equation is too hard to solve in a browser in a reasonable time.' : 'For $|k|$ beyond about $10^8$ listing those forms alone takes more than a moment, so it was not attempted within the time limit.'} The search below still looks for solutions, without proving the list complete.`, S.rtLong ? '' : '<button class="am-btn" id="rtMore2">Keep going (up to 5 minutes)</button>') + '</div>';
+  if (R.state === 'timeout') return card(`Runtime solver: too hard in ${rtSec(R.budget)}`, 'partial', 'out of time', `The method is complete, but PARI/GP did not finish ${isM ? `Thue equation ${R.at} of ${R.nIrr}` : 'the Thue equation'} within the ${rtSec(R.budget)} allowed${isM && R.at > 1 ? ` (${R.at - 1} ${R.at === 2 ? 'was' : 'were'} solved)` : ''}, so nothing is claimed. The slow part is usually certifying the class group and units of the number field.${S.rtLong ? ' This equation is too hard for the browser in a reasonable time. The search below still looks for solutions, without proving the list complete; the PARI/GP code under Compute elsewhere has no time limit in your own gp.' : isM && R.at > 1 ? ' The equations already solved are kept.' : ''}`, S.rtLong ? '' : '<button class="am-btn" id="rtMore2">Keep going (up to 5 minutes)</button>') + '</div>';
+  if (R.state === 'error') return card('Runtime solver: no result', 'partial', 'not used', `The runtime solver stopped without a result that could be trusted (${String(R.err || 'unknown').slice(0, 200).replace(/[$`*]/g, '')}), so nothing is claimed from it.`) + '</div>';
+  if (!isM) return card('Runtime solver: Thue equation', 'complete', 'solved', `PARI/GP (compiled to WebAssembly, running on your device) solved the Thue equation with \`thue(thueinit(f, 1), m)\` and returned ${R.n} solution${R.n === 1 ? '' : 's'}; each was verified by substitution.${took}`) + '</div>';
+  const rows = R.forms.slice(0, 60).map(f => `<tr><td>${tex(rtFormTex(f.F))}</td><td>${f.split ? 'factoring' : 'PARI thue'}</td><td>${f.sols.length ? tex(f.sols.map(s => `(${s[0]}, ${s[1]})`).join(',\\ ')) : 'none'}</td><td>${f.pts.length ? tex(f.pts.map(p => p[1] ? `(${p[0]}, \\pm ${p[1]})` : `(${p[0]}, 0)`).join(',\\ ')) : ''}</td></tr>`).join('');
+  return card('Runtime solver: cubic forms and Thue equations', 'complete', 'solved', `Every reduced binary cubic form $F = ax^3 + bx^2y + cxy^2 + dy^3$ with $3 \\mid b$, $3 \\mid c$ and discriminant $-108k = ${R.D}$, the solutions of $F(u, v) = 1$, and the points $X = H_F(u, v)/9$ they give, where $H_F = (b^2 - 3ac)x^2 + (bc - 9ad)xy + (c^2 - 3bd)y^2$. A point can come from more than one form.${took}`)
+    + `<div class="tablewrap"><table class="rt"><thead><tr><th>form ${tex('F')}</th><th>solved by</th><th>${tex('(u, v)')}</th><th>points ${tex('(X, \\pm Y)')}</th></tr></thead><tbody>${rows}</tbody></table></div>${R.forms.length > 60 ? `<p class="note">${R.forms.length - 60} more forms are not shown.</p>` : ''}</div>`;
+}
+document.addEventListener('click', e => { if (e.target && (e.target.id === 'rtMore' || e.target.id === 'rtMore2')) { S.rtLong = true; run(); } });
 
 /* ---------------- pipeline ---------------- */
 function run() {
@@ -685,6 +796,8 @@ function run() {
   const lines = S.lines.filter(l => l.trim());
   const P = DE.buildProblem(lines, { domain: S.domain, constraints: S.cons });
   S.P = P; S.res = {}; S.claude = null; S.idLog = []; S.runId++; jobs.cancel(); S.X = null;
+  if (S.rt && S.rt.state === 'run') pariStop('a new analysis started'); // a runtime Thue computation of the previous problem
+  if (S.rtLong && S.rtLongFor !== S.lines.join('\n') + S.domain) S.rtLong = false; S.rtLongFor = S.lines.join('\n') + S.domain; S.rt = null; S.rtWait = false;
   if (P.expo) { runExpo(P.expo); return; } // variables in exponents: a separate pipeline
   if (!P.ok) { S.cls = null; renderAll(); plotSetup(); return; }
   S.cls = DE.classify(P);
@@ -704,6 +817,7 @@ function run() {
   if (S.code && S.code.sage) S.code = Object.assign({}, S.code, { sage: stampSage(S.P, S.code.sage) });
   if (S.code && S.code.gp) S.code = Object.assign({}, S.code, { gp: stampGp(S.P, S.code.gp) });
   try { quickSolvers(); } catch (e) { console.warn('quick solver', e); }
+  S.rtWait = Pn.domain === 'Z' && Pn.eqs.length === 1 && Pn.vars.length === 2 && S.cls.fam.some(f => f.id === 'thue' || f.id === 'mordell'); // the runtime solver may still come (for __dio.state)
   try { identityVerdict(); } catch (e) { console.warn('identity verdict', e); }
   freeDemote();
   S.res.known = knownData();
@@ -732,6 +846,7 @@ function run() {
         if (best) { let P2 = null; try { P2 = DE.buildProblem([DE.termsText(P.eqs[0].terms.map(t => ({ c: t.c, e: t.e.map((k, i) => g[i] ? k / g[i] : k) })), P.vars) + ' = 0'], { domain: 'Z' }); } catch (e) { P2 = null; }
           if (P2 && P2.vars.length === P.vars.length && cubicEligible(P2)) { let out = null; try { out = await jobs.run('cubic', P2, { ms: 3000 }); } catch (e) { if (e.message === 'cancelled') throw e; }
             if (id !== S.runId) return; if (out) { powCubicApply(P, P2, g, out); renderAll(); } } } }
+      try { await rtRun(P, id); } finally { if (id === S.runId) S.rtWait = false; } if (id !== S.runId) return; // Thue and Mordell equations: PARI/GP at run time
       if (P.eqs.length === 1 && ['Z', 'Q'].includes(P.domain) && !(S.res.complete && S.res.complete.final)) { // proof rules for one equation: only when the Analyzer's own methods (descent, the tables) did not settle it
         const C = S.res.complete || {}; try { ruleApply(P, C); } catch (e) { console.warn('proof rules', e); } if (Object.keys(C).length) S.res.complete = C; renderAll(); }
       if (S.bmJob && S.bm) { // the smallest positive solution of a/(b+c) + b/(c+a) + c/(a+b) = N, computed exactly
@@ -808,7 +923,7 @@ function run() {
         const known = new Set(cu.points.filter(q => q.user).map(q => q.user.join(','))); const extra = S.res.search.solutions.filter(v => !known.has(v.join(',')));
         if (extra.length) { const out = await jobs.run('cubic', P, { ms: 1500, extra: extra.slice(0, 40), db: S.ec && S.ec.status === 'hit' ? { key: S.ec.key, row: S.ec.row } : undefined }); if (id !== S.runId) return; if (out && out.points) { S.res.cubic = out; cubicApply(P); renderAll(); plotFit(); } }
       }
-    } catch (e) { if (e.message !== 'cancelled') { S.res.jobError = e.message; S.res.searching = false; renderAll(); } }
+    } catch (e) { if (e.message !== 'cancelled') { S.res.jobError = e.message; S.res.searching = false; S.rtWait = false; renderAll(); } }
   })();
 }
 const rationalTuple = vals => vals.map(v => DE.rParse(v));
@@ -2792,7 +2907,7 @@ function congruentCard() {
 /* ---------------- verdict ---------------- */
 function verdict() { const v = verdict1(); const C0 = S.res && S.res.complete;
   if (v && !v.basis && C0 && C0.final && C0.basis && ['none', 'complete'].includes(v.b)) { v.basis = C0.basis; if (!v.relies) v.relies = C0.relies; } // a solver that rests on a cited theorem says so
-  if (v && !v.basis) v.basis = basisOf(v); if (v) v.reliesOn = v.basis === 'cited' || v.basis === 'conditional' ? reliesOf(v) : [];
+  if (v && !v.basis) v.basis = basisOf(v); if (v && v.basis === 'verified' && C0 && C0.final && C0.rt && C0.basisHow && ['none', 'complete'].includes(v.b)) v.basisHow = C0.basisHow; if (v) v.reliesOn = v.basis === 'cited' || v.basis === 'conditional' ? reliesOf(v) : [];
   if (v && S.X && S.ran && S.ran.d === 'Q' && v.t && !/…$/.test(v.t)) { // variables in exponents are analyzed over Z: say so next to the verdict, and claim nothing more about Q
     const settled = v.b === 'complete' || v.b === 'none';
     if (settled && /^Infinitely many/.test(v.t)) v.domainNote = 'Answered over $\\mathbb{Z}$, although $\\mathbb{Q}$ was selected: with variables in exponents the Analyzer works with integers only. The integer solutions are rational solutions too, so there are infinitely many rational ones; rational solutions that are not integers are not looked for or described.';
@@ -2821,7 +2936,7 @@ function reliesOf(v) {
 // the headline: proven by the Analyzer (every step computed by it), proven relying on cited results, or not proven
 function basisLabel(v) {
   if (!v || !v.basis) return '';
-  if (v.basis === 'verified') return 'proven by the Analyzer';
+  if (v.basis === 'verified') return 'proven by the Analyzer' + (v.basisHow ? ' (' + v.basisHow + ')' : '');
   if (v.basis === 'searched') return 'not proven: searched up to a bound';
   if (v.basis === 'conditional') return 'conditional on BSD';
   return ['none', 'complete', 'finite', 'infinite'].includes(v.b) ? 'proven, relies on cited results' : 'status from a cited source';
@@ -2851,6 +2966,7 @@ function verdict0() {
   { const gv = gfVerdict(); if (gv) return gv; }
   if (C && C.final && C.verdict === 'none') return { b: 'none', t: C.vtext || 'No solutions.', cert: C.cert || C.text };
   if (C && C.final && C.egypt) return { b: 'complete', t: C.vtext, cert: C.cert };
+  if (C && C.final && C.rt && C.verdict === 'complete') return { b: 'complete', t: `Complete: ${countText(groupInfo(allSolutions()))}.`, cert: C.cert }; // solved at run time (rtRun): ahead of a cited verdict
   if (C && C.final && C.vtext && C.verdict === 'complete') return { b: 'complete', t: C.vtext, cert: C.cert };
   if (r.local && r.local.obstruction && r.local.obstruction.primitive && P.eqs.every(e => DE.isHomog(e)) && (() => { try { return DE.verify(P, rationalTuple(P.vars.map(() => '0'))).ok; } catch (e) { return false; } })()) { const o = r.local.obstruction; return { b: 'complete', t: `Only the trivial solution (${P.vars.map(() => '0').join(', ')}).`, cert: `Certificate: there is no primitive solution modulo ${o.m}${o.homogenized ? ' (after homogenizing)' : ''}, so every solution is divisible by every power of each prime involved: only 0 remains.` }; }
   if (r.local && r.local.obstruction) { const o = r.local.obstruction; return { b: 'none', t: 'No solutions.', cert: `Certificate: ${o.homogenized ? 'after clearing denominators (homogenizing), ' : ''}there is no ${o.primitive ? 'primitive ' : ''}solution modulo ${o.m}.` }; }
@@ -2871,7 +2987,7 @@ function verdict0() {
   if (C && C.final) return { b: 'complete', t: `Complete: ${countText(groupInfo(allSolutions()))}.`, cert: C.cert };
   if (r.box && r.box.res) return { b: n ? 'complete' : 'none', t: n ? `Complete: ${countText(groupInfo(allSolutions()))}.` : 'No solutions.', cert: r.box.box.kind === 'sub' ? `Equation ${r.box.box.sub + 1} alone has finitely many solutions meeting the constraints (${r.box.box.subKind === 'order' ? '' : 'bounded region: '}${r.box.box.reason}): all ${r.box.box.subCount} of them were found, and those that also satisfy the other equation${P.eqs.length > 2 ? 's' : ''} are the solutions.` : r.box.box.kind === 'split' ? `Complete by splitting: ${r.box.box.reason}.` : r.box.box.kind === 'order' ? `Complete: ${r.box.box.reason}.` : `The region is bounded (${r.box.box.reason}); every point was checked exactly.` };
   if (known.notes.some(x => x.status === 'open') && !n) return { b: 'open', t: 'Open problem: no solution is known.', cert: '' };
-  if (r.solving) return { b: '', t: 'Solving exactly…', cert: '' };
+  if (r.solving) return { b: '', t: 'Solving exactly…' + (S.rt && S.rt.state === 'run' && S.rt.step ? ' ' + S.rt.step : ''), cert: '' };
   if (r.searching) return { b: '', t: 'Searching…', cert: '' };
   { const sc = scaleFamily(n); if (sc) return sc; }
   { const dn = delaunayNagell(); if (dn) return dn; }
@@ -2991,6 +3107,7 @@ function renderVerdict() {
     <div class="am-label">${S.domain === 'Z' ? 'Integer' : 'Rational'} solutions${cons.length ? ' · ' + mathText(cons.join(', ')) : ''}</div>
     <div class="bigeq">${tex(P.src.length > 1 ? `\\left\\{\\begin{array}{l}${P.src.join('\\\\')}\\end{array}\\right.` : P.src[0], true)}</div>
     ${v ? `<div class="vline">${badge(v.b)}${v.basis ? ` <span class="basis ${v.basis}">${basisLabel(v)}</span>${tipBtn('basis-' + v.basis, 'What does ' + basisLabel(v) + ' mean?')}` : ''} ${richInline(v.t)}</div>${(v.reliesOn || []).length ? `<div class="note relies">Relies on ${v.reliesOn.map(x => rich(x).replace(/^<p>|<\/p>$/g, '')).join('; ')}.</div>` : ''}${v.cert ? `<div class="note">${rich(v.cert)}</div>` : ''}` : ''}
+    ${rtHint(v)}
     ${S.res.search && S.res.search.kind !== 'eslp' && S.res.search.stopped === 'time' && !(v && (v.b === 'complete' || v.b === 'none')) ? `<div class="row" style="margin-top:8px">${S.res.searchingMore ? '<span class="note">Searching further…</span>' : `<button class="am-btn" id="moreSearch">Keep searching (${S.searchSec} s)</button>`}</div>` : ''}
     ${v && v.b && !S.X ? `<div class="row cardrow"><button class="am-btn" id="cardBtn" data-x="proofcard" title="A JSON record of this verdict: the problem, the solutions and every claim with what it rests on, replayable with a short Python script">Download proof card</button>${tipBtn('proof-card', 'What is a proof card?')}</div><div id="cardOut" hidden><p class="note">Downloads are unavailable here; copy the card (selected) and save it as a .json file.</p><textarea readonly rows="8" style="width:100%;font-family:var(--mono);font-size:11px"></textarea></div>` : ''}
     <ul class="steps">${normSame(P) ? '' : `<li>Normal form: ${tex(P.eqs.length > 1 ? `\\left\\{\\begin{array}{l}${P.eqs.map(e => DE.eqTex(e, P.vars)).join('\\\\')}\\end{array}\\right.` : eqs)}</li>`}${P.steps.map(s => `<li>${s.includes('$') ? rich(s).replace(/^<p>|<\/p>$/g, '') : proseHtml(s)}</li>`).join('')}${excl}</ul>
@@ -3359,6 +3476,7 @@ function renderChecks() {
   { const gc = ggCard(); if (gc) items.push(gc); }
   { const cc = congruentCard(); if (cc) items.push(cc); }
   { const rc = ruleCard(); if (rc) items.push(rc); }
+  { const tc = rtCard(); if (tc) items.push(tc); }
   if (r.bqTimeout) items.push(`<div class="card"><h4>Exact solver: out of time ${badge('partial', S.searchSec + ' s')}</h4><p>This equation has a complete method, but it stopped after ${S.searchSec} seconds while computing ${esc(r.bqTimeout)}. ${S.searchSec < 60 ? '<button class="am-btn" id="bqMore">Try again with 60 s</button> or choose a longer time limit above.' : 'Larger time limits are not offered; the search below still looks for solutions.'}</p></div>`);
   if (C && C.param) items.push(`<div class="card"><h4>General solution</h4>${(Array.isArray(C.param) ? C.param.map(paramLine) : [`<div class="bigeq param">${tex(C.param, true)}</div>`]).join('')}${C.cert ? `<p class="note">${rich(C.cert)}</p>` : ''}</div>`);
   const settled = !!(C && C.final && S.cls.fam.some(f => f.settles)); // a theorem settles it: congruences add nothing
@@ -4583,7 +4701,7 @@ function fmt(v) {
 /* ---------------- 3D view: one equation in three unknowns (or homogeneous in four, chart w = 1) ---------------- */
 const V3 = { on: false, chart: -1, B: 1, mode: '', key: '', rotX: -0.42, rotY: 0.75, dist: 6.9, auto: true, raf: 0, dirty: true, pts: [], hoverI: -1 };
 window.__V3 = V3; // for tests
-window.__dio = { cert: () => !!certFor(S.P), view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), noCite: on => { S.noCite = !!on; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !S.res || !S.res.local || !!(S.ec && (S.ec.status === 'pending' || S.ec.busy)) || MTX.pending > 0, timeout: S.res && S.res.bqTimeout }; } }; // for the benchmark
+window.__dio = { cert: () => !!certFor(S.P), view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), noCite: on => { S.noCite = !!on; }, rtBudget: ms => { S.rtTest = ms || 0; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !S.res || !S.res.local || !!(S.ec && (S.ec.status === 'pending' || S.ec.busy)) || MTX.pending > 0 || !!S.rtWait, timeout: S.res && S.res.bqTimeout, rt: S.rt ? S.rt.state : null }; } }; // for the benchmark
 const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 function loadThree() {
   if (window.THREE) return Promise.resolve(window.THREE);

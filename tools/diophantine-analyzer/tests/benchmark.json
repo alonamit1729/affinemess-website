@@ -7740,6 +7740,267 @@
     "positive"
    ],
    "truth": "none"
+  },
+  {
+   "r": 23,
+   "eq": [
+    "x^3 + x^2*y - 2x*y^2 - y^3 = 1"
+   ],
+   "truth": "finite",
+   "n": 9,
+   "must": [
+    [
+     "-9",
+     "5"
+    ],
+    [
+     "4",
+     "-9"
+    ],
+    [
+     "5",
+     "4"
+    ]
+   ]
+  },
+  {
+   "r": 23,
+   "eq": [
+    "x^3 + x^2*y - 2x*y^2 - y^3 = 1"
+   ],
+   "truth": "finite",
+   "n": 1,
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 23,
+   "eq": [
+    "2x^3 + 3y^3 = 5"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "must": [
+    [
+     "-8",
+     "7"
+    ]
+   ]
+  },
+  {
+   "r": 23,
+   "eq": [
+    "x^3 - x*y^2 + y^3 = 1"
+   ],
+   "truth": "finite",
+   "n": 5,
+   "must": [
+    [
+     "4",
+     "-3"
+    ]
+   ]
+  },
+  {
+   "r": 23,
+   "eq": [
+    "x^3 - 4x*y^2 + 2y^3 = 1"
+   ],
+   "truth": "finite",
+   "n": 5,
+   "must": [
+    [
+     "-31",
+     "14"
+    ]
+   ]
+  },
+  {
+   "r": 23,
+   "eq": [
+    "x^3 + 2x^2*y - 5x*y^2 + y^3 = 7"
+   ],
+   "truth": "finite",
+   "n": 6
+  },
+  {
+   "r": 23,
+   "eq": [
+    "x^4 - 2y^4 = -1"
+   ],
+   "truth": "finite",
+   "n": 4
+  },
+  {
+   "r": 23,
+   "eq": [
+    "x^4 + 2y^4 = -1"
+   ],
+   "truth": "none"
+  },
+  {
+   "r": 23,
+   "eq": [
+    "x^5 - x^3*y^2 + x^2*y^3 - 2x*y^4 + y^5 = 1"
+   ],
+   "truth": "finite",
+   "n": 2
+  },
+  {
+   "r": 23,
+   "eq": [
+    "x^3 - 1003x^2*y + 7x*y^2 - 11y^3 = 1"
+   ],
+   "truth": "finite",
+   "n": 1
+  },
+  {
+   "r": 23,
+   "eq": [
+    "x^3 - 1000003x^2*y + 7x*y^2 - 11y^3 = 1"
+   ],
+   "truth": "finite",
+   "must": [
+    [
+     "1",
+     "0"
+    ]
+   ],
+   "note": "too hard for the browser: expected FOUND (not proven), never WRONG"
+  },
+  {
+   "r": 23,
+   "eq": [
+    "y^2 = x^3 + 1000004"
+   ],
+   "truth": "finite",
+   "n": 6,
+   "must": [
+    [
+     "5141",
+     "368615"
+    ],
+    [
+     "56250200",
+     "421877250002"
+    ]
+   ]
+  },
+  {
+   "r": 23,
+   "eq": [
+    "y^2 = x^3 + 1000001"
+   ],
+   "truth": "finite",
+   "n": 6,
+   "must": [
+    [
+     "225000200",
+     "3375004500001"
+    ]
+   ]
+  },
+  {
+   "r": 23,
+   "eq": [
+    "y^2 = x^3 + 1000001"
+   ],
+   "truth": "finite",
+   "n": 1,
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 23,
+   "eq": [
+    "y^2 = x^3 - 999999"
+   ],
+   "truth": "finite",
+   "n": 4,
+   "must": [
+    [
+     "224999800",
+     "3374995500001"
+    ]
+   ]
+  },
+  {
+   "r": 23,
+   "eq": [
+    "y^2 = x^3 + 200001"
+   ],
+   "truth": "none"
+  },
+  {
+   "r": 23,
+   "eq": [
+    "y^2 = x^3 - 1000001"
+   ],
+   "truth": "none"
+  },
+  {
+   "r": 23,
+   "eq": [
+    "y^2 = x^3 + 100000001"
+   ],
+   "truth": "finite",
+   "n": 2
+  },
+  {
+   "r": 23,
+   "eq": [
+    "y^2 = x^3 - 9985"
+   ],
+   "truth": "none",
+   "note": "in the range of the table, not settled there"
+  },
+  {
+   "r": 23,
+   "eq": [
+    "y^2 = x^3 - 9257"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "note": "in the range of the table, not settled there"
+  },
+  {
+   "r": 23,
+   "eq": [
+    "y^2 = x^3 + 19599"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "note": "in the range of the table, not settled there"
+  },
+  {
+   "r": 23,
+   "eq": [
+    "y^2 = x^3 + 1000000001"
+   ],
+   "truth": "finite",
+   "must": [
+    [
+     "-1000",
+     "1"
+    ]
+   ],
+   "note": "needs Keep going (about a minute): expected FOUND within the default limit"
+  },
+  {
+   "r": 23,
+   "eq": [
+    "y^2 = x^3 + 1000000000001"
+   ],
+   "truth": "finite",
+   "must": [
+    [
+     "-10000",
+     "1"
+    ]
+   ],
+   "note": "too large for the runtime method: expected FOUND"
   }
  ],
  "regimes": {
@@ -7764,6 +8025,7 @@
   "19": "Andreescu problem book",
   "20": "proof rules (congruent numbers)",
   "21": "Dot's 250-case audit",
-  "22": "Examples menu and constraint variants"
+  "22": "Examples menu and constraint variants",
+  "23": "runtime PARI: Thue equations, Mordell beyond the table"
  }
 }

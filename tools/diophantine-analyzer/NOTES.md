@@ -949,7 +949,8 @@ about 11 minutes per mode.
 - Decided by Alon 2026-12-09: the binary lives in this repo (exception in CLAUDE.md). Releases cannot be created from
   a cloud session, so the source archives are in the project files (`analyzer/pari-wasm/`) until Alon attaches them.
 - Open: PARI in the Claude artifact (would need the files published as the artifact's own), running PARI without a
-  click for Thue and Weierstrass, the congruent card's button, removing Run in Sage.
+  click for general Weierstrass curves (Thue and Mordell are done: see "Runtime solver"), the congruent card's button,
+  removing Run in Sage.
 
 ## Curve database: "look it up in the LMFDB" done by the page (2026-12-09, Alon)
 
@@ -1127,3 +1128,59 @@ Primitive over ℤ keeps the representative-only test. Over ℚ the multiples ar
 `tests/cubic_scale_test.py`; two benchmark cases (717 in all). Lesson: "unchanged by scaling" has to be checked for
 every condition the verifier applies, denominators included.
 
+
+## Runtime solver: Thue equations and Mordell beyond the table (2026-12-10, Alon: "build the runtime method")
+
+PARI/GP now runs **without a click** for two families (`rtPlan` / `rtRun` in app.js, after the cubic job and before
+the proof rules), ℤ only, one equation, two variables:
+
+- **Thue equation** F(x, y) = m, F irreducible of degree ≥ 3: `thue(thueinit(f, 1), m)`. Flag 1 certifies the class
+  group and units, so no GRH. PARI decides irreducibility (`REDUCIBLE` → the other methods take it). A Thue equation
+  already settled by a cited theorem (Bennett's binomial theorem) is tried too, quietly, up to degree 7 and 10 s, and
+  the proof here replaces the citation.
+- **Mordell's equation** y² = x³ + k when the table has no row (|k| > 150,000, or one of the unsettled rows): the
+  classical reduction (Mordell; Bennett–Ghadermarzi 2015). A solution (X, Y) gives the form x³ − 3Xxy² + 2Yy³ of
+  discriminant −108k with value 1 at (1, 0); the Hessian H = (b² − 3ac)x² + (bc − 9ad)xy + (c² − 3bd)y² is a covariant
+  and H(1, 0) = 9X. So: list a form in every GL₂(ℤ)-class of forms with 3 | b, 3 | c and discriminant −108k
+  (engine `mordellForms`), solve F(u, v) = 1 for each, X = H(u, v)/9 (`mordellFromForm`, which also checks that
+  X³ + k is a square). **A missed class loses solutions silently**, so `mordellForms` lists *every reduced form*,
+  duplicates included, from bounds derived in its header comment (not from a remembered table of inequalities):
+  D > 0: Hessian reduced, a² ≤ 4P³/(27D), P ≤ √D, |b| ≤ 3a/2 + √P; D < 0: the complex root in the fundamental
+  domain (tested numerically with slack, so a borderline form is kept), a⁴ ≤ 16|D|/27, |b| ≤ 3a/2 + (|D|/3)^¼,
+  |c| ≤ 3a/4 + (|D|/3)^¼ + (|D|/4)^⅓ a^(−⅓); a = 0 separately; d from the discriminant (its discriminant in d is
+  16P³ − 108a²D). Only one of F(x, y), F(x, −y) is kept (same X). Reducible forms are solved exactly in JS
+  (`cubicFormSplit`: F = L·q, L = q = ±1), irreducible ones by PARI. No Mordell–Weil group is needed.
+- **Validation** (`tests/mordell_thue_validate.js`, WebAssembly PARI in node, 4 shards): all 300,000 curves
+  0 < |k| ≤ 150,000. **All 284,213 settled rows agree exactly; 0 differences, 0 timeouts**; mean 27 ms per curve,
+  slowest 11 s (four processes at once), at most 70 forms. The 15,787 unsettled rows were all solved too, and
+  `tests/mordell_thue_bg_compare.py` (compare only; nothing of theirs stored) finds them all equal to
+  Bennett–Ghadermarzi's lists (282 have solutions). Beyond the table, a sample of 16,785 curves with 150,000 < |k| < 10⁶ (2,685 with solutions) is equal to their
+  lists as well. Raw output: project folder `analyzer/mordell-thue/`. Not yet
+  done: putting those 15,787 lists into the table (they would need a row format without rank and generators). `tests/mordell_thue_test.js` (classical lists, form checks, `cubicFormSplit` against brute
+  force) and `tests/runtime_ui_test.py` (both builds).
+- **Deadline and honesty**: budget 4 × Time limit (20 / 60 / 240 s) including loading PARI; past it the PARI worker is
+  terminated (`pariStop`) and the card says "too hard in N s", claims nothing, and offers **Keep going (up to 5
+  minutes)** (`S.rtLong`, reset when the equation changes). Solved Thue equations are cached for the visit (`RTC`), so
+  Keep going resumes. Listing the forms costs about |D|^¾ steps: the default cap (`maxWork` 6·10⁷, about a second)
+  reaches |k| ≈ 10⁸, Keep going (1.5·10⁹) about 10¹⁰; beyond that the card says "too large". Progress
+  ("Thue equation 3 of 17") shows in the verdict line. A new analysis stops a running PARI.
+- **Safety net**: `finish` refuses the result if any listed tuple fails exact substitution or if a solution already
+  known (search, session) is missing from the list; PARI's output line must parse completely or nothing is used.
+- **Labels**: basis `verified` with `basisHow`: "proven by the Analyzer (PARI thue, unconditional)"; no suffix when
+  every form was reducible (no PARI involved). The glossary says what is trusted (PARI's implementation; real
+  arithmetic with rigorous bounds). `C.rt` verdicts come ahead of a famous-equation citation in `verdict0`.
+- **Claude artifact**: PARI cannot load there; the card says so and links to
+  `affinemess.com/diophantine-analyzer.html#q-…` with the equation. A Mordell k whose forms are all reducible is
+  still solved there.
+- **Benchmark** (740 cases, site build): as written, swapped and scaled 696 proven (562 by the Analyzer, 134 cited),
+  30 correct not proven, 14 no answer; renamed 694 (the two known rename gaps); 0 wrong in all four. Before: 673 of
+  717 (531 / 142). Of the 44 cases unproven before, 3 were Thue equations and are proven now (x³ − 3xy² − y³ = 1
+  twice, x⁴ − 8y⁴ = 1); 7 Thue cases moved from cited (Bennett) to proven by the Analyzer; 20 of the 23 new cases
+  are proven and 3 are too hard on purpose. For PARI a Thue equation is oriented so that the leading coefficient is
+  the smaller one (the renamed x³ − 1003x²y + … = 1 timed out before that). Results: project folder
+  `analyzer/benchmark-2026-12-10/`. Regime 23 (23 cases); `__dio.state()` has `rt` and stays `busy` while the runtime solver may still
+  come (`S.rtWait`). `__dio.rtBudget(ms)` sets the budget in tests. Examples menu: four new entries (easy Thue, easy
+  Mordell, a Mordell that needs Keep going, a Thue too hard for a browser).
+- Timings (browser, PARI loaded): Mordell k ≈ 10⁶: under a second; k = 10⁹ + 1: about a minute, one Thue equation
+  takes most of it; x³ − 1003x²y + 7xy² − 11y³ = 1: a few seconds; the same with 10007: minutes; with 1000003: not
+  within 5 minutes. Degree is not the obstacle (x¹³ − 2y¹³ = 1 takes a second); a large regulator is.

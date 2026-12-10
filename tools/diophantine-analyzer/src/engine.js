@@ -6338,6 +6338,89 @@ function famTex(P, fam, pat) {
     return (c.pm && !pat ? '\\pm ' : neg ? '-' : '') + cf + pw; };
   return `(${P.vars.map(varTex).join(', ')}) = (${fam.coords.map(coord).join(', ')})`;
 }
+/* ================= Mordell's equation through cubic Thue equations =================
+   The classical reduction (Mordell; made into an algorithm by Bennett and Ghadermarzi, 2015). An integer solution
+   (X, Y) of Y^2 = X^3 + k gives the binary cubic form F0 = x^3 - 3X x y^2 + 2Y y^3, of discriminant -108k, with
+   F0(1, 0) = 1. Its Hessian covariant H(x, y) = (b^2 - 3ac) x^2 + (bc - 9ad) x y + (c^2 - 3bd) y^2 has H0(1, 0) = 9X.
+   Both the discriminant and "F = 1 has a solution" are unchanged by a substitution of determinant +-1, the Hessian
+   moves along with the form, and the property 3 | b, 3 | c (F is a cube modulo 3) is kept. So: list one form from
+   every class of forms a x^3 + b x^2 y + c x y^2 + d y^3 with 3 | b, 3 | c and discriminant -108k, solve F(u, v) = 1
+   for each, and X = H(u, v) / 9 runs through the X of every solution. A missed class loses solutions silently, so
+   the list below is every REDUCED form (each class has at least one), with duplicates kept rather than risked:
+     D > 0 (three real roots): reduced = the Hessian (P, Q, R) is a reduced definite form, |Q| <= P <= R. Then
+       P <= sqrt(D), a^2 <= 4P^3 / (27D), |b| <= 3a/2 + sqrt(P)   [roots t_i: P = a^2/2 * sum (t_i - t_j)^2,
+       D = a^4 prod (t_i - t_j)^2 <= a^4 (2P/a^2)^3 / 54; the root of H lies within sqrt(P)/(3a) of the mean root].
+     D < 0 (one real root t, a complex pair s +- iu): reduced = the pair lies in the usual fundamental domain,
+       |s| <= 1/2, s^2 + u^2 >= 1. Then |D| = 4 a^4 u^2 ((t - s)^2 + u^2)^2 with u^2 >= 3/4, so a^4 <= 16|D|/27,
+       |t - s| <= (|D|/3)^(1/4) / a, u^2 <= (|D| / (4a^4))^(1/3), and b = -a(t + 2s), c = a(2st + s^2 + u^2).
+   a = 0 (the form has the factor y) is listed separately. d comes from the discriminant, a quadratic in d whose own
+   discriminant is 16P^3 - 108 a^2 D. Of the pair F(x, y), F(x, -y) (same X) only one is kept.
+   Returns { D, forms: [[a, b, c, d]] (BigInt), work } or { tooBig: true, work } when the loops would exceed o.maxWork. */
+function cubicDisc(a, b, c, d) { return b * b * c * c - 4n * a * c * c * c - 4n * b * b * b * d - 27n * a * a * d * d + 18n * a * b * c * d; }
+function mordellForms(k, o = {}) {
+  k = BigInt(k); if (k === 0n) return null;
+  const D = -108n * k, Dn = Number(D), aD = Math.abs(Dn), pos = D > 0n, maxWork = o.maxWork || 4e7;
+  const r4 = Math.pow(pos ? aD : aD / 3, 0.25), sD = Math.sqrt(aD), SL = 1 + 1e-9;
+  const A = Math.floor((pos ? 2 * Math.pow(aD, 0.25) / (3 * Math.sqrt(3)) : Math.pow(16 * aD / 27, 0.25)) * SL);
+  const bMax = a => 3 * Math.floor((1.5 * a + r4 * SL + 1) / 3);
+  const cRange = (a, b) => pos ? [Math.ceil((b * b - sD * SL) / (3 * a) - 1e-9), Math.floor((b * b - 1) / (3 * a))]
+    : (C => [-C, C])(Math.floor(0.75 * a + r4 * SL + Math.pow(aD / 4, 1 / 3) * SL / Math.cbrt(a) + 1));
+  let work = 0;
+  for (let a = 1; a <= A; a++) { const B = bMax(a); for (let b = -B; b <= B; b += 3) { const [lo, hi] = cRange(a, b); if (hi >= lo) work += (hi - lo) / 3 + 1; } if (work > maxWork) return { tooBig: true, work, D }; }
+  const forms = [], seen = new Set();
+  const reducedNeg = (a, b, c, d) => { // numeric, with slack: the complex roots of a x^3 + b x^2 + c x + d in the fundamental domain
+    const f = x => ((a * x + b) * x + c) * x + d; let L = -(1 + (Math.abs(b) + Math.abs(c) + Math.abs(d)) / Math.abs(a)), Hh = -L;
+    const sL = Math.sign(f(L)); for (let i = 0; i < 200; i++) { const m = (L + Hh) / 2; if (Math.sign(f(m)) === sL) L = m; else Hh = m; }
+    const t = (L + Hh) / 2, p = b / a + t, q = c / a + t * p, tol = 1e-6 * (1 + Math.abs(t) + Math.abs(b / a) + Math.abs(c / a));
+    return Math.abs(p) <= 1 + tol && q >= 1 - tol; };
+  const push = (a, b, c, d) => { // exact checks, then one of each pair F(x, y), F(x, -y)
+    if (cubicDisc(a, b, c, d) !== D) return;
+    if (pos) { const P = b * b - 3n * a * c, Q = b * c - 9n * a * d, Rr = c * c - 3n * b * d; if (!(babs(Q) <= P && P <= Rr)) return; }
+    else if (a !== 0n) { if (!reducedNeg(Number(a), Number(b), Number(c), Number(d))) return; }
+    else if (d * (b < 0n ? -1n : 1n) < babs(b)) return; // a = 0: the roots of b x^2 + c x + d, |c| <= |b| (loop), d/b >= 1
+    if (b < 0n || (b === 0n && d < 0n)) { b = -b; d = -d; }
+    const key = [a, b, c, d].join(','); if (!seen.has(key)) { seen.add(key); forms.push([a, b, c, d]); } };
+  // a = 0: F = y (b x^2 + c x y + d y^2), D = b^2 (c^2 - 4bd)
+  for (let b = 3; b * b * b * b <= aD * SL; b += 3) { const bb = BigInt(b); if (D % (bb * bb)) continue; const M = D / (bb * bb);
+    for (let c = -b; c <= b; c += 3) { const cc = BigInt(c), num = cc * cc - M; if (num % (4n * bb) === 0n) push(0n, bb, cc, num / (4n * bb)); } }
+  for (let a = 1; a <= A; a++) { const B = bMax(a), aa = BigInt(a), k108 = 108 * a * a * Dn;
+    for (let b = -B; b <= B; b += 3) { const [lo0, hi] = cRange(a, b); const lo = 3 * Math.ceil(lo0 / 3);
+      for (let c = lo; c <= hi; c += 3) { const P = b * b - 3 * a * c, P3 = 16 * P * P * P, del = P3 - k108; if (del < -1) continue;
+        const tol = 1e-11 * (Math.abs(P3) + Math.abs(k108)) + 2, r = Math.round(Math.sqrt(Math.max(del, 0))); if (Math.abs(r * r - del) > tol) continue;
+        const bb = BigInt(b), cc = BigInt(c), PB = bb * bb - 3n * aa * cc, dB = 16n * PB * PB * PB - 108n * aa * aa * D; if (dB < 0n) continue;
+        const s = isqrt(dB); if (s * s !== dB) continue;
+        const lin = 18n * aa * bb * cc - 4n * bb * bb * bb, den = 54n * aa * aa;
+        for (const sg of (s === 0n ? [s] : [s, -s])) if ((lin + sg) % den === 0n) push(aa, bb, cc, (lin + sg) / den); } } }
+  return { D, forms, work };
+}
+/* F(u, v) = 1 for a REDUCIBLE cubic form with nonzero discriminant: F = L * q with L a primitive integer linear form
+   (Gauss), so L(u, v) = q(u, v) = e, e = +-1; on the line L = e, q is a quadratic polynomial in one integer. Returns
+   { sols: [[u, v]] } or null when F has no rational linear factor. */
+function cubicFormSplit(F) {
+  const [a, b, c, d] = F; let p, r; // the linear factor r x - p y (root x/y = p/r)
+  if (a === 0n) { p = 1n; r = 0n; } else { const rt = uRatRoots([d, c, b, a]); if (rt === null) return { unknown: true }; if (!rt.length) return null; p = rt[0].n; r = rt[0].d; }
+  // q = F / (r x - p y) = q2 x^2 + q1 x y + q0 y^2
+  let q2, q1, q0;
+  if (r === 0n) { q2 = -b; q1 = -c; q0 = -d; } // F = (-y)(-(b x^2 + c x y + d y^2))
+  else { if (a % r) return { unknown: true }; q2 = a / r; const t1 = b + q2 * p; if (t1 % r) return { unknown: true }; q1 = t1 / r; const t0 = c + q1 * p; if (t0 % r) return { unknown: true }; q0 = t0 / r; if (d + q0 * p !== 0n) return { unknown: true }; }
+  // r u - p v = e: one solution (u0, v0) by the extended Euclid, all of them (u0 + p n, v0 + r n)
+  let [g, s, t] = (function eg(x, y) { if (y === 0n) return [x, 1n, 0n]; const [g, s1, t1] = eg(y, x % y); return [g, t1, s1 - (x / y) * t1]; })(r, -p);
+  if (g < 0n) { g = -g; s = -s; t = -t; } if (g !== 1n) return { unknown: true };
+  const sols = [], A2 = q2 * p * p + q1 * p * r + q0 * r * r; if (A2 === 0n) return { unknown: true }; // repeated factor: excluded by D != 0
+  for (const e of [1n, -1n]) { const u0 = s * e, v0 = t * e; // q(u0 + p n, v0 + r n) = e
+    const B1 = 2n * q2 * u0 * p + q1 * (u0 * r + v0 * p) + 2n * q0 * v0 * r, C0 = q2 * u0 * u0 + q1 * u0 * v0 + q0 * v0 * v0 - e;
+    const dd = B1 * B1 - 4n * A2 * C0; if (dd < 0n) continue; const sq = isqrt(dd); if (sq * sq !== dd) continue;
+    for (const w of (sq === 0n ? [sq] : [sq, -sq])) if ((-B1 + w) % (2n * A2) === 0n) { const n = (-B1 + w) / (2n * A2), u = u0 + p * n, v = v0 + r * n;
+      if (a * u * u * u + b * u * u * v + c * u * v * v + d * v * v * v === 1n) sols.push([u, v]); } }
+  return { sols, factor: [r, -p], quad: [q2, q1, q0] };
+}
+/* The X of the solution of Y^2 = X^3 + k that (F, u, v) stands for; null when (u, v) does not fit (never, for F(u, v) = 1) */
+function mordellFromForm(F, u, v, k) {
+  const [a, b, c, d] = F; u = BigInt(u); v = BigInt(v); k = BigInt(k);
+  if (a * u * u * u + b * u * u * v + c * u * v * v + d * v * v * v !== 1n) return null;
+  const H = (b * b - 3n * a * c) * u * u + (b * c - 9n * a * d) * u * v + (c * c - 3n * b * d) * v * v; if (H % 9n) return null;
+  const X = H / 9n, y2 = X * X * X + k; if (y2 < 0n) return null; const Y = isqrt(y2); return Y * Y === y2 ? [X, Y] : null;
+}
 /* ================= Public API ================= */
 return {
   // arithmetic
@@ -6352,6 +6435,7 @@ return {
   grechukMatch, ggVerify, GRECHUK_CERTS, hilbertVerify, hilbertMatch, HILBERT_CERTS, hurwitzData, hurwitzTree, twoSquaresAll, sumSquaresReps, jacobiR4, gaussForm,
   divSplit, subSolve, discSquare2, elimSolve, discQuartic, squareSqueeze, squareGapSystem, xLteFamily, squareValues, buildExpo, xVal, xVerify, lnTable: D => (LN_TABLE.get(BigInt(D)) || []).map(r => r.slice()), xOneVar, xKnown, xSquareSplit, xClassLocal, xSearch, xLocal, xPillai, xPillaiShape, xMordellPlan, xMordellSolve, xCatalan, xNotes, xCodeFor, xTex, xText,
   zeroDimSolve, sysOrderBound, ruleFind, ruleVerify, ruleSolve, binomialSolve, binomialSystem, famConstrain, famMember, famTex, tunnellCounts, nonCongruent, sqClass,
+  mordellForms, cubicFormSplit, mordellFromForm, cubicDisc,
   curveForm, smoothCheck, cubicAnalysis, cubicThird, cubicGroup, cubicWeierstrass, shTorsion, fEval, primT, cubicReport, weierTex, cubicSlices,
 };
 }
