@@ -1468,6 +1468,8 @@ function bmCard() {
   const pt = (p, i) => { const [x, y] = p; const short = s => s.length > 40 ? s.slice(0, 18) + '…' + s.slice(-12) + ` (${s.length} chars)` : s; return `$P${r.gens.length > 1 ? `_{${i + 1}}` : ''} = (${short(x)},\\ ${short(y)})$`; };
   const lines = [`<p>Clearing denominators gives a cubic curve; the substitution of Bremner–Macleod turns it into $${b.E}$, with the inverse map $a : b : c = \\bigl(8(N+3) - x + y\\bigr) : \\bigl(8(N+3) - x - y\\bigr) : \\bigl(-8(N+3) - 2(N+2)x\\bigr)$.</p>`,
     `<p>Rank ${r.rank} (${b.rankWhy}); torsion of order ${r.torsion_order}${r.rank ? `; generator${r.gens.length > 1 ? 's' : ''} ${r.gens.map(pt).join(', ')}` : ''}.${b.satWhy ? ' ' + b.satWhy : ''}</p>`];
+  // Alon, 2026-12-10: the verdict stays "Proven by the Analyzer"; the card says that the curve's data is a precomputed table
+  lines.push(`<p>The rank${r.rank ? `, the generator${r.gens.length > 1 ? 's' : ''}` : ''} and the torsion${r.smallest ? (r.cert ? ', and the point that gives the smallest solution,' : ', and the listed point,') : ''} are not computed on the spot: they come from a table that the Analyzer precomputed for these equations, $1 \\le N \\le ${BREMNER.length}$ (with Sage and PARI)${r.rankProof ? ', and the certificate in the last reference rechecks the table' : ''}.</p>`);
   if (r.rank) lines.push(`<p>The real points form two components; the positive solutions lie on the bounded one (the "egg", $x < 0$). ${b.egg ? 'Some rational point lies on it, so rational points are dense in it and there are infinitely many positive solutions.' : 'No rational point lies on it, so there are no positive solutions.'}</p>`);
   if (r.rank && b.zeroNote) lines.push(`<p>${b.zeroNote.trim()}</p>`);
   if (b.sm && b.kTex) {

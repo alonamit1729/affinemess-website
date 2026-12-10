@@ -78,6 +78,7 @@ async def main():
         ok('Why it is the smallest' in c and 'its largest entry is the least possible' in c and 'least sum' in c and 'only this one gives a positive triple' in c and 'each of the 11 points' in c, 'N = 4: the card states the claim and the proof by the size bound')
         ok('first one that gives a positive triple' not in c and 'mwrank' not in c and 'proved by 2-isogeny descent' in c and 'modulo torsion' in c, 'N = 4: no "first in height order" argument, no blanket mwrank; rank by descent, generator saturated')
         ok(await card(pg).locator('a[href*="certs/bremner"]').count() == 1, 'N = 4: the card links to the certificate')
+        ok('come from a table that the Analyzer precomputed for these equations' in c, 'N = 4: the card says that the curve data is a precomputed table (Alon, 2026-12-10)')
         ok('its largest entry is the least possible' in sol, 'N = 4: the Solutions card says in what sense it is the smallest')
         # the Python script
         async with pg.expect_download() as dl: await pg.locator('#checks [data-full="bmpy"]').first.click()

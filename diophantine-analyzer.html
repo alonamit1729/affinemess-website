@@ -323,7 +323,7 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
     <aside class="am-about" id="am-about" aria-hidden="true">
       <button class="am-btn am-close">Close</button>
       <h2>Diophantine Analyzer</h2>
-      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-10 · 60b977</p>
+      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-10 · 4aa9c2</p>
       <p>Type a polynomial equation (or a system) and choose whether you want <em>integer</em> or <em>rational</em> solutions. The Analyzer normalizes the equation, classifies it, looks for local obstructions, runs exact searches and, where a complete algorithm exists, solves it outright.<span data-claude-only> Then you can ask Claude to go further.</span></p>
       <h3>What counts as an answer</h3>
       <p>Every solution the Analyzer shows has been substituted back into the equations with exact integer arithmetic, whoever proposed it: the search, a published table, <span data-claude-only>Claude, </span>or you. A "no solutions" verdict comes with a certificate: a modulus with no solutions, an empty real locus, or a finite region enumerated completely. When the Analyzer only searched, it says how far.</p>
@@ -8605,6 +8605,8 @@ function bmCard() {
   const pt = (p, i) => { const [x, y] = p; const short = s => s.length > 40 ? s.slice(0, 18) + '…' + s.slice(-12) + ` (${s.length} chars)` : s; return `$P${r.gens.length > 1 ? `_{${i + 1}}` : ''} = (${short(x)},\\ ${short(y)})$`; };
   const lines = [`<p>Clearing denominators gives a cubic curve; the substitution of Bremner–Macleod turns it into $${b.E}$, with the inverse map $a : b : c = \\bigl(8(N+3) - x + y\\bigr) : \\bigl(8(N+3) - x - y\\bigr) : \\bigl(-8(N+3) - 2(N+2)x\\bigr)$.</p>`,
     `<p>Rank ${r.rank} (${b.rankWhy}); torsion of order ${r.torsion_order}${r.rank ? `; generator${r.gens.length > 1 ? 's' : ''} ${r.gens.map(pt).join(', ')}` : ''}.${b.satWhy ? ' ' + b.satWhy : ''}</p>`];
+  // Alon, 2026-12-10: the verdict stays "Proven by the Analyzer"; the card says that the curve's data is a precomputed table
+  lines.push(`<p>The rank${r.rank ? `, the generator${r.gens.length > 1 ? 's' : ''}` : ''} and the torsion${r.smallest ? (r.cert ? ', and the point that gives the smallest solution,' : ', and the listed point,') : ''} are not computed on the spot: they come from a table that the Analyzer precomputed for these equations, $1 \\le N \\le ${BREMNER.length}$ (with Sage and PARI)${r.rankProof ? ', and the certificate in the last reference rechecks the table' : ''}.</p>`);
   if (r.rank) lines.push(`<p>The real points form two components; the positive solutions lie on the bounded one (the "egg", $x < 0$). ${b.egg ? 'Some rational point lies on it, so rational points are dense in it and there are infinitely many positive solutions.' : 'No rational point lies on it, so there are no positive solutions.'}</p>`);
   if (r.rank && b.zeroNote) lines.push(`<p>${b.zeroNote.trim()}</p>`);
   if (b.sm && b.kTex) {

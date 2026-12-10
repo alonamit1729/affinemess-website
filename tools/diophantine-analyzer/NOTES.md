@@ -186,6 +186,8 @@ an API key behind a small server.
   and the script then printed "Checked" for P in place of 9P. It now checks its input (points on the curve, one multiple per
   generator, a sum that is not the point at infinity), rechecks gcd 1, and says that it does not prove minimality (17P for
   N = 4 passes every check: a valid 286-digit solution) and where the proof is.
+- **Badge** (Alon, 2026-12-10): the verdict stays "Proven by the Analyzer"; the elliptic-curve card says that the rank,
+  generators, torsion and the smallest point come from a table the Analyzer precomputed for N ≤ 200.
 - The hosted text files `data/bremner/N<N>.txt` keep their headers ("The smallest positive integer solution"): true, and
   rewriting them would add 5 MB to the repo's history for one line.
 - Tests: `tests/bremner_cert_test.py` (recomputes the certificate, also under -O; the two controls; page wording; script
