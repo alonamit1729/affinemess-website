@@ -469,55 +469,115 @@ function matchRef(r) { // Claude reference -> curated id or null
 }
 
 /* ---------------- state ---------------- */
+// The Examples browser (a drawer, like About). Each example: t title, e equations, d domain (default Z), c constraints,
+// v picture view, n one line on what to expect ($...$ is TeX), g tags: the first is its section, the rest are extra tags.
+// Every example must also be a case of tests/benchmark.json with the same equations, domain and constraints
+// (tests/examples_test.js checks this), so adding one here means adding it there.
+const EX_SECTIONS = [
+  { k: 'linear', l: 'Linear' },
+  { k: 'quadratic', l: 'Quadratic' },
+  { k: 'pell', l: 'Pell' },
+  { k: 'mordell', l: 'Mordell', b: 'The curves $y^2 = x^3 + k$. Up to $|k| = 150000$ the answer comes from a table computed with Sage; beyond it PARI/GP solves the equation in your browser.' },
+  { k: 'elliptic', l: 'Elliptic curves' },
+  { k: 'cubic', l: 'Cubic' },
+  { k: 'thue', l: 'Thue', b: 'Equations $F(x, y) = m$ with $F$ a form of degree at least 3: finitely many solutions, found by PARI/GP in your browser.' },
+  { k: 'surface', l: 'Surfaces and fibrations', b: 'Equations in three or more unknowns. Where it can, the Analyzer cuts the surface by planes and looks for sections of genus 1 with a rational point of infinite order.' },
+  { k: 'cert', l: 'Quadratic certificates', b: 'Equations with no integer solutions, proved by a certificate in the manner of Grechuk and Go: polynomial identities that the Analyzer checks step by step.' },
+  { k: 'higher', l: 'Higher degree' },
+  { k: 'expo', l: 'Exponents and factorials' },
+  { k: 'fractions', l: 'Unit fractions' },
+  { k: 'systems', l: 'Systems' },
+];
+const EX_EXTRA = [
+  { k: 'famous', l: 'Famous equations' },
+  { k: 'open', l: 'Open problems' },
+  { k: 'nosol', l: 'No solutions' },
+  { k: 'rational', l: 'Rational solutions' },
+  { k: 'pari', l: 'Solved by PARI' },
+  { k: 'threeD', l: '3D picture' },
+];
 const EXAMPLES = [
-  { l: 'Mordell: y² = x³ − 5 (Conrad)', e: ['y^2 = x^3 - 5'] },
-  { l: 'Eliminate linear unknowns: x² + y − z = 0, 2x + 5y − 4z = 0', e: ['x^2 + y - z = 0', '2x + 5y - 4z = 0'] },
-  { l: 'Congruence classes: 3z = x² + y² + 1', e: ['3z = x^2 + y^2 + 1'] },
-  { l: 'Eliminate, then Pell: x² + y − z = 0, 2x + 5y² − 4z = 10', e: ['x^2 + y - z = 0', '2x + 5y^2 - 4z = 10'] },
-  { l: 'Mahler: X³ + Y³ + Z³ = 10³ (polynomial families)', e: ['X^3 + Y^3 + Z^3 = 1000'] },
-  { l: 'Ryley: x³ + y³ + z³ = 7 over ℚ', e: ['x^3 + y^3 + z^3 = 7'], d: 'Q' },
-  { l: 'Egyptian fractions: 4/199 as four unit fractions', e: ['1/a + 1/b + 1/c + 1/d = 4/199'], c: { positive: true } },
-  { l: 'Erdős–Straus: 4/13 as three unit fractions', e: ['1/x + 1/y + 1/z = 4/13'], c: { positive: true } },
-  { l: '1 as six unit fractions (3462 up to order)', e: ['1/a + 1/b + 1/c + 1/d + 1/e + 1/f = 1'], c: { positive: true } },
-  { l: 'Fermat\'s y² = x³ − 2', e: ['y^2 = x^3 - 2'] },
-  { l: 'Mordell: y² = x³ + 17 (16 solutions)', e: ['y^2 = x^3 + 17'] },
-  { l: 'Sum of three cubes = 42', e: ['x^3 + y^3 + z^3 = 42'] },
-  { l: 'Sum of three cubes = 114 (open)', e: ['x^3 + y^3 + z^3 = 114'] },
-  { l: 'Pell: x² − 61y² = 1', e: ['x^2 - 61y^2 = 1'] },
-  { l: "Archimedes' cattle problem (Pell form): x² − 4729494y² = 1", e: ['x^2 - 4729494y^2 = 1'] },
-  { l: "Archimedes' cattle problem (the herd's Pell equation)", e: ['x^2 - 410286423278424z^2 = 1'] },
-  { l: "Archimedes' cattle problem (the original system)", e: ['W = 5/6 B + Y', 'B = 9/20 D + Y', 'D = 13/42 W + Y', 'w = 7/12 (B + b)', 'b = 9/20 (D + d)', 'd = 11/30 (Y + y)', 'y = 13/42 (W + w)', 'W + B = m^2', 'D + Y = n(n+1)/2'], c: { positive: true } },
-  { l: 'Nagell–Ljunggren (x⁵−1)/(x−1) = y²', e: ['(x^5 - 1)/(x - 1) = y^2'] },
-  { l: 'Fruit puzzle (Bremner–Macleod, N = 4)', e: ['a/(b+c) + b/(c+a) + c/(a+b) = 4'], c: { positive: true } },
-  { l: 'Markov: x² + y² + z² = 3xyz', e: ['x^2 + y^2 + z^2 = 3xyz'], c: { positive: true } },
-  { l: 'Markov surface, all signs (3D)', e: ['x^2 + y^2 + z^2 = 3xyz'] },
-  { l: 'Sphere: x² + y² + z² = 100 (3D, 30 points)', e: ['x^2 + y^2 + z^2 = 100'] },
-  { l: 'Hyperboloid: x² + y² = z² + 1 (3D, all points)', e: ['x^2 + y^2 = z^2 + 1'], v: 'all' },
-  { l: 'Disguised Mordell pair: yz = x³ + 17, y² = z²', e: ['yz = x^3 + 17', 'y^2 = z^2'] },
-  { l: 'Legendre: 3x² + 4y² = 5z²', e: ['3x^2 + 4y^2 = 5z^2'] },
-  { l: 'Ramanujan–Nagell: 2ⁿ − 7 = x²', e: ['2^n - 7 = x^2'] },
-  { l: 'Pillai type: 2ˣ − 3ʸ = 13', e: ['2^x - 3^y = 13'] },
-  { l: "Catalan: xᵃ − yᵇ = 1", e: ['x^a - y^b = 1'], c: { positive: true } },
-  { l: 'Sierpiński: 3ˣ + 4ʸ = 5ᶻ', e: ['3^x + 4^y = 5^z'] },
-  { l: "Selmer's cubic: 3x³ + 4y³ + 5z³ = 0", e: ['3x^3 + 4y^3 + 5z^3 = 0'] },
-  { l: "Lucas's cannonballs: 1² + ⋯ + n² = m²", e: ['n(n+1)(2n+1)/6 = m^2'] },
-  { l: 'Euler bricks', e: ['a^2 + b^2 = d^2', 'a^2 + c^2 = e^2', 'b^2 + c^2 = f^2'], c: { positive: true } },
-  { l: 'Thue: x³ − 2y³ = 1', e: ['x^3 - 2y^3 = 1'] },
-  { l: 'Thue, solved by PARI as you watch: x³ + x²y − 2xy² − y³ = 1', e: ['x^3 + x^2*y - 2x*y^2 - y^3 = 1'] },
-  { l: 'Mordell beyond the table: y² = x³ + 1000004', e: ['y^2 = x^3 + 1000004'] },
-  { l: 'Mordell, hard (needs Keep going): y² = x³ + 1000000001', e: ['y^2 = x^3 + 1000000001'] },
-  { l: 'Thue, too hard for a browser: x³ − 1000003x²y + 7xy² − 11y³ = 1', e: ['x^3 - 1000003x^2*y + 7x*y^2 - 11y^3 = 1'] },
-  { l: 'Equal sixth powers (Brudno sextic)', e: ['x^6 + y^6 + z^6 = a^6 + b^6 + c^6'], c: { nonzero: true } },
-  { l: 'Taxicab: a³ + b³ = c³ + d³', e: ['a^3 + b^3 = c^3 + d^3'], c: { positive: true } },
-  { l: 'Elliptic fibres: a/(a²+1) + b/(b²+1) = c/(c²+1) over ℚ', e: ['a/(a^2+1) + b/(b^2+1) = c/(c^2+1)'], d: 'Q', c: { positive: true } },
-  { l: "Euler's quartic: a⁴ + b⁴ = c⁴ + d⁴", e: ['a^4 + b^4 = c^4 + d^4'], c: { positive: true, distinct: true } },
-  { l: 'Ellipse: x² + xy + y² = 49', e: ['x^2 + xy + y^2 = 49'] },
-  { l: 'Hyperbola: 3x² − xy − y² = 36 (6 families)', e: ['3x^2 - xy - y^2 = 36'] },
-  { l: 'Parabola: x² − 2xy + y² = y', e: ['x^2 - 2xy + y^2 = y'] },
-  { l: 'Generalized Fermat (2,3,7)', e: ['x^2 + y^3 = z^7'], c: { primitive: true } },
-  { l: 'Rational points: x² + y² = 2 over ℚ', e: ['x^2 + y^2 = 2'], d: 'Q' },
-  { l: 'System: x+y+z = 6, x²+y²+z² = 14', e: ['x + y + z = 6', 'x^2 + y^2 + z^2 = 14'] },
-  { l: 'Linear: 6x + 10y + 15z = 1', e: ['6x + 10y + 15z = 1'] },
+  // linear
+  { t: 'One linear equation', e: ['6x + 10y + 15z = 1'], g: ['linear'], n: 'All solutions, with two free parameters.' },
+  { t: 'Blocked by a common divisor', e: ['3x + 6y = 5'], g: ['linear', 'nosol'], n: 'The left side is always a multiple of 3.' },
+  { t: 'A linear system', e: ['x + y + z = 6', 'x - y = 2'], g: ['linear', 'systems'], n: 'Two equations, three unknowns: a line of integer points.' },
+  { t: 'Coins of 6, 9 and 20', e: ['6x + 9y + 20z = 43'], c: { nonneg: true }, g: ['linear', 'famous', 'nosol'], n: 'The Frobenius coin problem: 43 is the largest amount that cannot be paid.' },
+  // quadratic
+  { t: 'Ellipse', e: ['x^2 + xy + y^2 = 49'], g: ['quadratic'], n: 'A bounded curve: exactly 18 integer points.' },
+  { t: 'Hyperbola', e: ['3x^2 - xy - y^2 = 36'], g: ['quadratic', 'pell'], n: 'Infinitely many solutions, in six families generated by a Pell unit.' },
+  { t: 'Parabola', e: ['x^2 - 2xy + y^2 = y'], g: ['quadratic'], n: 'A degenerate quadratic form: infinitely many solutions, given by polynomials.' },
+  { t: 'Congruence classes', e: ['3z = x^2 + y^2 + 1'], g: ['quadratic'], n: 'Solvable exactly when $x^2 + y^2 + 1$ is a multiple of 3: the answer is a list of classes modulo 3.' },
+  { t: 'Rational points on a circle', e: ['x^2 + y^2 = 2'], d: 'Q', g: ['quadratic', 'rational'], n: 'One rational point gives all of them, by lines through it.' },
+  { t: 'A circle with no rational points', e: ['x^2 + y^2 = 3'], d: 'Q', g: ['quadratic', 'rational', 'nosol'], n: 'A local obstruction: the Hasse–Minkowski theorem at work.' },
+  { t: 'Legendre\'s equation', e: ['3x^2 + 4y^2 = 5z^2'], g: ['quadratic', 'famous'], n: 'Only the zero solution: there is an obstruction modulo 3, as Legendre\'s theorem predicts.' },
+  { t: 'Sphere', e: ['x^2 + y^2 + z^2 = 100'], g: ['quadratic', 'threeD'], n: 'The 30 integer points of a sphere, drawn in 3D.' },
+  { t: 'Hyperboloid', e: ['x^2 + y^2 = z^2 + 1'], v: 'all', g: ['quadratic', 'threeD'], n: 'A quadric surface with infinitely many integer points.' },
+  // Pell
+  { t: 'Pell\'s equation for 61', e: ['x^2 - 61y^2 = 1'], g: ['pell', 'famous'], n: 'Fermat\'s challenge of 1657: the smallest solution has $x = 1766319049$.' },
+  { t: 'Negative Pell with no solutions', e: ['x^2 - 34y^2 = -1'], g: ['pell', 'nosol'], n: 'It has rational solutions but no integer ones: the continued fraction of $\\sqrt{34}$ has even period.' },
+  { t: 'Archimedes\' cattle problem: the Pell form', e: ['x^2 - 4729494y^2 = 1'], g: ['pell', 'famous'], n: 'The Pell equation behind the cattle problem.' },
+  { t: 'Archimedes\' cattle problem: the herd\'s Pell equation', e: ['x^2 - 410286423278424z^2 = 1'], g: ['pell', 'famous'], n: 'Its smallest solution has about a hundred thousand digits; the Analyzer describes it without printing it.' },
+  { t: 'Archimedes\' cattle problem: the original system', e: ['W = 5/6 B + Y', 'B = 9/20 D + Y', 'D = 13/42 W + Y', 'w = 7/12 (B + b)', 'b = 9/20 (D + d)', 'd = 11/30 (Y + y)', 'y = 13/42 (W + w)', 'W + B = m^2', 'D + Y = n(n+1)/2'], c: { positive: true }, g: ['pell', 'famous', 'systems'], n: 'Nine equations in ten unknowns, as Archimedes posed them. The smallest herd has 206545 digits.' },
+  { t: 'Eliminate, then Pell', e: ['x^2 + y - z = 0', '2x + 5y^2 - 4z = 10'], g: ['pell', 'systems'], n: 'Eliminating $z$ leaves a conic, which is solved as a Pell-type equation.' },
+  // Mordell
+  { t: 'Mordell curve with no points', e: ['y^2 = x^3 - 5'], g: ['mordell', 'nosol'], n: 'No integer solutions, by a classical argument with congruences (Conrad\'s notes).' },
+  { t: 'Fermat\'s $y^2 = x^3 - 2$', e: ['y^2 = x^3 - 2'], g: ['mordell', 'famous'], n: 'Fermat\'s claim: 26 is the only number between a square and a cube. The only solutions are $(3, \\pm 5)$.' },
+  { t: 'Mordell curve with 16 points', e: ['y^2 = x^3 + 17'], g: ['mordell', 'famous'], n: 'Sixteen integer solutions, the largest with $x = 5234$.' },
+  { t: 'Mordell beyond the table', e: ['y^2 = x^3 + 1000004'], g: ['mordell', 'pari'], n: 'Too large for the table, so PARI/GP solves it in your browser as you watch.' },
+  { t: 'A hard Mordell curve', e: ['y^2 = x^3 + 1000000001'], g: ['mordell', 'pari'], n: 'Needs more than the time limit: the Analyzer offers to keep going.' },
+  { t: 'A Mordell curve in disguise', e: ['yz = x^3 + 17', 'y^2 = z^2'], g: ['mordell', 'systems'], n: 'A system that reduces to $y^2 = x^3 + 17$ and $-y^2 = x^3 + 17$.' },
+  // elliptic curves
+  { t: 'An elliptic curve of rank 0', e: ['y^2 = x^3 - x'], d: 'Q', g: ['elliptic', 'rational'], n: 'Only three rational points, the points of order 2: so 1 is not a congruent number.' },
+  { t: 'An elliptic curve of positive rank', e: ['y^2 = x^3 - 25x'], d: 'Q', g: ['elliptic', 'rational'], n: 'Infinitely many rational points: 5 is a congruent number.' },
+  { t: 'A right triangle of area 157', e: ['a^2 + b^2 = c^2', 'ab = 314'], d: 'Q', g: ['elliptic', 'rational', 'famous', 'systems'], n: 'Rational sides exist, but the simplest ones (Zagier) have more than 40 digits in numerator and denominator.' },
+  { t: 'Fibonacci\'s congruum', e: ['x^2 - 5 = y^2', 'x^2 + 5 = z^2'], d: 'Q', g: ['elliptic', 'rational', 'famous', 'systems'], n: 'Three rational squares in arithmetic progression with difference 5; Fibonacci found $x = 41/12$.' },
+  { t: 'Selmer\'s cubic', e: ['3x^3 + 4y^3 + 5z^3 = 0'], g: ['elliptic', 'cubic', 'famous'], n: 'Solvable modulo every integer and over the reals, yet only the zero solution: the Hasse principle fails.' },
+  { t: 'The fruit puzzle', e: ['a/(b+c) + b/(c+a) + c/(a+b) = 4'], c: { positive: true }, g: ['elliptic', 'famous'], n: 'Bremner and Macleod: the smallest positive solution has numbers of about 80 digits.' },
+  { t: 'Lucas\'s cannonballs', e: ['n(n+1)(2n+1)/6 = m^2'], g: ['elliptic', 'famous'], n: 'When is a square pyramid of cannonballs a square number? Only for 1 and 24 layers (Watson).' },
+  { t: 'Nagell–Ljunggren', e: ['(x^5 - 1)/(x - 1) = y^2'], g: ['elliptic', 'famous'], n: 'A quartic of genus 1: $1 + 3 + 9 + 27 + 81 = 11^2$ is the only nontrivial case.' },
+  // cubic
+  { t: 'The taxicab number 1729', e: ['x^3 + y^3 = 1729'], g: ['cubic', 'famous'], n: 'Hardy\'s taxi: two ways to write 1729 as a sum of two cubes, and a proof that there are no others.' },
+  { t: 'Fermat\'s Last Theorem for cubes', e: ['x^3 + y^3 = z^3'], c: { nonzero: true }, g: ['cubic', 'famous', 'nosol'], n: 'Euler\'s theorem: no solutions in nonzero integers.' },
+  { t: 'Sum of three cubes: 42', e: ['x^3 + y^3 + z^3 = 42'], g: ['cubic', 'famous', 'surface'], n: 'Solved by Booker and Sutherland in 2019, with 17-digit numbers.' },
+  { t: 'Sum of three cubes: 114', e: ['x^3 + y^3 + z^3 = 114'], g: ['cubic', 'open', 'surface'], n: 'The smallest positive number for which nobody knows whether a solution exists.' },
+  { t: 'Sum of three cubes: 3', e: ['x^3 + y^3 + z^3 = 3'], g: ['cubic', 'open', 'famous', 'surface'], n: 'Mordell asked whether there are solutions beyond the small ones. One was found in 2019; whether there are infinitely many is open.' },
+  { t: 'Mahler\'s families', e: ['X^3 + Y^3 + Z^3 = 1000'], g: ['cubic', 'surface'], n: 'A cube as a sum of three cubes: infinitely many solutions from polynomial families.' },
+  { t: 'Ryley\'s theorem', e: ['x^3 + y^3 + z^3 = 7'], d: 'Q', g: ['cubic', 'rational', 'surface'], n: 'Every rational number is a sum of three rational cubes, by an explicit formula.' },
+  // Thue
+  { t: 'A Thue equation', e: ['x^3 - 2y^3 = 1'], g: ['thue', 'cubic'], n: 'Two solutions, $(1, 0)$ and $(-1, -1)$, and a proof that there are no others.' },
+  { t: 'Thue, solved as you watch', e: ['x^3 + x^2*y - 2x*y^2 - y^3 = 1'], g: ['thue', 'cubic', 'pari'], n: 'A cubic form with three real roots: PARI/GP finds every solution.' },
+  { t: 'Thue, too hard for a browser', e: ['x^3 - 1000003x^2*y + 7x*y^2 - 11y^3 = 1'], g: ['thue', 'cubic', 'pari'], n: 'The Analyzer says so, and gives code to run elsewhere.' },
+  // surfaces
+  { t: 'Markov numbers', e: ['x^2 + y^2 + z^2 = 3xyz'], c: { positive: true }, g: ['surface', 'famous'], n: 'The Markov tree: every positive solution comes from $(1, 1, 1)$ by Vieta jumping.' },
+  { t: 'The Markov surface, all signs', e: ['x^2 + y^2 + z^2 = 3xyz'], g: ['surface', 'threeD'], n: 'The same equation without the sign condition, drawn in 3D.' },
+  { t: 'Hurwitz\'s equation in four unknowns', e: ['a^2+b^2+c^2+d^2=a*b*c*d'], c: { positive: true }, g: ['surface', 'famous'], n: 'The Markov equation\'s relative: all positive solutions descend from $(2, 2, 2, 2)$.' },
+  { t: 'Taxicab numbers', e: ['a^3 + b^3 = c^3 + d^3'], c: { positive: true }, g: ['surface', 'cubic', 'famous'], n: 'Numbers that are sums of two cubes in two ways: infinitely many, in families.' },
+  { t: 'Euler\'s quartic', e: ['a^4 + b^4 = c^4 + d^4'], c: { positive: true, distinct: true }, g: ['surface', 'higher', 'famous'], n: 'Sums of two fourth powers in two ways, starting with $59^4 + 158^4 = 133^4 + 134^4$.' },
+  { t: 'Elliptic fibres on a surface', e: ['a/(a^2+1) + b/(b^2+1) = c/(c^2+1)'], d: 'Q', c: { positive: true }, g: ['surface', 'rational'], n: 'A plane section of genus 1 with a point of infinite order proves there are infinitely many solutions.' },
+  { t: 'Euler\'s conjecture for fourth powers', e: ['x^4 + y^4 + z^4 = w^4'], c: { positive: true }, g: ['surface', 'higher', 'famous'], n: 'Euler thought it impossible. Elkies found solutions in 1988; the smallest is Frye\'s.' },
+  { t: 'Equal sums of sixth powers', e: ['x^6 + y^6 + z^6 = a^6 + b^6 + c^6'], c: { nonzero: true }, g: ['surface', 'higher'], n: 'The Brudno sextic: a fourfold, beyond the plane sections the Analyzer tries.' },
+  // quadratic certificates
+  { t: 'A certificate from the Grechuk–Go table', e: ['y^3 - y = x^4 + 2*x - 2'], g: ['cert', 'nosol', 'higher'], n: 'No integer solutions: the identities of the certificate would force a prime divisor that cannot exist.' },
+  { t: 'A certificate with a mixed term', e: ['y^3 + x*y = x^4 + 4'], g: ['cert', 'nosol', 'higher'], n: 'No integer solutions; the Analyzer verifies each identity of the certificate.' },
+  { t: 'A certificate for a quartic in both unknowns', e: ['2*x^4 + x - y^4 + 2*y + 1 = 0'], g: ['cert', 'nosol', 'higher'], n: 'No integer solutions, from a proposition of the Grechuk–Go paper.' },
+  // higher degree
+  { t: 'Fermat\'s descent', e: ['x^4 + y^4 = z^2'], c: { positive: true }, g: ['higher', 'famous', 'nosol'], n: 'Fermat\'s own proof by infinite descent: no positive solutions.' },
+  { t: 'Lander and Parkin\'s counterexample', e: ['a^5 + b^5 + c^5 + d^5 = e^5'], c: { positive: true }, g: ['higher', 'famous'], n: 'Four fifth powers that add up to a fifth power: $27^5 + 84^5 + 110^5 + 133^5 = 144^5$.' },
+  { t: 'Generalized Fermat, exponents 2, 3, 7', e: ['x^2 + y^3 = z^7'], c: { primitive: true }, g: ['higher', 'famous'], n: 'Coprime solutions are finite in number and all known (Poonen, Schaefer and Stoll).' },
+  // exponents and factorials
+  { t: 'Ramanujan–Nagell', e: ['2^n - 7 = x^2'], g: ['expo', 'famous'], n: 'Ramanujan\'s question, settled by Nagell: $n = 3, 4, 5, 7, 15$.' },
+  { t: 'Catalan\'s equation', e: ['x^a - y^b = 1'], c: { positive: true }, g: ['expo', 'famous'], n: 'Mihăilescu\'s theorem: 8 and 9 are the only consecutive perfect powers.' },
+  { t: 'A Pillai equation', e: ['2^x - 3^y = 13'], g: ['expo'], n: 'A fixed difference between a power of 2 and a power of 3.' },
+  { t: 'Sierpiński\'s $3^x + 4^y = 5^z$', e: ['3^x + 4^y = 5^z'], g: ['expo', 'famous'], n: 'The Pythagorean triple 3, 4, 5 with unknown exponents.' },
+  { t: 'Brocard\'s problem', e: ['n! + 1 = m^2'], g: ['expo', 'open', 'famous'], n: 'Known for $n = 4, 5, 7$. Whether there are others is open.' },
+  // unit fractions
+  { t: 'Erdős–Straus for 13', e: ['1/x + 1/y + 1/z = 4/13'], c: { positive: true }, g: ['fractions', 'famous', 'open'], n: 'One case of the conjecture that $4/n$ is always a sum of three unit fractions, which is open in general.' },
+  { t: 'Four unit fractions', e: ['1/a + 1/b + 1/c + 1/d = 4/199'], c: { positive: true }, g: ['fractions'], n: 'Writing $4/199$ as a sum of four unit fractions.' },
+  { t: 'One as six unit fractions', e: ['1/a + 1/b + 1/c + 1/d + 1/e + 1/f = 1'], c: { positive: true }, g: ['fractions'], n: '3462 solutions up to order.' },
+  // systems
+  { t: 'Eliminate linear unknowns', e: ['x^2 + y - z = 0', '2x + 5y - 4z = 0'], g: ['systems'], n: 'Two unknowns appear only linearly, so they can be eliminated.' },
+  { t: 'Sum and sum of squares', e: ['x + y + z = 6', 'x^2 + y^2 + z^2 = 14'], g: ['systems'], n: 'A plane meets a sphere: the six orderings of $(1, 2, 3)$.' },
+  { t: 'Euler bricks', e: ['a^2 + b^2 = d^2', 'a^2 + c^2 = e^2', 'b^2 + c^2 = f^2'], c: { positive: true }, g: ['systems', 'famous'], n: 'Boxes whose edges and face diagonals are all integers; the smallest has edges 44, 117, 240.' },
 ];
 const CONS = [
   { k: 'positive', l: 'Positive' }, { k: 'nonneg', l: '≥ 0' }, { k: 'nonzero', l: '≠ 0' }, { k: 'distinct', l: 'Distinct' }, { k: 'primitive', l: 'gcd = 1' },
@@ -553,8 +613,11 @@ function decodeProblem(hash) { // '#q-<hex>' -> snapshot, or null; never a parti
 })();
 
 /* ---------------- editor ---------------- */
-$('#examples').innerHTML += EXAMPLES.map((x, i) => `<option value="${i}">${esc(x.l)}</option>`).join('');
-$('#examples').addEventListener('change', e => { const x = EXAMPLES[+e.target.value]; if (!x) return; S.lines = x.e.slice(); S.domain = x.d || 'Z'; for (const k in S.cons) S.cons[k] = !!(x.c && x.c[k]); e.target.value = ''; if (V.mode !== (x.v || 'shape')) setView(x.v || 'shape'); buildRows(); syncControls(); schedule(0); });
+function loadExample(i) {
+  const x = EXAMPLES[i]; if (!x) return;
+  S.lines = x.e.slice(); S.domain = x.d || 'Z'; for (const k in S.cons) S.cons[k] = !!(x.c && x.c[k]);
+  if (V.mode !== (x.v || 'shape')) setView(x.v || 'shape'); buildRows(); syncControls(); schedule(0);
+}
 function buildRows() {
   $('#rows').innerHTML = S.lines.map((l, i) => `<div class="eqrow"><input class="am-input eq" data-i="${i}" value="${esc(l)}" spellcheck="false" autocomplete="off" aria-label="Equation ${i + 1}" placeholder="${i ? 'another equation' : 'e.g. y^2 = x^3 + 17'}">${S.lines.length > 1 ? `<button class="am-btn" data-del="${i}" aria-label="Remove equation ${i + 1}">×</button>` : '<span></span>'}<div class="preview" id="pv${i}"></div></div>`).join('');
   S.lines.forEach((_, i) => preview(i));
@@ -4602,6 +4665,60 @@ document.addEventListener('click', async e => {
   document.querySelector('[data-am-about]').addEventListener('click', () => set(false));
 })();
 
+/* ---------------- examples drawer ---------------- */
+(function examplesDrawer() {
+  const btn = $('#exBtn'), pane = $('#expane'), list = $('#exList'), q = $('#exSearch');
+  const label = Object.fromEntries(EX_SECTIONS.concat(EX_EXTRA).map(t => [t.k, t.l]));
+  const CONTEX = { positive: () => 'positive', nonneg: () => tex('\\ge 0'), nonzero: () => tex('\\ne 0'), distinct: () => 'distinct', primitive: () => tex('\\gcd = 1') };
+  let tag = '', drawn = '';
+  const eqTex = s => { const p = DE.parseEquation(s); return p.ok ? tex(p.latex) : `<span class="mono">${esc(s)}</span>`; };
+  const hay = x => (x.t + ' ' + x.n + ' ' + x.e.join(' ') + ' ' + x.g.map(g => label[g]).join(' ')).toLowerCase().replace(/[$\\{}]/g, '');
+  function cardHtml(x, i, sec) {
+    const eqs = x.e.slice(0, 3).map(s => `<span class="ex-eq">${eqTex(s)}</span>`).join('') + (x.e.length > 3 ? `<span class="ex-more">and ${x.e.length - 3} more equations</span>` : '');
+    const setting = [x.d === 'Q' ? 'over ' + tex('\\mathbb{Q}') : ''].concat(Object.keys(x.c || {}).filter(k => x.c[k]).map(k => CONTEX[k]())).filter(Boolean);
+    const tags = x.g.filter(g => g !== sec && g !== tag).map(g => label[g]);
+    return `<button type="button" class="ex" data-ex="${i}"><span class="ex-t">${richInline(x.t)}</span>${eqs}<span class="ex-n">${richInline(x.n)}</span>` +
+      (setting.length || tags.length ? `<span class="ex-m">${setting.length ? `<span class="ex-set">${setting.join(' · ')}</span>` : ''}${tags.map(t => `<span>${esc(t)}</span>`).join('')}</span>` : '') + '</button>';
+  }
+  function draw() {
+    const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const key = tag + '|' + words.join(' ') + '|' + (window.katex ? 1 : 0) + (window.__katexCss ? 1 : 0); if (key === drawn) return; drawn = key;
+    const hit = EXAMPLES.map((x, i) => [x, i]).filter(([x]) => (!tag || x.g.includes(tag)) && words.every(w => hay(x).includes(w)));
+    const count = k => EXAMPLES.filter(x => x.g.includes(k)).length;
+    const chip = (k, l, n) => `<button type="button" class="am-btn${tag === k ? ' is-on' : ''}" data-tag="${k}" aria-pressed="${tag === k}">${esc(l)} <span class="ex-c">${n}</span></button>`;
+    $('#exKinds').innerHTML = chip('', 'All', EXAMPLES.length) + EX_SECTIONS.map(t => chip(t.k, t.l, count(t.k))).join('');
+    $('#exExtra').innerHTML = EX_EXTRA.map(t => chip(t.k, t.l, count(t.k))).join('');
+    // grouped by section; under a section's own tag, that section's examples come first and the rest follow as "Related"
+    const groups = [];
+    const own = EX_SECTIONS.find(t => t.k === tag);
+    if (own) {
+      const mine = hit.filter(([x]) => x.g[0] === tag), rest = hit.filter(([x]) => x.g[0] !== tag);
+      if (mine.length) groups.push({ h: own.l, b: own.b, sec: tag, rows: mine });
+      if (rest.length) groups.push({ h: 'Related, from other sections', sec: '', rows: rest });
+    } else for (const t of EX_SECTIONS) { const rows = hit.filter(([x]) => x.g[0] === t.k); if (rows.length) groups.push({ h: t.l, b: tag || words.length ? '' : t.b, sec: t.k, rows }); }
+    $('#exCount').textContent = hit.length === EXAMPLES.length ? `${hit.length} examples` : `${hit.length} of ${EXAMPLES.length} examples`;
+    list.innerHTML = groups.length ? groups.map(g => `<h3>${esc(g.h)}</h3>${g.b ? `<p class="ex-b">${richInline(g.b)}</p>` : ''}<div class="ex-grid">${g.rows.map(([x, i]) => cardHtml(x, i, g.sec)).join('')}</div>`).join('')
+      : '<p class="empty">No example matches. Clear the search or choose another tag.</p>';
+  }
+  const set = open => {
+    pane.classList.toggle('open', open); btn.setAttribute('aria-expanded', open); pane.setAttribute('aria-hidden', !open);
+    if (open) { for (const id of ['#am-about', '#logpane']) { const a = $(id); if (a) { a.classList.remove('open'); a.setAttribute('aria-hidden', 'true'); } }
+      for (const b of [document.querySelector('[data-am-about]'), $('#logBtn')]) if (b) b.setAttribute('aria-expanded', 'false');
+      draw(); pane.scrollTop = 0; }
+  };
+  btn.addEventListener('click', () => set(!pane.classList.contains('open')));
+  $('#exClose').addEventListener('click', () => set(false));
+  addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+  for (const b of [document.querySelector('[data-am-about]'), $('#logBtn')]) if (b) b.addEventListener('click', () => set(false));
+  addEventListener('katex-ready', () => { if (pane.classList.contains('open')) draw(); });
+  q.addEventListener('input', draw);
+  pane.addEventListener('click', e => {
+    const t = e.target.closest('[data-tag]'); if (t) { tag = t.dataset.tag; draw(); const f = pane.querySelector(`[data-tag="${tag}"]`); if (f) f.focus(); return; }
+    const x = e.target.closest('[data-ex]'); if (x) { set(false); loadExample(+x.dataset.ex); btn.focus(); }
+  });
+  if (location.hash === '#examples') set(true);
+})();
+
 /* ---------------- picture: real locus + solutions ---------------- */
 /* Two views. "Shape": equal scales, framed on the curve's landmarks (points with horizontal or vertical
    tangents, singular points, axis crossings) plus the small solutions near them. "All points": a signed-log
@@ -4842,7 +4959,7 @@ function fmt(v) {
 /* ---------------- 3D view: one equation in three unknowns (or homogeneous in four, chart w = 1) ---------------- */
 const V3 = { on: false, chart: -1, B: 1, mode: '', key: '', rotX: -0.42, rotY: 0.75, dist: 6.9, auto: true, raf: 0, dirty: true, pts: [], hoverI: -1 };
 window.__V3 = V3; // for tests
-window.__dio = { cert: () => !!certFor(S.P), view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), noCite: on => { S.noCite = !!on; }, rtBudget: ms => { S.rtTest = ms || 0; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !!S.fibPending || !S.res || !S.res.local || !!(S.ec && (S.ec.status === 'pending' || S.ec.busy)) || MTX.pending > 0 || !!S.rtWait, timeout: S.res && S.res.bqTimeout, rt: S.rt ? S.rt.state : null }; } }; // for the benchmark
+window.__dio = { cert: () => !!certFor(S.P), view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), noCite: on => { S.noCite = !!on; }, rtBudget: ms => { S.rtTest = ms || 0; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, examples: () => EXAMPLES.map(x => ({ t: x.t, e: x.e, d: x.d || 'Z', c: Object.keys(x.c || {}).filter(k => x.c[k]), g: x.g })), example: loadExample, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !!S.fibPending || !S.res || !S.res.local || !!(S.ec && (S.ec.status === 'pending' || S.ec.busy)) || MTX.pending > 0 || !!S.rtWait, timeout: S.res && S.res.bqTimeout, rt: S.rt ? S.rt.state : null }; } }; // for the benchmark
 const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 function loadThree() {
   if (window.THREE) return Promise.resolve(window.THREE);

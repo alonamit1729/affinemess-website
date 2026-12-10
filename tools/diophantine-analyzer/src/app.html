@@ -120,7 +120,23 @@ input[type=range] { accent-color:var(--accent); }
 .am-about .am-build { font-family:var(--mono); font-size:11px; letter-spacing:.08em; color:var(--ink-faint); margin:-8px 0 14px; }
 .am-btn .katex { font-size:15px; }
 .title { font-family:var(--serif); font-style:italic; font-size:17px; color:var(--ink); white-space:nowrap; }
-select.am-input { padding:7px 8px; max-width:230px; }
+/* the Examples drawer: a wide drawer of tagged cards */
+.am-about.am-examples { width:min(1080px, 100%); }
+.ex-tools { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 4px; }
+.ex-tools .am-input { flex:1 1 220px; max-width:360px; font-size:16px; }
+.am-examples .chips .am-btn { padding:6px 9px; }
+.ex-c { color:var(--ink-faint); margin-left:3px; } .am-btn.is-on .ex-c { color:var(--line-soft); }
+.am-examples .ex-b { font-size:15px; color:var(--ink-soft); max-width:72ch; margin:-2px 0 10px; }
+.ex-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap:10px; }
+.ex { display:flex; flex-direction:column; align-items:flex-start; gap:5px; min-width:0; text-align:left; font:inherit; color:var(--ink); background:var(--paper); border:1px solid var(--line-soft); border-radius:3px; padding:10px 12px 11px; cursor:pointer; touch-action:manipulation; transition:border-color .2s, background .2s; }
+.ex:hover, .ex:focus-visible { border-color:var(--accent); background:var(--paper-hover); outline:none; }
+.ex-t { font-style:italic; font-size:16px; line-height:1.25; }
+.ex-eq { font-size:17px; max-width:100%; overflow-x:auto; overflow-y:hidden; scrollbar-width:thin; padding:1px 0; }
+.ex-more { font-size:13.5px; color:var(--ink-faint); font-style:italic; }
+.ex-n { font-size:14px; line-height:1.4; color:var(--ink-soft); }
+.ex-m { display:flex; flex-wrap:wrap; gap:3px 10px; margin-top:auto; padding-top:3px; font-family:var(--mono); font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-faint); }
+.ex-m .ex-set { font-family:var(--serif); font-size:13.5px; line-height:1.2; letter-spacing:0; text-transform:none; color:var(--accent-deep); }
+.ex-m { align-items:baseline; }
 
 .app { display:grid; grid-template-columns:minmax(320px, 430px) minmax(0, 1fr); height:100%; }
 .left { display:flex; flex-direction:column; min-height:0; border-right:1px solid var(--line); background:var(--paper); }
@@ -270,7 +286,7 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
       <button class="am-btn is-on" id="domZ" aria-pressed="true" title="Integer solutions"><span class="tex" data-tex="\mathbb{Z}">Z</span></button>
       <button class="am-btn" id="domQ" aria-pressed="false" title="Rational solutions"><span class="tex" data-tex="\mathbb{Q}">Q</span></button>
     </span><button type="button" class="am-tip" data-tip="domain" aria-label="Integers or rationals?" aria-expanded="false">i</button>
-    <select class="am-input" id="examples" aria-label="Examples"><option value="">Examples…</option></select>
+    <button class="am-btn" id="exBtn" aria-expanded="false" aria-controls="expane">Examples</button>
     <span class="am-spacer"></span>
     <button class="am-btn" id="logBtn" aria-expanded="false" aria-controls="logpane">Log</button>
     <button class="am-btn" data-am-about aria-expanded="false" aria-controls="am-about">About</button>
@@ -318,6 +334,18 @@ textarea.am-input { min-height:78px; resize:vertical; font-family:var(--serif); 
       </div>
       <h3>Entries</h3>
       <div id="logList"><p class="empty">Loading…</p></div>
+    </aside>
+
+    <aside class="am-about am-examples" id="expane" aria-hidden="true">
+      <button class="am-btn am-close" id="exClose">Close</button>
+      <h2>Examples</h2>
+      <p class="note">Choose an example to load it into the editor and analyze it. Each one sets its own domain and constraints.</p>
+      <div class="ex-tools"><input class="am-input" id="exSearch" type="search" placeholder="Search the examples" aria-label="Search the examples" autocomplete="off" spellcheck="false"><span class="am-label" id="exCount"></span></div>
+      <span class="am-label lab">By kind of equation</span>
+      <div class="chips" id="exKinds"></div>
+      <span class="am-label lab">By theme</span>
+      <div class="chips" id="exExtra"></div>
+      <div id="exList"></div>
     </aside>
 
     <aside class="am-about" id="am-about" aria-hidden="true">

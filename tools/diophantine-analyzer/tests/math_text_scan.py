@@ -1,5 +1,5 @@
 # Flags mathematics written as plain text in what the page shows (Alon, 2026-12-06: every formula goes through
-# LaTeX/KaTeX). Runs the benchmark problems and the Examples menu on the artifact build, opens About, and looks at
+# LaTeX/KaTeX). Runs the benchmark problems and the Examples (the drawer and each example) on the artifact build, opens About, and looks at
 # every text node outside KaTeX output, code, inputs and buttons for Unicode math: super/subscripts, relation
 # signs, radicals, or x^2-style powers. Also flags $...$ TeX that was shown with its dollar signs instead of typeset
 # (prose rendered without the $-aware renderer, e.g. a Compute elsewhere blurb), and KaTeX radicals whose SVG path
@@ -39,10 +39,12 @@ async def main():
         await pg.click('[data-am-about]'); await pg.wait_for_timeout(300)
         for t in await pg.evaluate(SCAN): hits.setdefault(t, 'About / page')
         await pg.keyboard.press('Escape')
-        exs = await pg.evaluate('[...document.querySelectorAll("#examples option")].map(o => o.value).filter(Boolean)')
-        for v in exs:
-            await pg.select_option('#examples', v); await settle(pg)
-            for t in await pg.evaluate(SCAN): hits.setdefault(t, 'example ' + v)
+        await pg.click('#exBtn'); await pg.wait_for_timeout(400)  # the Examples drawer: its cards (buttons) are scanned too
+        for t in await pg.evaluate(SCAN.replace("button, .am-btn, ", ".am-btn, ")): hits.setdefault(t, 'Examples drawer')
+        await pg.keyboard.press('Escape')
+        for i in range(await pg.evaluate('window.__dio.examples().length')):
+            await pg.evaluate(f'window.__dio.example({i})'); await settle(pg)
+            for t in await pg.evaluate(SCAN): hits.setdefault(t, f'example {i}')
         for c in cases:
             await pg.evaluate(f"window.__dio.load({json.dumps(c['eq'])}, {json.dumps(c.get('d', 'Z'))}, {json.dumps(c.get('cons', []))})"); await settle(pg)
             for t in await pg.evaluate(SCAN): hits.setdefault(t, c['eq'][0])

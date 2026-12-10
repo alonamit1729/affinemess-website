@@ -1272,3 +1272,17 @@ are not plane pencils, sections over ℚ(t) (families in a parameter, as in Zepp
 infinite order", systems of equations defining a surface.
 
 Tests: `tests/fibration_test.js` (node). Benchmark regime 24 (15 cases): 14 proven, 3 before this.
+
+## Examples browser (2026-12-10)
+- The Examples dropdown is gone; the top bar's **Examples** button opens a drawer (`#expane`, same mechanics as About, 1080px
+  wide; `#examples` in the URL opens it). Code: `EX_SECTIONS`, `EX_EXTRA`, `EXAMPLES`, `loadExample` and the "examples drawer"
+  block in app.js; styles `.am-examples`, `.ex*` in app.html.
+- An example is `{ t title, e equations, d, c, v, n one-line note ($…$ is TeX), g tags }`. The first tag is its section (a kind
+  of equation, `EX_SECTIONS`, optional blurb `b`); the others are extra sections or themes (`EX_EXTRA`: famous, open, no
+  solutions, rational, PARI, 3D). One tag is active at a time; the search box filters by words in title, note, equation and
+  tag names. Under a section's tag its own examples come first, the rest under "Related, from other sections".
+- Notes state only what is known or what the benchmark confirms the Analyzer does; keep them that way.
+- Rule kept: every example is a benchmark case with the same equations, domain and constraints. `node tests/examples_test.js`
+  checks it (and that equations parse, tags are declared, titles are unique). 68 examples at the start; the 19 new ones were
+  chosen among existing benchmark cases, so the benchmark did not change.
+- Tests reach examples through `__dio.examples()` and `__dio.example(i)`; tests/math_text_scan.py scans the drawer too.
