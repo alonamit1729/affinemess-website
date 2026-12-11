@@ -272,7 +272,7 @@ function proseHtml(t) {
 // a title, label or citation: formulas typeset, nothing linked
 const mathText = t => uniMathSplit(String(t == null ? '' : t)).map(q => q.math ? tex(q.s) : esc(q.s)).join('');
 /* author names in prose become links to the cited work */
-const NAME_LINKS = [['Bugeaud–Mignotte–Siksek (2006)', 'bms2006'], ['Bennett\'s theorem (2001)', 'bennett01b'], ['Ratcliffe–Grechuk', 'ratcliffegrechuk'], ['Conrad\'s note', 'conradx3'], ['Berndt–Galway 2000', 'berndtgalway'], ['Overholt 1993', 'overholt93'], ['Erdős–Selfridge 1975', 'erdosselfridge'], ['Heath-Brown 1994', 'heathbrown94'], ['Coates–Wiles', 'coateswiles'], ['Heegner 1952', 'heegner52'], ['Monsky 1990', 'monsky90'], ['Tian (2014)', 'tian14'], ["Koblitz's book", 'koblitz'], ['format is specified here', 'cardspec'], ['arXiv:2610.18916', 'grechukgo26'], ['replay_card.py', 'replaycard'], ['Grechuk–Go classification reports', 'ggreports'], ['The Ladies’ Diary', 'ryley1825'], ['Rowland (2005)', 'rowland05'], ['Richmond (1930)', 'richmond30'], ['Elsholtz–Tao', 'elsholtztao'], ['Stewart (1954)', 'stewart54'], ['Salez (2014)', 'salez14'], ['Mihnea–Dumitru (2025)', 'mihneadumitru25'], ['A002966', 'oeisA002966'], ['A002967', 'oeisA002967'], ['Bennett–Ghadermarzi', 'bennettghad'], ['Booker–Sutherland', 'boosuth'], ['Booker & Sutherland', 'boosuth'], ['Conrad I', 'conrad1'], ['Lander–Parkin–Selfridge', 'lps'], ['Brudno (1970, 1976)', 'brudno70'], ['Bremner (1981)', 'bremner81'], ['Amit (2026)', 'amit2610'], ['OEIS A359314', 'oeis359314'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ['Elsenhans & Jahnel', 'elsenhans'], ['Huisman', 'huisman'], ['Bruin–Stoll', 'bruinstoll'], ['Epoch AI', 'epoch114'], ['Bremner–Macleod', 'bmcorr'], ['Grechuk–Ratcliffe', 'shortestcubic'], ['SymPy', 'sympydio'], ['PARI', 'pari'], ['LMFDB', 'lmfdb'], ['Selmer (1951)', 'selmer51'], ['Lectures on Elliptic Curves §18', 'cassels'], ["Selmer's example", 'selmerconrad'], ['MathOverflow discussion', 'mo2779'], ['Reichardt 1942', 'reichardt'], ['Elkies (1988)', 'elkies88'], ['Lander and Parkin, 1966', 'lp66'], ["Tunnell's theorem", 'tunnell'], ["Robertson's LMM algorithm", 'robertson'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ["Mihăilescu's theorem", 'metsankyla'], ['Darmon–Granville', 'darmongranville'], ['Gebel–Pethő–Zimmer', 'gpz'], ['Tzanakis–de Weger', 'tzanakisdeweger'], ["Archimedes' cattle problem", 'cattlewiki'], ['Williams, German and Zarnke (1965)', 'wgz65'], ['Lenstra (2002)', 'lenstrapell'], ['Vardi (1998)', 'vardi98']];
+const NAME_LINKS = [['Bugeaud–Mignotte–Siksek (2006)', 'bms2006'], ['Cohn (1992)', 'cohn92'], ['Cohn (1993)', 'cohn93'], ['Mignotte–de Weger (1996)', 'mdw96'], ['Bennett–Skinner (2004)', 'bennettskinner04'], ['Bennett\'s theorem (2001)', 'bennett01b'], ['Ratcliffe–Grechuk', 'ratcliffegrechuk'], ['Conrad\'s note', 'conradx3'], ['Berndt–Galway 2000', 'berndtgalway'], ['Overholt 1993', 'overholt93'], ['Erdős–Selfridge 1975', 'erdosselfridge'], ['Heath-Brown 1994', 'heathbrown94'], ['Coates–Wiles', 'coateswiles'], ['Heegner 1952', 'heegner52'], ['Monsky 1990', 'monsky90'], ['Tian (2014)', 'tian14'], ["Koblitz's book", 'koblitz'], ['format is specified here', 'cardspec'], ['arXiv:2610.18916', 'grechukgo26'], ['replay_card.py', 'replaycard'], ['Grechuk–Go classification reports', 'ggreports'], ['The Ladies’ Diary', 'ryley1825'], ['Rowland (2005)', 'rowland05'], ['Richmond (1930)', 'richmond30'], ['Elsholtz–Tao', 'elsholtztao'], ['Stewart (1954)', 'stewart54'], ['Salez (2014)', 'salez14'], ['Mihnea–Dumitru (2025)', 'mihneadumitru25'], ['A002966', 'oeisA002966'], ['A002967', 'oeisA002967'], ['Bennett–Ghadermarzi', 'bennettghad'], ['Booker–Sutherland', 'boosuth'], ['Booker & Sutherland', 'boosuth'], ['Conrad I', 'conrad1'], ['Lander–Parkin–Selfridge', 'lps'], ['Brudno (1970, 1976)', 'brudno70'], ['Bremner (1981)', 'bremner81'], ['Amit (2026)', 'amit2610'], ['OEIS A359314', 'oeis359314'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ['Elsenhans & Jahnel', 'elsenhans'], ['Huisman', 'huisman'], ['Bruin–Stoll', 'bruinstoll'], ['Epoch AI', 'epoch114'], ['Bremner–Macleod', 'bmcorr'], ['Grechuk–Ratcliffe', 'shortestcubic'], ['SymPy', 'sympydio'], ['PARI', 'pari'], ['LMFDB', 'lmfdb'], ['Selmer (1951)', 'selmer51'], ['Lectures on Elliptic Curves §18', 'cassels'], ["Selmer's example", 'selmerconrad'], ['MathOverflow discussion', 'mo2779'], ['Reichardt 1942', 'reichardt'], ['Elkies (1988)', 'elkies88'], ['Lander and Parkin, 1966', 'lp66'], ["Tunnell's theorem", 'tunnell'], ["Robertson's LMM algorithm", 'robertson'], ["Alpern's solver", 'alpern'], ["Conrad's Pell notes", 'conradpell2'], ["Mihăilescu's theorem", 'metsankyla'], ['Darmon–Granville', 'darmongranville'], ['Gebel–Pethő–Zimmer', 'gpz'], ['Tzanakis–de Weger', 'tzanakisdeweger'], ["Archimedes' cattle problem", 'cattlewiki'], ['Williams, German and Zarnke (1965)', 'wgz65'], ['Lenstra (2002)', 'lenstrapell'], ['Vardi (1998)', 'vardi98']];
 function linkNames(html) {
   for (const [name, id] of NAME_LINKS) { const r = REFS[id]; if (!r || !/^https:\/\//.test(r.u || '')) continue; const e = esc(name); if (html.includes(e)) html = html.split(e).join(`<a href="${esc(r.u)}" target="_blank" rel="noopener">${e}</a>`); }
   return html;
@@ -287,6 +287,9 @@ const REFS = {
   grechukgo26: { c: 'B. Grechuk and E. Go, Certifying non-existence of integer points on curves, arXiv:2610.18916 (2026).', u: 'https://arxiv.org/abs/2610.18916' },
   ramanujan13: { c: 'S. Ramanujan, Question 464, J. Indian Math. Soc. 5 (1913) 120.' },
   nagell48: { c: 'T. Nagell, Løsning til oppgave nr 2, Norsk Mat. Tidsskr. 30 (1948) 62–64; in English: The Diophantine equation x² + 7 = 2ⁿ, Ark. Mat. 4 (1961) 185–187.', u: 'https://doi.org/10.1007/BF02592006' },
+  cohn92: { c: 'J. H. E. Cohn, The Diophantine equation x² + 19 = yⁿ, Acta Arith. 61 (1992) 193–197.', u: 'https://doi.org/10.4064/aa-61-2-193-197' },
+  mdw96: { c: 'M. Mignotte and B. M. M. de Weger, On the Diophantine equations x² + 74 = y⁵ and x² + 86 = y⁵, Glasgow Math. J. 38 (1996) 77–85.', u: 'https://doi.org/10.1017/S0017089500031293' },
+  bennettskinner04: { c: 'M. A. Bennett and C. M. Skinner, Ternary Diophantine equations via Galois representations and modular forms, Canad. J. Math. 56 (2004) 23–54.', u: 'https://doi.org/10.4153/CJM-2004-002-2' },
   cohn93: { c: 'J. H. E. Cohn, The Diophantine equation x² + C = yⁿ, Acta Arith. 65 (1993) 367–381.', u: 'https://doi.org/10.4064/aa-65-4-367-381' },
   beukers81: { c: 'F. Beukers, On the generalized Ramanujan–Nagell equation I, Acta Arith. 38 (1981) 389–410.', u: 'https://doi.org/10.4064/aa-38-4-389-410' },
   pillai31: { c: 'S. S. Pillai, On the inequality 0 < aˣ − bʸ ≤ n, J. Indian Math. Soc. 19 (1931) 1–11.' },
@@ -562,6 +565,7 @@ const EXAMPLES = [
   { t: 'A certificate for a quartic in both unknowns', e: ['2*x^4 + x - y^4 + 2*y + 1 = 0'], g: ['cert', 'nosol', 'higher'], n: 'No integer solutions, from a proposition of the Grechuk–Go paper.' },
   // higher degree
   { t: 'Fermat\'s descent', e: ['x^4 + y^4 = z^2'], c: { positive: true }, g: ['higher', 'famous', 'nosol'], n: 'Fermat\'s own proof by infinite descent: no positive solutions.' },
+  { t: 'Lebesgue–Nagell beyond the tables', e: ['x^2 + 341 = y^5'], g: ['higher'], n: 'Proved by the Analyzer, by descent in $\\mathbb{Q}(\\sqrt{-341})$: up to the sign of $x$ the only solution is $2759646^2 + 341 = 377^5$.' },
   { t: 'Lander and Parkin\'s counterexample', e: ['a^5 + b^5 + c^5 + d^5 = e^5'], c: { positive: true }, g: ['higher', 'famous'], n: 'Four fifth powers that add up to a fifth power: $27^5 + 84^5 + 110^5 + 133^5 = 144^5$.' },
   { t: 'Generalized Fermat, exponents 2, 3, 7', e: ['x^2 + y^3 = z^7'], c: { primitive: true }, g: ['higher', 'famous'], n: 'Coprime solutions are finite in number and all known (Poonen, Schaefer and Stoll).' },
   // exponents and factorials
@@ -863,7 +867,10 @@ function run() {
   if (P.expo) { runExpo(P.expo); return; } // variables in exponents: a separate pipeline
   if (!P.ok) { S.cls = null; renderAll(); plotSetup(); return; }
   S.cls = DE.classify(P);
-  const std = DE.standardNames(P, S.cls); const P2 = std && DE.renameProblem(P, std.map);
+  // Standard names (x, y, z) are for problems entered with other letters. When the letters are already these and
+  // only their roles differ (x^2 + 19 = y^5), the problem is analyzed as entered: the answer must be in the user's x and y.
+  let std = DE.standardNames(P, S.cls); if (std && Object.values(std.map).every(v => P.vars.includes(v))) std = null;
+  const P2 = std && DE.renameProblem(P, std.map); S.P0 = P; S.back = P2 ? std.map : null;
   if (P2) {
     const pairs = Object.entries(std.map).filter(([u, v]) => u !== v);
     const isSwap = pairs.length === 2 && pairs[0][0] === pairs[1][1] && pairs[0][1] === pairs[1][0];
@@ -1122,26 +1129,80 @@ function theoremSolver(P, C) {
   Object.assign(C, { final: true, noSearch: true, verdict: sols.length ? 'complete' : 'none', src: 'complete', solutions: sols,
     vtext: sols.length ? `Exactly ${sols.length} solution${sols.length === 1 ? '' : 's'}${definite ? '' : `, by ${who}`}.` : `No solutions: by ${who}, every solution has a zero coordinate, and the constraints rule those out.`, cert: sols.length ? cert : '', basis: 'cited', relies: [f.data.who || f.title] });
 }
-// x^2 + D = y^n with a fixed n >= 3 and 1 <= D <= 100: Lebesgue (D = 1) and the Bugeaud–Mignotte–Siksek table
+/* Who solved x^2 + D = y^n (n >= 3) for a given 1 <= D <= 100. Bugeaud–Mignotte–Siksek (2006) tabulate every D <= 100, but
+   they solved 19 of them; the introduction of their paper gives the rest: Cohn (1993) 77 values (D = 19 in his 1992
+   paper), Mignotte–de Weger 74 and 86 (the exponent 5, which Cohn left), Bennett–Skinner 55 and 95. Alon, 2026-12-11. */
+const LN_BMS19 = [7, 15, 18, 23, 25, 28, 31, 39, 45, 47, 60, 63, 71, 72, 79, 87, 92, 99, 100];
+function lnCredit(D, n) { // n: the exponent when it is fixed
+  D = Number(D);
+  if (D === 1) return { who: 'Lebesgue (1850)', refs: ['lebesgue1850'] };
+  if (D === 19) return { who: 'Cohn (1992)', refs: ['cohn92', 'bms06'] };
+  if ((D === 74 || D === 86) && n) return n % 5 === 0 ? { who: 'Mignotte–de Weger (1996)', refs: ['mdw96', 'bms06'] } : { who: 'Cohn (1993)', refs: ['cohn93', 'bms06'] };
+  if (D === 74 || D === 86) return { who: 'Cohn (1993) and, for the exponents divisible by 5, Mignotte–de Weger (1996)', refs: ['cohn93', 'mdw96', 'bms06'] };
+  if (D === 55 || D === 95) return { who: 'Bennett–Skinner (2004)', refs: ['bennettskinner04', 'bms06'] };
+  if (LN_BMS19.includes(D)) return { who: 'Bugeaud–Mignotte–Siksek (2006)', refs: ['bms06'], own: true };
+  return { who: 'Cohn (1993)', refs: ['cohn93', 'bms06'] };
+}
+// the sentence that credits the result and names the table it is read from
+function lnCreditText(D, n) { const c = lnCredit(D, n), ex = n ? (n % 5 === 0 && (Number(D) === 74 || Number(D) === 86) ? 'the exponents divisible by 5' : 'every $n \\ge 3$') : 'every $n \\ge 3$'; return c.own ? `Bugeaud–Mignotte–Siksek (2006) solved $x^2 + ${D} = y^n$ for every $n \\ge 3$, combining linear forms in logarithms with the modular method; it is one of the 19 values of $D \\le 100$ that had resisted earlier methods` : `$x^2 + ${D} = y^n$ was solved for ${n ? ex : 'every $n \\ge 3$'} by ${c.who}; the solutions are read from the table of Bugeaud–Mignotte–Siksek (2006), which lists every solution for $1 \\le D \\le 100$`; }
+function lnRelies(D, n) { const c = lnCredit(D, n); return c.own ? [`Bugeaud–Mignotte–Siksek (2006): every solution of $x^2 + ${D} = y^n$ with $n \\ge 3$`] : [`${c.who}: every solution of $x^2 + ${D} = y^n$ ${n && n % 5 === 0 && (Number(D) === 74 || Number(D) === 86) ? 'with $5 \\mid n$' : 'with $n \\ge 3$'}`, 'the table of Bugeaud–Mignotte–Siksek (2006), which lists them for $1 \\le D \\le 100$']; }
+function lnPolyTex(G, v) { const out = []; for (let e = G.length - 1; e >= 0; e--) { const c = BigInt(G[e]); if (c === 0n) continue; const a = c < 0n ? -c : c; out.push((c < 0n ? '-' : out.length ? '+' : '') + (a === 1n && e ? '' : a) + (e ? v + (e > 1 ? `^{${e}}` : '') : '')); } return out.join(' '); }
+function lnDescentCert(r, X, Y) { // the proof behind DE.lnDescent, in the user's letters
+  const D = r.D, n = r.n, pw = k => k === 3 ? 'cube' : k === 2 ? 'square' : k + ([11, 12, 13].includes(k % 100) ? 'th' : ['th', 'st', 'nd', 'rd'][k % 10] || 'th') + ' power';
+  if (r.kind === 'even') { const k = n / 2, W = k === 1 ? Y : `${Y}^{${k}}`;
+    const rows = r.rows.map(w => `$${w.d1} \\cdot ${w.d2}$: ${w.why ? 'the factors differ in parity' : `$${W} = ${w.Y}$, $${X} = ${w.x}$` + (w.y === null ? `, and $${w.Y}$ is not ${k === 2 ? 'a square' : k === 3 ? 'a cube' : `a ${pw(k)}`}` : k > 1 ? `, so $${Y} = \\pm ${w.y}$` : '')}`);
+    return `The exponent is even, so $${X}^2 + ${D} = ${Y}^{${n}}$ is a difference of two squares: $(${W} - ${X})(${W} + ${X}) = ${D}$. Changing the signs of $${X}$ and $${Y}$ if necessary, both factors are positive, $${W} - ${X} = d_1 \\le d_2 = ${W} + ${X}$ with $d_1 d_2 = ${D}$, and then $${W} = (d_1 + d_2)/2$, $${X} = (d_2 - d_1)/2$. The factorizations of $${D}$: ${rows.join('; ')}.`; }
+  const p = r.p, q = n / p, W = q === 1 ? Y : 'W', Dn = BigInt(D), sq = `\\sqrt{-${D}}`, G = lnPolyTex(r.G, 'a');
+  const s = [];
+  s.push(`This is the Lebesgue–Nagell equation $${X}^2 + ${D} = ${Y}^{${n}}$, and for this $D$ the classical descent in $\\mathbb{Q}(${sq})$ settles it.` + (q > 1 ? ` Since $${p}$ divides $${n}$, put $W = ${Y}^{${q}}$; then $${X}^2 + ${D} = W^{${p}}$.` : ''));
+  const par = Dn % 4n === 1n ? `if $${X}$ were odd, $${X}^2 + ${D} \\equiv 2 \\pmod 4$ could not be a perfect ${pw(p)}, so $${X}$ is even and $${W}$ is odd` : Dn % 4n === 2n ? `if $${X}$ were even, $${X}^2 + ${D} \\equiv 2 \\pmod 4$ could not be a perfect ${pw(p)}, so $${X}$ and $${W}$ are odd` : `if $${X}$ were odd, $${X}^2 + ${D} \\equiv 4 \\pmod 8$ could not be a perfect ${pw(p)}, so $${X}$ is even and $${W}$ is odd`;
+  s.push(`**1. Parity and common factors.** $${W}$ is odd and prime to $${D}$. Here $${D} \\equiv ${Dn % 8n} \\pmod 8$: ${par}. A prime dividing both $${D}$ and $${W}$ would divide $${X}$, and its square would divide $${D} = ${W}^{${p}} - ${X}^2$; but $${D}$ is squarefree.`);
+  s.push(`**2. A ${pw(p)} in the ring of integers.** In the ring of integers $\\mathcal{O}$ of $\\mathbb{Q}(${sq})$, $(${X} + ${sq})(${X} - ${sq}) = ${W}^{${p}}$. A prime ideal dividing both factors would contain $2${sq}$ and $${W}$, which step 1 excludes; so the ideal $(${X} + ${sq})$ is the ${pw(p)} of an ideal. The class number of $\\mathbb{Q}(${sq})$ is $h = ${r.h}$ (the Analyzer counted the reduced forms of discriminant $${r.disc}$), which $${p}$ does not divide, so that ideal is principal. The units of $\\mathcal{O}$ are ${D === '3' ? 'the sixth roots of unity' : D === '1' ? '$\\pm 1, \\pm i$' : '$\\pm 1$'}, all of them ${pw(p)}s. Hence $${X} + ${sq} = \\alpha^{${p}}$ with $\\alpha \\in \\mathcal{O}$.`);
+  const caseText = c => { const lhs = `${G} = ${c.rhs}`; return `$${lhs}$: ${c.roots.length ? `$a = ${c.roots.join(', ')}$` + (c.pts.length ? `, giving ${c.pts.map(t => `$(${X}, ${W}) = (${t.x}, ${t.Y})$`).join(', ')}` : '') : 'no integer root'}`; };
+  const full = r.cases.filter(c => c.R === '1'), hf = r.cases.filter(c => c.R !== '1');
+  const Gab = `\\sum_{k} \\tbinom{${p}}{2k+1} (-${D})^k a^{${p - 1}-2k} b^{2k}`;
+  if (!r.half) s.push(`**3. Comparing coefficients.** Here $\\mathcal{O} = \\mathbb{Z}[${sq}]$, so $\\alpha = a + b${sq}$ with integers $a, b$. The coefficient of $${sq}$ in $\\alpha^{${p}}$ is $b \\cdot ${Gab}$, and it must equal $1$. So $b = \\pm 1$, and $a$ is an integer root of $${G} = \\pm 1$.`);
+  else s.push(`**3. Comparing coefficients.** Since $${D} \\equiv 3 \\pmod 4$, $\\mathcal{O} = \\mathbb{Z}[(1 + ${sq})/2]$ and $\\alpha = (a + b${sq})/2$ with integers $a \\equiv b \\pmod 2$. Comparing the coefficients of $${sq}$ in $2^{${p}}(${X} + ${sq}) = (a + b${sq})^{${p}}$ gives $2^{${p}} = b \\cdot ${Gab}$. If $a$ and $b$ are odd, then $b$ is an odd divisor of $2^{${p}}$, so $b = \\pm 1$ and $a$ is an odd root of $${G} = \\pm ${hf[0].R}$. If they are even, halve them: $\\alpha = a + b${sq}$ and the coefficient is $1$, so $b = \\pm 1$ and $a$ is a root of $${G} = \\pm 1$.`);
+  s.push(`**4. The integer roots**, found exactly (the real roots are isolated between consecutive integers): ${full.concat(hf).map(caseText).join('; ')}${r.half ? ' (odd roots only where the right side is $\\pm ' + hf[0].R + '$)' : ''}.`);
+  const sols = r.sols, dropped = r.dropped || [];
+  if (q > 1) s.push(`**5. Back to the original unknown.** $W = ${Y}^{${q}}$ must be ${q === 2 ? 'a square' : q === 3 ? 'a cube' : `a ${pw(q)}`}: ${sols.concat(dropped).length ? sols.map(t => `$W$ gives $${Y} = ${t[1]}$ with $${X} = \\pm ${t[0]}$`).concat(dropped.map(t => `$W = ${t[1]}$ is not`)).join('; ') : 'there is no $W$ to test'}.`);
+  s.push(sols.length ? `So the solutions are exactly ${sols.map(t => `$(${X}, ${Y}) = (\\pm ${t[0]}, ${t[1]})$`).join(' and ')}, each checked by substitution.` : `So there is no solution.`);
+  return s.join('\n\n');
+}
+// x^2 + D = y^n with a fixed n >= 3. Proved here by descent where that applies (DE.lnDescent: even n, or squarefree
+// D != 7 mod 8 and an odd prime p | n not dividing the class number); otherwise, for D <= 100, from the literature.
 function lebesgueNagellSolver(P, C) {
   if (P.domain !== 'Z' || P.eqs.length !== 1 || P.vars.length !== 2) return;
   const ts = P.eqs[0].terms; if (ts.length !== 3) return;
   for (const [xi, yi] of [[0, 1], [1, 0]]) {
     const tx = ts.find(t => t.e[xi] === 2 && !t.e[yi]), ty = ts.find(t => t.e[yi] >= 3 && !t.e[xi]), t0 = ts.find(t => !t.e[xi] && !t.e[yi]);
     if (!tx || !ty || !t0 || (tx.c !== 1n && tx.c !== -1n) || ty.c !== -tx.c) continue;
-    const n = ty.e[yi], D = t0.c * tx.c; if (D < 1n || D > 100n) continue;
-    const pts = D === 1n ? [[0n, 1n, BigInt(n)]] : DE.lnTable(D).filter(r => Number(r[2]) === n);
+    const n = ty.e[yi], D = t0.c * tx.c; if (D < 1n) continue;
+    const desc = D > 1n ? DE.lnDescent(D, n) : null, proved = desc && desc.kind !== 'blocked';
+    if (!proved && D > 100n) return;
+    const pts = proved ? desc.sols.map(v => v.map(BigInt)) : D === 1n ? [[0n, 1n, BigInt(n)]] : DE.lnTable(D).filter(r => Number(r[2]) === n);
+    if (proved && D <= 100n) { // the table must agree with the proof; if it ever does not, say nothing
+      const a = pts.map(v => `${v[0]},${v[1]}`).sort().join(' '), b = DE.lnTable(D).filter(r => Number(r[2]) === n).map(v => `${v[0]},${v[1]}`).sort().join(' ');
+      if (a !== b) { console.error('Lebesgue-Nagell: the descent and the table disagree', String(D), n, a, b); return; } }
     const sols = [];
     for (const [x, y] of pts) for (const sx of x ? [1n, -1n] : [1n]) for (const sy of n % 2 ? [1n] : [1n, -1n]) {
       const v = P.vars.map(() => '0'); v[xi] = String(sx * x); v[yi] = String(sy * y);
       if (DE.verify(P, rationalTuple(v)).ok && !sols.some(w => w.join() === v.join())) sols.push(v); }
     const X = DE.varTex(P.vars[xi]), Y = DE.varTex(P.vars[yi]);
-    const who = D === 1n ? 'Lebesgue (1850)' : 'Bugeaud–Mignotte–Siksek (2006)';
+    if (proved) {
+      const also = D <= 100n ? `\n\nThe result agrees with the literature: ${lnCreditText(D, n)}.` : desc.kind === 'descent' ? '\n\nThe method is classical; Cohn (1993) used it to settle most $D \\le 100$.' : '';
+      Object.assign(C, { final: true, noSearch: true, verdict: sols.length ? 'complete' : 'none', src: 'complete', solutions: sols, lnDescent: desc,
+        vtext: sols.length ? `Exactly ${sols.length} solution${sols.length === 1 ? '' : 's'}.` : 'No solutions.', cert: lnDescentCert(desc, X, Y) + also, basis: 'verified', relies: [],
+        basisHow: desc.kind === 'even' ? 'a difference of two squares' : 'descent in an imaginary quadratic field' });
+      return;
+    }
+    const who = lnCredit(D, n).who;
+    const blocked = desc && desc.kind === 'blocked' ? ` The descent in $\\mathbb{Q}(\\sqrt{-${D}})$ that the Analyzer carries out itself does not apply here: the class number is $${desc.h}$, divisible by $${desc.primes.join(', ')}$.` : '';
     const cert = D === 1n ? `This is $${X}^2 + 1 = ${Y}^{${n}}$. Lebesgue (1850) proved that $x^2 + 1 = y^n$ with $n \\ge 2$ has no solution with $x \\ne 0$: working in $\\mathbb{Z}[i]$, $x + i$ and $x - i$ are coprime, so $x + i$ is a unit times an $n$-th power, and comparing imaginary parts leaves only $x = 0$.` :
-      `This is the Lebesgue–Nagell equation $${X}^2 + ${D} = ${Y}^{${n}}$. Bugeaud, Mignotte and Siksek (2006) found every solution of $x^2 + D = y^n$ with $n \\ge 3$ and $1 \\le D \\le 100$, combining linear forms in logarithms with the modular method; the solutions with $n = ${n}$ are taken from their table, and each was checked by substitution.`;
+      `This is the Lebesgue–Nagell equation $${X}^2 + ${D} = ${Y}^{${n}}$. ${lnCreditText(D, n)}. The solutions with $n = ${n}$ are taken from that table, and each was checked by substitution.${blocked}`;
     Object.assign(C, { final: true, noSearch: true, verdict: sols.length ? 'complete' : 'none', src: 'complete', solutions: sols,
       vtext: sols.length ? `Exactly ${sols.length} solution${sols.length === 1 ? '' : 's'}, by ${who}.` : `No solutions, by ${who}.`, cert, basis: 'cited',
-      relies: [D === 1n ? 'Lebesgue (1850): $x^2 + 1 = y^n$ has no solution with $x \\ne 0$' : 'Bugeaud–Mignotte–Siksek (2006): every solution of $x^2 + D = y^n$ with $n \\ge 3$ and $1 \\le D \\le 100$'] });
+      relies: D === 1n ? ['Lebesgue (1850): $x^2 + 1 = y^n$ has no solution with $x \\ne 0$'] : lnRelies(D, n) });
     return;
   }
 }
@@ -2656,9 +2717,17 @@ function allSolutions() {
   if (allSolutions.memo && allSolutions.memo.sig.every((x, i) => x === sig[i])) return allSolutions.memo.out;
   const out = allSolutions0(); allSolutions.memo = { sig, out }; return out;
 }
+/* Every solution that is shown is first substituted into the problem as it was entered (S.P0: before any renaming of
+   the variables), exactly. A tuple that fails is not shown, and the Analyzer says so (Alon, 2026-12-11, after x^2 + 19 = y^5
+   was answered with x and y exchanged: each solver had checked its tuples, but against the renamed problem). */
+function enteredTuple(vals) { const P = S.P, P0 = S.P0; if (!S.back || !P0) return vals; return P0.vars.map(v => vals[P.vars.indexOf(S.back[v] || v)]); }
+function satisfiesEntered(vals) { const P0 = S.P0 || S.P; try { return !!DE.verify(P0, rationalTuple(enteredTuple(vals))).ok; } catch (e) { return false; } }
 function allSolutions0() {
   const P = S.P; if (!P || !P.ok) return [];
-  const seen = new Map(); const add = (vals, src, extra = {}) => { const key = vals.join(','); if (seen.has(key)) { seen.get(key).src.add(src); return; } seen.set(key, Object.assign({ vals, src: new Set([src]) }, extra)); };
+  S.rejected = 0; const bad = new Set();
+  const seen = new Map(); const add = (vals, src, extra = {}) => { const key = vals.join(','); if (seen.has(key)) { seen.get(key).src.add(src); return; } if (bad.has(key)) return;
+    if (!satisfiesEntered(vals)) { bad.add(key); S.rejected++; console.error('A tuple failed the check against the equation as entered and is not shown:', key, src); return; }
+    seen.set(key, Object.assign({ vals, src: new Set([src]) }, extra)); };
   const C = S.res.complete; if (C && C.solutions) C.solutions.forEach(v => add(v.map(String), C.src || (C.final ? 'complete' : 'engine')));
   { const o = S.res.local && S.res.local.obstruction; if (o && o.primitive && P.eqs.every(e => DE.isHomog(e))) { const z = P.vars.map(() => '0'); try { if (DE.verify(P, rationalTuple(z)).ok) add(z, 'complete'); } catch (e) { /* no */ } } } // "only the trivial solution": list it
   { const ek = DE.eqKey(P); const lists = (S.sessionCerts || []).concat(kbView().filter(k => k.kind === 'certificate' && Array.isArray(k.values))).filter(c => c.eqKey === ek).map(c => c.values).concat((S.sessionSols || []).filter(x => x.eqKey === ek).map(x => [x.values]));
@@ -2675,7 +2744,7 @@ function allSolutions0() {
   if (ed) { const all = [...seen.values()]; const triv = all.filter(s => DE.eslpKey(ed, s.vals).trivial); S.trivialCount = triv.length; return S.showTrivial ? all : all.filter(s => !DE.eslpKey(ed, s.vals).trivial); }
   S.trivialCount = 0;
   const pg = permGroupOn(); let list = [...seen.values()];
-  if (pg && list.length * pg.perms.length <= 30000) for (const s of list) for (const p of pg.perms) { const w = DE.applyPerm(s.vals, p); const k = w.join(','); if (!seen.has(k)) seen.set(k, Object.assign({}, s, { vals: w, src: new Set(s.src) })); }
+  if (pg && list.length * pg.perms.length <= 30000) for (const s of list) for (const p of pg.perms) { const w = DE.applyPerm(s.vals, p); const k = w.join(','); if (!seen.has(k) && satisfiesEntered(w)) seen.set(k, Object.assign({}, s, { vals: w, src: new Set(s.src) })); }
   return [...seen.values()];
 }
 function eslpFam() { const f = S.cls && S.cls.fam.find(f => f.id === 'eslp'); return f ? f.data : null; }
@@ -3108,7 +3177,7 @@ function verdict() { const v = verdict1(); const C0 = S.res && S.res.complete;
   if (v && !v.basis) v.basis = basisOf(v);
   // the Analyzer's own table of Mordell curves is part of the Analyzer (Alon, 2026-12-10): proven by it, with the outside table as an extra check
   if (v && v.basis === 'verified' && settledB(v.b) && ((S.X && S.X.mres && S.X.mres.solutions) || (!S.X && C0 && (C0.final || C0.verdict === 'infinite') && /Sage table/.test(C0.src || '')))) { v.table = true; v.basisHow = 'its table of Mordell curves, computed in Sage'; }
-  if (v && v.basis === 'verified' && C0 && C0.final && C0.rt && C0.basisHow && ['none', 'complete'].includes(v.b)) v.basisHow = C0.basisHow; if (v) v.reliesOn = v.basis === 'cited' || v.basis === 'conditional' ? reliesOf(v) : [];
+  if (v && v.basis === 'verified' && C0 && C0.final && (C0.rt || C0.lnDescent) && C0.basisHow && ['none', 'complete'].includes(v.b)) v.basisHow = C0.basisHow; if (v) v.reliesOn = v.basis === 'cited' || v.basis === 'conditional' ? reliesOf(v) : [];
   if (v && S.X && S.ran && S.ran.d === 'Q' && v.t && !/…$/.test(v.t)) { // variables in exponents are analyzed over Z: say so next to the verdict, and claim nothing more about Q
     const settled = v.b === 'complete' || v.b === 'none';
     if (settled && S.X.cop && S.X.cop.done && S.X.cop.qNote) { v.domainNote = S.X.cop.qNote; return v; } // coprime factors: the proof covers rational values of the variable
@@ -3351,7 +3420,7 @@ function placeClasses() { const c = $('#classes'), to = WIDE.matches ? $('#rail'
 WIDE.addEventListener('change', placeClasses);
 function problemHtml(o) { // o: { dom, eqTex, unknowns, domain, cons, kind }
   return `<span class="am-label dom">${o.dom}</span><div class="bigeq">${tex(o.eqTex, true)}</div>
-    <ul class="readas"><li><b>Unknowns</b>${o.unknowns}</li><li><b>Domain</b>${o.domain}</li><li><b>Constraints</b>${o.cons}</li><li><b>Kind</b>${o.kind}</li></ul>`;
+    <ul class="readas"><li><b>Unknowns</b>${o.unknowns}</li><li><b>Domain</b>${o.domain}</li><li><b>Constraints</b>${o.cons}</li><li><b>Kind</b>${o.kind}</li>${o.as ? `<li class="analyzedas"><b>Analyzed as</b>${o.as}</li>` : ''}</ul>`;
 }
 const stripP = h => String(h).replace(/^<p>|<\/p>$/g, '');
 function headHtml(v) { // the status and the one-sentence answer
@@ -3368,7 +3437,7 @@ function restsRows(v) {
   const X = !!S.X, r = S.res, C = r.complete, rows = [];
   const n = (X ? expoSolutions() : allSolutions()).length;
   const eqw = !X && S.P.eqs.length > 1 ? 'equations' : 'equation', anyCons = Object.values(S.cons).some(Boolean);
-  if (n) rows.push(['proven', 'Proven', n === 1 ? `The solution shown satisfies the ${eqw}${anyCons ? ' and the constraints' : ''}.` : `Every solution shown satisfies the ${eqw}${anyCons ? ' and the constraints' : ''}.`, 'By the Analyzer: exact substitution.']);
+  if (n) rows.push(['proven', 'Proven', n === 1 ? `The solution shown satisfies the ${eqw}${anyCons ? ' and the constraints' : ''}.` : `Every solution shown satisfies the ${eqw}${anyCons ? ' and the constraints' : ''}.`, 'By the Analyzer: exact substitution into the equation as entered.']);
   if (!v || !v.b) return rows;
   const notes = !X && r.known ? r.known.notes.slice() : [], noteHtml = nt => proseHtml(nt.html) + ((nt.refs || []).length ? `<ul class="refs">${nt.refs.map(refItem).join('')}</ul>` : '');
   const relies = (v.reliesOn || []).map(x => stripP(rich(x))).join('; ');
@@ -3401,8 +3470,9 @@ function renderVerdict() {
   const cons = Object.entries(S.cons).filter(([k, on]) => on && !(S.domain === 'Q' && k === 'primitive')).map(([k]) => CONS.find(c => c.k === k).l.toLowerCase());
   const fm = (S.famous || [])[0], f0 = (S.cls.fam || [])[0];
   $('#problem').innerHTML = problemHtml({ dom: `${S.domain === 'Z' ? 'Integer' : 'Rational'} solutions of`, eqTex: P.src.length > 1 ? `\\left\\{\\begin{array}{l}${P.src.join('\\\\')}\\end{array}\\right.` : P.src[0],
-    unknowns: tex(P.vars.map(DE.varTex).join(', ')), domain: S.domain === 'Z' ? `integers ${tex('\\mathbb{Z}')}` : `rationals ${tex('\\mathbb{Q}')}`, cons: cons.length ? mathText(cons.join(', ')) : 'none',
-    kind: fm ? mathText(fm.f.name) : f0 ? mathText(f0.title) : 'no special structure recognized' });
+    unknowns: tex((S.back && S.P0 ? S.P0 : P).vars.map(DE.varTex).join(', ')), domain: S.domain === 'Z' ? `integers ${tex('\\mathbb{Z}')}` : `rationals ${tex('\\mathbb{Q}')}`, cons: cons.length ? mathText(cons.join(', ')) : 'none',
+    kind: fm ? mathText(fm.f.name) : f0 ? mathText(f0.title) : 'no special structure recognized',
+    as: S.back && S.P0 ? `${tex(P.eqs.map(e => DE.eqTex(e, P.vars)).join(',\\ '))}, with ${tex(S.P0.vars.filter(v => S.back[v] && S.back[v] !== v).map(v => `${DE.varTex(S.back[v])} = ${DE.varTex(v)}`).join(',\\ '))}. Everything below uses ${tex(P.vars.map(DE.varTex).join(', '))}.` : '' });
   $('#answerHead').innerHTML = secHead(1, 'Answer', 'eq');
   $('#vhead').innerHTML = headHtml(v);
   const C = S.res.complete;
@@ -3859,7 +3929,7 @@ function groupChip(g, sym) {
 function renderSolutions() {
   const P = S.P, el = $('#solutions'); if (!P || !P.ok) { el.innerHTML = ''; return; }
   const sols = allSolutions(); const r = S.res;
-  const label = `<h3 class="sub">Solutions ${tex('(' + P.vars.map(DE.varTex).join(', ') + ')')}</h3>`;
+  const label = `<h3 class="sub" data-vars="${esc(P.vars.join(','))}">Solutions ${tex('(' + P.vars.map(DE.varTex).join(', ') + ')')}</h3>`;
   const s = r.search; const proj = s && s.projective;
   const C = r.complete;
   const G = groupInfo(sols); const inf = C && (C.verdict === 'infinite' || C.verdict === 'param');
@@ -3881,8 +3951,11 @@ function renderSolutions() {
   if (s && s.rational) body += `<p class="note">Rational points are found by searching integer points on the homogenized equation; a point is listed once, in lowest terms.</p>`;
   if (s && s.families && s.families.length) body += `<p class="note">On these fibers the remaining variable is free: ${esc(s.families.join('; '))}.</p>`;
   if (sols.some(x => x.by)) body += `<ul class="refs">${[...new Set(sols.filter(x => x.ref).map(x => x.ref))].map(refItem).join('')}</ul>`;
+  if (S.back && S.P0 && sols.length) body = `<div class="note rich entered" data-map="${esc(S.P0.vars.filter(v => S.back[v] && S.back[v] !== v).map(v => v + '=' + S.back[v]).join(','))}">${rich(`In the letters you entered, $${S.P0.vars.filter(v => S.back[v] && S.back[v] !== v).map(v => `${DE.varTex(v)} = ${DE.varTex(S.back[v])}`).join(',\\ ')}$.`)}</div>` + body;
+  body += rejectedNote();
   el.innerHTML = body ? (sols.length || bmHuge ? label : '') + body : '';
 }
+function rejectedNote() { return S.rejected ? `<p class="note warn"><b>Check failed.</b> ${S.rejected} candidate solution${S.rejected === 1 ? '' : 's'} did not satisfy the equation as entered and ${S.rejected === 1 ? 'is' : 'are'} not shown. This is a fault in the Analyzer; please report it with the Submit button below.</p>` : ''; }
 
 /* ---------------- exponential equations (variables in exponents) ---------------- */
 // S.X = { X (the engine's problem), cat, mplan, mres, pshape, pillai, notes, search }. The polynomial pipeline is off
@@ -4002,7 +4075,8 @@ function expoMordell(E) {
 const expoSettled = () => { const E = S.X; return !!(E && ((E.cat && E.cat.settles) || (S.res.local && S.res.local.obstruction) || (E.mres && E.mres.solutions) || E.ln || (E.pillai && E.pillai.done) || (E.fbound && E.fbound.done) || E.onevar || E.sqs || E.lte || E.known || (E.cop && E.cop.done))); };
 function expoSolutions() {
   const E = S.X; if (!E) return [];
-  const seen = new Map(); const add = (v, src) => { const k = v.join(','); if (seen.has(k)) { seen.get(k).src.add(src); return; } if (DE.xVerify(E.X, v).ok) seen.set(k, { vals: v.map(String), src: new Set([src]) }); };
+  S.rejected = 0; const bad = new Set();
+  const seen = new Map(); const add = (v, src) => { const k = v.join(','); if (seen.has(k)) { seen.get(k).src.add(src); return; } if (bad.has(k)) return; if (DE.xVerify(E.X, v).ok) seen.set(k, { vals: v.map(String), src: new Set([src]) }); else { bad.add(k); S.rejected++; console.error('A tuple failed the check against the equation as entered and is not shown:', k, src); } };
   if (E.cat) E.cat.sample.forEach(v => add(v, 'theorem'));
   if (E.mres && E.mres.solutions) E.mres.solutions.forEach(v => add(v, 'complete'));
   if (E.ln) E.ln.solutions.forEach(v => add(v, 'complete'));
@@ -4086,8 +4160,8 @@ function expoVerdict() {
       t: fams.length ? `Infinitely many solutions, exactly these: ${fams.join('; and ')}.` : 'No solutions.',
       cert: `This is $${V[L.x]}^2 + 1 = ${V[L.y]}^k$ with $k = ${e} \\ge ${L.c}$. Lebesgue (1850) proved that $x^2 + 1 = y^k$ with $k \\ge 2$ forces $x = 0$ (in $\\mathbb{Z}[i]$, $x + i$ and $x - i$ are coprime, so $x + i$ is a unit times a $k$-th power, and comparing imaginary parts leaves only $x = 0$). Then $${V[L.y]}^k = 1$: $${V[L.y]} = 1$ for every $k$, or $${V[L.y]} = -1$ for even $k$${fams.length < 2 ? ', kept where the constraints allow' : ''}.` }; }
   if (E.ln && !(r.local && r.local.obstruction)) { const L = E.ln, V = E.X.vars.map(DE.varTex); const e = L.c ? `${V[L.n]} + ${L.c}` : V[L.n];
-    return { b: n ? 'complete' : 'none', basis: 'cited', relies: ['Bugeaud–Mignotte–Siksek (2006): every solution of $x^2 + D = y^k$ with $k \\ge 3$ and $1 \\le D \\le 100$'], t: n ? `Complete: ${nSol(n)}.` : 'No solutions.',
-      cert: `This is the Lebesgue–Nagell equation $${V[L.x]}^2 + ${L.D} = ${V[L.y]}^k$ with $k = ${e}$. For $k \\ge 3$ every solution is in the table of Bugeaud–Mignotte–Siksek (2006), who solved it for all $1 \\le D \\le 100$ by combining linear forms in logarithms with the modular method${L.c === 2 ? `; for $k = 2$, $(${V[L.y]} - ${V[L.x]})(${V[L.y]} + ${V[L.x]}) = ${L.D}$ leaves finitely many cases, all checked` : ''}. Each listed solution was checked by substitution.` }; }
+    return { b: n ? 'complete' : 'none', basis: 'cited', relies: lnRelies(L.D), t: n ? `Complete: ${nSol(n)}.` : 'No solutions.',
+      cert: `This is the Lebesgue–Nagell equation $${V[L.x]}^2 + ${L.D} = ${V[L.y]}^k$ with $k = ${e}$. For $k \\ge 3$: ${lnCreditText(L.D)}${L.c === 2 ? `. For $k = 2$, $(${V[L.y]} - ${V[L.x]})(${V[L.y]} + ${V[L.x]}) = ${L.D}$ leaves finitely many cases, all checked` : ''}. Each listed solution was checked by substitution.` }; }
   if (E.lte && !(r.local && r.local.obstruction)) { const L = E.lte, x = DE.varTex(L.x), y = DE.varTex(L.y), sg = L.e === '1' ? '+' : '-';
     return { b: 'complete', basis: 'verified', t: `Infinitely many solutions: $${x} = ${L.p}^j$, $${y} = (${L.A}^{${x}} ${sg} 1)/${L.k === '-1' ? '(-' + x + ')' : x}$ for every $j \\ge ${L.sample.some(v => v[E.X.vars.indexOf(L.x)] === '1') ? 0 : 1}$.`,
       cert: `Lifting the exponent: $${L.p}$ is an odd prime dividing $${L.A} ${sg} 1$ exactly ${L.vpA === 1 ? 'once' : L.vpA + ' times'}, so for odd $n$, $v_{${L.p}}(${L.A}^n ${sg} 1) = v_{${L.p}}(${L.A} ${sg} 1) + v_{${L.p}}(n) = ${L.vpA} + v_{${L.p}}(n)$. With $${x} = ${L.p}^j$ this is at least $j$, so $${x}$ divides $${L.A}^{${x}} ${sg} 1$ and $${y}$ is an integer. Members were checked against the constraints.` }; }
@@ -4163,7 +4237,7 @@ function renderExpo() {
   setHtml($('#checks'), howHtml(steps, unused));
   SOL_SRC = new Set(sols.map(x => [...x.src].sort().join('+'))).size > 1;
   const lead = E.cat && E.cat.settles ? 'Here are some from each family; the general solution above gives them all.' : '';
-  $('#solutions').innerHTML = n ? `<h3 class="sub">Solutions ${tex('(' + V.join(', ') + ')')}</h3>${lead ? `<div class="note rich">${rich(lead)}</div>` : ''}<div class="sols">${sols.slice(0, 160).map(solChip).join('')}</div>${n > 160 ? `<p class="note">…and ${n - 160} more.</p>` : ''}` : r.searching ? '<p class="note">Searching…</p>' : '';
+  $('#solutions').innerHTML = n ? `<h3 class="sub">Solutions ${tex('(' + V.join(', ') + ')')}</h3>${lead ? `<div class="note rich">${rich(lead)}</div>` : ''}<div class="sols">${sols.slice(0, 160).map(solChip).join('')}</div>${n > 160 ? `<p class="note">…and ${n - 160} more.</p>` : ''}${rejectedNote()}` : r.searching ? '<p class="note">Searching…</p>' : '';
   renderOffers(); expoElsewhere(); $('#claude').innerHTML = ''; renderKeep(); renderContribute();
 }
 function expoElsewhere() { const c = S.code, el = $('#elsewhere'); if (!c) { el.innerHTML = ''; return; } setHtml(el, codeOffer(null, c, true)); }

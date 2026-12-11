@@ -1,6 +1,6 @@
 # Coverage benchmark. From tools/diophantine-analyzer:
 #   python3 src/build.py && (python3 -m http.server 8765 &) && python3 tests/benchmark.py [--sec 5] [--only 3,4] [--out results.json]
-#   [--rewrite swap|scale|rename]: the same problems rewritten without changing their solutions; any WRONG is a soundness bug
+#   [--rewrite swap|scale|rename|perm]: the same problems rewritten without changing their solutions; any WRONG is a soundness bug
 #   [--no-ec]: without the curve database (data/ec; EC_DIR=<dir> answers from another copy, e.g. the full table)
 #   [--sage]: where the problem is not proven and the Analyzer offers Run in Sage (or the congruent-number card's), click
 #   it as a visitor would; SageMathCell is answered by a local passagemath (tests/local_sagecell.py). A problem proven
@@ -26,6 +26,12 @@ def rewrite(eqs, how):
         eqs = [split(e) for e in eqs]  # implicit products such as xyz -> x*y*z
         names = sorted({t for e in eqs for t in re.findall(r'[A-Za-z]\d*', e)})
         m = {v: 'v' + str(len(names) - i) for i, v in enumerate(names)}
+        return [re.sub(r'[A-Za-z]\d*', lambda t: m[t.group(0)], e) for e in eqs]
+    if how == 'perm':  # the same letters in other roles (x -> y -> z -> x): the page must not rename, and nothing may change
+        split = lambda e: re.sub(r'[A-Za-z]\w*', lambda t: t.group(0) if re.fullmatch(r'[A-Za-z]\d*', t.group(0)) else '*'.join(t.group(0)), e)
+        eqs = [split(e) for e in eqs]
+        names = sorted({t for e in eqs for t in re.findall(r'[A-Za-z]\d*', e)})
+        m = {v: names[(i + 1) % len(names)] for i, v in enumerate(names)}
         return [re.sub(r'[A-Za-z]\d*', lambda t: m[t.group(0)], e) for e in eqs]
     raise SystemExit('unknown rewrite ' + how)
 KATEX = os.environ.get('KATEX_JS', '/tmp/vendor-katex/x/package/dist/katex.min.js')

@@ -4511,6 +4511,74 @@ function xLteFamily(X) {
   if (bad || sample.length < 2) return null;
   return { A: String(A), e: String(e), k: String(k), p: String(p), x: X.vars[xi], y: X.vars[yi], sample, vpA: (() => { let c = 0, t = tgt; while (t % p === 0n) { t /= p; c++; } return c; })() };
 }
+/* ---- Lebesgue–Nagell by descent: x^2 + D = y^n with a fixed n >= 3, proved here ----
+   Even n: (y^(n/2) - x)(y^(n/2) + x) = D, finitely many divisor pairs.
+   Odd n, through an odd prime p | n with Y = y^(n/p): for squarefree D >= 2, D != 7 (mod 8), in the ring of integers O of
+   K = Q(sqrt(-D)) the ideals (x + sqrt(-D)) and (x - sqrt(-D)) are coprime (Y is odd, and no prime of D divides Y), so
+   (x + sqrt(-D)) = a^p for an ideal a; when p does not divide the class number h(K), a is principal, and since every unit
+   is a p-th power ((D, p) != (3, 3)), x + sqrt(-D) = alpha^p with alpha in O. Comparing the coefficients of sqrt(-D):
+   alpha = a + b sqrt(-D):       1   = b G(a, b),  so b = ±1 and G(a) = ±1;
+   alpha = (a + b sqrt(-D))/2:   2^p = b G(a, b),  a, b odd (only when D = 3 mod 4), so b = ±1 and G(a) = ±2^p;
+   with G(a) = sum_k C(p, 2k+1) (-D)^k a^(p-1-2k). Each is a polynomial equation in a, whose integer roots are found
+   exactly. This is the classical method (Nagell; Cohn 1993 used it for most D <= 100). */
+function polyEvalB(c, t) { let r = 0n; for (let i = c.length - 1; i >= 0; i--) r = r * t + c[i]; return r; }
+// integers u such that every real root of c of odd multiplicity lies in [u, u + 1], together with every integer root
+function polyRootFloors(c) {
+  c = c.slice(); while (c.length && c[c.length - 1] === 0n) c.pop();
+  if (c.length <= 1) return [];
+  const sg = v => v > 0n ? 1 : v < 0n ? -1 : 0, lead = babs(c[c.length - 1]);
+  let B = 0n; for (let i = 0; i < c.length - 1; i++) { const q = babs(c[i]) / lead + 1n; if (q > B) B = q; } B += 1n;
+  const crit = new Set([-B, B]); for (const f of polyRootFloors(c.slice(1).map((v, i) => v * BigInt(i + 1)))) { crit.add(f); crit.add(f + 1n); }
+  const pts = [...crit].filter(u => u >= -B && u <= B).sort((a, b) => a < b ? -1 : a > b ? 1 : 0), out = new Set();
+  for (let i = 0; i < pts.length; i++) {
+    const u = pts[i], fu = polyEvalB(c, u); if (fu === 0n) out.add(u);
+    if (i + 1 === pts.length) break;
+    let lo = u, hi = pts[i + 1]; const fv = polyEvalB(c, hi); if (fu === 0n || fv === 0n || sg(fu) === sg(fv)) continue;
+    let slo = sg(fu), hit = false;
+    while (hi - lo > 1n) { const mid = (lo + hi) / 2n, fm = polyEvalB(c, mid); if (fm === 0n) { out.add(mid); hit = true; break; } if (sg(fm) === slo) lo = mid; else hi = mid; }
+    if (!hit) out.add(lo);
+  }
+  return [...out].sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+}
+function polyIntRoots(c) { return polyRootFloors(c).filter(u => polyEvalB(c, u) === 0n); }
+// class number of the quadratic field of discriminant disc < 0 (fundamental): the reduced forms (a, b, c), counted
+function classNumberNeg(disc) {
+  const d = Number(disc); if (!(d < 0) || d < -8e6) return null; let h = 0;
+  for (let b = ((d % 2) + 2) % 2; 3 * b * b <= -d; b++) { const m = (b * b - d) / 4; if (!Number.isInteger(m)) continue;
+    for (let a = Math.max(b, 1); a * a <= m; a++) if (m % a === 0) h += (b === 0 || a === b || a * a === m) ? 1 : 2; }
+  return h;
+}
+function lnDescent(D, n) {
+  D = BigInt(D); n = Number(n); if (D < 1n || n < 3 || n > 400 || D > 1000000n) return null;
+  if (n % 2 === 0) { // difference of two squares
+    const rows = [], sols = [];
+    for (let d1 = 1n; d1 * d1 <= D; d1++) { if (D % d1) continue; const d2 = D / d1; if ((d1 + d2) % 2n) { rows.push({ d1: String(d1), d2: String(d2), why: 'parity' }); continue; }
+      const Y = (d1 + d2) / 2n, x = (d2 - d1) / 2n, ys = kthRoots(Y, n / 2).filter(y => y >= 0n);
+      rows.push({ d1: String(d1), d2: String(d2), Y: String(Y), x: String(x), y: ys.length ? String(ys[0]) : null });
+      if (ys.length && x * x + D === ys[0] ** BigInt(n)) sols.push([x, ys[0]]); }
+    return { kind: 'even', D: String(D), n, rows, sols: sols.map(s => s.map(String)) };
+  }
+  if (D < 2n) return null;
+  const fD = factor(D, 800); if (!fD.complete || [...fD.f.values()].some(k => k > 1)) return null; // squarefree only
+  if (D % 8n === 7n) return null;
+  const half = D % 4n === 3n, disc = half ? -D : -4n * D, h = classNumberNeg(disc); if (!h) return null;
+  const ps = []; for (let q = 3; q <= n; q += 2) if (n % q === 0 && !ps.some(r => q % r === 0)) ps.push(q);
+  const p = ps.find(q => h % q !== 0 && !(D === 3n && q === 3)); if (!p) return { kind: 'blocked', D: String(D), n, h, disc: String(disc), primes: ps };
+  const m = (p - 1) / 2, G = new Array(p).fill(0n); let bin = BigInt(p); // C(p, 2k+1)
+  for (let k = 0; k <= m; k++) { G[p - 1 - 2 * k] = bin * (-D) ** BigInt(k); bin = bin * BigInt(p - 2 * k - 1) * BigInt(p - 2 * k - 2) / (BigInt(2 * k + 2) * BigInt(2 * k + 3)); }
+  const pow = (a, b) => { let X = 1n, V = 0n; for (let i = 0; i < p; i++) [X, V] = [X * a - D * V * b, X * b + V * a]; return [X, V]; };
+  const cases = [], found = new Map();
+  for (const R of half ? [1n, 2n ** BigInt(p)] : [1n]) for (const rhs of [R, -R]) {
+    const c = G.slice(); c[0] -= rhs; const roots = polyIntRoots(c).filter(a => R === 1n || a % 2n !== 0n), pts = [];
+    for (const a of roots) { const b = rhs > 0n ? 1n : -1n, [X, V] = pow(a, b); if (V !== R || X % R) continue; const x = X / R, Y = (a * a + D) / (R === 1n ? 1n : 4n);
+      if (x * x + D !== Y ** BigInt(p)) continue; pts.push({ a: String(a), b: String(b), x: String(x), Y: String(Y) }); const ax = babs(x); if (!found.has(String(ax))) found.set(String(ax), [ax, Y]); }
+    cases.push({ R: String(R), rhs: String(rhs), roots: roots.map(String), pts });
+  }
+  const sols = [], dropped = [];
+  for (const [x, Y] of found.values()) { const ys = kthRoots(Y, n / p).filter(y => y > 0n); if (ys.length && x * x + D === ys[0] ** BigInt(n)) sols.push([x, ys[0]]); else dropped.push([x, Y]); }
+  sols.sort((u, v) => u[0] < v[0] ? -1 : 1);
+  return { kind: 'descent', D: String(D), n, p, h, disc: String(disc), half, G: G.map(String), cases, sols: sols.map(s => s.map(String)), dropped: dropped.map(s => s.map(String)) };
+}
 function xLebesgueNagell(X) {
   if (X.vars.length !== 3 || X.ev.filter(Boolean).length !== 1) return null; const n = X.ev.findIndex(Boolean);
   let ty = null, tx = null, K = 0n, xi = -1, yi = -1;
@@ -4641,7 +4709,7 @@ function xNotes(X, extra = {}) {
       text: `A polynomial with at least two different roots takes values built only from a fixed set of primes finitely often (Pólya 1918 for quadratics; Siegel and Mahler in general; Baker's method makes it effective). When the polynomial factors there is an elementary route: two factors have a bounded common divisor, so each prime sits almost entirely in one factor. That leaves finitely many values for a factor, or a two-term equation between products of prime powers. The Analyzer follows this route and proves the list complete whenever those two-term equations are within reach of its modular sieve or of Størmer's method.` }); }
   // Lebesgue–Nagell: x^2 + D = y^n (a variable base)
   const lnShape = X.terms.length === 3 && X.terms.some(t => t.f.length === 1 && t.f[0].v !== undefined && !t.p.some(Boolean)) && X.terms.some(t => !t.f.length && t.p.filter(Boolean).length === 1 && t.p.includes(2)) && X.terms.some(t => !t.f.length && !t.p.some(Boolean));
-  if (lnShape) notes.push({ id: 'ln', title: 'Lebesgue–Nagell type: x² + D = yⁿ', status: 'partial', refs: ['lebesgue1850', 'bms06'], text: `Lebesgue (1850) showed x² + 1 = yⁿ has no solutions with n ≥ 2 and x ≠ 0. Bugeaud, Mignotte and Siksek (2006) solved x² + D = yⁿ completely for 1 ≤ D ≤ 100 (modular methods with linear forms in logarithms). The Analyzer only searches here.` });
+  if (lnShape) notes.push({ id: 'ln', title: 'Lebesgue–Nagell type: x² + D = yⁿ', status: 'partial', refs: ['lebesgue1850', 'cohn92', 'cohn93', 'mdw96', 'bennettskinner04', 'bms06'], text: `Lebesgue (1850) showed x² + 1 = yⁿ has no solutions with n ≥ 2 and x ≠ 0. For 1 ≤ D ≤ 100 the equation is solved completely: Cohn (1993) settled 77 of these values by elementary arguments in ℚ(√−D) (D = 19 in his 1992 paper), Mignotte and de Weger (1996) D = 74 and 86, Bennett and Skinner (2004) D = 55 and 95, and Bugeaud, Mignotte and Siksek (2006) the remaining 19 by combining linear forms in logarithms with the modular method; their paper tabulates every solution. For a fixed exponent the Analyzer carries out the classical descent itself, for any squarefree D ≢ 7 (mod 8) when an odd prime factor of the exponent does not divide the class number of ℚ(√−D). With the exponent unknown and D > 100 it only searches.` });
   return notes;
 }
 /* code for Sage / Magma / SymPy */
@@ -6974,7 +7042,7 @@ return {
   xFactBound, xFactNotes, xFactSum, factBig, kempner,
   KNOWN, codeFor, GP_LIB_VERSION, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,
   grechukMatch, ggVerify, GRECHUK_CERTS, hilbertVerify, hilbertMatch, HILBERT_CERTS, hurwitzData, hurwitzTree, twoSquaresAll, sumSquaresReps, jacobiR4, gaussForm,
-  divSplit, subSolve, discSquare2, elimSolve, discQuartic, squareSqueeze, squareGapSystem, xLteFamily, squareValues, buildExpo, xVal, xVerify, lnTable: D => (LN_TABLE.get(BigInt(D)) || []).map(r => r.slice()), xOneVar, xKnown, xSquareSplit, xClassLocal, xSearch, xLocal, xPillai, xPillaiShape, xMordellPlan, xMordellSolve, xCatalan, xNotes, xCodeFor, xTex, xText,
+  divSplit, subSolve, discSquare2, elimSolve, discQuartic, squareSqueeze, squareGapSystem, xLteFamily, squareValues, buildExpo, xVal, xVerify, lnTable: D => (LN_TABLE.get(BigInt(D)) || []).map(r => r.slice()), lnDescent, classNumberNeg, polyIntRoots, xOneVar, xKnown, xSquareSplit, xClassLocal, xSearch, xLocal, xPillai, xPillaiShape, xMordellPlan, xMordellSolve, xCatalan, xNotes, xCodeFor, xTex, xText,
   zeroDimSolve, sysOrderBound, ruleFind, ruleVerify, ruleSolve, binomialSolve, binomialSystem, famConstrain, famMember, famTex, tunnellCounts, nonCongruent, sqClass,
   mordellForms, cubicFormSplit, mordellFromForm, cubicDisc,
   curveForm, smoothCheck, cubicAnalysis, cubicThird, cubicGroup, cubicWeierstrass, shTorsion, fEval, primT, cubicReport, weierTex, cubicSlices, fibrationFinder, fibrationShape,

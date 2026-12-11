@@ -8557,6 +8557,176 @@
    "truth": "finite",
    "n": 4,
    "src": "Dot 2026-12-11: constraints on a non-integer rational solution; u = 2x is an integer, 0 < u < 2, so x = 1/2 and a = b = 1; unconstrained: 4 solutions, checked against an independent filter"
+  },
+  {
+   "r": 26,
+   "eq": [
+    "x^2 + 19 = y^5"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "must": [
+    [
+     "22434",
+     "55"
+    ]
+   ],
+   "src": "Cohn 1992; Bugeaud–Mignotte–Siksek 2006, table",
+   "note": "Alon 2026-12-11: was shown with x and y exchanged"
+  },
+  {
+   "r": 26,
+   "eq": [
+    "y^2 + 19 = x^5"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "must": [
+    [
+     "55",
+     "22434"
+    ]
+   ],
+   "src": "Cohn 1992; Bugeaud–Mignotte–Siksek 2006, table",
+   "note": "the same with the roles of x and y exchanged"
+  },
+  {
+   "r": 26,
+   "eq": [
+    "x^2 + 163 = y^5"
+   ],
+   "truth": "none",
+   "src": "Alon 2026-12-11; descent in Q(sqrt(-163)), h = 1; checked with PARI (nfroots) and a search to y = 2*10^6"
+  },
+  {
+   "r": 26,
+   "eq": [
+    "x^2 + 341 = y^5"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "must": [
+    [
+     "2759646",
+     "377"
+    ]
+   ],
+   "src": "Alon 2026-12-11; descent in Q(sqrt(-341)), h = 28; checked with PARI (thue, nfroots)"
+  },
+  {
+   "r": 26,
+   "eq": [
+    "x^2 + 74 = y^5"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "must": [
+    [
+     "13",
+     "3"
+    ]
+   ],
+   "src": "Mignotte–de Weger 1996; Bugeaud–Mignotte–Siksek 2006, table",
+   "note": "5 divides h = 10: the descent does not apply"
+  },
+  {
+   "r": 26,
+   "eq": [
+    "x^2 + 7 = y^5"
+   ],
+   "truth": "finite",
+   "n": 4,
+   "must": [
+    [
+     "5",
+     "2"
+    ],
+    [
+     "181",
+     "8"
+    ]
+   ],
+   "src": "Bugeaud–Mignotte–Siksek 2006, table",
+   "note": "D = 7 mod 8: the descent does not apply"
+  },
+  {
+   "r": 26,
+   "eq": [
+    "x^2 + 17 = y^4"
+   ],
+   "truth": "finite",
+   "n": 4,
+   "must": [
+    [
+     "8",
+     "3"
+    ]
+   ],
+   "src": "Bugeaud–Mignotte–Siksek 2006, table",
+   "note": "even exponent: a difference of two squares"
+  },
+  {
+   "r": 26,
+   "eq": [
+    "x^2 + 28 = y^7"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "must": [
+    [
+     "10",
+     "2"
+    ]
+   ],
+   "src": "Bugeaud–Mignotte–Siksek 2006, table",
+   "note": "D not squarefree"
+  },
+  {
+   "r": 26,
+   "eq": [
+    "x^2 + 2 = y^5"
+   ],
+   "truth": "none",
+   "src": "Bugeaud–Mignotte–Siksek 2006, table"
+  },
+  {
+   "r": 26,
+   "eq": [
+    "x^2 + 55 = y^5"
+   ],
+   "truth": "none",
+   "src": "Bennett–Skinner 2004; Bugeaud–Mignotte–Siksek 2006, table"
+  },
+  {
+   "r": 26,
+   "eq": [
+    "x^2 + 47 = y^5"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "must": [
+    [
+     "14",
+     "3"
+    ]
+   ],
+   "src": "Bugeaud–Mignotte–Siksek 2006, table"
+  },
+  {
+   "r": 26,
+   "eq": [
+    "a^2 + 19 = b^5"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "must": [
+    [
+     "22434",
+     "55"
+    ]
+   ],
+   "src": "Cohn 1992; Bugeaud–Mignotte–Siksek 2006, table",
+   "note": "other letters: the page renames them and says so"
   }
  ],
  "regimes": {
@@ -8584,6 +8754,7 @@
   "22": "Examples menu and constraint variants",
   "23": "runtime PARI: Thue equations, Mordell beyond the table",
   "24": "Surfaces: curves of genus 1",
-  "25": "Products equal to prime powers (coprime factors)"
+  "25": "Products equal to prime powers (coprime factors)",
+  "26": "Lebesgue–Nagell: x^2 + D = y^n"
  }
 }

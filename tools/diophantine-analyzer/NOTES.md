@@ -816,7 +816,7 @@ worked in four groups. Group 1, general mechanisms rather than one-off matches:
   - **y^2 = G(x) by parity** (`xSquareSplit`): when the top term c·b^x has c·b^r a square s², then
     (y − s b^m)(y + s b^m) = R(m) and s b^m ≤ |R(m)| unless R(m) = 0 (zeros of R found by `xOneVar`); this needs every
     other base β with β² < b. A class where c·b^r is not a square must die by a congruence. 7^x + x^4 + 47 = y^2.
-- **Lebesgue–Nagell with a fixed exponent** (`lebesgueNagellSolver`, app): x^2 + D = y^n, n ≥ 3, 1 ≤ D ≤ 100 from the
+- **Lebesgue–Nagell with a fixed exponent** (`lebesgueNagellSolver`, app; since 2026-12-11 proved by descent where possible, see the last section): x^2 + D = y^n, n ≥ 3, 1 ≤ D ≤ 100 from the
   BMS table (`DE.lnTable`, filtered to e = n; the table lists every representation), D = 1 by Lebesgue (1850). Cited.
 - **Quadratic in a polynomial** (`fpQuadraticIn`, in `familyFinder`): E = a(G² + bG + c) found by an approximate square
   root (graded order; stop when the remainder's degree is ≤ deg G, then check remainder = bG + c); each rational root r of
@@ -1362,3 +1362,41 @@ exponent variables, whose bases are numbers (so $6^a$ and $2^{a+b}$ are fine); `
 - Tests: `tests/coprime_test.js` (fixed cases; 273 random equations settled, all equal to brute force over $|x| \le 30000$;
   the two-term solver alone). Benchmark regime 25 (32 cases, counts from an independent brute force): 31 proven (27 here,
   4 cited via Lehmer), 1 found (the known gap above). Example "Three consecutive integers from 2s and 3s".
+
+## Answers in the letters as entered; Lebesgue–Nagell credits and descent (2026-12-11, Alon)
+
+Alon's report: $x^2 + 19 = y^5$ was answered $(x, y) = (55, \pm 22434)$ and credited to Bugeaud–Mignotte–Siksek.
+
+- **The cause was general.** `standardNames` renamed the variables to the family's standard roles ($y^m = f(x)$), so the
+  page analyzed $y^2 + 19 = x^5$, while the Problem line (new in the results redesign) shows the equation as entered. Every
+  solver had verified its tuples, but against the renamed problem. $x^2 = y^3 - 2$ was shown as $(3, \pm 5)$ too. The
+  benchmark could not see it: it compares solutions up to order and sign.
+- **Rule now:** when the letters entered are already standard ones and only their roles differ, nothing is renamed
+  (`run`, app): the whole page speaks the user's $x$ and $y$. Other letters ($a^2 + 19 = b^5$) are still renamed, and the
+  page says so twice: an "Analyzed as" row in the Problem block (with the map), and "In the letters you entered, …"
+  above the solutions. `S.P0` is the problem as entered, `S.back` the map.
+- **The check** (`satisfiesEntered`, in `allSolutions0`; `xVerify` in `expoSolutions`): every tuple is substituted into
+  `S.P0` before it is shown. A failure is not shown, is counted, and the page prints "Check failed" (`rejectedNote`).
+- **Tests:** `tests/entered_check_test.js` (browser; 29 equations with the roles of the letters exchanged or other letters:
+  each shown solution is substituted, in the order of the heading, into the equation as typed).
+  `tests/benchmark.py --rewrite perm` reruns the benchmark with the letters cyclically exchanged.
+- **Credits for $x^2 + D = y^n$, $D \le 100$** (`lnCredit`, app; source: the introduction of BMS 2006): BMS tabulate
+  every $D \le 100$ but solved 19 of them (7, 15, 18, 23, 25, 28, 31, 39, 45, 47, 60, 63, 71, 72, 79, 87, 92, 99, 100).
+  Cohn (1993) settled 77 ($D = 19$ in Cohn 1992, which has the solution $22434^2 + 19 = 55^5$), Mignotte–de Weger (1996)
+  74 and 86 for the exponent 5, Bennett–Skinner (2004) 55 and 95. The card names the solver and BMS as the table.
+- **Descent** (`lnDescent`, engine; proof text `lnDescentCert`, app): for a fixed $n \ge 3$ the Analyzer now proves the
+  answer itself where the classical argument works, for any $D \le 10^6$, not only $D \le 100$. Even $n$: a difference of
+  two squares. Odd prime $p \mid n$: $D$ squarefree, $D \not\equiv 7 \pmod 8$, $p \nmid h(\mathbb{Q}(\sqrt{-D}))$ (reduced
+  forms counted, `classNumberNeg`), $(D, p) \ne (3, 3)$; then $x + \sqrt{-D} = \alpha^p$, the coefficient of $\sqrt{-D}$
+  gives $b = \pm 1$ and a polynomial in $a$ equal to $\pm 1$ (or $\pm 2^p$, $a$ odd, when $D \equiv 3 \pmod 4$), whose
+  integer roots are found exactly (`polyIntRoots`: real roots isolated between integers through the derivative's).
+  When it does not apply and $D \le 100$, the table is cited as before; beyond that the page only searches.
+  For $D \le 100$ the descent must reproduce the table's rows or the solver says nothing.
+- **Checked:** `tests/lebesgue_nagell_test.js`: the descent equals the BMS table on all 2,041 pairs $(D, n)$, $D \le 100$,
+  $n \le 30$ where it applies; 41 brute-force solutions with $100 < D \le 3000$ are all in its lists. Class numbers equal
+  PARI's `qfbclassno` for all 12,160 squarefree $D \le 20000$. $x^2 + 163 = y^5$ (none) and $x^2 + 341 = y^5$
+  ($\pm 2759646, 377$): PARI `nfroots`/`thue` on the same polynomials, and a search to $y = 2 \cdot 10^6$.
+- **Not done:** $D$ with a square factor or $D \equiv 7 \pmod 8$ beyond the table (the factors are no longer coprime;
+  Cohn treats some), $p \mid h$ (Mignotte–de Weger's case; needs Thue equations over the class group), and the exponent as
+  an unknown for $D > 100$ (needs a bound on $n$: linear forms in logarithms or the modular method, as in BMS).
+- Benchmark regime 26 (12 cases).
