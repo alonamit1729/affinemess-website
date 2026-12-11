@@ -22,5 +22,13 @@ for (const x of EXAMPLES) {
   if (!have.has(key(x.e, x.d || 'Z', cons))) bad(`${x.t}: not a benchmark case (${x.e.join(' ; ')} over ${x.d || 'Z'}${cons.length ? ', ' + cons.join(', ') : ''})`);
 }
 for (const t of tags) if (!used.has(t)) bad('tag without examples: ' + t);
+// 3. The numbers in the Mordell section's introduction are the table's own (audit of 2026-12-11: the table does not
+//    settle every k in its range, and the introduction says how many it does).
+{ const zlib = require('zlib'), dd = path.join(__dirname, '..', 'data'), rd = f => JSON.parse(zlib.gunzipSync(fs.readFileSync(f)));
+  const tabs = [rd(path.join(dd, 'mordell10000.json.gz')), ...fs.readdirSync(path.join(dd, 'mordell-ext')).filter(f => f.endsWith('.json.gz')).map(f => rd(path.join(dd, 'mordell-ext', f)))];
+  const N = Math.max(...tabs.map(t => t.N)), ok = tabs.reduce((n, t) => n + Object.keys(t.points).length, 0), no = tabs.reduce((n, t) => n + (Array.isArray(t.fails) ? t.fails.length : Object.keys(t.fails).length), 0);
+  const blurb = EX_SECTIONS.find(t => t.k === 'mordell').b;
+  for (const v of [N, ok, 2 * N, no]) if (!blurb.includes(String(v))) bad(`Mordell introduction: the table has N = ${N}, ${ok} settled of ${2 * N}, ${no} unsettled; "${v}" is not in the text`);
+  if (ok + no !== 2 * N) bad(`Mordell table: ${ok} settled + ${no} unsettled is not ${2 * N}`); }
 console.log(`${EXAMPLES.length} examples, ${tags.size} tags, ${fails} failures`);
 process.exit(fails ? 1 : 0);

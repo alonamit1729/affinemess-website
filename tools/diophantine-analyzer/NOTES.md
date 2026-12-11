@@ -1483,3 +1483,38 @@ The same mistake as the rank-0 cubic (see "Scaled families and denominators"), i
   Denominators never are; restrict them to the family and look at the polynomial.
 - Tests: `tests/fermat_den_test.py` (15 cases, site build; `__dio.general()` returns the TeX of the general solution).
   Benchmark: 7 cases in regime 18 (813 in all).
+
+## Examples audit (2026-12-11, external audit by ChatGPT that Alon shared)
+
+Every card, section introduction and tag of the Examples drawer was audited; 11 corrections and 14 clarifications were
+proposed, plus four glossary items. Each was checked here before it was applied (numbers recomputed, the Analyzer's
+answer read for the example). The wording is ours, not the audit's.
+
+- **Rule for card notes, sharper than before:** a note must be true for the equation, domain and constraints the card
+  loads, not for the textbook version of the problem. Catalan's card loads Positive, which allows exponent 1, so the note
+  says so (the engine already gave those families). "Smallest solution" names its measure and says "positive" where
+  $(\pm 1, 0)$ exists. A year attached to a result is the paper's year unless the discovery date is certain. A note
+  about a runtime example says what the Analyzer does if PARI/GP does not finish; it never promises that it will or will not.
+- **Numbers in the Mordell introduction** (284213 settled of 300000, 15787 not) come from the data files;
+  `tests/examples_test.js` now recomputes them, so extending the table without editing the text fails the test.
+- The Thue introduction now states the hypotheses (irreducible form, integer coefficients, $m \ne 0$):
+  $(x - y)^3 = 1$ has infinitely many solutions.
+- Tags renamed: "Solved by PARI" is "PARI/GP in your browser" (two of its four examples are there because PARI/GP does
+  not finish), "Elliptic curves" is "Elliptic and genus 1 curves" (Selmer's cubic has no rational point).
+- Glossary: "Proven" no longer says "no floating point, no step taken on trust" (PARI/GP uses real numbers with rigorous
+  bounds; the Mordell table is precomputed in Sage); Selmer's example is described with nonzero solutions; BSD's known
+  cases are stated by order of vanishing; the quadratic certificate is described by the odd-power argument the checker
+  really uses (a Jacobi symbol $-1$ forces a prime with $(-d/p) = -1$ to an odd power in $H$).
+- Result text: "precomputed for all $0 < |k| \le N$" was false (the table has gaps); it now says the table holds this curve.
+- Not taken from the audit: "Open problems" keeps its name (the Erdős–Straus card now says that the case $n = 13$ is
+  settled); the audit's replacement glossary texts were not copied (they dropped the explanation of what PARI's Thue
+  solver does); its statement of an arXiv revision date for Booker–Sutherland was not used (the card says "as of 2026").
+- Defects found while reading the Analyzer's answers for the cards, fixed in the same commit:
+  - the chip on a long rational solution counted the "/" as a digit (Zagier's triangle showed "50, 48, 95 digits"; now
+    "25/24, 24/23, 48/46 digits");
+  - an integral point built by the group law (for $y^2 = x^3 + 1000000001$: $2P = (2250000002000, \pm 3375000004500000001)$)
+    was named in the elliptic-curve step but missing from Solutions, because the solution list's memo key did not see
+    `S.res.known.sols` grow; such points are now labelled "engine", not "literature";
+  - for an equation already in Weierstrass form the step said the map to the model "has denominators";
+  - `replay_card.py` in prose was read as mathematics by `uniMathSplit` (five KaTeX errors in the glossary): an underscore
+    between two words is now prose.
