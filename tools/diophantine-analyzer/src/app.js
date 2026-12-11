@@ -1100,6 +1100,27 @@ function branchMordell(b) { // complete integer solutions of a split branch via 
   return { k: mo.data.k, r, meth, pts, tex: mordellTexFor(b.sub, mo) };
 }
 // complete solution of a x^2 + b xy + c y^2 + d x + e y + f = 0 with D >= 0 (engine: solveBinQuad)
+// Denominators along the line lambda*v through the origin (a denominator is not unchanged by scaling). Used by the rank-0 cubic
+// families and by the Fermat lines.
+function lineBadScales(P, v) { const overQ = P.domain === 'Q'; // rational lambda != 0 with a vanishing denominator at lambda*v: sorted strings; 'all' if some denominator vanishes on the whole line; null if not computable
+  const out = new Map(); const b = v.map(x => BigInt(x));
+  for (const ex of P.exclusions) {
+    const co = []; for (const t of ex) { let val = t.c, d = 0; t.e.forEach((e, i) => { for (let k = 0; k < e; k++) val *= b[i]; d += e; }); co[d] = (co[d] || 0n) + val; }
+    for (let i = 0; i < co.length; i++) if (co[i] === undefined) co[i] = 0n;
+    while (co.length && co[co.length - 1] === 0n) co.pop();
+    if (!co.length) return 'all';
+    let lo = 0; while (co[lo] === 0n) lo++; // lambda = 0 is not a multiple we list
+    const a0 = co[lo] < 0n ? -co[lo] : co[lo], an = co[co.length - 1] < 0n ? -co[co.length - 1] : co[co.length - 1];
+    if (lo === co.length - 1) continue; // a monomial in lambda: no nonzero root
+    if (a0 > 10n ** 12n || an > 10n ** 12n) return null;
+    const divs = n => { const r = []; for (let d = 1n; d * d <= n; d++) if (n % d === 0n) { r.push(d); if (d * d !== n) r.push(n / d); } return r; };
+    for (const pn of divs(a0)) for (const qn of divs(an)) for (const sg of [1n, -1n]) { // root sg*pn/qn: sum co[i] pn^i qn^(deg-i) sg^i = 0
+      let sum = 0n; const deg = co.length - 1; for (let i = lo; i <= deg; i++) sum += co[i] * (sg * pn) ** BigInt(i) * qn ** BigInt(deg - i);
+      if (sum !== 0n) continue; const g = DE.rParse(`${sg * pn}/${qn}`); if (!overQ && g.d !== 1n) continue; out.set(DE.rstr(g), g);
+    }
+  }
+  return [...out.values()].sort((x, y) => (x.n * y.d < y.n * x.d ? -1 : 1));
+}
 // an equation settled by a theorem (Fermat's Last Theorem and relatives): state the complete answer, constraints included
 function theoremSolver(P, C) {
   const f = S.cls.fam.find(x => x.id === 'fermat' && x.settles); if (!f || P.eqs.length !== 1) return;
@@ -1109,25 +1130,36 @@ function theoremSolver(P, C) {
     if (s === 1n) { fams.push({ i, j, k, sig: 1n }); if (n % 2 === 0) fams.push({ i, j, k, sig: -1n }); } else if (n % 2 === 1) fams.push({ i, j, k, sig: -1n }); }
   const vec = (fm, t) => { const v = [0n, 0n, 0n]; v[fm.i] = fm.sig * t; v[fm.j] = t; return v; };
   const ok = v => { try { return DE.verify(P, v.map(x => DE.R(x))).ok; } catch (e) { return false; } };
+  // A line t*u is unchanged by scaling as far as the constraints go (Primitive over Z apart, which t = 2 fails), but a
+  // denominator is not (Dot, 2026-12-11: (x^3+y^3-z^3)/(x^2+y^2+z^2-8) = 0 has (t, 0, t) for every t except +-2, and the
+  // old test of t = +-2 alone called the line empty). So t = +-2 is tested against the constraints only, and the
+  // denominators are restricted to the line: one that vanishes identically drops the line, otherwise its roots are excluded.
+  const P0 = P.exclusions.length ? Object.assign({}, P, { exclusions: [] }) : P;
+  const ok0 = v => { try { return DE.verify(P0, v.map(x => DE.R(x))).ok; } catch (e) { return false; } };
   const inf = []; const pts = new Map(); const add = v => { if (ok(v)) pts.set(v.join(), v.map(String)); };
   add([0n, 0n, 0n]);
-  for (const fm of fams) { const pos = ok(vec(fm, 2n)), neg = ok(vec(fm, -2n)), zero = ok([0n, 0n, 0n]);
-    if (pos || neg) inf.push(Object.assign(fm, { pos, neg, zero })); for (const t of [1n, -1n]) add(vec(fm, t)); }
+  for (const fm of fams) { const pos = ok0(vec(fm, 2n)), neg = ok0(vec(fm, -2n)), zero = ok([0n, 0n, 0n]);
+    if (pos || neg) { const bad = P.exclusions.length ? lineBadScales(P, vec(fm, 1n)) : [];
+      if (bad === null) return; // could not decide which t a denominator excludes: no verdict from here
+      if (bad !== 'all') inf.push(Object.assign(fm, { pos, neg, zero, bad: bad.filter(g => g.n > 0n ? pos : neg) })); }
+    for (const t of [1n, -1n]) add(vec(fm, t)); }
   const who = definite ? '' : f.data.who; const dom = Q ? '\\mathbb{Q}' : '\\mathbb{Z}';
   const cert = definite ? f.text : `Every solution has a zero coordinate, by ${who}; see the classification card for the history and references.`;
   if (inf.length) {
+    const anyBad = inf.some(fm => fm.bad.length);
     const lines = inf.map(fm => { const flip = fm.pos && fm.neg && fm.sig === -1n && fm.i < fm.j; const coord = [0, 1, 2].map(q => q === fm.k ? '0' : q === fm.i ? (flip ? 't' : fm.sig < 0n ? '-t' : 't') : (flip ? '-t' : 't'));
       const range = fm.pos && fm.neg ? (fm.zero ? `t \\in ${dom}` : `t \\in ${dom},\\ t \\ne 0`) : fm.pos ? (fm.zero ? `t \\ge 0` : `t > 0`) : (fm.zero ? `t \\le 0` : `t < 0`);
-      return `(${V.join(', ')}) = (${coord.join(', ')}),\\quad ${range}`; });
-    const sample = []; for (const fm of inf) for (const t of [1n, 2n, -1n, 3n]) { const v = vec(fm, t); if (ok(v) && !sample.some(w => w.join() === v.join())) sample.push(v); }
-    Object.assign(C, { final: true, noSearch: true, verdict: 'infinite', order: 'sample', src: 'complete', solutions: sample.map(v => v.map(String)),
-      param: [`P:Every solution has a zero coordinate (${who}), so the solutions are exactly`, ...lines],
-      vtext: `Infinitely many solutions, all with a zero coordinate, by ${who}.`, cert: '', basis: 'cited', relies: [f.data.who || f.title] });
+      const bad = fm.bad.map(g => DE.rstr(flip ? { n: -g.n, d: g.d } : g)); if (flip) bad.reverse();
+      return `(${V.join(', ')}) = (${coord.join(', ')}),\\quad ${range}${bad.length ? (bad.length === 1 ? `,\\ t \\ne ${bad[0]}` : `,\\ t \\notin \\{${bad.join(', ')}\\}`) : ''}`; });
+    const sample = []; for (const fm of inf) { let got = 0; for (let m = 1n; m <= BigInt(fm.bad.length) + 3n && got < 2; m++) for (const t of [m, -m]) { const v = vec(fm, t); if (ok(v) && !sample.some(w => w.join() === v.join())) { sample.push(v); got++; } } }
+    Object.assign(C, { final: true, noSearch: true, verdict: 'infinite', denExact: true, order: 'sample', src: 'complete', solutions: sample.map(v => v.map(String)),
+      param: [`P:Every solution has a zero coordinate (${who}), so the solutions are exactly`, ...lines, ...(anyBad ? ['P:The excluded values of $t$ are those where a denominator vanishes: on each line a denominator is a polynomial in $t$, and its ' + (Q ? 'rational' : 'integer') + ' roots are removed.'] : [])],
+      vtext: `Infinitely many solutions, all with a zero coordinate, by ${who}${anyBad ? ' (except where a denominator vanishes)' : ''}.`, cert: '', basis: 'cited', relies: [f.data.who || f.title] });
     return;
   }
   const sols = [...pts.values()];
   Object.assign(C, { final: true, noSearch: true, verdict: sols.length ? 'complete' : 'none', src: 'complete', solutions: sols,
-    vtext: sols.length ? `Exactly ${sols.length} solution${sols.length === 1 ? '' : 's'}${definite ? '' : `, by ${who}`}.` : `No solutions: by ${who}, every solution has a zero coordinate, and the constraints rule those out.`, cert: sols.length ? cert : '', basis: 'cited', relies: [f.data.who || f.title] });
+    vtext: sols.length ? `Exactly ${sols.length} solution${sols.length === 1 ? '' : 's'}${definite ? '' : `, by ${who}`}.` : `No solutions: by ${who}, every solution has a zero coordinate, and the ${P.exclusions.length ? (Object.values(P.constraints).some(Boolean) ? 'constraints and the denominators' : 'denominators') : 'constraints'} rule those out.`, cert: sols.length ? cert : '', basis: 'cited', relies: [f.data.who || f.title] });
 }
 /* Who solved x^2 + D = y^n (n >= 3) for a given 1 <= D <= 100. Bugeaud–Mignotte–Siksek (2006) tabulate every D <= 100, but
    they solved 19 of them; the introduction of their paper gives the rest: Cohn (1993) 77 values (D = 19 in his 1992
@@ -3238,7 +3270,10 @@ function verdict0() {
   if (C && C.final && C.verdict === 'none') return { b: 'none', t: C.vtext || 'No solutions.', cert: C.cert || C.text };
   if (C && C.final && C.egypt) return { b: 'complete', t: C.vtext, cert: C.cert };
   if (C && C.final && C.rt && C.verdict === 'complete') return { b: 'complete', t: `Complete: ${countText(groupInfo(allSolutions()))}.`, cert: C.cert }; // solved at run time (rtRun): ahead of a cited verdict
-  if (C && C.final && C.vtext && C.verdict === 'complete') return { b: 'complete', t: C.vtext, cert: C.cert };
+  // A family or general solution is described before the denominators are applied: unless the solver worked out exactly which
+  // members a denominator removes (C.denExact), say so (Dot, 2026-12-11: no description may claim an excluded member).
+  const denHedge = t => P.exclusions.length && !C.denExact && !/denominator/i.test(t) ? t.replace(/\.\s*$/, '') + ' (except where a denominator vanishes).' : t;
+  if (C && C.final && C.vtext && C.verdict === 'complete') return { b: 'complete', t: /^Infinitely many/.test(C.vtext) ? denHedge(C.vtext) : C.vtext, cert: C.cert };
   if (r.local && r.local.obstruction && r.local.obstruction.primitive && P.eqs.every(e => DE.isHomog(e)) && (() => { try { return DE.verify(P, rationalTuple(P.vars.map(() => '0'))).ok; } catch (e) { return false; } })()) { const o = r.local.obstruction; return { b: 'complete', t: `Only the trivial solution (${P.vars.map(() => '0').join(', ')}).`, cert: `Certificate: there is no primitive solution modulo ${o.m}${o.homogenized ? ' (after homogenizing)' : ''}, so every solution is divisible by every power of each prime involved: only 0 remains.` }; }
   if (r.local && r.local.obstruction) { const o = r.local.obstruction; return { b: 'none', t: 'No solutions.', cert: `Certificate: ${o.homogenized ? 'after clearing denominators (homogenizing), ' : ''}there is no ${o.primitive ? 'primitive ' : ''}solution modulo ${o.m}.` }; }
   const cert = certFor(P);
@@ -3253,7 +3288,7 @@ function verdict0() {
   if (t3) return { b: 'none', basis: 'cited', relies: ['Grechuk–Go, arXiv:2610.18916, §5 (a cubic-reciprocity argument)'], t: 'No integer solutions (cited proof; not checked by the Analyzer).', cert: `Grechuk–Go prove this by cubic reciprocity (arXiv:2610.18916, §5, Table 3: $${t3}$); the Analyzer does not replay that argument.${gc ? ' Also in the ' + ggcCite(gc) : ''}` };
   if (gc && gc.m === 'OPEN' && !n) return { b: 'open', basis: 'cited', relies: [`the Grechuk–Go classification reports, class ${gc.id}`], t: 'Open problem: no solution is known.', cert: `The only equation of length at most 12 that the Grechuk–Go classification leaves open. They found no integer solution with $\\min(|x|, |y|) \\le 10^7$. ${ggcCite(gc)}` };
   if (gc && gc.m !== 'OPEN' && gc.m !== 'YES') { if (!n) return { b: 'none', basis: 'cited', relies: [`the Grechuk–Go classification reports, class ${gc.id}`], t: 'No integer solutions (cited proof; not checked by the Analyzer).', cert: `Proved in the literature, not re-checked by the Analyzer: ${ggcCite(gc)}` }; console.error('classification says NO, but solutions were found', gc); }
-  if (C && C.verdict === 'infinite') return { b: 'complete', t: C.vtext || 'Infinitely many solutions; the general solution is below.', cert: C.param && !C.certAlways ? '' : C.cert };
+  if (C && C.verdict === 'infinite') return { b: 'complete', t: denHedge(C.vtext || 'Infinitely many solutions; the general solution is below.'), cert: C.param && !C.certAlways ? '' : C.cert };
   if (C && C.verdict === 'rank0') return n === C.expected ? { b: 'complete', t: `Complete: ${n} rational solution${n === 1 ? '' : 's'}.`, cert: C.cert } : { b: 'partial', t: `Exactly ${C.expected} rational solution${C.expected === 1 ? '' : 's'}; ${n} found so far.`, cert: C.cert };
   if (C && C.final) return { b: 'complete', t: `Complete: ${countText(groupInfo(allSolutions()))}.`, cert: C.cert };
   if (r.box && r.box.res) return { b: n ? 'complete' : 'none', t: n ? `Complete: ${countText(groupInfo(allSolutions()))}.` : 'No solutions.', cert: r.box.box.kind === 'sub' ? `Equation ${r.box.box.sub + 1} alone has finitely many solutions meeting the constraints (${r.box.box.subKind === 'order' ? '' : 'bounded region: '}${r.box.box.reason}): all ${r.box.box.subCount} of them were found, and those that also satisfy the other equation${P.eqs.length > 2 ? 's' : ''} are the solutions.` : r.box.box.kind === 'split' ? `Complete by splitting: ${r.box.box.reason}.` : r.box.box.kind === 'order' ? `Complete: ${r.box.box.reason}.` : `The region is bounded (${r.box.box.reason}); every point was checked exactly.` };
@@ -3656,25 +3691,7 @@ function cubicApply(P) { // verdicts and extra solutions from the group law
     const P0 = P.exclusions.length ? Object.assign({}, P, { exclusions: [] }) : P;
     const ok0 = v => { try { return DE.verify(P0, rationalTuple(v)).ok; } catch (e) { return false; } };
     const overQ = P.domain === 'Q';
-    const badScales = v => { // rational lambda != 0 with a vanishing denominator at lambda*v: sorted strings; 'all' if some denominator vanishes on the whole line; null if not computable
-      const out = new Map(); const b = v.map(x => BigInt(x));
-      for (const ex of P.exclusions) {
-        const co = []; for (const t of ex) { let val = t.c, d = 0; t.e.forEach((e, i) => { for (let k = 0; k < e; k++) val *= b[i]; d += e; }); co[d] = (co[d] || 0n) + val; }
-        for (let i = 0; i < co.length; i++) if (co[i] === undefined) co[i] = 0n;
-        while (co.length && co[co.length - 1] === 0n) co.pop();
-        if (!co.length) return 'all';
-        let lo = 0; while (co[lo] === 0n) lo++; // lambda = 0 is not a multiple we list
-        const a0 = co[lo] < 0n ? -co[lo] : co[lo], an = co[co.length - 1] < 0n ? -co[co.length - 1] : co[co.length - 1];
-        if (lo === co.length - 1) continue; // a monomial in lambda: no nonzero root
-        if (a0 > 10n ** 12n || an > 10n ** 12n) return null;
-        const divs = n => { const r = []; for (let d = 1n; d * d <= n; d++) if (n % d === 0n) { r.push(d); if (d * d !== n) r.push(n / d); } return r; };
-        for (const pn of divs(a0)) for (const qn of divs(an)) for (const sg of [1n, -1n]) { // root sg*pn/qn: sum co[i] pn^i qn^(deg-i) sg^i = 0
-          let sum = 0n; const deg = co.length - 1; for (let i = lo; i <= deg; i++) sum += co[i] * (sg * pn) ** BigInt(i) * qn ** BigInt(deg - i);
-          if (sum !== 0n) continue; const g = DE.rParse(`${sg * pn}/${qn}`); if (!overQ && g.d !== 1n) continue; out.set(DE.rstr(g), g);
-        }
-      }
-      return [...out.values()].sort((x, y) => (x.n * y.d < y.n * x.d ? -1 : 1));
-    };
+    const badScales = v => lineBadScales(P, v);
     const scale = (v, g) => v.map(x => DE.rstr(DE.rParse(`${BigInt(x) * g.n}/${g.d}`)));
     const fams = []; let dead = 0, unknown = false;
     for (const q of pts) {
@@ -3695,7 +3712,7 @@ function cubicApply(P) { // verdicts and extra solutions from the group law
     }
     const anyBad = fams.some(f => f.bad.length);
     const exTex = anyBad ? ' Except: ' + fams.filter(f => f.bad.length).map(f => `for $P = (${f.v.join(', ')})$ the scale${f.bad.length === 1 ? '' : 's'} $\\lambda = ${f.bad.map(g => DE.rstr(g)).join(', ')}$`).join('; ') + ', where a denominator vanishes.' : '';
-    Object.assign(C, base, { final: false, verdict: 'infinite', order: 'sample', solutions: fams.map(f => f.rep), sampleNote: anyBad ? `every solution is ${overQ ? 'a rational' : 'an integer'} multiple of one of the points $P$ named in the Answer.` : `every solution is ${overQ ? 'a rational' : 'an integer'} multiple of one of these.`,
+    Object.assign(C, base, { final: false, verdict: 'infinite', denExact: true, order: 'sample', solutions: fams.map(f => f.rep), sampleNote: anyBad ? `every solution is ${overQ ? 'a rational' : 'an integer'} multiple of one of the points $P$ named in the Answer.` : `every solution is ${overQ ? 'a rational' : 'an integer'} multiple of one of these.`,
       vtext: anyBad ? `Infinitely many: exactly the multiples $\\lambda P$ (${lamSet} $\\lambda \\ne 0$${anyCons ? ' of the right sign' : ''}) of ${fams.map(f => `$P = (${f.v.join(', ')})$`).join(' and ')}, except where a denominator vanishes.`
         : `Infinitely many: exactly the multiples $\\lambda P$ (${lamSet} $\\lambda$${anyCons ? ' of the right sign' : ''}) of ${fams.length} primitive solution${fams.length === 1 ? '' : 's'} $P$.`,
       cert: head + (overQ ? ' Over $\\mathbb{Q}$ every rational multiple of a solution is a solution.' : '') + (anyCons ? ' The constraints are unchanged by positive scaling, so the solutions meeting them are the positive multiples of the points listed.' : '') + (P.exclusions.length ? ` A denominator is not unchanged by scaling: on the line $\\lambda P$ it is a polynomial in $\\lambda$, and exactly its ${lamSet} roots are excluded.${exTex}` : '') });
@@ -5216,7 +5233,7 @@ function fmt(v) {
 /* ---------------- 3D view: one equation in three unknowns (or homogeneous in four, chart w = 1) ---------------- */
 const V3 = { on: false, chart: -1, B: 1, mode: '', key: '', rotX: -0.42, rotY: 0.75, dist: 6.9, auto: true, raf: 0, dirty: true, pts: [], hoverI: -1 };
 window.__V3 = V3; // for tests
-window.__dio = { cert: () => !!certFor(S.P), view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), noCite: on => { S.noCite = !!on; }, rtBudget: ms => { S.rtTest = ms || 0; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, examples: () => EXAMPLES.map(x => ({ t: x.t, e: x.e, d: x.d || 'Z', c: Object.keys(x.c || {}).filter(k => x.c[k]), g: x.g })), example: loadExample, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !!S.fibPending || !S.res || !S.res.local || !!(S.ec && (S.ec.status === 'pending' || S.ec.busy)) || MTX.pending > 0 || !!S.rtWait, timeout: S.res && S.res.bqTimeout, rt: S.rt ? S.rt.state : null }; } }; // for the benchmark
+window.__dio = { cert: () => !!certFor(S.P), view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), general: () => ((S.res && S.res.complete && S.res.complete.param) || []).map(String), noCite: on => { S.noCite = !!on; }, rtBudget: ms => { S.rtTest = ms || 0; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, examples: () => EXAMPLES.map(x => ({ t: x.t, e: x.e, d: x.d || 'Z', c: Object.keys(x.c || {}).filter(k => x.c[k]), g: x.g })), example: loadExample, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !!S.fibPending || !S.res || !S.res.local || !!(S.ec && (S.ec.status === 'pending' || S.ec.busy)) || MTX.pending > 0 || !!S.rtWait, timeout: S.res && S.res.bqTimeout, rt: S.rt ? S.rt.state : null }; } }; // for the benchmark
 const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 function loadThree() {
   if (window.THREE) return Promise.resolve(window.THREE);

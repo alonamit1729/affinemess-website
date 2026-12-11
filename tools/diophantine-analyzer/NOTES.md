@@ -1400,3 +1400,33 @@ Alon's report: $x^2 + 19 = y^5$ was answered $(x, y) = (55, \pm 22434)$ and cred
   Cohn treats some), $p \mid h$ (Mignotte–de Weger's case; needs Thue equations over the class group), and the exponent as
   an unknown for $D > 100$ (needs a bound on $n$: linear forms in logarithms or the modular method, as in BMS).
 - Benchmark regime 26 (12 cases).
+
+
+## Fermat's lines and denominators (Dot's report, 2026-12-11)
+
+`theoremSolver` (Fermat's equation $ax^n + by^n + cz^n = 0$, coefficients $\pm 1$): every solution has a zero coordinate,
+so the solutions lie on lines $t \cdot u$ through the origin. The shortcut decided "infinitely many" by testing $t = \pm 2$
+with the full verifier, so a denominator that vanishes at exactly those two members hid the whole line:
+$(x^3 + y^3 - z^3)/(x^2 + y^2 + z^2 - 8) = 0$ was "Exactly 7 solutions" although $(t, 0, t)$ works for every $t \ne \pm 2$.
+The same mistake as the rank-0 cubic (see "Scaled families and denominators"), in a second place.
+
+- Now $t = \pm 2$ is tested against the constraints only (they are unchanged by scaling, except Primitive over ℤ, which
+  $t = 2$ fails, leaving the separate check of $t = \pm 1$ with the full verifier). The denominators are restricted to
+  the line by `lineBadScales(P, u)` (hoisted from `cubicApply`, which now calls it too): a denominator that vanishes
+  identically drops the line; otherwise its integer (over ℚ: rational) roots are excluded and shown in the general
+  solution as $t \ne r$ or $t \notin \{\dots\}$; coefficients too large for the root search give no verdict from here.
+- The verdict says "(except where a denominator vanishes)" when some $t$ is excluded; with no line left it says the
+  denominators (not "the constraints") rule the solutions out. Samples are the smallest allowed $|t|$ on each line.
+- **Other shortcuts, checked the same day** with 61 denominator variants (quadrics, Pell, linear, binary quadratic
+  families, the descent families of $x^4 \pm y^4 = z^2$, weighted scaling, Darmon–Merel shapes, Mordell, Markov): no
+  other wrong verdict. Finite lists are verified point by point, and families either came from a verified seed (so a
+  denominator is not identically zero on them) or go through `famConstrain`, which drops a family where a denominator
+  vanishes identically. What several did was describe a family or "general solution" with no word about the members a
+  denominator removes ("$(t, 0, \pm t^2)$ for every integer $t$" with $x - 1$ below; Pell and linear general solutions;
+  the two-family binary quadratics; $\lambda$-scaling of a seed). `verdict()` now appends "(except where a denominator
+  vanishes)" to every infinite-family verdict of a problem with denominators (`denHedge`), unless the solver computed
+  the excluded members exactly and says so itself (`C.denExact`: the Fermat lines and the rank-0 cubic).
+- Rule: a test of one or two members of a family may be run only against conditions that are unchanged along the family.
+  Denominators never are; restrict them to the family and look at the polynomial.
+- Tests: `tests/fermat_den_test.py` (15 cases, site build; `__dio.general()` returns the TeX of the general solution).
+  Benchmark: 7 cases in regime 18 (813 in all).

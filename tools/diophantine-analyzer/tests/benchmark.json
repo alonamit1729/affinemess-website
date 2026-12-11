@@ -3349,6 +3349,101 @@
    ]
   },
   {
+   "r": 18,
+   "eq": [
+    "(x^3+y^3-z^3)/(x^2+y^2+z^2-8)=0"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "1",
+     "0",
+     "1"
+    ]
+   ],
+   "src": "Dot, 2026-12-11: the Fermat shortcut tested only t = ±2 for infinitude, and both make the denominator zero; (t, 0, t), (0, t, t), (t, -t, 0) for every t except ±2"
+  },
+  {
+   "r": 18,
+   "eq": [
+    "(x^3+y^3-z^3)/(x^2+y^2+z^2-8)=0"
+   ],
+   "d": "Q",
+   "truth": "infinite",
+   "must": [
+    [
+     "1",
+     "0",
+     "1"
+    ]
+   ],
+   "src": "Dot, 2026-12-11: the Fermat shortcut tested only t = ±2 for infinitude, and both make the denominator zero"
+  },
+  {
+   "r": 18,
+   "eq": [
+    "(x^3+y^3-z^3)/(x^2+y^2+z^2-8)=0"
+   ],
+   "cons": [
+    "nonneg"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "3",
+     "0",
+     "3"
+    ]
+   ],
+   "src": "Dot, 2026-12-11: the Fermat shortcut tested only t = ±2 for infinitude, and both make the denominator zero; (t, 0, t) and (0, t, t) for t >= 0, t != 2"
+  },
+  {
+   "r": 18,
+   "eq": [
+    "(x^3+y^3-z^3)/(x^2+y^2+z^2-8)=0"
+   ],
+   "cons": [
+    "primitive"
+   ],
+   "truth": "finite",
+   "n": 6,
+   "src": "Dot, 2026-12-11: the Fermat shortcut tested only t = ±2 for infinitude, and both make the denominator zero; with Primitive only t = ±1 on each of the three lines"
+  },
+  {
+   "r": 18,
+   "eq": [
+    "(x^3+y^3-z^3)/(x^2+y^2+z^2-8)=0"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "none",
+   "src": "Dot, 2026-12-11: the Fermat shortcut tested only t = ±2 for infinitude, and both make the denominator zero; Euler: every solution has a zero coordinate"
+  },
+  {
+   "r": 18,
+   "eq": [
+    "(x^3+y^3-z^3)/((x-z)*(y-z)*(x+y))=0"
+   ],
+   "truth": "none",
+   "src": "Dot, 2026-12-11 (variant): a denominator vanishes identically on each of the three lines of solutions"
+  },
+  {
+   "r": 18,
+   "eq": [
+    "(x^4+y^4-z^4)/(x^2+y^2+z^2-8)=0"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "1",
+     "0",
+     "1"
+    ]
+   ],
+   "src": "Dot, 2026-12-11 (variant, exponent 4): (t, 0, ±t) and (0, t, ±t) for every t except ±2"
+  },
+  {
    "r": 19,
    "eq": [
     "(x^2+1)*(y^2+1) + 2*(x-y)*(1-x*y) = 4*(1+x*y)"
