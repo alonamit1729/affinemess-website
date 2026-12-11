@@ -450,7 +450,7 @@ const GLOSSARY = {
 const GLOSSARY_MORE = {
   'basis-conditional': '"Conditional on BSD" means the verdict is what the Birch–Swinnerton-Dyer conjecture predicts, and the Analyzer says so instead of calling it proven. BSD relates the rank of an elliptic curve to the order of vanishing of its L-function at $s = 1$; it is one of the Millennium Prize problems, open in general. What is proved (Gross–Zagier and Kolyvagin): when the L-function vanishes to order 0 or 1 at $s = 1$, the rank is that order.\n\nFor congruent numbers it enters like this: if Tunnell\'s counts satisfy $A = 2B$ (and always when $n \\equiv 5, 6, 7 \\pmod 8$, where the root number is $-1$), BSD says the curve $y^2 = x^3 - n^2x$ has positive rank, so $n$ is congruent. Finding an actual triangle turns such a verdict into a proof; the opposite direction (unequal counts, so not congruent) is a theorem and needs no conjecture.',
   congruent: 'The congruent number problem asks which $n$ are areas of rational right triangles. A triangle with legs $a, b$, hypotenuse $c$ and area $n$ gives the point $((c/2)^2, (a^2 - b^2)c/8)$ on $E_n: y^2 = x^3 - n^2x$, and the points arising this way are exactly the doubles $2Q$ of the points of infinite order (the torsion points are $O$, $(0, 0)$, $(\\pm n, 0)$). So $n$ is congruent exactly when $E_n$ has positive rank, and then there are infinitely many triangles. Only the squarefree part of $n$ matters.\n\nThe Analyzer (1) searches for a triangle from primitive Pythagorean triples and checks it exactly; (2) runs Tunnell\'s test: for odd squarefree $n$, $A_n = \\#\\{x^2 + 2y^2 + 8z^2 = n\\}$ and $B_n = \\#\\{x^2 + 2y^2 + 32z^2 = n\\}$ (with $4y^2$ and $n/2$ for even $n$); $A_n \\ne 2B_n$ proves $n$ is not congruent, and $A_n = 2B_n$ makes it congruent under BSD; (3) computes the 2-Selmer rank by Monsky\'s matrix, where rank 0 proves $n$ is not congruent. Proven unconditionally: primes $p \\equiv 3 \\pmod 8$ are not congruent; primes $p \\equiv 5, 7 \\pmod 8$ and $2p$ with $p \\equiv 3 \\pmod 4$ are (Heegner, Monsky). Triangles can be huge: Zagier\'s for $157$ has a 48-digit hypotenuse numerator.',
-  'basis-verified': '"Proven" (by the Analyzer) means the Analyzer established the verdict by its own computation, without leaning on a published theorem or an outside database. The proof depends on the equation: a complete algorithm run to the end, a congruence with no solutions, a certificate whose identities are checked exactly, or a row of the table of Mordell curves that the Analyzer carries, computed beforehand in Sage. Every listed solution is substituted back exactly. The computation is in exact integer arithmetic, with two exceptions that are always named: the Sage table, and PARI/GP (below). In each case the correctness of the program is what is trusted. The steps are shown under How it was obtained.\n\nMost of these proofs can also be rechecked away from the Analyzer: download the proof card and run replay_card.py, which recomputes the solutions, the congruences and the certificate identities with SymPy. Where a step is rechecked only by the Analyzer (for example the local Hilbert symbols of a reciprocity certificate), the card says so.\n\nWhen the label adds "(PARI thue, unconditional)", the complete algorithm was the Thue solver of PARI/GP, a number theory system that the Analyzer carries with it (compiled to WebAssembly) and runs on your device. That solver works with high-precision real numbers under rigorous error bounds (Baker\'s method and lattice reduction), and it certifies the class group and units it uses, so the result does not assume the generalized Riemann hypothesis. The solutions it returns are then substituted back exactly. What is trusted is the correctness of PARI\'s implementation. The proof card cannot replay this step with SymPy.',
+  'basis-verified': '"Proven" (by the Analyzer) means the Analyzer established the verdict by its own computation, without leaning on a published theorem or an outside database. The proof depends on the equation: a complete algorithm run to the end, a congruence with no solutions, a certificate whose identities are checked exactly, or a row of the table of Mordell curves that the Analyzer carries, computed beforehand in Sage. Every listed solution is substituted back exactly. The computation is in exact integer arithmetic, with two exceptions that are always named: the Sage table, and PARI/GP (below). In each case the correctness of the program is what is trusted. The steps are shown under How it was obtained.\n\nMost of these proofs can also be rechecked away from the Analyzer: download the proof card and run replay_card.py, which recomputes the solutions, the congruences and the certificate identities with SymPy. Where a step is rechecked only by the Analyzer (for example the local Hilbert symbols of a reciprocity certificate), the card says so.\n\nWhen the label adds "(PARI thue, unconditional)", the complete algorithm was the Thue solver of PARI/GP, a number theory system that the Analyzer carries with it (compiled to WebAssembly) and runs on your device. That solver works with high-precision real numbers under rigorous error bounds (Baker\'s method and lattice reduction), and it certifies the class group and units it uses, so the result does not assume the generalized Riemann hypothesis. The solutions it returns are then substituted back exactly. What is trusted is the correctness of PARI\'s implementation. The proof card cannot replay this step with SymPy.\n\nWhen the label says "descent in a quadratic field", the Analyzer factored the equation in the ring of integers of a quadratic field and wrote the whole argument out: which prime ideals the two factors can share, what the class group allows, what the units contribute, and the Thue equation each remaining case leads to. PARI/GP supplies the class group and the units (certified, so again nothing assumes the generalized Riemann hypothesis) and solves the Thue equations; the reasoning between those computations is written out in the report and can be followed by hand. For an equation that the Analyzer also settles another way, such as a Mordell equation in its table, both proofs are shown, as two tabs.',
   'basis-cited': '"Proven, cited" means the answer is a theorem, but at least one step rests on a proof the Analyzer did not carry out (each such step is named under What this rests on): a published theorem, a classification such as the Grechuk–Go classification reports, or an outside computation such as the database of elliptic curves. The Analyzer recognizes that the equation is the one the source covers (up to renaming variables and signs), checks every solution it lists, and names the source; the source\'s argument itself is taken on trust.\n\nThat is a different kind of evidence from "proven by the Analyzer", though usually a very good one: refereed papers, proofs formalized in Lean 4 (as some Grechuk–Go proofs are), or reproducible computations. The proof card records the reference and, for a classification, the normalized key of the cited class, so anyone can confirm it is the same equation and look the proof up.',
   'basis-searched': 'There is no proof, only a search. The Analyzer looked for solutions in a box (the bound is stated) and lists what it found. Every listed solution is checked exactly, so the list is right as far as it goes, but it says nothing about solutions outside the box.\n\nSolutions can hide far out: the smallest solution of $x^3 + y^3 + z^3 = 42$, found by Booker–Sutherland, has 17-digit numbers. For many equations finiteness is known in principle (Siegel, Faltings) without any usable bound, and for others nothing is known. A searched verdict is a statement about the box, not about the equation; the proof card records the bound, and replay_card.py can rerun the search.',
   'proof-card': 'A proof card is a JSON file that records one verdict, so it can be checked, cited or archived without the Analyzer. It holds the problem as analyzed (the equations after clearing denominators, the domain, the constraints and the denominators that must not vanish); the verdict and its basis; every solution, as exact numbers; and the claims the verdict rests on, each with its own basis: a certificate with all its polynomial identities, a congruence modulus, a citation with its class key, or the bound of a search.\n\nTo replay a card, save replay_card.py next to it and run `python3 replay_card.py card.json` (Python 3 with SymPy). It rechecks every verified claim from scratch, reruns a search to a smaller bound, prints cited claims as references, and exits with status 1 if anything fails. Each card carries a schema version; the format is specified here.',
@@ -499,6 +499,7 @@ const EX_EXTRA = [
   { k: 'open', l: 'Open problems' },
   { k: 'nosol', l: 'No solutions' },
   { k: 'rational', l: 'Rational solutions' },
+  { k: 'field', l: 'Number fields', b: 'Equations $ax^2 + bx + c = m\\,y^n$ solved by factoring in a quadratic field: the prime ideals the two factors can share, the class group, the units, and then one Thue equation per case. PARI/GP does the arithmetic in your browser. For a Mordell equation this is a second proof, shown beside the one from the elliptic curve.' },
   { k: 'pari', l: 'PARI/GP in your browser' },
   { k: 'threeD', l: '3D picture' },
 ];
@@ -527,8 +528,10 @@ const EXAMPLES = [
   { t: 'Eliminate, then Pell', e: ['x^2 + y - z = 0', '2x + 5y^2 - 4z = 10'], g: ['pell', 'systems'], n: 'Eliminating $z$ leaves a conic, which is solved as a Pell-type equation.' },
   // Mordell
   { t: 'Mordell curve with no points', e: ['y^2 = x^3 - 5'], g: ['mordell', 'nosol'], n: 'No integer solutions, by a classical argument with congruences (Conrad\'s notes).' },
-  { t: 'Fermat\'s $y^2 = x^3 - 2$', e: ['y^2 = x^3 - 2'], g: ['mordell', 'famous'], n: 'Fermat\'s claim: 26 is the only integer that comes right after a square and right before a cube. The only integer solutions are $(3, \\pm 5)$.' },
-  { t: 'Mordell curve with 16 points', e: ['y^2 = x^3 + 17'], g: ['mordell', 'famous'], n: 'Sixteen integer solutions, the largest with $x = 5234$.' },
+  { t: 'Fermat\'s $y^2 = x^3 - 2$', e: ['y^2 = x^3 - 2'], g: ['mordell', 'famous', 'field'], n: 'Fermat\'s claim: 26 is the only integer that comes right after a square and right before a cube. The only integer solutions are $(3, \\pm 5)$. Two proofs: Euler\'s, in $\\mathbb{Z}[\\sqrt{-2}]$, and the elliptic curve.' },
+  { t: 'Mordell curve with 16 points', e: ['y^2 = x^3 + 17'], g: ['mordell', 'famous', 'field'], n: 'Sixteen integer solutions, the largest with $x = 5234$. The second proof works in the real field $\\mathbb{Q}(\\sqrt{17})$, where the units matter.' },
+  { t: 'A class number divisible by 3', e: ['y^2 = x^3 - 26'], g: ['mordell', 'field'], n: 'In $\\mathbb{Q}(\\sqrt{-26})$ the class number is 6, so an ideal whose cube is principal need not be principal. The principal class gives $(35, \\pm 207)$ and two other classes give $(3, \\pm 1)$.' },
+  { t: 'A Mordell equation solved over the integers', e: ['y^2 = x^3 + 16'], g: ['mordell', 'field'], n: 'Here $k$ is a square, so $(y - 4)(y + 4) = x^3$ factors without leaving $\\mathbb{Z}$. The only solutions are $(0, \\pm 4)$.' },
   { t: 'Mordell beyond the table', e: ['y^2 = x^3 + 1000004'], g: ['mordell', 'pari'], n: 'Beyond the table: the Analyzer reduces it to Thue equations and runs PARI/GP in your browser. When that finishes, the six solutions it finds are proved to be all.' },
   { t: 'A hard Mordell curve', e: ['y^2 = x^3 + 1000000001'], g: ['mordell', 'pari'], n: 'For $k$ this large, even listing the Thue equations exceeds the first time limit. The Analyzer says so, shows what a search finds, and offers to keep going.' },
   { t: 'A Mordell curve in disguise', e: ['yz = x^3 + 17', 'y^2 = z^2'], g: ['mordell', 'systems'], n: 'A system that reduces to $y^2 = x^3 + 17$ and $-y^2 = x^3 + 17$.' },
@@ -569,6 +572,11 @@ const EXAMPLES = [
   // higher degree
   { t: 'Fermat\'s descent', e: ['x^4 + y^4 = z^2'], c: { positive: true }, g: ['higher', 'famous', 'nosol'], n: 'Fermat\'s own proof by infinite descent: no positive solutions.' },
   { t: 'Lebesgue–Nagell beyond the tables', e: ['x^2 + 341 = y^5'], g: ['higher'], n: 'Proved by the Analyzer, by descent in $\\mathbb{Q}(\\sqrt{-341})$: up to the sign of $x$ the only solution is $2759646^2 + 341 = 377^5$.' },
+  { t: 'An exponent that divides the class number', e: ['x^2 + 47 = y^5'], g: ['higher', 'field', 'pari'], n: 'The class number of $\\mathbb{Q}(\\sqrt{-47})$ is 5, the case the classical descent cannot handle. The solutions $(\\pm 14, 3)$ come from two non-principal classes.' },
+  { t: 'A fifth power in a real quadratic field', e: ['x^2 - 2 = y^5'], g: ['higher', 'field', 'pari'], n: 'In $\\mathbb{Z}[\\sqrt{2}]$ the units $\\pm(1 + \\sqrt{2})^k$ leave five Thue equations of degree 5. The only solutions are $(\\pm 1, -1)$.' },
+  { t: 'A quadratic equal to a fifth power', e: ['x^2 + x + 2 = y^5'], g: ['higher', 'field', 'pari'], n: 'Completing the square leads to $\\mathbb{Q}(\\sqrt{-7})$, where 2 splits. The solutions are $x = 5$ and $x = -6$, with $y = 2$.' },
+  { t: 'Twice a square plus one', e: ['2*x^2 + 1 = y^5'], g: ['higher', 'field', 'pari'], n: 'Solved in $\\mathbb{Z}[\\sqrt{-2}]$: besides $(0, 1)$ the only solutions are $2 \\cdot 11^2 + 1 = 3^5$ with either sign of $x$.' },
+  { t: 'A curve of genus 2', e: ['y^2 = x^5 + 2'], g: ['higher', 'field', 'pari'], n: 'A hyperelliptic curve solved in $\\mathbb{Z}[\\sqrt{2}]$: the only integer points are $(-1, \\pm 1)$.' },
   { t: 'Lander and Parkin\'s counterexample', e: ['a^5 + b^5 + c^5 + d^5 = e^5'], c: { positive: true }, g: ['higher', 'famous'], n: 'Four fifth powers that add up to a fifth power: $27^5 + 84^5 + 110^5 + 133^5 = 144^5$.' },
   { t: 'Generalized Fermat, exponents 2, 3, 7', e: ['x^2 + y^3 = z^7'], c: { primitive: true }, g: ['higher', 'famous'], n: 'Coprime solutions are finite in number and all known (Poonen, Schaefer and Stoll).' },
   // exponents and factorials
@@ -858,6 +866,189 @@ function rtCard() {
 }
 document.addEventListener('click', e => { if (e.target && (e.target.id === 'rtMore' || e.target.id === 'rtMore2')) { S.rtLong = true; run(); } });
 
+/* ---------------- descent in a quadratic field: PARI/GP, run by the Analyzer itself ----------------
+   (Alon, 2026-12-11: "factor over a suitable number field, then argue with the unit group and the class group".)
+   A x^2 + B x + C = m y^n with an odd prime p | n (DE.qdShape). Completing the square gives X^2 + D = M W^p; in
+   K = Q(sqrt(-D)) the ideal (X + th) is A*B^p with A from a finite list supported above 2DM; the class group gives
+   finitely many (ga, C) with X + th = u * ga * be^p, be in C, u a unit modulo p-th powers; comparing coefficients
+   gives one Thue equation per case (pari/am.gp: am_qd, where the derivation is written out). When -D is a square the
+   same is done over Z. S.nf: { state: run | done | timeout | error | nopari | conflict, role, sh, out, ... }.
+   role 'main': nothing else settled the equation, and the result becomes the verdict. 'second': another method of the
+   Analyzer already proved the answer; this is a second, independent proof, shown beside it (two tabs under "How it
+   was obtained"; Alon's choice, 2026-12-11). 'upgrade': the answer so far rested on a citation; this proof takes its
+   place and the citation becomes the second tab. */
+const NFC = new Map();
+const nfAbs = v => v < 0n ? -v : v, nfVal = (n, q) => { let k = 0; while (n && n % q === 0n) { n /= q; k++; } return k; };
+function nfPlan(P) {
+  if (!P || !P.ok || P.expo || P.domain !== 'Z' || !S.cls) return null;
+  const sh = DE.qdShape(P); if (!sh) return null;
+  const C = S.res.complete; if ((S.res.local && S.res.local.obstruction) || (C && C.lnDescent) || certFor(P)) return null; // lnDescent: the same argument, already carried out without PARI
+  if (S.rt && S.rt.state !== 'done') return null; // the runtime solver could not finish: this method meets the same hard Thue equations, and the search should not wait for it
+  const v = verdict() || {};
+  if (!settledB(v.b)) return { sh, role: 'main' };
+  if (!['none', 'complete'].includes(v.b) || (C && C.verdict === 'infinite') || /^Infinitely/.test(v.t || '')) return null;
+  return v.basis === 'verified' ? { sh, role: 'second' } : v.basis === 'cited' ? { sh, role: 'upgrade', other: { cert: v.cert || '', relies: (v.reliesOn || []).slice() } } : null;
+}
+// integer k-th root of W (BigInt), or null
+function nfRoot(W, k) { if (k === 1) return W; if (W < 0n && k % 2 === 0) return null; const neg = W < 0n, a = neg ? -W : W; let lo = 0n, hi = 1n; while (hi ** BigInt(k) <= a) hi *= 2n; while (hi - lo > 1n) { const mid = (lo + hi) / 2n; if (mid ** BigInt(k) <= a) lo = mid; else hi = mid; } return lo ** BigInt(k) === a ? (neg ? -lo : lo) : null; }
+function nfBack(sh, X, W) { // the solutions (x, y) of the equation as analyzed that come from (X, W)
+  const out = [], num = BigInt(X) - sh.off; if (num % sh.den !== 0n) return out; const x = num / sh.den, r = nfRoot(BigInt(W), sh.q); if (r === null) return out;
+  for (const y of sh.q % 2 === 0 && r !== 0n ? [r, -r] : [r]) out.push([x, y]); return out; }
+async function nfRun(P, id) {
+  const plan = nfPlan(P); if (!plan) return;
+  const sh = plan.sh, main = plan.role === 'main';
+  const R = S.nf = { state: 'run', role: plan.role, sh, other: plan.other || null, t0: performance.now(), budget: S.rtTest || (S.rtLong ? 300000 : main ? S.searchSec * 4000 : Math.min(20000, S.searchSec * 4000)), step: '' };
+  if (!PARI_BASE) { R.state = 'nopari'; renderAll(); return; }
+  R.step = `${PARI.state === 'ready' ? 'PARI/GP' : 'loading PARI/GP (2.5 MB, once), then'}: class group, units and Thue equations (up to ${rtSec(R.budget)})`;
+  if (main) S.res.solving = true; renderAll();
+  try {
+    const key = `${sh.D},${sh.M},${sh.p}`; let out = NFC.get(key);
+    if (!out) { const res = await pari(`print(am_js(am_qd(${sh.D}, ${sh.M}, ${sh.p})))`, R.budget); if (id !== S.runId) return;
+      const line = String(res.text || '').trim().split('\n').pop().trim(); if (res.error || !/^\[.*\]$/.test(line)) throw new Error('PARI: ' + line.slice(0, 160));
+      out = JSON.parse(line); NFC.set(key, out); }
+    R.out = out; const split = out[0] === 'split', raw = out[split ? 7 : 10];
+    const all = [], seen = new Set(); R.back = [];
+    for (const [X, W] of raw) { const pts = nfBack(sh, X, W); R.back.push({ X, W, pts }); for (const [x, y] of pts) { const t = P.vars.map(() => '0'); t[sh.xi] = String(x); t[sh.yi] = String(y); if (!seen.has(t.join(','))) { seen.add(t.join(',')); all.push(t); } } }
+    const bad = all.find(v => { try { return !DE.verify(Object.assign({}, P, { constraints: {}, exclusions: [] }), rationalTuple(v)).ok; } catch (e) { return true; } });
+    if (bad) throw new Error(`(${bad.join(', ')}) is not a solution`);
+    const sols = all.filter(v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } }), mine = new Set(sols.map(v => v.join(',')));
+    const known = allSolutions().map(s => s.vals.join(',')), miss = known.find(k => !mine.has(k));
+    R.n = all.length; R.sols = sols;
+    if (!main && plan.role === 'second') { // two proofs must give the same list
+      if (miss || mine.size !== new Set(known).size) { R.state = 'conflict'; console.error('descent: the two methods disagree', [...mine], known); }
+      else { R.state = 'done'; R.agree = true; }
+    } else {
+      if (miss) throw new Error(`the list misses the verified solution (${miss})`);
+      const C = S.res.complete || (S.res.complete = {}); R.state = 'done';
+      Object.assign(C, { final: true, qd: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, src: 'runtime', cert: nfShort(R), basis: undefined, relies: undefined, vtext: undefined, param: undefined,
+        basisHow: split ? 'factoring over the integers, then Thue equations in PARI/GP, unconditional' : 'descent in a quadratic field: class group, units and Thue equations in PARI/GP, unconditional' }, !sols.length && all.length ? { vtext: 'No solutions satisfying the constraints.' } : {});
+      allSolutions.memo = null;
+    }
+  } catch (e) { if (e.message === 'cancelled') throw e; if (id === S.runId) { R.state = e.message === 'timeout' ? 'timeout' : /too many cases/.test(e.message) ? 'toomany' : 'error'; R.err = e.message; if (R.state === 'error') console.error('descent', e); } }
+  finally { R.ms = performance.now() - R.t0; if (id === S.runId) { if (main) S.res.solving = false; if (R.state === 'run') R.state = 'error'; renderAll(); plotFit(); } }
+}
+/* ---- the proof, written out from PARI's data ---- */
+const nfSq = d0 => d0 === '-1' ? 'i' : `\\sqrt{${d0}}`;
+const nfGcd = (a, b) => { a = nfAbs(a); b = nfAbs(b); while (b) [a, b] = [b, a % b]; return a; };
+const nfFrac = s => { const [n, d] = String(s).split('/'); return [BigInt(n), BigInt(d || '1')]; };
+function nfElTex(e, d0) { // [r0, r1] = r0 + r1*sqrt(d0), rationals as strings
+  const [n0, e0] = nfFrac(e[0]), [n1, e1] = nfFrac(e[1]), den = e0 * e1 / nfGcd(e0, e1), u = n0 * (den / e0), v = n1 * (den / e1), sq = nfSq(d0);
+  let num = v === 0n ? String(u) : (u !== 0n ? String(u) + (v < 0n ? ' - ' : ' + ') : (v < 0n ? '-' : '')) + (nfAbs(v) === 1n ? '' : String(nfAbs(v))) + sq;
+  if (num.length > 46) return null;
+  return den === 1n ? num : `\\tfrac{${num}}{${den}}`;
+}
+const nfEl = (e, d0) => nfElTex(e, d0) || '\\text{(a large element)}';
+const nfIdealTex = (I, d0) => I[0] === '1' ? '(1)' : (() => { const a = nfElTex(I[1], d0), b = nfElTex(I[2], d0); return a && b ? (b === '0' ? `(${a})` : `(${a},\\ ${b})`) : `\\text{(norm } ${I[0]}\\text{)}`; })();
+function nfFormTex(co, a, b) { const n = co.length - 1; let s = '';
+  co.forEach((c, i) => { const v = BigInt(c); if (!v) return; const k = n - i, mag = nfAbs(v), mono = (k ? a + (k > 1 ? `^{${k}}` : '') : '') + (i ? b + (i > 1 ? `^{${i}}` : '') : '');
+    s += (v < 0n ? (s ? ' - ' : '-') : (s ? ' + ' : '')) + (mag === 1n && mono ? '' : String(mag)) + mono; });
+  return s || '0'; }
+function nfQFormTex(co, a, b) { // a form with rational coefficients (strings): over a common denominator
+  const fr = co.map(nfFrac); let den = 1n; for (const [, d] of fr) den = den * d / nfGcd(den, d); const num = nfFormTex(fr.map(([n, d]) => String(n * (den / d))), a, b);
+  return den === 1n ? num : `\\tfrac{1}{${den}}\\big(${num}\\big)`; }
+const nfOrd = k => k === 3 ? 'cube' : `${k}th power`;
+const nfPow = (b, k) => k === 1 ? b : `${b}^{${k}}`;
+function nfNames(R) { const P = S.P, sh = R.sh, used = new Set(P.vars), x = DE.varTex(P.vars[sh.xi]), y = DE.varTex(P.vars[sh.yi]);
+  const pick = c => c.find(n => !used.has(n) && !used.has(n.toLowerCase()) && !used.has(n.toUpperCase())) || c[0];
+  const plain = sh.den === 1n && sh.off === 0n; return { x, y, X: plain ? x : pick(['X', 'T', 'Z']), W: sh.q === 1 ? y : pick(['W', 'V', 'Z']), plain }; }
+const nfSigned = (v, lead) => (v < 0n ? (lead ? '-' : ' - ') : (lead ? '' : ' + ')) + nfAbs(v);
+function nfReduced(R) { // the opening lines: from the equation as analyzed to X^2 + D = M W^p
+  const sh = R.sh, N = nfNames(R), D = sh.D, M = sh.M, p = sh.p, s = [];
+  const core = `${N.X}^2 ${nfSigned(D)} = ${M === 1n ? '' : M === -1n ? '-' : M + '\\,'}${N.W}^{${p}}`;
+  if (!N.plain) { const mult = sh.den === sh.A ? sh.A : 4n * sh.A, lin = `${sh.den === 1n ? '' : sh.den}${N.x}${sh.off ? nfSigned(sh.off) : ''}`;
+    s.push(`${mult === 1n ? 'Complete the square' : `Multiply the equation by $${mult}$ and complete the square`}: with $${N.X} = ${lin}$ it becomes $${core}$${sh.q > 1 ? `, where $${N.W} = ${N.y}^{${sh.q}}$ (the exponent $${sh.n}$ is divisible by $${p}$)` : ''}.`); }
+  else if (sh.q > 1) s.push(`The exponent $${sh.n}$ is divisible by $${p}$: put $${N.W} = ${N.y}^{${sh.q}}$, so that $${core}$.`);
+  return { text: s.join(' '), core, N };
+}
+function nfShort(R) { const o = R.out, split = o[0] === 'split', sh = R.sh;
+  return split ? `Proven complete list, computed by the Analyzer: the equation factors over the integers into two factors whose common divisors are bounded, which leaves ${o[6].length} equation${o[6].length === 1 ? '' : 's'} of the form $a_2V^{${sh.p}} - a_1U^{${sh.p}} = ${2n * BigInt(o[4])}$, all solved. Every solution was then verified by substitution.`
+    : `Proven complete list, computed by the Analyzer by descent in the ring of integers of $\\mathbb{Q}(${nfSq(o[4])})$: the equation factors there, the class group and the units leave finitely many cases, and each case is a Thue equation of degree ${sh.p}. Every solution was then verified by substitution.`; }
+function nfProofHtml(R) {
+  const o = R.out, sh = R.sh, split = o[0] === 'split', p = sh.p, red = nfReduced(R), N = red.N, P = S.P, html = [];
+  const para = t => html.push(rich(t)), D = sh.D, M = sh.M, MW = `${M === 1n ? '' : M === -1n ? '-' : M + '\\,'}${N.W}^{${p}}`;
+  const how = { thue: 'PARI <code>thue</code>', factoring: 'factoring', content: 'no solution: a common factor of the left side does not divide the right side' };
+  const ptsTex = list => list.length ? tex(list.map(q => `(${q[0]}, ${q[1]})`).join(',\\ ')) : '';
+  const big = co => co.some(c => String(c).replace('-', '').length > 9);
+  let anyRed = false; const CAP = 40;
+  const eqCell = (c, F, m, Fr, a, b) => { const useR = Fr && big(F) && !big(Fr); if (useR) anyRed = true; const f = useR ? Fr : F; return big(f) ? `a form with coefficients of up to ${Math.max(...f.map(x => String(x).replace('-', '').length))} digits ${tex('= ' + m)}` : tex(`${nfFormTex(f, a, b)} = ${m}`) + (useR ? ' *' : ''); };
+  const table = (head, rows, total) => html.push(`<div class="tablewrap"><table class="rt"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${total > rows.length ? `<p class="note">${total - rows.length} more cases are not shown; none of the solutions come from them unless listed in the conclusion.</p>` : ''}${anyRed ? `<p class="note">* shown after a change of variables $(a, b) \\mapsto (ta + ub, va + wb)$ with $tw - uv = \\pm 1$ that makes the coefficients small; the solutions $(a, b)$ are in the original variables.</p>`.replace(/\$(.+?)\$/g, (m0, t) => tex(t)) : ''}`);
+  if (red.text) para(red.text);
+  let nCases = 0, nThue = 0, usedGamma = false;
+  if (split) {
+    const s = BigInt(o[4]), prs = o[5], cases = o[6]; nCases = cases.length; nThue = cases.filter(c => c[3] === 'thue').length;
+    para(`**1. Factoring.** Here $${-D} = ${s}^2$ is a square, so the left side factors over the integers: $(${N.X} - ${s})(${N.X} + ${s}) = ${MW}$.`);
+    const li = prs.map(([q, , opts]) => `<li>${rich(`$${q}$: the exponents $(e, e')$ of $${q}$ in $(a_1, a_2)$ are ${opts.map(e => `$(${e[0]}, ${e[1]})$`).join(', ')}${(2n * s) % BigInt(q) ? ` ($${q}$ does not divide $${2n * s}$, so it divides only one of the factors)` : opts.length < p ? ` (the factors differ by $${2n * s}$, so one of the two exponents is at most ${nfVal(2n * s, BigInt(q))})` : ''}.`).replace(/^<p>|<\/p>$/g, '')}</li>`).join('');
+    para(`**2. Common factors.** A prime dividing both factors divides their difference $${2n * s}$. For every other prime, the whole power of it in $${MW}$ sits in one factor. So $${N.X} - ${s} = a_1 U^{${p}}$ and $${N.X} + ${s} = a_2 V^{${p}}$ with integers $U, V$ and positive integers $a_1, a_2$ free of ${nfOrd(p)}s (signs are absorbed, since $${p}$ is odd), built from the primes dividing $${nfAbs(2n * s * M)}$: the exponents of each such prime in $a_1$ and $a_2$ add up to ${nfAbs(M) === 1n ? `a multiple of $${p}$` : `its exponent in $${M}$, modulo $${p}$`}.`);
+    html.push(`<ul class="steps">${li}</ul>`);
+    para(`**3. One equation per case.** Subtracting, $a_2 V^{${p}} - a_1 U^{${p}} = ${2n * s}$ (shown with common factors divided out). A form that is irreducible is a Thue equation, solved by PARI/GP; one that factors is solved by setting each factor equal to a divisor of the right side.`);
+    table([tex('(a_1, a_2)'), 'equation', 'solved by', tex('(U, V)'), tex(`(${N.X}, ${N.W})`)], cases.slice(0, CAP).map(c => [tex(`(${c[0][0]}, ${c[0][1]})`), (big(c[1]) ? eqCell(c, c[1], c[2], c[6], 'U', 'V') : tex(`${c[1][p] === '1' ? '' : c[1][p]}V^{${p}} - ${c[1][0] === '-1' ? '' : String(-BigInt(c[1][0]))}U^{${p}} = ${c[2]}`)), how[c[3]], ptsTex(c[4]), ptsTex(c[5])]), cases.length);
+  } else {
+    const d0 = o[4], s = BigInt(o[5]), [h, cyc, gens] = o[6], U = o[7], prs = o[8], cases = o[9], sq = nfSq(d0), th = s === 1n ? sq : `${s}${sq}`, d0n = BigInt(d0);
+    const m4 = ((d0n % 4n) + 4n) % 4n === 1n, ring = d0 === '-1' ? '\\mathbb{Z}[i]' : m4 ? `\\mathbb{Z}\\big[\\tfrac{1 + ${sq}}{2}\\big]` : `\\mathbb{Z}[${sq}]`;
+    const full = cases.filter(c => c[3] !== 'noclass'), dead = cases.length - full.length; nCases = full.length; nThue = full.filter(c => c[10] === 'thue').length;
+    const nA = prs.reduce((a, q) => a * q[3].length, 1), trivA = nA === 1 && prs.every(q => q[3][0].every(e => e === '0'));
+    para(`**1. Factoring in a ring of integers.** ${s > 1n ? `Since $${-D} = ${s}^2 \\cdot ${d0n < 0n ? `(${d0})` : d0}$, work` : 'Work'} in the field $K = \\mathbb{Q}(${sq})$, whose ring of integers is $\\mathcal{O} = ${ring}$. There the equation reads $(${N.X} + ${th})(${N.X} - ${th}) = ${MW}$.`);
+    const Sl = prs.map(q => q[0]).join(', ');
+    para(`**2. Which prime ideals can divide both factors.** A prime ideal dividing both factors divides their difference $${2n * s}${sq}$, so it lies above a prime number dividing $${nfAbs(2n * D)}$. For any other prime ideal $\\mathfrak{p}$, one of the factors is prime to $\\mathfrak{p}$ and the other carries the whole power of $\\mathfrak{p}$ in $(${MW})$. Conjugation exchanges the two factors, so the exponents of $\\mathfrak{p}$ and of its conjugate $\\bar{\\mathfrak{p}}$ in the ideal $(${N.X} + ${th})$ add up to the exponent of $\\mathfrak{p}$ in $(${MW})$. So every exponent in $(${N.X} + ${th})$ is a multiple of $${p}$, except possibly at the primes above $${Sl}$:`);
+    let blocked = null;
+    html.push(`<ul class="steps">${prs.map(([q, ty, gen, opts]) => { let t;
+      if (ty === 'ramified') t = `$${q}$ ramifies, $(${q}) = \\mathfrak{p}_{${q}}^2$${gen[0] ? ` with $\\mathfrak{p}_{${q}} = (${q},\\ ${nfEl(gen[0], d0)})$` : ''}: twice the exponent of $\\mathfrak{p}_{${q}}$ equals the exponent of $\\mathfrak{p}_{${q}}$ in $(${MW})$, so it is $\\equiv ${opts[0][0]} \\pmod{${p}}$.`;
+      else if (ty === 'inert') { if (!opts.length) { blocked = q; t = `$${q}$ is inert (it stays prime in $\\mathcal{O}$) and divides $${M}$ but not $${2n * D}$: the prime ideal $(${q})$ would divide one factor, hence its conjugate, the other factor, and so their difference. That is impossible.`; } else t = `$${q}$ is inert (it stays prime in $\\mathcal{O}$): the exponent of $(${q})$ is the same in both factors, so it is $\\equiv ${opts[0][0]} \\pmod{${p}}$.`; }
+      else t = `$${q}$ splits, $(${q}) = \\mathfrak{p}_{${q}}\\bar{\\mathfrak{p}}_{${q}}$ with $\\mathfrak{p}_{${q}} = (${q},\\ ${nfEl(gen[0], d0)})$: modulo $${p}$, the exponents $(e, \\bar{e})$ of $\\mathfrak{p}_{${q}}, \\bar{\\mathfrak{p}}_{${q}}$ are ${opts.map(e => `$(${e[0]}, ${e[1]})$`).join(', ')}${(2n * D) % BigInt(q) ? ` ($${q}$ does not divide $${nfAbs(2n * D)}$, so one of them is 0)` : opts.length < p ? ` (the two factors differ by $${2n * s}${sq}$, so one of the two exponents is at most ${nfVal(2n * s, BigInt(q))})` : ''}.`;
+      return `<li>${rich(t).replace(/^<p>|<\/p>$/g, '')}</li>`; }).join('')}</ul>`);
+    if (blocked) { para(`So there is no solution.`); }
+    else {
+      para(trivA ? `Hence $(${N.X} + ${th}) = \\mathfrak{b}^{${p}}$ for an ideal $\\mathfrak{b}$ of $\\mathcal{O}$.` : `Hence $(${N.X} + ${th}) = \\mathfrak{a}\\,\\mathfrak{b}^{${p}}$, where $\\mathfrak{b}$ is an ideal of $\\mathcal{O}$ and $\\mathfrak{a}$ is the product of the prime ideals above, each with one of the listed exponents taken in $[0, ${p - 1}]$: ${nA === 1 ? 'one ideal' : nA + ' ideals'} $\\mathfrak{a}$.`);
+      const hN = Number(h), grp = cyc.length > 1 ? ` (isomorphic to $${cyc.map(c => `C_{${c}}`).join(' \\times ')}$)` : '', pDiv = hN % p === 0, anyC = full.some(c => c[3][0] !== '1');
+      let t3 = `**3. The class group.** `;
+      if (hN === 1) t3 += `$K$ has class number 1: every ideal of $\\mathcal{O}$ is principal. So $\\mathfrak{b} = (\\beta)$${trivA ? '' : ' and $\\mathfrak{a} = (\\gamma)$'} with $\\beta${trivA ? '' : ', \\gamma'} \\in \\mathcal{O}$.`;
+      else { t3 += `The class group of $K$ has order $h = ${h}$${grp}${gens.length ? `, generated by the class${gens.length > 1 ? 'es' : ''} of ${gens.map(g => `$${nfIdealTex(g, d0)}$`).join(', ')}` : ''}. `;
+        t3 += pDiv ? `Since $${p}$ divides $h$, the ideal $\\mathfrak{b}$ need not be principal: its class $c$ only has to satisfy $c^{${p}} = [\\mathfrak{a}]^{-1}$, which has ${p} solutions for some $\\mathfrak{a}$ and none for others. ` : (trivA ? `Since $${p}$ does not divide $h$ and $\\mathfrak{b}^{${p}}$ is principal, $\\mathfrak{b}$ itself is principal: $\\mathfrak{b} = (\\beta)$ with $\\beta \\in \\mathcal{O}$.` : `Since $${p}$ does not divide $h$, the class of $\\mathfrak{b}$ is determined by that of $\\mathfrak{a}$: it is the unique class $c$ with $c^{${p}} = [\\mathfrak{a}]^{-1}$. `);
+        if (pDiv || !trivA) t3 += `For each possible class, fix an ideal $\\mathfrak{c}$ in the inverse class. Then $\\mathfrak{b}\\mathfrak{c} = (\\beta)$ with $\\beta \\in \\mathfrak{c}$, and $\\mathfrak{a}\\,\\mathfrak{c}^{-${p}} = (\\gamma)$ is principal, so $(${N.X} + ${th}) = (\\gamma\\beta^{${p}})$.${dead ? ` For ${dead} of the ${nA} ideals $\\mathfrak{a}$ there is no such class, and they give no solution.` : ''}`; }
+      para(t3);
+      let t4 = `**4. The units.** `;
+      if (U[0] === 'real') { const eps = nfElTex(U[1], d0); t4 += `$K$ is a real field: the units of $\\mathcal{O}$ are $\\pm\\varepsilon^k$, with fundamental unit ${eps ? `$\\varepsilon = ${eps}$` : `$\\varepsilon$ (too long to print; $\\log \\varepsilon \\approx ${Number(U[2]).toFixed(3)}$)`}. Since $-1$ and $\\varepsilon^{${p}}$ are ${nfOrd(p)}s, a unit matters only through $\\varepsilon^j$ with $0 \\le j < ${p}$. So $${N.X} + ${th} = \\varepsilon^j\\,${trivA && hN === 1 ? '' : '\\gamma\\,'}\\beta^{${p}}$.`; }
+      else if (U[0] === 'roots') t4 += `The units of $\\mathcal{O}$ are the ${U[2] === '6' ? 'sixth' : U[2] + 'th'} roots of unity. Modulo ${nfOrd(p)}s they are $\\zeta^j$, $0 \\le j < ${p}$, with $\\zeta = ${nfEl(U[1], d0)}$. So $${N.X} + ${th} = \\zeta^j\\,${trivA && hN === 1 ? '' : '\\gamma\\,'}\\beta^{${p}}$.`;
+      else t4 += `The units of $\\mathcal{O}$ are ${U[2] === '4' ? '$\\pm 1, \\pm i$' : U[2] === '6' ? 'the sixth roots of unity' : '$\\pm 1$'}, each of them a ${nfOrd(p)}, so a unit can be absorbed into $\\beta$. So $${N.X} + ${th} = ${trivA && hN === 1 ? '' : '\\gamma\\,'}\\beta^{${p}}$.`;
+      para(t4);
+      const showA = !trivA, showC = anyC, showG = full.some(c => !(c[4][0] === '1' && c[4][1] === '0')), showU = U[0] !== 'trivial';
+      const solvedBy = `An irreducible form makes this a Thue equation, solved completely by PARI/GP; a form that factors is solved by setting each factor equal to a divisor of the right side.`;
+      if (full.length === 1 && !showA && !showC && !showG && !showU) { const c = full[0], w2 = nfEl(c[7], d0), one = /^[^+\- ]+$/.test(w2) && !/tfrac/.test(w2);
+        para(`**5. Comparing coefficients.** Write $\\beta = a + b${one ? w2 : `\\cdot ${w2}`}$ with integers $a, b$, and expand $\\beta^{${p}}$. Its coefficient of $${sq}$ must be $${s}$${c[10] === 'content' ? '' : `, and $${N.X}$ is the rest: $${N.X} = ${c[14] ? nfQFormTex(c[14], 'a', 'b') : '\\dots'}$`}. After clearing denominators and common factors, the first condition is $$${nfFormTex(c[8], 'a', 'b')} = ${c[9]}.$$ ${c[10] === 'content' ? `The left side is always divisible by $${c[8].map(BigInt).reduce((g, x) => nfGcd(g, x), 0n)}$ and the right side is not, so there is no solution.` : c[10] === 'thue' ? `The left side is an irreducible form of degree $${p}$, so this is a Thue equation; PARI/GP's <code>thue</code> finds every solution: ${c[11].length ? `$(a, b) = ${c[11].map(q => `(${q[0]}, ${q[1]})`).join(',\\ ')}$` : 'there is none'}.` : `The left side factors, so each factor is a divisor of $${c[9]}$, which leaves finitely many cases: ${c[11].length ? `$(a, b) = ${c[11].map(q => `(${q[0]}, ${q[1]})`).join(',\\ ')}$` : 'none of them has a solution'}.`}`.replace(/<code>thue<\/code>/, '`thue`'));
+      } else {
+        para(`**5. Comparing coefficients.** Write $\\beta = a\\,\\omega_1 + b\\,\\omega_2$ with integers $a, b$, where $\\omega_1, \\omega_2$ is a basis of ${anyC ? '$\\mathfrak{c}$ (of $\\mathcal{O}$ when $\\mathfrak{c} = (1)$)' : `$\\mathcal{O}$: $\\omega_1 = 1$, $\\omega_2 = ${nfEl(full.length ? full[0][7] : ['0', '1'], d0)}$`}. On the left the coefficient of $${sq}$ is $${s}$; on the right it is a form of degree $${p}$ in $a, b$. So each case is one equation $F(a, b) = m$ (denominators cleared, common factors divided out), and $${N.X}$ is the other coefficient. ${solvedBy}`);
+        const head = [...(showA ? [tex('\\mathfrak{a}')] : []), ...(showC ? [tex('\\mathfrak{c}'), tex('(\\omega_1, \\omega_2)')] : []), ...(showG ? [tex('\\gamma')] : []), ...(showU ? [tex('j')] : []), 'equation', 'solved by', tex('(a, b)'), tex(`(${N.X}, ${N.W})`)];
+        table(head, full.slice(0, CAP).map(c => [...(showA ? [tex(nfIdealTex(c[1], d0))] : []), ...(showC ? [tex(nfIdealTex(c[3], d0)), tex(`(${nfEl(c[6], d0)},\\ ${nfEl(c[7], d0)})`)] : []), ...(showG ? [tex(nfEl(c[4], d0))] : []), ...(showU ? [c[5]] : []), eqCell(c, c[8], c[9], c[13], 'a', 'b'), how[c[10]], ptsTex(c[11]), ptsTex(c[12])]), full.length);
+      }
+      usedGamma = showG;
+    }
+  }
+  // conclusion, in the letters of the equation
+  const back = R.back || [], lost = back.filter(b => !b.pts.length), stepNo = split ? 4 : 6, sols = R.sols || [], cons = R.n !== sols.length;
+  let end = `**${stepNo}. Conclusion.** `;
+  if (!back.length) end += `No case has a solution, so the equation has none.`;
+  else { end += `The cases give $(${N.X}, ${N.W}) = ${back.map(b => `(${b.X}, ${b.W})`).join(',\\ ')}$.`;
+    if (!N.plain || sh.q > 1) end += ` Going back to $${N.x}$ and $${N.y}$${!N.plain ? ` ($${N.x} = (${N.X}${sh.off ? nfSigned(-sh.off) : ''})/${sh.den}$ must be an integer)` : ''}${sh.q > 1 ? ` ($${N.W}$ must be ${sh.q === 2 ? 'a square' : sh.q === 3 ? 'a cube' : 'a ' + nfOrd(sh.q)})` : ''}: ${lost.length ? `${lost.length} of them ${lost.length === 1 ? 'does' : 'do'} not qualify` : 'all of them qualify'}.`;
+    end += sols.length ? ` So the solutions${cons ? ' that meet the constraints' : ''} are exactly $(${DE.varTex(P.vars[0])}, ${DE.varTex(P.vars[1])}) = ${sols.map(v => `(${v[0]}, ${v[1]})`).join(',\\ ')}$.` : ` So there is no solution${cons ? ' that meets the constraints' : ''}.`; }
+  para(end);
+  const took = R.ms ? ` It took ${R.ms < 950 ? Math.round(R.ms) + ' ms' : (R.ms / 1000).toFixed(1) + ' s'}.` : '';
+  html.push(`<p class="note">${split ? '' : 'The class group, its generators and the units come from PARI/GP (<code>bnfinit</code>, certified by <code>bnfcertify</code>, so nothing here assumes GRH)' + (usedGamma ? '; each generator &gamma; was checked by recomputing the ideal it generates. ' : '. ')}${nThue ? `The ${nThue === 1 ? 'Thue equation was' : nThue + ' Thue equations were'} solved by <code>thue</code> with certified data (Baker's bounds, then lattice reduction: Bilu–Hanrot). ` : ''}PARI/GP ran in your browser. Every solution was verified by substitution.${took}</p>`);
+  return html.join('');
+}
+const nfTabName = R => R.out && R.out[0] === 'split' ? 'Factoring over the integers' : R.out ? `Ring of integers of ${tex(`\\mathbb{Q}(${nfSq(R.out[4])})`)}` : 'Ring of integers';
+function nfCard() { // states that are not a proof
+  const R = S.nf; if (!R || R.state === 'run' || R.state === 'done') return '';
+  const card = (title, b, label, text, html = '') => `<div class="card"><h4>${title} ${badge(b, label)}</h4><p>${richInline(text)}${html ? ' ' + html : ''}</p></div>`;
+  const more = S.rtLong ? '' : '<button class="am-btn" id="rtMore2">Keep going (up to 5 minutes)</button>', main = R.role === 'main', what = main ? 'so nothing is claimed from it' : 'so the answer above rests on the other method alone';
+  const siteLink = (() => { const h = S.ran && encodeProblem(S.ran); return h ? `<a href="https://affinemess.com/diophantine-analyzer.html#${h}" target="_blank" rel="noopener">Open this equation on affinemess.com &#8599;</a>` : ''; })();
+  if (R.state === 'nopari') return main ? card('Descent in a quadratic field: needs PARI/GP', 'partial', 'not run', 'The Analyzer can solve this equation completely by factoring it in a quadratic field (class group, units, then Thue equations), with PARI/GP compiled for the browser. This copy runs inside claude.ai, which does not let it load PARI, so nothing was proven. On affinemess.com it is solved automatically.', siteLink) : card('Descent in a quadratic field', 'partial', 'not run', 'Not available: a second proof, by factoring in a quadratic field, needs PARI/GP, which this copy inside claude.ai cannot load. On affinemess.com it is shown beside the first.');
+  if (R.state === 'timeout') return card(`Descent in a quadratic field: too hard in ${rtSec(R.budget)}`, 'partial', 'out of time', `The method is complete, but PARI/GP did not finish the class group, the units and the Thue equations within the ${rtSec(R.budget)} allowed, ${what}.${S.rtLong ? ' This equation is too hard for the browser in a reasonable time.' : ''}`, more);
+  if (R.state === 'toomany') return card('Descent in a quadratic field: too many cases', 'partial', 'not run', `Factoring this equation in a quadratic field leaves more than 400 cases (many primes split), ${what}.`);
+  if (R.state === 'conflict') return card('Two methods disagree', 'partial', 'check failed', 'The descent in a quadratic field and the other method returned different lists of solutions. One of them is wrong, so no complete list is claimed. Please report this equation.');
+  return card('Descent in a quadratic field: no result', 'partial', 'not used', `The descent stopped without a result that could be trusted (${String(R.err || 'unknown').slice(0, 200).replace(/[$\`*]/g, '')}), ${what}.`);
+}
+document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('[data-ptab]'); if (b) { S.proofTab = +b.dataset.ptab; renderChecks(); } });
+
 /* ---------------- pipeline ---------------- */
 function run() {
   save(); S.ranLines = S.lines.join('\n'); S.dirty = false; syncGo();
@@ -865,8 +1056,8 @@ function run() {
   const lines = S.lines.filter(l => l.trim());
   const P = DE.buildProblem(lines, { domain: S.domain, constraints: S.cons });
   S.P = P; S.res = {}; S.claude = null; S.idLog = []; S.runId++; jobs.cancel(); S.X = null;
-  if (S.rt && S.rt.state === 'run') pariStop('a new analysis started'); // a runtime Thue computation of the previous problem
-  if (S.rtLong && S.rtLongFor !== S.lines.join('\n') + S.domain) S.rtLong = false; S.rtLongFor = S.lines.join('\n') + S.domain; S.rt = null; S.rtWait = false;
+  if ((S.rt && S.rt.state === 'run') || (S.nf && S.nf.state === 'run')) pariStop('a new analysis started'); // a runtime computation of the previous problem
+  if (S.rtLong && S.rtLongFor !== S.lines.join('\n') + S.domain) S.rtLong = false; S.rtLongFor = S.lines.join('\n') + S.domain; S.rt = null; S.rtWait = false; S.nf = null; S.nfWait = false; S.proofTab = 0;
   if (P.expo) { runExpo(P.expo); return; } // variables in exponents: a separate pipeline
   if (!P.ok) { S.cls = null; renderAll(); plotSetup(); return; }
   S.cls = DE.classify(P);
@@ -891,6 +1082,7 @@ function run() {
   S.fib = null; S.fibPending = false; try { const fs = DE.fibrationShape(Pn); if (fs && fs.applicable) S.fibPending = true; else if (fs) S.fib = fs; } catch (e) { console.warn('fibration', e); }
   try { quickSolvers(); } catch (e) { console.warn('quick solver', e); }
   S.rtWait = Pn.domain === 'Z' && Pn.eqs.length === 1 && Pn.vars.length === 2 && S.cls.fam.some(f => f.id === 'thue' || f.id === 'mordell'); // the runtime solver may still come (for __dio.state)
+  S.nfWait = Pn.domain === 'Z' && !!DE.qdShape(Pn); // the descent in a quadratic field may still come
   try { identityVerdict(); } catch (e) { console.warn('identity verdict', e); }
   freeDemote();
   S.res.known = knownData();
@@ -920,6 +1112,7 @@ function run() {
           if (P2 && P2.vars.length === P.vars.length && cubicEligible(P2)) { let out = null; try { out = await jobs.run('cubic', P2, { ms: 3000 }); } catch (e) { if (e.message === 'cancelled') throw e; }
             if (id !== S.runId) return; if (out) { powCubicApply(P, P2, g, out); renderAll(); } } } }
       try { await rtRun(P, id); } finally { if (id === S.runId) S.rtWait = false; } if (id !== S.runId) return; // Thue and Mordell equations: PARI/GP at run time
+      try { await nfRun(P, id); } finally { if (id === S.runId) S.nfWait = false; } if (id !== S.runId) return; // descent in a quadratic field (a proof of its own, or a second proof)
       if (P.eqs.length === 1 && ['Z', 'Q'].includes(P.domain) && !(S.res.complete && S.res.complete.final)) { // proof rules for one equation: only when the Analyzer's own methods (descent, the tables) did not settle it
         const C = S.res.complete || {}; try { ruleApply(P, C); } catch (e) { console.warn('proof rules', e); } if (Object.keys(C).length) S.res.complete = C; renderAll(); }
       if (S.bmJob && S.bm) { // the smallest positive solution of a/(b+c) + b/(c+a) + c/(a+b) = N, computed exactly
@@ -996,7 +1189,7 @@ function run() {
         const known = new Set(cu.points.filter(q => q.user).map(q => q.user.join(','))); const extra = S.res.search.solutions.filter(v => !known.has(v.join(',')));
         if (extra.length) { const out = await jobs.run('cubic', P, { ms: 1500, extra: extra.slice(0, 40), db: S.ec && S.ec.status === 'hit' ? { key: S.ec.key, row: S.ec.row } : undefined }); if (id !== S.runId) return; if (out && out.points) { S.res.cubic = out; cubicApply(P); renderAll(); plotFit(); } }
       }
-    } catch (e) { if (e.message !== 'cancelled') { S.res.jobError = e.message; S.res.searching = false; S.rtWait = false; renderAll(); } }
+    } catch (e) { if (e.message !== 'cancelled') { S.res.jobError = e.message; S.res.searching = false; S.rtWait = false; S.nfWait = false; renderAll(); } }
   })().then(() => fibJob(id)).catch(e => console.warn('fibration', e));
 }
 const rationalTuple = vals => vals.map(v => DE.rParse(v));
@@ -3227,12 +3420,13 @@ function congruentCard() {
 }
 
 /* ---------------- verdict ---------------- */
-function verdict() { const v = verdict1(); const C0 = S.res && S.res.complete;
+function verdict() { let v = verdict1(); const C0 = S.res && S.res.complete;
+  if (v && S.nf && S.nf.state === 'conflict') v = { b: 'partial', t: 'Two of the Analyzer\'s methods disagree about this equation, so no complete list is claimed.', cert: '', basis: 'searched' };
   if (v && !v.basis && C0 && C0.final && C0.basis && ['none', 'complete'].includes(v.b)) { v.basis = C0.basis; if (!v.relies) v.relies = C0.relies; } // a solver that rests on a cited theorem says so
   if (v && !v.basis) v.basis = basisOf(v);
   // the Analyzer's own table of Mordell curves is part of the Analyzer (Alon, 2026-12-10): proven by it, with the outside table as an extra check
   if (v && v.basis === 'verified' && settledB(v.b) && ((S.X && S.X.mres && S.X.mres.solutions) || (!S.X && C0 && (C0.final || C0.verdict === 'infinite') && /Sage table/.test(C0.src || '')))) { v.table = true; v.basisHow = 'its table of Mordell curves, computed in Sage'; }
-  if (v && v.basis === 'verified' && C0 && C0.final && (C0.rt || C0.lnDescent) && C0.basisHow && ['none', 'complete'].includes(v.b)) v.basisHow = C0.basisHow; if (v) v.reliesOn = v.basis === 'cited' || v.basis === 'conditional' ? reliesOf(v) : [];
+  if (v && v.basis === 'verified' && C0 && C0.final && (C0.rt || C0.lnDescent || C0.qd) && C0.basisHow && ['none', 'complete'].includes(v.b)) v.basisHow = C0.basisHow; if (v) v.reliesOn = v.basis === 'cited' || v.basis === 'conditional' ? reliesOf(v) : [];
   if (v && S.X && S.ran && S.ran.d === 'Q' && v.t && !/…$/.test(v.t)) { // variables in exponents are analyzed over Z: say so next to the verdict, and claim nothing more about Q
     const settled = v.b === 'complete' || v.b === 'none';
     if (settled && S.X.cop && S.X.cop.done && S.X.cop.qNote) { v.domainNote = S.X.cop.qNote; return v; } // coprime factors: the proof covers rational values of the variable
@@ -3292,7 +3486,7 @@ function verdict0() {
   { const gv = gfVerdict(); if (gv) return gv; }
   if (C && C.final && C.verdict === 'none') return { b: 'none', t: C.vtext || 'No solutions.', cert: C.cert || C.text };
   if (C && C.final && C.egypt) return { b: 'complete', t: C.vtext, cert: C.cert };
-  if (C && C.final && C.rt && C.verdict === 'complete') return { b: 'complete', t: `Complete: ${countText(groupInfo(allSolutions()))}.`, cert: C.cert }; // solved at run time (rtRun): ahead of a cited verdict
+  if (C && C.final && (C.rt || C.qd) && C.verdict === 'complete') return { b: 'complete', t: `Complete: ${countText(groupInfo(allSolutions()))}.`, cert: C.cert }; // solved at run time (rtRun): ahead of a cited verdict
   // A family or general solution is described before the denominators are applied: unless the solver worked out exactly which
   // members a denominator removes (C.denExact), say so (Dot, 2026-12-11: no description may claim an excluded member).
   const denHedge = t => P.exclusions.length && !C.denExact && !/denominator/i.test(t) ? t.replace(/\.\s*$/, '') + ' (except where a denominator vanishes).' : t;
@@ -3316,7 +3510,7 @@ function verdict0() {
   if (C && C.final) return { b: 'complete', t: `Complete: ${countText(groupInfo(allSolutions()))}.`, cert: C.cert };
   if (r.box && r.box.res) return { b: n ? 'complete' : 'none', t: n ? `Complete: ${countText(groupInfo(allSolutions()))}.` : 'No solutions.', cert: r.box.box.kind === 'sub' ? `Equation ${r.box.box.sub + 1} alone has finitely many solutions meeting the constraints (${r.box.box.subKind === 'order' ? '' : 'bounded region: '}${r.box.box.reason}): all ${r.box.box.subCount} of them were found, and those that also satisfy the other equation${P.eqs.length > 2 ? 's' : ''} are the solutions.` : r.box.box.kind === 'split' ? `Complete by splitting: ${r.box.box.reason}.` : r.box.box.kind === 'order' ? `Complete: ${r.box.box.reason}.` : `The region is bounded (${r.box.box.reason}); every point was checked exactly.` };
   if (known.notes.some(x => x.status === 'open') && !n) return { b: 'open', t: 'Open problem: no solution is known.', cert: '' };
-  if (r.solving) return { b: '', t: 'Solving exactly…' + (S.rt && S.rt.state === 'run' && S.rt.step ? ' ' + S.rt.step : ''), cert: '' };
+  if (r.solving) return { b: '', t: 'Solving exactly…' + (S.rt && S.rt.state === 'run' && S.rt.step ? ' ' + S.rt.step : S.nf && S.nf.state === 'run' && S.nf.step ? ' ' + S.nf.step : ''), cert: '' };
   if (r.searching) return { b: '', t: 'Searching…', cert: '' };
   { const sc = scaleFamily(n); if (sc) return sc; }
   { const dn = delaunayNagell(); if (dn) return dn; }
@@ -3517,6 +3711,8 @@ function restsRows(v) {
     if (r.local && !r.local.obstruction && r.local.checked && r.local.checked.length && !n) rows.push(['proven', 'Proven', 'No congruence rules a solution out.', `By the Analyzer: solvable modulo each of the ${new Set(r.local.checked).size} moduli tried (up to ${Math.max(...r.local.checked)}). This does not show that a solution exists.`]);
     if (!r.searching && !r.solving) rows.push(['unknown', 'Not known', v.b === 'finite' ? 'The complete list of solutions.' : n ? 'Whether these are all the solutions.' : 'Whether a solution exists.', fin ? 'The theory says there are finitely many, but it gives no list.' : v.b === 'open' ? 'This is an open problem.' : 'Neither a proof nor a complete method is in hand here.']);
   }
+  if (!X && S.nf && S.nf.state === 'done' && S.nf.role === 'second' && settledB(v.b)) rows.push(['proven', 'Proven', 'A second proof gives the same list.', `By the Analyzer: ${S.nf.out[0] === 'split' ? 'factoring over the integers' : 'descent in the ring of integers of ' + tex(`\\mathbb{Q}(${nfSq(S.nf.out[4])})`)} (class group, units and Thue equations in PARI/GP, unconditional). Both arguments are under How it was obtained.`]);
+  if (!X && S.nf && S.nf.state === 'done' && S.nf.role === 'upgrade' && S.nf.other.relies.length && settledB(v.b)) rows.push(['cited', 'Cited', 'The literature has the same answer.', S.nf.other.relies.map(x => stripP(rich(x))).join('; ') + '.']);
   for (const nt of notes) rows.push(['cited', 'Cited', 'From the literature on this equation', noteHtml(nt)]);
   return rows;
 }
@@ -3861,7 +4057,7 @@ function cubicCard() {
   const dsc = c.descent && c.descent.rank != null ? c.descent : null;
   if (dsc) h += descentTex(dsc);
   else if (c.descent && c.descent.undecided) h += `<p class="note">A 2-isogeny descent was tried (the curve has a point of order 2) but did not settle the rank: for ${T('d = ' + c.descent.undecided)} the quartic ${T('N^2 = dM^4 + \\dots')} has neither a small point nor a local obstruction (an element of the Selmer group that may come from Sha). Sage's ${T('\\texttt{E.rank()}')} below goes further.</p>`;
-  return `<div class="card" data-x="elliptic"><h4>Elliptic curve ${dsc ? badge(dsc.rank ? 'infinite' : 'complete', `rank ${dsc.rank}`) : dbu ? badge(dbu.rank ? 'infinite' : 'complete', `rank ${dbu.rank} (cited)`) : c.rankLB ? badge('infinite', r > 1 ? `rank ≥ ${r}?` : 'rank ≥ 1') : badge('partial', 'elliptic curve')}</h4>${h}<ul class="refs">${['silverman', 'mazur77', 'cremona', 'lmfdb'].map(refItem).join('')}</ul></div>`;
+  return `<div class="card" data-x="elliptic"><h4>Elliptic curve ${dsc ? badge(dsc.rank ? 'infinite' : 'complete', `rank ${dsc.rank}`) : dbu ? badge(dbu.rank ? 'infinite' : 'complete', `rank ${dbu.rank} (cited)`) : c.rankLB ? `<span class="badge infinite">rank ${tex('\\ge ' + (r > 1 ? r : 1))}${r > 1 ? '?' : ''}</span>` : badge('partial', 'elliptic curve')}</h4>${h}<ul class="refs">${['silverman', 'mazur77', 'cremona', 'lmfdb'].map(refItem).join('')}</ul></div>`;
 }
 // what is known about this very equation (a split into cases, a famous equation), as cards for How it was obtained
 function eqCards() {
@@ -3887,6 +4083,7 @@ function renderChecks() {
   { const cc = congruentCard(); if (cc) items.push(cc); }
   { const rc = ruleCard(); if (rc) items.push(rc); }
   { const tc = rtCard(); if (tc) items.push(tc); }
+  { const nc = nfCard(); if (nc) items.push(nc); }
   { let fc = ''; try { fc = fibCard(); } catch (e) { console.warn('fibration card', e); } if (fc) items.push(fc); }
   if (r.bqTimeout) items.push(`<div class="card"><h4>Exact solver: out of time ${badge('partial', S.searchSec + ' s')}</h4><p>This equation has a complete method, but it stopped after ${S.searchSec} seconds while computing ${esc(r.bqTimeout)}. ${S.searchSec < 60 ? 'More time is offered under What you can do next.' : 'Larger time limits are not offered; the search still looks for solutions.'}</p></div>`);
   const settled = !!(C && C.final && S.cls.fam.some(f => f.settles)); // a theorem settles it: congruences add nothing
@@ -3903,6 +4100,14 @@ function renderChecks() {
   const arg = v.cert || (C && C.param && C.cert) || '';
   const o = r.local && r.local.obstruction, famArg = (S.famous || []).some(m => arg.startsWith(m.f.name));
   const argStep = arg && !famArg && !(!settledV && r.search && coverText(r.search) && arg.startsWith(coverText(r.search))) ? [{ title: settledV ? 'The argument' : 'Where this stands', out: settledV ? (v.basis === 'cited' ? 'cited proof' : v.basis === 'conditional' ? 'conditional' : 'proof') : '', body: rich(arg) }] : [];
+  { const N = S.nf; // the descent in a quadratic field: the argument itself, or one of two proofs shown as tabs
+    if (N && N.state === 'done' && N.role === 'main') argStep.splice(0, argStep.length, { title: 'The argument', out: 'proof', body: nfProofHtml(N) });
+    else if (N && (N.state === 'done' || N.state === 'run') && N.role !== 'main') {
+      const first = N.role === 'upgrade' ? { name: 'From the literature', out: 'cited', body: rich(N.other.cert || 'The answer is in the literature.') + (N.other.relies.length ? `<p class="note">Relies on ${N.other.relies.map(x => stripP(rich(x))).join('; ')}.</p>` : '') } : { name: v.table ? 'Elliptic curve: rank and integral points' : C && C.rt ? 'Binary cubic forms' : S.ec && S.ec.status === 'hit' ? 'Elliptic curve' : 'First proof', body: arg ? rich(arg) : '<p>See the steps below.</p>' };
+      const second = N.state === 'done' ? { name: nfTabName(N), body: nfProofHtml(N) } : { name: 'Ring of integers', body: `<p class="note">A second proof, by factoring in a quadratic field, is being computed: ${esc(N.step)}.</p>`, wait: true };
+      const tabs = N.role === 'upgrade' && N.state === 'done' ? [second, first] : [first, second], at = Math.min(S.proofTab || 0, 1);
+      argStep.splice(0, argStep.length, { title: N.state === 'done' ? (N.role === 'upgrade' ? 'The argument: a proof and a citation' : 'The argument: two proofs') : 'The argument', out: N.state === 'done' ? (N.role === 'upgrade' ? 'proof, and a citation' : 'two proofs agree') : 'proof', x: 'proofs',
+        body: `<p>${N.state === 'done' ? (N.role === 'upgrade' ? 'The Analyzer proved the answer itself; the literature has it too.' : 'Two independent proofs give the same list of solutions. Choose which to read.') : 'A second proof is on its way.'}</p><div class="ptabs"><span class="am-seg" role="tablist">${tabs.map((t, i) => `<button class="am-btn${i === at ? ' is-on' : ''}" role="tab" aria-selected="${i === at}" data-ptab="${i}">${t.name}${t.wait ? ' …' : ''}</button>`).join('')}</span></div><div class="ptab" role="tabpanel">${tabs[at].body}</div>` }); } }
   const cards = (o && arg && new RegExp('modulo ' + o.m + '\\b').test(arg) ? items.filter(h => !/<h4>Local obstruction/.test(h)) : items).map(cardToStep);
   const steps = [readStep(P), kindStep(), ...argStep, ...cards.filter(c => !c.unused)], unused = cards.filter(c => c.unused);
   if (r.known && r.known.notes.length) steps.push({ title: 'Looked in the catalog of known results', out: r.known.notes.some(x => x.status === 'open') ? 'listed as open' : nOf(r.known.notes.length, 'note'), body: '<p>What it says is under What this rests on.</p>' });
@@ -3916,8 +4121,8 @@ function renderChecks() {
 }
 const nOf = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 function howHtml(steps, unused) {
-  return secHead(2, 'How it was obtained', 'eq', 'checks') + `<div class="card"><ol class="hsteps">${steps.map(st => `<li${st.x ? ` data-x="${st.x}"` : ''}><div class="hstep"><h4>${st.title}${st.out ? ` <span class="out">${esc(st.out)}</span>` : ''}</h4>${st.body || ''}</div></li>`).join('')}</ol>
-    ${unused.length ? `<h3 class="sub">Not used</h3><ul class="unused">${unused.map(u => `<li${u.x ? ` data-x="${u.x}"` : ''}><b>${u.title}</b>${u.out ? ` <span class="out">${esc(u.out)}</span>` : ''}${u.why ? ': ' + u.why : ''}${u.more ? `<details data-fold="unused-${esc(u.key || u.title)}"><summary>Why</summary>${u.more}</details>` : ''}</li>`).join('')}</ul>` : ''}</div>`;
+  return secHead(2, 'How it was obtained', 'eq', 'checks') + `<div class="card"><ol class="hsteps">${steps.map(st => `<li${st.x ? ` data-x="${st.x}"` : ''}><div class="hstep"><h4>${st.title}${st.out ? ` <span class="out">${st.outHtml || esc(st.out)}</span>` : ''}</h4>${st.body || ''}</div></li>`).join('')}</ol>
+    ${unused.length ? `<h3 class="sub">Not used</h3><ul class="unused">${unused.map(u => `<li${u.x ? ` data-x="${u.x}"` : ''}><b>${u.title}</b>${u.out ? ` <span class="out">${u.outHtml || esc(u.out)}</span>` : ''}${u.why ? ': ' + u.why : ''}${u.more ? `<details data-fold="unused-${esc(u.key || u.title)}"><summary>Why</summary>${u.more}</details>` : ''}</li>`).join('')}</ul>` : ''}</div>`;
 }
 function readStep(P) {
   const eqs = P.eqs.map(e => DE.eqTex(e, P.vars)).join('\\\\');
@@ -3937,13 +4142,13 @@ function cardToStep(html) {
   const x = root.getAttribute('data-x') || '';
   if (root.tagName === 'DETAILS') { const h = root.querySelector('summary h4'), nt = root.querySelector('summary .note'); const sm = root.querySelector('summary'); if (sm) sm.remove();
     return { unused: true, x, title: h ? h.innerHTML : 'Check', why: nt ? esc(nt.textContent.replace(/;.*$/, '').replace(/ here$/, '')) + '.' : '', more: root.innerHTML, key: h ? h.textContent : '' }; }
-  const h4 = root.querySelector(':scope > h4'); let out = '', title = 'Note';
-  if (h4) { const b = h4.querySelector('.badge'); if (b) { out = b.textContent.trim(); b.remove(); } title = h4.innerHTML.trim(); h4.remove(); }
+  const h4 = root.querySelector(':scope > h4'); let out = '', outHtml = '', title = 'Note';
+  if (h4) { const b = h4.querySelector('.badge'); if (b) { out = b.textContent.trim(); outHtml = b.innerHTML.trim(); b.remove(); } title = h4.innerHTML.trim(); h4.remove(); }
   const body = root.innerHTML, text = root.textContent.trim();
   if (/^Not needed: /.test(text) && text.length < 260) return { unused: true, x, title, why: stripP(body.replace(/<p class="note">/, '<p>')).replace(/^Not needed: /, 'not needed: ') };
   if (/^Not (available|applicable): /.test(text)) return { unused: true, x, title, why: stripP(body).replace(/^Not (available|applicable): /, (m, w) => 'not ' + w + ': ') };
-  if (NOT_USED.test(out)) return { unused: true, x, title, out, more: body, key: title.replace(/<[^>]+>/g, '') };
-  return { x, title, out, body };
+  if (NOT_USED.test(out)) return { unused: true, x, title, out, outHtml, more: body, key: title.replace(/<[^>]+>/g, '') };
+  return { x, title, out, outHtml, body };
 }
 // Source tags on the chips are shown only when the solutions do not all come from the same place; that every one
 // was verified is said once, under What this rests on.
@@ -5256,7 +5461,7 @@ function fmt(v) {
 /* ---------------- 3D view: one equation in three unknowns (or homogeneous in four, chart w = 1) ---------------- */
 const V3 = { on: false, chart: -1, B: 1, mode: '', key: '', rotX: -0.42, rotY: 0.75, dist: 6.9, auto: true, raf: 0, dirty: true, pts: [], hoverI: -1 };
 window.__V3 = V3; // for tests
-window.__dio = { cert: () => !!certFor(S.P), view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), general: () => ((S.res && S.res.complete && S.res.complete.param) || []).map(String), noCite: on => { S.noCite = !!on; }, rtBudget: ms => { S.rtTest = ms || 0; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, examples: () => EXAMPLES.map(x => ({ t: x.t, e: x.e, d: x.d || 'Z', c: Object.keys(x.c || {}).filter(k => x.c[k]), g: x.g })), example: loadExample, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !!S.fibPending || !S.res || !S.res.local || !!(S.ec && (S.ec.status === 'pending' || S.ec.busy)) || MTX.pending > 0 || !!S.rtWait, timeout: S.res && S.res.bqTimeout, rt: S.rt ? S.rt.state : null }; } }; // for the benchmark
+window.__dio = { cert: () => !!certFor(S.P), view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), general: () => ((S.res && S.res.complete && S.res.complete.param) || []).map(String), noCite: on => { S.noCite = !!on; }, rtBudget: ms => { S.rtTest = ms || 0; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, examples: () => EXAMPLES.map(x => ({ t: x.t, e: x.e, d: x.d || 'Z', c: Object.keys(x.c || {}).filter(k => x.c[k]), g: x.g })), example: loadExample, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !!S.fibPending || !S.res || !S.res.local || !!(S.ec && (S.ec.status === 'pending' || S.ec.busy)) || MTX.pending > 0 || !!S.rtWait || !!S.nfWait, nf: S.nf ? S.nf.state : null, nfRole: S.nf ? S.nf.role : null, timeout: S.res && S.res.bqTimeout, rt: S.rt ? S.rt.state : null }; } }; // for the benchmark
 const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 function loadThree() {
   if (window.THREE) return Promise.resolve(window.THREE);

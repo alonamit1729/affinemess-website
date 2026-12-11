@@ -254,3 +254,166 @@ am_rank(E) =
   for (i = 1, #m[5], print("  (", m[5][i], ")"));
   m;
 }
+
+\\ ---------------------------------------------------------------------------------------------------------
+\\ Descent in a quadratic field: every integer solution of x^2 + D = M*y^p (p an odd prime, D and M nonzero).
+\\ Write -D = s^2*d0 with d0 squarefree, K = Q(sqrt(d0)), th = s*sqrt(d0), al = x + th, so al*conj(al) = M*y^p.
+\\ 1. A prime ideal dividing al and conj(al) divides 2*th. So the ideal (al) is A*B^p, where A is supported on
+\\    the primes above 2*D*M with exponents e(P) in [0, p-1], e(P) + e(conj P) = v_P(M) (mod p), and for a prime
+\\    P not dividing 2*D one of e(P), e(conj P) is 0; at a split prime above 2*D the smaller of the two true
+\\    exponents is at most v_P(2*th).
+\\ 2. Choose an ideal C with C*B principal, B*C = (be), be in C. Then A*C^(-p) = (ga) is principal and
+\\    al = u * ga * be^p with a unit u, which matters only modulo p-th powers of units.
+\\ 3. be = a*w1 + b*w2 on a Z-basis of C. The coefficient of sqrt(d0) in u*ga*be^p is a binary form of degree p
+\\    in (a, b), and it equals s: a Thue equation. x is the other coefficient.
+\\ When d0 = 1 the field is replaced by Q x Q: x - s = a1*U^p, x + s = a2*V^p and a2*V^p - a1*U^p = 2s.
+\\ Returns a vector that am_js prints; every solution listed is checked by substitution.
+\\ ---------------------------------------------------------------------------------------------------------
+
+am_js(x) =
+{ my(t = type(x), L);
+  if (t == "t_VEC" || t == "t_COL" || t == "t_LIST",
+    L = vector(#x, i, am_js(x[i]));
+    return(Str("[", if (#L, strjoin(L, ","), ""), "]")));
+  Str("\"", x, "\"");
+}
+
+\\ integer roots of a nonzero polynomial in one variable with rational coefficients
+am_introots(g) = { my(r = nfroots(, g)); select(z -> denominator(z) == 1, r); }
+
+\\ all integer (a, b) with F(a, b) = m; F a primitive binary form of degree n >= 3 in am_a, am_b, m != 0.
+\\ Returns [method, list]. Irreducible: PARI's thue with certified class group and units. Reducible: F = G*H
+\\ with coprime G, H; G = d, H = m/d for each divisor d of m; resultants. Errors when there could be
+\\ infinitely many solutions (F a constant times a power of a linear form).
+am_formsolve(F, m, n) =
+{ my(a = 'am_a, b = 'am_b, f = subst(F, b, 1), fa, blocks = List(), res = List(), G, H, R, dv, g, h);
+  if (poldegree(f, a) < n, listput(blocks, b^(n - poldegree(f, a))));
+  fa = factor(f);
+  for (i = 1, matsize(fa)[1],
+    my(q = fa[i, 1], dq = poldegree(q, a));
+    if (dq >= 1, listput(blocks, (b^dq * subst(q, a, a/b))^fa[i, 2])));
+  if (#blocks == 1,
+    if (poldegree(f, a) < n || matsize(fa)[1] < 1 || vecsum(fa[, 2]~) > 1 + (poldegree(fa[1, 1], a) == 0), error("am_formsolve: degenerate form"));
+    my(rd = am_formred(F, n), tv = thue(thueinit(subst(subst(rd[1], b, 1), a, 'x), 1), m));
+    return(["thue", vector(#tv, i, [rd[2][1, 1]*tv[i][1] + rd[2][1, 2]*tv[i][2], rd[2][2, 1]*tv[i][1] + rd[2][2, 2]*tv[i][2]]), am_fc(rd[1], n)]));
+  G = blocks[1]; for (i = 2, #blocks, if (poldegree(blocks[i], a) + poldegree(blocks[i], b) < poldegree(G, a) + poldegree(G, b), G = blocks[i]));
+  \\ total degree of a block: use the homogeneous degree
+  H = F / G;
+  dv = divisors(m);
+  for (i = 1, #dv, forstep (sg = 1, -1, -2,
+    my(d = sg * dv[i], e = m / d, b0s, a0s);
+    R = polresultant(G - d, H - e, a);
+    if (R == 0, error("am_formsolve: common component"));
+    if (poldegree(R, b) < 1, next);
+    b0s = am_introots(R);
+    for (j = 1, #b0s,
+      g = subst(G, b, b0s[j]) - d; h = subst(H, b, b0s[j]) - e;
+      if (g != 0, a0s = am_introots(g),
+        if (h == 0, error("am_formsolve: infinitely many"));
+        a0s = am_introots(h));
+      for (k = 1, #a0s, if (subst(g, a, a0s[k]) == 0 && subst(h, a, a0s[k]) == 0, listput(res, [a0s[k], b0s[j]]))))));
+  ["factoring", Set(Vec(res)), am_fc(F, n)];
+}
+
+\\ coefficients [c_n, ..., c_0] of the binary form sum c_k a^k b^(n-k)
+am_fc(F, n) = vector(n + 1, i, polcoef(polcoef(F + 0*'am_a, n + 1 - i, 'am_a) + 0*'am_b, i - 1, 'am_b));
+
+\\ A unimodular change of variables that makes the coefficients of the binary form F (degree n, nonzero
+\\ discriminant) small: LLL reduction of the positive definite quadratic form sum_i |a - th_i*b|^2 / |f'(th_i)|^(2/(n-2))
+\\ over the roots th_i (Julia; Stoll-Cremona). Returns [G, T] with G(a, b) = F(T[1,1]*a + T[1,2]*b, T[2,1]*a + T[2,2]*b).
+\\ Any T in GL2(Z) is valid, so the correctness of what follows does not depend on how good the reduction is.
+am_formred(F, n) =
+{ my(a = 'am_a, b = 'am_b, T = matid(2), G = F, f, k = 0, U, sz, rts, g11, g12, g22, t);
+  for (it = 1, 40,
+    k = 0; while (subst(subst(G, a, 1), b, k) == 0, k = if (k > 0, -k, 1 - k));
+    if (k, U = [1, 0; k, 1]; G = subst(G, b, b + k*a); T = T * U);
+    f = subst(G, b, 1); sz = vecmax(abs(am_fc(G, n)));
+    localbitprec(64 + 4 * n * (logint(sz + 1, 2) + 1));
+    rts = polroots(f); g11 = 0; g12 = 0; g22 = 0;
+    for (i = 1, #rts, t = 1 / abs(subst(deriv(f, a), a, rts[i]))^(2 / (n - 2)); g11 += t; g12 -= t * real(rts[i]); g22 += t * norm(rts[i]));
+    U = qflllgram([g11, g12; g12, g22]);
+    if (U == matid(2) || U == -matid(2) || abs(U) == [0, 1; 1, 0] && it > 1, break);
+    G = subst(subst(G, a, U[1, 1]*'am_c + U[1, 2]*'am_d), b, U[2, 1]*'am_c + U[2, 2]*'am_d);
+    G = subst(subst(G, 'am_c, a), 'am_d, b); T = T * U;
+    if (vecmax(abs(am_fc(G, n))) >= sz && it > 2, break));
+  [G, T];
+}
+
+\\ element of K as [r0, r1] = r0 + r1*sqrt(d0)
+am_el(K, e) = { my(q = lift(nfbasistoalg(K, e))); [polcoef(q, 0), polcoef(q, 1)]; }
+am_id(K, I) = { my(t = idealtwoelt(K, I)); [idealnorm(K, I), am_el(K, t[1]), am_el(K, t[2])]; }
+
+\\ exponent pairs (e, e') modulo p at a split prime q dividing 2s: e + e' = v (mod p), and since the two
+\\ factors differ by 2*th, the smaller of the two true exponents is at most t = v_q(2s)
+am_qdopts(v, t, p) = { my(L = List()); for (j = 0, min(t, p - 1), listput(L, j % p); listput(L, (v - j) % p)); L = Set(Vec(L)); vector(#L, i, [L[i], (v - L[i]) % p]); }
+
+\\ [X, y] when X is an integer with X^2 + D = M*y^p, else 0
+am_qdpt(X, D, M, p) = { my(v, y); if (denominator(X) != 1, return(0)); v = X^2 + D; if (v % M, return(0)); v = v / M; if (v == 0, return([X, 0])); if (ispower(v, p, &y), [X, y], 0); }
+
+am_qd(D, M, p) =
+{ my(cf = core(-D, 1), d0 = cf[1], s = cf[2], a = 'am_a, b = 'am_b, K, S, prs = List(), opts, A, cases = List(), sols = List(),
+     cyc, gens, U, uinfo, h, w, pt);
+  S = factor(abs(2 * D * M))[, 1]~;
+  if (d0 == 1,
+    \\ Q x Q: x - s = a1*U^p, x + s = a2*V^p
+    my(cur = [[1, 1]]);
+    for (i = 1, #S, my(q = S[i], v = valuation(M, q) % p, nx = List(), o);
+      o = if ((2 * s) % q, if (v, [[0, v], [v, 0]], [[0, 0]]), am_qdopts(v, valuation(2 * s, q), p));
+      listput(prs, [q, "split", o]);
+      for (j = 1, #cur, for (k = 1, #o, listput(nx, [cur[j][1] * q^o[k][1], cur[j][2] * q^o[k][2]])));
+      cur = Vec(nx));
+    if (#cur > 400, error("am_qd: too many cases"));
+    for (j = 1, #cur, my(a1 = cur[j][1], a2 = cur[j][2], F = a2 * b^p - a1 * a^p, m = 2 * s, c = gcd(a1, a2), r, pts = List());
+      if (m % c, listput(cases, [[a1, a2], am_fc(F, p), m, "content", [], []]); next);
+      r = am_formsolve(F / c, m / c, p);
+      for (k = 1, #r[2], pt = am_qdpt(s + a1 * r[2][k][1]^p, D, M, p); if (pt, listput(sols, pt); listput(pts, pt)));
+      listput(cases, [[a1, a2], am_fc(F / c, p), m / c, r[1], r[2], Vec(pts), r[3]]));
+    for (i = 0, 1, pt = am_qdpt((-1)^i * s, D, M, p); if (pt, listput(sols, pt))); \\ y = 0, where the valuations above are infinite
+    return(["split", D, M, p, s, Vec(prs), Vec(cases), Set(Vec(sols))]));
+  K = bnfinit('x^2 - d0, 1);
+  if (bnfcertify(K) != 1, error("am_qd: class group not certified"));
+  h = K.no; cyc = K.cyc; gens = K.gen; w = K.tu[1];
+  \\ the ideals A
+  A = [[idealhnf(K, 1), []]];
+  for (i = 1, #S, my(q = S[i], dec = idealprimedec(K, q), v = valuation(M, q) % p, o, nx = List(), ty);
+    if (#dec == 2,
+      ty = "split";
+      o = if ((2 * D) % q, if (v, [[0, v], [v, 0]], [[0, 0]]), am_qdopts(v, valuation(2 * s, q), p)),
+      if (dec[1].e == 2, ty = "ramified"; o = [[v]],
+        ty = "inert"; o = if ((2 * D) % q && v, [], [[(v * (p + 1) / 2) % p]])));
+    listput(prs, [q, ty, vector(#dec, j, am_el(K, dec[j].gen[2])), o]);
+    for (j = 1, #A, for (k = 1, #o,
+      my(I = A[j][1]); for (l = 1, #dec, I = idealmul(K, I, idealpow(K, dec[l], o[k][l])));
+      listput(nx, [I, concat(A[j][2], [o[k]])])));
+    A = Vec(nx));
+  if (#A * if (d0 > 0, p, 1) > 400, error("am_qd: too many cases"));
+  \\ units modulo p-th powers
+  if (d0 > 0, my(e = K.fu[1]); U = vector(p, j, e^(j - 1)); uinfo = ["real", am_el(K, e), K.reg],
+    if (w % p == 0, my(z = K.tu[2]); U = vector(p, j, z^(j - 1)); uinfo = ["roots", am_el(K, z), w],
+      U = [Mod(1, K.pol)]; uinfo = ["trivial", [1, 0], w]));
+  for (j = 1, #A, my(I = A[j][1], ea = bnfisprincipal(K, I, 0), ks = [[]], ok = 1);
+    \\ classes c with p*c = class of A (C in class c: A*C^(-p) principal)
+    for (i = 1, #cyc, my(ci = cyc[i], g = gcd(p, ci), nx = List(), k0);
+      if (ea[i] % g, ok = 0; break);
+      k0 = lift(Mod(ea[i] / g, ci / g) / Mod(p / g, ci / g));
+      for (l = 1, #ks, for (t = 0, g - 1, listput(nx, concat(ks[l], [k0 + t * ci / g]))));
+      ks = Vec(nx));
+    if (!ok, listput(cases, [A[j][2], am_id(K, I), Vec(ea), "noclass"]); next);
+    for (l = 1, #ks, my(C = idealhnf(K, 1), pr, ga, Hm, w1, w2);
+      for (i = 1, #cyc, C = idealmul(K, C, idealpow(K, gens[i], ks[l][i])));
+      if (#cyc, C = idealred(K, C); C = idealmul(K, C, denominator(C)));
+      pr = bnfisprincipal(K, idealmul(K, I, idealpow(K, C, -p)), 3);
+      if (pr[1] != 0, error("am_qd: class computation inconsistent"));
+      ga = nfbasistoalg(K, pr[2]);
+      if (idealhnf(K, ga) != idealmul(K, I, idealpow(K, C, -p)), error("am_qd: generator check failed"));
+      Hm = idealhnf(K, C); w1 = nfbasistoalg(K, Hm[, 1]); w2 = nfbasistoalg(K, Hm[, 2]);
+      for (t = 1, #U, my(E = lift(ga * U[t] * (w1 * a + w2 * b)^p), A0 = polcoef(E, 0, 'x), A1 = polcoef(E, 1, 'x), Lc, F, m, c, r, pts = List(), head);
+        Lc = denominator(am_fc(A1, p)); F = Lc * A1; m = Lc * s; c = content(am_fc(F, p));
+        head = [A[j][2], am_id(K, I), ks[l], am_id(K, C), am_el(K, ga), t - 1, am_el(K, w1), am_el(K, w2)];
+        if (m % c, listput(cases, concat(head, [am_fc(F, p), m, "content", [], []])); next);
+        F = F / c; m = m / c;
+        r = am_formsolve(F, m, p);
+        for (k = 1, #r[2], pt = am_qdpt(subst(subst(A0, a, r[2][k][1]), b, r[2][k][2]), D, M, p); if (pt, listput(sols, pt); listput(pts, pt)));
+        listput(cases, concat(head, [am_fc(F, p), m, r[1], r[2], Vec(pts), r[3], am_fc(A0, p)])))));
+  ["field", D, M, p, d0, s, [h, cyc, vector(#gens, i, am_id(K, gens[i]))], uinfo, Vec(prs), Vec(cases), Set(Vec(sols)), K.disc];
+}

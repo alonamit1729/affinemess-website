@@ -4548,6 +4548,26 @@ function classNumberNeg(disc) {
     for (let a = Math.max(b, 1); a * a <= m; a++) if (m % a === 0) h += (b === 0 || a === b || a * a === m) ? 1 : 2; }
   return h;
 }
+// A x^2 + B x + C = m y^n with n >= 3 divisible by an odd prime p: the shape solved by descent in a quadratic field
+// (PARI: am_qd). Completing the square gives X^2 + D = M W^p with X = (den x + off), W = y^(n/p); B^2 != 4AC.
+function qdShape(P) {
+  if (!P || !P.ok || P.expo || P.eqs.length !== 1 || P.vars.length !== 2) return null;
+  for (const [xi, yi] of [[0, 1], [1, 0]]) {
+    let A = 0n, B = 0n, C = 0n, m = 0n, n = 0, ok = true;
+    for (const t of P.eqs[0].terms) { const ex = t.e[xi], ey = t.e[yi];
+      if (ey === 0 && ex <= 2) { if (ex === 2) A += t.c; else if (ex === 1) B += t.c; else C += t.c; }
+      else if (ex === 0 && ey >= 3 && (n === 0 || n === ey)) { n = ey; m -= t.c; }
+      else { ok = false; break; } }
+    if (!ok || !A || !m || n < 3) continue;
+    if (A < 0n) { A = -A; B = -B; C = -C; m = -m; }
+    let p = 0; for (let q = 3; q <= n && q <= 19; q += 2) if (n % q === 0) { p = q; break; }
+    if (!p || B * B === 4n * A * C) continue;
+    const even = B % 2n === 0n, D = even ? A * C - (B / 2n) * (B / 2n) : 4n * A * C - B * B, M = even ? A * m : 4n * A * m, den = even ? A : 2n * A, off = even ? B / 2n : B;
+    const big = v => (v < 0n ? -v : v) > 10n ** 40n; if (big(D) || big(M)) return null;
+    return { xi, yi, A, B, C, m, n, p, q: n / p, D, M, den, off };
+  }
+  return null;
+}
 function lnDescent(D, n) {
   D = BigInt(D); n = Number(n); if (D < 1n || n < 3 || n > 400 || D > 1000000n) return null;
   if (n % 2 === 0) { // difference of two squares
@@ -7053,7 +7073,7 @@ return {
   xFactBound, xFactNotes, xFactSum, factBig, kempner,
   KNOWN, codeFor, GP_LIB_VERSION, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,
   grechukMatch, ggVerify, GRECHUK_CERTS, hilbertVerify, hilbertMatch, HILBERT_CERTS, hurwitzData, hurwitzTree, twoSquaresAll, sumSquaresReps, jacobiR4, gaussForm,
-  divSplit, subSolve, discSquare2, elimSolve, discQuartic, squareSqueeze, squareGapSystem, xLteFamily, squareValues, buildExpo, xVal, xVerify, lnTable: D => (LN_TABLE.get(BigInt(D)) || []).map(r => r.slice()), lnDescent, classNumberNeg, polyIntRoots, xOneVar, xKnown, xSquareSplit, xClassLocal, xSearch, xLocal, xPillai, xPillaiShape, xMordellPlan, xMordellSolve, xCatalan, xNotes, xCodeFor, xTex, xText,
+  divSplit, subSolve, discSquare2, elimSolve, discQuartic, squareSqueeze, squareGapSystem, xLteFamily, squareValues, buildExpo, xVal, xVerify, lnTable: D => (LN_TABLE.get(BigInt(D)) || []).map(r => r.slice()), lnDescent, qdShape, classNumberNeg, polyIntRoots, xOneVar, xKnown, xSquareSplit, xClassLocal, xSearch, xLocal, xPillai, xPillaiShape, xMordellPlan, xMordellSolve, xCatalan, xNotes, xCodeFor, xTex, xText,
   zeroDimSolve, sysOrderBound, ruleFind, ruleVerify, ruleSolve, binomialSolve, binomialSystem, famConstrain, famMember, famTex, tunnellCounts, nonCongruent, sqClass,
   mordellForms, cubicFormSplit, mordellFromForm, cubicDisc,
   curveForm, smoothCheck, cubicAnalysis, cubicThird, cubicGroup, cubicWeierstrass, shTorsion, fEval, primT, cubicReport, weierTex, cubicSlices, fibrationFinder, fibrationShape,

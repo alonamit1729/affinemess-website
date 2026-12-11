@@ -1518,3 +1518,62 @@ answer read for the example). The wording is ours, not the audit's.
   - for an equation already in Weierstrass form the step said the map to the model "has denominators";
   - `replay_card.py` in prose was read as mathematics by `uniMathSplit` (five KaTeX errors in the glossary): an underscore
     between two words is now prose.
+
+## Descent in a quadratic field; two proofs of one equation (2026-12-11, Alon)
+
+Alon's question: can the Analyzer solve an equation by factoring it over a number field and arguing with the class group
+and the units? Until now only `lnDescent` did ($x^2 + D = y^n$, $D$ squarefree, $D \not\equiv 7 \pmod 8$, $p \nmid h$). Now
+there is a general method for one family, and a way to show two proofs of the same equation.
+
+- **Family** (`DE.qdShape`, engine): $Ax^2 + Bx + C = m\,y^n$, one equation, two unknowns, over ℤ, $n \ge 3$ with an odd
+  prime factor $p \le 19$ (the smallest is used), $B^2 \ne 4AC$. Completing the square: $X^2 + D = M\,W^p$ with
+  $X = \mathrm{den}\cdot x + \mathrm{off}$, $W = y^{n/p}$. This contains every Mordell equation ($n = 3$), Lebesgue–Nagell with
+  any $D$ of either sign, $y^2 = x^5 + k$, $2x^2 + 1 = y^5$, $x^2 + x + 2 = y^5$.
+- **Method** (`am_qd(D, M, p)` in `pari/am.gp`; the derivation is in the comment above it). $-D = s^2 d_0$, $K = \mathbb{Q}(\sqrt{d_0})$,
+  $\theta = s\sqrt{d_0}$, $(X + \theta)(X - \theta) = M W^p$.
+  1. $(X + \theta) = \mathfrak{a}\mathfrak{b}^p$, $\mathfrak{a}$ supported above $2DM$, exponents $e(\mathfrak{p}) \in [0, p-1]$ with
+     $e(\mathfrak{p}) + e(\bar{\mathfrak{p}}) \equiv v_\mathfrak{p}(M)$. Ramified and inert primes: one value. Split prime not dividing $2D$: one
+     exponent is 0. Split prime dividing $2D$: the smaller true exponent is at most $v_q(2s)$ (`am_qdopts`). An inert prime
+     dividing $M$ but not $2D$: no solution at all.
+  2. For each $\mathfrak{a}$, the classes $c$ with $c^p = [\mathfrak{a}]$ (none, or $|Cl[p]|$ of them); an ideal $\mathfrak{c}$ in each;
+     $\mathfrak{a}\mathfrak{c}^{-p} = (\gamma)$ (`bnfisprincipal`, the generator rechecked with `idealhnf`), $\beta \in \mathfrak{c}$.
+  3. Units modulo $p$-th powers: $\varepsilon^j$, $0 \le j < p$ in a real field; $\zeta^j$ only for $\mathbb{Q}(\sqrt{-3})$, $p = 3$.
+  4. $\beta = a\omega_1 + b\omega_2$ on a ℤ-basis of $\mathfrak{c}$; the coefficient of $\sqrt{d_0}$ in $u\gamma\beta^p$ equals $s$: a form of
+     degree $p$ equal to a constant. `am_formsolve`: irreducible → `thue(thueinit(f, 1), m)` after `am_formred` (a GL₂(ℤ)
+     change of variables from LLL on Julia's quadratic form; without it $k = 199$ took more than a minute, with it 26 ms,
+     because $\varepsilon^j$ makes the coefficients huge); reducible → each factor equals a divisor, resultants.
+  When $-D$ is a square the same is done over ℤ: $X - s = a_1U^p$, $X + s = a_2V^p$, $a_2V^p - a_1U^p = 2s$.
+  `bnfinit` is certified by `bnfcertify`, so nothing assumes GRH. More than 400 cases → "too many cases", nothing claimed.
+- **App** (`nfPlan`, `nfRun`, `nfProofHtml`, `nfCard`; state `S.nf`, runs after `rtRun`): three roles.
+  `main`: nothing else settled the equation; the result becomes the verdict (`C.qd`, basis `verified`, `basisHow`
+  "descent in a quadratic field: …"). `second`: another method of the Analyzer already proved the answer (Mordell table,
+  cubic forms, a curve): the descent is a second proof, and the two lists must be equal, otherwise state `conflict` and the
+  verdict claims nothing. `upgrade`: the answer rested on a citation (BMS table, Grechuk–Go class): the descent takes its
+  place and the citation becomes the second tab. Not run when a congruence obstruction or `lnDescent` already gave the
+  proof (the same argument, without PARI). Budget: 4 × Time limit as main, at most 20 s as a second proof, 5 minutes after
+  Keep going. Results are cached for the visit (`NFC`). `__dio.state()` has `nf`, `nfRole`, and stays busy (`S.nfWait`).
+- **The proof on the page** is written from PARI's data, in the letters entered: factoring; which prime ideals can be
+  shared (one bullet per prime); the class group; the units; comparing coefficients (prose when there is one case, a table
+  otherwise: $\mathfrak{a}$, $\mathfrak{c}$ and its basis, $\gamma$, $j$, the equation, how it was solved, $(a, b)$, the point); conclusion.
+  Columns that are trivial are left out, so $y^2 = x^3 - 2$ reads as Euler's proof. Forms with coefficients over 9 digits
+  are shown reduced, with a footnote; elements too long to print are named, not printed.
+- **Two proofs** (Alon chose "two tabs under How it was obtained", 2026-12-11): the step "The argument: two proofs" has an
+  `am-seg` switch (`data-ptab`, `S.proofTab`); the Answer gets a row "A second proof gives the same list". While the
+  second proof is being computed its tab shows that. For an upgrade the tabs are the proof and "From the literature".
+- **Checked.** `tests/qdescent_validate.js`: against the Mordell table, all 19,815 settled curves with $|k| \le 10^4$ and
+  66,464 more up to 60,000: equal, no difference, no timeout. `tests/qdescent_test.js`: 27 fixed cases (Conrad's examples
+  $k = -1, -2, -4, 16, 1, -26, -51, 7$ among them), the BMS table for $p = 5, 7$ and every $2 \le D \le 100$ (198 pairs, all
+  equal: square factors, $7 \bmod 8$ and $p \mid h$ included), 400 random $Ax^2 + Bx + C = my^n$ against brute force.
+  `tests/qdescent_ui_test.js` (53 checks, the three roles, tabs, timeout). Benchmark regime 27 (21 cases). Whole benchmark after this
+  change (837 cases): 791 proven (713 by the Analyzer, 78 cited), 31 found, 15 no answer, 0 wrong.
+- Also fixed on the way: a card's badge is carried into its step heading as typeset HTML (`outHtml`), not as plain text, so
+  "rank ≥ 2?" on the elliptic-curve step is typeset (the typesetting scan flagged it).
+- **Timing.** Degree 3 and 5: well under a second. Degree 7 with a real field or several split primes can take tens of
+  seconds (each Thue equation certifies a field of degree 7).
+- **Not done.** (a) $x^2 + Dy^2 = z^n$ with three unknowns: the same factoring gives parametrized families, and the page
+  has no proof of that kind yet. (b) The exponent as an unknown: for $p > 30$ with $p \nmid h$ Bilu–Hanrot–Voutier would
+  finish it, small $p$ by this method. (c) Fields of higher degree ($f(x) = y^n$ with $\deg f \ge 3$ needs more than Thue).
+  (d) Fermat-type descents in cyclotomic fields. (e) Rational solutions. (f) The artifact inside claude.ai cannot load
+  PARI: it says so and links to the site. (g) A cited Lebesgue–Nagell verdict is still shown when a congruence already
+  rules the equation out ($x^2 + 4 = y^5$ modulo 11): the citation wins over the congruence there.
+  Conrad's notes could not be fetched from the sandbox; the examples above are from memory of them.

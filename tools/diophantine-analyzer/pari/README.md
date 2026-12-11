@@ -5,6 +5,7 @@
 | `pari.js`, `pari.wasm.gz` | [PARI/GP](https://pari.math.u-bordeaux.fr/) 2.15.2 with GMP 6.2.1, compiled to WebAssembly by `build.sh` (Emscripten 4.0.10). 7.4 MB, 2.5 MB gzipped. The page loads them when a visitor clicks **Run PARI here**, and by itself for a Thue equation or a Mordell equation outside its table (NOTES.md, "Runtime solver"). |
 | `glue.c` | The three C entry points the page calls: start PARI, resize its stack, evaluate a string of GP code. |
 | `am.gp` | The Analyzer's GP library: a proven Mordell–Weil rank and basis (`am_mw`), all integral points of an elliptic curve (`am_intpts`), and the printed reports the generated code uses (`am_integral`, `am_rank`). |
+| `am.gp`, second part | `am_qd(D, M, p)`: every integer solution of x² + D = M·yᵖ (p an odd prime) by descent in ℚ(√−D): the ideals the two factors can share, the class group (`bnfinit`, `bnfcertify`), the units, and one Thue equation per case (`am_formsolve`, after a reduction of the form, `am_formred`). The derivation is in the comment above it; NOTES.md, "Descent in a quadratic field". |
 | `build.sh` | The exact build. |
 | `COPYING` | The GNU General Public License, version 2. |
 
