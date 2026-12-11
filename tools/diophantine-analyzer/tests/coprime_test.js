@@ -45,6 +45,19 @@ for (const [s, cons, d, want] of fixed) {
   const x = X('x(x+1) = 2^a*3^b*5^c'), r = E.xCoprime(x, { timeMs: 8000 }); const xi = x.vars.indexOf('x');
   ok(r && r.lehmer && set(r.solutions.map(v => [v[xi]]).filter(v => v[0] > 0)) === set([1, 2, 3, 4, 5, 8, 9, 15, 24, 80].map(n => [String(n)])), 'x(x+1) = 2^a 3^b 5^c: x in {1,2,3,4,5,8,9,15,24,80}, cited (Lehmer)');
 }
+{ // constraints on rational solutions that are not integers (Dot, 2026-12-11): the full tuple goes through checkConstraints
+  const eq = '(2*x+1)*(2*x+2)*(2-2*x) = 2^a*3^b'; const q = cons => { const x = X(eq, cons, 'Q'), r = E.xCoprime(x); return r && { all: [...r.solutions, ...r.qExtra].map(v => x.vars.map((n, i) => n + '=' + v[i]).join(',')).sort() }; };
+  const all = q({}).all, has = (cons, s) => q(cons).all.includes(s);
+  ok(has({ positive: true }, 'a=1,b=1,x=1/2') && q({ positive: true }).all.length === 1, eq + ' over Q, positive: only (1, 1, 1/2)');
+  ok(q({ positive: true, distinct: true }).all.length === 0, eq + ' over Q, positive and distinct: none');
+  // every constraint set: the answer equals the unconstrained list filtered by an independent check
+  const val = s => { const [n, d] = s.split('/').map(Number); return d ? n / d : n; };
+  const pass = (s, cons) => { const v = s.split(',').map(t => val(t.split('=')[1])); return !(cons.positive && v.some(t => t <= 0)) && !(cons.nonneg && v.some(t => t < 0)) && !(cons.nonzero && v.some(t => t === 0)) && !(cons.distinct && new Set(v).size !== v.length); };
+  for (const e2 of [eq, '(2x+1)(3x+1) = 2^a*3^b*5^c', '2x(2x+1) = 2^a', '(2x-1)(2x+3) = 3^a*5^b']) { const x0 = X(e2, {}, 'Q'), r0 = E.xCoprime(x0); const base = [...r0.solutions, ...r0.qExtra].map(v => x0.vars.map((n, i) => n + '=' + v[i]).join(',')).sort();
+    for (let m = 0; m < 16; m++) { const cons = { positive: !!(m & 1), nonneg: !!(m & 2), nonzero: !!(m & 4), distinct: !!(m & 8) }; const x = X(e2, cons, 'Q'), r = E.xCoprime(x);
+      const got = [...r.solutions, ...r.qExtra].map(v => x.vars.map((n, i) => n + '=' + v[i]).join(',')).sort();
+      ok(got.join(' ') === base.filter(s => pass(s, cons)).join(' '), `${e2} over Q with ${Object.keys(cons).filter(k => cons[k]).join('+') || 'no constraints'}: ${got.length} of ${base.length}`); } }
+}
 // two-term equations by themselves
 { const ctx = () => ({ deadline: Date.now() + 5000, memo: new Map(), leaves: [], lehmer: false });
   const tu = (c1, S1, c2, S2, c0) => { const r = E.copTwoUnit(c1, S1, c2, S2, c0, ctx()); return r && r.map(p => p.join(':')).sort().join(' '); };

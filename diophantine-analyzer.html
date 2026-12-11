@@ -448,7 +448,7 @@ h3.sub .katex { text-transform:none; letter-spacing:0; margin-left:6px; }
     <aside class="am-about" id="am-about" aria-hidden="true">
       <button class="am-btn am-close">Close</button>
       <h2>Diophantine Analyzer</h2>
-      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-10 · 62cb44</p>
+      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-11 · 45a3bb</p>
       <p>Type a polynomial equation (or a system) and choose whether you want <em>integer</em> or <em>rational</em> solutions. The Analyzer normalizes the equation, classifies it, looks for local obstructions, runs exact searches and, where a complete algorithm exists, solves it outright.<span data-claude-only> Then you can ask Claude to go further.</span></p>
       <h3>What counts as an answer</h3>
       <p>Every solution the Analyzer shows has been substituted back into the equations with exact integer arithmetic, whoever proposed it: the search, a published table, <span data-claude-only>Claude, </span>or you. A "no solutions" verdict comes with a certificate: a modulus with no solutions, an empty real locus, or a finite region enumerated completely. When the Analyzer only searched, it says how far.</p>
@@ -4734,8 +4734,8 @@ function xCoprime(X, opts = {}) {
       if (val === V) {
         const v = new Array(X.vars.length).fill(0n); E.forEach((i, t) => { v[i] = BigInt(ex[t]); });
         if (!scaled || y % L === 0n) { v[xi] = scaled ? y / L : y; if (xVerify(X, v).ok) solutions.push(v.map(String)); }
-        else { const xr = R(y, L); const es = E.map((i, t) => BigInt(ex[t]));
-          const ok = !(c.positive && (xr.n <= 0n || es.some(q => q <= 0n))) && !(c.nonneg && xr.n < 0n) && !(c.nonzero && es.some(q => q === 0n));
+        else { const xr = R(y, L);
+          const ok = !checkConstraints({ constraints: c, domain: 'Q' }, v.map((q, i) => i === xi ? xr : R(q))).length; // the exact checker, on the whole rational tuple (Dot, 2026-12-11: Distinct was skipped here)
           if (ok) { const out = v.map(String); out[xi] = rstr(xr); qExtra.push(out); } }
       }
       let t = 0; while (t < E.length && ++ex[t] > hi[t]) ex[t++] = 0;

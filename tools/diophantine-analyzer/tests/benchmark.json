@@ -8521,6 +8521,42 @@
    ],
    "truth": "finite",
    "src": "known gap (2026-12-10): leads to 2^i 3^j - 7^k = ±5 and the like, a two-term S-unit equation outside the sieve and Størmer; 20 solutions with |x| <= 200000"
+  },
+  {
+   "r": 25,
+   "eq": [
+    "(2*x+1)*(2*x+2)*(2-2*x) = 2^a*3^b"
+   ],
+   "d": "Q",
+   "cons": [
+    "positive",
+    "distinct"
+   ],
+   "truth": "none",
+   "src": "Dot 2026-12-11: constraints on a non-integer rational solution; u = 2x is an integer, 0 < u < 2, so x = 1/2 and a = b = 1"
+  },
+  {
+   "r": 25,
+   "eq": [
+    "(2*x+1)*(2*x+2)*(2-2*x) = 2^a*3^b"
+   ],
+   "d": "Q",
+   "cons": [
+    "positive"
+   ],
+   "truth": "finite",
+   "n": 1,
+   "src": "Dot 2026-12-11: constraints on a non-integer rational solution; u = 2x is an integer, 0 < u < 2, so x = 1/2 and a = b = 1"
+  },
+  {
+   "r": 25,
+   "eq": [
+    "(2*x+1)*(2*x+2)*(2-2*x) = 2^a*3^b"
+   ],
+   "d": "Q",
+   "truth": "finite",
+   "n": 4,
+   "src": "Dot 2026-12-11: constraints on a non-integer rational solution; u = 2x is an integer, 0 < u < 2, so x = 1/2 and a = b = 1; unconstrained: 4 solutions, checked against an independent filter"
   }
  ],
  "regimes": {

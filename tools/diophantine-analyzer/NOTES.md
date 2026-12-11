@@ -1344,7 +1344,10 @@ exponent variables, whose bases are numbers (so $6^a$ and $2^{a+b}$ are fine); `
 - **Over ℚ** (`X.domainAsked`, set by `buildExpo`): the exponents stay nonnegative integers, so the right side is an
   integer and a rational $x$ has denominator dividing the leading coefficient $L$; the proof is run for $y = Lx$ with
   $L^{d-1}F(y/L)$. `qExtra` holds the rational solutions that are not integers ($2x(2x+1) = 2^a$: $x = 1/2$), `qNote` the
-  Domain text. This is the one place where an equation with exponent variables is answered over ℚ; everywhere else the
+  Domain text. A non-integer solution goes through `checkConstraints` as a whole rational tuple (Dot, 2026-12-11: the
+  first version checked the constraints by hand there and skipped Distinct, so $(2x+1)(2x+2)(2-2x) = 2^a3^b$ with Positive
+  and Distinct listed $(1, 1, \tfrac12)$; tests/coprime_test.js now compares all 16 constraint sets with an independent filter).
+  This is the one place where an equation with exponent variables is answered over ℚ; everywhere else the
   verdict is still downgraded to "over the integers" there. Not with gcd = 1.
 - **App** (four hooks, kept small because the results page was being redesigned at the same time): `E.cop` in `runExpo`,
   `expoSettled`, `expoSolutions`, and `copV()` in `expoVerdict` (after a local obstruction over ℤ, before the Mordell
@@ -1357,5 +1360,5 @@ exponent variables, whose bases are numbers (so $6^a$ and $2^{a+b}$ are fine); `
   polynomial variable ($xy = 2^a$, $x^2 - y^2 = 2^a$: infinite families by distributing the primes), which would be a
   families answer, not a finite list. Exponent variables on the polynomial side.
 - Tests: `tests/coprime_test.js` (fixed cases; 273 random equations settled, all equal to brute force over $|x| \le 30000$;
-  the two-term solver alone). Benchmark regime 25 (29 cases, counts from an independent brute force): 28 proven (24 here,
+  the two-term solver alone). Benchmark regime 25 (32 cases, counts from an independent brute force): 31 proven (27 here,
   4 cited via Lehmer), 1 found (the known gap above). Example "Three consecutive integers from 2s and 3s".

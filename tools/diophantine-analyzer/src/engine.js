@@ -4195,8 +4195,8 @@ function xCoprime(X, opts = {}) {
       if (val === V) {
         const v = new Array(X.vars.length).fill(0n); E.forEach((i, t) => { v[i] = BigInt(ex[t]); });
         if (!scaled || y % L === 0n) { v[xi] = scaled ? y / L : y; if (xVerify(X, v).ok) solutions.push(v.map(String)); }
-        else { const xr = R(y, L); const es = E.map((i, t) => BigInt(ex[t]));
-          const ok = !(c.positive && (xr.n <= 0n || es.some(q => q <= 0n))) && !(c.nonneg && xr.n < 0n) && !(c.nonzero && es.some(q => q === 0n));
+        else { const xr = R(y, L);
+          const ok = !checkConstraints({ constraints: c, domain: 'Q' }, v.map((q, i) => i === xi ? xr : R(q))).length; // the exact checker, on the whole rational tuple (Dot, 2026-12-11: Distinct was skipped here)
           if (ok) { const out = v.map(String); out[xi] = rstr(xr); qExtra.push(out); } }
       }
       let t = 0; while (t < E.length && ++ex[t] > hi[t]) ex[t++] = 0;
