@@ -146,7 +146,7 @@ function tokenize(s) {
     if (/[A-Za-zα-ω]/.test(c)) {
       let j = i; while (j < s.length && /[A-Za-zα-ω]/.test(s[j])) j++;
       const word = s.slice(i, j);
-      if (word.length > 1) { const m = word.match(FUNCS); if (m) throw new ScopeError(`Functions such as "${m[1]}" are outside the current scope: pure polynomial Diophantine equations only.`); }
+      if (word.length > 1) { const m = word.match(FUNCS); if (m) throw new ScopeError(`Functions such as "${m[1]}" are outside the current scope: polynomials, variable exponents and factorials only.`); }
       // split letters into single-letter variables; trailing digits / _digits attach to the last one
       let q = j; if (s[q] === '_' && /[0-9]/.test(s[q + 1] || '')) q++;
       let r = q; while (r < s.length && /[0-9]/.test(s[r])) r++;

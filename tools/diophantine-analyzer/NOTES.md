@@ -1051,6 +1051,9 @@ about 11 minutes per mode.
   area (linear recurrences, the Bugeaud–Mignotte–Siksek results on perfect powers in recurrences, and more) that the
   engine does not handle yet. Users can rewrite such problems as polynomial equations: n is a Fibonacci number iff
   5n² + 4 or 5n² − 4 is a square, so for example "F_n is a perfect square" becomes 5x⁴ ± 4 = y². We may revisit this later.
+- The About drawer's Scope section (src/app.html) states what input is accepted (polynomial equations and systems over ℤ or ℚ;
+  over ℤ one equation with variable exponents or factorials of a variable) and what is not. Update it whenever the
+  parser's scope changes: it said "No factorials" for four days after factorials arrived (fixed 2026-12-11).
 - Truly Diophantine problems only (Alon, 2026-12-05): linear systems with sign constraints are handled, but not
   general inequalities, linear programming or integer programming.
 

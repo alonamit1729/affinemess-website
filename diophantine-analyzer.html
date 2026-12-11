@@ -449,14 +449,16 @@ h3.sub .katex { text-transform:none; letter-spacing:0; margin-left:6px; }
     <aside class="am-about" id="am-about" aria-hidden="true">
       <button class="am-btn am-close">Close</button>
       <h2>Diophantine Analyzer</h2>
-      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-11 · 87ea73</p>
-      <p>Type a polynomial equation (or a system) and choose whether you want <em>integer</em> or <em>rational</em> solutions. The Analyzer normalizes the equation, classifies it, looks for local obstructions, runs exact searches and, where a complete algorithm exists, solves it outright.<span data-claude-only> Then you can ask Claude to go further.</span></p>
+      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-11 · 446f7e</p>
+      <p>Type an equation (or a system) and choose whether you want <em>integer</em> or <em>rational</em> solutions. The Analyzer normalizes the equation, classifies it, looks for local obstructions, runs exact searches and, where a complete algorithm exists, solves it outright.<span data-claude-only> Then you can ask Claude to go further.</span></p>
       <h3>What counts as an answer</h3>
       <p>Every solution the Analyzer shows has been substituted back into the equations with exact integer arithmetic, whoever proposed it: the search, a published table, <span data-claude-only>Claude, </span>or you. A "no solutions" verdict comes with a certificate: a modulus with no solutions, an empty real locus, or a finite region enumerated completely. When the Analyzer only searched, it says how far.</p>
       <h3>Reading the report</h3>
       <p>Every report has the same three parts. <em>Answer</em> gives the status (settled, partial or open), one sentence, the solutions, and under <em>What this rests on</em> one line per claim, marked Proven, Proven and cited, Cited, Conditional, Searched or Not known. <em>How it was obtained</em> lists the steps in the order they happened, and under <em>Not used</em> the methods that were skipped, each with the reason. <em>What you can do next</em> offers actions, each saying what you get and why it is offered: code that confirms a settled answer, code or more time that may settle an unsettled one, an explanation, a record to keep. Background on the kind of equation, which is not about your equation in particular, is kept apart under <em>About this kind of equation</em>.</p>
       <h3>Scope</h3>
-      <p>Polynomial Diophantine equations, and single exponential equations such as 2<sup>n</sup> − 7 = x<sup>2</sup> or 3<sup>x</sup> − 2<sup>y</sup> = 1, where a variable in an exponent ranges over the nonnegative integers (over ℤ only). No factorials, no variables restricted to primes. Fractions are allowed; the Analyzer clears denominators and remembers which values are excluded.</p>
+      <p>Polynomial Diophantine equations and systems, over <span class="tex" data-tex="\mathbb{Z}">ℤ</span> or <span class="tex" data-tex="\mathbb{Q}">ℚ</span>. Fractions are allowed; the Analyzer clears denominators and remembers which values are excluded.</p>
+      <p>Over <span class="tex" data-tex="\mathbb{Z}">ℤ</span>, a single equation may also have variables in exponents, as in <span class="tex" data-tex="2^n - 7 = x^2">2^n − 7 = x^2</span>, <span class="tex" data-tex="3^x - 2^y = 1">3^x − 2^y = 1</span> or <span class="tex" data-tex="x^2 + 7 = y^n">x^2 + 7 = y^n</span>, and factorials of a variable, as in <span class="tex" data-tex="n! + 1 = m^2">n! + 1 = m^2</span>. Exponents and the variables under a factorial range over the nonnegative integers.</p>
+      <p>Not accepted: variables restricted to primes, Fibonacci and Lucas numbers <span class="tex" data-tex="F_n">F_n</span> and <span class="tex" data-tex="L_n">L_n</span>, inequalities beyond the sign constraints, towers of exponents, and functions such as gcd or floor.</p>
       <h3>Typing</h3>
       <p><code>6x^3 - 8x^2y = 4</code>, <code>y² = x³ + 17</code>, <code>(x^5-1)/(x-1) = y^2</code>, <code>a/(b+c)+b/(c+a)+c/(a+b) = 4</code>. Implicit multiplication works; <code>x1</code> and <code>x_1</code> are subscripted variables; <code>xy</code> means <span class="tex" data-tex="x\cdot y">x·y</span>.</p>
       <h3>The picture</h3>
@@ -470,7 +472,7 @@ h3.sub .katex { text-transform:none; letter-spacing:0; margin-left:6px; }
       <h3 data-claude-only>How Claude helps</h3>
       <p data-claude-only>Claude reads the Analyzer's findings and can call its tools: exact verification of a proposed solution, a deeper search, a congruence check modulo any m, an identity checker for algebraic rewrites, the Mordell-curve table, and the Analyzer itself on a reduced equation (plus SymPy, once Python is loaded). The families Claude reports are checked by the Analyzer: listed members verified, parametrizations expanded. Claude's references are compared with the curated bibliography below; anything outside it is marked unverified. Calls run on your own Claude account.</p>
       <h3>Computing elsewhere</h3>
-      <p>Sage and Magma cannot run inside the Analyzer, so each report offers ready-made code: open it in SageMathCell with one click, or paste it into the free Magma calculator. SymPy runs here, in your browser, after a one-time download of about 15 MB.</p>
+      <p>Sage and Magma cannot run inside the Analyzer, so each report offers ready-made code: open it in SageMathCell with one click, or paste it into the free Magma calculator. SymPy runs here, in your browser, after a one-time download of about 15 MB.<span data-site-only> PARI/GP runs here too: it settles Thue equations, and Mordell's equation <span class="tex" data-tex="y^2 = x^3 + k">y^2 = x^3 + k</span> beyond the table, without a click.</span></p>
       <h3 id="about-glossary">Glossary</h3>
       <dl class="glossary" id="glossary"></dl>
       <h3>Curated bibliography</h3>
@@ -686,7 +688,7 @@ function tokenize(s) {
     if (/[A-Za-zα-ω]/.test(c)) {
       let j = i; while (j < s.length && /[A-Za-zα-ω]/.test(s[j])) j++;
       const word = s.slice(i, j);
-      if (word.length > 1) { const m = word.match(FUNCS); if (m) throw new ScopeError(`Functions such as "${m[1]}" are outside the current scope: pure polynomial Diophantine equations only.`); }
+      if (word.length > 1) { const m = word.match(FUNCS); if (m) throw new ScopeError(`Functions such as "${m[1]}" are outside the current scope: polynomials, variable exponents and factorials only.`); }
       // split letters into single-letter variables; trailing digits / _digits attach to the last one
       let q = j; if (s[q] === '_' && /[0-9]/.test(s[q + 1] || '')) q++;
       let r = q; while (r < s.length && /[0-9]/.test(s[r])) r++;
