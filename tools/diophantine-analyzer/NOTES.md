@@ -1251,11 +1251,37 @@ unless the problem is completely settled):
 - Threefolds (four unknowns over ℚ, or five homogeneous): cut by a hyperplane first (an unknown set to 1, 2, 1/2, 0,
   −1, 3, −2; or xᵢ = 0, ±xⱼ, 2xⱼ, xⱼ/2), skipping cuts the constraints rule out. Dimension 4 and more: not attempted.
 
-**Why "infinitely many" is proven.** A point of infinite order gives infinitely many rational points on the fibre; the
-map back to the surface is injective and defined at all but finitely many of them. Under constraints: the multiples
-kP + Q are dense in a closed one-dimensional subgroup of the real points and its cosets, so each is a limit of others;
-positive, nonzero and distinct are open conditions, so one point meeting them strictly (nonnegative is tested as
-positive) is surrounded by infinitely many. With no such point the result is "unconstrained": reported, no verdict.
+**Why "infinitely many" is proven** (restated 2026-12-11 after the independent audit; see "Audit of 2026-12-10" below).
+A point B of infinite order gives infinitely many rational points on the fibre; the map back to the surface is not
+constant and is defined outside finitely many of them. Which of them are solutions:
+
+- *No sign, nonzero or distinct constraint, and no denominator that is non-homogeneous in a homogeneous problem:* all
+  but finitely many (a denominator is nonzero at a verified solution on the irreducible curve, so it has finitely many
+  zeros there). This is the only case where "all but finitely many" is said.
+- *Otherwise:* a **witness**, a generated point that is a verified solution meeting every condition strictly, plus
+  density. For a rational point Q of the elliptic curve, the points Q + 2nB are dense in the real component through Q
+  (2B lies in the identity component, a circle, and has infinite order; translates reach the other component, so the
+  multiples of B need not). For a rational curve, rational slopes are dense. Signs, nonzero, distinct, and (affine
+  case) nonzero denominators hold at the witness, hence on a small arc around it. So infinitely many rational points
+  are solutions; infinitely many others may fail. The witness must lie on the parametrized component: on a direct
+  conic the starting point is shown but does not count as a witness (a pair of lines: projections from a point of one
+  line land on the other).
+- *Primitive tuples* (homogeneous equations) are arithmetic, not an open condition: the whole tuple is cleared of
+  denominators and divided by its gcd; distinct projective points give tuples distinct up to sign.
+- *A denominator that is not homogeneous, in a homogeneous problem* (e.g. (x²w − yz²)/(z − 1) = 0) is evaluated at the
+  primitive tuple, which is not continuous in the point, and the admissible points are not an open set (the excluded
+  (1, m, m², 1) tend to the admissible (0, 0, 1, 0)). Argument: write the denominator D as a sum of homogeneous parts
+  and let D_top be the part of highest degree k that does not vanish identically on the cone over the curve (D does
+  not vanish identically there, since the witness is a solution). D_top has finitely many zeros on the curve; on a
+  closed arc V near the witness that avoids them, with points normalized to max norm 1, |D_top| ≥ ε and the lower parts
+  are bounded, so for a primitive tuple v = h·r with r in V, D(v) = h^k (D_top(r) + O(1/h)) ≠ 0 once h is large. Only
+  finitely many integer tuples have bounded height, and V holds infinitely many rational points, so infinitely many
+  primitive tuples pass. The sign conditions are unaffected by positive scaling.
+- *Nonnegative* is tested as Positive, except for unknowns that are 0 on the whole plane of the fibre (the plane's
+  basis has 0 in that coordinate, or the threefold was cut by that unknown = 0): those may stay 0 and the others must
+  be positive at the witness (`zeroVars`). With Positive or Nonzero such a fibre is still rejected.
+
+With no witness the result is "unconstrained": reported, no verdict.
 Over ℤ with a non-homogeneous equation the method is not used: a genus-1 curve has finitely many integer points.
 
 **The card** ("Plane sections of the surface", in Certificates & checks, `fibCard`; renamed 2026-12-10 after Dot's note: the pencil count is a quick screen by shape at two sample planes and proves nothing about genus, so the card reports "screened N pencils, examined K planes individually, confirmed G sections of genus 1"; on y^2 = (x+z+1)^3 the screen names 55 candidate pencils and G = 0, status `noconfirmed` when nothing else is found) is shown whenever the method
@@ -1273,6 +1299,33 @@ are not plane pencils, sections over ℚ(t) (families in a parameter, as in Zepp
 infinite order", systems of equations defining a surface.
 
 Tests: `tests/fibration_test.js` (node). Benchmark regime 24 (15 cases): 14 proven, 3 before this.
+
+### Audit of 2026-12-10 (independent, sent by Alon 2026-12-11)
+
+The note and its regression programs are in `tests/fibration_audit/` (`python3 tests/fibration_audit/run-regressions.py
+src/engine.js`; all five suites pass since this change; on the audited code two failed, as the note says). Its
+programs find private functions by exact source markers (`function fibrationCore(P, F4, d, shape, names, userOf, seeds,
+opts) {`, `function fibWhy(o, f) {`, `function fibApply(P, o) {`, `function fibCard() {`): keep those signatures, or
+update the programs with the change. No false "infinitely many" was found; what was wrong and what changed:
+
+- **EF-01, lost witnesses.** On a homogeneous threefold cut by q·xᵢ = p·xⱼ the four kept coordinates were made
+  primitive before xᵢ was restored, giving (1, 3, 5, 7, 1/2) instead of (2, 6, 10, 14, 1), which `verify` then rejected.
+  Now every coordinate is restored first, then denominators are cleared and the whole tuple divided by its gcd.
+- **EF-02, EF-04, wording of the proof.** "All but finitely many of them are solutions" was false under sign
+  constraints and with excluded denominators, and primitivity was called an open condition. `fibWhy` now gives the
+  argument above (`admit`).
+- **EF-03.** The `noconfirmed` text said every examined section was singular. `smoothCheck` can return "unknown" for a
+  smooth cubic, so the card now says no section of genus 1 was certified, and the counts separate rational or
+  reducible sections (`genus0`), smoothness not certified (`unknown`), other shapes (`other`) and failures (`errors`).
+- **EF-05.** `torsion` is reported only when every point found on the curve was tested; points over 45 digits or a
+  test cut short by the clock give `uncertified` (status and card: "no point of infinite order certified").
+- **EF-06.** One of the six coordinate changes in `smoothCheck` had determinant 0 (a wasted attempt, never a false
+  certificate). Fixed, four more added, and all are filtered by a nonzero determinant. The audit's cubic
+  x³ − 3x²y + 3y³ + 9xyz − 9y²z − 3z³ is now certified smooth. `order` no longer computes a 13th multiple.
+- **EF-07.** Nonnegative boundary fibres, as described above.
+- **Not done (EF-08 and the certificate):** points where the chart maps are undefined and a vertical line inside a
+  double cover are still skipped (discovery only); the proof card still records the fibration claim as a computation
+  that `replay_card.py` does not replay. The audit's section 7 lists what a replayable certificate should hold.
 
 ## Examples browser (2026-12-10)
 - The Examples dropdown is gone; the top bar's **Examples** button opens a drawer (`#expane`, same mechanics as About, 1080px

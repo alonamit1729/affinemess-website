@@ -448,7 +448,7 @@ h3.sub .katex { text-transform:none; letter-spacing:0; margin-left:6px; }
     <aside class="am-about" id="am-about" aria-hidden="true">
       <button class="am-btn am-close">Close</button>
       <h2>Diophantine Analyzer</h2>
-      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-11 · 94d42e</p>
+      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-11 · a20251</p>
       <p>Type a polynomial equation (or a system) and choose whether you want <em>integer</em> or <em>rational</em> solutions. The Analyzer normalizes the equation, classifies it, looks for local obstructions, runs exact searches and, where a complete algorithm exists, solves it outright.<span data-claude-only> Then you can ask Claude to go further.</span></p>
       <h3>What counts as an answer</h3>
       <p>Every solution the Analyzer shows has been substituted back into the equations with exact integer arithmetic, whoever proposed it: the search, a published table, <span data-claude-only>Claude, </span>or you. A "no solutions" verdict comes with a certificate: a modulus with no solutions, an empty real locus, or a finite region enumerated completely. When the Analyzer only searched, it says how far.</p>
@@ -6559,6 +6559,7 @@ function qCoprime(f, g) {
   }
   return false;
 }
+const det3 = M => M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0]) + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
 function smoothCheck(F, d, budgetMs = 1500) {
   if (d < 2 || d > 7) return { smooth: null };
   const t0 = Date.now(); const late = () => Date.now() - t0 > budgetMs;
@@ -6569,7 +6570,8 @@ function smoothCheck(F, d, budgetMs = 1500) {
       if (g0.every(h => fEval(h, p) === 0n)) return { smooth: false, point: p };
     }
   }
-  const mats = [[[1n, 0n, 0n], [0n, 1n, 0n], [0n, 0n, 1n]], [[1n, 1n, 0n], [0n, 1n, 0n], [0n, 0n, 1n]], [[1n, 0n, 0n], [1n, 1n, 1n], [0n, 0n, 1n]], [[1n, 2n, 0n], [0n, 1n, 0n], [3n, -1n, 1n]], [[2n, 1n, 1n], [1n, 1n, 0n], [1n, 0n, 1n]], [[1n, 3n, 0n], [-2n, 1n, 1n], [0n, 1n, 1n]]];
+  const mats = [[[1n, 0n, 0n], [0n, 1n, 0n], [0n, 0n, 1n]], [[1n, 1n, 0n], [0n, 1n, 0n], [0n, 0n, 1n]], [[1n, 0n, 0n], [1n, 1n, 1n], [0n, 0n, 1n]], [[1n, 2n, 0n], [0n, 1n, 0n], [3n, -1n, 1n]], [[2n, 1n, 1n], [1n, 1n, 0n], [1n, 0n, 2n]], [[1n, 3n, 0n], [-2n, 1n, 1n], [0n, 1n, 1n]],
+    [[1n, 1n, 0n], [1n, 2n, 1n], [0n, 1n, 2n]], [[2n, 1n, 0n], [1n, 1n, 1n], [1n, 0n, 3n]], [[1n, -1n, 0n], [2n, 1n, 1n], [1n, 1n, 2n]], [[3n, 1n, 1n], [1n, 2n, 0n], [0n, 1n, 1n]]].filter(M => det3(M) !== 0n); // every matrix must be invertible (audit EF-06)
   const N = (d - 1) * (d - 1);
   for (const M of mats) {
     const G = fSubst(F, M); const g = [0, 1, 2].map(i => fDiff(G, i));
@@ -6623,7 +6625,7 @@ function cubicGroup(F, O) { // the chord-and-tangent group on the cubic with ori
   const neg = p => cubicThird(F, p, Q0);
   const isO = p => peqT(p, O);
   const mul = (p, n) => { n = BigInt(n); if (n < 0n) { p = neg(p); n = -n; } let r = O; for (const bit of n.toString(2)) { r = add(r, r); if (bit === '1') r = add(r, p); } return r; };
-  const order = p => { let q = p; for (let n = 1; n <= 12; n++) { if (isO(q)) return n; q = add(q, p); } return 0; }; // Mazur: torsion has order <= 12
+  const order = p => { let q = p; for (let n = 1; n <= 12; n++) { if (isO(q)) return n; if (n < 12) q = add(q, p); } return 0; }; // Mazur: torsion has order <= 12
   return { O, Q0, add, neg, isO, mul, order, flexO: peqT(Q0, O) };
 }
 const isFlex = (F, p) => peqT(cubicThird(F, p, p), p);
@@ -7339,7 +7341,7 @@ function fibrationFinder(P, opts = {}) {
   if (!homog) { for (const [p, q] of [[1n, 1n], [2n, 1n], [1n, 2n], [0n, 1n], [-1n, 1n], [3n, 1n], [-2n, 1n]]) { if ((p < 0n && sign) || (!p && (C.positive || C.nonzero))) continue; for (let i = 0; i < n; i++) slices.push({ i, p, q, tex: `${varTex(P.vars[i])} = ${cTex(p, q)}` }); } }
   else { if (!(C.positive || C.nonzero)) for (let i = 0; i < n; i++) slices.push({ i, p: 0n, q: 1n, tex: `${varTex(P.vars[i])} = 0` });
     for (const [p, q] of [[1n, 1n], [-1n, 1n], [2n, 1n], [1n, 2n]]) { if ((p < 0n && sign) || (p === 1n && q === 1n && C.distinct)) continue; for (let j = 0; j < n; j++) for (let i = j + 1; i < n; i++) slices.push({ i, j, p, q, tex: q === 1n ? `${varTex(P.vars[i])} = ${p === 1n ? '' : p === -1n ? '-' : p}${varTex(P.vars[j])}` : `${q}${varTex(P.vars[i])} = ${p === 1n ? '' : p}${varTex(P.vars[j])}` }); } }
-  const rank = r => ({ infinite: 0, unconstrained: 1, torsion: 2, nopoint: 3, noconfirmed: 4, unscanned: 5, 'rational-nopoint': 6, nofibration: 7 })[r.status];
+  const rank = r => ({ infinite: 0, unconstrained: 1, torsion: 2, uncertified: 3, nopoint: 4, noconfirmed: 5, unscanned: 6, 'rational-nopoint': 7, nofibration: 8 })[r.status];
   let best = null, tried = 0, timedOut = false;
   for (const sl of slices) { const left = total - (Date.now() - tStart); if (left < 150) { timedOut = true; break; }
     const keep = [...Array(n).keys()].filter(q => q !== sl.i);
@@ -7350,10 +7352,12 @@ function fibrationFinder(P, opts = {}) {
     if (!homog && sub.every(t => t.e.reduce((a, b) => a + b, 0) === dd)) continue; // a cone
     const F4 = homog ? sub : sub.map(t => ({ c: t.c, e: [...t.e, dd - t.e.reduce((a, b) => a + b, 0)] }));
     const lift = w => { const v = new Array(n); keep.forEach((q, k) => { v[q] = w[k]; }); v[sl.i] = sl.j !== undefined ? rmul(R(sl.p, sl.q), w[keep.indexOf(sl.j)]) : R(sl.p, sl.q); return v; };
-    const userOf = homog ? X => { const g = gcdAll(X); if (!g) return []; const w = X.map(x => x / g); return [lift(w.map(x => R(x))), lift(w.map(x => R(-x)))]; } : X => X[3] === 0n ? [] : [lift(X.slice(0, 3).map(x => R(x, X[3])))];
+    const userOf = homog ? X => { const r = lift(X.map(x => R(x))); const den = r.reduce((l, c) => blcm(l, c.d), 1n); const v = r.map(c => c.n * (den / c.d)); const g = gcdAll(v); if (!g) return []; const w = v.map(x => x / g); return [w.map(x => R(x)), w.map(x => R(-x))]; } // the whole tuple is made primitive after the cut coordinate is restored (audit EF-01)
+      : X => X[3] === 0n ? [] : [lift(X.slice(0, 3).map(x => R(x, X[3])))];
+    const uidx = P.vars.map((_, k) => k === sl.i ? (sl.j !== undefined ? keep.indexOf(sl.j) : sl.p === 0n ? -1 : -2) : keep.indexOf(k)); // user coordinate -> coordinate of the slice (-1: identically 0, -2: a nonzero constant)
     const sd = seedR.filter(r => { const tgt = sl.j !== undefined ? rmul(R(sl.p, sl.q), r[sl.j]) : R(sl.p, sl.q); return r[sl.i].n === tgt.n && r[sl.i].d === tgt.d; }).map(r => toX(keep.map(q => r[q]), !homog)).filter(X => X.some(x => x));
     const names = homog ? keep.map(q => varTex(P.vars[q])) : [...keep.map(q => varTex(P.vars[q])), ''];
-    let r = null; try { r = fibrationCore(P, F4, dd, homog ? 'proj' : 'affine', names, userOf, sd, Object.assign({}, opts, { timeMs: Math.min(left, Math.max(400, total / 6)) })); } catch (e) { r = null; }
+    let r = null; try { r = fibrationCore(P, F4, dd, homog ? 'proj' : 'affine', names, userOf, sd, Object.assign({}, opts, { timeMs: Math.min(left, Math.max(400, total / 6)), uidx })); } catch (e) { r = null; }
     tried++; if (!r) continue; r.slice = sl.tex; if (!best || rank(r) < rank(best)) best = r; if (r.status === 'infinite') break; }
   if (!best) return { applicable: false, why: 'noslice', dim, d };
   return Object.assign(best, { dim, d, slicesTried: tried, timedOut: best.timedOut || (timedOut && best.status !== 'infinite'), ms: Date.now() - tStart });
@@ -7411,9 +7415,15 @@ function fibrationCore(P, F4, d, shape, names, userOf, seeds, opts) {
     const res = { type: 'other', e, base: k };
     const kn = full ? known.map(X => planeCoords(B, X)).filter(p => p && fEval(G, p) === 0n) : [];
     // collect verified surface points from plane points
-    const sols = new Map(), free = new Map(); let strict = 0, tried = 0;
-    const take = pl => { if (!pl || !pl.some(v => v) || fEval(G, pl) !== 0n) return; const X = toX(pl); tried++; const u = check(X, P); if (!u) { if (hasCons && free.size < 12) { const w = check(X, Pfree); if (w) free.set(w.join(','), w); } return; } const key = u.join(','); if (sols.has(key)) return; sols.set(key, u); if (check(X, Pstrict)) strict++; };
-    const finish = extra => Object.assign(res, extra, { sols: [...sols.values()], free: [...free.values()], strict, tried });
+    const sols = new Map(), free = new Map(); let strict = 0, tried = 0, viaZero = 0;
+    // coordinates of the user's tuple that vanish at every point of this plane (audit EF-07)
+    const zeroX = [0, 1, 2, 3].filter(i => B[0][i] === 0n && B[1][i] === 0n && B[2][i] === 0n);
+    const uidx = opts.uidx || P.vars.map((_, k) => k); const zeroU = P.vars.map((_, k) => uidx[k] === -1 || (uidx[k] >= 0 && zeroX.includes(uidx[k])));
+    const boundary = !!(P.constraints && P.constraints.nonneg && !P.constraints.positive) && zeroU.some(Boolean);
+    // noStrict: a starting point that need not lie on the parametrized component is shown but is not the witness
+    const take = (pl, noStrict) => { if (!pl || !pl.some(v => v) || fEval(G, pl) !== 0n) return; const X = toX(pl); tried++; const u = check(X, P); if (!u) { if (hasCons && free.size < 12) { const w = check(X, Pfree); if (w) free.set(w.join(','), w); } return; } const key = u.join(','); if (sols.has(key)) return; sols.set(key, u); if (noStrict) return;
+      if (check(X, Pstrict)) strict++; else if (boundary && u.every((c, k) => zeroU[k] ? c === '0' : c !== '0' && c[0] !== '-')) { strict++; viaZero++; } };
+    const finish = extra => Object.assign(res, extra, { sols: [...sols.values()], free: [...free.values()], strict, tried, zeroVars: viaZero && viaZero === strict ? P.vars.filter((_, k) => zeroU[k]) : null });
     const project = (p0, what) => { // lines through p0: a point of a conic, or a singular point of a cubic
       const seen = new Set();
       for (const dv of SMALL3) { if (peqT(dv, p0)) continue; const gd = fEval(G, dv), c1 = fEval(G, p0.map((x, i) => x + dv[i])) - gd; if (!gd || !c1) continue;
@@ -7430,8 +7440,9 @@ function fibrationCore(P, F4, d, shape, names, userOf, seeds, opts) {
       const visOf = new Map(pts.map(p => [p, vis(p)]));
       pts.sort((p, q) => (visOf.get(p) ? 0 : 1) - (visOf.get(q) ? 0 : 1) || digits(p) - digits(q)); const O = pts[0], Gp = cubicGroup(K, O);
       for (const p of pts) { try { take(back(p)); } catch (e2) { /* undefined there */ } }
-      let inf = null; for (const p of pts.slice(1)) { if (digits(p) > 45) continue; if (Gp.order(p) === 0) { inf = p; break; } if (late()) break; }
-      if (!inf) return finish({ torsion: true, O: visOf.get(O) });
+      let inf = null, tested = 0, skipped = 0, unfinished = 0; const rest = pts.slice(1);
+      for (let i = 0; i < rest.length; i++) { const p = rest[i]; if (digits(p) > 45) { skipped++; continue; } tested++; if (Gp.order(p) === 0) { inf = p; break; } if (late()) { unfinished = rest.length - i - 1; break; } }
+      if (!inf) return finish({ torsion: !skipped && !unfinished, uncertified: !!(skipped || unfinished), tested, skipped, unfinished, O: visOf.get(O) });
       const cand = []; const cap = opts.digits || 500; const others = pts.filter(p => p !== O && p !== inf).slice(0, 4); const ni = Gp.neg(inf);
       let q = inf, qn = ni; for (let m = 1; m <= 12; m++) { if (m > 1) { q = Gp.add(q, inf); qn = Gp.add(qn, ni); } if (digits(q) > cap) break; cand.push(q, qn); for (const t of others) cand.push(Gp.add(q, t), Gp.add(qn, t)); if (late() && m >= 3) break; }
       for (const p of cand) { try { take(back(p)); } catch (e2) { /* undefined there */ } }
@@ -7441,7 +7452,7 @@ function fibrationCore(P, F4, d, shape, names, userOf, seeds, opts) {
     if (e <= 1) return Object.assign(res, { type: 'line', genus: 0 });
     if (e === 2) { if (!full) return Object.assign(res, { type: 'conic', genus: 0 });
       let p0 = kn[0] || null; if (!p0) for (const v of SMALL3) { if (fEval(G, v) === 0n) { p0 = v; break; } const w = [v[0], v[1], -v[2]]; if (fEval(G, w) === 0n) { p0 = primT(w); break; } }
-      if (!p0) return Object.assign(res, { type: 'conic', genus: 0, points: 0 }); take(p0); return project(p0, 'conic'); }
+      if (!p0) return Object.assign(res, { type: 'conic', genus: 0, points: 0 }); take(p0, true); return project(p0, 'conic'); }
     if (e === 3) { if (!full) return Object.assign(res, { type: 'cubic', genus: 1 });
       const sm = smoothCheck(G, 3, 500);
       if (sm.smooth === false && sm.point) { const sp = sm.point.map(BigInt); return project(sp, 'singular'); }
@@ -7537,7 +7548,7 @@ function fibrationCore(P, F4, d, shape, names, userOf, seeds, opts) {
     pc.type = best ? best.type : 'other'; pc.genus = best ? best.genus : undefined; pc.e = best ? best.e : d; pc.baseMult = best ? best.base : 0;
     counts[pc.type] = (counts[pc.type] || 0) + 1; }
   // 2. scan fibres: genus-1 pencils first, then pencils of rational curves
-  const found = []; const stats = { fibres: 0, genus1: 0, withPoint: 0, torsionOnly: 0, rational: 0 };
+  const found = []; const stats = { fibres: 0, genus1: 0, withPoint: 0, torsionOnly: 0, uncertified: 0, rational: 0, genus0: 0, unknown: 0, errors: 0, other: 0 };
   const tKey = (p, q) => p + '/' + q;
   const scan = (pc, maxFibres) => {
     const ts = []; const seenT = new Set(); const addT = (p, q) => { if (!p && !q) return; const g = bgcd(p, q) || 1n; p /= g; q /= g; if (q < 0n) { p = -p; q = -q; } if (q === 0n) p = 1n; const k = tKey(p, q); if (!seenT.has(k)) { seenT.add(k); ts.push([p, q]); } };
@@ -7547,10 +7558,10 @@ function fibrationCore(P, F4, d, shape, names, userOf, seeds, opts) {
     if (!hasCons) { for (const X of seeds) addT(dot4(pc.L1, X), dot4(pc.L2, X)); for (const [p, q] of RATS) addT(p, q); }
     let nf = 0, hit = null;
     for (let i = 0; i < ts.length && nf < maxFibres; i++) { if (late()) { timedOut = true; break; } const [p, q] = ts[i]; const B = planeOf(pc, p, q); if (!B) continue;
-      let f = null; try { f = fibre(B, seeds, true); } catch (e) { f = null; } nf++; stats.fibres++; if (!f) continue;
-      if (f.genus === 1 && f.type !== 'unknown') { stats.genus1++; if (f.points) stats.withPoint++; if (f.torsion) stats.torsionOnly++; }
+      let f = null; try { f = fibre(B, seeds, true); } catch (e) { f = null; } nf++; stats.fibres++; if (!f) { stats.errors++; continue; }
+      if (f.type === 'unknown') stats.unknown++; else if (f.genus === 1) { stats.genus1++; if (f.points) stats.withPoint++; if (f.torsion) stats.torsionOnly++; if (f.uncertified) stats.uncertified++; } else if (f.genus === 0) stats.genus0++; else stats.other++;
       const good = (f.infinite || f.family) && f.sols && (f.sols.length || f.free.length);
-      if (good) { const entry = { pencil: pencilTex(pc), fibre: fibreTex(pc, p, q), route: f.type, genus: f.genus, infinite: !!f.infinite, family: !!f.family, O: f.O || null, Pt: f.Pt || null, from: f.from || null, model: f.model || null, base: f.base, baseInf: shape === 'affine' && wt(pc.L2) === 1 && pc.L2[3] === 1n, e: f.e, sols: f.sols, free: f.free.slice(0, 6), strict: f.strict, generated: f.generated || f.tried, fromSeed: i < nSeed };
+      if (good) { const entry = { pencil: pencilTex(pc), fibre: fibreTex(pc, p, q), route: f.type, genus: f.genus, infinite: !!f.infinite, family: !!f.family, O: f.O || null, Pt: f.Pt || null, from: f.from || null, model: f.model || null, base: f.base, baseInf: shape === 'affine' && wt(pc.L2) === 1 && pc.L2[3] === 1n, e: f.e, sols: f.sols, free: f.free.slice(0, 6), strict: f.strict, generated: f.generated || f.tried, fromSeed: i < nSeed, zeroVars: f.zeroVars || null };
         if (f.genus === 0) stats.rational++;
         if (!hit || (entry.strict && !hit.strict) || (entry.infinite && !hit.infinite && !!entry.strict === !!hit.strict) || (!hit.strict && !entry.strict && entry.sols.length > hit.sols.length)) hit = entry;
         if (hit.strict && hit.infinite) break; } }
@@ -7564,7 +7575,7 @@ function fibrationCore(P, F4, d, shape, names, userOf, seeds, opts) {
   const bySize = v => v.join('').length; for (const f of found) { f.sols.sort((a, b) => bySize(a) - bySize(b)); f.free.sort((a, b) => bySize(a) - bySize(b)); }
   found.sort((a, b) => (b.strict ? 1 : 0) - (a.strict ? 1 : 0) || (b.infinite ? 1 : 0) - (a.infinite ? 1 : 0));
   const best = found[0] || null;
-  const status = best && best.strict ? 'infinite' : best ? 'unconstrained' : stats.torsionOnly ? 'torsion' : stats.genus1 ? 'nopoint' : ell.length && !stats.fibres ? 'unscanned' : ell.length ? 'noconfirmed' : rat.length ? 'rational-nopoint' : 'nofibration';
+  const status = best && best.strict ? 'infinite' : best ? 'unconstrained' : stats.torsionOnly ? 'torsion' : stats.uncertified ? 'uncertified' : stats.genus1 ? 'nopoint' : ell.length && !stats.fibres ? 'unscanned' : ell.length ? 'noconfirmed' : rat.length ? 'rational-nopoint' : 'nofibration';
   return { applicable: true, shape, dim: 2, d, status, hasCons, timedOut, ms: Date.now() - tStart, nPencils: pencils.length, counts, ellPencils: ell.slice(0, 6).map(pc => ({ tex: pencilTex(pc), type: pc.type, base: shape === 'affine' && wt(pc.L2) === 1 && pc.L2[3] === 1n ? 0 : pc.baseMult })), nEll: ell.length, nRat: rat.length,
     stats, found: found.slice(0, 4).map(f => Object.assign({}, f, { nSols: f.sols.length, sols: f.sols.slice(0, 40) })) };
 }
@@ -8018,6 +8029,7 @@ const REFS = {
   oeis359314: { c: 'OEIS A359314: sextuples with equal sums of sixth powers and of squares.', u: 'https://oeis.org/A359314' },
   pari: { c: 'The PARI Group, PARI/GP (thue, qfsolve, ellrank, hyperellratpoints).', u: 'https://pari.math.u-bordeaux.fr/' },
   silverman: { c: 'J. H. Silverman, The Arithmetic of Elliptic Curves, 2nd ed., GTM 106, Springer, 2009.', u: 'https://doi.org/10.1007/978-0-387-09494-6' },
+  mazur78: { c: 'B. Mazur, Rational isogenies of prime degree, Invent. Math. 44 (1978) 129–162 (Theorem 2: the fifteen possible torsion groups).', u: 'https://doi.org/10.1007/BF01390348' },
   mazur77: { c: 'B. Mazur, Modular curves and the Eisenstein ideal, Publ. Math. IHÉS 47 (1977) 33–186 (torsion points have order at most 12).', u: 'https://doi.org/10.1007/BF02684339' },
   lmfdb: { c: 'The LMFDB Collaboration, The L-functions and Modular Forms Database (elliptic and genus 2 curves).', u: 'https://www.lmfdb.org/' },
 };
@@ -9329,18 +9341,35 @@ async function fibJob(id) {
 }
 // the argument for one fibre, as prose with $...$ math
 function fibWhy(o, f) {
-  const anyCons = Object.values(S.cons).some(Boolean);
+  const bare = !f.strict; // no witness meets the conditions: say only that the curve has infinitely many rational points
   const cut = `${o.slice ? `With $${o.slice}$, the` : 'The'} plane $${f.fibre}$ cuts the surface in`;
   const baseT = f.base && !f.baseInf ? ' (apart from the line common to all planes of the pencil, which lies on the surface)' : '';
+  // Which of the infinitely many rational points of the curve are solutions (audit of 2026-12-10, EF-02 and EF-04). "All but
+  // finitely many" is only true without sign constraints and without excluded denominators; otherwise the argument is a
+  // verified witness plus density of rational points on a real arc around it, and primitive tuples are arithmetic, not openness.
+  const admit = kind => {
+    if (bare) return '';
+    const C = S.cons || {}; const openC = !!(C.positive || C.nonneg || C.nonzero || C.distinct);
+    const excl = (S.P && S.P.exclusions) || []; const proj = o.shape === 'proj';
+    const hom = ex => { const ds = ex.map(t => t.e.reduce((x, y) => x + y, 0)); return ds.every(x => x === ds[0]); };
+    const nonHom = proj && excl.some(ex => !hom(ex));
+    const prim = proj ? ' Each rational point of the curve is written as an integer tuple with gcd 1 (clear denominators in the whole tuple, then divide it by its gcd); this is arithmetic, and different points give tuples that differ by more than a sign.' : '';
+    if (!openC && !nonHom) return ` The map back to the surface is defined outside finitely many of these points and is not constant${excl.length ? ', and each excluded denominator vanishes at only finitely many points of the curve (it is nonzero at the verified solutions on it)' : ''}, so all but finitely many of them give solutions.${prim}`;
+    const zero = f.zeroVars && f.zeroVars.length ? ` Here ${f.zeroVars.map(v => `$${DE.varTex ? DE.varTex(v) : v}$`).join(', ')} ${f.zeroVars.length === 1 ? 'is' : 'are'} 0 on this whole plane, which Nonnegative allows; the other unknowns are positive at the witnesses.` : '';
+    const dense = kind === 'elliptic' ? 'For any rational point $Q$ of the curve, the points $Q + 2nB$ are rational and dense in the real component through $Q$: the even multiples of $B$ lie in the identity component, which is a circle, and are dense there because $B$ has infinite order.'
+      : 'Rational points of the curve are dense around every point of the parametrization, because rational slopes are dense among real slopes.';
+    const conds = [openC ? 'the constraints' : '', excl.length ? 'the excluded denominators being nonzero' : ''].filter(Boolean).join(' and ');
+    return ` Not every one of these points has to be a solution, so the conditions are checked at witnesses: ${f.strict} of the ${f.generated} points generated on the curve are verified solutions that meet every condition strictly.${zero} ${dense} The conditions that matter here (${conds}) hold at a witness, hence on a small arc around it, by continuity of the map back to the surface. So infinitely many rational points of the curve are solutions; infinitely many others may fail a condition.` +
+      (nonHom ? ' A denominator that is not homogeneous needs one more step, because it is evaluated at the tuple with gcd 1, which does not vary continuously with the point: its part of highest degree that does not vanish on the whole curve is nonzero on a smaller arc, so there the denominator is nonzero at every such tuple of large enough size, and only finitely many integer tuples are small.' : '') + prim;
+  };
   if (f.infinite) {
     const pts = f.O && f.Pt ? `It passes through $A = ${DE.solTex(f.O)}$ and $B = ${DE.solTex(f.Pt)}$` : f.Pt ? `It passes through $B = ${DE.solTex(f.Pt)}$; let $A$ be one of its rational points at infinity` : f.O ? `It passes through $A = ${DE.solTex(f.O)}$; let $B$ be one of its rational points at infinity` : 'Let $A$ and $B$ be two of its rational points at infinity (points of the curve that are not solutions themselves)';
-    return `${cut} a curve of genus 1${baseT}${f.route === 'quartic' ? ': it is quadratic in one coordinate, and its discriminant is a square times a squarefree quartic' : ''}${f.model ? `. It is an elliptic curve with minimal model $${f.model}$` : ''}. ${pts}. With $A$ as origin of the group law, none of the first 12 multiples of $B$ is the origin, and a rational point of finite order has order at most 12 (Mazur), so $B$ has infinite order: its multiples are infinitely many rational points of this one curve, and all but finitely many of them are solutions.` +
-      (anyCons ? ` The constraints: the multiples of $B$, and their sums with the other rational points found, are dense in a union of real components of the curve, so each such point is a limit of others. The constraints are open conditions, and ${f.strict} of the ${f.generated} points generated meet them strictly, so infinitely many points do.` : '');
+    return `${cut} a curve of genus 1${baseT}${f.route === 'quartic' ? ': it is quadratic in one coordinate, and its discriminant is a square times a squarefree quartic' : ''}${f.model ? `. It is an elliptic curve with minimal model $${f.model}$` : ''}. ${pts}. With $A$ as origin of the group law, none of the first 12 multiples of $B$ is the origin, and a rational point of finite order has order at most 12 (Mazur), so $B$ has infinite order: its multiples are infinitely many rational points of this one curve.` + admit('elliptic');
   }
   const kind = f.route === 'singular' ? `a cubic curve with a singular point${baseT}. Each line through the singular point with rational slope meets the curve in one more point, which is rational` : f.route === 'conic' ? `a conic${baseT} with a rational point${f.from ? ` $${DE.solTex(f.from)}$` : ''}. Each line through that point with rational slope meets the conic in one more rational point`
     : f.route === 'conicbundle' ? `a curve that is quadratic in one coordinate, with discriminant a square times a quadratic polynomial: a conic in disguise, with a rational point${f.from ? ` $${DE.solTex(f.from)}$` : ''}. Lines through that point parametrize it`
     : 'a curve that is quadratic in one coordinate with a perfect-square discriminant, so it splits into two graphs, each with a point for every rational value of the other coordinate';
-  return `${cut} ${kind}. So this one curve has infinitely many rational points, and all but finitely many of them are solutions.` + (anyCons ? ` The constraints are open conditions, and ${f.strict} of the points generated meet them strictly, so infinitely many do.` : '');
+  return `${cut} ${kind}. So this one curve has infinitely many rational points.` + admit('rational');
 }
 function fibApply(P, o) {
   if (!o || !o.applicable || o.status !== 'infinite' || !o.found.length) return;
@@ -9357,7 +9386,7 @@ function fibCard() {
   const P = S.P, anyCons = Object.values(S.cons).some(Boolean);
   const head = (b, label) => `<div class="card" data-x="fibration"><h4>Plane sections of the surface ${badge(b, label)}</h4>`;
   const intro = `<p>${richInline('A surface can be swept by a family of curves: one in each plane of a pencil such as $z = t$. If those curves have genus 1 (an elliptic fibration) and one of them has a rational point of infinite order, that single curve carries infinitely many rational points of the surface. This can prove that there are infinitely many solutions. It cannot prove that a list is complete.')}</p>`;
-  const refs = `<ul class="refs">${['mazur77', 'silverman'].map(refItem).join('')}</ul>`;
+  const refs = `<ul class="refs">${['mazur77', 'mazur78', 'silverman'].map(refItem).join('')}</ul>`;
   if (S.fibPending) return head('partial', 'working') + intro + '<p class="note">Looking for such curves…</p></div>';
   if (!o.applicable) {
     const why = o.why === 'integers' ? `Not used for this problem: it asks for integer solutions of an equation that is not homogeneous, and a curve of genus 1 has only finitely many integer points (Siegel), so no single fibre can give infinitely many. Over $\\mathbb{Q}$ the method applies: choose $\\mathbb{Q}$ as the domain to run it.`
@@ -9372,7 +9401,8 @@ function fibCard() {
   const tried = `${o.slice ? `The equation defines a threefold, so it was first cut by a hyperplane (${o.slicesTried} tried); what follows is for $${o.slice}$. ` : ''}Screened ${o.nPencils} pencils of planes $L_1 = t\\,L_2$, where $L_1, L_2$ are unknowns or sums and differences of two${affine ? ' (or the constant 1)' : ''}. The screen only looks at the shape of the section in two sample planes; it proves nothing about genus. ` +
     (o.nEll ? `By that screen ${o.nEll} pencils are candidates for sections of genus 1 (a cubic, or a double cover branched at four points, has genus 1 only if it is smooth)${o.ellPencils.length ? `, for example ${o.ellPencils.slice(0, 3).map(p => `$${p.tex}$`).join(', ')}` : ''}${o.ellPencils.some(p => p.base) ? ' (after removing a line that lies on the surface and in every plane of the pencil)' : ''}. ` : 'By that screen no pencil is a candidate for sections of genus 1. ') +
     (o.nRat ? `${o.nRat} ${o.nRat === 1 ? 'has' : 'have'} sections of genus 0. ` : '') + (nHigh ? `${o.nEll || o.nRat ? 'The other ' : 'All '}${nHigh} have sections of higher degree, and in general higher genus. ` : '') +
-    (o.stats.fibres ? `Examined ${o.stats.fibres} planes individually; confirmed ${o.stats.genus1} ${o.stats.genus1 === 1 ? 'section' : 'sections'} of genus 1${o.stats.genus1 ? `, ${o.stats.withPoint} of them with a rational point found${o.stats.torsionOnly ? `, ${o.stats.torsionOnly} with only points of finite order among those found` : ''}` : ''}${o.stats.rational ? `; ${o.stats.rational} of the sections examined turned out to be rational or reducible curves` : ''}.` : 'No plane was examined individually.');
+    (o.stats.fibres ? `Examined ${o.stats.fibres} planes individually; certified ${o.stats.genus1} ${o.stats.genus1 === 1 ? 'section' : 'sections'} of genus 1${o.stats.genus1 ? ` (${o.stats.withPoint} with a rational point found${o.stats.torsionOnly ? `; on ${o.stats.torsionOnly} every point found was tested and has finite order` : ''}${o.stats.uncertified ? `; on ${o.stats.uncertified} some points were too large to test or the time ran out, so no point of infinite order was certified` : ''})` : ''}` +
+      `${o.stats.genus0 ? `; ${o.stats.genus0} ${o.stats.genus0 === 1 ? 'was a rational or reducible curve' : 'were rational or reducible curves'}${o.stats.rational ? ` (${o.stats.rational} giving a family of solutions)` : ''}` : ''}${o.stats.unknown ? `; for ${o.stats.unknown} smoothness could not be certified, which does not show that they are singular` : ''}${o.stats.other ? `; ${o.stats.other} had another shape or higher genus` : ''}${o.stats.errors ? `; ${o.stats.errors} could not be analyzed` : ''}.` : 'No plane was examined individually.');
   const late = o.timedOut ? ' The search stopped at its time limit; a longer Time limit gives it more time.' : '';
   const ex = (list, n = 4) => { const s = list.filter(fibShort).slice(0, n); return s.length ? s.map(v => `$${DE.solTex(v)}$`).join(', ') : list.length ? fibPt(list[0]) : ''; };
   let b = 'partial', label = 'nothing found', body = '';
@@ -9382,13 +9412,15 @@ function fibCard() {
       (more.length ? `<p class="note">${richInline(`The same holds on ${more.map(g => `the plane $${g.fibre}$${g.model ? ` (the curve $${g.model}$)` : ''}`).join(' and on ')}.`)}</p>` : '') +
       `<p class="note">${richInline('This proves that there are infinitely many solutions. It says nothing about solutions off these curves.')}</p>`; }
   else if (o.status === 'unconstrained') { label = 'constraints not met'; const f = o.found[0];
-    body = `<p>${richInline(`**Found, but not under the constraints.** ${fibWhy(o, f).replace(/ The constraints.*$/, '')} None of the ${f.generated} points generated on it meets the constraints${f.free && f.free.length ? `; without them, for example ${ex(f.free, 3)}` : ''}. This settles nothing under the constraints: other curves, or larger points on this one, may meet them.`)}</p>`; }
+    body = `<p>${richInline(`**Found, but not under the constraints.** ${fibWhy(o, f)} None of the ${f.generated} points generated on it meets the constraints${f.free && f.free.length ? `; without them, for example ${ex(f.free, 3)}` : ''}. This settles nothing under the constraints: other curves, or larger points on this one, may meet them.`)}</p>`; }
   else if (o.status === 'torsion') { label = 'no point of infinite order';
-    body = `<p>${richInline('**Nothing proven.** Curves of genus 1 with rational points were found, but every rational point found on them has finite order. That does not mean the curves have finitely many points: a point of infinite order may be too large for this search.')}</p>`; }
+    body = `<p>${richInline('**Nothing proven.** Curves of genus 1 with rational points were found, but every rational point found on them was tested and has finite order. That does not mean the curves have finitely many points, and it says nothing about their rank: a point of infinite order may be too large for this search.')}</p>`; }
+  else if (o.status === 'uncertified') { label = 'no point of infinite order certified';
+    body = `<p>${richInline('**Nothing proven.** Curves of genus 1 with rational points were found, but no point of infinite order was certified on them: some of the points found were too large to test, or the time ran out before all were tested. The points that were tested have finite order; the others may or may not. A longer Time limit gives the test more time.')}</p>`; }
   else if (o.status === 'nopoint' || o.status === 'unscanned') { label = 'no rational point found';
     body = `<p>${richInline(o.status === 'unscanned' ? '**Nothing proven.** The time ran out before the curves of genus 1 could be examined.' : '**Nothing proven.** No rational point of small height was found on the curves of genus 1 examined, so there was nothing to start from.')}</p>`; }
   else if (o.status === 'noconfirmed') { label = 'no section of genus 1';
-    body = `<p>${richInline('**Nothing proven.** The screen suggested pencils whose sections could have genus 1, but none of the planes examined gave a curve of genus 1: every section examined was singular (a rational or reducible curve), and none of those gave a family of solutions. Other planes of these pencils were not examined.')}</p>`; }
+    body = `<p>${richInline('**Nothing proven.** The screen suggested pencils whose sections could have genus 1, but no section of genus 1 was certified in the planes examined, and none of the sections examined gave a family of solutions. That is not a proof that those sections are singular: the counts below separate the sections found to be rational or reducible from those whose smoothness could not be certified. Other planes of these pencils were not examined.')}</p>`; }
   else { label = 'no fibration found';
     body = `<p>${richInline(`**Nothing found.** ${o.status === 'rational-nopoint' ? 'No rational point was found on the curves of genus 0 examined, and the screen found no pencil whose sections could have genus 1.' : 'The screen found no pencil whose sections could have genus 0 or 1.'} The surface may still have elliptic fibrations of another kind (by curves that are not plane sections of this sort); those are not tried.`)}</p>`; }
   return head(b, label) + intro + body + `<p class="note">${richInline(tried + late)}</p>` + (o.status === 'infinite' || o.status === 'unconstrained' ? refs : '') + '</div>';

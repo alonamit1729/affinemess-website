@@ -1,0 +1,94 @@
+{
+  "audit_date_local": "2026-12-10",
+  "timezone": "America/Los_Angeles",
+  "main_last_checked_utc": "2026-12-11T04:27:12Z",
+  "main_commit": "c62c07dccdf56a4a2aff3015c35780d48b51c3e6",
+  "repository": "alonamit1729/affinemess-website",
+  "source_files_included_in_archive": false,
+  "source_files": [
+    {
+      "audit_label": "intro_engine.js",
+      "commit": "2cd4bdc4cebcd1f3a5109e2a47cf37dc3466889b",
+      "repository_path": "tools/diophantine-analyzer/src/engine.js",
+      "git_blob_sha1": "73de14ece4ef56d6d00329db16ab072df1a3b4c1",
+      "sha256": "eb62c091388f1ea0933e64a7cb81106ac4ed508dac61d3bf584243e11e2a79da",
+      "bytes": 640701,
+      "url": "https://github.com/alonamit1729/affinemess-website/blob/2cd4bdc4cebcd1f3a5109e2a47cf37dc3466889b/tools/diophantine-analyzer/src/engine.js",
+      "fibration_block_sha256": "342dca72782e098f76dab454ff7c5fdb906a44b609a489a1d2f7102011b6e22a"
+    },
+    {
+      "audit_label": "updated_engine.js",
+      "commit": "ef63f39ff8796827cc9169c62d893494a00e821f",
+      "repository_path": "tools/diophantine-analyzer/src/engine.js",
+      "git_blob_sha1": "5894b594232d6db09ba66034b8be409965a8dece",
+      "sha256": "624c40fc4690dbce6914b3b70e9ec0741274931ebb159c0c2cb1f55445152e85",
+      "bytes": 640763,
+      "url": "https://github.com/alonamit1729/affinemess-website/blob/ef63f39ff8796827cc9169c62d893494a00e821f/tools/diophantine-analyzer/src/engine.js",
+      "fibration_block_sha256": "4f6f2964ce7fd2fa2c3639fc8751aef33b3d884c3bc251f207fd71af0cad4f89"
+    },
+    {
+      "audit_label": "head_engine.js",
+      "commit": "c62c07dccdf56a4a2aff3015c35780d48b51c3e6",
+      "repository_path": "tools/diophantine-analyzer/src/engine.js",
+      "git_blob_sha1": "650691c3f275f4e6289cf8e9e18f6f7486034f12",
+      "sha256": "ae7126a5531a753eb11abb3f7ae523a61c3b868a3282d72f3b361a95301172bd",
+      "bytes": 666101,
+      "url": "https://github.com/alonamit1729/affinemess-website/blob/c62c07dccdf56a4a2aff3015c35780d48b51c3e6/tools/diophantine-analyzer/src/engine.js",
+      "fibration_block_sha256": "4f6f2964ce7fd2fa2c3639fc8751aef33b3d884c3bc251f207fd71af0cad4f89"
+    },
+    {
+      "audit_label": "head_app.js",
+      "commit": "c62c07dccdf56a4a2aff3015c35780d48b51c3e6",
+      "repository_path": "tools/diophantine-analyzer/src/app.js",
+      "git_blob_sha1": "47e34d9e93f37e1261330cc1538a9c02bfbd4002",
+      "sha256": "d49604bfc6bae3dc1313b6fc49d6bd07d3f243148345675bdf54218b71c39654",
+      "bytes": 683740,
+      "url": "https://github.com/alonamit1729/affinemess-website/blob/c62c07dccdf56a4a2aff3015c35780d48b51c3e6/tools/diophantine-analyzer/src/app.js"
+    },
+    {
+      "audit_label": "head_fibration_test.js",
+      "commit": "c62c07dccdf56a4a2aff3015c35780d48b51c3e6",
+      "repository_path": "tools/diophantine-analyzer/tests/fibration_test.js",
+      "git_blob_sha1": "2e86f656f6cc1b1e9bcb6decbccc8a96ea2f9d5c",
+      "sha256": "8a92c0d0d81d471665e03cdeb21e658e0f0d6abc584dc551fa024402c661bdd5",
+      "bytes": 5709,
+      "url": "https://github.com/alonamit1729/affinemess-website/blob/c62c07dccdf56a4a2aff3015c35780d48b51c3e6/tools/diophantine-analyzer/tests/fibration_test.js"
+    },
+    {
+      "audit_label": "head_NOTES.md",
+      "commit": "c62c07dccdf56a4a2aff3015c35780d48b51c3e6",
+      "repository_path": "tools/diophantine-analyzer/NOTES.md",
+      "git_blob_sha1": "8ef7779c537da541525a83bc9bffd74ff99bc0c7",
+      "sha256": "2bf540420e7dae7694d6a05f0ef7c95133bcbcd6a3f7d35e9d53d8c15d3a4236",
+      "bytes": 143012,
+      "url": "https://github.com/alonamit1729/affinemess-website/blob/c62c07dccdf56a4a2aff3015c35780d48b51c3e6/tools/diophantine-analyzer/NOTES.md"
+    }
+  ],
+  "additional_comparisons": {
+    "historical_apps": [
+      {
+        "ref": "2cd4bdc4cebcd1f3a5109e2a47cf37dc3466889b",
+        "blob": "0dc06d6e6dea56ac03842e6b6f370f72e96857d2",
+        "fibWhy_matches_head": true
+      },
+      {
+        "ref": "ef63f39ff8796827cc9169c62d893494a00e821f",
+        "blob": "2b599cfc3b1bd22e125288db60c52d583510cc4b",
+        "fibWhy_matches_head": true
+      }
+    ],
+    "generated_html": {
+      "ref": "c62c07dccdf56a4a2aff3015c35780d48b51c3e6",
+      "blob": "f0c2fc225160f9cca2c98fc4a374a5cc0539a4f1",
+      "lines": [
+        7224,
+        7504
+      ],
+      "corresponding_engine_lines": [
+        6685,
+        6965
+      ],
+      "content_matches": true
+    }
+  }
+}

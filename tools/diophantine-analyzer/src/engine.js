@@ -6020,6 +6020,7 @@ function qCoprime(f, g) {
   }
   return false;
 }
+const det3 = M => M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0]) + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
 function smoothCheck(F, d, budgetMs = 1500) {
   if (d < 2 || d > 7) return { smooth: null };
   const t0 = Date.now(); const late = () => Date.now() - t0 > budgetMs;
@@ -6030,7 +6031,8 @@ function smoothCheck(F, d, budgetMs = 1500) {
       if (g0.every(h => fEval(h, p) === 0n)) return { smooth: false, point: p };
     }
   }
-  const mats = [[[1n, 0n, 0n], [0n, 1n, 0n], [0n, 0n, 1n]], [[1n, 1n, 0n], [0n, 1n, 0n], [0n, 0n, 1n]], [[1n, 0n, 0n], [1n, 1n, 1n], [0n, 0n, 1n]], [[1n, 2n, 0n], [0n, 1n, 0n], [3n, -1n, 1n]], [[2n, 1n, 1n], [1n, 1n, 0n], [1n, 0n, 1n]], [[1n, 3n, 0n], [-2n, 1n, 1n], [0n, 1n, 1n]]];
+  const mats = [[[1n, 0n, 0n], [0n, 1n, 0n], [0n, 0n, 1n]], [[1n, 1n, 0n], [0n, 1n, 0n], [0n, 0n, 1n]], [[1n, 0n, 0n], [1n, 1n, 1n], [0n, 0n, 1n]], [[1n, 2n, 0n], [0n, 1n, 0n], [3n, -1n, 1n]], [[2n, 1n, 1n], [1n, 1n, 0n], [1n, 0n, 2n]], [[1n, 3n, 0n], [-2n, 1n, 1n], [0n, 1n, 1n]],
+    [[1n, 1n, 0n], [1n, 2n, 1n], [0n, 1n, 2n]], [[2n, 1n, 0n], [1n, 1n, 1n], [1n, 0n, 3n]], [[1n, -1n, 0n], [2n, 1n, 1n], [1n, 1n, 2n]], [[3n, 1n, 1n], [1n, 2n, 0n], [0n, 1n, 1n]]].filter(M => det3(M) !== 0n); // every matrix must be invertible (audit EF-06)
   const N = (d - 1) * (d - 1);
   for (const M of mats) {
     const G = fSubst(F, M); const g = [0, 1, 2].map(i => fDiff(G, i));
@@ -6084,7 +6086,7 @@ function cubicGroup(F, O) { // the chord-and-tangent group on the cubic with ori
   const neg = p => cubicThird(F, p, Q0);
   const isO = p => peqT(p, O);
   const mul = (p, n) => { n = BigInt(n); if (n < 0n) { p = neg(p); n = -n; } let r = O; for (const bit of n.toString(2)) { r = add(r, r); if (bit === '1') r = add(r, p); } return r; };
-  const order = p => { let q = p; for (let n = 1; n <= 12; n++) { if (isO(q)) return n; q = add(q, p); } return 0; }; // Mazur: torsion has order <= 12
+  const order = p => { let q = p; for (let n = 1; n <= 12; n++) { if (isO(q)) return n; if (n < 12) q = add(q, p); } return 0; }; // Mazur: torsion has order <= 12
   return { O, Q0, add, neg, isO, mul, order, flexO: peqT(Q0, O) };
 }
 const isFlex = (F, p) => peqT(cubicThird(F, p, p), p);
@@ -6800,7 +6802,7 @@ function fibrationFinder(P, opts = {}) {
   if (!homog) { for (const [p, q] of [[1n, 1n], [2n, 1n], [1n, 2n], [0n, 1n], [-1n, 1n], [3n, 1n], [-2n, 1n]]) { if ((p < 0n && sign) || (!p && (C.positive || C.nonzero))) continue; for (let i = 0; i < n; i++) slices.push({ i, p, q, tex: `${varTex(P.vars[i])} = ${cTex(p, q)}` }); } }
   else { if (!(C.positive || C.nonzero)) for (let i = 0; i < n; i++) slices.push({ i, p: 0n, q: 1n, tex: `${varTex(P.vars[i])} = 0` });
     for (const [p, q] of [[1n, 1n], [-1n, 1n], [2n, 1n], [1n, 2n]]) { if ((p < 0n && sign) || (p === 1n && q === 1n && C.distinct)) continue; for (let j = 0; j < n; j++) for (let i = j + 1; i < n; i++) slices.push({ i, j, p, q, tex: q === 1n ? `${varTex(P.vars[i])} = ${p === 1n ? '' : p === -1n ? '-' : p}${varTex(P.vars[j])}` : `${q}${varTex(P.vars[i])} = ${p === 1n ? '' : p}${varTex(P.vars[j])}` }); } }
-  const rank = r => ({ infinite: 0, unconstrained: 1, torsion: 2, nopoint: 3, noconfirmed: 4, unscanned: 5, 'rational-nopoint': 6, nofibration: 7 })[r.status];
+  const rank = r => ({ infinite: 0, unconstrained: 1, torsion: 2, uncertified: 3, nopoint: 4, noconfirmed: 5, unscanned: 6, 'rational-nopoint': 7, nofibration: 8 })[r.status];
   let best = null, tried = 0, timedOut = false;
   for (const sl of slices) { const left = total - (Date.now() - tStart); if (left < 150) { timedOut = true; break; }
     const keep = [...Array(n).keys()].filter(q => q !== sl.i);
@@ -6811,10 +6813,12 @@ function fibrationFinder(P, opts = {}) {
     if (!homog && sub.every(t => t.e.reduce((a, b) => a + b, 0) === dd)) continue; // a cone
     const F4 = homog ? sub : sub.map(t => ({ c: t.c, e: [...t.e, dd - t.e.reduce((a, b) => a + b, 0)] }));
     const lift = w => { const v = new Array(n); keep.forEach((q, k) => { v[q] = w[k]; }); v[sl.i] = sl.j !== undefined ? rmul(R(sl.p, sl.q), w[keep.indexOf(sl.j)]) : R(sl.p, sl.q); return v; };
-    const userOf = homog ? X => { const g = gcdAll(X); if (!g) return []; const w = X.map(x => x / g); return [lift(w.map(x => R(x))), lift(w.map(x => R(-x)))]; } : X => X[3] === 0n ? [] : [lift(X.slice(0, 3).map(x => R(x, X[3])))];
+    const userOf = homog ? X => { const r = lift(X.map(x => R(x))); const den = r.reduce((l, c) => blcm(l, c.d), 1n); const v = r.map(c => c.n * (den / c.d)); const g = gcdAll(v); if (!g) return []; const w = v.map(x => x / g); return [w.map(x => R(x)), w.map(x => R(-x))]; } // the whole tuple is made primitive after the cut coordinate is restored (audit EF-01)
+      : X => X[3] === 0n ? [] : [lift(X.slice(0, 3).map(x => R(x, X[3])))];
+    const uidx = P.vars.map((_, k) => k === sl.i ? (sl.j !== undefined ? keep.indexOf(sl.j) : sl.p === 0n ? -1 : -2) : keep.indexOf(k)); // user coordinate -> coordinate of the slice (-1: identically 0, -2: a nonzero constant)
     const sd = seedR.filter(r => { const tgt = sl.j !== undefined ? rmul(R(sl.p, sl.q), r[sl.j]) : R(sl.p, sl.q); return r[sl.i].n === tgt.n && r[sl.i].d === tgt.d; }).map(r => toX(keep.map(q => r[q]), !homog)).filter(X => X.some(x => x));
     const names = homog ? keep.map(q => varTex(P.vars[q])) : [...keep.map(q => varTex(P.vars[q])), ''];
-    let r = null; try { r = fibrationCore(P, F4, dd, homog ? 'proj' : 'affine', names, userOf, sd, Object.assign({}, opts, { timeMs: Math.min(left, Math.max(400, total / 6)) })); } catch (e) { r = null; }
+    let r = null; try { r = fibrationCore(P, F4, dd, homog ? 'proj' : 'affine', names, userOf, sd, Object.assign({}, opts, { timeMs: Math.min(left, Math.max(400, total / 6)), uidx })); } catch (e) { r = null; }
     tried++; if (!r) continue; r.slice = sl.tex; if (!best || rank(r) < rank(best)) best = r; if (r.status === 'infinite') break; }
   if (!best) return { applicable: false, why: 'noslice', dim, d };
   return Object.assign(best, { dim, d, slicesTried: tried, timedOut: best.timedOut || (timedOut && best.status !== 'infinite'), ms: Date.now() - tStart });
@@ -6872,9 +6876,15 @@ function fibrationCore(P, F4, d, shape, names, userOf, seeds, opts) {
     const res = { type: 'other', e, base: k };
     const kn = full ? known.map(X => planeCoords(B, X)).filter(p => p && fEval(G, p) === 0n) : [];
     // collect verified surface points from plane points
-    const sols = new Map(), free = new Map(); let strict = 0, tried = 0;
-    const take = pl => { if (!pl || !pl.some(v => v) || fEval(G, pl) !== 0n) return; const X = toX(pl); tried++; const u = check(X, P); if (!u) { if (hasCons && free.size < 12) { const w = check(X, Pfree); if (w) free.set(w.join(','), w); } return; } const key = u.join(','); if (sols.has(key)) return; sols.set(key, u); if (check(X, Pstrict)) strict++; };
-    const finish = extra => Object.assign(res, extra, { sols: [...sols.values()], free: [...free.values()], strict, tried });
+    const sols = new Map(), free = new Map(); let strict = 0, tried = 0, viaZero = 0;
+    // coordinates of the user's tuple that vanish at every point of this plane (audit EF-07)
+    const zeroX = [0, 1, 2, 3].filter(i => B[0][i] === 0n && B[1][i] === 0n && B[2][i] === 0n);
+    const uidx = opts.uidx || P.vars.map((_, k) => k); const zeroU = P.vars.map((_, k) => uidx[k] === -1 || (uidx[k] >= 0 && zeroX.includes(uidx[k])));
+    const boundary = !!(P.constraints && P.constraints.nonneg && !P.constraints.positive) && zeroU.some(Boolean);
+    // noStrict: a starting point that need not lie on the parametrized component is shown but is not the witness
+    const take = (pl, noStrict) => { if (!pl || !pl.some(v => v) || fEval(G, pl) !== 0n) return; const X = toX(pl); tried++; const u = check(X, P); if (!u) { if (hasCons && free.size < 12) { const w = check(X, Pfree); if (w) free.set(w.join(','), w); } return; } const key = u.join(','); if (sols.has(key)) return; sols.set(key, u); if (noStrict) return;
+      if (check(X, Pstrict)) strict++; else if (boundary && u.every((c, k) => zeroU[k] ? c === '0' : c !== '0' && c[0] !== '-')) { strict++; viaZero++; } };
+    const finish = extra => Object.assign(res, extra, { sols: [...sols.values()], free: [...free.values()], strict, tried, zeroVars: viaZero && viaZero === strict ? P.vars.filter((_, k) => zeroU[k]) : null });
     const project = (p0, what) => { // lines through p0: a point of a conic, or a singular point of a cubic
       const seen = new Set();
       for (const dv of SMALL3) { if (peqT(dv, p0)) continue; const gd = fEval(G, dv), c1 = fEval(G, p0.map((x, i) => x + dv[i])) - gd; if (!gd || !c1) continue;
@@ -6891,8 +6901,9 @@ function fibrationCore(P, F4, d, shape, names, userOf, seeds, opts) {
       const visOf = new Map(pts.map(p => [p, vis(p)]));
       pts.sort((p, q) => (visOf.get(p) ? 0 : 1) - (visOf.get(q) ? 0 : 1) || digits(p) - digits(q)); const O = pts[0], Gp = cubicGroup(K, O);
       for (const p of pts) { try { take(back(p)); } catch (e2) { /* undefined there */ } }
-      let inf = null; for (const p of pts.slice(1)) { if (digits(p) > 45) continue; if (Gp.order(p) === 0) { inf = p; break; } if (late()) break; }
-      if (!inf) return finish({ torsion: true, O: visOf.get(O) });
+      let inf = null, tested = 0, skipped = 0, unfinished = 0; const rest = pts.slice(1);
+      for (let i = 0; i < rest.length; i++) { const p = rest[i]; if (digits(p) > 45) { skipped++; continue; } tested++; if (Gp.order(p) === 0) { inf = p; break; } if (late()) { unfinished = rest.length - i - 1; break; } }
+      if (!inf) return finish({ torsion: !skipped && !unfinished, uncertified: !!(skipped || unfinished), tested, skipped, unfinished, O: visOf.get(O) });
       const cand = []; const cap = opts.digits || 500; const others = pts.filter(p => p !== O && p !== inf).slice(0, 4); const ni = Gp.neg(inf);
       let q = inf, qn = ni; for (let m = 1; m <= 12; m++) { if (m > 1) { q = Gp.add(q, inf); qn = Gp.add(qn, ni); } if (digits(q) > cap) break; cand.push(q, qn); for (const t of others) cand.push(Gp.add(q, t), Gp.add(qn, t)); if (late() && m >= 3) break; }
       for (const p of cand) { try { take(back(p)); } catch (e2) { /* undefined there */ } }
@@ -6902,7 +6913,7 @@ function fibrationCore(P, F4, d, shape, names, userOf, seeds, opts) {
     if (e <= 1) return Object.assign(res, { type: 'line', genus: 0 });
     if (e === 2) { if (!full) return Object.assign(res, { type: 'conic', genus: 0 });
       let p0 = kn[0] || null; if (!p0) for (const v of SMALL3) { if (fEval(G, v) === 0n) { p0 = v; break; } const w = [v[0], v[1], -v[2]]; if (fEval(G, w) === 0n) { p0 = primT(w); break; } }
-      if (!p0) return Object.assign(res, { type: 'conic', genus: 0, points: 0 }); take(p0); return project(p0, 'conic'); }
+      if (!p0) return Object.assign(res, { type: 'conic', genus: 0, points: 0 }); take(p0, true); return project(p0, 'conic'); }
     if (e === 3) { if (!full) return Object.assign(res, { type: 'cubic', genus: 1 });
       const sm = smoothCheck(G, 3, 500);
       if (sm.smooth === false && sm.point) { const sp = sm.point.map(BigInt); return project(sp, 'singular'); }
@@ -6998,7 +7009,7 @@ function fibrationCore(P, F4, d, shape, names, userOf, seeds, opts) {
     pc.type = best ? best.type : 'other'; pc.genus = best ? best.genus : undefined; pc.e = best ? best.e : d; pc.baseMult = best ? best.base : 0;
     counts[pc.type] = (counts[pc.type] || 0) + 1; }
   // 2. scan fibres: genus-1 pencils first, then pencils of rational curves
-  const found = []; const stats = { fibres: 0, genus1: 0, withPoint: 0, torsionOnly: 0, rational: 0 };
+  const found = []; const stats = { fibres: 0, genus1: 0, withPoint: 0, torsionOnly: 0, uncertified: 0, rational: 0, genus0: 0, unknown: 0, errors: 0, other: 0 };
   const tKey = (p, q) => p + '/' + q;
   const scan = (pc, maxFibres) => {
     const ts = []; const seenT = new Set(); const addT = (p, q) => { if (!p && !q) return; const g = bgcd(p, q) || 1n; p /= g; q /= g; if (q < 0n) { p = -p; q = -q; } if (q === 0n) p = 1n; const k = tKey(p, q); if (!seenT.has(k)) { seenT.add(k); ts.push([p, q]); } };
@@ -7008,10 +7019,10 @@ function fibrationCore(P, F4, d, shape, names, userOf, seeds, opts) {
     if (!hasCons) { for (const X of seeds) addT(dot4(pc.L1, X), dot4(pc.L2, X)); for (const [p, q] of RATS) addT(p, q); }
     let nf = 0, hit = null;
     for (let i = 0; i < ts.length && nf < maxFibres; i++) { if (late()) { timedOut = true; break; } const [p, q] = ts[i]; const B = planeOf(pc, p, q); if (!B) continue;
-      let f = null; try { f = fibre(B, seeds, true); } catch (e) { f = null; } nf++; stats.fibres++; if (!f) continue;
-      if (f.genus === 1 && f.type !== 'unknown') { stats.genus1++; if (f.points) stats.withPoint++; if (f.torsion) stats.torsionOnly++; }
+      let f = null; try { f = fibre(B, seeds, true); } catch (e) { f = null; } nf++; stats.fibres++; if (!f) { stats.errors++; continue; }
+      if (f.type === 'unknown') stats.unknown++; else if (f.genus === 1) { stats.genus1++; if (f.points) stats.withPoint++; if (f.torsion) stats.torsionOnly++; if (f.uncertified) stats.uncertified++; } else if (f.genus === 0) stats.genus0++; else stats.other++;
       const good = (f.infinite || f.family) && f.sols && (f.sols.length || f.free.length);
-      if (good) { const entry = { pencil: pencilTex(pc), fibre: fibreTex(pc, p, q), route: f.type, genus: f.genus, infinite: !!f.infinite, family: !!f.family, O: f.O || null, Pt: f.Pt || null, from: f.from || null, model: f.model || null, base: f.base, baseInf: shape === 'affine' && wt(pc.L2) === 1 && pc.L2[3] === 1n, e: f.e, sols: f.sols, free: f.free.slice(0, 6), strict: f.strict, generated: f.generated || f.tried, fromSeed: i < nSeed };
+      if (good) { const entry = { pencil: pencilTex(pc), fibre: fibreTex(pc, p, q), route: f.type, genus: f.genus, infinite: !!f.infinite, family: !!f.family, O: f.O || null, Pt: f.Pt || null, from: f.from || null, model: f.model || null, base: f.base, baseInf: shape === 'affine' && wt(pc.L2) === 1 && pc.L2[3] === 1n, e: f.e, sols: f.sols, free: f.free.slice(0, 6), strict: f.strict, generated: f.generated || f.tried, fromSeed: i < nSeed, zeroVars: f.zeroVars || null };
         if (f.genus === 0) stats.rational++;
         if (!hit || (entry.strict && !hit.strict) || (entry.infinite && !hit.infinite && !!entry.strict === !!hit.strict) || (!hit.strict && !entry.strict && entry.sols.length > hit.sols.length)) hit = entry;
         if (hit.strict && hit.infinite) break; } }
@@ -7025,7 +7036,7 @@ function fibrationCore(P, F4, d, shape, names, userOf, seeds, opts) {
   const bySize = v => v.join('').length; for (const f of found) { f.sols.sort((a, b) => bySize(a) - bySize(b)); f.free.sort((a, b) => bySize(a) - bySize(b)); }
   found.sort((a, b) => (b.strict ? 1 : 0) - (a.strict ? 1 : 0) || (b.infinite ? 1 : 0) - (a.infinite ? 1 : 0));
   const best = found[0] || null;
-  const status = best && best.strict ? 'infinite' : best ? 'unconstrained' : stats.torsionOnly ? 'torsion' : stats.genus1 ? 'nopoint' : ell.length && !stats.fibres ? 'unscanned' : ell.length ? 'noconfirmed' : rat.length ? 'rational-nopoint' : 'nofibration';
+  const status = best && best.strict ? 'infinite' : best ? 'unconstrained' : stats.torsionOnly ? 'torsion' : stats.uncertified ? 'uncertified' : stats.genus1 ? 'nopoint' : ell.length && !stats.fibres ? 'unscanned' : ell.length ? 'noconfirmed' : rat.length ? 'rational-nopoint' : 'nofibration';
   return { applicable: true, shape, dim: 2, d, status, hasCons, timedOut, ms: Date.now() - tStart, nPencils: pencils.length, counts, ellPencils: ell.slice(0, 6).map(pc => ({ tex: pencilTex(pc), type: pc.type, base: shape === 'affine' && wt(pc.L2) === 1 && pc.L2[3] === 1n ? 0 : pc.baseMult })), nEll: ell.length, nRat: rat.length,
     stats, found: found.slice(0, 4).map(f => Object.assign({}, f, { nSols: f.sols.length, sols: f.sols.slice(0, 40) })) };
 }

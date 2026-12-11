@@ -425,6 +425,7 @@ const REFS = {
   oeis359314: { c: 'OEIS A359314: sextuples with equal sums of sixth powers and of squares.', u: 'https://oeis.org/A359314' },
   pari: { c: 'The PARI Group, PARI/GP (thue, qfsolve, ellrank, hyperellratpoints).', u: 'https://pari.math.u-bordeaux.fr/' },
   silverman: { c: 'J. H. Silverman, The Arithmetic of Elliptic Curves, 2nd ed., GTM 106, Springer, 2009.', u: 'https://doi.org/10.1007/978-0-387-09494-6' },
+  mazur78: { c: 'B. Mazur, Rational isogenies of prime degree, Invent. Math. 44 (1978) 129–162 (Theorem 2: the fifteen possible torsion groups).', u: 'https://doi.org/10.1007/BF01390348' },
   mazur77: { c: 'B. Mazur, Modular curves and the Eisenstein ideal, Publ. Math. IHÉS 47 (1977) 33–186 (torsion points have order at most 12).', u: 'https://doi.org/10.1007/BF02684339' },
   lmfdb: { c: 'The LMFDB Collaboration, The L-functions and Modular Forms Database (elliptic and genus 2 curves).', u: 'https://www.lmfdb.org/' },
 };
@@ -1736,18 +1737,35 @@ async function fibJob(id) {
 }
 // the argument for one fibre, as prose with $...$ math
 function fibWhy(o, f) {
-  const anyCons = Object.values(S.cons).some(Boolean);
+  const bare = !f.strict; // no witness meets the conditions: say only that the curve has infinitely many rational points
   const cut = `${o.slice ? `With $${o.slice}$, the` : 'The'} plane $${f.fibre}$ cuts the surface in`;
   const baseT = f.base && !f.baseInf ? ' (apart from the line common to all planes of the pencil, which lies on the surface)' : '';
+  // Which of the infinitely many rational points of the curve are solutions (audit of 2026-12-10, EF-02 and EF-04). "All but
+  // finitely many" is only true without sign constraints and without excluded denominators; otherwise the argument is a
+  // verified witness plus density of rational points on a real arc around it, and primitive tuples are arithmetic, not openness.
+  const admit = kind => {
+    if (bare) return '';
+    const C = S.cons || {}; const openC = !!(C.positive || C.nonneg || C.nonzero || C.distinct);
+    const excl = (S.P && S.P.exclusions) || []; const proj = o.shape === 'proj';
+    const hom = ex => { const ds = ex.map(t => t.e.reduce((x, y) => x + y, 0)); return ds.every(x => x === ds[0]); };
+    const nonHom = proj && excl.some(ex => !hom(ex));
+    const prim = proj ? ' Each rational point of the curve is written as an integer tuple with gcd 1 (clear denominators in the whole tuple, then divide it by its gcd); this is arithmetic, and different points give tuples that differ by more than a sign.' : '';
+    if (!openC && !nonHom) return ` The map back to the surface is defined outside finitely many of these points and is not constant${excl.length ? ', and each excluded denominator vanishes at only finitely many points of the curve (it is nonzero at the verified solutions on it)' : ''}, so all but finitely many of them give solutions.${prim}`;
+    const zero = f.zeroVars && f.zeroVars.length ? ` Here ${f.zeroVars.map(v => `$${DE.varTex ? DE.varTex(v) : v}$`).join(', ')} ${f.zeroVars.length === 1 ? 'is' : 'are'} 0 on this whole plane, which Nonnegative allows; the other unknowns are positive at the witnesses.` : '';
+    const dense = kind === 'elliptic' ? 'For any rational point $Q$ of the curve, the points $Q + 2nB$ are rational and dense in the real component through $Q$: the even multiples of $B$ lie in the identity component, which is a circle, and are dense there because $B$ has infinite order.'
+      : 'Rational points of the curve are dense around every point of the parametrization, because rational slopes are dense among real slopes.';
+    const conds = [openC ? 'the constraints' : '', excl.length ? 'the excluded denominators being nonzero' : ''].filter(Boolean).join(' and ');
+    return ` Not every one of these points has to be a solution, so the conditions are checked at witnesses: ${f.strict} of the ${f.generated} points generated on the curve are verified solutions that meet every condition strictly.${zero} ${dense} The conditions that matter here (${conds}) hold at a witness, hence on a small arc around it, by continuity of the map back to the surface. So infinitely many rational points of the curve are solutions; infinitely many others may fail a condition.` +
+      (nonHom ? ' A denominator that is not homogeneous needs one more step, because it is evaluated at the tuple with gcd 1, which does not vary continuously with the point: its part of highest degree that does not vanish on the whole curve is nonzero on a smaller arc, so there the denominator is nonzero at every such tuple of large enough size, and only finitely many integer tuples are small.' : '') + prim;
+  };
   if (f.infinite) {
     const pts = f.O && f.Pt ? `It passes through $A = ${DE.solTex(f.O)}$ and $B = ${DE.solTex(f.Pt)}$` : f.Pt ? `It passes through $B = ${DE.solTex(f.Pt)}$; let $A$ be one of its rational points at infinity` : f.O ? `It passes through $A = ${DE.solTex(f.O)}$; let $B$ be one of its rational points at infinity` : 'Let $A$ and $B$ be two of its rational points at infinity (points of the curve that are not solutions themselves)';
-    return `${cut} a curve of genus 1${baseT}${f.route === 'quartic' ? ': it is quadratic in one coordinate, and its discriminant is a square times a squarefree quartic' : ''}${f.model ? `. It is an elliptic curve with minimal model $${f.model}$` : ''}. ${pts}. With $A$ as origin of the group law, none of the first 12 multiples of $B$ is the origin, and a rational point of finite order has order at most 12 (Mazur), so $B$ has infinite order: its multiples are infinitely many rational points of this one curve, and all but finitely many of them are solutions.` +
-      (anyCons ? ` The constraints: the multiples of $B$, and their sums with the other rational points found, are dense in a union of real components of the curve, so each such point is a limit of others. The constraints are open conditions, and ${f.strict} of the ${f.generated} points generated meet them strictly, so infinitely many points do.` : '');
+    return `${cut} a curve of genus 1${baseT}${f.route === 'quartic' ? ': it is quadratic in one coordinate, and its discriminant is a square times a squarefree quartic' : ''}${f.model ? `. It is an elliptic curve with minimal model $${f.model}$` : ''}. ${pts}. With $A$ as origin of the group law, none of the first 12 multiples of $B$ is the origin, and a rational point of finite order has order at most 12 (Mazur), so $B$ has infinite order: its multiples are infinitely many rational points of this one curve.` + admit('elliptic');
   }
   const kind = f.route === 'singular' ? `a cubic curve with a singular point${baseT}. Each line through the singular point with rational slope meets the curve in one more point, which is rational` : f.route === 'conic' ? `a conic${baseT} with a rational point${f.from ? ` $${DE.solTex(f.from)}$` : ''}. Each line through that point with rational slope meets the conic in one more rational point`
     : f.route === 'conicbundle' ? `a curve that is quadratic in one coordinate, with discriminant a square times a quadratic polynomial: a conic in disguise, with a rational point${f.from ? ` $${DE.solTex(f.from)}$` : ''}. Lines through that point parametrize it`
     : 'a curve that is quadratic in one coordinate with a perfect-square discriminant, so it splits into two graphs, each with a point for every rational value of the other coordinate';
-  return `${cut} ${kind}. So this one curve has infinitely many rational points, and all but finitely many of them are solutions.` + (anyCons ? ` The constraints are open conditions, and ${f.strict} of the points generated meet them strictly, so infinitely many do.` : '');
+  return `${cut} ${kind}. So this one curve has infinitely many rational points.` + admit('rational');
 }
 function fibApply(P, o) {
   if (!o || !o.applicable || o.status !== 'infinite' || !o.found.length) return;
@@ -1764,7 +1782,7 @@ function fibCard() {
   const P = S.P, anyCons = Object.values(S.cons).some(Boolean);
   const head = (b, label) => `<div class="card" data-x="fibration"><h4>Plane sections of the surface ${badge(b, label)}</h4>`;
   const intro = `<p>${richInline('A surface can be swept by a family of curves: one in each plane of a pencil such as $z = t$. If those curves have genus 1 (an elliptic fibration) and one of them has a rational point of infinite order, that single curve carries infinitely many rational points of the surface. This can prove that there are infinitely many solutions. It cannot prove that a list is complete.')}</p>`;
-  const refs = `<ul class="refs">${['mazur77', 'silverman'].map(refItem).join('')}</ul>`;
+  const refs = `<ul class="refs">${['mazur77', 'mazur78', 'silverman'].map(refItem).join('')}</ul>`;
   if (S.fibPending) return head('partial', 'working') + intro + '<p class="note">Looking for such curves…</p></div>';
   if (!o.applicable) {
     const why = o.why === 'integers' ? `Not used for this problem: it asks for integer solutions of an equation that is not homogeneous, and a curve of genus 1 has only finitely many integer points (Siegel), so no single fibre can give infinitely many. Over $\\mathbb{Q}$ the method applies: choose $\\mathbb{Q}$ as the domain to run it.`
@@ -1779,7 +1797,8 @@ function fibCard() {
   const tried = `${o.slice ? `The equation defines a threefold, so it was first cut by a hyperplane (${o.slicesTried} tried); what follows is for $${o.slice}$. ` : ''}Screened ${o.nPencils} pencils of planes $L_1 = t\\,L_2$, where $L_1, L_2$ are unknowns or sums and differences of two${affine ? ' (or the constant 1)' : ''}. The screen only looks at the shape of the section in two sample planes; it proves nothing about genus. ` +
     (o.nEll ? `By that screen ${o.nEll} pencils are candidates for sections of genus 1 (a cubic, or a double cover branched at four points, has genus 1 only if it is smooth)${o.ellPencils.length ? `, for example ${o.ellPencils.slice(0, 3).map(p => `$${p.tex}$`).join(', ')}` : ''}${o.ellPencils.some(p => p.base) ? ' (after removing a line that lies on the surface and in every plane of the pencil)' : ''}. ` : 'By that screen no pencil is a candidate for sections of genus 1. ') +
     (o.nRat ? `${o.nRat} ${o.nRat === 1 ? 'has' : 'have'} sections of genus 0. ` : '') + (nHigh ? `${o.nEll || o.nRat ? 'The other ' : 'All '}${nHigh} have sections of higher degree, and in general higher genus. ` : '') +
-    (o.stats.fibres ? `Examined ${o.stats.fibres} planes individually; confirmed ${o.stats.genus1} ${o.stats.genus1 === 1 ? 'section' : 'sections'} of genus 1${o.stats.genus1 ? `, ${o.stats.withPoint} of them with a rational point found${o.stats.torsionOnly ? `, ${o.stats.torsionOnly} with only points of finite order among those found` : ''}` : ''}${o.stats.rational ? `; ${o.stats.rational} of the sections examined turned out to be rational or reducible curves` : ''}.` : 'No plane was examined individually.');
+    (o.stats.fibres ? `Examined ${o.stats.fibres} planes individually; certified ${o.stats.genus1} ${o.stats.genus1 === 1 ? 'section' : 'sections'} of genus 1${o.stats.genus1 ? ` (${o.stats.withPoint} with a rational point found${o.stats.torsionOnly ? `; on ${o.stats.torsionOnly} every point found was tested and has finite order` : ''}${o.stats.uncertified ? `; on ${o.stats.uncertified} some points were too large to test or the time ran out, so no point of infinite order was certified` : ''})` : ''}` +
+      `${o.stats.genus0 ? `; ${o.stats.genus0} ${o.stats.genus0 === 1 ? 'was a rational or reducible curve' : 'were rational or reducible curves'}${o.stats.rational ? ` (${o.stats.rational} giving a family of solutions)` : ''}` : ''}${o.stats.unknown ? `; for ${o.stats.unknown} smoothness could not be certified, which does not show that they are singular` : ''}${o.stats.other ? `; ${o.stats.other} had another shape or higher genus` : ''}${o.stats.errors ? `; ${o.stats.errors} could not be analyzed` : ''}.` : 'No plane was examined individually.');
   const late = o.timedOut ? ' The search stopped at its time limit; a longer Time limit gives it more time.' : '';
   const ex = (list, n = 4) => { const s = list.filter(fibShort).slice(0, n); return s.length ? s.map(v => `$${DE.solTex(v)}$`).join(', ') : list.length ? fibPt(list[0]) : ''; };
   let b = 'partial', label = 'nothing found', body = '';
@@ -1789,13 +1808,15 @@ function fibCard() {
       (more.length ? `<p class="note">${richInline(`The same holds on ${more.map(g => `the plane $${g.fibre}$${g.model ? ` (the curve $${g.model}$)` : ''}`).join(' and on ')}.`)}</p>` : '') +
       `<p class="note">${richInline('This proves that there are infinitely many solutions. It says nothing about solutions off these curves.')}</p>`; }
   else if (o.status === 'unconstrained') { label = 'constraints not met'; const f = o.found[0];
-    body = `<p>${richInline(`**Found, but not under the constraints.** ${fibWhy(o, f).replace(/ The constraints.*$/, '')} None of the ${f.generated} points generated on it meets the constraints${f.free && f.free.length ? `; without them, for example ${ex(f.free, 3)}` : ''}. This settles nothing under the constraints: other curves, or larger points on this one, may meet them.`)}</p>`; }
+    body = `<p>${richInline(`**Found, but not under the constraints.** ${fibWhy(o, f)} None of the ${f.generated} points generated on it meets the constraints${f.free && f.free.length ? `; without them, for example ${ex(f.free, 3)}` : ''}. This settles nothing under the constraints: other curves, or larger points on this one, may meet them.`)}</p>`; }
   else if (o.status === 'torsion') { label = 'no point of infinite order';
-    body = `<p>${richInline('**Nothing proven.** Curves of genus 1 with rational points were found, but every rational point found on them has finite order. That does not mean the curves have finitely many points: a point of infinite order may be too large for this search.')}</p>`; }
+    body = `<p>${richInline('**Nothing proven.** Curves of genus 1 with rational points were found, but every rational point found on them was tested and has finite order. That does not mean the curves have finitely many points, and it says nothing about their rank: a point of infinite order may be too large for this search.')}</p>`; }
+  else if (o.status === 'uncertified') { label = 'no point of infinite order certified';
+    body = `<p>${richInline('**Nothing proven.** Curves of genus 1 with rational points were found, but no point of infinite order was certified on them: some of the points found were too large to test, or the time ran out before all were tested. The points that were tested have finite order; the others may or may not. A longer Time limit gives the test more time.')}</p>`; }
   else if (o.status === 'nopoint' || o.status === 'unscanned') { label = 'no rational point found';
     body = `<p>${richInline(o.status === 'unscanned' ? '**Nothing proven.** The time ran out before the curves of genus 1 could be examined.' : '**Nothing proven.** No rational point of small height was found on the curves of genus 1 examined, so there was nothing to start from.')}</p>`; }
   else if (o.status === 'noconfirmed') { label = 'no section of genus 1';
-    body = `<p>${richInline('**Nothing proven.** The screen suggested pencils whose sections could have genus 1, but none of the planes examined gave a curve of genus 1: every section examined was singular (a rational or reducible curve), and none of those gave a family of solutions. Other planes of these pencils were not examined.')}</p>`; }
+    body = `<p>${richInline('**Nothing proven.** The screen suggested pencils whose sections could have genus 1, but no section of genus 1 was certified in the planes examined, and none of the sections examined gave a family of solutions. That is not a proof that those sections are singular: the counts below separate the sections found to be rational or reducible from those whose smoothness could not be certified. Other planes of these pencils were not examined.')}</p>`; }
   else { label = 'no fibration found';
     body = `<p>${richInline(`**Nothing found.** ${o.status === 'rational-nopoint' ? 'No rational point was found on the curves of genus 0 examined, and the screen found no pencil whose sections could have genus 1.' : 'The screen found no pencil whose sections could have genus 0 or 1.'} The surface may still have elliptic fibrations of another kind (by curves that are not plane sections of this sort); those are not tried.`)}</p>`; }
   return head(b, label) + intro + body + `<p class="note">${richInline(tried + late)}</p>` + (o.status === 'infinite' || o.status === 'unconstrained' ? refs : '') + '</div>';

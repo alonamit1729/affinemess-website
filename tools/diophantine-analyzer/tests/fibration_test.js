@@ -63,4 +63,31 @@ const allVerified = (P, r) => r.found.every(f => f.sols.every(v => DE.verify(P, 
   const [P, r] = run('y^2 = (x+z+1)^3', 'Q', { positive: true });
   ok(r.status === 'infinite' && allVerified(P, r) && r.nEll > 0 && r.stats.fibres > 0 && r.stats.genus1 === 0 && r.found.every(f => !f.infinite), 'y^2=(x+z+1)^3: no genus-1 section confirmed, infinite through a rational section');
 }
+// ---- the independent audit of 2026-12-10 (tests/fibration_audit/ holds its own regressions; run-regressions.py there) ----
+{ // EF-07: under Nonnegative a coordinate that is 0 on the whole plane is allowed; the others must be positive
+  const [P, r] = run('y^2*z - x^3 + x*z^2 - z^3 + w^3 = 0', 'Z', { nonneg: true, primitive: true });
+  const f = r.found[0];
+  ok(r.status === 'infinite' && allVerified(P, r) && f.infinite && f.strict > 0, 'boundary fibre w = 0 under Nonnegative: infinite');
+  ok(f.zeroVars && f.zeroVars.join() === 'w' && f.sols.every(v => v[0] === '0'), 'boundary fibre: w is recorded as identically 0');
+  const [P2, r2] = run('y^2*z - x^3 + x*z^2 - z^3 + w^3 = 0', 'Z', { positive: true, primitive: true });
+  ok(r2.status === 'infinite' && allVerified(P2, r2) && !r2.found[0].zeroVars && r2.found[0].sols.every(v => v.every(x => BigInt(x) > 0n)), 'the same surface under Positive: no zero coordinate accepted');
+  const [P3, r3] = run('y^2*z - x^3 + x*z^2 - z^3 + w^3 = 0', 'Z', { nonneg: true, nonzero: true, primitive: true });
+  ok(r3.status === 'infinite' && allVerified(P3, r3) && r3.found[0].sols.every(v => v.every(x => BigInt(x) > 0n)), 'Nonnegative with Nonzero: no zero coordinate accepted');
+}
+{ // EF-02: a rational fibre with infinitely many excluded and infinitely many admissible primitive points; the verdict is right
+  const [P, r] = run('(x^2*w - y*z^2)/(z - 1) = 0', 'Z', { positive: true });
+  ok(r.status === 'infinite' && allVerified(P, r) && r.found[0].strict > 0, 'nonhomogeneous denominator: infinite, every solution verified');
+  ok(!DE.verify(P, ['2', '1', '2', '1'].map(DE.rParse)).ok && DE.verify(P, ['18', '9', '2', '27'].map(DE.rParse)).ok, 'excluded (2m, m, 2m^3, 1) and admissible (18a, 9a, 2a^3, 27)');
+}
+{ // EF-06: every coordinate change in the smoothness certificate is invertible; a smooth cubic that used to stay unknown
+  const F = DE.buildProblem(['x^3 - 3*x^2*y + 3*y^3 + 9*x*y*z - 9*y^2*z - 3*z^3 = 0'], { domain: 'Z', constraints: {} }).eqs[0].terms;
+  ok(DE.smoothCheck(F, 3, 5000).smooth === true, 'smoothCheck certifies x^3-3x^2y+3y^3+9xyz-9y^2z-3z^3');
+  const sing = s => DE.smoothCheck(DE.buildProblem([s], { domain: 'Z', constraints: {} }).eqs[0].terms, 3, 3000).smooth;
+  ok(sing('z*(x^2 + y^2 + z^2) = 0') !== true && sing('y*(x^2 + y^2 - 2*z^2) = 0') !== true, 'cubics singular only over a quadratic field are not certified smooth');
+}
+{ // EF-05: the counts say what was tested; "torsion" needs every found point tested
+  const [, r] = run('x^3 + y^3 + z^3 = 1', 'Q', {});
+  ok(['fibres', 'genus1', 'withPoint', 'torsionOnly', 'uncertified', 'rational', 'genus0', 'unknown', 'errors', 'other'].every(k => typeof r.stats[k] === 'number'), 'stats carry separate counts');
+  ok(r.stats.genus1 + r.stats.genus0 + r.stats.unknown + r.stats.errors + r.stats.other === r.stats.fibres, 'every examined plane is counted once');
+}
 console.log(fails ? `${fails} FAILED` : 'ALL OK (fibrations)'); process.exit(fails ? 1 : 0);

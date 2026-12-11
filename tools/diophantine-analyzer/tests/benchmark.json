@@ -8822,6 +8822,40 @@
    ],
    "src": "Cohn 1992; Bugeaud–Mignotte–Siksek 2006, table",
    "note": "other letters: the page renames them and says so"
+  },
+  {
+   "r": 24,
+   "eq": [
+    "(x^2*w - y*z^2)/(z - 1) = 0"
+   ],
+   "cons": [
+    "positive"
+   ],
+   "truth": "infinite",
+   "src": "audit of 2026-12-10: (18a, 9a, 2a^3, 27) for a coprime to 3"
+  },
+  {
+   "r": 24,
+   "eq": [
+    "y^2*z - x^3 + x*z^2 - z^3 + w^3 = 0"
+   ],
+   "cons": [
+    "nonneg",
+    "primitive"
+   ],
+   "truth": "infinite",
+   "src": "audit of 2026-12-10: the fibre w = 0 is y^2 = x^3 - x + 1, rank 1"
+  },
+  {
+   "r": 24,
+   "eq": [
+    "y^2*z - x^3 + x*z^2 - z^3 + w^3 = 0"
+   ],
+   "cons": [
+    "positive",
+    "primitive"
+   ],
+   "truth": "infinite"
   }
  ],
  "regimes": {
