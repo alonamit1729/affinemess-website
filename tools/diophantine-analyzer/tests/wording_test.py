@@ -5,7 +5,8 @@ import os, re, sys
 here = os.path.dirname(os.path.abspath(__file__)); root = os.path.join(here, '..')
 FILES = ['src/app.js', 'src/engine.js', 'src/app.html', 'replay/replay_card.py', 'tests/bench_dash.py']
 ALLOW = ['(never "the page")', 'the Claude version of the page', 'link to the page', 'formula on the page is set',
-         'whatever the page allows', "the page's own pipeline", 'the page sets window.amTipContent']
+         'whatever the page allows', "the page's own pipeline", 'the page sets window.amTipContent',
+         'reload the page']  # the Build stamp's tooltip: an instruction about the browser, where "the Analyzer" would be wrong
 BAD = re.compile(r'(?i)\bthis page\b|\bthe page\b|proven here|verified here')
 bad = 0
 for f in FILES:
