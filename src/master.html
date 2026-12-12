@@ -1,5 +1,5 @@
 <!-- =========================================================
-  VERSION 2026-12-08b
+  VERSION 2026-12-12a
     b: Papers: Hexagon links without a version suffix (hexagonmath.org/<id>), which always opens the latest version
   PREVIOUS 2026-12-08a
     a: Papers: the point-sets paper links to v2 on Hexagon (2612.00385v2), the version that links to its code
@@ -862,7 +862,7 @@
   }
 </style>
 
-<div class="am-root" data-version="2026-12-08b">
+<div class="am-root" data-version="2026-12-12a">
   <div class="am-container">
 
     <header class="site-head">
@@ -1208,8 +1208,8 @@
             </svg></div>
             <div class="body">
             <div class="label">Number Theory</div>
-            <div class="title">Fractional Parts of x<sup style="font-size:0.6em;line-height:0;">n</sup></div>
-            <div class="desc">Plot the fractional parts of x<sup style="font-size:0.6em;line-height:0;">n</sup> as n grows. Equidistributed for most x; mysteriously clustered for Pisot numbers and the plastic ratio.</div>
+            <div class="title">Fractional Parts of <span class="tex" data-tex="x^n">x<sup style="font-size:0.6em;line-height:0;">n</sup></span></div>
+            <div class="desc">Plot the fractional parts of <span class="tex" data-tex="x^n">x<sup style="font-size:0.6em;line-height:0;">n</sup></span> as <span class="tex" data-tex="n"><i>n</i></span> grows. Equidistributed for most <span class="tex" data-tex="x"><i>x</i></span>; mysteriously clustered for Pisot numbers and the plastic ratio.</div>
             <div class="open">open <span>→</span></div>
             </div>
           </a>
@@ -2033,6 +2033,7 @@
       /* keep markup such as the superscript in "x<sup>n</sup>" (tile titles are our own HTML) */
       const tEl = tile.dataset.name ? null : tile.querySelector('.title');
       if (tEl) vTitle.innerHTML = tEl.innerHTML; else vTitle.textContent = name;
+      tileMath();
       vBack.textContent = '← ' + tabLabel(tab);
       vOpen.href = tile.getAttribute('href');
       vNote.textContent = '';
@@ -2277,6 +2278,25 @@
       new MutationObserver(() => { if (panel.classList.contains('active')) loadMath(); }).observe(panel, { attributes: true, attributeFilter: ['class'] });
       if (panel.classList.contains('active')) loadMath();
     })();
+
+    /* ---------- math in tile titles and descriptions (.tex), and in the viewer title copied from them ---------- */
+    let tileKx = null;
+    function tileMath() {
+      const els = () => document.querySelectorAll('.tile .tex:not([data-done]), #am-viewer-title .tex:not([data-done])');
+      if (!els().length) return;
+      const render = () => { if (window.katex) els().forEach(el => {
+        try { window.katex.render(el.getAttribute('data-tex'), el, { throwOnError: false }); el.setAttribute('data-done', '1'); } catch (_) {}
+      }); };
+      if (window.katex) return render();
+      const base = (document.getElementById('am-panel-quora') || { dataset: {} }).dataset.base || 'quora/';
+      if (!tileKx) tileKx = new Promise(res => {
+        const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = base + 'katex/katex.min.css'; document.head.appendChild(c);
+        const j = document.createElement('script'); j.src = base + 'katex/katex.min.js'; j.onload = res; j.onerror = res;
+        document.head.appendChild(j);
+      });
+      tileKx.then(render);
+    }
+    tileMath();
 
     /* ---------- routing: #applets, #applets/<slug>, #media/<slug>, ... ---------- */
     function route() {

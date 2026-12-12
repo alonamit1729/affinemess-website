@@ -447,6 +447,7 @@
       /* keep markup such as the superscript in "x<sup>n</sup>" (tile titles are our own HTML) */
       const tEl = tile.dataset.name ? null : tile.querySelector('.title');
       if (tEl) vTitle.innerHTML = tEl.innerHTML; else vTitle.textContent = name;
+      tileMath();
       vBack.textContent = '← ' + tabLabel(tab);
       vOpen.href = tile.getAttribute('href');
       vNote.textContent = '';
@@ -691,6 +692,25 @@
       new MutationObserver(() => { if (panel.classList.contains('active')) loadMath(); }).observe(panel, { attributes: true, attributeFilter: ['class'] });
       if (panel.classList.contains('active')) loadMath();
     })();
+
+    /* ---------- math in tile titles and descriptions (.tex), and in the viewer title copied from them ---------- */
+    let tileKx = null;
+    function tileMath() {
+      const els = () => document.querySelectorAll('.tile .tex:not([data-done]), #am-viewer-title .tex:not([data-done])');
+      if (!els().length) return;
+      const render = () => { if (window.katex) els().forEach(el => {
+        try { window.katex.render(el.getAttribute('data-tex'), el, { throwOnError: false }); el.setAttribute('data-done', '1'); } catch (_) {}
+      }); };
+      if (window.katex) return render();
+      const base = (document.getElementById('am-panel-quora') || { dataset: {} }).dataset.base || 'quora/';
+      if (!tileKx) tileKx = new Promise(res => {
+        const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = base + 'katex/katex.min.css'; document.head.appendChild(c);
+        const j = document.createElement('script'); j.src = base + 'katex/katex.min.js'; j.onload = res; j.onerror = res;
+        document.head.appendChild(j);
+      });
+      tileKx.then(render);
+    }
+    tileMath();
 
     /* ---------- routing: #applets, #applets/<slug>, #media/<slug>, ... ---------- */
     function route() {
