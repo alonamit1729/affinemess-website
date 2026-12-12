@@ -8,8 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..500,0..100&family=JetBrains+Mono:wght@400;500&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/decimal.js/10.4.3/decimal.min.js"></script>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<link rel="stylesheet" href="quora/katex/katex.min.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css'">
 <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
 <style>
 /* am-kit v1 BEGIN */
@@ -124,7 +123,7 @@ input[type=range] { accent-color:var(--accent); }
   padding: 14px 14px 18px; display: flex; flex-direction: column; gap: 14px;
 }
 #main { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
-#plot { flex: 1; min-height: 0; }
+#plot { flex: 1; min-height: 0; min-width: 0; }
 .x-field { display: flex; align-items: center; gap: 8px; flex: 1 1 260px; min-width: 200px; max-width: 420px; }
 .x-field .am-label { white-space: nowrap; }
 #x-input { flex: 1; min-width: 0; }
@@ -150,7 +149,38 @@ input[type=range] { accent-color:var(--accent); }
 #status.err { color: var(--accent-deep); }
 #status.ok { color: var(--ink-soft); }
 #precision-info { font-family: var(--mono); font-size: 10.5px; color: var(--ink-faint); }
-.am-about .katex { font-size: 1em; }
+.am-about .katex { font-size: 1.04em; }
+/* math in controls: KaTeX when loaded, italic serif fallback; never uppercase mono */
+.mv, .tex { font-family: var(--serif); font-style: italic; text-transform: none; letter-spacing: 0; }
+.katex { text-transform: none; letter-spacing: 0; }
+.am-label .tex .katex, .am-label .mv { font-size: 1.75em; color: var(--ink-soft); }
+.am-label.var { letter-spacing: 0; }
+.x-preview .katex { font-size: 1.25em; color: var(--ink-faint); }
+.chip .katex { font-size: 1.3em; color: var(--ink); }
+.am-seg .tog .katex { font-size: 1.35em; }
+#main { background: var(--paper); }
+.plot-head {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 18px; flex-shrink: 0;
+  padding: 10px 18px 0 28px; min-height: 44px;
+}
+.plot-title {
+  font-family: var(--serif); font-size: 16px; color: var(--ink); white-space: nowrap;
+  overflow-x: auto; overflow-y: hidden; max-width: 100%; scrollbar-width: thin;
+}
+.plot-title .katex { font-size: 1.25em; }
+.plot-title .sub { color: var(--ink-soft); }
+.plot-legend { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 14px; color: var(--ink-soft); }
+.plot-legend:empty { display: none; }
+.plot-legend > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.plot-legend > span > i { width: 10px; height: 10px; border-radius: 50%; opacity: .75; flex-shrink: 0; }
+.plot-legend .katex { font-size: 1.12em; }
+.plot-wrap { position: relative; flex: 1; min-height: 0; display: flex; }
+.axis-tex { position: absolute; pointer-events: none; color: var(--ink-soft); white-space: nowrap; font-size: 15px; }
+.axis-tex .katex { font-size: 1.1em; }
+.axis-tex.y { transform: translate(-50%, -50%) rotate(-90deg); }
+.axis-tex.x, .axis-tex.cb { transform: translate(-50%, 0); }
+.axis-tex.cb { font-size: 13px; }
+.axis-tex:empty { display: none; }
 .divider { border-top: 1px solid var(--line-soft); }
 #opts-btn { display: none; }
 /* drawer for phones, and for short medium-width frames (tablet on its side, small windows) */
@@ -164,6 +194,9 @@ input[type=range] { accent-color:var(--accent); }
   }
   #sidebar.open { transform: none; visibility: visible; transition: transform .3s cubic-bezier(.16,1,.3,1); }
   .x-preview { display: none; }
+  .plot-head { padding: 8px 10px 0 14px; min-height: 36px; }
+  .plot-title { font-size: 14px; }
+  .plot-legend { font-size: 13px; }
   .x-field { flex: 1 1 100%; max-width: none; order: -1; }
   .am-bar { gap: 8px 6px; }
   .am-bar .am-btn { padding: 8px 8px; }
@@ -179,12 +212,12 @@ input[type=range] { accent-color:var(--accent); }
 <header class="am-bar">
   <a class="am-home" href="https://affinemess.com/#applets/fractional-powers" target="_top">affine<span class="sep">·</span>mess</a>
   <div class="x-field">
-    <span class="am-label">x =</span>
+    <label class="am-label var" for="x-input"><span class="tex" data-tex="x =">x =</span></label>
     <input class="am-input" type="text" id="x-input" value="(1+sqrt(5))/2" autocomplete="off" spellcheck="false" aria-label="base expression x">
-    <span class="x-preview" id="x-preview">≈ 1.6180339887498948482…</span>
+    <span class="x-preview" id="x-preview"></span>
   </div>
   <div class="range-field">
-    <span class="am-label">n</span>
+    <label class="am-label var" for="a-input"><span class="tex" data-tex="n">n</span></label>
     <input class="am-input" type="number" id="a-input" value="0" min="0" max="999" step="1" aria-label="from n">
     <span class="am-label">to</span>
     <input class="am-input" type="number" id="b-input" value="100" min="1" max="1000" step="1" aria-label="to n">
@@ -208,7 +241,7 @@ input[type=range] { accent-color:var(--accent); }
       <div class="section-label">Y axis shows</div>
       <div class="am-seg" id="y-group">
         <button class="am-btn tog active" onclick="setYMode('frac')">Frac. part</button>
-        <button class="am-btn tog" onclick="setYMode('dist')">Dist. to ℤ</button>
+        <button class="am-btn tog" onclick="setYMode('dist')">Dist. to <span class="tex" data-tex="\mathbb{Z}">ℤ</span></button>
       </div>
     </div>
     <div>
@@ -219,40 +252,49 @@ input[type=range] { accent-color:var(--accent); }
     <div>
       <div class="section-label">Examples</div>
       <div class="examples-grid">
-        <span class="chip" onclick="setEx('(1+sqrt(5))/2')">φ=(1+√5)/2</span>
-        <span class="chip" onclick="setEx('cbrt((9+sqrt(69))/18)+cbrt((9-sqrt(69))/18)')">ρ (plastic)</span>
-        <span class="chip" onclick="setEx('1+sqrt(2)')">1+√2</span>
-        <span class="chip" onclick="setEx('sqrt(2)')">√2</span>
-        <span class="chip" onclick="setEx('sqrt(3)')">√3</span>
-        <span class="chip" onclick="setEx('cbrt(2)')">∛2</span>
-        <span class="chip" onclick="setEx('3/2')">3/2</span>
-        <span class="chip" onclick="setEx('4/3')">4/3</span>
-        <span class="chip" onclick="setEx('32/17')">32/17</span>
-        <span class="chip" onclick="setEx('e')">e</span>
-        <span class="chip" onclick="setEx('pi')">π</span>
-        <span class="chip" onclick="setEx('(sqrt(2)+sqrt(3))/2')">(√2+√3)/2</span>
-        <span class="chip" onclick="setEx('root(5,2)')">2^(1/5)</span>
+        <span class="chip" onclick="setEx('(1+sqrt(5))/2')"><span class="tex" data-tex="\varphi = (1+\sqrt{5})/2">φ=(1+√5)/2</span></span>
+        <span class="chip" onclick="setEx('cbrt((9+sqrt(69))/18)+cbrt((9-sqrt(69))/18)')"><span class="tex" data-tex="\rho\ (\text{plastic})">ρ (plastic)</span></span>
+        <span class="chip" onclick="setEx('3+sqrt(11)')"><span class="tex" data-tex="3+\sqrt{11}">3+√11</span></span>
+        <span class="chip" onclick="setEx('4+2*cbrt(7)+cbrt(49)')"><span class="tex" data-tex="4+2\sqrt[3]{7}+\sqrt[3]{49}">4+2∛7+∛49</span></span>
+        <span class="chip" onclick="setEx('1+2*cos(2*pi/7)')"><span class="tex" data-tex="1+2\cos(2\pi/7)">1+2cos(2π/7)</span></span>
+        <span class="chip" onclick="setEx('1+2*cos(pi/9)')"><span class="tex" data-tex="1+2\cos(\pi/9)">1+2cos(π/9)</span></span>
+        <span class="chip" onclick="setEx('1+sqrt(2)')"><span class="tex" data-tex="1+\sqrt{2}">1+√2</span></span>
+        <span class="chip" onclick="setEx('sqrt(2)')"><span class="tex" data-tex="\sqrt{2}">√2</span></span>
+        <span class="chip" onclick="setEx('sqrt(3)')"><span class="tex" data-tex="\sqrt{3}">√3</span></span>
+        <span class="chip" onclick="setEx('cbrt(2)')"><span class="tex" data-tex="\sqrt[3]{2}">∛2</span></span>
+        <span class="chip" onclick="setEx('3/2')"><span class="tex" data-tex="3/2">3/2</span></span>
+        <span class="chip" onclick="setEx('4/3')"><span class="tex" data-tex="4/3">4/3</span></span>
+        <span class="chip" onclick="setEx('32/17')"><span class="tex" data-tex="32/17">32/17</span></span>
+        <span class="chip" onclick="setEx('e')"><span class="tex" data-tex="e">e</span></span>
+        <span class="chip" onclick="setEx('pi')"><span class="tex" data-tex="\pi">π</span></span>
+        <span class="chip" onclick="setEx('(sqrt(2)+sqrt(3))/2')"><span class="tex" data-tex="(\sqrt{2}+\sqrt{3})/2">(√2+√3)/2</span></span>
+        <span class="chip" onclick="setEx('root(5,2)')"><span class="tex" data-tex="\sqrt[5]{2}">2^(1/5)</span></span>
       </div>
     </div>
     <div class="divider"></div>
     <div class="syntax-hint">
-      Ops: <b>+ − * / ^</b> · <b>sqrt(x)</b> <b>cbrt(x)</b> <b>root(n,x)</b><br>
+      Ops: <b>+ − * / ^</b> · <b>sqrt(x)</b> <b>cbrt(x)</b> <b>root(n,x)</b> <b>cos(x)</b><br>
       Constants: <b>pi</b>, <b>e</b>, <b>phi</b>. Enter computes.
     </div>
   </div>
-  <div id="main"><div id="plot"></div></div>
+  <div id="main">
+    <div class="plot-head"><div class="plot-title" id="plot-title"></div><div class="plot-legend" id="plot-legend"></div></div>
+    <div class="plot-wrap"><div id="plot"></div>
+      <div class="axis-tex y" id="ax-y"></div><div class="axis-tex x" id="ax-x"></div><div class="axis-tex cb" id="ax-cb"></div>
+    </div>
+  </div>
   <aside class="am-about" id="am-about" aria-hidden="true">
     <button class="am-btn am-close" type="button">Close</button>
-    <h2>Fractional parts of <span data-tex="x^n">xⁿ</span></h2>
-    <p>Pick a number x &gt; 1 and look at the fractional parts of x, x², x³, … Each dot is one power: n across, the part after the decimal point up.</p>
+    <h2>Fractional parts of $x^n$</h2>
+    <p>Pick a number $x > 1$ and look at the fractional parts of $x, x^2, x^3, \ldots$ Each dot is one power: $n$ across, the part after the decimal point up.</p>
     <h3>Almost always: noise</h3>
-    <p>For almost every x &gt; 1, the fractional parts of xⁿ are equidistributed in [0, 1): in the long run every interval gets its fair share (Koksma, 1935). Try √2, ∛2 or 32/17 and the dots fill the strip evenly.</p>
+    <p>For almost every $x > 1$, the fractional parts $\{x^n\}$ are equidistributed in $[0, 1)$: in the long run every interval gets its fair share (Koksma, 1935). Try $\sqrt{2}$, $\sqrt[3]{2}$ or $\tfrac{32}{17}$ and the dots fill the strip evenly.</p>
     <h3>Sometimes: not at all</h3>
-    <p>Try φ, 1+√2 or the plastic ratio ρ. The dots collapse onto 0 and 1, because xⁿ gets closer and closer to an integer. These are <em>Pisot numbers</em>: algebraic integers whose other conjugates all have absolute value below 1, so their contribution to xⁿ dies away. Switch the y-axis to "Dist. to ℤ" to watch it go to zero, and colour by parity to see which side it approaches from.</p>
+    <p>Try $\varphi$, $1+\sqrt{2}$, $3+\sqrt{11}$, $4+2\sqrt[3]{7}+\sqrt[3]{49}$, $1+2\cos\tfrac{2\pi}{7}$, $1+2\cos\tfrac{\pi}{9}$ or the plastic ratio $\rho$. The dots collapse onto $0$ and $1$, because $x^n$ gets closer and closer to an integer. These are <em>Pisot numbers</em>: algebraic integers whose other conjugates all have absolute value below $1$, so their contribution to $x^n$ dies away. Switch the y-axis to "Dist. to $\mathbb{Z}$" to watch it go to zero, and colour by parity to see which side it approaches from.</p>
     <h3>And nobody knows</h3>
-    <p>For 3/2, e or π, nobody can prove anything of the kind. It is not even known whether the fractional parts of (3/2)ⁿ are dense in [0, 1]. The picture looks perfectly random; the theorem is wide open.</p>
+    <p>For $\tfrac{3}{2}$, $e$ or $\pi$, nobody can prove anything of the kind. It is not even known whether the fractional parts of $\left(\tfrac{3}{2}\right)^n$ are dense in $[0, 1]$. The picture looks perfectly random; the theorem is wide open.</p>
     <h3>Under the hood</h3>
-    <p>Powers are computed in high precision with decimal.js, and the working precision grows with n so the fractional part is still right at n = 1000. Plot by Plotly.</p>
+    <p>Powers are computed in high precision with decimal.js, and the working precision grows with $n$ so the fractional part is still right at $n = 1000$. Plot by Plotly, math by KaTeX.</p>
   </aside>
 </div>
 </div>
@@ -279,6 +321,24 @@ input[type=range] { accent-color:var(--accent); }
 })();
 /* am-kit v1 END */
 
+</script>
+<script>
+/* KaTeX: the site's own copy (as on the Quora pages), else the same version from cdnjs */
+(function () {
+  function renderAll() {
+    document.querySelectorAll('.tex').forEach(function (e) {
+      try { katex.render(e.getAttribute('data-tex'), e, { throwOnError: false }); } catch (_) {}
+    });
+    window.dispatchEvent(new Event('katex-ready'));
+  }
+  function load(src, fallback) {
+    var sc = document.createElement('script');
+    sc.src = src; sc.onload = renderAll;
+    if (fallback) sc.onerror = function () { load(fallback, null); };
+    document.head.appendChild(sc);
+  }
+  load('quora/katex/katex.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js');
+})();
 </script>
 <script>
 'use strict';
@@ -420,6 +480,129 @@ class Parser {
 function evaluate(str) { return new Parser(str.trim()).parse(); }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// The same grammar, printed as LaTeX (for the plot title): sqrt(5) → \sqrt{5},
+// a/b → \frac{a}{b}, x^(1/5) → x^{1/5}. Each node is { t: tex, p: precedence }
+// with p = 1 sum, 2 product, 3 negation, 4 power, 5 atom; parentheses from the
+// input are dropped and put back only where precedence needs them.
+// ─────────────────────────────────────────────────────────────────────────────
+const TEX_CONST = { pi: '\\pi', tau: '\\tau', e: 'e', phi: '\\varphi' };
+const TEX_FUNC  = { exp: null, ln: '\\ln', log: '\\ln', log2: '\\log_2', log10: '\\log_{10}',
+                    sin: '\\sin', cos: '\\cos', tan: '\\tan' };
+const paren = n => ({ t: '\\left(' + n.t + '\\right)', p: 5 });
+class TexParser extends Parser {
+  expr() {
+    let v = this.term();
+    for (;;) {
+      const c = this.peek();
+      if (c !== '+' && c !== '-') break;
+      this.eat();
+      let r = this.term();
+      if (c === '-' && r.p <= 1) r = paren(r);
+      if (r.p === 3) r = paren(r);              // a + (-b)
+      v = { t: v.t + ' ' + c + ' ' + r.t, p: 1 };
+    }
+    return v;
+  }
+  term() {
+    let v = this.power();
+    for (;;) {
+      const c = this.peek();
+      if (c === '*') {
+        this.eat(); let r = this.power();
+        if (v.p <= 1) v = paren(v);
+        if (r.p <= 3) r = paren(r);
+        // 2*pi, 2*cos(x), 2*sqrt(3): written side by side, as on paper
+        const juxt = v.num && !/^[0-9.]/.test(r.t) && !r.frac;
+        v = { t: v.t + (juxt ? ' ' : ' \\cdot ') + r.t, p: 2 };
+      } else if (c === '/') {
+        this.eat(); const r = this.power();
+        v = this.inExp ? { t: (v.p <= 2 ? paren(v) : v).t + '/' + (r.p <= 4 ? paren(r) : r).t, p: 2 }
+                       : { t: '\\frac{' + v.t + '}{' + r.t + '}', p: 5, frac: true };
+      } else break;
+    }
+    return v;
+  }
+  power() {
+    let base = this.unary();
+    if (this.peek() === '^') {
+      this.eat();
+      const was = this.inExp; this.inExp = true;
+      const ex = this.unary(); this.inExp = was;
+      if (base.p < 5 || base.frac || base.root || base.sup) base = paren(base);
+      base = { t: base.t + '^{' + ex.t + '}', p: 4, sup: true };
+    }
+    return base;
+  }
+  unary() {
+    if (this.peek() === '-') { this.eat(); let r = this.unary(); if (r.p <= 2) r = paren(r); return { t: '-' + r.t, p: 3 }; }
+    if (this.peek() === '+') this.eat();
+    return this.primary();
+  }
+  primary() {
+    const c = this.peek();
+    if (c === '(') { this.eat(); const v = this.expr(); this.need(')'); return v; }
+    return super.primary();
+  }
+  readNumber() {
+    let s = '';
+    while (this.i < this.src.length && /[0-9.]/.test(this.src[this.i])) s += this.src[this.i++];
+    return { t: s, p: 5, num: true };
+  }
+  readIdent() {
+    const start = this.i;
+    while (this.i < this.src.length && /[a-zA-Z0-9_]/.test(this.src[this.i])) this.i++;
+    const name = this.src.slice(start, this.i).toLowerCase();
+    if (name in TEX_CONST) return { t: TEX_CONST[name], p: 5 };
+    if (this.peek() !== '(') this.err(`Unknown constant or function: '${name}'`);
+    this.eat();
+    const arg = () => this.expr();
+    let a, n;
+    if (name === 'root') { n = arg(); this.need(','); a = arg(); this.need(')'); return { t: '\\sqrt[' + n.t + ']{' + a.t + '}', p: 5, root: true }; }
+    if (name === 'exp') {     // exponent: inline fractions, as after ^
+      const was = this.inExp; this.inExp = true; a = arg(); this.inExp = was; this.need(')');
+      return { t: 'e^{' + a.t + '}', p: 4, sup: true };
+    }
+    a = arg(); this.need(')');
+    if (name === 'sqrt') return { t: '\\sqrt{' + a.t + '}', p: 5, root: true };
+    if (name === 'cbrt') return { t: '\\sqrt[3]{' + a.t + '}', p: 5, root: true };
+    if (name === 'abs')  return { t: '\\left|' + a.t + '\\right|', p: 5 };
+    if (name in TEX_FUNC) return { t: TEX_FUNC[name] + paren(a).t, p: 5 };
+    this.err(`Unknown function: '${name}'`);
+  }
+}
+function toTex(str) { const p = new TexParser(str.trim()); p.inExp = false; return p.parse(); }
+
+// x^n with x typeset; base needs brackets unless it's a number or a constant
+function powerTex(xStr) {
+  let x;
+  try { x = toTex(xStr); } catch (_) { return null; }
+  const atom = x.p === 5 && !x.frac && !x.root;
+  return (atom ? x.t : '\\left(' + x.t + '\\right)') + '^{n}';
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Math typesetting: KaTeX when loaded, an italic-serif fallback otherwise
+// ─────────────────────────────────────────────────────────────────────────────
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function m(tex, fallback) {
+  if (window.katex) { try { return katex.renderToString(tex, { throwOnError: false }); } catch (_) {} }
+  if (fallback == null) fallback = tex
+    .replace(/\\t?frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2').replace(/\\sqrt\[3\]\{([^{}]*)\}/g, '∛$1')
+    .replace(/\\sqrt\{([^{}]*)\}/g, '√$1').replace(/\\mathbb\{Z\}/g, 'ℤ').replace(/\\varphi/g, 'φ')
+    .replace(/\\rho/g, 'ρ').replace(/\\pi/g, 'π').replace(/\\ldots/g, '…').replace(/\\equiv/g, '≡')
+    .replace(/\\[a-zA-Z]+/g, '').replace(/[{}]/g, '');
+  return '<span class="mv">' + esc(fallback) + '</span>';
+}
+// prose with $…$ (the About drawer); the source is kept so it can be re-rendered when KaTeX arrives
+function renderProse() {
+  document.querySelectorAll('.am-about h2, .am-about p').forEach(el => {
+    if (!el.dataset.src) el.dataset.src = el.innerHTML;
+    el.innerHTML = el.dataset.src.replace(/\$([^$]+)\$/g, (_, t) =>
+      m(t.replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&')));
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Adaptive precision: enough decimal digits for integer part + safety margin
 // ─────────────────────────────────────────────────────────────────────────────
 function requiredPrecision(Xnum, B) {
@@ -469,9 +652,9 @@ function computeFracParts(xStr, A, B) {
       fracs.push(fNum);
       dists.push(dNum);
       hoverTexts.push(
-        `n = ${n}` +
-        `<br>frac = ${fr.toSignificantDigits(12).toString()}` +
-        `<br>dist = ${dt.toSignificantDigits(12).toString()}`
+        `<i>n</i> = ${n}` +
+        `<br>fractional part = ${fr.toSignificantDigits(12).toString()}` +
+        `<br>distance to integer = ${dt.toSignificantDigits(12).toString()}`
       );
     }
     if (n < B) power = power.times(X);
@@ -500,8 +683,8 @@ const VALUE_COLORSCALE = [
 // Colors for categorical modes
 const MOD2_COLORS = ['#B85820', '#2E5C9A'];       // even: amber, odd: indigo
 const MOD3_COLORS = ['#B85820', '#5E8A4A', '#2E5C9A']; // 0:red, 1:green, 2:blue
-const MOD2_NAMES  = ['n even', 'n odd'];
-const MOD3_NAMES  = ['n ≡ 0 (mod 3)', 'n ≡ 1 (mod 3)', 'n ≡ 2 (mod 3)'];
+const MOD2_NAMES  = ['n \\text{ even}', 'n \\text{ odd}'];
+const MOD3_NAMES  = [0, 1, 2].map(r => `n \\equiv ${r} \\pmod{3}`);
 
 // phones: a swipe on the plot should not box-zoom it into an empty corner
 const NARROW = window.matchMedia('(max-width: 700px)');
@@ -515,10 +698,15 @@ function renderPlot() {
   const yVals = yMode === 'frac' ? fracs : dists;
   const yRange = yMode === 'frac' ? [-0.04, 1.04]  : [-0.02, 0.54];
   const yDtick = yMode === 'frac' ? 0.25           : 0.1;
-  const yTitle = yMode === 'frac' ? '{Xⁿ}'         : 'dist(Xⁿ, ℤ)';
-  const plotTitle = yMode === 'frac'
-    ? `{(${xStr})<sup>n</sup>}` + (narrow ? '' : ' — fractional parts')
-    : `dist((${xStr})<sup>n</sup>, ℤ)` + (narrow ? '' : ' — distance to nearest integer');
+  const yTex = yMode === 'frac' ? '\\{x^n\\}' : '\\operatorname{dist}(x^n, \\mathbb{Z})';
+  const pw = powerTex(xStr);
+  const titleTex = pw && (yMode === 'frac' ? '\\left\\{' + pw + '\\right\\}'
+                                           : '\\operatorname{dist}\\!\\left(' + pw + ', \\mathbb{Z}\\right)');
+  document.getElementById('plot-title').innerHTML =
+    (titleTex ? m(titleTex, (yMode === 'frac' ? '{' : 'dist(') + `(${xStr})^n` + (yMode === 'frac' ? '}' : ', ℤ)'))
+              : '<span class="mv">' + esc(xStr) + '</span>') +
+    (narrow ? '' : '<span class="sub"> — ' + (yMode === 'frac' ? 'fractional parts' : 'distance to the nearest integer') + '</span>');
+  document.getElementById('plot-title').title = 'x = ' + xStr;
 
   let traces = [];
 
@@ -535,7 +723,6 @@ function renderPlot() {
         cmax: yMode === 'frac' ? 1 : 0.5,
         showscale: !narrow,
         colorbar: {
-          title: { text: yTitle, font: { color: '#5C5142', size: 12, family: FONT_MONO } },
           tickfont: { color: '#8A7D66', size: 10, family: FONT_MONO },
           thickness: 14, len: 0.75, x: 1.01,
         },
@@ -557,7 +744,7 @@ function renderPlot() {
 
     traces = buckets.map((b, r) => ({
       x: b.x, y: b.y,
-      name: names[r],
+      name: 'r' + r,
       mode: 'markers', type: 'scatter',
       marker: { size: sz, color: colors[r], opacity: 0.7 },
       text: b.t,
@@ -566,21 +753,14 @@ function renderPlot() {
   }
 
   const layout = {
-    title: {
-      text: plotTitle,
-      font: { color: '#1E1810', size: narrow ? 14 : 16, family: FONT_SERIF },
-      x: 0.05,
-    },
     paper_bgcolor: '#F2EBD9',
     plot_bgcolor:  '#FBF6E8',
     font: { color: '#5C5142', family: FONT_MONO, size: 11 },
     xaxis: {
-      title: { text: 'n', font: { color: '#5C5142', size: 12 } },
       gridcolor: '#E3D9C2', zerolinecolor: '#D4C9AC',
       tickfont: { color: '#8A7D66' }, linecolor: '#B8AB8A',
     },
     yaxis: {
-      title: { text: yTitle, font: { color: '#5C5142', size: 12 } },
       range: yRange, dtick: yDtick,
       gridcolor: '#E3D9C2', zerolinecolor: '#D4C9AC',
       tickfont: { color: '#8A7D66' }, linecolor: '#B8AB8A',
@@ -591,15 +771,20 @@ function renderPlot() {
       bordercolor: '#D4C9AC',
       borderwidth: 1,
     },
-    showlegend: colorMode !== 'value',
+    showlegend: false,
     hoverlabel: {
       bgcolor: '#FBF6E8', bordercolor: '#B8AB8A',
       font: { color: '#1E1810', size: 12, family: FONT_MONO },
     },
-    margin: narrow ? { l: 48, r: 14, t: 40, b: 42 } : { l: 56, r: 64, t: 48, b: 46 },
+    margin: narrow ? { l: 48, r: 14, t: 8, b: 40 } : { l: 60, r: 64, t: 10, b: 46 },
     dragmode: narrow ? false : 'zoom',
   };
-  if (narrow) layout.legend = Object.assign(layout.legend, { orientation: 'h', x: 0, y: -0.12, yanchor: 'top' });
+
+  // legend (mod modes) beside the title, in KaTeX
+  document.getElementById('plot-legend').innerHTML = colorMode === 'value' ? '' :
+    (colorMode === 'mod2' ? MOD2_NAMES : MOD3_NAMES).map((t, r) =>
+      `<span><i style="background:${(colorMode === 'mod2' ? MOD2_COLORS : MOD3_COLORS)[r]}"></i>${m(t)}</span>`).join('');
+  axisTex = { y: m(yTex), x: m('n'), cb: colorMode === 'value' && !narrow ? m(yTex) : '' };
 
   Plotly.react('plot', traces, layout, {
     responsive: true,
@@ -607,7 +792,21 @@ function renderPlot() {
     displayModeBar: !narrow,
     scrollZoom: false,
     modeBarButtonsToRemove: ['toImage', 'sendDataToCloud'],
-  });
+  }).then(placeAxisTex);
+}
+
+// Axis titles are KaTeX overlays placed from Plotly's plot-area box (Plotly can't typeset them)
+let axisTex = { y: '', x: '', cb: '' };
+function placeAxisTex() {
+  const gd = document.getElementById('plot'), L = gd._fullLayout;
+  const ey = document.getElementById('ax-y'), ex = document.getElementById('ax-x'), ec = document.getElementById('ax-cb');
+  if (!L || !L._size) return;
+  const z = L._size, narrow = NARROW.matches;
+  ey.innerHTML = axisTex.y; ex.innerHTML = axisTex.x; ec.innerHTML = axisTex.cb;
+  ey.style.left = (narrow ? 11 : 16) + 'px'; ey.style.top = (z.t + z.h / 2) + 'px';
+  ex.style.left = (z.l + z.w / 2) + 'px';    ex.style.top = (z.t + z.h + (narrow ? 18 : 20)) + 'px';
+  // colorbar: x = 1.01 of the plot area, length 0.75, centred; label just above it
+  ec.style.left = (z.l + z.w * 1.01 + 22) + 'px'; ec.style.top = (z.t + z.h * 0.125 - 26) + 'px';
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -650,7 +849,7 @@ function updatePreview() {
   try {
     Decimal.set({ precision: 30 });
     const v = evaluate(document.getElementById('x-input').value.trim());
-    el.textContent = '≈ ' + v.toSignificantDigits(16).toString();
+    el.innerHTML = m('\\approx ' + v.toSignificantDigits(16).toString());
     el.className = 'x-preview';
   } catch(e) {
     el.textContent = e.message;
@@ -726,20 +925,16 @@ document.getElementById('x-input').addEventListener('keydown', e => { if (e.key 
   });
 })();
 // keep Plotly sized to its box (iframe resizes, phone rotation, drawer)
-new ResizeObserver(() => { if (window.Plotly && document.getElementById('plot').data) Plotly.Plots.resize('plot'); })
+new ResizeObserver(() => { if (window.Plotly && document.getElementById('plot').data) Plotly.Plots.resize('plot').then(placeAxisTex); })
   .observe(document.getElementById('plot'));
 
 updatePreview();
 doCompute();
 NARROW.addEventListener('change', renderPlot);
 
-// render x^n in the title with KaTeX (falls back to the plain "xⁿ" if KaTeX is unavailable)
-window.addEventListener('load', () => {
-  if (!window.katex) return;
-  document.querySelectorAll('[data-tex]').forEach(el => {
-    try { katex.render(el.getAttribute('data-tex'), el, { throwOnError: false }); } catch (e) {}
-  });
-});
+// typeset the About drawer now (fallback) and again, plot included, once KaTeX has loaded
+renderProse();
+window.addEventListener('katex-ready', () => { renderProse(); updatePreview(); renderPlot(); });
 </script>
 </body>
 </html>
