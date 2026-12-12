@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..500,0..100&family=JetBrains+Mono:wght@400;500&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/decimal.js/10.4.3/decimal.min.js"></script>
+<script src="lib/algebraic.js?v=2026-12-12a"></script>
 <link rel="stylesheet" href="quora/katex/katex.min.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css'">
 <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
 <style>
@@ -297,7 +298,7 @@ input[type=range] { accent-color:var(--accent); }
     <h3>And nobody knows</h3>
     <p>For $\tfrac{3}{2}$, $e$ or $\pi$, nobody can prove anything of the kind. It is not even known whether the fractional parts of $\left(\tfrac{3}{2}\right)^n$ are dense in $[0, 1]$. The picture looks perfectly random; the theorem is wide open.</p>
     <h3>Under the hood</h3>
-    <p>Rational bases, and radicals of rationals such as $\sqrt[3]{3}$ or $\sqrt[3]{2}\cdot\sqrt[3]{4}$, are handled exactly: an integer power is recognised as one (fractional part $0$), and a rational base gets its exact fractional part. Everything else is computed with decimal.js in ball arithmetic, where every number carries a bound on its error, and the precision is doubled until each power lies certainly between two integers. A power that can't be separated from an integer within the time limit is shown as a hollow dot marked unresolved; an exact integer that is not a radical, like $(\sqrt{2}+\sqrt{8})^2 = 18$, ends up there too. Plot positions are rounded for display; the tooltip says which values are exact. Plot by Plotly, math by KaTeX.</p>
+    <p>Rational bases, and radicals of rationals such as $\sqrt[3]{3}$ or $\sqrt[3]{2}\cdot\sqrt[3]{4}$, are handled exactly: an integer power is recognised as one (fractional part $0$), and a rational base gets its exact fractional part. Other algebraic numbers, built from rationals and $\varphi$ with the four operations, roots, and the cosine, sine or tangent of a rational multiple of $\pi$, go to the site's exact algebraic-number engine, which finds the minimal polynomial $f$ of $x$ (with resultants and factoring over $\mathbb{Q}$) and an interval that singles out the root. Then $x^n$ is an integer exactly when $T^n \bmod f$ is a constant integer, and never, for $n \ge 1$, when $f$ isn't monic. So $(\sqrt{2}+\sqrt{8})^2 = 18$ shows as an exact $0$ and $\sqrt[3]{2+\sqrt{5}}+\sqrt[3]{2-\sqrt{5}}$ is recognised as $1$. This stops at degree 64 or after 2 seconds. Everything else is computed with decimal.js in ball arithmetic, where every number carries a bound on its error, and the precision is doubled until each power lies certainly between two integers. A power that can't be separated from an integer within the time limit is shown as a hollow dot marked unresolved; its tooltip says when it is proved not to be an integer. Plot positions are rounded for display; the tooltip says which values are exact. Plot by Plotly, math by KaTeX.</p>
   </aside>
 </div>
 </div>
@@ -572,6 +573,94 @@ function exactPowerInteger(v, n) {
   if (bits(c) * n1 > EXACT_BITS) return undefined;          // an integer, too big to write out
   const val = c ** BigInt(n1);
   return v.s < 0 && n % 2 === 1 ? -val : val;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Algebraic values: the syntax tree as an exact real algebraic number (lib/algebraic.js, the site's shared
+// engine): its minimal polynomial f and an interval holding exactly one root. Covers + − * /, rational
+// powers, real roots, abs, phi, and cos, sin, tan of rational multiples of π. null if the tree is not of that
+// kind (π, e, exp, ln, ...); Algebraic.LimitError past the degree, size or time limits.
+// ─────────────────────────────────────────────────────────────────────────────
+const ALG_MS = 2000, ALG_DEG = 64;
+function exactOrNull(t) { try { return exactEval(t); } catch (_) { return null; } }
+function piMultiple(t) {                    // t = r·π for a rational r: r as { n, d }, else null
+  switch (t.k) {
+    case 'const': return t.name === 'pi' ? Algebraic.R(1n) : t.name === 'tau' ? Algebraic.R(2n) : null;
+    case 'neg': { const a = piMultiple(t.a); return a && Algebraic.rneg(a); }
+    case 'bin': {
+      const ratOfTree = u => { const v = exactOrNull(u); return v && v.K === 1 ? Algebraic.R(BigInt(v.s) * v.R.n, v.R.d) : null; };
+      if (t.op === '+' || t.op === '-') {
+        const a = piMultiple(t.a), b = piMultiple(t.b);
+        return a && b && (t.op === '+' ? Algebraic.radd(a, b) : Algebraic.rsub(a, b));
+      }
+      if (t.op === '*') {
+        const a = piMultiple(t.a), b = piMultiple(t.b);
+        if (a) { const r = ratOfTree(t.b); return r && Algebraic.rmul(a, r); }
+        if (b) { const r = ratOfTree(t.a); return r && Algebraic.rmul(b, r); }
+        return null;
+      }
+      if (t.op === '/') { const a = piMultiple(t.a), r = ratOfTree(t.b); return a && r && r.n ? Algebraic.rdiv(a, r) : null; }
+      return null;
+    }
+  }
+  return null;
+}
+function algOf(t) {
+  const ex = exactOrNull(t);
+  if (ex) {                                  // s · R^(1/K)
+    if (ex.s === 0) return Algebraic.fromRational(0);
+    if (ex.K > ALG_DEG) throw new Algebraic.LimitError('degree ' + ex.K);
+    const v = Algebraic.fromRational({ n: ex.R.n, d: ex.R.d }).root(ex.K);
+    return ex.s < 0 ? v.neg() : v;
+  }
+  switch (t.k) {
+    case 'const': return t.name === 'phi' ? Algebraic.phi() : null;
+    case 'neg': { const a = algOf(t.a); return a && a.neg(); }
+    case 'bin': {
+      if (t.op === '^') {
+        const e = exactOrNull(t.b);
+        if (!e || e.K !== 1 || e.R.d > 1000n || e.R.n > 100000n) return null;
+        const a = algOf(t.a);
+        return a && a.pow({ n: BigInt(e.s) * e.R.n, d: e.R.d });
+      }
+      const a = algOf(t.a); if (!a) return null;
+      const b = algOf(t.b); if (!b) return null;
+      return t.op === '+' ? a.add(b) : t.op === '-' ? a.sub(b) : t.op === '*' ? a.mul(b) : a.div(b);
+    }
+    case 'fn': {
+      const name = t.name;
+      if (name === 'cos' || name === 'sin' || name === 'tan') {
+        const r = piMultiple(t.args[0]); if (!r) return null;
+        if (name === 'cos') return Algebraic.cosPi(r);
+        if (name === 'sin') return Algebraic.sinPi(r);
+        return Algebraic.sinPi(r).div(Algebraic.cosPi(r));
+      }
+      if (name === 'sqrt' || name === 'cbrt' || name === 'abs') {
+        const a = algOf(t.args[0]); if (!a) return null;
+        return name === 'sqrt' ? a.root(2) : name === 'cbrt' ? a.root(3) : a.sign() < 0 ? a.neg() : a;
+      }
+      if (name === 'root') {
+        const k = exactOrNull(t.args[0]);
+        if (!k || !exactInt(k) || k.s <= 0 || k.R.n > BigInt(ALG_DEG)) return null;
+        const a = algOf(t.args[1]); return a && a.root(Number(k.R.n));
+      }
+      return null;
+    }
+  }
+  return null;
+}
+// x as an algebraic number, and which of its powers x^0 .. x^B are integers: { alg, ip } or { why }
+function algebraicPowers(tree, B) {
+  if (typeof Algebraic === 'undefined') return { why: 'the algebraic engine did not load' };
+  try {
+    return Algebraic.withLimits({ timeMs: ALG_MS, maxDegree: ALG_DEG }, () => {
+      const alg = algOf(tree);
+      if (!alg) return { why: null };
+      return { alg, ip: alg.integerPowers(B) };
+    });
+  } catch (e) {
+    return { why: e instanceof Algebraic.LimitError ? e.message : null };
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -928,7 +1017,11 @@ function analyseBase(xStr, maxW = 2560) {
 
 function computeFracParts(xStr, A, B) {
   const t0 = Date.now();
-  const { tree, ex, approx } = analyseBase(xStr);
+  let { tree, ex, approx } = analyseBase(xStr);
+  // not a rational or a radical: try it as an algebraic number (an exact rational result joins the rational path)
+  const AP = ex ? null : algebraicPowers(tree, B);
+  const alg = AP && AP.alg && !AP.alg.isRational() ? AP.alg : null, ip = alg ? AP.ip : null;
+  if (AP && AP.alg && AP.alg.isRational()) { const r = AP.alg.rational(); ex = ratOf(r.n, r.d); }
   const lg = Math.max(0, log10Dec(approx.m));
   const W0 = Math.max(60, Math.ceil(B * lg) + 40);
   const pts = new Array(B - A + 1).fill(null);
@@ -938,6 +1031,7 @@ function computeFracParts(xStr, A, B) {
   for (let n = A; n <= B; n++) {
     const i = n - A;
     if (n === 0) { pts[i] = { st: 'exact', fr: new Decimal(0), dist: new Decimal(0), isInt: true, int: 1n }; continue; }
+    if (ip && ip[n] !== null) { pts[i] = { st: 'exact', fr: new Decimal(0), dist: new Decimal(0), isInt: true, int: ip[n] }; continue; }
     if (ex) {
       const N = rational && ex.R.d === 1n ? (() => { const v = bigPow(ex.R.n, n); return v === null ? undefined : (ex.s < 0 && n % 2 ? -v : v); })()
                                          : exactPowerInteger(ex, n);
@@ -954,7 +1048,7 @@ function computeFracParts(xStr, A, B) {
     }
     pending.push(n);
   }
-  const nonInt = !!ex;                        // exact but not handled above: proved non-integer
+  const nonInt = n => !!ex || !!ip;           // exact but not handled above: proved non-integer
   let w = W0, usedW = 0, stopped = '', lastPass = 0;
   while (pending.length) {
     if (w > MAX_W) { stopped = 'precision'; break; }
@@ -991,9 +1085,10 @@ function computeFracParts(xStr, A, B) {
   for (const n of pending) {
     const i = n - A;
     if (!pts[i]) pts[i] = { st: 'unres', w: usedW };
-    if (pts[i].st === 'unres') { pts[i].nonInt = nonInt; pts[i].why = stopped || 'precision'; }
+    if (pts[i].st === 'unres') { pts[i].nonInt = nonInt(n); pts[i].why = stopped || 'precision'; }
   }
-  return { pts, A, B, W0, usedW, xStr, exact: !!ex, rational };
+  return { pts, A, B, W0, usedW, xStr, exact: !!ex, rational,
+           algDeg: alg ? alg.degree : AP && AP.alg ? 1 : 0, algWhy: AP && AP.why };
 }
 
 // Plot data and tooltips. Coordinates are ordinary numbers (1e-300 survives, 1 − 1e-300
@@ -1277,8 +1372,10 @@ function doCompute() {
       renderPlot();
       setStatus(`${state.ns.length} points computed in ${ms} ms` +
         (state.nUnres ? `, ${state.nUnres} unresolved (hollow)` : ''), 'ok');
-      setPrecInfo(res.usedW ? `Working precision: ${res.W0}` + (res.usedW > res.W0 ? `–${res.usedW}` : '') +
-        ' decimal digits, with error bounds' : 'Exact arithmetic');
+      const algTxt = res.algDeg > 1 ? `Algebraic of degree ${res.algDeg} (minimal polynomial known). ` :
+                     res.algWhy ? `Algebraic check stopped (${res.algWhy}). ` : '';
+      setPrecInfo(algTxt + (res.usedW ? `Working precision: ${res.W0}` + (res.usedW > res.W0 ? `–${res.usedW}` : '') +
+        ' decimal digits, with error bounds' : 'Exact arithmetic'));
     } catch(e) {
       setStatus('Error: ' + e.message, 'err');
     } finally {
