@@ -294,7 +294,7 @@ input[type=range] { accent-color:var(--accent); }
     <h3>And nobody knows</h3>
     <p>For $\tfrac{3}{2}$, $e$ or $\pi$, nobody can prove anything of the kind. It is not even known whether the fractional parts of $\left(\tfrac{3}{2}\right)^n$ are dense in $[0, 1]$. The picture looks perfectly random; the theorem is wide open.</p>
     <h3>Under the hood</h3>
-    <p>Powers are computed in high precision with decimal.js, and the working precision grows with $n$ so the fractional part is still right at $n = 1000$. Plot by Plotly, math by KaTeX.</p>
+    <p>Powers are computed in high precision with decimal.js, and the working precision grows with $n$ so the fractional part is still right at $n = 1000$. A power that lands within rounding error of an integer is recomputed at twice the precision: a Pisot power separates from the integer there, and one that still doesn't is an integer (as $\sqrt[3]{3}^{\,3} = 3$), so its fractional part is $0$. Plot by Plotly, math by KaTeX.</p>
   </aside>
 </div>
 </div>
@@ -434,8 +434,8 @@ class Parser {
     const name = this.src.slice(start, this.i).toLowerCase();
 
     // Constants
-    if (name === 'pi')    return new Decimal(1).atan().times(4);
-    if (name === 'tau')   return new Decimal(1).atan().times(8);
+    if (name === 'pi')    return piDec();
+    if (name === 'tau')   return piDec().times(2);
     if (name === 'e')     return new Decimal(1).exp();
     if (name === 'phi')   return new Decimal(1).plus(new Decimal(5).sqrt()).div(2);
 
@@ -450,15 +450,14 @@ class Parser {
     }
     if (name === 'cbrt') {
       const a = this.expr(); this.need(')');
-      const t = new Decimal(1).div(3);
-      return a.isNegative() ? a.abs().pow(t).neg() : a.pow(t);
+      const three = new Decimal(3);
+      return a.isNegative() ? nthRoot(a.abs(), three).neg() : nthRoot(a, three);
     }
     if (name === 'root') {
       const n = this.expr(); this.need(',');
       const a = this.expr(); this.need(')');
       if (n.lte(0)) this.err('root: order must be positive');
-      const t = new Decimal(1).div(n);
-      return a.isNegative() ? a.abs().pow(t).neg() : a.pow(t);
+      return a.isNegative() ? nthRoot(a.abs(), n).neg() : nthRoot(a, n);
     }
     if (name === 'exp') { const a = this.expr(); this.need(')'); return a.exp(); }
     if (name === 'ln' || name === 'log') {
@@ -469,12 +468,69 @@ class Parser {
     if (name === 'log2')  { const a = this.expr(); this.need(')'); return a.log(2); }
     if (name === 'log10') { const a = this.expr(); this.need(')'); return a.log(10); }
     if (name === 'abs')   { const a = this.expr(); this.need(')'); return a.abs(); }
-    if (name === 'sin')   { const a = this.expr(); this.need(')'); return a.sin(); }
-    if (name === 'cos')   { const a = this.expr(); this.need(')'); return a.cos(); }
-    if (name === 'tan')   { const a = this.expr(); this.need(')'); return a.tan(); }
+    if (name === 'sin')   { const a = this.expr(); this.need(')'); return sinCos(a)[0]; }
+    if (name === 'cos')   { const a = this.expr(); this.need(')'); return sinCos(a)[1]; }
+    if (name === 'tan')   { const a = this.expr(); this.need(')'); const [sn, cs] = sinCos(a); return sn.div(cs); }
 
     this.err(`Unknown function: '${name}'`);
   }
+}
+
+// π, sin and cos at any precision (decimal.js's own stop at about 500 digits)
+const piCache = {};
+function piDec() {
+  const P = Decimal.precision;
+  if (piCache[P]) return piCache[P];
+  Decimal.set({ precision: P + 10 });
+  const at = x => {                       // arctan(1/x) = Σ (−1)^k / ((2k+1) x^(2k+1))
+    const X = new Decimal(x), X2 = X.times(X), tiny = new Decimal(10).pow(-(P + 10));
+    let pw = new Decimal(1).div(X), sum = pw;
+    for (let k = 1; ; k++) {
+      pw = pw.div(X2);
+      const t = pw.div(2 * k + 1);
+      if (t.lt(tiny)) break;
+      sum = k % 2 ? sum.minus(t) : sum.plus(t);
+    }
+    return sum;
+  };
+  const pi = at(5).times(16).minus(at(239).times(4));   // Machin
+  Decimal.set({ precision: P });
+  return (piCache[P] = pi.toSignificantDigits(P));
+}
+function sinCos(a) {
+  const P = Decimal.precision;
+  const twoPi = piDec().times(2);
+  Decimal.set({ precision: P + 20 });
+  let x = a.minus(twoPi.times(a.div(twoPi).round()));   // x ∈ [−π, π]
+  const x2 = x.times(x), tiny = new Decimal(10).pow(-(P + 20));
+  let s = x, c = new Decimal(1), t = x, u = new Decimal(1);
+  for (let k = 1; ; k++) {                 // Taylor series, both at once
+    u = u.times(x2).div((2 * k - 1) * (2 * k)).neg();
+    t = t.times(x2).div((2 * k) * (2 * k + 1)).neg();
+    c = c.plus(u); s = s.plus(t);
+    if (u.abs().lt(tiny) && t.abs().lt(tiny)) break;
+  }
+  Decimal.set({ precision: P });
+  return [s.toSignificantDigits(P), c.toSignificantDigits(P)];
+}
+
+// a^(1/k): Newton's method for a whole k (decimal.js's pow goes through ln, which stops
+// at about 1000 digits), pow for any other order
+function nthRoot(a, k) {
+  if (!k.isInteger() || k.gt(1000) || a.isZero()) return a.pow(new Decimal(1).div(k));
+  const n = k.toNumber(), P = Decimal.precision;
+  if (n === 1) return a;
+  if (n === 2) return a.sqrt();
+  Decimal.set({ precision: P + 10 });
+  let y = new Decimal(Math.pow(a.toNumber(), 1 / n).toPrecision(15));
+  if (!y.isFinite() || y.isZero()) y = a.ln().div(n).exp();   // a out of double range
+  for (let i = 0; i < 60; i++) {
+    const d = y.pow(n - 1), next = y.minus(d.times(y).minus(a).div(d.times(n)));
+    if (next.minus(y).abs().lte(next.times(new Decimal(10).pow(-(P + 5))))) { y = next; break; }
+    y = next;
+  }
+  Decimal.set({ precision: P });
+  return y.toSignificantDigits(P);
 }
 
 function evaluate(str) { return new Parser(str.trim()).parse(); }
@@ -631,36 +687,62 @@ function computeFracParts(xStr, A, B) {
 
   const prec = requiredPrecision(Xnum, B);
 
-  // Step 2 — full-precision parse
-  Decimal.set({ precision: prec, rounding: Decimal.ROUND_HALF_EVEN });
-  const X = evaluate(xStr);
-  if (!X.isFinite()) throw new Error('X is not finite');
-  if (X.lte(0))      throw new Error('X must be positive');
-
-  // Step 3 — sequential multiplication X^0, X^1, …, X^B
-  const ns = [], fracs = [], dists = [], hoverTexts = [];
-  let power = new Decimal(1);
-
-  for (let n = 0; n <= B; n++) {
-    if (n >= A) {
-      const fl  = power.floor();
-      const fr  = power.minus(fl);                       // frac ∈ [0, 1)
-      const dt  = fr.lte(0.5) ? fr : new Decimal(1).minus(fr);  // dist ∈ [0, 0.5]
-      const fNum = parseFloat(fr.toFixed(30));
-      const dNum = parseFloat(dt.toFixed(30));
-      ns.push(n);
-      fracs.push(fNum);
-      dists.push(dNum);
-      hoverTexts.push(
-        `<i>n</i> = ${n}` +
-        `<br>fractional part = ${fr.toSignificantDigits(12).toString()}` +
-        `<br>distance to integer = ${dt.toSignificantDigits(12).toString()}`
-      );
+  // Step 2 — fractional parts of X^A … X^B at precision p. x carries p significant
+  // digits, so x^n is good to about p − (digits of x^n) − log10(n) − a few. A power
+  // closer to an integer than that is "unresolved": a genuine integer (cbrt(3)^3 comes
+  // out as 2.999…9) or a Pisot power whose distance is below the error.
+  function run(p, last) {
+    Decimal.set({ precision: p, rounding: Decimal.ROUND_HALF_EVEN });
+    const X = evaluate(xStr);
+    if (!X.isFinite()) throw new Error('X is not finite');
+    if (X.lte(0))      throw new Error('X must be positive');
+    const out = [];
+    let power = new Decimal(1);
+    for (let n = 0; n <= last; n++) {
+      if (n >= A && n === 0) out.push({ fr: new Decimal(0), unresolved: false });   // x^0 = 1
+      else if (n >= A) {
+        const fr   = power.minus(power.floor());          // frac ∈ [0, 1)
+        const good = p - Math.max(0, power.e + 1) - Math.ceil(Math.log10(n + 2)) - 8;
+        const eps  = new Decimal(10).pow(-good);
+        out.push({ fr, unresolved: fr.lt(eps) || new Decimal(1).minus(fr).lt(eps) });
+      }
+      if (n < last) power = power.times(X);
     }
-    if (n < B) power = power.times(X);
+    return out;
   }
+  const lo = run(prec, B);
+  // Step 3 — redo near-integers at twice the precision. For an algebraic integer x every
+  // conjugate c has |c| ≥ 1/x, so a Pisot power's distance |c|^n ≥ x^(−n) is resolved
+  // there; whatever is still within the error is an integer, and its fractional part is 0.
+  let hi = null;
+  const lastU = lo.reduce((m, r, i) => r.unresolved ? A + i : m, -1);
+  if (lastU >= 0) {
+    // decimal.js's ln and trig stop at about 1000 digits: go as high as they allow
+    for (const p of [2 * prec, 1000, prec + 200]) {
+      if (p <= prec) continue;
+      try { hi = run(p, lastU); hi.p = p; break; } catch (_) {}
+    }
+    if (!hi) hi = lo;
+  }
+  Decimal.set({ precision: prec });
 
-  return { ns, fracs, dists, hoverTexts, prec, xStr };
+  const ns = [], fracs = [], dists = [], hoverTexts = [];
+  lo.forEach((r, i) => {
+    const n = A + i;
+    if (r.unresolved) r = hi[i];
+    const fr = r.unresolved ? new Decimal(0) : r.fr;
+    const dt = fr.lte(0.5) ? fr : new Decimal(1).minus(fr);  // dist ∈ [0, 0.5]
+    ns.push(n);
+    fracs.push(parseFloat(fr.toFixed(30)));
+    dists.push(parseFloat(dt.toFixed(30)));
+    hoverTexts.push(
+      `<i>n</i> = ${n}` +
+      `<br>fractional part = ${fr.toSignificantDigits(12).toString()}` +
+      `<br>distance to integer = ${r.unresolved ? '0' : dt.gte(1e-6) ? dt.toSignificantDigits(12).toString() : dt.toExponential(3)}`
+    );
+  });
+
+  return { ns, fracs, dists, hoverTexts, prec, hiPrec: hi && hi !== lo ? hi.p : 0, xStr };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -895,7 +977,8 @@ function doCompute() {
 
       renderPlot();
       setStatus(`${state.ns.length} points computed in ${ms} ms`, 'ok');
-      setPrecInfo(`Working precision: ${state.prec} decimal digits`);
+      setPrecInfo(`Working precision: ${state.prec} decimal digits` +
+        (state.hiPrec ? ` (${state.hiPrec} for powers near an integer)` : ''));
     } catch(e) {
       setStatus('Error: ' + e.message, 'err');
     } finally {
