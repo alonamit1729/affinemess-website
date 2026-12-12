@@ -4,7 +4,7 @@
 \\ Differences from Sage: real precision follows the size of the numbers (Sage works with 53 bits throughout),
 \\ and a failed LLL step is retried with a larger scale instead of being papered over.
 
-am_version = "3";
+am_version = "4";
 am_say(s) = if (am_verbose, print(s));
 am_verbose = 0;
 
@@ -694,3 +694,17 @@ am_er(a, ip = 0) =
 \\ The congruent number curve y^2 = x^3 - n^2 x for the Analyzer's automatic run:
 \\ ["cn", n, status, lo, hi, V, notes, lf] as am_mwph (V saturated at 2 when the rank is proven).
 am_cn(n) = { my(m = am_mwph(ellinit([0, 0, 0, -n^2, 0]), 2)); ["cn", n, m[1], m[2], m[3], vector(#m[4], i, [m[4][i][1], m[4][i][2]]), m[5], m[6]]; }
+
+\\ Integral points (U, W) of W^2 = a U^4 + b U^2 + c (a c (b^2 - 4 a c) != 0): the map X = a U^2, Y = a U W sends them to
+\\ integral points of E: Y^2 = X^3 + b X^2 + a c X, so they are among the integral points of E with X/a a square.
+\\ Returns ["eq4", status, lo, hi, V, notes, lf, done, pts] as am_er; pts = all [U, W] with U >= 0, W >= 0 when done = 1.
+am_eq4(a, b, c) =
+{ my(E = ellinit([0, b, 0, a*c, 0]), m, xs = [], done = 0, lf = 0, L = List(), u, w, q);
+  m = am_mw(E);
+  if (m[1] == 2 && m[2] == m[3], iferr(xs = am_intpts(E, m[4]); done = 1, err, xs = []; done = 0));
+  for (i = 1, #m[5], if (#strsplit(m[5][i], "Kolyvagin") > 1, lf = 1));
+  for (i = 1, #xs,
+    if (xs[i] % a == 0 && (xs[i] / a) >= 0 && issquare(xs[i] / a, &u),
+      q = a*u^4 + b*u^2 + c; if (q >= 0 && issquare(q, &w), listput(L, [u, w]))));
+  ["eq4", m[1], m[2], m[3], vector(#m[4], i, [m[4][i][1], m[4][i][2]]), m[5], lf, done, Set(Vec(L)), elltors(E)[1]];
+}

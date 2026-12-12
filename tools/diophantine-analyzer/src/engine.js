@@ -2748,7 +2748,7 @@ function fermatTheorem(n) {
   if (p && p < 37) return { who: `Kummer's theorem for regular primes (exponent ${p})`, refs: ['edwardsflt', 'ribenboim13'], text: `Kummer (1847) proved the theorem for regular primes, which include every prime below 37, so in particular for ${p}.${red(p)}${end}` };
   return { who: "Wiles's theorem (with Taylor–Wiles)", refs: ['wiles', 'ribenboim13'], text: `Fermat's Last Theorem, proved by Wiles (with Taylor–Wiles) in 1995: no solutions with xyz ≠ 0 for any exponent n ≥ 3. So every solution has a zero coordinate.` };
 }
-function classify(P) {
+function classify0(P) {
   const fam = []; const facts = [];
   const vars = P.vars, n = vars.length, E = P.eqs; const one = E.length === 1 ? E[0] : null;
   const add = (o) => fam.push(o);
@@ -3506,7 +3506,7 @@ function gpCode(P, cls, o) {
       'print("when the cubic has a rational point it is isomorphic to E, so its rational points form a group of the same rank.");', 'm = am_rank(E);'].join('\n'); }
   return '';
 }
-const GP_LIB_VERSION = '3';
+const GP_LIB_VERSION = '4';
 
 /* ================= Exponential equations: variables in exponents =================
    An equation such as 2^n - 7 = x^2 or 3^x - 2^y = 1. The exponent variables range over the nonnegative integers;
@@ -7115,6 +7115,209 @@ function fibrationCore(P, F4, d, shape, names, userOf, seeds, opts) {
     stats, found: found.slice(0, 4).map(f => Object.assign({}, f, { nSols: f.sols.length, sols: f.sols.slice(0, 40) })) };
 }
 
+/* ===== Andreescu–Andrica additions (2026-12-12) =====
+   Bennett–Skinner (2004), Theorem 1.1: for n >= 4 and C in {1, 2, 3, 5, 6, 10, 11, 13, 17}, X^n + Y^n = C Z^2 has no solution in
+   nonzero pairwise coprime integers with |XY| > 1, except for (n, C) = (4, 17) and (n, C, X, Y, Z) = (5, 2, 3, -1, +-11),
+   (5, 11, 3, 2, +-5) (and their swaps). C = 1 is Darmon–Merel. The solutions with |XY| <= 1 are immediate.
+   Two shapes are read: x^n + y^n = C z^2 with the constraint "primitive" (C squarefree, so primitive = pairwise coprime), and
+   x^n +- 1 = C z^2 (Y = +-1, coprime automatically). An exponent n = d k uses the theorem with exponent d and X = x^k. */
+const BS_C = [1n, 2n, 3n, 5n, 6n, 10n, 11n, 13n, 17n];
+function bennettSkinner(P) {
+  if (P.domain !== 'Z' || P.eqs.length !== 1) return null;
+  const nv = P.vars.length; if (nv !== 2 && nv !== 3) return null;
+  const pw = []; let k = 0n;
+  for (const t of P.eqs[0].terms) { const nz = t.e.map((e, i) => [e, i]).filter(([e]) => e); if (!nz.length) { k += t.c; continue; } if (nz.length !== 1) return null; pw.push({ v: nz[0][1], e: nz[0][0], c: t.c }); }
+  if (pw.length !== nv || new Set(pw.map(o => o.v)).size !== nv) return null;
+  const sq = pw.filter(o => o.e === 2), hi = pw.filter(o => o.e >= 4);
+  const out = (o) => { const seen = new Set(), sols = []; for (const v of o.cand) { const s = v.map(String); const key = s.join(','); if (seen.has(key)) continue; seen.add(key); let ok = false; try { ok = verify(P, v.map(x => R(x))).ok; } catch (e) { /* no */ } if (ok) sols.push(s); }
+    delete o.cand; return Object.assign(o, { solutions: sols, who: o.C === '1' ? 'Darmon–Merel (1997)' : 'Bennett–Skinner (2004), Theorem 1.1' }); };
+  if (nv === 3) {
+    if (k !== 0n || sq.length !== 1 || hi.length !== 2 || hi[0].e !== hi[1].e || !(P.constraints || {}).primitive) return null;
+    const n = hi[0].e, N = BigInt(n); const [X, Y] = hi, Z = sq[0];
+    if (babs(X.c) !== 1n || babs(Y.c) !== 1n) return null;
+    let c = -Z.c * X.c; const s = X.c * Y.c; // x^n + s y^n = c z^2
+    let sx = 1n, sy = 1n;
+    if (n % 2) { sy = s; if (c < 0n) { c = -c; sx = -1n; sy = -sy; } } else if (s !== 1n || c < 0n) return null;
+    if (c === 1n || !BS_C.includes(c) || (n === 4 && c === 17n)) return null; // C = 1: the generalized Fermat table already covers it
+    const cand = []; const push = (a, b) => { const v = a ** N + b ** N; if (v % c) return; const r = v / c; if (r < 0n) return; const z = isqrt(r); if (z * z !== r) return;
+      for (const zz of z ? [z, -z] : [0n]) { const w = [0n, 0n, 0n]; w[X.v] = sx * a; w[Y.v] = sy * b; w[Z.v] = zz; cand.push(w); } };
+    for (const a of [-1n, 0n, 1n]) for (const b of [-1n, 0n, 1n]) push(a, b);
+    const exc = n === 5 && c === 2n ? [[3n, -1n], [-1n, 3n]] : n === 5 && c === 11n ? [[3n, 2n], [2n, 3n]] : [];
+    for (const [a, b] of exc) push(a, b);
+    return out({ kind: 3, n, d: n, C: String(c), cand, exc: exc.length > 0, X: (sx < 0n ? '-' : '') + varTex(P.vars[X.v]), Y: (sy < 0n ? '-' : '') + varTex(P.vars[Y.v]), Z: varTex(P.vars[Z.v]), sub: sx < 0n || sy < 0n });
+  }
+  if (k === 0n || sq.length !== 1 || hi.length !== 1) return null;
+  const X = hi[0], Z = sq[0], n = X.e;
+  if (k % X.c || Z.c % X.c) return null;
+  const dl = k / X.c; let c = -Z.c / X.c; if (dl !== 1n && dl !== -1n) return null; // x^n + dl = c z^2
+  let d = n, sx = 1n, yv = dl;
+  if (!(c > 0n && dl === 1n)) { let m = n; while (m % 2 === 0) m /= 2; if (m < 5) return null; d = m; if (c < 0n) { c = -c; sx = -1n; yv = -dl; } }
+  if (!BS_C.includes(c) || (d === 4 && c === 17n)) return null;
+  const N = BigInt(n), cand = []; let exc = false;
+  for (let x = -3n; x <= 3n; x++) { const v = x ** N + dl, cc = -Z.c / X.c; if (v % cc) continue; const r = v / cc; if (r < 0n) continue; const z = isqrt(r); if (z * z !== r) continue;
+    if (babs(x) === 2n) return null; // would contradict the theorem: refuse rather than guess
+    if (babs(x) === 3n) { if (!(n === 5 && c === 2n)) return null; exc = true; }
+    for (const zz of z ? [z, -z] : [0n]) { const w = [0n, 0n]; w[X.v] = x; w[Z.v] = zz; cand.push(w); } }
+  const xv = varTex(P.vars[X.v]), kq = n / d;
+  return out({ kind: 2, n, d, C: String(c), cand, exc, xv, X: (sx < 0n ? '-' : '') + xv + (kq > 1 ? `^{${kq}}` : ''), Y: String(yv), Z: varTex(P.vars[Z.v]), sub: sx < 0n || kq > 1 });
+}
+/* Coprime split with a constant: (alpha x + beta)(gamma x + delta) = M y^n, n >= 3, where the two linear forms are primitive and
+   alpha delta - beta gamma = +-1, so their values are coprime for every integer x. Then each is, up to sign, a divisor part of M
+   times an n-th power: alpha x + beta = e1 A u^n, gamma x + delta = e2 B v^n, and eliminating x leaves the binomial Thue
+   equation gamma e1 A u^n - alpha e2 B v^n = beta gamma - alpha delta = +-1, which Bennett's theorem (2001) settles once its one
+   possible positive solution has been found (binomialThue). A case with no solution found must fail a congruence test. */
+function coprimeSplit(P, deadline) {
+  if (P.domain !== 'Z' || P.eqs.length !== 1 || P.vars.length !== 2) return null;
+  const ts = P.eqs[0].terms; let yi = -1, n = 0, cy = 0n; const q = [0n, 0n, 0n];
+  for (const t of ts) { const [e0, e1] = t.e; if (e0 && e1) return null; }
+  for (const i of [0, 1]) { const hi = ts.filter(t => t.e[i] >= 3); if (hi.length === 1 && ts.filter(t => t.e[i]).length === 1 && ts.every(t => t.e[1 - i] <= 2)) { yi = i; n = hi[0].e[i]; cy = hi[0].c; break; } }
+  if (yi < 0) return null; const xi = 1 - yi;
+  for (const t of ts) if (!t.e[yi]) q[t.e[xi]] += t.c;
+  const [c0, b, a] = q; if (!a) return null;
+  const disc = b * b - 4n * a * c0; if (disc <= 0n) return null; const r = isqrt(disc); if (r * r !== disc) return null;
+  const prim = (al, be) => { let g = bgcd(al, be); if (al < 0n) g = -g; return [al / g, be / g, g]; };
+  const [al, be, g1] = prim(2n * a, b - r), [ga, de, g2] = prim(2n * a, b + r);
+  let kap = g1 * g2 / (4n * a); if (kap * 4n * a !== g1 * g2) return null; // f = kap (al x + be)(ga x + de)
+  let M = -cy; const g = bgcd(kap, M); kap /= g; M /= g; if (kap !== 1n && kap !== -1n) return null; M *= kap;
+  const Rr = al * de - be * ga; if (Rr !== 1n && Rr !== -1n) return null;
+  const fm = factor(babs(M), 800); if (!fm.complete) return null;
+  const pr = [...fm.f].map(([p, e]) => [p, e % n]).filter(([, e]) => e); if (pr.length > 6) return null;
+  const sols = [], seen = new Set(); const N = BigInt(n);
+  const take = x => { const v = (al * x + be) * (ga * x + de); if (v % M) return; const y = exactRoot(v / M, n); if (y === null) return;
+    for (const yy of n % 2 === 0 && y ? [y, -y] : [y]) { const w = [0n, 0n]; w[xi] = x; w[yi] = yy; const key = w.join(','); if (seen.has(key)) continue; let ok = false; try { ok = verify(P, w.map(z => R(z))).ok; } catch (e) { /* no */ } seen.add(key); if (ok) sols.push(w.map(String)); } };
+  if (be % al === 0n) take(-be / al); if (de % ga === 0n) take(-de / ga); // y = 0
+  const cases = []; let cited = false;
+  for (let mask = 0; mask < (1 << pr.length); mask++) { let A = 1n, B = 1n; pr.forEach(([p, e], j) => { if (mask >> j & 1) A *= p ** BigInt(e); else B *= p ** BigInt(e); });
+    for (const e1 of [1n, -1n]) for (const e2 of [1n, -1n]) { if (n % 2 && e1 < 0n) continue; // odd n: one sign is absorbed by u
+      if (deadline && Date.now() > deadline) return null;
+      const ca = ga * e1 * A, cb = -al * e2 * B, rhs = be * ga - al * de; // ca u^n + cb v^n = rhs
+      const P2 = buildProblem([`${ca}*u^${n} + ${cb}*v^${n} = ${rhs}`.replace(/\+ -/g, '- ')], { domain: 'Z' }); if (!P2.ok) return null;
+      const ui = P2.vars.indexOf('u'), vi = P2.vars.indexOf('v'); if (ui < 0 || vi < 0) return null;
+      const cs = { A: String(e1 * A), B: String(e2 * B), ca: String(ca), cb: String(cb), rhs: String(rhs) };
+      if ((ca > 0n) === (cb > 0n)) { // same sign: |ca| u^n + |cb| v^n = +-1 forces a zero
+        cs.how = 'sign'; for (const [u, v] of [[1n, 0n], [-1n, 0n], [0n, 1n], [0n, -1n]]) if (ca * u ** N + cb * v ** N === rhs) { const num = e1 * A * u ** N - be; if (num % al === 0n) take(num / al); }
+        cases.push(cs); continue; }
+      let bt = null; try { bt = binomialThue(P2, 60000); } catch (e) { bt = null; }
+      if (bt && !bt.indivisible) { cs.how = bt.trivialAB ? 'powers' : 'bennett'; cs.pos = bt.positive; if (!bt.trivialAB) cited = true;
+        for (const s of bt.solutions) { const u = BigInt(s[ui]), v = BigInt(s[vi]); const num = e1 * A * u ** N - be; if (num % al) continue; const x = num / al; if (ga * x + de !== e2 * B * v ** N) continue; take(x); }
+        cases.push(cs); continue; }
+      if (bt && bt.indivisible) { cs.how = 'content'; cases.push(cs); continue; }
+      let lc = null; try { lc = localCheck(P2, { budget: 300 }); } catch (e) { lc = null; }
+      if (lc && lc.obstruction) { cs.how = 'local'; cs.m = String(lc.obstruction.m); cases.push(cs); continue; }
+      return null; // one case stays undecided
+    } }
+  const V = P.vars.map(varTex); const lin = (al0, be0) => `${al0 === 1n ? '' : al0 === -1n ? '-' : al0}${V[xi]}${be0 === 0n ? '' : (be0 < 0n ? ' - ' : ' + ') + babs(be0)}`;
+  return { solutions: sols, n, M: String(M), L1: lin(al, be), L2: lin(ga, de), x: V[xi], y: V[yi], cases, cited, primes: pr.map(([p]) => String(p)) };
+}
+/* x^3 + y^3 + z^3 + t^3 = N (signs of the cubes free), one solution to infinitely many (Andreescu–Andrica, Quadratic Diophantine
+   Equations, 5.6). With the seed (a, b, c, d) put x = a + X, y = b - X, z = c + Y, t = d - Y: the cubes of X and Y cancel and the
+   equation becomes p U^2 + q V^2 = p (a-b)^2 + q (c-d)^2 with p = a + b, q = c + d, U = 2X + a - b, V = 2Y + c - d. When
+   D = -p q is positive and not a square this is a Pell-type equation: multiplying p U + V sqrt(D) by a unit s + t sqrt(D) of norm 1
+   with 2p | t keeps p | (pU)' and both parities, so every power of that unit gives a new integer solution. */
+function fourCubesFamily(P, sols, deadline) {
+  if (P.domain !== 'Z' || P.eqs.length !== 1 || P.vars.length !== 4) return null;
+  const sg = [0n, 0n, 0n, 0n]; let Nc = 0n;
+  for (const t of P.eqs[0].terms) { const nz = t.e.map((e, i) => [e, i]).filter(([e]) => e); if (!nz.length) { Nc -= t.c; continue; } if (nz.length !== 1 || nz[0][0] !== 3 || (t.c !== 1n && t.c !== -1n) || sg[nz[0][1]]) return null; sg[nz[0][1]] = t.c; }
+  if (sg.some(s => !s) || Nc === 0n) return null;
+  const big = v => v.reduce((m, x) => babs(x) > m ? babs(x) : m, 0n);
+  const seeds = sols.map(v => v.map((x, i) => BigInt(x) * sg[i])).filter(v => big(v) <= 200n).sort((u, v) => (big(u) < big(v) ? -1 : big(u) > big(v) ? 1 : 0)).slice(0, 60);
+  let best = null;
+  for (const w of seeds) for (const [i, j, k2, l] of [[0, 1, 2, 3], [0, 2, 1, 3], [0, 3, 1, 2]]) {
+    if (deadline && Date.now() > deadline) break;
+    const a = w[i], b = w[j], c = w[k2], d = w[l]; const p = a + b, q = c + d; const D = -p * q; if (D <= 0n || D > 10n ** 7n) continue;
+    const U0 = a - b, V0 = c - d; if (!U0 && !V0) continue;
+    const f = pellFundamental(D, deadline); if (!f) continue;
+    const m2 = 2n * babs(p); let s = f.x, t = f.y, kk = 1; // least power with 2p | t
+    while (t % m2 !== 0n && kk < 400 && String(s).length < 400) { [s, t] = [s * f.x + D * t * f.y, s * f.y + t * f.x]; kk++; }
+    if (t % m2 !== 0n) continue;
+    const members = []; let pu = p * U0, vv = V0;
+    for (let r = 0; r < 2; r++) { [pu, vv] = [s * pu + t * D * vv, s * vv + t * pu]; if (pu % p) { members.length = 0; break; } const U = pu / p; if ((U - U0) % 2n || (vv - V0) % 2n) { members.length = 0; break; }
+      const X = (U - U0) / 2n, Y = (vv - V0) / 2n; const nw = [0n, 0n, 0n, 0n]; nw[i] = a + X; nw[j] = b - X; nw[k2] = c + Y; nw[l] = d - Y; const usr = nw.map((x, ix) => x * sg[ix]);
+      let ok = false; try { ok = verify(P, usr.map(x => R(x))).ok; } catch (e) { /* no */ } if (!ok) { members.length = 0; break; } members.push(usr.map(String)); }
+    if (members.length < 2) continue;
+    const size = String(big(members[1].map(BigInt))).length;
+    if (!best || size < best.size) best = { size, seed: w.map((x, ix) => String(x * sg[ix])), idx: [i, j, k2, l], sg: sg.map(String), a: String(a), b: String(b), c: String(c), d: String(d), p: String(p), q: String(q), D: String(D), K: String(p * U0 * U0 + q * V0 * V0), unit: [String(s), String(t)], power: kk, fund: [String(f.x), String(f.y)], members, N: String(Nc) };
+    if (best && best.size <= 6) return best;
+  }
+  return best;
+}
+/* ===== Squares in Pell sequences; even quartics of positive rank (2026-12-12, Alon) =====
+   One equation in two unknowns over Z that is quadratic in one of them, A v^2 + B(y) v + C(y) = 0 with A a nonzero constant: a
+   solution makes the discriminant B^2 - 4AC a square w^2, with w = |2Av + B|. When the discriminant is an even quartic in
+   T = y^k (k >= 1), or becomes one after the shift that removes its cubic term, the integer solutions come from the integral
+   points (U, W) of  W^2 = a U^4 + b U^2 + c,  and X = a U^2, Y = a U W sends those to integral points of the elliptic curve
+   Y^2 = X^3 + b X^2 + a c X. PARI (am_eq4) lists them all when it can prove a basis of the Mordell–Weil group.
+   This covers X^2 - D Y^4 = c, X^4 - D Y^2 = 1, a X^4 - b Y^2 = c, x^2 - k x y^2 + y^4 = c, n(n-1) = 2 y^4, x^8 - 13 y^2 = 1
+   (T = x^2), and (x(x-1)/2)^2 = y(y-1)/2 (after x -> 2x - 1). */
+function pellSquareShape(P) {
+  if (P.domain !== 'Z' || P.eqs.length !== 1 || P.vars.length !== 2) return null;
+  const ts = P.eqs[0].terms;
+  for (const vi of [0, 1]) { const yi = 1 - vi; if (ts.some(t => t.e[vi] > 2) || !ts.some(t => t.e[vi] === 2)) continue;
+    const co = [[], [], []]; let bad = false;
+    for (const t of ts) { const arr = co[t.e[vi]]; const d = t.e[yi]; if (d > 64) { bad = true; break; } while (arr.length <= d) arr.push(0n); arr[d] += t.c; }
+    if (bad) continue; const trim = a => { while (a.length && a[a.length - 1] === 0n) a.pop(); return a; };
+    const [C0, B0, A0] = co.map(trim); if (A0.length !== 1) continue; const A = A0[0];
+    const mul = (p, q) => { if (!p.length || !q.length) return []; const r = new Array(p.length + q.length - 1).fill(0n); p.forEach((x, i) => q.forEach((y, j) => { r[i + j] += x * y; })); return r; };
+    const BB = mul(B0, B0), D = []; for (let i = 0; i < Math.max(BB.length, C0.length); i++) D.push((BB[i] || 0n) - 4n * A * (C0[i] || 0n)); trim(D);
+    const deg = D.length - 1; if (deg < 4) continue;
+    let k = 0, m = 1n, h = 0n, a, b, c;
+    if (deg % 4 === 0 && D.every((x, i) => x === 0n || i === 0 || i === deg / 2 || i === deg)) { k = deg / 4; a = D[deg]; b = D[deg / 2]; c = D[0]; }
+    else if (deg === 4) { const [q0, q1, q2, q3, q4] = D; // shift y -> (U - q3)/(4 q4)
+      if (8n * q4 * q4 * q1 - 4n * q4 * q2 * q3 + q3 * q3 * q3 !== 0n) continue; // the linear term must vanish too
+      const g = bgcd(4n * q4, q3); m = 4n * q4 / g; h = q3 / g; if (m < 0n) { m = -m; h = -h; }
+      // Delta(y) with y = (g U' - q3)/(4 q4), times (4 q4)^4: q4 g^4 U'^4 + (16 q4^2 q2 - 6 q4 q3^2) g^2 U'^2 + N
+      const f = 4n * q4; let N = 0n; D.forEach((q, i) => { N += q * (-q3) ** BigInt(i) * f ** BigInt(4 - i); });
+      a = q4 * g ** 4n; b = (16n * q4 * q4 * q2 - 6n * q4 * q3 * q3) * g * g; c = N; k = 1; }
+    else continue;
+    if (!a || !c || b * b - 4n * a * c === 0n) continue;
+    // remove a common square factor: W -> W / s
+    { let gg = bgcd(bgcd(a, b), c); const fu = factor(gg, 300); let s2 = 1n; for (const [p, e] of fu.f) s2 *= p ** BigInt(2 * Math.floor(e / 2)); a /= s2; b /= s2; c /= s2; }
+    if (String(a).length > 30 || String(b).length > 30 || String(c).length > 40) continue;
+    return { vi, yi, A, B: B0, C: C0, k, m, h, a, b, c, D };
+  }
+  return null;
+}
+// the integer solutions that come from the integral points pts = [[U, W], ...] (U >= 0) of W^2 = a U^4 + b U^2 + c
+function pellSquareSolve(P, sh, pts) {
+  const ev = (p, y) => { let r = 0n; for (let i = p.length - 1; i >= 0; i--) r = r * y + p[i]; return r; };
+  const sols = [], seen = new Set(), rows = [];
+  for (const pt of pts) { const U0 = BigInt(pt[0]); const row = { U: String(U0), W: String(pt[1]), ys: [], sols: [] };
+    for (const U of U0 ? [U0, -U0] : [0n]) { let ys = [];
+      if (sh.m !== 1n || sh.h !== 0n) { if ((U - sh.h) % sh.m === 0n) ys = [(U - sh.h) / sh.m]; }
+      else if (sh.k === 1) ys = [U];
+      else { const r = exactRoot(U, sh.k); if (r !== null) ys = sh.k % 2 === 0 && r ? [r, -r] : [r]; }
+      for (const y of ys) { if (!row.ys.includes(String(y))) row.ys.push(String(y));
+        const Dy = ev(sh.D, y); if (Dy < 0n) continue; const w = isqrt(Dy); if (w * w !== Dy) continue; const By = ev(sh.B, y);
+        for (const ww of w ? [w, -w] : [0n]) { const num = -By + ww; if (num % (2n * sh.A)) continue; const v = num / (2n * sh.A); const t = [0n, 0n]; t[sh.vi] = v; t[sh.yi] = y; const key = t.join(',');
+          if (seen.has(key)) continue; seen.add(key); let ok = false; try { ok = verify(Object.assign({}, P, { constraints: {}, exclusions: [] }), t.map(z => R(z))).ok; } catch (e) { /* no */ }
+          if (!ok) continue; row.sols.push(t.map(String)); let ok2 = false; try { ok2 = verify(P, t.map(z => R(z))).ok; } catch (e) { /* no */ } if (ok2) sols.push(t.map(String)); } } }
+    rows.push(row); }
+  return { solutions: sols, rows };
+}
+/* the literature on squares in Pell sequences, as a companion to the Analyzer's own proof (pellSquareShape, am_eq4) */
+function pellSquareNote(P) {
+  let sh = null; try { sh = pellSquareShape(P); } catch (e) { sh = null; } if (!sh) return null;
+  const v = P.vars[sh.vi], y = P.vars[sh.yi];
+  const refs = ['tzanakis96', 'andreescuandrica15']; let lit = '', name = 'A square in a Pell sequence';
+  const pure = !sh.B.length && sh.k === 1 && sh.C.length === 5 && sh.C[1] === 0n && sh.C[2] === 0n && sh.C[3] === 0n && sh.C[0] !== 0n;
+  if (pure && (sh.C[0] === 1n || sh.C[0] === -1n)) { const s = -sh.C[0]; const a = sh.C[4] * s, b = -sh.A * s; // a y^4 - b v^2 = 1
+    if (a > 0n && b > 0n) {
+      if (b === 1n) { refs.unshift('steinertzanakis91', 'chenvoutier97'); lit = a === 2n ? `Ljunggren (1942) proved that ${v}² + 1 = 2${y}⁴ has only the positive solutions (1, 1) and (239, 13); his proof is famously hard, and Steiner and Tzanakis (1991) gave a simpler one with linear forms in logarithms.` : `Chen and Voutier (1997) proved that ${v}² + 1 = d${y}⁴ has at most one solution in positive integers when d ≥ 3 (for d = 2 there are two, by Ljunggren).`; }
+      else if (a === 1n) { refs.unshift('cohn97'); lit = `Cohn (1997) proved that in a solution of ${y}⁴ − D${v}² = 1 the number ${y}² + ${v}√D is the fundamental solution of the Pell equation or its square, so there is at most one solution in positive integers, except for D = 1785 and its multiples by 4 and 16, where ${y} = 13 and ${y} = 239 both occur.`; }
+      else if (a === 3n && b === 2n) { refs.unshift('bumby67', 'akhtari09'); lit = `Bumby (1967) proved that 3${y}⁴ − 2${v}² = 1 has only the positive solutions (1, 1) and (3, 11).`; }
+      else if (isSquare(a)) { refs.unshift('bennettwalsh99'); lit = `Bennett and Walsh (1999) proved that b²X⁴ − dY² = 1 has at most one solution in positive integers.`; }
+      else { refs.unshift('akhtari09'); lit = `Akhtari (2009) proved that aX⁴ − bY² = 1 has at most two solutions in positive integers.`; }
+    } else if (a < 0n && b === -1n) { refs.unshift('tvw05'); lit = `Ljunggren (1942) proved that ${v}² − D${y}⁴ = 1 has at most two solutions in positive integers, and Togbé, Voutier and Walsh (2005) determined exactly when there are two.`; }
+  } else if (sh.B.length === 3 && sh.B[0] === 0n && sh.B[1] === 0n && sh.k === 1 && sh.C.length === 5 && sh.C[4] === sh.A && sh.C[1] === 0n && sh.C[2] === 0n && sh.C[3] === 0n) { refs.unshift('walsh99'); name = 'A quartic that hides a Pell equation';
+    lit = `Walsh (1999) studied x² − kxy² + y⁴ = 1 and x² − kxy² + y⁴ = 4 through a theorem of Ljunggren on squares in Pell sequences.`; }
+  return { id: 'pellsq', title: name, status: 'finite', refs, data: { k: sh.k },
+    text: `The equation is quadratic in ${v}, so its discriminant, a quartic in ${y}, must be a square. Equations of this kind ask which terms of a Pell sequence are squares, and they have only finitely many integer solutions (Siegel). ${lit ? lit + ' ' : ''}The Analyzer does not rely on these theorems: it finds every integral point of the elliptic curve behind the quartic, by the method of elliptic logarithms (Tzanakis 1996).` };
+}
+function classify(P) {
+  const r = classify0(P);
+  try { if (P.domain === 'Z' && P.eqs.length === 1 && P.vars.length === 2 && r.fam.length && !r.fam.some(f => ['identity', 'contradiction', 'univariate', 'linear'].includes(f.id))) { const nt = pellSquareNote(P); if (nt) r.fam.push(nt); } } catch (e) { /* no note */ }
+  return r;
+}
 /* ================= Public API ================= */
 return {
   // arithmetic
@@ -7122,7 +7325,7 @@ return {
   // parsing & problems
   parseEquation, buildProblem, eqTex, termsTex, termsText, varTex, tdeg, isHomog, grechukSize, formPlusConst, usedVars,
   // analysis
-  classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, definiteBox, formSplit, sturmAbove, realRootBound, twoIsogenyDescent, evenQuartic, orderBound, lineFamily, prodSplit, familyFinder, upResultant, xFamily, fpToTerms, binomialThue, xLebesgueNagell, xStormer, xParityFactor, xCoprime, copTwoUnit, linSplit, qrProductObstruction, padicDescent, discSquare, rungeSquares, vietaDescent, twoQuadricShape, bgcd, isqrt, gfShape, gfStatus, gfCandidates, verify, parseAssignment, checkConstraints,
+  classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, definiteBox, formSplit, sturmAbove, realRootBound, twoIsogenyDescent, evenQuartic, orderBound, lineFamily, prodSplit, familyFinder, upResultant, xFamily, fpToTerms, binomialThue, bennettSkinner, coprimeSplit, fourCubesFamily, pellSquareShape, pellSquareSolve, xLebesgueNagell, xStormer, xParityFactor, xCoprime, copTwoUnit, linSplit, qrProductObstruction, padicDescent, discSquare, rungeSquares, vietaDescent, twoQuadricShape, bgcd, isqrt, gfShape, gfStatus, gfCandidates, verify, parseAssignment, checkConstraints,
   solveLinearZ, pellFundamental, pellBySquare, log10Big, cattleHerd, CATTLE_V, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
   xFactBound, xFactNotes, xFactSum, factBig, kempner,
   KNOWN, codeFor, GP_LIB_VERSION, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,

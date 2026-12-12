@@ -42,9 +42,9 @@ const URL0 = process.argv[2] || 'http://localhost:8765/diophantine-analyzer.html
   // congruent numbers
   { const st = await load('a^2 + b^2 = c^2 ; a*b = 274', 'Q'); check('137 is congruent: a triangle from PARI', st.cn === 'done' && /^Infinitely many/.test(st.t) && st.basis === 'verified' && st.n === 8, J(st)); }
   { const st = await load('a^2 + b^2 = c^2 ; a*b = 12', 'Q'); check('6 is congruent without PARI', st.cn === null && /^Infinitely many/.test(st.t), J(st)); }
-  // nothing is claimed after a timeout, and PARI restarts
-  { await pg.evaluate(() => window.__dio.rtBudget(1)); const st = await load('x^4 + y^4 = 2993z^2', 'Z', ['positive']); check('timeout claims nothing', st.cv === 'timeout' && st.b === 'partial', J(st)); await pg.evaluate(() => window.__dio.rtBudget(0)); }
-  { const st = await load('x^4 + y^4 = 2993z^2', 'Z', ['positive']); check('PARI restarts after a timeout', st.cv === 'done' && st.b === 'none', J(st)); }
+  // nothing is claimed after a timeout, and PARI restarts (an equation that needs seconds of PARI, so a 1 ms budget always runs out)
+  { await pg.evaluate(() => window.__dio.rtBudget(1)); const st = await load('397*(x^3+y^3)=t^3', 'Z', ['positive']); check('timeout claims nothing', st.cv === 'timeout' && st.b === 'partial', J(st)); await pg.evaluate(() => window.__dio.rtBudget(0)); }
+  { const st = await load('397*(x^3+y^3)=t^3', 'Z', ['positive']); check('PARI restarts after a timeout', st.cv === 'done' && st.b === 'none', J(st)); }
   { const st = await load('x^4 + y^4 = 146', 'Q'); await pg.evaluate(() => { for (const d of document.querySelectorAll('details')) d.open = true; }); const all = await text('body'); check('the code offered for a rational Fermat quartic is about rational points', /Rational points of x\^4 \+ y\^4 = 146/.test(all) && !/full list of integer solutions/.test(all), ''); }
   check('no page errors', !errs.length, errs.join(' | '));
   console.log(fail ? `${fail} FAILED of ${n}` : `all ${n} passed`); await b.close(); process.exit(fail ? 1 : 0);

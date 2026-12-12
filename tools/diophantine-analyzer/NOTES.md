@@ -1649,3 +1649,76 @@ and asked that answers show primitive solutions, not one solution and its multip
   Dem'yanenko's identities, complete parametrizations): queued, not started.
 - The claude.ai artifact has no PARI, so none of this runs there.
 - 1063 is congruent by Heegner–Monsky; computing its triangle (a Heegner point, 28 s natively) exceeds the default time.
+
+## Four additions from Andreescu–Andrica, Ch. 5 (2026-12-12, Alon: queue item "four small additions")
+
+Source: the review of Andreescu–Andrica, *Quadratic Diophantine Equations*, Ch. 4–5 (2026-12-11), ranks 2–5.
+
+1. **Power substitution** (x^6 − Dy^2 = 1, x^(2n) − Dy^2 = 1, n(n−1) = 2y^6, x^5 − 2y^2 = 1): needed no new code. The
+   quadratic-field descent of 2026-12-11 (`qdShape`, `am_qd`) proves every one whose exponent has an odd prime factor
+   p <= 19. They are now benchmark cases (regime 29).
+2. **Bennett–Skinner (2004), Theorem 1.1** (`DE.bennettSkinner`, hook in `quickSolvers`): X^n + Y^n = CZ^2, n >= 4,
+   C in {1, 2, 3, 5, 6, 10, 11, 13, 17} has no solution in nonzero pairwise coprime integers with |XY| > 1, except
+   (n, C) = (4, 17) and (5, 2, 3, −1, ±11), (5, 11, 3, 2, ±5). The theorem's statement in the paper's introduction
+   omits "|XY| > 1"; the proof and Prop. 8.1 make clear that X = Y = 1, C = 2 is allowed, and the rule lists those.
+   Two shapes are read: x^n + y^n = Cz^2 with **Primitive** ticked (C is squarefree, so primitive means pairwise
+   coprime), and x^n ± 1 = Cz^2 (Y = ±1). An exponent n = dk uses the theorem with exponent d and X = x^k (x^46 − 1
+   = 2y^2 uses 23). Basis: cited. Where the quadratic-field descent reaches (odd prime factor <= 19) it replaces the
+   citation and the citation becomes the second tab, as for every cited answer. C = 1 with three unknowns is left to
+   the generalized Fermat table (Darmon–Merel). Not read: Theorems 1.2–1.6 of the paper (x^n + 2^a y^n = Cz^2 and
+   the cubic analogues), x^n + a^n = Cz^2 with |a| > 1.
+3. **Coprime split with a constant** (`DE.coprimeSplit`): (αx + β)(γx + δ) = M y^n with αδ − βγ = ±1 and n >= 3. The
+   factors are coprime for every x, so αx + β = A u^n, γx + δ = B v^n with |AB| made of the prime powers of M, and
+   eliminating x gives γA u^n − αB v^n = ±1 for each choice. Each case goes to `binomialThue` (Bennett 2001: at most
+   one solution in positive integers, so the case is closed once that solution is found), or is closed by signs or
+   by a congruence. **If one case has no solution found and no obstruction, the rule claims nothing** (x(x+1) =
+   6y^23: 6u^23 − v^23 = 1). So in practice it settles M = ±1, ±2 and lucky others: n(n−1) = 2y^46, triangular
+   numbers that are perfect powers. For exponent 4 the squares-in-Pell-sequences work is the right tool.
+4. **Four cubes, one solution to infinitely many** (`DE.fourCubesFamily`, `fourCubesVerdict` in the verdict, after
+   the search): x^3 + y^3 + z^3 + t^3 = N with any signs on the cubes. For a found solution (a, b, c, d) and a
+   pairing, x = a + X, y = b − X, z = c + Y, t = d − Y turns the equation into pU^2 + qV^2 = K with p = a + b,
+   q = c + d, U = 2X + a − b, V = 2Y + c − d. When −pq is positive and not a square, a unit s + t√D of norm 1 with
+   2p | t acts on pU + V√D and keeps integrality and parity, so there are infinitely many solutions. The rule tries
+   the 60 smallest found solutions and the three pairings, keeps the one whose second new solution is smallest, and
+   verifies the two new solutions exactly. Basis: verified (the Analyzer's own proof); the text says it is not a
+   complete description. Not used with constraints. N = 2 and N = 1 keep their polynomial families, which the
+   Analyzer already had.
+
+Tests: `tests/aa_additions_test.js` (node, 200 checks: the rules against brute force), `tests/aa_additions_ui_test.js`
+(page, 56 checks). Benchmark regime 29 (27 cases). Two new Examples (x^23 + y^23 = 2z^2 primitive; four cubes = 4).
+
+## Squares in Pell sequences; even quartics of positive rank (2026-12-12, Alon: "Pell with squares")
+
+Alon's instruction (2026-12-11): an Analyzer proof first, the citations as a complement.
+
+- **Shape** (`DE.pellSquareShape`): one equation in two unknowns over Z, quadratic in one of them, A v^2 + B(y) v +
+  C(y) = 0 with A a constant. A solution makes the discriminant a square, w^2 = B^2 − 4AC with w = ±(2Av + B). The
+  rule applies when the discriminant is a U^4 + b U^2 + c with U = y^k (k >= 1), or becomes that after the shift that
+  kills the cubic term (U = 2x − 1 for (x(x−1)/2)^2 = y(y−1)/2). A common square factor is divided out. Needs
+  a c (b^2 − 4ac) != 0 (otherwise the curve has genus 0 and other rules apply).
+- **Proof** (`am_eq4(a, b, c)` in pari/am.gp, version 4; app stage `pqRun` after `erRun`, state `S.pq`): X = aU^2,
+  Y = aUW sends an integral point of W^2 = aU^4 + bU^2 + c to an integral point of E: Y^2 = X^3 + bX^2 + acX.
+  `am_mw` proves the rank and a basis, `am_intpts` lists all integral points of E (elliptic logarithms; this works on
+  the model as given, which need not be minimal), and those with X/a a square give the pairs (U, W).
+  `DE.pellSquareSolve` works back to the unknowns and verifies. If the rank or the basis is not proven, or PARI runs
+  out of time, nothing is claimed. Basis: verified, unless the L-function was needed for the rank (then cited, as
+  for every run-time rank).
+- **Roles**: main (nothing else settled the equation) or upgrade (the answer rested on a citation, e.g. x^4 + 1 = 2y^2
+  by Bennett–Skinner, n(n−1) = 2y^4 by the coprime split and Bennett): the Analyzer's proof takes its place and the
+  certificate ends with "The literature has the same answer: …". If the two lists differ nothing is replaced
+  (state `conflict`).
+- **Literature as a companion** (`pellSquareNote`, a card under "About this kind of equation", id `pellsq`): chosen
+  by sub-shape. x^2 + 1 = 2y^4: Ljunggren 1942, Steiner–Tzanakis 1991. x^2 + 1 = dy^4: Chen–Voutier 1997.
+  x^4 − Dy^2 = 1: Cohn 1997 (exception D = 1785 and its multiples by 4, 16). 3x^4 − 2y^2 = 1: Bumby 1967.
+  b^2X^4 − dY^2 = 1: Bennett–Walsh 1999. aX^4 − bY^2 = 1: Akhtari 2009. x^2 − Dy^4 = 1: Ljunggren,
+  Togbé–Voutier–Walsh 2005. x^2 − kxy^2 + y^4 = 1, 4: Walsh 1999. Method: Tzanakis 1996. The DOIs were checked
+  against OpenAlex (2026-12-12); Ljunggren's 1942 paper has none and is cited in words only. The classification
+  texts use plain Unicode maths like the other cards (the page typesets it), not $…$.
+- **Validation**: all 20 unproven equations of the Andreescu–Andrica Ch. 5 review are now proven, each in
+  milliseconds natively. `am_eq4` against brute force (|U| <= 30000) on 693 random quartics: 693 decided, 0
+  mismatches (native gp). `tests/pellsq_test.js` (node, wasm PARI, 302 checks: the book's solutions, brute force for
+  every listed equation, 160 random quartics through the whole chain), `tests/pellsq_ui_test.js` (page, 50 checks).
+  Benchmark regime 30 (26 cases, all proven by the Analyzer). Two new Examples (Ljunggren's equation; Cohn's 1785).
+- **Not done**: discriminants that are quartics without the even shape (general quartic models go through the cubic
+  job only when it finds a rational point); A depending on the other unknown; equations in three unknowns such as
+  x^2 − Dy^4 = z^2; the code offered under "Run code" does not yet call `am_eq4`; the claude.ai artifact (no PARI).
