@@ -173,6 +173,7 @@ input[type=range] { accent-color:var(--accent); }
 .plot-legend:empty { display: none; }
 .plot-legend > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .plot-legend > span > i { width: 10px; height: 10px; border-radius: 50%; opacity: .75; flex-shrink: 0; }
+.plot-legend > span > i.hollow { border: 1.5px solid var(--ink-faint); opacity: 1; }
 .plot-legend .katex { font-size: 1.12em; }
 .plot-wrap { position: relative; flex: 1; min-height: 0; display: flex; }
 .axis-tex { position: absolute; pointer-events: none; color: var(--ink-soft); white-space: nowrap; font-size: 15px; }
@@ -288,13 +289,15 @@ input[type=range] { accent-color:var(--accent); }
     <h2>Fractional parts of $x^n$</h2>
     <p>Pick a number $x > 1$ and look at the fractional parts of $x, x^2, x^3, \ldots$ Each dot is one power: $n$ across, the part after the decimal point up.</p>
     <h3>Almost always: noise</h3>
-    <p>For almost every $x > 1$, the fractional parts $\{x^n\}$ are equidistributed in $[0, 1)$: in the long run every interval gets its fair share (Koksma, 1935). Try $\sqrt{2}$, $\sqrt[3]{2}$ or $\tfrac{32}{17}$ and the dots fill the strip evenly.</p>
+    <p>For almost every $x > 1$, the fractional parts $\{x^n\}$ are equidistributed in $[0, 1)$: in the long run every interval gets its fair share (Koksma, 1935). The theorem says nothing about any particular number, though. For $\tfrac{32}{17}$, $e$ or $\pi$ the dots look evenly spread, but nobody can prove it (see below).</p>
+    <h3>Radicals: exact integers</h3>
+    <p>$\sqrt{2}$ and $\sqrt[3]{2}$ are not equidistributed: $(\sqrt{2})^{2k} = (\sqrt[3]{2})^{3k} = 2^k$, so half (a third) of the dots sit exactly at $0$. Colour by parity (mod 3) to see them line up. The other powers, $2^k\sqrt{2}$ or $2^k\sqrt[3]{2}$ and $2^k\sqrt[3]{4}$, look evenly spread, which again is not proved.</p>
     <h3>Sometimes: not at all</h3>
     <p>Try $\varphi$, $1+\sqrt{2}$, $3+\sqrt{11}$, $4+2\sqrt[3]{7}+\sqrt[3]{49}$, $1+2\cos\tfrac{2\pi}{7}$, $1+2\cos\tfrac{\pi}{9}$ or the plastic ratio $\rho$. The dots collapse onto $0$ and $1$, because $x^n$ gets closer and closer to an integer. These are <em>Pisot numbers</em>: algebraic integers whose other conjugates all have absolute value below $1$, so their contribution to $x^n$ dies away. Switch the y-axis to "Dist. to $\mathbb{Z}$" to watch it go to zero, and colour by parity to see which side it approaches from.</p>
     <h3>And nobody knows</h3>
     <p>For $\tfrac{3}{2}$, $e$ or $\pi$, nobody can prove anything of the kind. It is not even known whether the fractional parts of $\left(\tfrac{3}{2}\right)^n$ are dense in $[0, 1]$. The picture looks perfectly random; the theorem is wide open.</p>
     <h3>Under the hood</h3>
-    <p>Powers are computed in high precision with decimal.js, and the working precision grows with $n$ so the fractional part is still right at $n = 1000$. A power that lands within rounding error of an integer is recomputed at twice the precision: a Pisot power separates from the integer there, and one that still doesn't is an integer (as $\sqrt[3]{3}^{\,3} = 3$), so its fractional part is $0$. Plot by Plotly, math by KaTeX.</p>
+    <p>Rational bases, and radicals of rationals such as $\sqrt[3]{3}$ or $\sqrt[3]{2}\cdot\sqrt[3]{4}$, are handled exactly: an integer power is recognised as one (fractional part $0$), and a rational base gets its exact fractional part. Everything else is computed with decimal.js in ball arithmetic, where every number carries a bound on its error, and the precision is doubled until each power lies certainly between two integers. A power that can't be separated from an integer within the time limit is shown as a hollow dot marked unresolved; an exact integer that is not a radical, like $(\sqrt{2}+\sqrt{8})^2 = 18$, ends up there too. Plot positions are rounded for display; the tooltip says which values are exact. Plot by Plotly, math by KaTeX.</p>
   </aside>
 </div>
 </div>
@@ -346,197 +349,460 @@ const FONT_MONO = 'JetBrains Mono, ui-monospace, monospace';
 const FONT_SERIF = 'Fraunces, Georgia, serif';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Expression parser — returns a Decimal value
-// Grammar:
-//   expr   = term   (('+' | '-') term)*
-//   term   = power  (('*' | '/') power)*
-//   power  = unary  ('^' unary)*      right-associative
-//   unary  = '-' unary | primary
-//   primary= '(' expr ')' | number | ident
+// Expression → syntax tree.
+//   expr    = term   (('+' | '-') term)*
+//   term    = power  (('*' | '/') power)*
+//   power   = unary  ('^' unary)?
+//   unary   = '-' unary | '+' unary | primary
+//   primary = '(' expr ')' | number | constant | function '(' args ')'
+// The tree is kept (not a rounded value), so each evaluator below can go back to
+// the exact input: decimal literals are exact rationals.
 // ─────────────────────────────────────────────────────────────────────────────
+const FUNCS = { sqrt: 1, cbrt: 1, root: 2, exp: 1, ln: 1, log: 1, log2: 1, log10: 1,
+                abs: 1, sin: 1, cos: 1, tan: 1 };
+const CONSTS = ['pi', 'tau', 'e', 'phi'];
 class Parser {
   constructor(src) {
-    this.src = src.replace(/\u2212/g, '-').replace(/\u00d7/g, '*').replace(/\u00f7/g, '/');
+    this.src = src.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/');
     this.i = 0;
   }
-
   err(msg) { throw new Error(msg); }
-
   peek() {
-    while (this.i < this.src.length && this.src[this.i] === ' ') this.i++;
+    while (this.i < this.src.length && /\s/.test(this.src[this.i])) this.i++;
     return this.i < this.src.length ? this.src[this.i] : null;
   }
-
   eat() { this.peek(); return this.i < this.src.length ? this.src[this.i++] : null; }
-
   need(ch) {
     const got = this.eat();
     if (got !== ch) this.err(`Expected '${ch}', got '${got ?? 'end'}'`);
   }
-
   parse() {
+    if (this.peek() === null) this.err('Enter an expression for x');
     const v = this.expr();
     if (this.peek() !== null) this.err(`Unexpected: '${this.src.slice(this.i)}'`);
     return v;
   }
-
   expr() {
     let v = this.term();
     for (;;) {
       const c = this.peek();
-      if (c === '+' || c === '-') { this.eat(); v = c === '+' ? v.plus(this.term()) : v.minus(this.term()); }
-      else break;
+      if (c !== '+' && c !== '-') break;
+      this.eat(); v = { k: 'bin', op: c, a: v, b: this.term() };
     }
     return v;
   }
-
   term() {
     let v = this.power();
     for (;;) {
       const c = this.peek();
-      if (c === '*') { this.eat(); v = v.times(this.power()); }
-      else if (c === '/') { this.eat(); v = v.div(this.power()); }
-      else break;
+      if (c !== '*' && c !== '/') break;
+      this.eat(); v = { k: 'bin', op: c, a: v, b: this.power() };
     }
     return v;
   }
-
   power() {
-    let base = this.unary();
-    if (this.peek() === '^') { this.eat(); base = base.pow(this.unary()); }
-    return base;
+    const base = this.unary();
+    if (this.peek() !== '^') return base;
+    this.eat();
+    return { k: 'bin', op: '^', a: base, b: this.unary() };
   }
-
   unary() {
-    if (this.peek() === '-') { this.eat(); return this.unary().neg(); }
-    if (this.peek() === '+') { this.eat(); }
+    if (this.peek() === '-') { this.eat(); return { k: 'neg', a: this.unary() }; }
+    if (this.peek() === '+') { this.eat(); return this.unary(); }
     return this.primary();
   }
-
   primary() {
     const c = this.peek();
     if (c === null) this.err('Unexpected end of expression');
     if (c === '(') { this.eat(); const v = this.expr(); this.need(')'); return v; }
-    if (/[0-9.]/.test(c)) return this.readNumber();
-    if (/[a-zA-Z]/.test(c)) return this.readIdent();
+    if (/[0-9.]/.test(c)) {
+      let s = '';
+      while (this.i < this.src.length && /[0-9.]/.test(this.src[this.i])) s += this.src[this.i++];
+      if (!/^(\d+\.?\d*|\.\d+)$/.test(s)) this.err(`Not a number: '${s}'`);
+      return { k: 'num', s };
+    }
+    if (/[a-zA-Z]/.test(c)) {
+      const start = this.i;
+      while (this.i < this.src.length && /[a-zA-Z0-9_]/.test(this.src[this.i])) this.i++;
+      const name = this.src.slice(start, this.i).toLowerCase();
+      if (CONSTS.includes(name)) return { k: 'const', name };
+      if (!(name in FUNCS)) this.err(`Unknown constant or function: '${name}'`);
+      this.need('(');
+      const args = [this.expr()];
+      if (FUNCS[name] === 2) { this.need(','); args.push(this.expr()); }
+      this.need(')');
+      return { k: 'fn', name, args };
+    }
     this.err(`Unexpected character: '${c}'`);
   }
+}
+function parseExpr(str) { return new Parser(str.trim()).parse(); }
 
-  readNumber() {
-    let s = '';
-    while (this.i < this.src.length && /[0-9.]/.test(this.src[this.i])) s += this.src[this.i++];
-    return new Decimal(s);
-  }
+class DomainError extends Error {}          // the expression has no real value: report it
+class Unresolved extends Error {}           // undecided at this precision: refine or give up
 
-  readIdent() {
-    let start = this.i;
-    while (this.i < this.src.length && /[a-zA-Z0-9_]/.test(this.src[this.i])) this.i++;
-    const name = this.src.slice(start, this.i).toLowerCase();
-
-    // Constants
-    if (name === 'pi')    return piDec();
-    if (name === 'tau')   return piDec().times(2);
-    if (name === 'e')     return new Decimal(1).exp();
-    if (name === 'phi')   return new Decimal(1).plus(new Decimal(5).sqrt()).div(2);
-
-    // Functions
-    if (this.peek() !== '(') this.err(`Unknown constant or function: '${name}'`);
-    this.eat();
-
-    if (name === 'sqrt') {
-      const a = this.expr(); this.need(')');
-      if (a.isNegative()) this.err('sqrt: argument must be non-negative');
-      return a.sqrt();
-    }
-    if (name === 'cbrt') {
-      const a = this.expr(); this.need(')');
-      const three = new Decimal(3);
-      return a.isNegative() ? nthRoot(a.abs(), three).neg() : nthRoot(a, three);
-    }
-    if (name === 'root') {
-      const n = this.expr(); this.need(',');
-      const a = this.expr(); this.need(')');
-      if (n.lte(0)) this.err('root: order must be positive');
-      return a.isNegative() ? nthRoot(a.abs(), n).neg() : nthRoot(a, n);
-    }
-    if (name === 'exp') { const a = this.expr(); this.need(')'); return a.exp(); }
-    if (name === 'ln' || name === 'log') {
-      const a = this.expr(); this.need(')');
-      if (!a.isPositive()) this.err('ln: argument must be positive');
-      return a.ln();
-    }
-    if (name === 'log2')  { const a = this.expr(); this.need(')'); return a.log(2); }
-    if (name === 'log10') { const a = this.expr(); this.need(')'); return a.log(10); }
-    if (name === 'abs')   { const a = this.expr(); this.need(')'); return a.abs(); }
-    if (name === 'sin')   { const a = this.expr(); this.need(')'); return sinCos(a)[0]; }
-    if (name === 'cos')   { const a = this.expr(); this.need(')'); return sinCos(a)[1]; }
-    if (name === 'tan')   { const a = this.expr(); this.need(')'); const [sn, cs] = sinCos(a); return sn.div(cs); }
-
-    this.err(`Unknown function: '${name}'`);
+// ─────────────────────────────────────────────────────────────────────────────
+// Exact values: s · R^(1/K) with s ∈ {−1, 0, 1}, R = num/den > 0 a reduced fraction of
+// BigInts and K ≥ 1 a whole number. Rationals are K = 1. Covers every expression built
+// from decimals, + − (rationals only), * / ^ (rational exponents), sqrt, cbrt, root,
+// abs: e.g. 1-1/10^300, cbrt(3), cbrt(2)*cbrt(4), 2^(1/5). Anything else is null.
+// ─────────────────────────────────────────────────────────────────────────────
+const EXACT_BITS = 200000;                  // size limit for exact numbers
+const bigAbs = a => a < 0n ? -a : a;
+function bigGcd(a, b) { a = bigAbs(a); b = bigAbs(b); while (b) [a, b] = [b, a % b]; return a; }
+const numGcd = (a, b) => { while (b) [a, b] = [b, a % b]; return a; };
+const bits = a => a === 0n ? 0 : bigAbs(a).toString(16).length * 4;
+function ratOf(num, den) {                  // reduce; returns { s, R: { n, d }, K: 1 }
+  if (den === 0n) throw new DomainError('Division by zero');
+  if (num === 0n) return { s: 0, R: { n: 0n, d: 1n }, K: 1 };
+  const s = (num < 0n) !== (den < 0n) ? -1 : 1;
+  num = bigAbs(num); den = bigAbs(den);
+  const g = bigGcd(num, den);
+  return { s, R: { n: num / g, d: den / g }, K: 1 };
+}
+function bigPow(a, e) {                     // a^e, e ≥ 0 a Number, with the size limit
+  if (e > 0 && bits(a) * e > EXACT_BITS) return null;
+  return a ** BigInt(e);
+}
+function radPow(R, e) {                     // R^e for a whole e ≥ 0
+  const n = bigPow(R.n, e), d = bigPow(R.d, e);
+  return n === null || d === null ? null : { n, d };
+}
+function iroot(a, k) {                      // floor(a^(1/k)) for BigInt a ≥ 0
+  if (a < 2n) return a;
+  const K = BigInt(k);
+  let x = 1n << BigInt(Math.ceil(bits(a) / k) + 1);
+  for (;;) {
+    const y = ((K - 1n) * x + a / x ** (K - 1n)) / K;
+    if (y >= x) return x;
+    x = y;
   }
 }
+const exactInt = v => v && v.K === 1 && v.R.d === 1n;   // includes 0
 
-// π, sin and cos at any precision (decimal.js's own stop at about 500 digits)
-const piCache = {};
-function piDec() {
-  const P = Decimal.precision;
-  if (piCache[P]) return piCache[P];
-  Decimal.set({ precision: P + 10 });
-  const at = x => {                       // arctan(1/x) = Σ (−1)^k / ((2k+1) x^(2k+1))
-    const X = new Decimal(x), X2 = X.times(X), tiny = new Decimal(10).pow(-(P + 10));
-    let pw = new Decimal(1).div(X), sum = pw;
-    for (let k = 1; ; k++) {
-      pw = pw.div(X2);
-      const t = pw.div(2 * k + 1);
-      if (t.lt(tiny)) break;
-      sum = k % 2 ? sum.minus(t) : sum.plus(t);
+function exactEval(t) {
+  switch (t.k) {
+    case 'num': {
+      const [ip, fp = ''] = t.s.split('.');
+      return ratOf(BigInt((ip || '0') + fp), 10n ** BigInt(fp.length));
     }
-    return sum;
+    case 'const': return null;
+    case 'neg': { const a = exactEval(t.a); return a && { ...a, s: -a.s }; }
+    case 'fn': return exactFn(t);
+    case 'bin': {
+      const a = exactEval(t.a);
+      if (t.op === '^') return exactPow(a, t.b);
+      const b = exactEval(t.b);
+      if (!a || !b) {
+        if (t.op === '/' && b && b.s === 0) throw new DomainError('Division by zero');
+        return null;
+      }
+      if (t.op === '+' || t.op === '-') {
+        if (a.K !== 1 || b.K !== 1) return null;
+        const sb = t.op === '-' ? -b.s : b.s;
+        return ratOf(BigInt(a.s) * a.R.n * b.R.d + BigInt(sb) * b.R.n * a.R.d, a.R.d * b.R.d);
+      }
+      if (t.op === '/' && b.s === 0) throw new DomainError('Division by zero');
+      if (a.s === 0 || b.s === 0) return ratOf(0n, 1n);
+      const K = a.K / numGcd(a.K, b.K) * b.K;
+      if (K > 1e6) return null;
+      const A = radPow(a.R, K / a.K), B = radPow(b.R, K / b.K);
+      if (!A || !B) return null;
+      const r = t.op === '*' ? ratOf(A.n * B.n, A.d * B.d) : ratOf(A.n * B.d, A.d * B.n);
+      return { s: a.s * b.s, R: r.R, K };
+    }
+  }
+}
+function exactRoot(a, k) {                  // real k-th root of an exact a, k a whole number ≥ 1
+  if (a.s < 0 && k % 2 === 0) throw new DomainError(`Even root of a negative number`);
+  if (a.K * k > 1e6) return null;
+  return { s: a.s, R: a.R, K: a.K * k };
+}
+function exactPow(a, bt) {
+  const b = exactEval(bt);
+  if (!a || !b || b.K !== 1) return null;
+  if (b.s === 0) return ratOf(1n, 1n);                     // x^0 = 1 (0^0 = 1 too)
+  if (b.R.d > 1000n || b.R.n > 100000n) return null;
+  let p = Number(b.R.n) * b.s, q = Number(b.R.d);
+  if (a.s === 0) { if (p > 0) return ratOf(0n, 1n); throw new DomainError('Division by zero'); }
+  if (a.s < 0 && q % 2 === 0) throw new DomainError('Even root of a negative number');
+  const s = a.s < 0 && Math.abs(p) % 2 === 1 ? -1 : 1;
+  let R = p < 0 ? { n: a.R.d, d: a.R.n } : a.R;
+  R = radPow(R, Math.abs(p));
+  if (!R || a.K * q > 1e6) return null;
+  return { s, R, K: a.K * q };
+}
+function exactFn(t) {
+  const name = t.name, a = exactEval(t.args[t.args.length - 1]);
+  if (name === 'root') {
+    const k = exactEval(t.args[0]);
+    if (!k) return null;
+    if (k.s <= 0) throw new DomainError('root: the order must be positive');
+    if (!exactInt(k)) {
+      if (!a) return null;
+      if (a.s < 0) throw new DomainError('root: a negative number has no real root of non-whole order');
+      return exactPow(a, { k: 'bin', op: '/', a: { k: 'num', s: '1' }, b: t.args[0] });
+    }
+    if (!a) return null;
+    if (k.R.n > 1000000n) return null;
+    return exactRoot(a, Number(k.R.n));
+  }
+  if (!a) return null;
+  if (name === 'sqrt') return exactRoot(a, 2);
+  if (name === 'cbrt') return exactRoot(a, 3);
+  if (name === 'abs') return { ...a, s: Math.abs(a.s) };
+  if (a.s === 0) {                                          // f(0) where it is exact
+    if (name === 'sin' || name === 'tan') return a;
+    if (name === 'exp' || name === 'cos') return ratOf(1n, 1n);
+    if (name.startsWith('l')) throw new DomainError('ln: the argument must be positive');
+  }
+  if (name.startsWith('l') && a.s < 0) throw new DomainError('ln: the argument must be positive');
+  if (name.startsWith('l') && exactInt(a) && a.R.n === 1n && a.s > 0) return ratOf(0n, 1n); // ln 1 = 0
+  return null;
+}
+
+// Is (s·R^(1/K))^n an integer? (n ≥ 1). With g = gcd(n, K), K' = K/g: exactly when the
+// denominator is 1 and the numerator is a perfect K'-th power. Returns the integer or null.
+function exactPowerInteger(v, n) {
+  if (v.s === 0) return 0n;
+  if (v.R.d !== 1n) return null;
+  const g = numGcd(n, v.K), K1 = v.K / g, n1 = n / g;
+  const c = iroot(v.R.n, K1);
+  if (c ** BigInt(K1) !== v.R.n) return null;
+  if (bits(c) * n1 > EXACT_BITS) return undefined;          // an integer, too big to write out
+  const val = c ** BigInt(n1);
+  return v.s < 0 && n % 2 === 1 ? -val : val;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Ball arithmetic: a value is a ball m ± r. m is a Decimal at the working precision W,
+// r a short Decimal rounded upwards, and every operation adds both the propagated
+// error and its own rounding error, so the exact value always lies in the ball.
+// ─────────────────────────────────────────────────────────────────────────────
+const RU = Decimal.clone({ precision: 20, rounding: Decimal.ROUND_UP });     // radii, upwards
+const RDn = Decimal.clone({ precision: 20, rounding: Decimal.ROUND_DOWN });  // lower bounds
+let W = 60, ULP = new RU('1e-59');
+function setW(w) { W = w; ULP = new RU('1e' + (1 - w)); Decimal.set({ precision: w, rounding: Decimal.ROUND_HALF_EVEN }); }
+const up = m => new RU(m.abs().toSignificantDigits(20, Decimal.ROUND_UP));   // |m|, rounded up
+const dn = m => new RDn(m.abs().toSignificantDigits(20, Decimal.ROUND_DOWN)); // |m|, rounded down
+const ulp = m => up(m).times(ULP);
+const ball = (m, r) => ({ m, r: r || new RU(0) });
+const ZERO = () => ball(new Decimal(0));
+function withRounding(rm, f) { const o = Decimal.rounding; Decimal.rounding = rm; try { return f(); } finally { Decimal.rounding = o; } }
+const lower = b => withRounding(Decimal.ROUND_FLOOR, () => b.m.minus(b.r));
+const upper = b => withRounding(Decimal.ROUND_CEIL, () => b.m.plus(b.r));
+function fromInterval(lo, hi) {             // the ball around [lo, hi]
+  const m = lo.plus(hi).div(2);
+  return ball(m, up(hi.minus(m)).plus(up(m.minus(lo))).plus(ulp(m)).plus(ulp(hi)));
+}
+function bAdd(a, b, sign) {
+  const m = sign < 0 ? a.m.minus(b.m) : a.m.plus(b.m);
+  return ball(m, a.r.plus(b.r).plus(ulp(m)));
+}
+function bMul(a, b) {
+  const m = a.m.times(b.m);
+  return ball(m, up(a.m).times(b.r).plus(up(b.m).times(a.r)).plus(a.r.times(b.r)).plus(ulp(m)));
+}
+function bDiv(a, b) {
+  const lb = dn(b.m).minus(b.r);            // lower bound for |b|
+  if (lb.lte(0)) { if (b.m.isZero() && b.r.isZero()) throw new DomainError('Division by zero'); throw new Unresolved('division by a number near 0'); }
+  const m = a.m.div(b.m);
+  const r = up(a.m).times(b.r).plus(up(b.m).times(a.r)).div(new RDn(dn(b.m)).times(lb));
+  return ball(m, new RU(r).plus(ulp(m)));
+}
+function bPowInt(x, n) {                    // x^n, n a whole number (any sign)
+  if (n < 0) return bDiv(ball(new Decimal(1)), bPowInt(x, -n));
+  let r = ball(new Decimal(1)), b = x;
+  while (n > 0) { if (n & 1) r = bMul(r, b); n >>= 1; if (n) b = bMul(b, b); }
+  return r;
+}
+function sign3(b) {                         // 1, -1, 0 (exactly zero) or Unresolved
+  if (lower(b).gt(0)) return 1;
+  if (upper(b).lt(0)) return -1;
+  if (b.m.isZero() && b.r.isZero()) return 0;
+  throw new Unresolved('sign');
+}
+
+// k-th root (k a whole number ≥ 2) of a ball, by Newton's method, then checked:
+// (y−δ)^k ≤ x ≤ (y+δ)^k is verified in ball arithmetic before y ± δ is used.
+function rootPos(x, k) {                    // x > 0 a Decimal
+  const P = W;
+  setW(P + 15);
+  let y = new Decimal(Math.pow(x.toSignificantDigits(15).toNumber(), 1 / k).toPrecision(15));
+  if (!y.isFinite() || y.isZero()) y = x.ln().div(k).exp();
+  for (let i = 0; i < 200; i++) {
+    const d = y.pow(k - 1), next = y.minus(d.times(y).minus(x).div(d.times(k)));
+    const done = next.minus(y).abs().lte(next.times('1e-' + (P + 8)));
+    y = next; if (done) break;
+  }
+  setW(P);
+  y = y.toSignificantDigits(P);
+  for (let f = 3; f < 60; f += 6) {         // δ = |y|·10^(f−P): grow until the bracket holds
+    const d = y.times('1e' + (f - P)).abs();
+    const lo = bPowInt(ball(y.minus(d)), k), hi = bPowInt(ball(y.plus(d)), k);
+    if (upper(lo).lte(x) && lower(hi).gte(x)) return ball(y, up(d));
+  }
+  throw new Unresolved('root bracket');
+}
+function bRoot(x, k) {
+  if (k === 1) return x;
+  const lo = lower(x), hi = upper(x);
+  if (hi.lt(0)) {
+    if (k % 2 === 0) throw new DomainError('Even root of a negative number');
+    const r = bRoot(ball(x.m.neg(), x.r), k); return ball(r.m.neg(), r.r);
+  }
+  if (lo.lte(0)) {
+    if (x.m.isZero() && x.r.isZero()) return ZERO();
+    if (k % 2 === 0 && x.m.lte(0)) throw new Unresolved('root of a number near 0');
+    throw new Unresolved('root of a number near 0');
+  }
+  // |x^(1/k) − m^(1/k)| ≤ r · max derivative = r · lo^(1/k) / (k·lo)
+  const y = rootPos(x.m, k);
+  const yl = rootPos(lo, k);
+  const prop = x.r.times(upper(yl)).div(new RDn(dn(lo)).times(k));
+  return ball(y.m, y.r.plus(prop));
+}
+
+// e^x: decimal.js's exp is correctly rounded; |e^x − e^m| ≤ e^m (e^r − 1) ≤ 3 r e^m for r ≤ 1.
+function bExp(x) {
+  if (x.r.gt(1)) throw new Unresolved('exp of a wide ball');
+  if (x.m.gt(1e15)) throw new DomainError('exp: number too large');
+  const m = x.m.exp();
+  return ball(m, up(m).times(x.r).times(3).plus(ulp(m).times(2)));
+}
+// ln x: decimal.js's ln (correctly rounded) to about 1000 digits, Newton beyond that,
+// checked like a root: e^(y−δ) ≤ x ≤ e^(y+δ). |ln x − ln m| ≤ r / lo.
+function bLn(x) {
+  const lo = lower(x);
+  if (upper(x).lte(0)) throw new DomainError('ln: the argument must be positive');
+  if (lo.lte(0)) throw new Unresolved('ln near 0');
+  const lnPos = v => {
+    const P = W;
+    let y;
+    if (P <= 900) y = v.ln();
+    else {
+      setW(900); y = v.toSignificantDigits(900).ln(); setW(P + 15);
+      for (let i = 0; i < 8; i++) { const e = y.exp(); const nx = y.plus(v.minus(e).times(2).div(v.plus(e))); const done = nx.minus(y).abs().lte(nx.abs().plus(1).times('1e-' + (P + 8))); y = nx; if (done) break; }
+      setW(P); y = y.toSignificantDigits(P);
+      for (let f = 3; f < 60; f += 6) {
+        const d = y.abs().plus(1).times('1e' + (f - P));
+        if (upper(bExp(ball(y.minus(d)))).lte(v) && lower(bExp(ball(y.plus(d)))).gte(v)) return ball(y, up(d));
+      }
+      throw new Unresolved('ln bracket');
+    }
+    return ball(y, ulp(y).plus(new RU('1e' + (1 - P))));
   };
-  const pi = at(5).times(16).minus(at(239).times(4));   // Machin
-  Decimal.set({ precision: P });
-  return (piCache[P] = pi.toSignificantDigits(P));
+  const y = lnPos(x.m);
+  return ball(y.m, y.r.plus(x.r.div(new RDn(dn(lo)))));
 }
-function sinCos(a) {
-  const P = Decimal.precision;
-  const twoPi = piDec().times(2);
-  Decimal.set({ precision: P + 20 });
-  let x = a.minus(twoPi.times(a.div(twoPi).round()));   // x ∈ [−π, π]
-  const x2 = x.times(x), tiny = new Decimal(10).pow(-(P + 20));
-  let s = x, c = new Decimal(1), t = x, u = new Decimal(1);
-  for (let k = 1; ; k++) {                 // Taylor series, both at once
-    u = u.times(x2).div((2 * k - 1) * (2 * k)).neg();
-    t = t.times(x2).div((2 * k) * (2 * k + 1)).neg();
+
+// π by Machin's formula, 16 atan(1/5) − 4 atan(1/239), at W + 10 digits; the alternating
+// tails and the rounding of each term are far below the radius 10^(2−W) it is given.
+const piCache = {};
+function bPi() {
+  const P = W;
+  if (!piCache[P]) {
+    setW(P + 10);
+    const at = x => {
+      const X = new Decimal(x), X2 = X.times(X), tiny = new Decimal('1e-' + (P + 12));
+      let pw = new Decimal(1).div(X), sum = pw;
+      for (let k = 1; ; k++) { pw = pw.div(X2); const t = pw.div(2 * k + 1); if (t.lt(tiny)) break; sum = k % 2 ? sum.minus(t) : sum.plus(t); }
+      return sum;
+    };
+    const pi = at(5).times(16).minus(at(239).times(4));
+    setW(P);
+    piCache[P] = pi.toSignificantDigits(P);
+  }
+  return ball(piCache[P], new RU('1e' + (2 - P)));
+}
+// sin and cos: reduce by a multiple of 2π (the error of π times that multiple is
+// carried in the ball), then Taylor at W + 20 digits. Both are 1-Lipschitz.
+function bSinCos(x) {
+  if (x.r.gte(1)) return [ball(new Decimal(0), new RU(1)), ball(new Decimal(0), new RU(1))];
+  const twoPi = bMul(ball(new Decimal(2)), bPi());
+  const k = x.m.div(twoPi.m).round();
+  const red = bAdd(x, bMul(ball(k), twoPi), -1);
+  if (red.r.gte(1)) return [ball(new Decimal(0), new RU(1)), ball(new Decimal(0), new RU(1))];
+  const P = W;
+  setW(P + 20);
+  const v = red.m, v2 = v.times(v), tiny = new Decimal('1e-' + (P + 22));
+  let s = v, c = new Decimal(1), t = v, u = new Decimal(1);
+  for (let j = 1; j < 100000; j++) {
+    u = u.times(v2).div((2 * j - 1) * (2 * j)).neg();
+    t = t.times(v2).div((2 * j) * (2 * j + 1)).neg();
     c = c.plus(u); s = s.plus(t);
     if (u.abs().lt(tiny) && t.abs().lt(tiny)) break;
   }
-  Decimal.set({ precision: P });
-  return [s.toSignificantDigits(P), c.toSignificantDigits(P)];
+  setW(P);
+  const err = red.r.plus(new RU('1e-' + (P + 10)));
+  return [ball(s.toSignificantDigits(P), err.plus(ulp(s))), ball(c.toSignificantDigits(P), err.plus(ulp(c)))];
 }
 
-// a^(1/k): Newton's method for a whole k (decimal.js's pow goes through ln, which stops
-// at about 1000 digits), pow for any other order
-function nthRoot(a, k) {
-  if (!k.isInteger() || k.gt(1000) || a.isZero()) return a.pow(new Decimal(1).div(k));
-  const n = k.toNumber(), P = Decimal.precision;
-  if (n === 1) return a;
-  if (n === 2) return a.sqrt();
-  Decimal.set({ precision: P + 10 });
-  let y = new Decimal(Math.pow(a.toNumber(), 1 / n).toPrecision(15));
-  if (!y.isFinite() || y.isZero()) y = a.ln().div(n).exp();   // a out of double range
-  for (let i = 0; i < 60; i++) {
-    const d = y.pow(n - 1), next = y.minus(d.times(y).minus(a).div(d.times(n)));
-    if (next.minus(y).abs().lte(next.times(new Decimal(10).pow(-(P + 5))))) { y = next; break; }
-    y = next;
+function ballEval(t) {
+  switch (t.k) {
+    case 'num': {
+      const v = new Decimal(t.s), m = v.toSignificantDigits(W);
+      return ball(m, m.eq(v) ? new RU(0) : ulp(m));
+    }
+    case 'const':
+      if (t.name === 'pi') return bPi();
+      if (t.name === 'tau') return bMul(ball(new Decimal(2)), bPi());
+      if (t.name === 'e') return bExp(ball(new Decimal(1)));
+      return bDiv(bAdd(ball(new Decimal(1)), bRoot(ball(new Decimal(5)), 2)), ball(new Decimal(2)));  // phi
+    case 'neg': { const a = ballEval(t.a); return ball(a.m.neg(), a.r); }
+    case 'bin': {
+      if (t.op === '^') return ballPow(t.a, t.b);
+      const a = ballEval(t.a), b = ballEval(t.b);
+      if (t.op === '+') return bAdd(a, b, 1);
+      if (t.op === '-') return bAdd(a, b, -1);
+      if (t.op === '*') return bMul(a, b);
+      return bDiv(a, b);
+    }
+    case 'fn': {
+      const name = t.name;
+      if (name === 'root') {
+        let k = null; try { k = exactEval(t.args[0]); } catch (e) { if (e instanceof DomainError) throw e; }
+        if (k && k.s <= 0) throw new DomainError('root: the order must be positive');
+        if (k && exactInt(k) && k.R.n <= 100000n) return bRoot(ballEval(t.args[1]), Number(k.R.n));
+        const x = ballEval(t.args[1]);
+        if (sign3(x) < 0) throw new DomainError('root: a negative number has no real root of non-whole order');
+        return bExp(bDiv(bLn(x), ballEval(t.args[0])));
+      }
+      const a = ballEval(t.args[0]);
+      if (name === 'sqrt') return bRoot(a, 2);
+      if (name === 'cbrt') return bRoot(a, 3);
+      if (name === 'abs') { const lo = lower(a), hi = upper(a);
+        if (lo.gte(0)) return a; if (hi.lte(0)) return ball(a.m.neg(), a.r);
+        return fromInterval(new Decimal(0), Decimal.max(lo.neg(), hi)); }
+      if (name === 'exp') return bExp(a);
+      if (name === 'ln' || name === 'log') return bLn(a);
+      if (name === 'log2') return bDiv(bLn(a), bLn(ball(new Decimal(2))));
+      if (name === 'log10') return bDiv(bLn(a), bLn(ball(new Decimal(10))));
+      const [s, c] = bSinCos(a);
+      if (name === 'sin') return s;
+      if (name === 'cos') return c;
+      return bDiv(s, c);                                    // tan: Unresolved near a pole
+    }
   }
-  Decimal.set({ precision: P });
-  return y.toSignificantDigits(P);
+}
+function ballPow(at, bt) {
+  let e = null; try { e = exactEval(bt); } catch (err) { if (err instanceof DomainError) throw err; }
+  if (e && exactInt(e) && e.R.n <= 100000n) {
+    const n = Number(e.R.n) * e.s, x = ballEval(at);
+    if (n <= 0) { let z = false; try { z = sign3(x) === 0; } catch (_) {} if (z) { if (n === 0) return ball(new Decimal(1)); throw new DomainError('Division by zero'); } }
+    return bPowInt(x, n);
+  }
+  if (e && e.K === 1 && e.R.d <= 1000n && e.R.n <= 100000n) {   // p/q: q-th root, then p-th power
+    return bPowInt(bRoot(ballEval(at), Number(e.R.d)), Number(e.R.n) * e.s);
+  }
+  const x = ballEval(at);
+  if (sign3(x) < 0) throw new DomainError('A negative number to a non-whole power');
+  return bExp(bMul(ballEval(bt), bLn(x)));
 }
 
-function evaluate(str) { return new Parser(str.trim()).parse(); }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// The same grammar, printed as LaTeX (for the plot title): sqrt(5) → \sqrt{5},
+// The syntax tree printed as LaTeX (for the plot title): sqrt(5) → \sqrt{5},
 // a/b → \frac{a}{b}, x^(1/5) → x^{1/5}. Each node is { t: tex, p: precedence }
 // with p = 1 sum, 2 product, 3 negation, 4 power, 5 atom; parentheses from the
 // input are dropped and put back only where precedence needs them.
@@ -545,88 +811,47 @@ const TEX_CONST = { pi: '\\pi', tau: '\\tau', e: 'e', phi: '\\varphi' };
 const TEX_FUNC  = { exp: null, ln: '\\ln', log: '\\ln', log2: '\\log_2', log10: '\\log_{10}',
                     sin: '\\sin', cos: '\\cos', tan: '\\tan' };
 const paren = n => ({ t: '\\left(' + n.t + '\\right)', p: 5 });
-class TexParser extends Parser {
-  expr() {
-    let v = this.term();
-    for (;;) {
-      const c = this.peek();
-      if (c !== '+' && c !== '-') break;
-      this.eat();
-      let r = this.term();
-      if (c === '-' && r.p <= 1) r = paren(r);
-      if (r.p === 3) r = paren(r);              // a + (-b)
-      v = { t: v.t + ' ' + c + ' ' + r.t, p: 1 };
+function texOf(t, inExp) {
+  switch (t.k) {
+    case 'num': return { t: t.s, p: 5, num: true };
+    case 'const': return { t: TEX_CONST[t.name], p: 5 };
+    case 'neg': { let r = texOf(t.a, inExp); if (r.p <= 2) r = paren(r); return { t: '-' + r.t, p: 3 }; }
+    case 'fn': {
+      const name = t.name;
+      if (name === 'root') return { t: '\\sqrt[' + texOf(t.args[0], inExp).t + ']{' + texOf(t.args[1], inExp).t + '}', p: 5, root: true };
+      if (name === 'exp') return { t: 'e^{' + texOf(t.args[0], true).t + '}', p: 4, sup: true };   // inline fractions, as after ^
+      const a = texOf(t.args[0], inExp);
+      if (name === 'sqrt') return { t: '\\sqrt{' + a.t + '}', p: 5, root: true };
+      if (name === 'cbrt') return { t: '\\sqrt[3]{' + a.t + '}', p: 5, root: true };
+      if (name === 'abs')  return { t: '\\left|' + a.t + '\\right|', p: 5 };
+      return { t: TEX_FUNC[name] + paren(a).t, p: 5 };
     }
-    return v;
-  }
-  term() {
-    let v = this.power();
-    for (;;) {
-      const c = this.peek();
-      if (c === '*') {
-        this.eat(); let r = this.power();
+    case 'bin': {
+      if (t.op === '^') {
+        let base = texOf(t.a, inExp);
+        const ex = texOf(t.b, true);
+        if (base.p < 5 || base.frac || base.root || base.sup) base = paren(base);
+        return { t: base.t + '^{' + ex.t + '}', p: 4, sup: true };
+      }
+      let v = texOf(t.a, inExp), r = texOf(t.b, inExp);
+      if (t.op === '+' || t.op === '-') {
+        if (t.op === '-' && r.p <= 1) r = paren(r);
+        if (r.p === 3) r = paren(r);              // a + (-b)
+        return { t: v.t + ' ' + t.op + ' ' + r.t, p: 1 };
+      }
+      if (t.op === '*') {
         if (v.p <= 1) v = paren(v);
         if (r.p <= 3) r = paren(r);
         // 2*pi, 2*cos(x), 2*sqrt(3): written side by side, as on paper
         const juxt = v.num && !/^[0-9.]/.test(r.t) && !r.frac;
-        v = { t: v.t + (juxt ? ' ' : ' \\cdot ') + r.t, p: 2 };
-      } else if (c === '/') {
-        this.eat(); const r = this.power();
-        v = this.inExp ? { t: (v.p <= 2 ? paren(v) : v).t + '/' + (r.p <= 4 ? paren(r) : r).t, p: 2 }
-                       : { t: '\\frac{' + v.t + '}{' + r.t + '}', p: 5, frac: true };
-      } else break;
+        return { t: v.t + (juxt ? ' ' : ' \\cdot ') + r.t, p: 2 };
+      }
+      return inExp ? { t: (v.p <= 2 ? paren(v) : v).t + '/' + (r.p <= 4 ? paren(r) : r).t, p: 2 }
+                   : { t: '\\frac{' + v.t + '}{' + r.t + '}', p: 5, frac: true };
     }
-    return v;
-  }
-  power() {
-    let base = this.unary();
-    if (this.peek() === '^') {
-      this.eat();
-      const was = this.inExp; this.inExp = true;
-      const ex = this.unary(); this.inExp = was;
-      if (base.p < 5 || base.frac || base.root || base.sup) base = paren(base);
-      base = { t: base.t + '^{' + ex.t + '}', p: 4, sup: true };
-    }
-    return base;
-  }
-  unary() {
-    if (this.peek() === '-') { this.eat(); let r = this.unary(); if (r.p <= 2) r = paren(r); return { t: '-' + r.t, p: 3 }; }
-    if (this.peek() === '+') this.eat();
-    return this.primary();
-  }
-  primary() {
-    const c = this.peek();
-    if (c === '(') { this.eat(); const v = this.expr(); this.need(')'); return v; }
-    return super.primary();
-  }
-  readNumber() {
-    let s = '';
-    while (this.i < this.src.length && /[0-9.]/.test(this.src[this.i])) s += this.src[this.i++];
-    return { t: s, p: 5, num: true };
-  }
-  readIdent() {
-    const start = this.i;
-    while (this.i < this.src.length && /[a-zA-Z0-9_]/.test(this.src[this.i])) this.i++;
-    const name = this.src.slice(start, this.i).toLowerCase();
-    if (name in TEX_CONST) return { t: TEX_CONST[name], p: 5 };
-    if (this.peek() !== '(') this.err(`Unknown constant or function: '${name}'`);
-    this.eat();
-    const arg = () => this.expr();
-    let a, n;
-    if (name === 'root') { n = arg(); this.need(','); a = arg(); this.need(')'); return { t: '\\sqrt[' + n.t + ']{' + a.t + '}', p: 5, root: true }; }
-    if (name === 'exp') {     // exponent: inline fractions, as after ^
-      const was = this.inExp; this.inExp = true; a = arg(); this.inExp = was; this.need(')');
-      return { t: 'e^{' + a.t + '}', p: 4, sup: true };
-    }
-    a = arg(); this.need(')');
-    if (name === 'sqrt') return { t: '\\sqrt{' + a.t + '}', p: 5, root: true };
-    if (name === 'cbrt') return { t: '\\sqrt[3]{' + a.t + '}', p: 5, root: true };
-    if (name === 'abs')  return { t: '\\left|' + a.t + '\\right|', p: 5 };
-    if (name in TEX_FUNC) return { t: TEX_FUNC[name] + paren(a).t, p: 5 };
-    this.err(`Unknown function: '${name}'`);
   }
 }
-function toTex(str) { const p = new TexParser(str.trim()); p.inExp = false; return p.parse(); }
+function toTex(str) { return texOf(parseExpr(str), false); }
 
 // x^n with x typeset; base needs brackets unless it's a number or a constant
 function powerTex(xStr) {
@@ -659,15 +884,6 @@ function renderProse() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Adaptive precision: enough decimal digits for integer part + safety margin
-// ─────────────────────────────────────────────────────────────────────────────
-function requiredPrecision(Xnum, B) {
-  const logX = Math.log10(Math.abs(Xnum));
-  if (logX <= 0) return 120;
-  return Math.max(120, Math.min(1200, Math.ceil(B * logX) + 160));
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Dot size: 18 px at N=1, 7 px at N=1000 (square-root ramp)
 // ─────────────────────────────────────────────────────────────────────────────
 function markerSize(N) {
@@ -676,73 +892,144 @@ function markerSize(N) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Compute fractional parts + distance to nearest integer
+// Fractional parts of x^A … x^B, each with a status:
+//   exact — proved: an integer power (fractional part 0), or a rational base's exact fraction
+//   ok    — the ball for x^n lies strictly between two integers and is narrow enough
+//   unres — still undecided when the precision or time limit was reached
 // ─────────────────────────────────────────────────────────────────────────────
+const MAX_W = 20000, TIME_MS = 6000;
+function log10Dec(d) {                       // log10 |d| for any Decimal
+  const s = d.abs().toSignificantDigits(15);
+  return s.e + Math.log10(Number(s.d ? s.toExponential(14).split('e')[0] : 0));
+}
+function decRatio(r, q) {                    // r/q as a Decimal at the working precision
+  return new Decimal(r.toString()).div(q.toString());
+}
+function analyseBase(xStr, maxW = 2560) {
+  const tree = parseExpr(xStr);
+  let ex = null;
+  try { ex = exactEval(tree); } catch (e) { if (e instanceof DomainError) throw e; }
+  let x = null;
+  for (let w = 40; w <= maxW; w *= 2) {      // the sign of x, and an approximate value
+    setW(w);
+    try {
+      x = ballEval(tree);
+      if (ex) break;
+      if (sign3(x) !== 0) { if (up(x.m).gt(0) && x.r.lt(up(x.m).times('1e-12'))) break; }
+    } catch (e) { if (e instanceof DomainError) throw e; x = null; }
+  }
+  let sg = null;
+  if (ex) sg = ex.s; else if (x) { try { sg = sign3(x); } catch (_) {} }
+  if (sg === null) throw new Error('Could not decide whether x is positive');
+  if (sg <= 0) throw new Error('x must be positive');
+  if (!x) throw new Error('x is too large or too small to compute with');
+  return { tree, ex, approx: x };
+}
+
 function computeFracParts(xStr, A, B) {
-  // Step 1 — low-precision parse to estimate required precision
-  Decimal.set({ precision: 40, rounding: Decimal.ROUND_HALF_EVEN });
-  const Xlow = evaluate(xStr);
-  const Xnum = parseFloat(Xlow.toFixed(15));
-  if (!isFinite(Xnum) || Xnum <= 0) throw new Error('X must be a positive finite number');
-
-  const prec = requiredPrecision(Xnum, B);
-
-  // Step 2 — fractional parts of X^A … X^B at precision p. x carries p significant
-  // digits, so x^n is good to about p − (digits of x^n) − log10(n) − a few. A power
-  // closer to an integer than that is "unresolved": a genuine integer (cbrt(3)^3 comes
-  // out as 2.999…9) or a Pisot power whose distance is below the error.
-  function run(p, last) {
-    Decimal.set({ precision: p, rounding: Decimal.ROUND_HALF_EVEN });
-    const X = evaluate(xStr);
-    if (!X.isFinite()) throw new Error('X is not finite');
-    if (X.lte(0))      throw new Error('X must be positive');
-    const out = [];
-    let power = new Decimal(1);
-    for (let n = 0; n <= last; n++) {
-      if (n >= A && n === 0) out.push({ fr: new Decimal(0), unresolved: false });   // x^0 = 1
-      else if (n >= A) {
-        const fr   = power.minus(power.floor());          // frac ∈ [0, 1)
-        const good = p - Math.max(0, power.e + 1) - Math.ceil(Math.log10(n + 2)) - 8;
-        const eps  = new Decimal(10).pow(-good);
-        out.push({ fr, unresolved: fr.lt(eps) || new Decimal(1).minus(fr).lt(eps) });
+  const t0 = Date.now();
+  const { tree, ex, approx } = analyseBase(xStr);
+  const lg = Math.max(0, log10Dec(approx.m));
+  const W0 = Math.max(60, Math.ceil(B * lg) + 40);
+  const pts = new Array(B - A + 1).fill(null);
+  const pending = [];
+  let Q = null, P = null;                    // exact rational: numerator and denominator powers
+  const rational = ex && ex.K === 1;
+  for (let n = A; n <= B; n++) {
+    const i = n - A;
+    if (n === 0) { pts[i] = { st: 'exact', fr: new Decimal(0), dist: new Decimal(0), isInt: true, int: 1n }; continue; }
+    if (ex) {
+      const N = rational && ex.R.d === 1n ? (() => { const v = bigPow(ex.R.n, n); return v === null ? undefined : (ex.s < 0 && n % 2 ? -v : v); })()
+                                         : exactPowerInteger(ex, n);
+      if (N !== null) { pts[i] = { st: 'exact', fr: new Decimal(0), dist: new Decimal(0), isInt: true, int: N }; continue; }
+    }
+    if (rational && bits(ex.R.d) * n <= EXACT_BITS && bits(ex.R.n) * n <= EXACT_BITS) {
+      setW(40);
+      const q = ex.R.d ** BigInt(n);
+      let r = ex.R.n ** BigInt(n) % q;
+      if (ex.s < 0 && n % 2) r = (q - r) % q;
+      const near = 2n * r < q ? r : q - r;
+      pts[i] = { st: 'exact', fr: decRatio(r, q), dist: decRatio(near, q), side: 2n * r < q ? 'above' : 'below' };
+      continue;
+    }
+    pending.push(n);
+  }
+  const nonInt = !!ex;                        // exact but not handled above: proved non-integer
+  let w = W0, usedW = 0, stopped = '', lastPass = 0;
+  while (pending.length) {
+    if (w > MAX_W) { stopped = 'precision'; break; }
+    // a pass at twice the digits costs about four times as much: don't start one that can't finish
+    if (Date.now() - t0 + 3 * lastPass > TIME_MS) { stopped = 'time'; break; }
+    const tp = Date.now();
+    setW(w); usedW = w;
+    let x;
+    try { x = ballEval(tree); } catch (e) { if (e instanceof DomainError) throw e; w *= 2; continue; }
+    const last = pending[pending.length - 1], want = new Set(pending);
+    let pw = ball(new Decimal(1)), timeUp = false;
+    for (let n = 1; n <= last; n++) {
+      pw = bMul(pw, x);
+      if (!want.has(n)) continue;
+      const lo = lower(pw), hi = upper(pw), k = lo.floor();
+      const pt = { st: 'unres', w, approx: pw.m, near: pw.m.round(), within: up(pw.m.minus(pw.m.round())).plus(pw.r) };
+      if (hi.floor().eq(k) && lo.gt(k)) {     // strictly between k and k + 1
+        const fr = pw.m.minus(k), width = new Decimal(pw.r.times(2).toString());
+        const dlo = Decimal.min(lo.minus(k), k.plus(1).minus(hi));
+        if (width.lte('1e-14') && width.lte(dlo.times('1e-2'))) {
+          const dist = Decimal.min(fr, new Decimal(1).minus(fr));
+          Object.assign(pt, { st: 'ok', fr, dist, side: fr.lt(0.5) ? 'above' : 'below',
+                              digits: Math.max(2, Math.min(12, Math.floor(-Math.log10(width.div(dlo).toNumber())))) });
+        }
       }
-      if (n < last) power = power.times(X);
+      pts[n - A] = pt;
+      if (Date.now() - t0 > TIME_MS) { timeUp = true; break; }
     }
-    return out;
+    for (let j = pending.length - 1; j >= 0; j--) { const p = pts[pending[j] - A]; if (p && p.st === 'ok') pending.splice(j, 1); }
+    if (timeUp) { stopped = 'time'; break; }
+    lastPass = Date.now() - tp;
+    w *= 2;
   }
-  const lo = run(prec, B);
-  // Step 3 — redo near-integers at twice the precision. For an algebraic integer x every
-  // conjugate c has |c| ≥ 1/x, so a Pisot power's distance |c|^n ≥ x^(−n) is resolved
-  // there; whatever is still within the error is an integer, and its fractional part is 0.
-  let hi = null;
-  const lastU = lo.reduce((m, r, i) => r.unresolved ? A + i : m, -1);
-  if (lastU >= 0) {
-    // decimal.js's ln and trig stop at about 1000 digits: go as high as they allow
-    for (const p of [2 * prec, 1000, prec + 200]) {
-      if (p <= prec) continue;
-      try { hi = run(p, lastU); hi.p = p; break; } catch (_) {}
-    }
-    if (!hi) hi = lo;
+  for (const n of pending) {
+    const i = n - A;
+    if (!pts[i]) pts[i] = { st: 'unres', w: usedW };
+    if (pts[i].st === 'unres') { pts[i].nonInt = nonInt; pts[i].why = stopped || 'precision'; }
   }
-  Decimal.set({ precision: prec });
+  return { pts, A, B, W0, usedW, xStr, exact: !!ex, rational };
+}
 
-  const ns = [], fracs = [], dists = [], hoverTexts = [];
-  lo.forEach((r, i) => {
-    const n = A + i;
-    if (r.unresolved) r = hi[i];
-    const fr = r.unresolved ? new Decimal(0) : r.fr;
-    const dt = fr.lte(0.5) ? fr : new Decimal(1).minus(fr);  // dist ∈ [0, 0.5]
-    ns.push(n);
-    fracs.push(parseFloat(fr.toFixed(30)));
-    dists.push(parseFloat(dt.toFixed(30)));
-    hoverTexts.push(
-      `<i>n</i> = ${n}` +
-      `<br>fractional part = ${fr.toSignificantDigits(12).toString()}` +
-      `<br>distance to integer = ${r.unresolved ? '0' : dt.gte(1e-6) ? dt.toSignificantDigits(12).toString() : dt.toExponential(3)}`
-    );
+// Plot data and tooltips. Coordinates are ordinary numbers (1e-300 survives, 1 − 1e-300
+// shows as 1); the tooltip says what is exact, what is approximate and from which side.
+const sci = (d, sd, exact) => {
+  let [c, e] = d.toExponential(sd - 1).split('e');
+  if (exact) c = c.replace(/\.?0+$/, '');
+  return (c === '1' ? '' : c + ' × ') + '10<sup>' + String(Number(e)).replace('-', '−') + '</sup>';
+};
+function fmtSmall(d, sd, exact) { return d.isZero() ? '0' : d.gte('1e-6') ? d.toSignificantDigits(sd).toString() : sci(d, exact ? 12 : Math.min(sd, 4), exact); }
+function plotData(res) {
+  const ns = [], fracs = [], dists = [], hover = [], unres = [];
+  res.pts.forEach((p, i) => {
+    const n = res.A + i;
+    let h = `<i>n</i> = ${n}<br>`;
+    if (p.st === 'unres') {
+      h += 'unresolved' + (p.near ? `: within ${sci(new Decimal(p.within.toString()), 2)} of ${p.near.abs().lt('1e20') ? p.near.toFixed(0) : 'an integer'}` : '') +
+           `<br>at ${p.w} digits (${p.why === 'time' ? 'time limit' : 'precision limit'})` +
+           (p.nonInt ? '<br>not an integer (proved), side undecided' : '');
+      ns.push(n); fracs.push(0); dists.push(0); hover.push(h); unres.push(true);
+      return;
+    }
+    const sd = p.st === 'exact' ? 12 : p.digits;
+    const tag = p.st === 'exact' ? ' (exact)' : '';
+    if (p.isInt) {
+      h += 'fractional part = 0 (exact)<br>' +
+           (p.int === undefined ? 'this power is an integer' : `this power is the integer ${String(p.int).length <= 24 ? p.int : 'with ' + String(p.int).length + ' digits'}`);
+    } else {
+      const near1 = p.side === 'below' && p.dist.lt('1e-6');
+      h += 'fractional part ' + (tag ? '= ' : '≈ ') + (near1 ? '1 − ' + (tag ? sci(p.dist, 12, true) : sci(p.dist, Math.min(sd, 4))) : fmtSmall(p.fr, sd, !!tag)) + tag +
+           '<br>distance to integer ' + (tag ? '= ' : '≈ ') + fmtSmall(p.dist, sd, !!tag) +
+           (p.dist.lt('1e-6') ? ` (${p.side === 'below' ? 'just below' : 'just above'} an integer)` : '');
+    }
+    ns.push(n); fracs.push(p.fr.toNumber()); dists.push(p.dist.toNumber()); hover.push(h); unres.push(false);
   });
-
-  return { ns, fracs, dists, hoverTexts, prec, hiPrec: hi && hi !== lo ? hi.p : 0, xStr };
+  return { ns, fracs, dists, hoverTexts: hover, unres, nUnres: unres.filter(Boolean).length };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -774,8 +1061,10 @@ const NARROW = window.matchMedia('(max-width: 700px)');
 function renderPlot() {
   if (!state) return;
   const narrow = NARROW.matches;
-  const { ns, fracs, dists, hoverTexts, xStr } = state;
-  const N    = ns.length;
+  const { ns: nsAll, fracs: frAll, dists: dsAll, hoverTexts: hvAll, unres, xStr } = state;
+  const keep = (arr, u) => arr.filter((_, i) => unres[i] === u);
+  const ns = keep(nsAll, false), fracs = keep(frAll, false), dists = keep(dsAll, false), hoverTexts = keep(hvAll, false);
+  const N    = nsAll.length;
   const sz   = narrow ? Math.max(5, Math.round(markerSize(N) * 0.65)) : markerSize(N);
   const yVals = yMode === 'frac' ? fracs : dists;
   const yRange = yMode === 'frac' ? [-0.04, 1.04]  : [-0.02, 0.54];
@@ -834,6 +1123,14 @@ function renderPlot() {
     }));
   }
 
+  // unresolved powers: hollow dots on the axis, explained on hover
+  if (state.nUnres) traces.push({
+    x: keep(nsAll, true), y: keep(nsAll, true).map(() => 0), text: keep(hvAll, true),
+    mode: 'markers', type: 'scatter', showlegend: false, name: 'unresolved',
+    marker: { size: sz, color: 'rgba(0,0,0,0)', line: { color: '#8A7D66', width: 1.5 } },
+    hovertemplate: '%{text}<extra></extra>', cliponaxis: false,
+  });
+
   const layout = {
     paper_bgcolor: '#F2EBD9',
     plot_bgcolor:  '#FBF6E8',
@@ -866,6 +1163,8 @@ function renderPlot() {
   document.getElementById('plot-legend').innerHTML = colorMode === 'value' ? '' :
     (colorMode === 'mod2' ? MOD2_NAMES : MOD3_NAMES).map((t, r) =>
       `<span><i style="background:${(colorMode === 'mod2' ? MOD2_COLORS : MOD3_COLORS)[r]}"></i>${m(t)}</span>`).join('');
+  if (state.nUnres) document.getElementById('plot-legend').insertAdjacentHTML('beforeend',
+    '<span><i class="hollow"></i>unresolved</span>');
   axisTex = { y: m(yTex), x: m('n'), cb: colorMode === 'value' && !narrow ? m(yTex) : '' };
 
   Plotly.react('plot', traces, layout, {
@@ -929,9 +1228,8 @@ function setPrecInfo(msg) { document.getElementById('precision-info').textConten
 function updatePreview() {
   const el = document.getElementById('x-preview');
   try {
-    Decimal.set({ precision: 30 });
-    const v = evaluate(document.getElementById('x-input').value.trim());
-    el.innerHTML = m('\\approx ' + v.toSignificantDigits(16).toString());
+    const { approx } = analyseBase(document.getElementById('x-input').value.trim(), 320);
+    el.innerHTML = m('\\approx ' + approx.m.toSignificantDigits(16).toString().replace(/e\+?(-?\d+)/, '\\times 10^{$1}'));
     el.className = 'x-preview';
   } catch(e) {
     el.textContent = e.message;
@@ -963,7 +1261,7 @@ function doCompute() {
   document.getElementById('a-input').value = A;
   document.getElementById('b-input').value = B;
 
-  if (A >= B) { setStatus('A must be strictly less than B', 'err'); return; }
+  if (A >= B) { setStatus('The range of n is empty: make “to” larger than “from”', 'err'); return; }
 
   setStatus('Computing…');
   setPrecInfo('');
@@ -972,13 +1270,15 @@ function doCompute() {
   setTimeout(() => {
     try {
       const t0 = performance.now();
-      state = computeFracParts(xStr, A, B);
+      const res = computeFracParts(xStr, A, B);
       const ms = (performance.now() - t0).toFixed(0);
+      state = Object.assign(plotData(res), { xStr });
 
       renderPlot();
-      setStatus(`${state.ns.length} points computed in ${ms} ms`, 'ok');
-      setPrecInfo(`Working precision: ${state.prec} decimal digits` +
-        (state.hiPrec ? ` (${state.hiPrec} for powers near an integer)` : ''));
+      setStatus(`${state.ns.length} points computed in ${ms} ms` +
+        (state.nUnres ? `, ${state.nUnres} unresolved (hollow)` : ''), 'ok');
+      setPrecInfo(res.usedW ? `Working precision: ${res.W0}` + (res.usedW > res.W0 ? `–${res.usedW}` : '') +
+        ' decimal digits, with error bounds' : 'Exact arithmetic');
     } catch(e) {
       setStatus('Error: ' + e.message, 'err');
     } finally {
