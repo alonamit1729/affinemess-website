@@ -55,6 +55,16 @@ then delete the branch. Don't leave branches behind.
 - Commit only the paths you meant to change: `git add <slug>.html` (and the
   applet's own folder), never `git add -A` or `git add .`.
 
+## Shared code: `lib/` (since 2026-12-12)
+
+- `lib/` holds the one copy of code that several applets use; applets load it with a `<script src>` instead of
+  carrying their own version. First file: `lib/algebraic.js`, the exact algebraic-number engine (minimal polynomials,
+  factoring over Q, root isolation), used by Fractional Parts. Need exact algebraic arithmetic in an applet? Use it;
+  don't write another.
+- A change there changes every applet that loads it: keep the API backward compatible, run
+  `node lib/tests/algebraic_test.js` and the users' checks, and bump `VERSION` and the `?v=` of every page that
+  loads it. Details and the list of users: `lib/README.md`.
+
 ## How the site shows an applet (matters for anything with more than one page)
 
 - A homepage tile with `data-slug="<slug>"` opens the applet **in place**, in an iframe, at
