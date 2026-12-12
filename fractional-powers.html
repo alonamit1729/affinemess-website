@@ -768,7 +768,7 @@ const MOD3_COLORS = ['#B85820', '#5E8A4A', '#2E5C9A']; // 0:red, 1:green, 2:blue
 const MOD2_NAMES  = ['n \\text{ even}', 'n \\text{ odd}'];
 const MOD3_NAMES  = [0, 1, 2].map(r => `n \\equiv ${r} \\pmod{3}`);
 
-// phones: a swipe on the plot should not box-zoom it into an empty corner
+// phones: narrower dots and margins
 const NARROW = window.matchMedia('(max-width: 700px)');
 
 function renderPlot() {
@@ -859,7 +859,7 @@ function renderPlot() {
       font: { color: '#1E1810', size: 12, family: FONT_MONO },
     },
     margin: narrow ? { l: 48, r: 14, t: 8, b: 40 } : { l: 60, r: 64, t: 10, b: 46 },
-    dragmode: narrow ? false : 'zoom',
+    dragmode: false,
   };
 
   // legend (mod modes) beside the title, in KaTeX
@@ -871,9 +871,9 @@ function renderPlot() {
   Plotly.react('plot', traces, layout, {
     responsive: true,
     displaylogo: false,
-    displayModeBar: !narrow,
+    displayModeBar: false,
     scrollZoom: false,
-    modeBarButtonsToRemove: ['toImage', 'sendDataToCloud'],
+    doubleClick: false,
   }).then(placeAxisTex);
 }
 
