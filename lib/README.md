@@ -5,7 +5,7 @@ own versions of it.
 
 | File | What | Used by |
 |---|---|---|
-| `algebraic.js` | Exact real algebraic numbers: BigInt rationals and integer polynomials, resultants, Sturm sequences, factoring over Q (Zassenhaus), and the type `AlgebraicReal` (minimal polynomial + isolating interval) with `+ − × ÷`, integer and rational powers, real roots, `cosPi`/`sinPi`, comparison, and `integerPowers` (which powers x^n are integers). | `fractional-powers.html` |
+| `algebraic.js` | Exact real algebraic numbers: BigInt rationals and integer polynomials, resultants, Sturm sequences, factoring over Q (Zassenhaus), and the type `AlgebraicReal` (minimal polynomial + isolating interval) with `+ − × ÷`, integer and rational powers, real roots, `cosPi`/`sinPi`, comparison, and `integerPowers` (which powers x^n are integers). | `fractional-powers.html`, `orbit-explorer.html` (checks: `node tools/orbit-explorer/tests/run.mjs`) |
 
 ## Using `algebraic.js`
 
@@ -43,6 +43,8 @@ Every applet that loads it changes with it, on the next page load. So:
 
 ## Not here (yet)
 
-The Diophantine Analyzer (`tools/diophantine-analyzer/src/engine.js`) and the Orbit Explorer
-(`orbit-explorer.html`) still have their own rational and polynomial code, which `algebraic.js` grew from. Moving
-them onto `lib/algebraic.js` is a possible follow-up; until then, fix a bug in shared logic in all three places.
+The Diophantine Analyzer (`tools/diophantine-analyzer/src/engine.js`) still has its own rational and polynomial code,
+which `algebraic.js` grew from. The Orbit Explorer uses `algebraic.js` for cycles of polynomials over Q (least-period
+polynomials, factoring, Sturm isolation: `zFromQ`, `zSquarefree`, `zGcd`, `zDivExact`, `zSignAt`, `sturmSeq`,
+`sturmCount`, `factor`, `withLimits`, `LimitError`), but keeps its own rationals and rational-coefficient polynomials
+for evaluating maps and for its continuity proofs. Until those are merged, fix a bug in shared logic in every copy.

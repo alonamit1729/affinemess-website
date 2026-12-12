@@ -66,6 +66,10 @@ export async function runCase(page, c) {
     if (R.kind === 'real') {
       out.cont = R.contCert.state; out.inv = R.invCert ? R.invCert.state : null;
       out.sharkBest = R.shark.best; out.sharkCond = R.shark.cond ? R.shark.cond.p : null;
+      // proof method of each proved cycle, and the degree over Q of each cycle's exact values (0: none found)
+      out.methods = {}; out.exDeg = {};
+      R.periods.forEach(P => P.orbits.forEach(q => { if (q.cert && q.cert.state === 'proved') (out.methods[P.p] = out.methods[P.p] || []).push(q.cert.method); }));
+      if (R.EX) R.A.cyc.forEach(c => { (out.exDeg[c.p] = out.exDeg[c.p] || []).push(c.ex && c.ex[0] ? c.ex[0].deg || 0 : 0); });
       out.drawn = [...R.drawnP].sort((a, b) => a - b);
       out.nodes = R.graph.nodes.length;
       // where the sample orbits go: cycleP (converges to or lies on a cycle of least period P), esc, leaves, wander, undef

@@ -223,6 +223,8 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
 .oc-card dd { margin:0; font-family:var(--mono); font-size:11.5px; line-height:1.45; color:var(--ink); word-break:break-all; }
 .oc-card p { font-size:13px; line-height:1.45; color:var(--ink-soft); margin:8px 0 0; }
 .oc-card .val .katex { font-size:24px; }
+.oc-card details summary { cursor:pointer; color:var(--ink-soft); }
+.oc-card .oc-mp { max-height:9em; overflow-y:auto; margin-top:4px; }
 .oc-card dd .katex { font-size:13px; }
 .oc-card dd { word-break:normal; overflow-wrap:break-word; }
 .oc-card dd.dec { word-break:break-all; }
@@ -316,7 +318,7 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
       <div class="oc-opt" data-for="R I">
         <span class="am-label">Exact values</span>
         <div class="am-seg" id="exactSeg"><button class="am-btn" data-exact="1">On</button><button class="am-btn" data-exact="0">Off</button></div>
-        <p>When $f$ is a polynomial with rational coefficients, rational and quadratic points are named exactly, as $5/3$ or $(1+\sqrt{5})/2$, once an exact check confirms them. Click a point for its minimal polynomial and 40 digits.</p>
+        <p>When $f$ is a polynomial with rational coefficients, rational and quadratic points are named exactly, as $5/3$ or $(1+\sqrt{5})/2$, once an exact check confirms them. Cycle points of higher degree are found exactly too, by factoring over $\mathbb{Q}$. Click a point for its minimal polynomial and 40 digits.</p>
       </div>
       <div class="oc-opt" data-for="C">
         <span class="am-label">Search effort</span>
@@ -381,13 +383,13 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
       <div class="ord">$$3 \triangleright 5 \triangleright 7 \triangleright 9 \triangleright \cdots \triangleright 2\cdot 3 \triangleright 2\cdot 5 \triangleright \cdots \triangleright 4\cdot 3 \triangleright 4\cdot 5 \triangleright \cdots \triangleright 2^k\cdot 3 \triangleright \cdots \triangleright 2^3 \triangleright 2^2 \triangleright 2 \triangleright 1$$</div>
       <p>Odd numbers first, then twice the odds, then four times the odds, and so on, with the powers of 2 last, in decreasing order. <em>Sharkovsky's theorem</em> (1964): if a continuous map of an interval into $\mathbb{R}$ has a point of least period $m$, it has points of least period $n$ for every $n$ with $m \triangleright n$. In particular, period 3 forces every period (Li and Yorke rediscovered this in 1975 under the title <i>Period three implies chaos</i>). The theorem is sharp: for every $m$ there is a continuous map whose set of periods is exactly $\{n : m \trianglerighteq n\}$. The example <span class="m">pl(x, 1,3, 2,5, 3,4, 4,2, 5,1)</span> is the classic one with period 5 and no period 3.</p>
       <p>It is enough that $f$ is continuous on the smallest interval $[a, b]$ containing the given orbit; $f$ need not map $[a, b]$ into itself, and the forced orbits lie in $[a, b]$ too. To see this, clamp: let $\pi(t) = \max(a, \min(b, t))$. Then $\pi \circ f$ is a continuous map of $[a, b]$ into itself with the same orbit, so the theorem applies to it. A periodic orbit of $\pi \circ f$ that contains $a$ or $b$ is the given orbit itself, since $a$ and $b$ lie on it. Every other one stays in the open interval $(a, b)$, so the clamp never acts on it, and it is an orbit of $f$ with the same least period.</p>
-      <p>The applet lights up forced periods only when both hypotheses are <em>proved</em>: the orbit is a cycle of least period exactly $m$, and $f$ is continuous on its span. A rational cycle is checked in exact arithmetic. An irrational one gets a validated bracket: a tiny interval $B$ with rational ends on which $f^m(x) - x$ changes sign, and which $f^d$ maps away from itself for every proper divisor $d$ of $m$, all in interval arithmetic with outward rounding. Continuity is proved from the formula, not from samples. Polynomials and rational functions are handled exactly (no denominator may vanish on the span, which Sturm sequences decide), as are continuous functions such as $\sin$ and $|x|$ and the domains of $\sqrt{\ }$ and $\log$. For branches, the applet finds every point where a comparison, <span class="m">if</span>, <span class="m">floor</span> or a repeated <span class="m">pl</span> knot can switch. At each one it computes the two one-sided limits and the value exactly, and they must agree. When a proof is out of reach, the applet says so and shows, with dashed outlines, what the theorem would give if the hypotheses hold. It never turns that into a guarantee. Forced periods that the numerical search did not find are not errors in the theorem; they exist, usually in very thin windows.</p>
+      <p>The applet lights up forced periods only when both hypotheses are <em>proved</em>: the orbit is a cycle of least period exactly $m$, and $f$ is continuous on its span. A rational cycle is checked in exact arithmetic. An irrational one gets a validated bracket: a tiny interval $B$ with rational ends on which $f^m(x) - x$ changes sign, and which $f^d$ maps away from itself for every proper divisor $d$ of $m$, all in interval arithmetic with outward rounding. When $f$ is a polynomial with rational coefficients, an irrational cycle can also be proved exactly, with no sign change needed: divide the squarefree part of $f^m(x) - x$ by its greatest common divisor with $f^d(x) - x$ for each proper divisor $d$ of $m$. The real roots of what is left are exactly the points of least period $m$, and a Sturm sequence isolates the one on the orbit. This proves neutral cycles too, such as the 3-cycle of $x^2 - 7/4$, born with multiplier $1$ where $f^3(x) - x$ only touches zero. Continuity is proved from the formula, not from samples. Polynomials and rational functions are handled exactly (no denominator may vanish on the span, which Sturm sequences decide), as are continuous functions such as $\sin$ and $|x|$ and the domains of $\sqrt{\ }$ and $\log$. For branches, the applet finds every point where a comparison, <span class="m">if</span>, <span class="m">floor</span> or a repeated <span class="m">pl</span> knot can switch. At each one it computes the two one-sided limits and the value exactly, and they must agree. When a proof is out of reach, the applet says so and shows, with dashed outlines, what the theorem would give if the hypotheses hold. It never turns that into a guarantee. Forced periods that the numerical search did not find are not errors in the theorem; they exist, usually in very thin windows.</p>
       <p>Continuity matters even at a single point. The map $x + 1$ for $x \le 1$, $4 - 2x$ beyond, has the 3-cycle $0 \to 1 \to 2$, so it has every period. Change one value, $f(4/3) = 0$: the 3-cycle survives, but the only fixed point, $4/3$, is gone. Both maps are among the examples, next to $1/(1-x)$, whose real 3-cycles all straddle the pole at $1$.</p>
       <p>A corollary worth knowing: if a continuous map has only finitely many periods, they are $1, 2, 4, \ldots, 2^k$. The logistic map at $r = 3.5$ is an example.</p>
 
       <h3>Exact values</h3>
       <p>When $f$ is a polynomial with rational coefficients (a parameter counts as the number you typed, so $3.83$ is $383/100$), the applet also names points on $\mathbb{R}$ exactly. Each periodic and pre-periodic point is refined to about 115 digits by Newton's method. A continued fraction then proposes a rational value, and a small lattice reduction (LLL) proposes a quadratic equation $a + bx + cx^2 = 0$. The candidate is then checked in exact arithmetic, in $\mathbb{Q}$ or in $\mathbb{Q}(\sqrt{D})$: $f^n(x) = x$ for a point of period $n$, and $f(y) =$ the exact point it lands on for a pre-periodic $y$. Only what passes gets a label such as $5/3$ or $(1+\sqrt{5})/2$. Colors and filled or hollow dots mean the same as everywhere else. Click a cycle point or a pre-periodic point for a card with its minimal polynomial over $\mathbb{Q}$, an interval with rational endpoints that separates it from its conjugate, and 40 digits. <b>Exact values</b> in Options turns this off.</p>
-      <p>All points of a cycle generate the same field, so a cycle is all rational, all quadratic, or all of higher degree. Going up a tree the degree can only grow, since a preimage has at least the degree of its image: for $x^2 - 2$ the chain $2 \leftarrow -2 \leftarrow 0 \leftarrow \sqrt{2} \leftarrow \sqrt{2+\sqrt{2}}$ is rational, rational, rational, quadratic, quartic. Points of degree 3 or more are shown as decimals: the search rules out quadratics with small coefficients, but proving the degree would need factoring $f^n(x) - x$ over $\mathbb{Q}$, which this page does not do. For example, $2\cos(2\pi/7)$, on a 3-cycle of $x^2 - 2$, is cubic. The example $x^2 - 29/16$ has a rational 3-cycle, $-1/4 \to -7/4 \to 5/4$, next to the fixed points $(2 \pm \sqrt{33})/4$ and the 2-cycle $(-2 \pm \sqrt{17})/4$.</p>
+      <p>All points of a cycle generate the same field, so a cycle is all rational, all quadratic, or all of higher degree. Going up a tree the degree can only grow, since a preimage has at least the degree of its image: for $x^2 - 2$ the chain $2 \leftarrow -2 \leftarrow 0 \leftarrow \sqrt{2} \leftarrow \sqrt{2+\sqrt{2}}$ is rational, rational, rational, quadratic, quartic. Cycle points of degree 3 or more come from factoring $f^n(x) - x$ over $\mathbb{Q}$ with the site's shared algebraic-number engine: each point gets its minimal polynomial and an isolating interval found by a Sturm sequence. This runs while the degree of $f^n$ is at most 16 as the picture is drawn, and up to 64 when you click a point. For example, $2\cos(2\pi/7)$, on a 3-cycle of $x^2 - 2$, has minimal polynomial $x^3 + x^2 - 2x - 1$. Such points are shown as decimals in the picture, and pre-periodic points of degree 3 or more are not named. The example $x^2 - 29/16$ has a rational 3-cycle, $-1/4 \to -7/4 \to 5/4$, next to the fixed points $(2 \pm \sqrt{33})/4$ and the 2-cycle $(-2 \pm \sqrt{17})/4$.</p>
 
       <h3>On $\mathbb{Z}$, $\mathbb{Z}/n$ and $\mathbb{Q}$</h3>
       <p>Here arithmetic is exact (big integers and fractions), and the picture is the functional graph itself: cycles as rings, trees of preimages hanging off them.</p>
@@ -442,6 +444,7 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
   load('quora/katex/katex.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js');
 })();
 </script>
+<script src="lib/algebraic.js?v=2026-12-12a"></script>
 <script>
 /* Orbit Explorer engine: parsing, evaluation in R / C / exact Q, cycle finding, Sharkovsky. No DOM. */
 (function (G) {
@@ -2078,7 +2081,14 @@ function orbitExact(ast, q0, n) {
   }
   return orb;
 }
+/* a cycle near the numerical points pts: exact rational orbit, validated bracket, or (f in Q[x]) an algebraic proof */
 function certifyCycle(ast, Pq, pts, opt) {
+  const r = certifyCycleBase(ast, Pq, pts, opt);
+  if (r.state === 'proved') return r;
+  const a = certifyCycleAlgebraic(ast, Pq, pts, opt);
+  return a && a.state === 'proved' ? a : r;
+}
+function certifyCycleBase(ast, Pq, pts, opt) {
   opt = opt || {};
   return withCtx(Pq, opt, () => runProof(() => {
     const n = pts.length, dom = opt.domain || null;
@@ -3386,7 +3396,8 @@ function buildRealGraph(A, opt) {
 /* The polynomial f over Q, its periodic and pre-periodic points refined to XP bits by Newton's method,
    then recognised as rational or quadratic by a continued fraction or a small LLL, and each candidate
    checked with exact arithmetic (in Q, or in Q[t]/(t^2 + Bt + C)). Nothing is labelled exactly unless
-   the check succeeds. Higher degrees would need factoring f^n(x) - x over Q, which is not done here. */
+   the check succeeds. Cycles of any degree come from factoring f^n(x) - x over Q (algebraicCycleObjects, with
+   lib/algebraic.js) while its degree is small; preimages are named only when rational or quadratic. */
 const XP = 384, XPb = BigInt(XP), XONE = 1n << XPb;
 function polyQ(ast, P) {
   const trim = a => { while (a.length && a[a.length - 1].n === 0n) a.pop(); return a; };
@@ -3425,6 +3436,157 @@ function polyQ(ast, P) {
     }
   }
   try { const r = g(ast); return r && r.length >= 2 ? r : null; } catch (e) { return null; }
+}
+/* ---------- algebraic cycles of f in Q[x], with the shared engine lib/algebraic.js ---------- */
+/* The shared engine (global Algebraic) supplies integer polynomials, gcds, Sturm sequences and factoring over Q.
+   A proof never rests on the factoring: a point of least period n is a real root of
+     Phi_n = squarefree part of f^n(x) - x, divided by its gcd with f^d(x) - x for every proper divisor d of n,
+   and Phi_n is built from exact composition, gcd and exact division alone. Factoring only splits Phi_n into minimal
+   polynomials for the exact-values display. */
+const ALG = () => G.Algebraic || null;
+const algCache = new Map();
+function qpAdd(a, b) { const r = []; for (let i = 0; i < Math.max(a.length, b.length); i++) r.push(Q.add(a[i] || Q.ZERO, b[i] || Q.ZERO)); while (r.length && r[r.length - 1].n === 0n) r.pop(); return r; }
+function qpMul(a, b) {
+  if (!a.length || !b.length) return [];
+  const r = new Array(a.length + b.length - 1).fill(Q.ZERO);
+  for (let i = 0; i < a.length; i++) if (a[i].n !== 0n) for (let j = 0; j < b.length; j++) r[i + j] = Q.add(r[i + j], Q.mul(a[i], b[j]));
+  while (r.length && r[r.length - 1].n === 0n) r.pop();
+  return r;
+}
+/* f^n(x) - x as a primitive integer polynomial ([] when f^n = id), or null when its degree passes maxDeg */
+function iterMinusX(c, n, maxDeg) {
+  const A = ALG(), d = c.length - 1;
+  if (!A || d < 1 || Math.pow(d, n) > maxDeg) return null;
+  const key = c.map(Q.str).join(',') + '|' + n;
+  if (algCache.has(key)) return algCache.get(key);
+  let g = [Q.ZERO, Q.ONE];
+  for (let k = 0; k < n; k++) {   // g <- f(g), by Horner
+    let r = [c[d]];
+    for (let i = d - 1; i >= 0; i--) r = qpAdd(qpMul(r, g), c[i].n === 0n ? [] : [c[i]]);
+    g = r;
+  }
+  const h = qpAdd(g, [Q.ZERO, Q.int(-1)]);
+  const out = h.length ? A.zFromQ(h) : [];
+  if (algCache.size > 64) algCache.clear();
+  algCache.set(key, out);
+  return out;
+}
+/* Phi_n: squarefree, and its real roots are exactly the real points of least period n. null if too big. */
+function leastPeriodPoly(c, n, maxDeg) {
+  const A = ALG(), F = iterMinusX(c, n, maxDeg);
+  if (!F) return null;
+  if (!F.length) return [1n];                    // f^n = id: handled by certifyIterateIdentity, not here
+  let P = A.zSquarefree(F);
+  for (const d of divisors(n)) {
+    if (d === n) continue;
+    const Fd = iterMinusX(c, d, maxDeg);
+    if (!Fd) return null;
+    if (!Fd.length) return [1n];                 // f^d = id: no point has least period n
+    const g = A.zGcd(P, Fd);
+    if (g.length > 1) { P = A.zDivExact(P, g); if (!P) throw new Error('leastPeriodPoly: inexact division'); }
+  }
+  return P;
+}
+/* a rational interval (a, b) around x holding exactly one root of the squarefree P (Sturm), neither end a root */
+function isolateNear(P, seq, x, widths) {
+  const A = ALG(), r = dblToQ(x);
+  if (!r) return null;
+  const scale = dblToQ(Math.pow(2, Math.ceil(Math.log2(1 + Math.abs(x)))));
+  for (const sh of widths) {
+    const del = Q.mul(scale, Q.make(1n, 1n << BigInt(sh))), a = Q.sub(r, del), b = Q.add(r, del);
+    if (A.zSignAt(P, a) === 0 || A.zSignAt(P, b) === 0) continue;
+    const k = A.sturmCount(seq, a, b);
+    if (k === 1) return [a, b];
+    if (k > 1) return null;
+  }
+  return null;
+}
+/* bisect (a, b), one simple root of P inside and none at the ends, to width below 2^-bits (or an exact rational root) */
+function refineRoot(P, a, b, bits) {
+  const A = ALG(), sa = A.zSignAt(P, a), w = Q.make(1n, 1n << BigInt(bits));
+  while (Q.cmp(Q.sub(b, a), w) > 0) {
+    const m = qmid(a, b), s = A.zSignAt(P, m);
+    if (s === 0) return [m, m];
+    if (s === sa) a = m; else b = m;
+  }
+  return [a, b];
+}
+/* proof of a cycle of least period n near pts when f is a polynomial over Q of degree >= 2: a root of Phi_n is
+   isolated near pts[i0] by Sturm, and its orbit enclosed in interval arithmetic for the hull and continuity.
+   Needs no sign change of f^n(x) - x, so it proves neutral (tangential) cycles too. */
+function certifyCycleAlgebraic(ast, Pq, pts, opt) {
+  const A = ALG();
+  if (!A) return null;
+  opt = opt || {};
+  const c = polyQ(ast, Pq), n = pts.length;
+  if (!c || c.length < 3 || n > 24 || Math.pow(c.length - 1, n) > 128) return null;
+  return withCtx(Pq, opt, () => runProof(() => {
+    let P;
+    try { P = A.withLimits({ timeMs: 800 }, () => leastPeriodPoly(c, n, 128)); }
+    catch (e) { if (e instanceof A.LimitError) return { state: 'unknown', reason: 'exact algebra too large' }; throw e; }
+    if (!P) return { state: 'unknown', reason: 'degree of $f^{' + n + '}$ too high' };
+    if (P.length < 2) return { state: 'unknown', reason: 'no point of least period ' + n + ' exists' };
+    const seq = A.sturmSeq(P), dom = opt.domain || null;
+    const close = (v, x) => v.lo && v.hi && Math.abs(Q.toNumber(qmid(v.lo, v.hi)) - x) <= 1e-6 * (1 + Math.abs(x));
+    for (let i0 = 0; i0 < n; i0++) {
+      const iv = isolateNear(P, seq, pts[i0], [40, 32, 26, 20, 16, 12, 8]);
+      if (!iv) continue;
+      const [a, b] = refineRoot(P, iv[0], iv[1], 80);
+      const B = IV(a, b);
+      CTX.prec = 256;
+      let E;
+      try { E = [B]; for (let k = 1; k < n; k++) E.push(ivEval(ast, E[k - 1])); }
+      catch (e) { CTX.prec = 0; if (e.unknownProof || e.undefProof) continue; throw e; }
+      CTX.prec = 0;
+      if (E.some(v => !v.lo || !v.hi)) continue;
+      if (!E.every((v, k) => close(v, pts[(i0 + k) % n]))) continue;   // not the numerical cycle
+      const H = [E.map(v => v.lo).reduce(qmin), E.map(v => v.hi).reduce(qmax)];
+      if (dom && !(Q.cmp(dom[0], H[0]) <= 0 && Q.cmp(H[1], dom[1]) <= 0)) return { state: 'unknown', reason: 'the orbit enclosure leaves the interval' };
+      const cont = certifyContinuity(ast, Pq, H);
+      if (cont.state !== 'proved') return { state: 'unknown', reason: '$f$ is not provably continuous near the orbit', cont };
+      const rotE = E.slice(n - i0).concat(E.slice(0, n - i0));
+      return { state: 'proved', method: 'algebraic', leastPeriod: n, bracket: [a, b], encl: rotE, hull: H, cont, degree: P.length - 1 };
+    }
+    return { state: 'unknown', reason: 'no root of the least-period polynomial matches the numerical orbit' };
+  }));
+}
+/* exact objects for a cycle of f (coefficients c) near the points X (fixed point, or null), by factoring Phi_n:
+   each point gets its minimal polynomial and an isolating interval. null if out of reach. */
+function algebraicCycleObjects(c, X, pts, maxDeg) {
+  const A = ALG(), n = pts.length;
+  if (!A || Math.pow(c.length - 1, n) > maxDeg) return null;
+  try {
+    return A.withLimits({ timeMs: 600 }, () => {
+      const P = leastPeriodPoly(c, n, maxDeg);
+      if (!P || P.length < 2) return null;
+      const facs = A.factor(P).factors.map(F => ({ f: F.f, seq: F.f.length > 2 ? A.sturmSeq(F.f) : null }));
+      return pts.map((x, i) => {
+        const xq = X[i] != null ? Q.make(X[i], XONE) : dblToQ(x);
+        if (!xq) return null;
+        const scale = Q.make(1n << BigInt(Math.ceil(Math.log2(1 + Math.abs(x)))), 1n);
+        for (const sh of X[i] != null ? [200, 120, 60, 40, 30, 20] : [40, 30, 20, 16, 12]) {
+          const del = Q.mul(scale, Q.make(1n, 1n << BigInt(sh))), a = Q.sub(xq, del), b = Q.add(xq, del);
+          const hits = [];
+          for (const F of facs) {
+            if (F.f.length === 2) { const r = Q.make(-F.f[0], F.f[1]); if (Q.cmp(a, r) < 0 && Q.cmp(r, b) < 0) hits.push({ F, r }); continue; }
+            if (A.zSignAt(F.f, a) === 0 || A.zSignAt(F.f, b) === 0) { hits.push(null, null); break; }
+            const k = A.sturmCount(F.seq, a, b);
+            if (k === 1) hits.push({ F, a, b }); else if (k > 1) hits.push(null, null);
+          }
+          if (hits.length !== 1 || !hits[0]) continue;
+          const h = hits[0], f = h.F.f, deg = f.length - 1;
+          if (deg === 1) return { deg: 1, q: h.r, X: fxQ(h.r) };
+          const [lo, hi] = refineRoot(f, h.a, h.b, XP + 8), Xv = fxQ(lo);
+          if (deg === 2) {
+            const B = Q.make(f[1], f[2]), C = Q.make(f[0], f[2]);
+            return { deg: 2, B, C, X: Xv, sign: Xv > fxQ(Q.div(B, Q.int(-2))) ? 1 : -1 };
+          }
+          return { deg, f, lo, hi, X: Xv, alg: true };
+        }
+        return null;
+      });
+    });
+  } catch (e) { if (e instanceof A.LimitError) return null; throw e; }
 }
 const fxQ = q => (q.n << XPb) / q.d;
 const fxMul = (a, b) => (a * b) >> XPb;
@@ -3568,7 +3730,7 @@ function makeExact(c) {
   const unknown = X => ({ deg: 0, X });
 
   /* a cycle given by floating-point points; returns one exact object per point */
-  function cycle(pts) {
+  function cycle(pts, maxDeg) {   // maxDeg: factor f^n(x) - x over Q only up to this degree (default 16)
     const n = pts.length;
     const Xs = pts.map(x => newton(x, cycF(n)));
     // rational?
@@ -3588,7 +3750,9 @@ function makeExact(c) {
         if (distinct && qeq(orb[n], q) && pts.every((x, i) => near(orb[i], x))) return orb.slice(0, n).map(v => ({ deg: 1, q: v, X: fxQ(v) }));
       } catch (e) { /* fall through */ }
     }
-    if (Xs[0] == null) return pts.map(() => unknown(null));
+    // degree 3 and up (and anything the guesses miss): factor the least-period polynomial over Q
+    const alg = () => { const r = algebraicCycleObjects(c, Xs, pts, maxDeg || 16); return r && r.every(Boolean) ? r : null; };
+    if (Xs[0] == null) return alg() || pts.map(() => unknown(null));
     const K = quadGuess(Xs[0]);
     if (K) {
       try {
@@ -3600,7 +3764,7 @@ function makeExact(c) {
         }
       } catch (e) { /* fall through */ }
     }
-    return Xs.map(unknown);
+    return alg() || Xs.map(unknown);
   }
   function ratGuessNum(x) {   // small rationals from a double
     if (!isFinite(x)) return null;
@@ -3624,7 +3788,7 @@ function makeExact(c) {
     }
     const Y = newton(y, preF(parent.X));
     if (Y == null) return unknown(null);
-    if (parent.deg === 0) return unknown(Y);     // deg Q(y) >= deg Q(f(y))
+    if (parent.deg === 0 || parent.deg > 2) return unknown(Y);     // deg Q(y) >= deg Q(f(y))
     if (parent.deg === 1) {
       const q = ratGuess(Y, 120);
       if (q && qeq(fQ(q), parent.q)) return { deg: 1, q, X: fxQ(q) };
@@ -3687,7 +3851,7 @@ function exLabelTex(o, frac) {
 }
 /* minimal polynomial with coprime integer coefficients, as text in x */
 function exMinPoly(o, tex) {
-  const cs = o.deg === 1 ? [Q.neg(o.q), Q.ONE] : [o.C, o.B, Q.ONE];
+  const cs = o.f ? o.f.map(v => Q.make(v, 1n)) : o.deg === 1 ? [Q.neg(o.q), Q.ONE] : [o.C, o.B, Q.ONE];
   const L = cs.reduce((m, q) => blcm(m, q.d), 1n);
   let ints = cs.map(q => q.n * (L / q.d));
   const g = ints.reduce((m, v) => bgcd(m, v), 0n);
@@ -3695,7 +3859,7 @@ function exMinPoly(o, tex) {
   let t = '';
   for (let k = ints.length - 1; k >= 0; k--) {
     const a = ints[k]; if (a === 0n) continue;
-    const mon = k === 0 ? '' : k === 1 ? 'x' : tex ? 'x^2' : 'x²';
+    const mon = k === 0 ? '' : k === 1 ? 'x' : tex ? 'x^{' + k + '}' : 'x' + String(k).split('').map(ch => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+ch]).join('');
     const mag = (babs(a) === 1n && k > 0) ? '' : babs(a).toString();
     const mi = tex ? '-' : '−';
     t += (t ? (a < 0n ? ' ' + mi + ' ' : ' + ') : (a < 0n ? mi : '')) + mag + mon;
@@ -3704,6 +3868,17 @@ function exMinPoly(o, tex) {
 }
 /* a rational interval [m/10^k, (m+1)/10^k] that contains this root of the minimal polynomial and not the other */
 function exIsolate(o) {
+  if (o.f) {   // degree 3 and up: [m/10^k, (m+1)/10^k] with exactly one root of the minimal polynomial (Sturm)
+    const A = ALG(), seq = A.sturmSeq(o.f);
+    for (let k = 1; k <= 60; k++) {
+      const T = 10n ** BigInt(k), m = (o.X * T) >> XPb, a = Q.make(m, T), b = Q.make(m + 1n, T);
+      if (A.zSignAt(o.f, a) === 0 || A.zSignAt(o.f, b) === 0 || A.sturmCount(seq, a, b) !== 1) continue;
+      if (Q.cmp(o.lo, b) > 0 || Q.cmp(o.hi, a) < 0) continue;
+      const dec = M => { const neg = M < 0n, Ab = babs(M), fr = (Ab % T).toString().padStart(k, '0'); return (neg ? '−' : '') + (Ab / T) + '.' + fr; };
+      return [dec(m), dec(m + 1n)];
+    }
+    return null;
+  }
   if (o.deg !== 2) return null;
   const g = x => Q.add(Q.mul(Q.add(x, o.B), x), o.C);
   for (let k = 1; k <= 60; k++) {
@@ -4821,17 +4996,21 @@ function buildRealPicture(R, extraP) {
   }
 }
 /* ---------------- exact values (f in Q[x] on R) ---------------- */
-function exCycle(EX, c) {
-  if (c.ex === undefined) { try { c.ex = EX.cycle(c.pts); } catch (e) { c.ex = null; } }
+/* full: a click on the point, so factoring may go up to degree 64 (the redraw itself stops at 16) */
+function exCycle(EX, c, full) {
+  if (c.ex === undefined || (full && !c.exFull)) {
+    if (full) { c.exFull = true; if (c.ex && c.ex.every(o => o && o.deg)) return c.ex; }
+    try { c.ex = EX.cycle(c.pts, full ? 64 : 16); } catch (e) { c.ex = null; }
+  }
   return c.ex;
 }
-function exNode(R, id) {
+function exNode(R, id, full) {
   const g = R.graph, nd = g.nodes[id];
   if (!R.EX || !nd || nd.pseudo || nd.role === 'path') return null;
-  if (nd.ex !== undefined) return nd.ex;
+  if (nd.ex !== undefined && !(full && nd.cyc >= 0 && !(nd.ex && nd.ex.deg) && !R.A.cyc[nd.ci].exFull)) return nd.ex;
   nd.ex = null;
   if (nd.cyc >= 0) {
-    const c = R.A.cyc[nd.ci], ex = exCycle(R.EX, c);
+    const c = R.A.cyc[nd.ci], ex = exCycle(R.EX, c, full);
     if (ex) nd.ex = ex[c.pts.indexOf(nd.v)] || null;
   } else if (nd.role === 'pre') {
     const p = g.next[id];
@@ -5011,6 +5190,8 @@ function contHow(c) {   // how continuity was proved
 }
 function cycleHow(cc) {
   if (cc.method === 'exact') return 'an exact rational orbit, checked in exact arithmetic';
+  if (cc.method === 'algebraic') { const n = cc.leastPeriod;
+    return 'exact: a root of $' + (n === 1 ? 'f' : 'f^{' + n + '}') + '(x) - x$' + (n === 1 ? '' : ' that is not a root of $f^{d}(x) - x$ for any proper divisor $d$ of ' + n + ' (exact gcds over $\\mathbb{Q}$)') + ', isolated by a Sturm sequence'; }
   const n = cc.leastPeriod, dv = E.divisors(n).filter(d => d < n);
   return 'validated: $' + (n === 1 ? 'f' : 'f^{' + n + '}') + '(x) - x$ changes sign on a tiny interval $B$ with rational ends' +
     (dv.length === 1 && n > 1 ? ', and $f(B)$ misses $B$' : dv.length > 1 ? ', and $f^{d}(B)$ misses $B$ for every proper divisor $d$ of ' + n : '') + ', in interval arithmetic with outward rounding';
@@ -5122,9 +5303,10 @@ function panelReal(R) {
   else if (R.cont.why !== 'undefined') h += note('A numerical scan suggests a ' + (R.cont.why === 'pole' ? 'pole' : 'jump') + ' near $x \\approx ' + rT(R.cont.at) + '$.', true);
   if (R.deg >= 2) h += note('$f$ is a polynomial of degree ' + R.deg + ', so period $n$ has at most $\\nu(n)/n$ cycles (column “max”).');
   if (R.EX) {
-    let r1 = 0, r2 = 0;
-    R.A.cyc.forEach(c => { if (c.ex) c.ex.forEach(o => { if (o && o.deg === 1) r1++; else if (o && o.deg === 2) r2++; }); });
-    h += note('$f$ has rational coefficients, so points are named exactly where an exact check succeeds' + (r1 + r2 ? ': ' + [r1 ? r1 + ' rational' : '', r2 ? r2 + ' quadratic' : ''].filter(Boolean).join(' and ') + ' periodic point' + (r1 + r2 === 1 ? '' : 's') : '; no rational or quadratic periodic points') + '. Click a point for its minimal polynomial.');
+    let r1 = 0, r2 = 0, r3 = 0;
+    R.A.cyc.forEach(c => { if (c.ex) c.ex.forEach(o => { if (o && o.deg === 1) r1++; else if (o && o.deg === 2) r2++; else if (o && o.deg > 2) r3++; }); });
+    const parts = [r1 ? r1 + ' rational' : '', r2 ? r2 + ' quadratic' : '', r3 ? r3 + ' of higher degree' : ''].filter(Boolean);
+    h += note('$f$ has rational coefficients, so points are named exactly where an exact check succeeds' + (parts.length ? ': ' + (parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]) + ' periodic point' + (r1 + r2 + r3 === 1 ? '' : 's') : '; no periodic point named exactly yet') + '. Click a point for its minimal polynomial.');
   }
   R.notes.forEach(t => { h += note(t, true); });
   // iterates that look like the identity
@@ -5498,26 +5680,31 @@ const card = $('#card');
 function hideCard() { if (!card.hidden) { card.hidden = true; card.innerHTML = ''; } }
 function showCard(R, id) {
   const nd = R.graph.nodes[id], A = R.A;
-  const o = exNode(R, id);
+  const o = exNode(R, id, true);
   const deg = o ? o.deg : 0;
   const c = nd.cyc >= 0 ? A.cyc[nd.ci] : null;
-  const kind = deg === 1 ? 'rational' : deg === 2 ? 'quadratic irrational' : 'degree not determined';
+  const kind = deg === 1 ? 'rational' : deg === 2 ? 'quadratic irrational' : deg === 3 ? 'cubic irrational' : deg ? 'algebraic of degree ' + deg : 'degree not determined';
   const lab = deg ? E.exLabelTex(o, true) : null;
   let h = '<button class="am-btn am-close" data-card-close>Close</button><div class="kind">' + (c ? chip(c.p, c.kind) : '') + kind + '</div>';
   h += '<div class="val">' + mt(lab || '\\approx ' + (o && o.X != null ? E.fxDec(o.X, 12) : rT(nd.v, 12)).replace(/−/g, '-')) + '</div><dl>';
-  if (deg) h += '<dt>min. poly.</dt><dd>' + mt(E.exMinPoly(o, true)) + '</dd>';
-  if (deg === 2) { const iv = E.exIsolate(o); if (iv) h += '<dt>isolated in</dt><dd>' + mt('(' + tn(iv[0]) + ', ' + tn(iv[1]) + ')') + '</dd>'; }
+  if (deg > 6) {   // long: summarize, the full polynomial on request
+    const dig = o.f.reduce((m, v) => Math.max(m, (v < 0n ? -v : v).toString().length), 0);
+    h += '<dt>min. poly.</dt><dd>' + tx('degree ' + deg + ', integer coefficients of up to ' + dig + ' digits') + '<details><summary>show</summary><div class="oc-mp">' + mt(E.exMinPoly(o, true)) + '</div></details></dd>';
+  } else if (deg) h += '<dt>min. poly.</dt><dd>' + mt(E.exMinPoly(o, true)) + '</dd>';
+  if (deg >= 2) { const iv = E.exIsolate(o); if (iv) h += '<dt>isolated in</dt><dd>' + mt('(' + tn(iv[0]) + ', ' + tn(iv[1]) + ')') + '</dd>'; }
   h += '<dt>decimal</dt><dd class="dec">' + (o && o.X != null ? E.fxDec(o.X, 40) + '…' : fmtR(nd.v, 15)) + '</dd>';
   if (c) h += '<dt>orbit</dt><dd>' + tx((c.p === 1 ? 'fixed point' : 'period ' + c.p) + ', $\\lambda = ' + rT(c.lambda, 5) + '$ (' + c.kind + ')') + '</dd>';
   else h += '<dt>orbit</dt><dd>lands on ' + aCycle(A.cyc[nd.landsOn].p) + ' after ' + nd.depth + ' step' + (nd.depth === 1 ? '' : 's') + '</dd>';
-  if (deg) {
+  if (deg > 2) {
+    h += '<dt>checked</dt><dd>' + tx('a root of a factor over $\\mathbb{Q}$ of $f' + (c.p === 1 ? '' : '^{' + c.p + '}') + '(x) - x$ that shares no root with $f^{d}(x) - x$ for any $d < ' + c.p + '$, isolated by a Sturm sequence') + '</dd></dl>';
+  } else if (deg) {
     const field = deg === 1 ? '\\mathbb{Q}' : '\\mathbb{Q}(\\sqrt{' + E.exQuadParts(o).D + '})';
     let chk;
     if (c) chk = '$f' + (c.p === 1 ? '' : '^{' + c.p + '}') + '(x) = x$, computed in $' + field + '$';
     else { const p = exNode(R, R.graph.next[id]), pl = p && E.exLabelTex(p); chk = pl ? '$f(x) = ' + pl + '$, computed in $' + field + '$' : '$f(x) =$ its image, computed in $' + field + '$'; }
     h += '<dt>checked</dt><dd>' + tx(chk) + '</dd></dl>';
   } else {
-    h += '</dl><p>' + tx(o && o.X != null ? 'No rational or quadratic value fits: no equation $a + bx + cx^2 = 0$ with integer coefficients up to about $10^{15}$ holds to 70 digits, so the degree is most likely 3 or more. Proving it would take factoring over $\\mathbb{Q}$, which this page does not do.' : 'Newton’s method did not converge to high precision here (a multiple root?), so no exact value was attempted.') + '</p>';
+    h += '</dl><p>' + tx(o && o.X != null ? 'No exact value found. No equation $a + bx + cx^2 = 0$ with integer coefficients up to about $10^{15}$ holds to 70 digits, so the degree is most likely 3 or more. ' + (c ? 'Factoring $f^{n}(x) - x$ over $\\mathbb{Q}$, which names points of any degree, is tried only while its degree is at most 64 and it takes under a second.' : 'Points of degree 3 or more are named only on cycles, not on their trees.') : 'Newton’s method did not converge to high precision here (a multiple root?), so no exact value was attempted.') + '</p>';
   }
   card.innerHTML = h;
   card.hidden = false;
@@ -5607,7 +5794,7 @@ $('#optClose').addEventListener('click', () => setOpts(false));
 addEventListener('keydown', e => { if (e.key === 'Escape') setOpts(false); });
 
 /* hook for the regression suite (tools/orbit-explorer/tests): load a case like an example, resolve with the result */
-window.OrbitExplorerTest = { examples: EXAMPLES, state: S, panel: () => panel, run: ex => applyExample(ex).then(() => S.res) };
+window.OrbitExplorerTest = { examples: EXAMPLES, state: S, panel: () => panel, run: ex => applyExample(ex).then(() => S.res), card: id => { showCard(S.res, id); return card; } };
 
 /* ---------------- start ---------------- */
 function start() {

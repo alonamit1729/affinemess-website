@@ -23,6 +23,8 @@
 //   has      {p: [[points...]]}  real: these cycles (to 1e-6); Z, Q: cycles with these keys ('5/4', '-7')
 //   drawn    [p...]  the diagram draws a cycle of each of these periods
 //   kinds    {p: [kind...]}  multiplier type of each cycle (attracting / repelling / neutral), as a multiset
+//   exDeg    real, f in Q[x]: {p: [d...]}  degree over Q of each p-cycle's exact values (0: not named), as a multiset
+//   method   real: {p: 'exact' | 'bracket' | 'algebraic'}  some p-cycle is proved by this method
 //   stats    Z/n: {cycles, onCyc, image, eden, perm}
 //   samples  {dest: k | [lo, hi]}  real: how many of the 300 sample starts go to dest (cycleP: converge to or lie on a
 //            cycle of least period P; esc, leaves, wander, undef)
@@ -279,10 +281,18 @@ export const CASES = [
     math: 'x^2 - 2 = 2 T_2(x/2): f^n has 2^n real fixed points in [-2, 2]; counts nu(n)/n = 2, 1, 2, 3, 6, 9; fixed points 2 and -1 exact.',
     basis: 'proved', diagram: 'repelling cycles; nothing attracts',
     expect: { cycles: full2(6), has: { 1: [[2], [-1]] }, status: { 3: 'proved' }, sharkBest: 3, cont: 'proved' } },
+  { id: 'R-chebyshev-x2-2-degrees', group: 'R', input: R('x^2 - 2', -2.5, 2.5, 4),
+    math: 'x^2 - 2 is conjugate to doubling of angles: its periodic points are 2cos(2πj/m) with m = 2^n ± 1, of degree φ(m\')/2 over Q (m\' = m/gcd(j, m)). Period 3: m = 7, 9, two cubic cycles (2cos(2π/7) is a root of x^3 + x^2 - 2x - 1). Period 4: m = 17 gives two cycles of degree 8, m = 15 one of degree 4. Before the shared engine (lib/algebraic.js) these were shown only as decimals.',
+    basis: 'proved', diagram: 'cubic 3-cycles named exactly on click (minimal polynomial and isolating interval)',
+    expect: { cycles: full2(4), exDeg: { 1: [1, 1], 2: [2], 3: [3, 3], 4: [8, 8, 4] } } },
+  { id: 'R-neutral-3-cycle-7/4', group: 'R', input: R('x^2 + c', -2.2, 2.2, 6, par('c', '-7/4', -2, 0.25)),
+    math: 'c = -7/4 opens the period-3 window: the 3-cycle is born here with multiplier exactly +1, so f^3(x) - x = (x^2 - x - 7/4)(8x^3 + 4x^2 - 18x - 1)^2/64 touches 0 without changing sign. Sturm counts of real cycles for n = 1..6: 2, 1, 1, 1, 2, 2. The 3-cycle is proved exactly (a root of the cubic, which shares no root with f(x) - x), so period 3 forces all periods. Before the shared engine the checker had no sign change to use, and the strongest proved period was 5.',
+    basis: 'proved', diagram: 'the neutral (cubic) 3-cycle',
+    expect: { cycles: { 1: 2, 2: 1, 3: 1, 4: 1, 5: 2, 6: 2 }, kinds: { 3: ['neutral'] }, status: { 3: 'proved' }, method: { 3: 'algebraic' }, sharkBest: 3, cont: 'proved', exDeg: { 3: [3], 4: [12] } } },
   { id: 'R-parabolic-1/4', group: 'R', input: R('x^2 + 1/4', -3, 3, 4),
-    math: 'x^2 + 1/4: the double fixed point 1/2 (parabolic, λ = 1), no other real periodic points (Sturm: 1, 0, 0, 0). 1/2 is rational, so it is an exact fixed point.',
+    math: 'x^2 + 1/4: the double fixed point 1/2 (parabolic, λ = 1), no other real periodic points (Sturm: 1, 0, 0, 0). 1/2 is rational, so it is an exact fixed point. Newton converges to it only to about 10^-8 (a double root), too far for the rational check and with no sign change for a bracket; the squarefree part of f(x) - x, 2x - 1, proves it (since the shared engine).',
     basis: 'proved', diagram: 'one neutral fixed point at 1/2',
-    expect: { cycles: { 1: 1 }, only: true, has: { 1: [[0.5]] } }, gap: { status: { 1: 'proved' } } },
+    expect: { cycles: { 1: 1 }, only: true, has: { 1: [[0.5]] }, status: { 1: 'proved' }, method: { 1: 'algebraic' }, sharkBest: 1 } },
   { id: 'R-x2+1', group: 'R', input: R('x^2 + 1', -3, 3, 4),
     math: 'x^2 + 1 > x everywhere: no real periodic points at all.',
     basis: 'proved', diagram: 'no cycles; orbits go to +∞',

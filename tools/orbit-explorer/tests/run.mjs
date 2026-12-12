@@ -68,6 +68,14 @@ function check(c, out, ex) {
     const got = P(p).kinds || [];
     if (multiset(got) !== multiset(want)) fail(`period ${p}: kinds [${got}], expected [${want}]`);
   }
+  for (const [p, want] of Object.entries(ex.exDeg || {})) {
+    const got = (out.exDeg || {})[p] || [];
+    if (multiset(got) !== multiset(want)) fail(`period ${p}: exact values of degree [${got}], expected [${want}]`);
+  }
+  for (const [p, want] of Object.entries(ex.method || {})) {
+    const got = (out.methods || {})[p] || [];
+    if (!got.includes(want)) fail(`period ${p}: proved by [${got}], expected a proof by ${want}`);
+  }
   for (const p of ex.drawn || []) {
     if (out.kind === 'real' && !out.drawn.includes(p)) fail(`the diagram draws no ${p}-cycle (drawn: ${out.drawn.join(', ') || 'none'})`);
   }
