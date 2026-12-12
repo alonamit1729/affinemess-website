@@ -8146,9 +8146,14 @@
     [
      "-1000",
      "1"
+    ],
+    [
+     "2250000002000",
+     "3375000004500000001"
     ]
    ],
-   "note": "needs Keep going (about a minute): expected FOUND within the default limit"
+   "note": "too large for the Thue route in the default time; settled by rank 2, a Mordell–Weil basis and elliptic logarithms (PARI/GP at run time)",
+   "n": 4
   },
   {
    "r": 23,
@@ -8160,9 +8165,22 @@
     [
      "-10000",
      "1"
+    ],
+    [
+     "-1",
+     "1000000"
+    ],
+    [
+     "161290160",
+     "2048386048001"
+    ],
+    [
+     "22500000000020000",
+     "3375000000004500000000001"
     ]
    ],
-   "note": "too large for the runtime method: expected FOUND"
+   "note": "too large for the Thue route; settled by rank 4, a Mordell–Weil basis and elliptic logarithms (PARI/GP at run time)",
+   "n": 8
   },
   {
    "r": 24,
@@ -9192,6 +9210,473 @@
      "3"
     ]
    ]
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^4 + y^4 = 3z^2"
+   ],
+   "truth": "finite",
+   "src": "no solution mod 3 in weights (1,1,2); Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "n": 1
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^4 + y^4 = 7z^2"
+   ],
+   "truth": "finite",
+   "src": "weighted local test; Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "n": 1
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^4 + y^4 = 17z^2"
+   ],
+   "truth": "infinite",
+   "src": "Prop 6.5.5, rank 2; Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "cons": [
+    "positive"
+   ],
+   "must": [
+    [
+     "1",
+     "2",
+     "1"
+    ],
+    [
+     "2",
+     "13",
+     "41"
+    ]
+   ]
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^4 + y^4 = 17z^2"
+   ],
+   "truth": "infinite",
+   "src": "primitive solutions, not one scaling family; Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "cons": [
+    "positive",
+    "primitive"
+   ],
+   "must": [
+    [
+     "1",
+     "2",
+     "1"
+    ],
+    [
+     "2",
+     "13",
+     "41"
+    ]
+   ]
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^4 + y^4 = 1513z^2"
+   ],
+   "truth": "none",
+   "src": "table p. 395: everywhere locally soluble, 2-descent image; Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^4 + y^4 = 41z^2"
+   ],
+   "truth": "none",
+   "src": "table p. 395; Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^4 + y^4 = 2993z^2"
+   ],
+   "truth": "none",
+   "src": "table p. 395; Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^4 + y^4 = 82z^2"
+   ],
+   "truth": "infinite",
+   "src": "table p. 395; Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "cons": [
+    "positive"
+   ],
+   "must": [
+    [
+     "1",
+     "3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^4 - y^4 = 17z^2"
+   ],
+   "truth": "none",
+   "src": "rank 0; Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "cons": [
+    "positive"
+   ]
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^4 - 2y^4 = z^2"
+   ],
+   "truth": "infinite",
+   "src": "Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "cons": [
+    "positive",
+    "primitive"
+   ],
+   "must": [
+    [
+     "3",
+     "2",
+     "7"
+    ],
+    [
+     "113",
+     "84",
+     "7967"
+    ]
+   ]
+  },
+  {
+   "r": 28,
+   "eq": [
+    "y^2 = x^4 + 2"
+   ],
+   "truth": "none",
+   "src": "rank 0; Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "d": "Q"
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^4 + y^4 = 2z^4"
+   ],
+   "truth": "infinite",
+   "src": "rank 0: only multiples of (1, 1, 1); Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "cons": [
+    "positive"
+   ],
+   "must": [
+    [
+     "1",
+     "1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^4 + y^4 = 2z^4"
+   ],
+   "truth": "finite",
+   "src": "rank 0; Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "cons": [
+    "positive",
+    "primitive"
+   ],
+   "n": 1,
+   "must": [
+    [
+     "1",
+     "1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^4 + y^4 = 146z^4"
+   ],
+   "truth": "finite",
+   "src": "Bremner–Morton; Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "n": 1
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^4 + y^4 = 146"
+   ],
+   "truth": "none",
+   "src": "Prop 6.6.12, rank 0 of F; Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "d": "Q"
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^4 + y^4 = 2642"
+   ],
+   "truth": "none",
+   "src": "Bremner–Morton descent in Z[zeta_8], Cor 6.6.11; Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "d": "Q"
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^4 + y^4 = 5906"
+   ],
+   "truth": "some",
+   "src": "5906 = (25/17)^4 + (149/17)^4, the smallest c with a rational but no integer point; Cohen, Number Theory I, Ch. 6",
+   "d": "Q",
+   "must": [
+    [
+     "25/17",
+     "149/17"
+    ]
+   ]
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^4 + y^4 = 2"
+   ],
+   "truth": "finite",
+   "src": "rank 0; Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "d": "Q",
+   "n": 4,
+   "must": [
+    [
+     "1",
+     "1"
+    ],
+    [
+     "-1",
+     "1"
+    ],
+    [
+     "1",
+     "-1"
+    ],
+    [
+     "-1",
+     "-1"
+    ]
+   ]
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^4 + y^4 = 1"
+   ],
+   "truth": "finite",
+   "src": "Fermat; Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "d": "Q",
+   "n": 4,
+   "must": [
+    [
+     "1",
+     "0"
+    ],
+    [
+     "0",
+     "1"
+    ],
+    [
+     "-1",
+     "0"
+    ],
+    [
+     "0",
+     "-1"
+    ]
+   ]
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^4 + y^4 = 4481"
+   ],
+   "truth": "none",
+   "src": "cited: Bremner–Morton 1983 (the Analyzer has no proof of its own); Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "d": "Q"
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^4 + y^4 = 17"
+   ],
+   "truth": "some",
+   "src": "Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "d": "Q",
+   "must": [
+    [
+     "1",
+     "2"
+    ],
+    [
+     "2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^3 + 55y^3 + 66z^3 = 0"
+   ],
+   "truth": "finite",
+   "src": "Prop 6.4.14, rank 0; Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "n": 1
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^3 + 2y^3 + 11z^3 = 0"
+   ],
+   "truth": "infinite",
+   "src": "(3, -2, -1) is a solution; rank 1, 3-descent image; Cohen, Number Theory I, Ch. 6; tests/covers_test.js"
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^3 + 17y^3 + 41z^3 = 0"
+   ],
+   "truth": "infinite",
+   "src": "Prop 6.4.15, 3-descent image; smallest solution has 6-digit numbers; Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "cons": [
+    "nonzero"
+   ]
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^3 + 15y^3 + 22z^3 = 0"
+   ],
+   "truth": "finite",
+   "src": "Cor 6.4.11: rank 1, not in the 3-descent image; Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "n": 1
+  },
+  {
+   "r": 28,
+   "eq": [
+    "x^3 + y^3 = 6z^3"
+   ],
+   "truth": "infinite",
+   "src": "Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "cons": [
+    "positive"
+   ],
+   "must": [
+    [
+     "37",
+     "17",
+     "21"
+    ]
+   ]
+  },
+  {
+   "r": 28,
+   "eq": [
+    "y^2 = x^3 + 315844x"
+   ],
+   "truth": "finite",
+   "src": "rank 0 by ellrank; Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "d": "Q",
+   "n": 1,
+   "must": [
+    [
+     "0",
+     "0"
+    ]
+   ]
+  },
+  {
+   "r": 28,
+   "eq": [
+    "y^2 = x^3 + 17x + 1000003"
+   ],
+   "truth": "none",
+   "src": "rank 0, trivial torsion; Cohen, Number Theory I, Ch. 6; tests/covers_test.js"
+  },
+  {
+   "r": 28,
+   "eq": [
+    "y^2 = x^3 + 17x + 1000003"
+   ],
+   "truth": "none",
+   "src": "rank 0, trivial torsion; Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "d": "Q"
+  },
+  {
+   "r": 28,
+   "eq": [
+    "y^2 + x*y + 3y = x^3 + 2x^2 + 4x + 500"
+   ],
+   "truth": "finite",
+   "src": "rank 1, integral points by elliptic logarithms; Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "n": 4,
+   "must": [
+    [
+     "-8",
+     "12"
+    ],
+    [
+     "-8",
+     "-7"
+    ],
+    [
+     "86",
+     "764"
+    ],
+    [
+     "86",
+     "-853"
+    ]
+   ]
+  },
+  {
+   "r": 28,
+   "eq": [
+    "y^2 = x^3 + 17x + 5"
+   ],
+   "truth": "none",
+   "src": "conductor 325232, beyond the curve table: rank 1, generator (-10076/38025, ...), no integral point (elliptic logarithms)"
+  },
+  {
+   "r": 28,
+   "eq": [
+    "a^2 + b^2 = c^2",
+    "a*b = 82"
+   ],
+   "truth": "infinite",
+   "src": "41 is congruent (rank 2); Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "d": "Q"
+  },
+  {
+   "r": 28,
+   "eq": [
+    "a^2 + b^2 = c^2",
+    "a*b = 2402"
+   ],
+   "truth": "infinite",
+   "src": "1201 = 1 mod 8 is congruent (rank 2); Cohen, Number Theory I, Ch. 6; tests/covers_test.js",
+   "d": "Q"
   }
  ],
  "regimes": {
@@ -9221,6 +9706,7 @@
   "24": "Surfaces: curves of genus 1",
   "25": "Products equal to prime powers (coprime factors)",
   "26": "Lebesgue–Nagell: x^2 + D = y^n",
-  "27": "Descent in a quadratic field: a x^2 + b x + c = m y^n"
+  "27": "Descent in a quadratic field: a x^2 + b x + c = m y^n",
+  "28": "Descents on genus-1 covers; ranks and integral points computed at run time (Cohen, Number Theory I, Ch. 6)"
  }
 }

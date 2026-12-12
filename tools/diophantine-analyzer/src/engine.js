@@ -3506,7 +3506,7 @@ function gpCode(P, cls, o) {
       'print("when the cubic has a rational point it is isomorphic to E, so its rational points form a group of the same rank.");', 'm = am_rank(E);'].join('\n'); }
   return '';
 }
-const GP_LIB_VERSION = '1';
+const GP_LIB_VERSION = '3';
 
 /* ================= Exponential equations: variables in exponents =================
    An equation such as 2^n - 7 = x^2 or 3^x - 2^y = 1. The exponent variables range over the nonnegative integers;
@@ -4550,6 +4550,31 @@ function classNumberNeg(disc) {
 }
 // A x^2 + B x + C = m y^n with n >= 3 divisible by an odd prime p: the shape solved by descent in a quadratic field
 // (PARI: am_qd). Completing the square gives X^2 + D = M W^p with X = (den x + off), W = y^(n/p); B^2 != 4AC.
+/* Genus-1 covers (Cohen, Number Theory I, 6.4.4, 6.5.3, 6.6; app: cvRun). One equation, no denominators:
+   kind 'dc': a x^3 + b y^3 + c z^3 = 0 (three unknowns), or a x^3 + b y^3 + c = 0 over Q (two unknowns, z = 1);
+   kind 'fq': A x^4 + A y^4 = B z^4 (three unknowns), or A x^4 + A y^4 = B over Q, with B/A > 0;
+   kind 'q4': (s z)^2 = a x^4 + b x^2 y^2 + c y^4 (three unknowns), or (s z)^2 = a x^4 + b x^2 + c over Q. */
+function cvShape(P) {
+  if (!P || !P.ok || P.eqs.length !== 1 || !['Z', 'Q'].includes(P.domain) || (P.exclusions && P.exclusions.length)) return null;
+  const n = P.vars.length, ts = P.eqs[0].terms; if (n !== 2 && n !== 3) return null;
+  const ps = ts.map(t => { const nz = []; t.e.forEach((k, i) => { if (k) nz.push(i); }); return nz.length === 1 ? { i: nz[0], k: t.e[nz[0]] } : nz.length === 0 ? { i: -1, k: 0 } : null; });
+  if (ps.every(Boolean)) {
+    const co = k => { const r = new Array(n).fill(0n); let c0 = 0n, ok = true; ts.forEach((t, j) => { const q = ps[j]; if (q.i < 0) c0 += t.c; else if (q.k === k) r[q.i] += t.c; else ok = false; }); return ok ? { r, c0 } : null; };
+    const c3 = co(3);
+    if (c3 && c3.r.every(v => v !== 0n)) {
+      if (n === 3 && c3.c0 === 0n) return { kind: 'dc', n, a: c3.r[0], b: c3.r[1], c: c3.r[2] };
+      if (n === 2 && c3.c0 !== 0n && P.domain === 'Q') return { kind: 'dc', n, a: c3.r[0], b: c3.r[1], c: c3.c0 };
+    }
+    const c4 = co(4);
+    if (c4 && c4.r.every(v => v !== 0n)) {
+      if (n === 2 && P.domain === 'Q' && c4.r[0] === c4.r[1] && c4.c0 !== 0n && (c4.c0 < 0n) === (c4.r[0] > 0n)) return { kind: 'fq', n, A: c4.r[0], B: -c4.c0, xi: 0, yi: 1, zi: -1 };
+      if (n === 3 && c4.c0 === 0n) for (const [i, j, k] of [[0, 1, 2], [0, 2, 1], [1, 2, 0]]) if (c4.r[i] === c4.r[j] && (c4.r[k] < 0n) === (c4.r[i] > 0n)) return { kind: 'fq', n, A: c4.r[i], B: -c4.r[k], xi: i, yi: j, zi: k };
+    }
+  }
+  const Q = evenQuarticShape(P.domain === 'Q' ? Object.assign({}, P, { domain: 'Z' }) : P);
+  if (Q && (n === 3 || P.domain === 'Q') && Q.b * Q.b - 4n * Q.a * Q.c !== 0n) return Object.assign({ kind: 'q4', n }, Q);
+  return null;
+}
 function qdShape(P) {
   if (!P || !P.ok || P.expo || P.eqs.length !== 1 || P.vars.length !== 2) return null;
   for (const [xi, yi] of [[0, 1], [1, 0]]) {
@@ -6274,7 +6299,11 @@ function cubicAnalysis(F, opts = {}) {
   const W = cubicWeierstrass(F, O); if (!W) return { pts, O, fail: 'weierstrass' };
   const Gp = cubicGroup(F, O);
   const tors = W.E.disc ? shTorsion(W.E.A, W.E.B) : null;
-  const info = pts.map(p => ({ p, order: Gp.isO(p) ? 1 : Gp.order(p) }));
+  // The order of a point. When the torsion subgroup is known completely and every torsion point was carried to the cubic,
+  // a point outside that list has infinite order: no need for its first 12 multiples, which are enormous for a large point.
+  let torsC = null; if (tors && tors.pts) { try { const m = tors.pts.map(t => W.fromMin(W.shortToMin(t))); torsC = m.every(Boolean) ? m.map(primT) : null; } catch (e) { torsC = null; } }
+  const ordOf = p => Gp.isO(p) ? 1 : torsC && !torsC.some(t => peqT(t, p)) ? 0 : Gp.order(p);
+  const info = pts.map(p => ({ p, order: ordOf(p) }));
   // independence: greedy, with exact relations where the height pairing suggests integer coefficients
   const inf = info.filter(i => i.order === 0);
   const basis = [], rel = [], hcache = new Map(); const hh = p => { const k = p.join(','); if (!hcache.has(k)) hcache.set(k, canonHeight(Gp, p)); return hcache.get(k); };
@@ -6288,7 +6317,7 @@ function cubicAnalysis(F, opts = {}) {
     const co = solveSym(Gm, v); const resid = hp - v.reduce((s, x, i) => s + x * co[i], 0);
     let found = null;
     for (let n = 1; n <= 6 && !found; n++) { const ci = co.map(c => Math.round(c * n)); if (co.some((c, i) => Math.abs(c * n - ci[i]) > 0.2)) continue;
-      let q = Gp.mul(p, n); basis.forEach((b, i) => { q = Gp.add(q, Gp.mul(b, -ci[i])); }); const o = Gp.isO(q) ? 1 : Gp.order(q);
+      let q = Gp.mul(p, n); basis.forEach((b, i) => { q = Gp.add(q, Gp.mul(b, -ci[i])); }); const o = ordOf(q);
       if (o) found = { n, c: ci, torsion: o > 1 ? q : null }; }
     if (found) { it.rel = found; rel.push({ p, ...found }); }
     else if (resid > 0.05 * Math.max(1, hp)) { basis.push(p); it.basis = basis.length; }
@@ -6349,6 +6378,25 @@ function cubicReport(P, opts = {}) {
     const first = db.gensOk ? db.gens.map(g => g.c) : [];
     an = cubicAnalysis(cf.F, { extra, first, O: an.O, ms: opts.ms || 1500, B: opts.B || 12 });
   }
+  /* opts.pr: what PARI/GP computed for the minimal model at run time (app.js erRun): generators [x, y] and, when the
+     integral points were computed, their x-coordinates. As with the database, every point is checked on the model and
+     carried back to the cubic; the generators go first when a basis is chosen. */
+  let pr = null;
+  if (!db && opts.pr && opts.pr.key === [an.W.E.min.a1, an.W.E.min.a2, an.W.E.min.a3, an.W.E.min.a4, an.W.E.min.a6].join(',')) {
+    const m0 = an.W.E.min, W0 = an.W;
+    const onMin = (X, Y) => { const L = radd(radd(rmul(Y, Y), rmul(rmul(R(m0.a1), X), Y)), rmul(R(m0.a3), Y)), Rr = radd(radd(radd(rmul(rmul(X, X), X), rmul(R(m0.a2), rmul(X, X))), rmul(R(m0.a4), X)), R(m0.a6)); return L.n === Rr.n && L.d === Rr.d; };
+    pr = { gens: [], intpts: [], gensOk: true, intOk: true, ints: Array.isArray(opts.pr.ints) };
+    for (const g of opts.pr.gens || []) { let X, Y, c = null, okg = false;
+      try { X = rParse(String(g[0])); Y = rParse(String(g[1])); okg = onMin(X, Y); if (okg) c = W0.fromMin([X, Y]); } catch (e) { okg = false; }
+      if (!okg || !c) pr.gensOk = false;
+      pr.gens.push({ min: okg ? [rstr(X), rstr(Y)] : null, c }); }
+    for (const x0 of opts.pr.ints || []) { let x; try { x = BigInt(x0); } catch (e) { pr.intOk = false; continue; }
+      const b = m0.a1 * x + m0.a3, f = x * x * x + m0.a2 * x * x + m0.a4 * x + m0.a6, D = b * b + 4n * f;
+      if (D < 0n) { pr.intOk = false; continue; } const s = isqrt(D); if (s * s !== D || (s - b) % 2n !== 0n) { pr.intOk = false; continue; }
+      for (const y of s === 0n ? [-b / 2n] : [(-b + s) / 2n, (-b - s) / 2n]) { let c = null; try { c = W0.fromMin([R(x), R(y)]); } catch (e) { c = null; }
+        pr.intpts.push({ min: [x.toString(), y.toString()], c }); } } // c === null: the point of the model that is the cubic's point at infinity
+    if (pr.gensOk && pr.gens.length) an = cubicAnalysis(cf.F, { extra, first: pr.gens.map(g => g.c), O: an.O, ms: opts.ms || 1500, B: opts.B || 12 });
+  }
   const W = an.W, Gp = an.Gp, m = W.E.min;
   const projStr = p => `[${p.join(' : ')}]`;
   const minStr = p => { const im = W.toMin(p); return im ? im.map(rstr) : null; };
@@ -6374,19 +6422,25 @@ function cubicReport(P, opts = {}) {
   if (r) { const N = r === 1 ? 8 : r === 2 ? 3 : 2; const torsC = [an.O]; if (an.tors && an.tors.pts) for (const t of an.tors.pts) { const c = W.fromMin(W.shortToMin(t)); if (c) torsC.push(c); }
     const coeffs = []; const rec = (i, acc) => { if (i === r) { if (acc.some(x => x)) coeffs.push(acc.slice()); return; } for (let k = -N; k <= N; k++) { acc.push(k); rec(i + 1, acc); acc.pop(); } }; rec(0, []);
     const deadline = Date.now() + 800;
-    for (const c of coeffs) { if (Date.now() > deadline) break; let q = an.O; c.forEach((k, i) => { q = Gp.add(q, Gp.mul(an.basis[i], k)); });
+    const bdig = an.basis.map(b0 => Math.max(...b0.map(x => babs(x).toString().length))); // a combination has about sum k_i^2 * digits(P_i) digits: skip those that would be dropped anyway
+    for (const c of coeffs) { if (Date.now() > deadline) break; if (c.reduce((a0, k, i) => a0 + k * k * bdig[i], 0) > 700) continue; let q = an.O; c.forEach((k, i) => { q = Gp.add(q, Gp.mul(an.basis[i], k)); });
       for (const t of torsC) { const s = Gp.add(q, t); const u = toUser(s); if (!u) continue; const dg = Math.max(...s.map(x => babs(x).toString().length)); if (dg > 400) continue;
         gens.push({ user: u, how: combTex(1, c, t !== an.O), digits: dg, integral: !cf.homog && s[2] !== 0n && babs(s[2]) === 1n }); } }
     gens.sort((a, b) => a.digits - b.digits); }
   out.gens = gens.slice(0, 400);
-  if (db) {
+  let intMap = false;
+  if (db || pr) {
     // is the change of coordinates to the minimal model a polynomial map with integer coefficients? Then every integer
-    // point of the cubic lands on an integral point of the model, so the database's list bounds the integer solutions.
-    let intMap = false;
+    // point of the cubic lands on an integral point of the model, so the model's integral points bound the integer solutions.
     if (W.lin && !cf.homog && W.lin.T[0] === 0n && W.lin.T[1] === 0n && W.lin.T[2] !== 0n) {
       const co = cs => [0, 1, 2].map(i => rdiv(radd(radd(rmul(cs[0], R(W.lin.l1[i])), rmul(cs[1], R(W.lin.l2[i]))), rmul(cs[2], R(W.lin.T[i]))), R(W.lin.T[2])));
       intMap = [...co(W.lin.X), ...co(W.lin.Y)].every(v => v.d === 1n); }
-    const isInt = u => !!u && u.every(x => !x.includes('/'));
+  }
+  const isInt = u => !!u && u.every(x => !x.includes('/'));
+  if (pr) out.pr = { gensOk: pr.gensOk, intOk: pr.intOk, ints: pr.ints, intMap,
+    gens: pr.gens.map(g => ({ min: g.min, user: g.c ? toUser(g.c) : null, proj: g.c ? projStr(g.c) : null, label: g.c ? label.get(primT(g.c).join(',')) || null : null })),
+    intpts: pr.intpts.map(q => { const u = q.c ? toUser(q.c) : null; return { min: q.min, user: u, integral: isInt(u) }; }) };
+  if (db) {
     const basisIsDb = db.gensOk && an.basis.length === db.rank && db.gens.every(g => an.basis.some(b => peqT(b, primT(g.c))));
     out.db = { label: db.label, conductor: db.conductor, rank: db.rank, rankProven: db.rankProven, arank: db.arank, tors: db.tors, sha: db.sha,
       gensOk: db.gensOk, intOk: db.intOk, intMap, basisIsDb,
@@ -7073,7 +7127,7 @@ return {
   xFactBound, xFactNotes, xFactSum, factBig, kempner,
   KNOWN, codeFor, GP_LIB_VERSION, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,
   grechukMatch, ggVerify, GRECHUK_CERTS, hilbertVerify, hilbertMatch, HILBERT_CERTS, hurwitzData, hurwitzTree, twoSquaresAll, sumSquaresReps, jacobiR4, gaussForm,
-  divSplit, subSolve, discSquare2, elimSolve, discQuartic, squareSqueeze, squareGapSystem, xLteFamily, squareValues, buildExpo, xVal, xVerify, lnTable: D => (LN_TABLE.get(BigInt(D)) || []).map(r => r.slice()), lnDescent, qdShape, classNumberNeg, polyIntRoots, xOneVar, xKnown, xSquareSplit, xClassLocal, xSearch, xLocal, xPillai, xPillaiShape, xMordellPlan, xMordellSolve, xCatalan, xNotes, xCodeFor, xTex, xText,
+  divSplit, subSolve, discSquare2, elimSolve, discQuartic, squareSqueeze, squareGapSystem, xLteFamily, squareValues, buildExpo, xVal, xVerify, lnTable: D => (LN_TABLE.get(BigInt(D)) || []).map(r => r.slice()), lnDescent, qdShape, cvShape, quarticLocalObstruction, classNumberNeg, polyIntRoots, xOneVar, xKnown, xSquareSplit, xClassLocal, xSearch, xLocal, xPillai, xPillaiShape, xMordellPlan, xMordellSolve, xCatalan, xNotes, xCodeFor, xTex, xText,
   zeroDimSolve, sysOrderBound, ruleFind, ruleVerify, ruleSolve, binomialSolve, binomialSystem, famConstrain, famMember, famTex, tunnellCounts, nonCongruent, sqClass,
   mordellForms, cubicFormSplit, mordellFromForm, cubicDisc,
   curveForm, smoothCheck, cubicAnalysis, cubicThird, cubicGroup, cubicWeierstrass, shTorsion, fEval, primT, cubicReport, weierTex, cubicSlices, fibrationFinder, fibrationShape,

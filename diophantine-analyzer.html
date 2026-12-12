@@ -449,7 +449,7 @@ h3.sub .katex { text-transform:none; letter-spacing:0; margin-left:6px; }
     <aside class="am-about" id="am-about" aria-hidden="true">
       <button class="am-btn am-close">Close</button>
       <h2>Diophantine Analyzer</h2>
-      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-11 · 446f7e</p>
+      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-12 · 095de3</p>
       <p>Type an equation (or a system) and choose whether you want <em>integer</em> or <em>rational</em> solutions. The Analyzer normalizes the equation, classifies it, looks for local obstructions, runs exact searches and, where a complete algorithm exists, solves it outright.<span data-claude-only> Then you can ask Claude to go further.</span></p>
       <h3>What counts as an answer</h3>
       <p>Every solution the Analyzer shows has been substituted back into the equations with exact integer arithmetic, whoever proposed it: the search, a published table, <span data-claude-only>Claude, </span>or you. A "no solutions" verdict comes with a certificate: a modulus with no solutions, an empty real locus, or a finite region enumerated completely. When the Analyzer only searched, it says how far.</p>
@@ -472,7 +472,7 @@ h3.sub .katex { text-transform:none; letter-spacing:0; margin-left:6px; }
       <h3 data-claude-only>How Claude helps</h3>
       <p data-claude-only>Claude reads the Analyzer's findings and can call its tools: exact verification of a proposed solution, a deeper search, a congruence check modulo any m, an identity checker for algebraic rewrites, the Mordell-curve table, and the Analyzer itself on a reduced equation (plus SymPy, once Python is loaded). The families Claude reports are checked by the Analyzer: listed members verified, parametrizations expanded. Claude's references are compared with the curated bibliography below; anything outside it is marked unverified. Calls run on your own Claude account.</p>
       <h3>Computing elsewhere</h3>
-      <p>Sage and Magma cannot run inside the Analyzer, so each report offers ready-made code: open it in SageMathCell with one click, or paste it into the free Magma calculator. SymPy runs here, in your browser, after a one-time download of about 15 MB.<span data-site-only> PARI/GP runs here too: it settles Thue equations, and Mordell's equation <span class="tex" data-tex="y^2 = x^3 + k">y^2 = x^3 + k</span> beyond the table, without a click.</span></p>
+      <p>Sage and Magma cannot run inside the Analyzer, so each report offers ready-made code: open it in SageMathCell with one click, or paste it into the free Magma calculator. SymPy runs here, in your browser, after a one-time download of about 15 MB.<span data-site-only> PARI/GP runs here too, without a click: it settles Thue equations and Mordell's equation <span class="tex" data-tex="y^2 = x^3 + k">y^2 = x^3 + k</span> beyond the table, and it computes the rank, generators and integral points of an elliptic curve when no table has them.</span></p>
       <h3 id="about-glossary">Glossary</h3>
       <dl class="glossary" id="glossary"></dl>
       <h3>Curated bibliography</h3>
@@ -4048,7 +4048,7 @@ function gpCode(P, cls, o) {
       'print("when the cubic has a rational point it is isomorphic to E, so its rational points form a group of the same rank.");', 'm = am_rank(E);'].join('\n'); }
   return '';
 }
-const GP_LIB_VERSION = '1';
+const GP_LIB_VERSION = '3';
 
 /* ================= Exponential equations: variables in exponents =================
    An equation such as 2^n - 7 = x^2 or 3^x - 2^y = 1. The exponent variables range over the nonnegative integers;
@@ -5092,6 +5092,31 @@ function classNumberNeg(disc) {
 }
 // A x^2 + B x + C = m y^n with n >= 3 divisible by an odd prime p: the shape solved by descent in a quadratic field
 // (PARI: am_qd). Completing the square gives X^2 + D = M W^p with X = (den x + off), W = y^(n/p); B^2 != 4AC.
+/* Genus-1 covers (Cohen, Number Theory I, 6.4.4, 6.5.3, 6.6; app: cvRun). One equation, no denominators:
+   kind 'dc': a x^3 + b y^3 + c z^3 = 0 (three unknowns), or a x^3 + b y^3 + c = 0 over Q (two unknowns, z = 1);
+   kind 'fq': A x^4 + A y^4 = B z^4 (three unknowns), or A x^4 + A y^4 = B over Q, with B/A > 0;
+   kind 'q4': (s z)^2 = a x^4 + b x^2 y^2 + c y^4 (three unknowns), or (s z)^2 = a x^4 + b x^2 + c over Q. */
+function cvShape(P) {
+  if (!P || !P.ok || P.eqs.length !== 1 || !['Z', 'Q'].includes(P.domain) || (P.exclusions && P.exclusions.length)) return null;
+  const n = P.vars.length, ts = P.eqs[0].terms; if (n !== 2 && n !== 3) return null;
+  const ps = ts.map(t => { const nz = []; t.e.forEach((k, i) => { if (k) nz.push(i); }); return nz.length === 1 ? { i: nz[0], k: t.e[nz[0]] } : nz.length === 0 ? { i: -1, k: 0 } : null; });
+  if (ps.every(Boolean)) {
+    const co = k => { const r = new Array(n).fill(0n); let c0 = 0n, ok = true; ts.forEach((t, j) => { const q = ps[j]; if (q.i < 0) c0 += t.c; else if (q.k === k) r[q.i] += t.c; else ok = false; }); return ok ? { r, c0 } : null; };
+    const c3 = co(3);
+    if (c3 && c3.r.every(v => v !== 0n)) {
+      if (n === 3 && c3.c0 === 0n) return { kind: 'dc', n, a: c3.r[0], b: c3.r[1], c: c3.r[2] };
+      if (n === 2 && c3.c0 !== 0n && P.domain === 'Q') return { kind: 'dc', n, a: c3.r[0], b: c3.r[1], c: c3.c0 };
+    }
+    const c4 = co(4);
+    if (c4 && c4.r.every(v => v !== 0n)) {
+      if (n === 2 && P.domain === 'Q' && c4.r[0] === c4.r[1] && c4.c0 !== 0n && (c4.c0 < 0n) === (c4.r[0] > 0n)) return { kind: 'fq', n, A: c4.r[0], B: -c4.c0, xi: 0, yi: 1, zi: -1 };
+      if (n === 3 && c4.c0 === 0n) for (const [i, j, k] of [[0, 1, 2], [0, 2, 1], [1, 2, 0]]) if (c4.r[i] === c4.r[j] && (c4.r[k] < 0n) === (c4.r[i] > 0n)) return { kind: 'fq', n, A: c4.r[i], B: -c4.r[k], xi: i, yi: j, zi: k };
+    }
+  }
+  const Q = evenQuarticShape(P.domain === 'Q' ? Object.assign({}, P, { domain: 'Z' }) : P);
+  if (Q && (n === 3 || P.domain === 'Q') && Q.b * Q.b - 4n * Q.a * Q.c !== 0n) return Object.assign({ kind: 'q4', n }, Q);
+  return null;
+}
 function qdShape(P) {
   if (!P || !P.ok || P.expo || P.eqs.length !== 1 || P.vars.length !== 2) return null;
   for (const [xi, yi] of [[0, 1], [1, 0]]) {
@@ -6816,7 +6841,11 @@ function cubicAnalysis(F, opts = {}) {
   const W = cubicWeierstrass(F, O); if (!W) return { pts, O, fail: 'weierstrass' };
   const Gp = cubicGroup(F, O);
   const tors = W.E.disc ? shTorsion(W.E.A, W.E.B) : null;
-  const info = pts.map(p => ({ p, order: Gp.isO(p) ? 1 : Gp.order(p) }));
+  // The order of a point. When the torsion subgroup is known completely and every torsion point was carried to the cubic,
+  // a point outside that list has infinite order: no need for its first 12 multiples, which are enormous for a large point.
+  let torsC = null; if (tors && tors.pts) { try { const m = tors.pts.map(t => W.fromMin(W.shortToMin(t))); torsC = m.every(Boolean) ? m.map(primT) : null; } catch (e) { torsC = null; } }
+  const ordOf = p => Gp.isO(p) ? 1 : torsC && !torsC.some(t => peqT(t, p)) ? 0 : Gp.order(p);
+  const info = pts.map(p => ({ p, order: ordOf(p) }));
   // independence: greedy, with exact relations where the height pairing suggests integer coefficients
   const inf = info.filter(i => i.order === 0);
   const basis = [], rel = [], hcache = new Map(); const hh = p => { const k = p.join(','); if (!hcache.has(k)) hcache.set(k, canonHeight(Gp, p)); return hcache.get(k); };
@@ -6830,7 +6859,7 @@ function cubicAnalysis(F, opts = {}) {
     const co = solveSym(Gm, v); const resid = hp - v.reduce((s, x, i) => s + x * co[i], 0);
     let found = null;
     for (let n = 1; n <= 6 && !found; n++) { const ci = co.map(c => Math.round(c * n)); if (co.some((c, i) => Math.abs(c * n - ci[i]) > 0.2)) continue;
-      let q = Gp.mul(p, n); basis.forEach((b, i) => { q = Gp.add(q, Gp.mul(b, -ci[i])); }); const o = Gp.isO(q) ? 1 : Gp.order(q);
+      let q = Gp.mul(p, n); basis.forEach((b, i) => { q = Gp.add(q, Gp.mul(b, -ci[i])); }); const o = ordOf(q);
       if (o) found = { n, c: ci, torsion: o > 1 ? q : null }; }
     if (found) { it.rel = found; rel.push({ p, ...found }); }
     else if (resid > 0.05 * Math.max(1, hp)) { basis.push(p); it.basis = basis.length; }
@@ -6891,6 +6920,25 @@ function cubicReport(P, opts = {}) {
     const first = db.gensOk ? db.gens.map(g => g.c) : [];
     an = cubicAnalysis(cf.F, { extra, first, O: an.O, ms: opts.ms || 1500, B: opts.B || 12 });
   }
+  /* opts.pr: what PARI/GP computed for the minimal model at run time (app.js erRun): generators [x, y] and, when the
+     integral points were computed, their x-coordinates. As with the database, every point is checked on the model and
+     carried back to the cubic; the generators go first when a basis is chosen. */
+  let pr = null;
+  if (!db && opts.pr && opts.pr.key === [an.W.E.min.a1, an.W.E.min.a2, an.W.E.min.a3, an.W.E.min.a4, an.W.E.min.a6].join(',')) {
+    const m0 = an.W.E.min, W0 = an.W;
+    const onMin = (X, Y) => { const L = radd(radd(rmul(Y, Y), rmul(rmul(R(m0.a1), X), Y)), rmul(R(m0.a3), Y)), Rr = radd(radd(radd(rmul(rmul(X, X), X), rmul(R(m0.a2), rmul(X, X))), rmul(R(m0.a4), X)), R(m0.a6)); return L.n === Rr.n && L.d === Rr.d; };
+    pr = { gens: [], intpts: [], gensOk: true, intOk: true, ints: Array.isArray(opts.pr.ints) };
+    for (const g of opts.pr.gens || []) { let X, Y, c = null, okg = false;
+      try { X = rParse(String(g[0])); Y = rParse(String(g[1])); okg = onMin(X, Y); if (okg) c = W0.fromMin([X, Y]); } catch (e) { okg = false; }
+      if (!okg || !c) pr.gensOk = false;
+      pr.gens.push({ min: okg ? [rstr(X), rstr(Y)] : null, c }); }
+    for (const x0 of opts.pr.ints || []) { let x; try { x = BigInt(x0); } catch (e) { pr.intOk = false; continue; }
+      const b = m0.a1 * x + m0.a3, f = x * x * x + m0.a2 * x * x + m0.a4 * x + m0.a6, D = b * b + 4n * f;
+      if (D < 0n) { pr.intOk = false; continue; } const s = isqrt(D); if (s * s !== D || (s - b) % 2n !== 0n) { pr.intOk = false; continue; }
+      for (const y of s === 0n ? [-b / 2n] : [(-b + s) / 2n, (-b - s) / 2n]) { let c = null; try { c = W0.fromMin([R(x), R(y)]); } catch (e) { c = null; }
+        pr.intpts.push({ min: [x.toString(), y.toString()], c }); } } // c === null: the point of the model that is the cubic's point at infinity
+    if (pr.gensOk && pr.gens.length) an = cubicAnalysis(cf.F, { extra, first: pr.gens.map(g => g.c), O: an.O, ms: opts.ms || 1500, B: opts.B || 12 });
+  }
   const W = an.W, Gp = an.Gp, m = W.E.min;
   const projStr = p => `[${p.join(' : ')}]`;
   const minStr = p => { const im = W.toMin(p); return im ? im.map(rstr) : null; };
@@ -6916,19 +6964,25 @@ function cubicReport(P, opts = {}) {
   if (r) { const N = r === 1 ? 8 : r === 2 ? 3 : 2; const torsC = [an.O]; if (an.tors && an.tors.pts) for (const t of an.tors.pts) { const c = W.fromMin(W.shortToMin(t)); if (c) torsC.push(c); }
     const coeffs = []; const rec = (i, acc) => { if (i === r) { if (acc.some(x => x)) coeffs.push(acc.slice()); return; } for (let k = -N; k <= N; k++) { acc.push(k); rec(i + 1, acc); acc.pop(); } }; rec(0, []);
     const deadline = Date.now() + 800;
-    for (const c of coeffs) { if (Date.now() > deadline) break; let q = an.O; c.forEach((k, i) => { q = Gp.add(q, Gp.mul(an.basis[i], k)); });
+    const bdig = an.basis.map(b0 => Math.max(...b0.map(x => babs(x).toString().length))); // a combination has about sum k_i^2 * digits(P_i) digits: skip those that would be dropped anyway
+    for (const c of coeffs) { if (Date.now() > deadline) break; if (c.reduce((a0, k, i) => a0 + k * k * bdig[i], 0) > 700) continue; let q = an.O; c.forEach((k, i) => { q = Gp.add(q, Gp.mul(an.basis[i], k)); });
       for (const t of torsC) { const s = Gp.add(q, t); const u = toUser(s); if (!u) continue; const dg = Math.max(...s.map(x => babs(x).toString().length)); if (dg > 400) continue;
         gens.push({ user: u, how: combTex(1, c, t !== an.O), digits: dg, integral: !cf.homog && s[2] !== 0n && babs(s[2]) === 1n }); } }
     gens.sort((a, b) => a.digits - b.digits); }
   out.gens = gens.slice(0, 400);
-  if (db) {
+  let intMap = false;
+  if (db || pr) {
     // is the change of coordinates to the minimal model a polynomial map with integer coefficients? Then every integer
-    // point of the cubic lands on an integral point of the model, so the database's list bounds the integer solutions.
-    let intMap = false;
+    // point of the cubic lands on an integral point of the model, so the model's integral points bound the integer solutions.
     if (W.lin && !cf.homog && W.lin.T[0] === 0n && W.lin.T[1] === 0n && W.lin.T[2] !== 0n) {
       const co = cs => [0, 1, 2].map(i => rdiv(radd(radd(rmul(cs[0], R(W.lin.l1[i])), rmul(cs[1], R(W.lin.l2[i]))), rmul(cs[2], R(W.lin.T[i]))), R(W.lin.T[2])));
       intMap = [...co(W.lin.X), ...co(W.lin.Y)].every(v => v.d === 1n); }
-    const isInt = u => !!u && u.every(x => !x.includes('/'));
+  }
+  const isInt = u => !!u && u.every(x => !x.includes('/'));
+  if (pr) out.pr = { gensOk: pr.gensOk, intOk: pr.intOk, ints: pr.ints, intMap,
+    gens: pr.gens.map(g => ({ min: g.min, user: g.c ? toUser(g.c) : null, proj: g.c ? projStr(g.c) : null, label: g.c ? label.get(primT(g.c).join(',')) || null : null })),
+    intpts: pr.intpts.map(q => { const u = q.c ? toUser(q.c) : null; return { min: q.min, user: u, integral: isInt(u) }; }) };
+  if (db) {
     const basisIsDb = db.gensOk && an.basis.length === db.rank && db.gens.every(g => an.basis.some(b => peqT(b, primT(g.c))));
     out.db = { label: db.label, conductor: db.conductor, rank: db.rank, rankProven: db.rankProven, arank: db.arank, tors: db.tors, sha: db.sha,
       gensOk: db.gensOk, intOk: db.intOk, intMap, basisIsDb,
@@ -7615,7 +7669,7 @@ return {
   xFactBound, xFactNotes, xFactSum, factBig, kempner,
   KNOWN, codeFor, GP_LIB_VERSION, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,
   grechukMatch, ggVerify, GRECHUK_CERTS, hilbertVerify, hilbertMatch, HILBERT_CERTS, hurwitzData, hurwitzTree, twoSquaresAll, sumSquaresReps, jacobiR4, gaussForm,
-  divSplit, subSolve, discSquare2, elimSolve, discQuartic, squareSqueeze, squareGapSystem, xLteFamily, squareValues, buildExpo, xVal, xVerify, lnTable: D => (LN_TABLE.get(BigInt(D)) || []).map(r => r.slice()), lnDescent, qdShape, classNumberNeg, polyIntRoots, xOneVar, xKnown, xSquareSplit, xClassLocal, xSearch, xLocal, xPillai, xPillaiShape, xMordellPlan, xMordellSolve, xCatalan, xNotes, xCodeFor, xTex, xText,
+  divSplit, subSolve, discSquare2, elimSolve, discQuartic, squareSqueeze, squareGapSystem, xLteFamily, squareValues, buildExpo, xVal, xVerify, lnTable: D => (LN_TABLE.get(BigInt(D)) || []).map(r => r.slice()), lnDescent, qdShape, cvShape, quarticLocalObstruction, classNumberNeg, polyIntRoots, xOneVar, xKnown, xSquareSplit, xClassLocal, xSearch, xLocal, xPillai, xPillaiShape, xMordellPlan, xMordellSolve, xCatalan, xNotes, xCodeFor, xTex, xText,
   zeroDimSolve, sysOrderBound, ruleFind, ruleVerify, ruleSolve, binomialSolve, binomialSystem, famConstrain, famMember, famTex, tunnellCounts, nonCongruent, sqClass,
   mordellForms, cubicFormSplit, mordellFromForm, cubicDisc,
   curveForm, smoothCheck, cubicAnalysis, cubicThird, cubicGroup, cubicWeierstrass, shTorsion, fEval, primT, cubicReport, weierTex, cubicSlices, fibrationFinder, fibrationShape,
@@ -8160,7 +8214,7 @@ const EXAMPLES = [
   { t: 'A class number divisible by 3', e: ['y^2 = x^3 - 26'], g: ['mordell', 'field'], n: 'In $\\mathbb{Q}(\\sqrt{-26})$ the class number is 6, so an ideal whose cube is principal need not be principal. The principal class gives $(35, \\pm 207)$ and two other classes give $(3, \\pm 1)$.' },
   { t: 'A Mordell equation solved over the integers', e: ['y^2 = x^3 + 16'], g: ['mordell', 'field'], n: 'Here $k$ is a square, so $(y - 4)(y + 4) = x^3$ factors without leaving $\\mathbb{Z}$. The only solutions are $(0, \\pm 4)$.' },
   { t: 'Mordell beyond the table', e: ['y^2 = x^3 + 1000004'], g: ['mordell', 'pari'], n: 'Beyond the table: the Analyzer reduces it to Thue equations and runs PARI/GP in your browser. When that finishes, the six solutions it finds are proved to be all.' },
-  { t: 'A hard Mordell curve', e: ['y^2 = x^3 + 1000000001'], g: ['mordell', 'pari'], n: 'For $k$ this large, even listing the Thue equations exceeds the first time limit. The Analyzer says so, shows what a search finds, and offers to keep going.' },
+  { t: 'A hard Mordell curve', e: ['y^2 = x^3 + 1000000001'], g: ['mordell', 'pari'], n: 'For $k$ this large the Thue equations are out of reach, so the Analyzer takes the other road: PARI/GP computes the rank (2) and a basis of the group of rational points, and the method of elliptic logarithms finds every integral point. One of them has $x = 2250000002000$.' },
   { t: 'A Mordell curve in disguise', e: ['yz = x^3 + 17', 'y^2 = z^2'], g: ['mordell', 'systems'], n: 'A system that reduces to $y^2 = x^3 + 17$ and $-y^2 = x^3 + 17$.' },
   // elliptic curves
   { t: 'An elliptic curve of rank 0', e: ['y^2 = x^3 - x'], d: 'Q', g: ['elliptic', 'rational'], n: 'Exactly three rational solutions, $(0, 0)$ and $(\\pm 1, 0)$: with the point at infinity, the points of order dividing 2. So 1 is not a congruent number.' },
@@ -8168,6 +8222,9 @@ const EXAMPLES = [
   { t: 'A right triangle of area 157', e: ['a^2 + b^2 = c^2', 'ab = 314'], d: 'Q', g: ['elliptic', 'rational', 'famous', 'systems'], n: 'Rational sides exist, but they are large: in Zagier\'s triangle the legs have numerators and denominators of 23 to 25 digits, and the hypotenuse of 48 and 46.' },
   { t: 'Fibonacci\'s congruum', e: ['x^2 - 5 = y^2', 'x^2 + 5 = z^2'], d: 'Q', g: ['elliptic', 'rational', 'famous', 'systems'], n: 'Three rational squares in arithmetic progression with difference 5; Fibonacci found $x = 41/12$.' },
   { t: 'Selmer\'s cubic', e: ['3x^3 + 4y^3 + 5z^3 = 0'], g: ['elliptic', 'cubic', 'famous'], n: 'It has nonzero solutions over the reals and over every $p$-adic field, yet its only rational solution is $(0, 0, 0)$: the Hasse principle fails.' },
+  { t: 'A cubic with enormous solutions', e: ['313*(x^3+y^3)=t^3'], c: { positive: true }, g: ['elliptic', 'cubic', 'pari'], n: 'The curve has rank 1, and its generator is a Heegner point too large for any search. PARI/GP computes it, and the first multiple with $x, y, t > 0$ gives a solution in numbers of about 6,770 digits.' },
+  { t: 'Rank and integral points on demand', e: ['y^2 + x*y + 3y = x^3 + 2x^2 + 4x + 500'], g: ['elliptic', 'pari'], n: 'A curve of conductor beyond the tables. PARI/GP computes its rank (1) and a generator in your browser, and elliptic logarithms give all integer solutions: four of them.' },
+  { t: 'A right triangle of area 137', e: ['a^2 + b^2 = c^2', 'ab = 274'], d: 'Q', g: ['elliptic', 'rational', 'systems', 'pari'], n: 'Tunnell\'s test only says that 137 is congruent if the Birch–Swinnerton-Dyer conjecture holds. PARI/GP finds two independent points on $y^2 = x^3 - 137^2x$, and one of them gives a triangle.' },
   { t: 'The fruit puzzle', e: ['a/(b+c) + b/(c+a) + c/(a+b) = 4'], c: { positive: true }, g: ['elliptic', 'famous'], n: 'Bremner and Macleod: the smallest positive solution (least largest entry) has numbers of 79, 80 and 81 digits.' },
   { t: 'Lucas\'s cannonballs', e: ['n(n+1)(2n+1)/6 = m^2'], g: ['elliptic', 'famous'], n: 'When is a square pyramid of cannonballs a square number? Only for 1 and 24 layers (Watson, 1918). Over all integers the equation also has $n = 0$ and $n = -1$, with $m = 0$.' },
   { t: 'Nagell–Ljunggren', e: ['(x^5 - 1)/(x - 1) = y^2'], g: ['elliptic', 'famous'], n: 'A quartic of genus 1: $1 + 3 + 9 + 27 + 81 = 11^2$ is the only case with $|x| > 1$ (Ljunggren). The other integer solutions have $x = 0$ or $x = -1$.' },
@@ -8198,6 +8255,10 @@ const EXAMPLES = [
   { t: 'A certificate for a quartic in both unknowns', e: ['2*x^4 + x - y^4 + 2*y + 1 = 0'], g: ['cert', 'nosol', 'higher'], n: 'No integer solutions, from a proposition of the Grechuk–Go paper.' },
   // higher degree
   { t: 'Fermat\'s descent', e: ['x^4 + y^4 = z^2'], c: { positive: true }, g: ['higher', 'famous', 'nosol'], n: 'Fermat\'s own proof by infinite descent: no positive solutions.' },
+  { t: 'Fourth powers adding to 17 squares', e: ['x^4 + y^4 = 17z^2'], c: { positive: true }, g: ['higher', 'elliptic', 'pari'], n: 'Infinitely many solutions that are not multiples of one another: $(1, 2, 1)$, $(2, 13, 41)$, $(38, 43, 569)$, and so on. They come from the points of an elliptic curve of rank 2 whose image under the 2-descent map is the class of 17.' },
+  { t: 'A quartic that fools every congruence', e: ['x^4 + y^4 = 1513z^2'], c: { positive: true }, g: ['higher', 'elliptic', 'nosol', 'pari'], n: 'Soluble in the reals and modulo every prime power, yet without solutions: the elliptic curve $Y^2 = X(X^2 + 1513^2)$ has no rational point whose $X$ is 1513 times a square.' },
+  { t: 'A Fermat quartic without rational points', e: ['x^4 + y^4 = 2642'], d: 'Q', g: ['higher', 'rational', 'nosol', 'pari'], n: 'No congruence excludes it and both elliptic curves it covers have positive rank. Bremner and Morton\'s descent in $\\mathbb{Z}[\\zeta_8]$, carried out by the Analyzer, shows that it has no rational point.' },
+  { t: 'A diagonal cubic of rank 1', e: ['x^3 + 15y^3 + 22z^3 = 0'], g: ['cubic', 'elliptic', 'nosol', 'pari'], n: 'Everywhere locally soluble, and the elliptic curve behind it has infinitely many points, but none of them comes from a solution: the class of $15/22$ is not in the image of the 3-descent map. Only $(0, 0, 0)$.' },
   { t: 'Lebesgue–Nagell beyond the tables', e: ['x^2 + 341 = y^5'], g: ['higher'], n: 'Proved by the Analyzer, by descent in $\\mathbb{Q}(\\sqrt{-341})$: up to the sign of $x$ the only solution is $2759646^2 + 341 = 377^5$.' },
   { t: 'An exponent that divides the class number', e: ['x^2 + 47 = y^5'], g: ['higher', 'field', 'pari'], n: 'The class number of $\\mathbb{Q}(\\sqrt{-47})$ is 5, the case the classical descent cannot handle. The solutions $(\\pm 14, 3)$ come from two non-principal classes.' },
   { t: 'A fifth power in a real quadratic field', e: ['x^2 - 2 = y^5'], g: ['higher', 'field', 'pari'], n: 'In $\\mathbb{Z}[\\sqrt{2}]$ the units $\\pm(1 + \\sqrt{2})^k$ leave five Thue equations of degree 5. The only solutions are $(\\pm 1, -1)$.' },
@@ -8377,7 +8438,7 @@ const pariUrl = URL.createObjectURL(new Blob([`let M=null,ev=null,ready=null,out
 async function init(base){importScripts(base+'pari.js');
 const r=await fetch(base+'pari.wasm.gz');if(!r.ok)throw new Error('PARI could not be fetched ('+r.status+')');
 const bin=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-const lr=await fetch(base+'am.gp');if(!lr.ok)throw new Error('am.gp could not be fetched ('+lr.status+')');const lib=await lr.text();
+const lr=await fetch(base+'am.gp?v=${DE.GP_LIB_VERSION}');if(!lr.ok)throw new Error('am.gp could not be fetched ('+lr.status+')');const lib=await lr.text();
 M=await createPari({wasmBinary:bin,print:s=>out.push(s),printErr:s=>out.push(s)});M._am_init(size<<20);ev=M.cwrap('am_eval','string',['string']);out=[];ev(lib);}
 onmessage=async(e)=>{const {id,code,base}=e.data;try{if(!ready)ready=init(base);await ready;if(code==null){postMessage({id,ok:true,out:'ready'});return;}
 for(;;){out=[];const r=String(ev(code)||'').trim();if(/the PARI stack overflows/.test(r)&&size<1024){size*=4;M._am_setsize(size<<20);continue;}postMessage({id,ok:true,out:{text:out.join('\\n')+(r?'\\n'+r:''),error:!!r&&!/^%\\d+ = /.test(r)}});break;}}
@@ -8676,6 +8737,330 @@ function nfCard() { // states that are not a proof
 }
 document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('[data-ptab]'); if (b) { S.proofTab = +b.dataset.ptab; renderChecks(); } });
 
+/* ---------------- descent on genus-1 covers: PARI/GP, run by the Analyzer itself ----------------
+   (Alon, 2026-12-12, after Cohen's Number Theory I, chapter 6.) Three families whose rational points are read off from
+   the Mordell-Weil group of an elliptic curve (engine: cvShape; pari/am.gp: am_q4, am_dc, am_fq, where the maps are
+   written out):
+   - 'q4': W^2 = a X^4 + b X^2 Y^2 + c Y^4. The solutions with gcd(X, Y) = 1 are the points P of
+     E: v^2 = u^3 + b u^2 + ac u with alpha(P) = a, alpha the 2-descent map (Cohen, Proposition 6.5.5). So: no solution
+     when a is not in the image of alpha, and infinitely many primitive ones when it is and the rank is positive.
+     Before PARI, a local test in the weights (1, 1, 2): no solution modulo p^k with p not dividing both X and Y.
+   - 'dc': a x^3 + b y^3 + c z^3 = 0. The same with the 3-descent map on Y^2 = X^3 + (4abc)^2 (Proposition 6.4.15).
+   - 'fq': x^4 + y^4 = c over Q. Rank 0 of E_c: Y^2 = X^3 - cX or F_c: Y^2 = X^3 + c^2 X (Proposition 6.6.12) gives the
+     complete list; the descent in Z[zeta_8] of Bremner and Morton (Proposition 6.6.8) excludes most other c;
+     Dem'yanenko's theorem (rank of E_c at most 1) is cited.
+   S.cv: { state: run | done | nopari | timeout | error, sh, out, result: none | finite | infinite | open | local }.
+   Runs after the descent in a quadratic field, when nothing has settled the equation (for 'q4' also when only
+   "infinitely many" is known, to list primitive solutions). Results are cached for the visit (CVC). */
+const CVC = new Map();
+const cvAbs = v => v < 0n ? -v : v, cvGcd = (a, b) => { a = cvAbs(a); b = cvAbs(b); while (b) [a, b] = [b, a % b]; return a; };
+function cvPlan(P) {
+  if (!P || !P.ok || P.expo || !S.cls) return null;
+  const sh = DE.cvShape(P); if (!sh) return null;
+  const C = S.res.complete;
+  if ((S.res.local && S.res.local.obstruction) || certFor(P) || (C && C.final)) return null;
+  if (C && C.verdict && !(sh.kind === 'q4' && C.verdict === 'infinite' && !C.param)) return null;
+  if (sh.kind !== 'dc' && (S.famous || []).some(m => m.f.verdict && m.f.verdict[P.domain])) return null; // a famous equation with its own verdict
+  if (S.cong || (S.rules && S.rules.solved)) return null;
+  const big = [sh.a, sh.b, sh.c, sh.A, sh.B, sh.s].filter(v => v !== undefined).some(v => cvAbs(v) > 10n ** 12n); if (big) return null;
+  return { sh };
+}
+const cvNum = s => { s = String(s); const neg = s.startsWith('-'), a = neg ? s.slice(1) : s; if (a.includes('/')) { const [p, q] = a.split('/'); return `${neg ? '-' : ''}\\tfrac{${cvBig(p)}}{${cvBig(q)}}`; } return (neg ? '-' : '') + cvBig(a); };
+const cvBig = a => a.length > 36 ? `${a.slice(0, 8)}\\ldots${a.slice(-6)}` : a; // long numbers are shortened in the prose (the solutions themselves are shown in full in the list)
+const cvPt = p => p.length < 2 ? 'O' : `\\left(${cvNum(p[0])}, ${cvNum(p[1])}\\right)`;
+const cvSigned = (v, lead) => { const neg = String(v).startsWith('-'), a = neg ? String(v).slice(1) : String(v); return lead ? (neg ? '-' : '') + a : (neg ? ' - ' : ' + ') + a; };
+const cvOk = (P, v) => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } };
+const cvNeg = v => v.map(x => (x.startsWith('-') ? x.slice(1) : x === '0' ? '0' : '-' + x));
+const cvRankTex = o => { const lo = +o[5], hi = +o[6], lf = o[16] === '1'; return lo === hi ? `its rank is ${hi} (${lf ? 'from its $L$-function: ' + (o[14] || []).join('; ').replace(/L\(E,1\)/g, '$L(E, 1)$').replace(/L\(E,s\)/g, '$L(E, s)$').replace(/s = 1/g, '$s = 1$') : hi ? `at most ${hi} by a 2-descent with the Cassels pairing, at least ${hi} by the points below` : 'a 2-descent with the Cassels pairing proves it'})` : `its rank is between ${lo} and ${hi} (not determined)`; };
+const cvLfRelies = 'the theorems of Kolyvagin and of Gross and Zagier (with modularity): an elliptic curve over $\\mathbb{Q}$ whose $L$-function does not vanish at $s = 1$ has rank 0, and one with a simple zero has rank 1; the $L$-value was computed by the Analyzer (PARI/GP)';
+// every solution is a multiple of one of the primitive integer points pts (up to sign): the verdict under the constraints
+function cvLines(P, C, pts, head, base) {
+  const zero = P.vars.map(() => '0'), anyCons = Object.values(S.cons).some(Boolean), overQ = P.domain === 'Q';
+  if (S.cons.primitive) { const sols = []; for (const q of pts) for (const v of [q, cvNeg(q)]) if (cvOk(P, v) && !sols.some(w => w.join() === v.join())) sols.push(v);
+    Object.assign(C, base, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, vtext: sols.length ? `Complete: ${sols.length} primitive solution${sols.length === 1 ? '' : 's'}.` : 'No primitive solutions meeting the constraints.', cert: head + ' The primitive solutions are these points and their negatives' + (anyCons ? ', kept when they meet the constraints.' : '.') }); return; }
+  const fams = []; for (const q of pts) { const v = cvOk(P, q) ? q : cvOk(P, cvNeg(q)) ? cvNeg(q) : null; if (v) fams.push({ v, both: cvOk(P, q) && cvOk(P, cvNeg(q)) }); }
+  if (!fams.length) { const z = cvOk(P, zero);
+    Object.assign(C, base, { final: true, verdict: z ? 'complete' : 'none', solutions: z ? [zero] : [], vtext: z ? 'Complete: only the zero solution.' : 'No solutions meeting the constraints.', cert: head + (pts.length ? ` A multiple $\\lambda P$ meets the constraints only if $P$ or $-P$ does, and none of these points does${z ? ', so only the zero solution remains' : ''}.` : '') }); return; }
+  const lam = overQ ? 'rational' : 'integer', allBoth = fams.every(f => f.both);
+  Object.assign(C, base, { final: false, verdict: 'infinite', order: 'sample', noSearch: true, solutions: fams.map(f => f.v), sampleNote: `every solution is ${overQ ? 'a rational' : 'an integer'} multiple of one of these.`,
+    vtext: `Infinitely many: exactly the multiples $\\lambda P$ (${lam} $\\lambda ${allBoth ? '\\ne 0' : '> 0'}$${allBoth && cvOk(P, zero) ? ', and the zero solution' : ''}) of ${fams.map(f => `$P = (${f.v.join(', ')})$`).join(fams.length === 2 ? ' and ' : ', ')}.`,
+    cert: head + ` Every solution is ${overQ ? 'a rational' : 'an integer'} multiple of one of them${anyCons ? ', and a multiple meets the constraints exactly when its sign is right' : ''}.` });
+}
+async function cvRun(P, id) {
+  const plan = cvPlan(P); if (!plan) return;
+  const sh = plan.sh, R = S.cv = { state: 'run', sh, t0: performance.now(), budget: S.rtTest || (S.rtLong ? 300000 : S.searchSec * 4000), step: '' };
+  const C = S.res.complete || (S.res.complete = {});
+  try {
+    if (sh.kind === 'q4') { const ob = DE.quarticLocalObstruction(sh.a, sh.b, sh.c); if (ob) { R.local = ob; R.result = 'local'; R.state = 'done'; cvQ4None(P, C, sh, ob, null); allSolutions.memo = null; return; } }
+    if (!PARI_BASE) { R.state = 'nopari'; return; }
+    R.step = `${PARI.state === 'ready' ? 'PARI/GP' : 'loading PARI/GP (2.5 MB, once), then'}: rank and generators of an elliptic curve (up to ${rtSec(R.budget)})`;
+    S.res.solving = true; renderAll();
+    let code;
+    if (sh.kind === 'fq') { const g = cvGcd(sh.A, sh.B); code = `am_fq2(${cvAbs(sh.B) / g}, ${cvAbs(sh.A) / g})`; }
+    else code = `${sh.kind === 'q4' ? 'am_q4' : 'am_dc'}(${sh.a}, ${sh.b}, ${sh.c})`;
+    let out = CVC.get(code);
+    if (!out) { const res = await pari(`print(am_js(${code}))`, R.budget); if (id !== S.runId) return;
+      const line = String(res.text || '').trim().split('\n').pop().trim(); if (res.error || !/^\[.*\]$/.test(line)) throw new Error('PARI: ' + line.slice(0, 160));
+      out = JSON.parse(line); CVC.set(code, out); }
+    R.out = out;
+    if (sh.kind === 'q4') cvQ4(P, C, R, out); else if (sh.kind === 'dc') cvDc(P, C, R, out); else cvFq(P, C, R, out);
+    R.state = 'done'; allSolutions.memo = null;
+  } catch (e) { if (e.message === 'cancelled') throw e; if (id === S.runId) { R.state = e.message === 'timeout' ? 'timeout' : 'error'; R.err = e.message; if (R.state === 'error') console.error('covers', e); } }
+  finally { R.ms = performance.now() - R.t0; if (id === S.runId) { S.res.solving = false; if (R.state === 'run') R.state = 'error'; if (!Object.keys(C).length) S.res.complete = null; renderAll(); plotFit(); } }
+}
+/* ---- W^2 = a X^4 + b X^2 Y^2 + c Y^4 ---- */
+const cvQ4Tex = (sh, X, Y) => { const t = (co, m, lead) => { if (co === 0n) return ''; const mag = cvAbs(co); return (co < 0n ? (lead ? '-' : ' - ') : (lead ? '' : ' + ')) + (mag === 1n && m ? '' : mag) + m; };
+  const a = t(sh.a, `${X}^4`, true), b = t(sh.b, Y === '1' ? `${X}^2` : `${X}^2${Y}^2`, false), c = t(sh.c, Y === '1' ? '' : `${Y}^4`, false); return a + b + c; };
+function cvQ4Pre(P, sh) { const V = P.vars.map(DE.varTex), X = V[sh.xi], Y = sh.n === 3 ? V[sh.yi] : '1', s = BigInt(sh.s);
+  return `With $W = ${cvAbs(s) === 1n ? '' : cvAbs(s)}${V[sh.zi]}$ the equation reads $W^2 = ${cvQ4Tex(sh, X, Y)}$${sh.n === 3 ? `, and a solution can be scaled, $(${X}, ${Y}, W) \\mapsto (g${X}, g${Y}, g^2W)$, so only those with $\\gcd(${X}, ${Y}) = 1$ need to be found` : ''}.`; }
+function cvQ4None(P, C, sh, ob, o) { // no solution other than (0, 0, 0)
+  const V = P.vars.map(DE.varTex), X = V[sh.xi], Y = sh.n === 3 ? V[sh.yi] : 'Y', zero = P.vars.map(() => '0'), z = sh.n === 3 && cvOk(P, zero);
+  const why = ob ? (ob.p === 'inf' ? ' The right side is negative for all real values that are not both zero, so it is never a square.'
+      : ` Modulo $${ob.p}${ob.k > 1 ? '^{' + ob.k + '}' : ''}$ the right side is not a square for any $${X}$${sh.n === 3 ? `, $${Y}$` : ' (written as a fraction in lowest terms, numerator and denominator)'} that are not both divisible by $${ob.p}$: the Analyzer checked every residue class.`)
+    : ' ' + cvQ4Arg(P, sh, o) + ` The classes above generate a group that does not contain the class of $${sh.a}$, so there is no such point.`;
+  Object.assign(C, { final: true, cv: true, verdict: z ? 'complete' : 'none', solutions: z ? [zero] : [], vtext: z ? 'Complete: only the zero solution.' : 'No solutions.', param: undefined,
+    basisHow: ob ? 'a congruence in the weights (1, 1, 2)' : '2-descent on an elliptic curve, PARI/GP ellrank', cert: cvQ4Pre(P, sh) + why + (z ? ' So only the zero solution remains.' : ' So there is no solution.') }, o && o[16] === '1' ? { basis: 'cited', relies: [cvLfRelies] } : { basis: undefined, relies: undefined });
+}
+function cvQ4Arg(P, sh, o) { // the curve, the map, the group, the classes
+  const V = P.vars.map(DE.varTex), X = V[sh.xi], Y = sh.n === 3 ? V[sh.yi] : '1', ac = sh.a * sh.c, G = o[7], T = o[9], cls = o[10];
+  const E = `v^2 = u^3${sh.b ? cvSigned(sh.b) + 'u^2' : ''}${cvSigned(ac)}u`;
+  const gens = G.map((p, i) => `$\\alpha${cvPt(p)} = ${cls[i]}$`).concat(T.map((p, i) => `$\\alpha${cvPt(p)} = ${cls[G.length + i]}$ (a torsion point)`));
+  return `A solution gives the point $(u, v) = \\left(${sh.a}${X}^2${Y === '1' ? '' : '/' + Y + '^2'},\\ ${sh.a}${X}W${Y === '1' ? '' : '/' + Y + '^3'}\\right)$ of the elliptic curve $E: ${E}$, and a point of $E$ comes from a solution exactly when $u/${sh.a < 0n ? '(' + sh.a + ')' : sh.a}$ is the square of a rational number (the point at infinity counts when $${sh.a}$ is a square, and $(0, 0)$ when $${sh.c}$ is). The map $\\alpha(u, v) = u$ modulo squares, with $\\alpha(0, 0) = ${ac}$, is a homomorphism from $E(\\mathbb{Q})$ to $\\mathbb{Q}^*/\\mathbb{Q}^{*2}$ (the 2-descent map; Cohen, Number Theory I, Proposition 6.5.5), so the solutions are the points $P$ with $\\alpha(P) = ${sh.a}$ modulo squares. PARI/GP, run in your browser, computed the group $E(\\mathbb{Q})$: ${cvRankTex(o)}${+o[5] === +o[6] ? `, and it is generated modulo $2E(\\mathbb{Q})$ by ${G.length + T.length} point${G.length + T.length === 1 ? '' : 's'}` : ''}: ${gens.join(', ')}.`;
+}
+function cvQ4(P, C, R, o) {
+  const sh = R.sh, n = sh.n, sQ = BigInt(sh.s), lo = +o[5], hi = +o[6], inImg = o[12] === '1', complete = o[15] === '1', sols = o[13].map(t => t.map(BigInt));
+  const V = P.vars.map(DE.varTex), cons = Object.values(S.cons).some(Boolean), lf = o[16] === '1';
+  if (!inImg && complete) { R.result = 'none'; cvQ4None(P, C, sh, null, o); return; }
+  if (!inImg) { R.result = 'open'; return; }
+  if (hi === 0) { // finitely many primitive solutions: all of them are in sols
+    R.result = 'finite'; if (!(P.domain === 'Z' || n === 2)) { R.result = 'open'; return; }
+    const pts = []; for (const [M, e, N] of sols) { pts.push([M, e, N]); if (N) pts.push([M, e, -N]); if (n === 2 && M) { pts.push([-M, e, N]); pts.push([-M, e, -N]); } }
+    for (const k of ['verdict', 'vtext', 'solutions', 'cert', 'order']) delete C[k];
+    q4Rank0(P, C, { shape: sh, points: pts.map(p => p.map(String)), torsion: new Array(Math.max(0, +o[8].reduce((x, y) => x * +y, 1) - 1)), descent: { A: String(sh.b), B: String(sh.a * sh.c) } }, `PARI/GP, run in your browser, proves that $E$ has rank 0 (${lf ? 'its $L$-function does not vanish at $s = 1$' : 'a 2-descent with the Cassels pairing'})`, false);
+    if (C.final) { C.cv = true; C.basisHow = '2-descent on an elliptic curve, PARI/GP ellrank'; if (lf) { C.basis = 'cited'; C.relies = [cvLfRelies]; } } else if (C.verdict === 'infinite') C.noSearch = true;
+    return; }
+  if (lo < 1) { R.result = 'open'; return; }
+  // positive rank and a point in the right class: infinitely many primitive solutions
+  const smp = [];
+  for (const [M, e, N] of sols) { if (smp.length >= 10) break;
+    if (n === 3) { let g = 1n; while ((g * g * N) % sQ !== 0n && g < cvAbs(sQ)) g++; if ((g * g * N) % sQ !== 0n) continue;
+      for (const [sm, se, sn] of [[1n, 1n, 1n], [1n, 1n, -1n], [-1n, 1n, 1n], [1n, -1n, 1n], [-1n, -1n, 1n], [-1n, 1n, -1n], [1n, -1n, -1n], [-1n, -1n, -1n]]) { const v = P.vars.map(() => '0'); v[sh.xi] = String(sm * g * M); v[sh.yi] = String(se * g * e); v[sh.zi] = String(sn * g * g * N / sQ); if (cvOk(P, v)) { if (!smp.some(w => w.join() === v.join())) smp.push(v); break; } } }
+    else { if (!e) continue; for (const [sm, sn] of [[1n, 1n], [1n, -1n], [-1n, 1n], [-1n, -1n]]) { const v = P.vars.map(() => '0'); v[sh.xi] = DE.rstr(DE.R(sm * M, e)); v[sh.zi] = DE.rstr(DE.R(sn * N, sQ * e * e)); if (cvOk(P, v)) { if (!smp.some(w => w.join() === v.join())) smp.push(v); break; } } } }
+  if (!smp.length) { R.result = 'open'; return; }
+  R.result = 'infinite'; const k = smp.length, X = V[sh.xi], Y = n === 3 ? V[sh.yi] : '', Z = V[sh.zi];
+  const first = sols[0];
+  const vtext = n === 2 ? `Infinitely many rational solutions${cons ? ' meeting the constraints' : ''}; ${k === 1 ? 'one is' : k + ' small ones are'} listed.`
+    : S.cons.primitive ? `Infinitely many primitive solutions${Object.keys(S.cons).some(q => q !== 'primitive' && S.cons[q]) ? ' meeting the constraints' : ''}; ${k === 1 ? 'one is' : k + ' small ones are'} listed.`
+    : `Infinitely many solutions with $\\gcd(${X}, ${Y}) = 1$${cons ? ' meeting the constraints' : ''}, not multiples of one another; ${k === 1 ? 'one is' : k + ' small ones are'} listed. Every other solution is $(g${X}, g${Y}, g^2${Z})$ for one of these.`;
+  Object.assign(C, { final: false, cv: true, verdict: 'infinite', order: 'sample', noSearch: true, solutions: smp, param: undefined, sampleNote: n === 2 ? 'there are infinitely many.' : `each has $\\gcd(${X}, ${Y}) = 1$, and changing the sign of any of $${X}$, $${Y}$, $${Z}$ gives a solution too.`, vtext,
+    cert: cvQ4Pre(P, sh) + ' ' + cvQ4Arg(P, sh, o) + ` The class of $${sh.a}$ is in the group these generate: the solution $(${X}${n === 3 ? ', ' + Y : ''}, W) = (${first[0]}${n === 3 ? ', ' + first[1] : first[1] === 1n ? '' : '/' + first[1]}, ${first[2]})$ comes from such a point $P_0$. The points with $\\alpha(P) = ${sh.a}$ are then $P_0 + Q$ with $\\alpha(Q) = 1$, and since the rank is positive there are infinitely many $Q$${n === 3 ? ': infinitely many solutions with coprime $' + X + '$ and $' + Y + '$' : ''}. The ones listed come from small combinations of the generators; each was checked by substitution.${n === 3 && cons ? ` Only finitely many of them have a zero coordinate or two equal ones, and the signs of $${X}$, $${Y}$, $${Z}$ are free, so the constraints leave infinitely many.` : ''}` }, { basis: undefined, relies: undefined });
+}
+/* ---- a x^3 + b y^3 + c z^3 = 0 ---- */
+function cvDcArg(P, sh, o) {
+  const V = P.vars.map(DE.varTex), [x, y, z] = sh.n === 3 ? V : [V[0], V[1], '1'], k = 4n * sh.a * sh.b * sh.c, G = o[7], T = o[9], cls = o[10];
+  const gens = G.map((p, i) => `$\\alpha${cvPt(p)} = ${cls[i]}$`).concat(T.map((p, i) => `$\\alpha${cvPt(p)} = ${cls[G.length + i]}$ (a torsion point)`));
+  const bz = sh.n === 3 ? `${sh.b}${y}^3 ${sh.c < 0n ? '+' : '-'} ${cvAbs(sh.c)}${z}^3` : `${sh.b}${y}^3 ${sh.c < 0n ? '+' : '-'} ${cvAbs(sh.c)}`;
+  return `${sh.n === 2 ? `Write the equation as $${sh.a}${x}^3 ${cvSigned(sh.b)}${y}^3 ${cvSigned(sh.c)}Z^3 = 0$ with $Z = 1$. ` : ''}With $k = 4 \\cdot (${sh.a}) \\cdot (${sh.b}) \\cdot (${sh.c}) = ${k}$, a solution gives the point $(X, Y) = \\left(\\frac{-k\\,${x}${y}${sh.n === 3 ? z : ''}}{${sh.a}${x}^3},\\ \\frac{-k\\,(${bz})}{${sh.a}${x}^3}\\right)$ of the elliptic curve $E: Y^2 = X^3 + k^2$. The map $\\alpha(X, Y) = Y - k$ modulo cubes (with $\\alpha(0, k) = 4k^2$) is a homomorphism from $E(\\mathbb{Q})$ to $\\mathbb{Q}^*/\\mathbb{Q}^{*3}$ (the 3-descent map), and the points that come from solutions are exactly those with $\\alpha(P) = ${sh.b}/${sh.c < 0n ? '(' + sh.c + ')' : sh.c}$ modulo cubes; each of them comes from one solution up to scaling (Cohen, Number Theory I, Proposition 6.4.15). PARI/GP, run in your browser, computed the group $E(\\mathbb{Q})$: ${cvRankTex(o)}${+o[5] === +o[6] ? `, and it is generated modulo $3E(\\mathbb{Q})$ by ${G.length + T.length} point${G.length + T.length === 1 ? '' : 's'}` : ''}: ${gens.join(', ')}. The class of $${sh.b}/${sh.c < 0n ? '(' + sh.c + ')' : sh.c}$ is that of $${o[11]}$.`;
+}
+function cvDc(P, C, R, o) {
+  const sh = R.sh, n = sh.n, lo = +o[5], hi = +o[6], inImg = o[12] === '1', complete = o[15] === '1', lf = o[16] === '1', sols = o[13];
+  const V = P.vars.map(DE.varTex), cons = Object.values(S.cons).some(Boolean), zero = P.vars.map(() => '0');
+  const base = Object.assign({ cv: true, param: undefined, basisHow: '3-descent on an elliptic curve, PARI/GP ellrank' }, lf ? { basis: 'cited', relies: [cvLfRelies] } : { basis: undefined, relies: undefined });
+  const aff = t => t[2] === '0' ? null : [DE.rstr(DE.R(BigInt(t[0]), BigInt(t[2]))), DE.rstr(DE.R(BigInt(t[1]), BigInt(t[2])))];
+  if (!inImg && complete) { R.result = 'none'; const z = n === 3 && cvOk(P, zero);
+    Object.assign(C, base, { final: true, verdict: z ? 'complete' : 'none', solutions: z ? [zero] : [], vtext: z ? 'Complete: only the zero solution.' : 'No solutions.',
+      cert: cvDcArg(P, sh, o) + ` It is not in the group generated by the classes above, so no point of $E$ comes from a solution: ${z ? 'only the zero solution remains' : 'there is no solution'}.` }); return; }
+  if (!inImg) { R.result = 'open'; return; }
+  if (hi === 0) { R.result = 'finite'; // the torsion points in the right class give every solution up to scaling
+    const head = cvDcArg(P, sh, o) + ` The rank is 0, so $E(\\mathbb{Q})$ is finite, and its points in that class give exactly ${sols.length} solution${sols.length === 1 ? '' : 's'} up to scaling: ${sols.map(t => '$(' + t.join(' : ') + ')$').join(', ')}.`;
+    if (n === 3) cvLines(P, C, sols, head, base);
+    else { const out = sols.map(aff).filter(Boolean).filter(v => cvOk(P, v)); Object.assign(C, base, { final: true, verdict: out.length ? 'complete' : 'none', solutions: out, vtext: undefined, cert: head + ` The rational solutions are $(${V[0]}, ${V[1]}) = (x/z, y/z)$ for those with $z \\ne 0$.` }); }
+    return; }
+  if (lo < 1) { R.result = 'open'; return; }
+  // positive rank: the rational points are dense in the real curve (one real component), so a sign condition leaves
+  // infinitely many exactly when it holds on an open arc
+  const sg = v => v > 0n ? 1 : -1, signCon = S.cons.positive || S.cons.nonneg;
+  if (signCon && (n === 3 ? sg(sh.a) === sg(sh.b) && sg(sh.b) === sg(sh.c) : sg(sh.a) === sg(sh.c) && sg(sh.b) === sg(sh.c))) { R.result = 'open'; return; }
+  const smp = []; for (const t of sols) { if (smp.length >= 10) break; const cand = n === 3 ? [t, cvNeg(t)] : [aff(t)].filter(Boolean); for (const v of cand) if (cvOk(P, v)) { smp.push(v); break; } }
+  if (!smp.length) { R.result = 'open'; return; }
+  R.result = 'infinite'; const k = smp.length;
+  const vtext = n === 2 ? `Infinitely many rational solutions${cons ? ' meeting the constraints' : ''}; ${k === 1 ? 'one is' : k + ' small ones are'} listed.`
+    : S.cons.primitive ? `Infinitely many primitive solutions${Object.keys(S.cons).some(q => q !== 'primitive' && S.cons[q]) ? ' meeting the constraints' : ''}; ${k === 1 ? 'one is' : k + ' small ones are'} listed.`
+    : `Infinitely many solutions with $\\gcd(${V.join(', ')}) = 1$${cons ? ' meeting the constraints' : ''}, not multiples of one another; ${k === 1 ? 'one is' : k + ' small ones are'} listed. Every other solution is ${P.domain === 'Q' ? 'a rational' : 'an integer'} multiple of one of these.`;
+  Object.assign(C, base, { final: false, verdict: 'infinite', order: 'sample', noSearch: true, solutions: smp, sampleNote: n === 2 ? 'there are infinitely many.' : 'each is primitive, and no two are multiples of one another.', vtext, basis: undefined, relies: undefined,
+    cert: cvDcArg(P, sh, o) + ` It is in the group generated by the classes above, so the equation has a solution: $(${sols[0].join(' : ')})$. The points in that class are $P_0 + Q$ with $\\alpha(Q) = 1$, and since the rank is positive there are infinitely many, each giving a different solution up to scaling. The ones listed come from small combinations of the generators; each was checked by substitution.${signCon ? ' The rational points are dense in the real curve, which has a single piece, and the sign conditions hold on an arc of it, so infinitely many solutions meet them.' : ''}` });
+}
+/* ---- x^4 + y^4 = c ---- */
+function cvFq(P, C, R, o) {
+  const sh = R.sh, n = sh.n, c0 = o[1], method = o[2], m = BigInt(o[9]), q = BigInt(o[10]), V = P.vars.map(DE.varTex), X = V[sh.xi], Y = V[sh.yi];
+  const g = cvGcd(sh.A, sh.B), cTex = cvAbs(sh.A) / g === 1n ? String(cvAbs(sh.B) / g) : `\\tfrac{${cvAbs(sh.B) / g}}{${cvAbs(sh.A) / g}}`;
+  const pre = (n === 3 ? `A solution with $${V[sh.zi]} \\ne 0$ is a rational point $(u, v) = (${X}/${V[sh.zi]}, ${Y}/${V[sh.zi]})$ of the curve $u^4 + v^4 = ${cTex}$` : `The equation is $${X}^4 + ${Y}^4 = ${cTex}$`) + (m === 1n && q === 1n ? '. ' : `; multiplying by fourth powers, its rational points are $${m === 1n ? '' : m}${q === 1n ? '' : '/' + q}$ times those of $x^4 + y^4 = ${c0}$, where $${c0}$ has no fourth-power factor. `);
+  const pts = o[3].map(t => t.map(s => DE.rstr(DE.rParse(`${BigInt(s.split('/')[0]) * m}/${BigInt(s.split('/')[1] || '1') * q}`))));
+  const EF = method[0] === 'E' ? `E: Y^2 = X^3 - ${c0}X` : `F: Y^2 = X^3 + ${BigInt(c0) * BigInt(c0)}X`, map = method[0] === 'E' ? '(x, y) \\mapsto (-x^2, xy^2)' : `(x, y) \\mapsto (${c0}x^2/y^2, ${BigInt(c0) * BigInt(c0)}x/y^3)`;
+  const base = { cv: true, param: undefined, basis: undefined, relies: undefined };
+  const finish = (head, how, cite) => { // pts: every rational point of the curve
+    Object.assign(base, { basisHow: how }, cite ? { basis: 'cited', relies: cite } : {});
+    if (n === 2) { const user = pts.filter(v => cvOk(P, v)); Object.assign(C, base, { final: true, verdict: user.length ? 'complete' : 'none', solutions: user, vtext: undefined, cert: head }); return; }
+    const prim = []; for (const v of pts) { const a = DE.rParse(v[0]), b = DE.rParse(v[1]); const r = a.d / cvGcd(a.d, b.d) * b.d; const t = P.vars.map(() => '0'); t[sh.xi] = String(a.n * (r / a.d)); t[sh.yi] = String(b.n * (r / b.d)); t[sh.zi] = String(r); if (!prim.some(w => w.join() === t.join() || w.join() === cvNeg(t).join())) prim.push(t); }
+    cvLines(P, C, prim, head + (prim.length ? ` In integers, up to scaling: ${prim.map(t => '$(' + t.join(', ') + ')$').join(', ')}.` : ` So $${V[sh.zi]} = 0$, and then $${X} = ${Y} = 0$.`), base); };
+  if (['E0', 'F0', 'E0L', 'F0L'].includes(method)) { R.result = pts.length ? 'finite' : 'none'; const L = method.length === 3;
+    finish(pre + `The map $${map}$ sends the rational points of $x^4 + y^4 = ${c0}$ to rational points of the elliptic curve $${EF}$. PARI/GP, run in your browser, proves that this curve has rank 0 (${L ? 'its $L$-function does not vanish at $s = 1$' : 'a 2-descent with the Cassels pairing'}), so it has only its ${o[6].length} torsion points, and checking which of them come from the quartic gives ${o[3].length ? `exactly ${o[3].length} rational point${o[3].length === 1 ? '' : 's'}: ${o[3].slice(0, 16).map(t => '$(' + t.map(cvNum).join(', ') + ')$').join(', ')}` : 'no rational point at all'} (Cohen, Number Theory I, Proposition 6.6.12).`,
+      'rank 0 of an elliptic curve covered by the quartic, PARI/GP ellrank', L ? [cvLfRelies] : null); return; }
+  if (method === 'bm') { R.result = 'none'; const rows = o[7], tot = rows.length * 16, by = {}; rows.forEach(r => r[1].forEach(w => { by[w] = (by[w] || 0) + 1; }));
+    const parts = Object.keys(by).sort((a, b) => +a - +b).map(w => `${by[w]} modulo $${w}$`);
+    pts.length = 0; finish(pre + `Suppose $x^4 + y^4 = ${c0}w^4$ with coprime integers $x, y$ ($w$ is then odd). In $\\mathbb{Z}[\\zeta]$, $\\zeta = e^{2\\pi i/8}$, which has unique factorization, $x^4 + y^4 = (x + \\zeta y)(x + \\zeta^3 y)(x + \\zeta^5 y)(x + \\zeta^7 y)$, and the four factors have no common prime factor except $1 + \\zeta$. Every odd prime $p$ dividing $${c0}$ is $\\equiv 1 \\pmod 8$ and splits into four primes, exactly one of which divides $x + \\zeta y$. So $x + \\zeta y = \\gamma\\,\\alpha^4$, where $\\gamma$ is a unit (one of 16 modulo fourth powers) times ${BigInt(c0) % 2n === 0n ? '$1 + \\zeta$ times ' : ''}one prime above each $p$ (to the power in which $p$ divides $${c0}$): ${tot} candidates for $\\gamma$. For each one the Analyzer (PARI/GP, in your browser) tested three necessary conditions: that $\\gamma\\alpha^4$ can have the shape $x + \\zeta y$ modulo 8 with $x, y$ of the right parity; the same modulo 3 with $x, y$ not both divisible by 3; and, for each $p$ dividing $${c0}$, that the values of $x + \\zeta^j y$ modulo the prime of $\\gamma$ above $p$ are compatible with being $\\gamma$'s conjugates times fourth powers. Every candidate fails: ${parts.join(', ')}. So there is no rational point. This is the method of Bremner and Morton (Cohen, Number Theory I, Proposition 6.6.8 and Corollary 6.6.11); the candidates are listed in the next step.`, 'descent in the ring of 8th roots of unity, after Bremner and Morton', null); return; }
+  if (method === 'dem') { R.result = 'none'; pts.length = 0;
+    finish(pre + `The map $(x, y) \\mapsto (-x^2, xy^2)$ sends its rational points to the elliptic curve $E: Y^2 = X^3 - ${c0}X$, and PARI/GP, run in your browser, proves that $E$ has rank at most 1 (rank ${o[4][0] === o[4][1] ? o[4][1] : 'between ' + o[4][0] + ' and ' + o[4][1]}). By a theorem of Dem'yanenko, $x^4 + y^4 = c$ with $c \\ge 3$ free of fourth powers has no rational point when that rank is at most 1 (Cohen, Number Theory I, Theorem 6.6.13).`, '',
+      ["Dem'yanenko's theorem: for $c \\ge 3$ free of fourth powers, $x^4 + y^4 = c$ has no rational point when $Y^2 = X^3 - cX$ has rank at most 1 (Cohen, Number Theory I, Theorem 6.6.13); the rank was computed by the Analyzer"]); return; }
+  if (c0 === '4481') { R.result = 'none'; pts.length = 0;
+    finish(pre + 'For $c = 4481$ the elliptic curves covered by the quartic both have rank 2 and the descent in $\\mathbb{Z}[\\zeta_8]$ leaves two candidates, so the Analyzer\'s own methods do not decide it. Bremner and Morton settled this value by a separate argument: there is no rational point (A. Bremner and P. Morton, A new characterization of the integer 5906, Manuscripta Math. 44 (1983); Cohen, Number Theory I, p. 409).', '',
+      ['Bremner and Morton (1983): $x^4 + y^4 = 4481$ has no rational solution (reported in Cohen, Number Theory I, section 6.6)']); return; }
+  R.result = 'open';
+}
+function cvCard() {
+  const R = S.cv, P = S.P; if (!R || R.state === 'run' || !P) return '';
+  const sh = R.sh, what = sh.kind === 'q4' ? 'a 2-descent on an elliptic curve' : sh.kind === 'dc' ? 'a 3-descent on an elliptic curve' : 'elliptic curves covered by the quartic and a descent in the 8th roots of unity';
+  const card = (title, b, label, text, html = '') => `<div class="card"><h4>${title} ${badge(b, label)}</h4><p>${richInline(text)}</p>${html}</div>`;
+  const more = S.rtLong ? '' : '<p><button class="am-btn" id="rtMore2">Keep going (up to 5 minutes)</button></p>';
+  const siteLink = (() => { const h = S.ran && encodeProblem(S.ran); return h ? `<p><a href="https://affinemess.com/diophantine-analyzer.html#${h}" target="_blank" rel="noopener">Open this equation on affinemess.com &#8599;</a></p>` : ''; })();
+  if (R.state === 'nopari') return card('Descent on an elliptic curve: needs PARI/GP', 'partial', 'not run', `The Analyzer can decide equations of this shape through ${what}, with PARI/GP compiled for the browser. This copy runs inside claude.ai, which does not let it load PARI, so nothing was proven. On affinemess.com it runs automatically.`, siteLink);
+  if (R.state === 'timeout') return card(`Descent on an elliptic curve: too hard in ${rtSec(R.budget)}`, 'partial', 'out of time', `PARI/GP did not finish the rank and generators of the elliptic curve within the ${rtSec(R.budget)} allowed, so nothing is claimed from it.`, more);
+  if (R.state === 'error') return card('Descent on an elliptic curve: no result', 'partial', 'not used', `The computation stopped without a result that could be trusted (${String(R.err || 'unknown').slice(0, 200).replace(/[$`*]/g, '')}), so nothing is claimed from it.`);
+  const o = R.out; if (!o) return '';
+  const took = R.ms ? ` It took ${R.ms < 950 ? Math.round(R.ms) + ' ms' : (R.ms / 1000).toFixed(1) + ' s'}.` : '';
+  if (sh.kind === 'fq') { const c0 = o[1], rk = r => r[0] === r[1] ? r[0] : `${r[0]} to ${r[1]}`;
+    const ranks = `Ranks computed: $E: Y^2 = X^3 - ${c0}X$ has rank ${rk(o[4])}, $F: Y^2 = X^3 + ${BigInt(c0) * BigInt(c0)}X$ has rank ${rk(o[5])}.`;
+    const rows = (o[7] || []).slice(0, 64).map(r => { const by = {}; r[1].forEach(w => { by[w] = (by[w] || 0) + 1; }); const g = r[0].map((co, i) => ({ c: BigInt(co), i })).filter(t => t.c).map((t, j) => { const mag = cvAbs(t.c), mono = ['', '\\zeta', '\\zeta^2', '\\zeta^3'][t.i]; return (t.c < 0n ? (j ? ' - ' : '-') : (j ? ' + ' : '')) + (mag === 1n && mono ? '' : mag) + mono; }).join('');
+      return `<tr><td>${tex(g || '0')}</td><td>${Object.keys(by).sort((a, b) => +a - +b).map(w => w === '0' ? `${by[w]} pass every test` : `${by[w]} fail modulo ${w}`).join(', ')}</td></tr>`; }).join('');
+    const table = rows ? `<div class="tablewrap"><table class="rt"><thead><tr><th>product of the chosen primes</th><th>its 16 unit multiples</th></tr></thead><tbody>${rows}</tbody></table></div>${o[7].length > 64 ? `<p class="note">${o[7].length - 64} more rows are not shown.</p>` : ''}` : '';
+    if (R.result === 'open') return card('Fermat quartic: not decided', 'partial', 'no proof', `For $x^4 + y^4 = ${c0}$ the Analyzer tried rank 0 of the two elliptic curves the quartic covers, the descent in $\\mathbb{Z}[\\zeta_8]$ of Bremner and Morton, and Dem'yanenko's theorem; none of them applies. ${ranks}${rows ? ' Some candidates of the descent pass every test:' : ''} By Faltings' theorem the curve has finitely many rational points.${took}`, table);
+    return card('Fermat quartic', 'complete', o[2] === 'bm' ? 'descent' : o[2] === 'dem' ? 'cited theorem' : 'rank 0', `${ranks}${o[2] === 'bm' ? ' The candidates $\\gamma$ of the descent in $\\mathbb{Z}[\\zeta_8]$, each with its 16 unit multiples $\\zeta^j\\varepsilon^k\\gamma$ ($\\varepsilon = 1 + \\zeta - \\zeta^3$), and the modulus at which each is excluded.' : ''}${took}`, o[2] === 'bm' ? table : '');
+  }
+  const p = sh.kind === 'q4' ? 2 : 3, G = o[7], T = o[9], cls = o[10];
+  const rows = G.map((q, i) => `<tr><td>${tex(cvPt(q))}</td><td>infinite order</td><td>${tex(cls[i])}</td></tr>`).concat(T.map((q, i) => `<tr><td>${tex(cvPt(q))}</td><td>torsion</td><td>${tex(cls[G.length + i])}</td></tr>`)).join('');
+  const table = rows ? `<div class="tablewrap"><table class="rt"><thead><tr><th>point</th><th></th><th>its class modulo ${p === 2 ? 'squares' : 'cubes'}</th></tr></thead><tbody>${rows}</tbody></table></div>` : '';
+  const E = sh.kind === 'q4' ? `v^2 = u^3${sh.b ? cvSigned(sh.b) + 'u^2' : ''}${cvSigned(sh.a * sh.c)}u` : `Y^2 = X^3 + ${(4n * sh.a * sh.b * sh.c) ** 2n}`;
+  const target = sh.kind === 'q4' ? String(sh.a) : o[11];
+  if (R.result === 'local') return '';
+  if (R.result === 'open') return card(`${p}-descent on an elliptic curve: not decided`, 'partial', 'no proof', `The solutions correspond to the points of $${E}$ whose class under the ${p}-descent map is that of $${target}$. PARI/GP found the points below, but ${+o[5] === +o[6] ? 'the Analyzer could not turn them into a verdict under these constraints' : `could not determine the rank (between ${o[5]} and ${o[6]}), so the group may be larger and nothing is claimed`}.${took}`, table);
+  return card(`${p}-descent on an elliptic curve`, 'complete', R.result === 'infinite' ? 'infinitely many' : R.result === 'none' ? 'no solution' : 'finitely many', `The curve $${E}$, of rank ${o[6]}, with the points that generate it modulo ${p === 2 ? '$2E(\\mathbb{Q})$' : '$3E(\\mathbb{Q})$'} and their classes; the class to reach is that of $${target}$.${took}`, table);
+}
+
+/* ---------------- an elliptic curve that no table settles: rank, generators, integral points by PARI/GP ----------------
+   (Cohen batch, 2026-12-12: "automatic rank for Weierstrass curves".) When the cubic job found a Weierstrass model but
+   neither the Analyzer's 2-isogeny descent, nor the Mordell table, nor the curve database gives the rank, PARI/GP's
+   ellrank is run on the minimal model (pari/am.gp: am_er). Rank 0: only torsion points. Rank > 0: the generators are
+   carried back to the equation and feed the group-law verdict. Over Z, for a cubic whose map to the model has integer
+   coefficients, all integral points of the model are computed by elliptic logarithms (am_intpts), which bounds the
+   integer solutions. S.er: { state: run | done | timeout | error, opts, meta, step }. */
+const ERC = new Map();
+function erPlan(P) {
+  const c = S.res && S.res.cubic; if (!P || !P.ok || !c || !c.min || !c.tors || !c.tors.pts || !PARI_BASE || c.pr) return null;
+  const C = S.res.complete; if ((C && (C.final || C.verdict)) || certFor(P) || (S.res.local && S.res.local.obstruction)) return null;
+  if (ecUsable(c) || (c.descent && c.descent.rank === 0)) return null;
+  if (S.cong || (S.cv && S.cv.state === 'done' && S.cv.out)) return null; // the congruent number stage, or a descent on the same curve, already asked PARI for this rank
+  if ((S.rt && S.rt.state === 'timeout') || (S.cv && S.cv.state === 'timeout') || (S.nf && S.nf.state === 'timeout')) return null; // PARI already ran out of time on this equation
+  if (c.min.a.some(x => x.length > 40)) return null;
+  return { a: c.min.a, ip: P.domain === 'Z' && !c.homog && !Object.values(P.exclusions || []).length };
+}
+const erUsable = c => { const p = c && c.pr; return p && p.meta && p.gensOk && !p.conflict ? p : null; };
+function erAttach(out) { // the PARI data belongs to the curve, not to one run of the cubic job
+  const R = S.er; if (!R || !R.meta || !out || !out.pr) return out;
+  out.pr.meta = R.meta; const m = R.meta;
+  if (m.hi === 0 && out.rankLB) out.pr.conflict = 'the Analyzer found a point of infinite order, PARI/GP says rank 0';
+  if (out.tors && out.tors.pts && out.tors.pts.length + 1 !== m.tors) out.pr.conflict = 'the torsion orders differ';
+  if (m.lo === m.hi && out.pr.gens.length !== m.lo) out.pr.conflict = 'the number of generators differs from the rank';
+  if (out.pr.conflict) console.error('elliptic rank: ' + out.pr.conflict);
+  return out;
+}
+async function erRun(P, id) {
+  const plan = erPlan(P); if (!plan) return;
+  const R = S.er = { state: 'run', t0: performance.now(), budget: S.rtTest || (S.rtLong ? 300000 : S.searchSec * 4000), step: '', ip: plan.ip };
+  try {
+    R.step = `${PARI.state === 'ready' ? 'PARI/GP' : 'loading PARI/GP (2.5 MB, once), then'}: rank and generators of the elliptic curve${plan.ip ? ', then its integral points' : ''} (up to ${rtSec(R.budget)})`;
+    S.res.solving = true; renderAll();
+    const code = `am_er([${plan.a.join(',')}], ${plan.ip ? 1 : 0})`;
+    let out = ERC.get(code);
+    if (!out) { const res = await pari(`print(am_js(${code}))`, R.budget); if (id !== S.runId) return;
+      const line = String(res.text || '').trim().split('\n').pop().trim(); if (res.error || !/^\["er",.*\]$/.test(line)) throw new Error('PARI: ' + line.slice(0, 160));
+      out = JSON.parse(line); ERC.set(code, out); }
+    const st = +out[1], lo = +out[2], hi = +out[3], done = out[7] === '1';
+    R.meta = { st, lo, hi, notes: out[5] || [], lf: out[6] === '1', ints: done, tors: +out[9], basis: plan.ip && st === 2 };
+    R.opts = { key: plan.a.join(','), gens: out[4] || [], ints: done ? out[8] || [] : null };
+    const extra = allSolutions().map(s => s.vals).slice(0, 40);
+    const o2 = await jobs.run('cubic', P, { ms: 3000, extra, pr: R.opts }); if (id !== S.runId) return;
+    if (!o2 || !o2.points || !o2.pr) throw new Error('the curve could not be re-read with the generators');
+    S.res.cubic = erAttach(o2); R.state = 'done'; cubicApply(P); allSolutions.memo = null;
+  } catch (e) { if (e.message === 'cancelled') throw e; if (id === S.runId) { R.state = e.message === 'timeout' ? 'timeout' : 'error'; R.err = e.message; if (R.state === 'error') console.error('elliptic rank', e); } }
+  finally { R.ms = performance.now() - R.t0; if (id === S.runId) { S.res.solving = false; if (R.state === 'run') R.state = 'error'; renderAll(); plotFit(); } }
+}
+const erNotes = m => (m.notes || []).filter(n => /Kolyvagin/.test(n)).join('; ').replace(/L'\(E,1\)/g, "$L'(E, 1)$").replace(/L\(E,1\)/g, '$L(E, 1)$').replace(/L\(E,s\)/g, '$L(E, s)$').replace(/s = 1/g, '$s = 1$').replace(/rank <= (\d+)/g, 'rank at most $1');
+// "its rank is ..." for the certificate
+const erRankTex = m => m.lf ? `the Analyzer computed its rank with PARI/GP, from a 2-descent and the $L$-function (${erNotes(m)})` : m.hi === 0 ? 'the Analyzer computed its rank with PARI/GP: a 2-descent with the Cassels pairing (ellrank) proves that the rank is 0' : `the Analyzer computed its rank with PARI/GP: it is ${m.hi} (at most ${m.hi} by a 2-descent with the Cassels pairing, at least ${m.hi} by the independent points found)`;
+const erBase = m => Object.assign({ er: true, basisHow: m.ints ? 'rank, generators and integral points of an elliptic curve, PARI/GP' : 'rank of an elliptic curve, PARI/GP ellrank' }, m.lf ? { basis: 'cited', relies: [cvLfRelies] } : {});
+
+/* ---------------- congruent numbers: the rank of y^2 = x^3 - n^2 x by PARI/GP, without a click ----------------
+   When neither a triangle, nor Tunnell's test, nor the 2-Selmer rank settles n, PARI/GP computes the rank (pari/am.gp:
+   am_cn; a Heegner point when the L-function shows rank 1). A point of infinite order gives a triangle, rechecked
+   exactly; rank 0 proves n is not congruent. S.cong.pari: { state: run | done | timeout | error, rank, lf, ... }. */
+async function cnRun(P, id) {
+  const I = S.cong; if (!I || I.tri || !PARI_BASE || !['bsd', 'bsd-parity', 'unknown', 'congruent-heegner'].includes(I.verdict) || I.m.toString().length > 12) return;
+  const R = I.pari = { state: 'run', t0: performance.now(), budget: S.rtTest || (S.rtLong ? 300000 : S.searchSec * 4000) };
+  try {
+    S.cnStep = `${PARI.state === 'ready' ? 'PARI/GP' : 'loading PARI/GP (2.5 MB, once), then'}: rank of the congruent number curve (up to ${rtSec(R.budget)})`;
+    S.res.solving = true; renderAll();
+    const res = await pari(`print(am_js(am_cn(${I.m})))`, R.budget); if (id !== S.runId || S.cong !== I) return;
+    const line = String(res.text || '').trim().split('\n').pop().trim(); if (res.error || !/^\["cn",.*\]$/.test(line)) throw new Error('PARI: ' + line.slice(0, 160));
+    const out = JSON.parse(line), lo = +out[3], hi = +out[4];
+    Object.assign(R, { lo, hi, lf: out[7] === '1', notes: out[6] || [], heegner: (out[6] || []).some(n => /Heegner/.test(n)), pts: out[5] || [] });
+    const q = x => { const [a, b = '1'] = String(x).split('/'); return cnRed([BigInt(a), BigInt(b)]); }, ab = x => x[0] < 0n ? [-x[0], x[1]] : x;
+    const div = (x, y) => cnRed([x[0] * y[1] * (y[0] < 0n ? -1n : 1n), x[1] * (y[0] < 0n ? -y[0] : y[0])]), sub = (x, y) => cnRed([x[0] * y[1] - y[0] * x[1], x[1] * y[1]]), add = (x, y) => cnRed([x[0] * y[1] + y[0] * x[1], x[1] * y[1]]);
+    if (R.pts.length) { const x = q(R.pts[0][0]), y = q(R.pts[0][1]), n = [I.m, 1n], xx = cnMul(x, x), nn = cnMul(n, n);
+      const t = { a: ab(div(sub(xx, nn), y)), b: ab(div(cnMul(cnMul([2n, 1n], n), x), y)), c: ab(div(add(xx, nn), y)), how: 'PARI' };
+      const ok = cnCheck(t, [I.m, 1n]) && cnScale(t, I);
+      if (ok) { I.tri = ok; I.verdict = 'congruent'; R.point = [R.pts[0][0], R.pts[0][1]]; } else R.bad = true; }
+    else if (hi === 0) I.verdict = 'not-pari';
+    else if (hi === 1 && R.lf && I.verdict !== 'congruent-heegner') I.verdict = 'congruent-lf'; // rank 1 from the L-function, no point computed
+    R.state = 'done'; allSolutions.memo = null;
+  } catch (e) { if (e.message === 'cancelled') throw e; if (id === S.runId) { R.state = e.message === 'timeout' ? 'timeout' : 'error'; R.err = e.message; if (R.state === 'error') console.error('congruent rank', e); } }
+  finally { R.ms = performance.now() - R.t0; S.cnStep = ''; if (id === S.runId) { S.res.solving = false; if (R.state === 'run') R.state = 'error'; renderAll(); plotFit(); } }
+}
+
+// Code to run elsewhere for a Fermat quartic x^4 + y^4 = c over Q (c a positive integer): the generic code for this
+// shape solves the integer Thue equation, which says nothing about rational points.
+function cvFqCode(P, sh) {
+  const g = cvGcd(sh.A, sh.B); if (cvAbs(sh.A) / g !== 1n) return null; const c = cvAbs(sh.B) / g, x = P.vars[sh.xi], y = P.vars[sh.yi];
+  const gp = [
+    `\\\\ Rational points of ${x}^4 + ${y}^4 = ${c}   (PARI/GP with the Analyzer's library am.gp, version ${DE.GP_LIB_VERSION})`,
+    `c = ${c}; E = ellinit([0, 0, 0, -c, 0]); F = ellinit([0, 0, 0, c^2, 0]);`,
+    `print("Step 1. A rational point (x, y) of x^4 + y^4 = c, with c = ", c, ", gives the point (-x^2, x*y^2) of E: Y^2 = X^3 - c*X");`,
+    `print("        and, when y != 0, the point (c*x^2/y^2, c^2*x/y^3) of F: Y^2 = X^3 + c^2*X (Cohen, Number Theory I, Prop. 6.6.12).");`,
+    `rE = ellrank(E); rF = ellrank(F);`,
+    `print("Step 2. Ranks by ellrank (a 2-descent with the Cassels pairing), as lower bound <= rank <= upper bound:");`,
+    `print("        E: ", rE[1], " <= rank <= ", rE[2], ";   F: ", rF[1], " <= rank <= ", rF[2], ".");`,
+    `print("        If one rank is 0, that curve has only its torsion points, and the quartic has only the points that map to them.");`,
+    `o = am_fq(c);`,
+    `print("Step 3. The Analyzer's routine am_fq(c). Method: ", o[3], " (E0, F0: rank 0 of E or F by 2-descent; E0L, F0L: rank 0 through the L-function; bm: the Bremner-Morton descent in Z[zeta_8]; dem: Dem'yanenko, rank of E at most 1; open: not decided).");`,
+    `print("        Rational points it found (x, y), up to signs and order: ", o[4]);`,
+    `{ if (o[3] == "open" && #o[4] == 0, print("        No conclusion: neither a point nor a proof that there is none."), #o[4] == 0, print("        Conclusion: no rational point."), print("        Conclusion: these points, with all signs and both orders", if (o[3] == "E0" || o[3] == "F0" || o[3] == "E0L" || o[3] == "F0L", ", and no others.", "; the list is not proven complete."))); }`,
+  ].join('\n');
+  const sage = [
+    `# Rational points of ${x}^4 + ${y}^4 = ${c}`,
+    `c = ${c}`,
+    `E = EllipticCurve(QQ, [-c, 0]); F = EllipticCurve(QQ, [c^2, 0])`,
+    `print("Step 1. A rational point (x, y) of x^4 + y^4 = c, with c = %s, gives the point (-x^2, x*y^2) of E: Y^2 = X^3 - c*X" % c)`,
+    `print("        and, when y != 0, the point (c*x^2/y^2, c^2*x/y^3) of F: Y^2 = X^3 + c^2*X (Cohen, Number Theory I, Prop. 6.6.12).")`,
+    `print("Step 2. Rank bounds from 2-descent (lower, upper).  E:", E.rank_bounds(), "  F:", F.rank_bounds())`,
+    `print("        If one rank is 0, that curve has only its torsion points, and the quartic has only the points that map to them.")`,
+    `print("        Torsion of E:", E.torsion_points(), "  torsion of F:", F.torsion_points())`,
+    `print("Step 3. A search for rational points x = a/d, y = b/d with a, b, d up to 200 (a search, not a proof):")`,
+    `found = sorted({(QQ(a)/d, QQ(b)/d) for d in range(1, 201) for a in range(0, 201) for b in range(a, 201) if gcd(gcd(a, b), d) == 1 and a^4 + b^4 == c*d^4})`,
+    `print("        points with 0 <= x <= y:", found if found else "none")`,
+  ].join('\n');
+  const magma = [`// Rational points of ${x}^4 + ${y}^4 = ${c}: the ranks of the two elliptic curves it maps to`, `c := ${c};`, `E := EllipticCurve([-c, 0]); F := EllipticCurve([c^2, 0]);`, `print "Rank bounds of E: Y^2 = X^3 - c*X:", RankBounds(E);`, `print "Rank bounds of F: Y^2 = X^3 + c^2*X:", RankBounds(F);`, `P<x,y,z> := ProjectiveSpace(Rationals(), 2); C := Curve(P, x^4 + y^4 - c*z^4);`, `print "Points of small height on the quartic:", PointSearch(C, 1000);`].join('\n');
+  const sympy = [`# Rational points of ${x}^4 + ${y}^4 = ${c}: a search only (x = a/d, y = b/d in lowest terms, so a^4 + b^4 = c*d^4)`, `from math import gcd`, `c = ${c}`, `found = []`, `for d in range(1, 121):`, `    for a in range(0, 121):`, `        for b in range(a, 121):`, `            if a**4 + b**4 == c * d**4 and gcd(gcd(a, b), d) == 1:`, `                found.append((a, b, d))`, `print("Searched a, b, d up to 120. Points (a/d, b/d) with 0 <= a <= b:", found if found else "none")`, `print("A search proves nothing about larger points; the Analyzer's answer rests on the elliptic curves named in its argument.")`].join('\n');
+  return { gp, sage, magma, sympy, about: 'Rational points on a Fermat quartic. The quartic maps to two elliptic curves, $Y^2 = X^3 - cX$ and $Y^2 = X^3 + c^2X$; the PARI/GP code computes their ranks and runs the routine the Analyzer itself uses, and the Sage and Magma code compute the same ranks independently and search for points of small height.' };
+}
 /* ---------------- pipeline ---------------- */
 function run() {
   save(); S.ranLines = S.lines.join('\n'); S.dirty = false; syncGo();
@@ -8683,8 +9068,8 @@ function run() {
   const lines = S.lines.filter(l => l.trim());
   const P = DE.buildProblem(lines, { domain: S.domain, constraints: S.cons });
   S.P = P; S.res = {}; S.claude = null; S.idLog = []; S.runId++; jobs.cancel(); S.X = null;
-  if ((S.rt && S.rt.state === 'run') || (S.nf && S.nf.state === 'run')) pariStop('a new analysis started'); // a runtime computation of the previous problem
-  if (S.rtLong && S.rtLongFor !== S.lines.join('\n') + S.domain) S.rtLong = false; S.rtLongFor = S.lines.join('\n') + S.domain; S.rt = null; S.rtWait = false; S.nf = null; S.nfWait = false; S.proofTab = 0;
+  if ((S.rt && S.rt.state === 'run') || (S.nf && S.nf.state === 'run') || (S.cv && S.cv.state === 'run') || (S.er && S.er.state === 'run') || (S.cong && S.cong.pari && S.cong.pari.state === 'run')) pariStop('a new analysis started'); // a runtime computation of the previous problem
+  if (S.rtLong && S.rtLongFor !== S.lines.join('\n') + S.domain) S.rtLong = false; S.rtLongFor = S.lines.join('\n') + S.domain; S.rt = null; S.rtWait = false; S.nf = null; S.nfWait = false; S.cv = null; S.cvWait = false; S.er = null; S.erWait = false; S.cnWait = false; S.cnStep = ''; S.proofTab = 0;
   if (P.expo) { runExpo(P.expo); return; } // variables in exponents: a separate pipeline
   if (!P.ok) { S.cls = null; renderAll(); plotSetup(); return; }
   S.cls = DE.classify(P);
@@ -8702,14 +9087,18 @@ function run() {
   S.bqPending = null; S.ec = null; S.sub = null; S.bm = null; S.bmJob = null; S.qdPending = false; S.qsPending = false; S.pg = DE.permGroup(Pn); try { S.idents = DE.matchIdentities(Pn); } catch (e) { S.idents = []; console.warn('identities', e); } S.egPending = Pn.domain === 'Z' && !!DE.unitFractionForm(Pn); S.cubicPending = cubicEligible(Pn); S.res.bqTimeout = null;
   try { S.ggc = ggcLookup(S.P); } catch (e) { S.ggc = null; console.warn('classification', e); }
   try { S.cong = congruentInfo(S.P); } catch (e) { S.cong = null; console.warn('congruent', e); }
+  S.cnWait = !!(S.cong && !S.cong.tri && PARI_BASE && ['bsd', 'bsd-parity', 'unknown', 'congruent-heegner'].includes(S.cong.verdict));
   if (S.cong && S.code) S.code = Object.assign({}, S.code, { sage: cnSageCode(S.cong), magma: cnMagmaCode(S.cong), about: CN_ABOUT });
   if (S.cong && S.code) S.code = Object.assign({}, S.code, { gp: cnGpCode(S.cong) });
+  try { const sh = S.code && Pn.domain === 'Q' ? DE.cvShape(Pn) : null, fc = sh && sh.kind === 'fq' ? cvFqCode(Pn, sh) : null; if (fc) S.code = Object.assign({}, S.code, fc); } catch (e) { console.warn('quartic code', e); }
   if (S.code && S.code.sage) S.code = Object.assign({}, S.code, { sage: stampSage(S.P, S.code.sage) });
   if (S.code && S.code.gp) S.code = Object.assign({}, S.code, { gp: stampGp(S.P, S.code.gp) });
   S.fib = null; S.fibPending = false; try { const fs = DE.fibrationShape(Pn); if (fs && fs.applicable) S.fibPending = true; else if (fs) S.fib = fs; } catch (e) { console.warn('fibration', e); }
   try { quickSolvers(); } catch (e) { console.warn('quick solver', e); }
   S.rtWait = Pn.domain === 'Z' && Pn.eqs.length === 1 && Pn.vars.length === 2 && S.cls.fam.some(f => f.id === 'thue' || f.id === 'mordell'); // the runtime solver may still come (for __dio.state)
   S.nfWait = Pn.domain === 'Z' && !!DE.qdShape(Pn); // the descent in a quadratic field may still come
+  S.cvWait = !!DE.cvShape(Pn); // a descent on a genus-1 cover may still come
+  S.erWait = !!S.cubicPending && !!PARI_BASE; // the rank of an elliptic curve may still be computed
   try { identityVerdict(); } catch (e) { console.warn('identity verdict', e); }
   freeDemote();
   S.res.known = knownData();
@@ -8740,6 +9129,9 @@ function run() {
             if (id !== S.runId) return; if (out) { powCubicApply(P, P2, g, out); renderAll(); } } } }
       try { await rtRun(P, id); } finally { if (id === S.runId) S.rtWait = false; } if (id !== S.runId) return; // Thue and Mordell equations: PARI/GP at run time
       try { await nfRun(P, id); } finally { if (id === S.runId) S.nfWait = false; } if (id !== S.runId) return; // descent in a quadratic field (a proof of its own, or a second proof)
+      try { await cvRun(P, id); } finally { if (id === S.runId) S.cvWait = false; } if (id !== S.runId) return; // descent on a genus-1 cover (Fermat quartics, diagonal cubics, even quartics)
+      try { await cnRun(P, id); } finally { if (id === S.runId) S.cnWait = false; } if (id !== S.runId) return; // a congruent number that the tests leave open: the rank by PARI/GP
+      try { await erRun(P, id); } finally { if (id === S.runId) S.erWait = false; } if (id !== S.runId) return; // an elliptic curve no table settles: its rank by PARI/GP
       if (P.eqs.length === 1 && ['Z', 'Q'].includes(P.domain) && !(S.res.complete && S.res.complete.final)) { // proof rules for one equation: only when the Analyzer's own methods (descent, the tables) did not settle it
         const C = S.res.complete || {}; try { ruleApply(P, C); } catch (e) { console.warn('proof rules', e); } if (Object.keys(C).length) S.res.complete = C; renderAll(); }
       if (S.bmJob && S.bm) { // the smallest positive solution of a/(b+c) + b/(c+a) + c/(a+b) = N, computed exactly
@@ -8814,9 +9206,9 @@ function run() {
           if (fam) { const C = S.res.complete || (S.res.complete = {}); try { familyApply(P, C, fam); } catch (e) { console.warn('family text', e); } renderAll(); plotFit(); } } }
       const cu = S.res.cubic; if (cu && cu.points && S.res.search && S.res.search.solutions) { // feed the search's points to the group-law analysis
         const known = new Set(cu.points.filter(q => q.user).map(q => q.user.join(','))); const extra = S.res.search.solutions.filter(v => !known.has(v.join(',')));
-        if (extra.length) { const out = await jobs.run('cubic', P, { ms: 1500, extra: extra.slice(0, 40), db: S.ec && S.ec.status === 'hit' ? { key: S.ec.key, row: S.ec.row } : undefined }); if (id !== S.runId) return; if (out && out.points) { S.res.cubic = out; cubicApply(P); renderAll(); plotFit(); } }
+        if (extra.length) { const out = await jobs.run('cubic', P, { ms: 1500, extra: extra.slice(0, 40), db: S.ec && S.ec.status === 'hit' ? { key: S.ec.key, row: S.ec.row } : undefined, pr: S.er && S.er.opts || undefined }); if (id !== S.runId) return; if (out && out.points) { S.res.cubic = erAttach(out); cubicApply(P); renderAll(); plotFit(); } }
       }
-    } catch (e) { if (e.message !== 'cancelled') { S.res.jobError = e.message; S.res.searching = false; S.rtWait = false; S.nfWait = false; renderAll(); } }
+    } catch (e) { if (e.message !== 'cancelled') { S.res.jobError = e.message; S.res.searching = false; S.rtWait = false; S.nfWait = false; S.cvWait = false; S.erWait = false; S.cnWait = false; renderAll(); } }
   })().then(() => fibJob(id)).catch(e => console.warn('fibration', e));
 }
 const rationalTuple = vals => vals.map(v => DE.rParse(v));
@@ -9874,6 +10266,25 @@ function liftFree(P, raw) {
     : { final: true, freeOK: true, verdict: 'none', vtext: 'No solutions.', cert: `${freeList} ${F.length === 1 ? 'occurs' : 'occur'} only in a denominator; no solution of the equation in ${usedList} extends to one meeting the denominators and constraints.` };
   return { free, C, usedList };
 }
+// the even quartic W^2 = a X^4 + b X^2 Y^2 + c Y^4 when its elliptic curve has rank 0: eqq = { shape, points (M : e : N), torsion, descent }
+function q4Rank0(P, C, eqq, why, withData) {
+  const Q = eqq.shape, sQ = BigInt(Q.s), n = P.vars.length; const okV = v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } };
+      const pts = eqq.points.map(p => p.map(BigInt)); const V = P.vars.map(DE.varTex);
+      const Ftex = `${Q.a}X^4 ${BigInt(Q.b) < 0n ? '- ' + (-BigInt(Q.b)) + 'X^2Y^2' : BigInt(Q.b) ? '+ ' + Q.b + 'X^2Y^2' : ''} ${BigInt(Q.c) < 0n ? '-' : '+'} ${BigInt(Q.c) < 0n ? -BigInt(Q.c) : Q.c}Y^4`;
+      const D = eqq.descent; D.quartic = { x: P.vars[Q.xi], y: n === 3 ? P.vars[Q.yi] : null, z: P.vars[Q.zi], s: String(Q.s), a: String(Q.a), b: String(Q.b), c: String(Q.c), torsion: eqq.torsion, points: eqq.points }; const pre = `With $W = ${sQ === 1n ? '' : sQ === -1n ? '-' : sQ}${V[Q.zi]}$ the equation reads $W^2 = ${Ftex.replace(/X/g, V[Q.xi]).replace(/Y/g, n === 3 ? V[Q.yi] : '1')}$. Its rational points $(X : Y : W)$ map to the elliptic curve $E: v^2 = u^3 ${BigInt(D.A) ? (BigInt(D.A) < 0n ? '- ' + (-BigInt(D.A)) : '+ ' + D.A) + 'u^2' : ''} ${BigInt(D.B) < 0n ? '-' : '+'} ${BigInt(D.B) < 0n ? -BigInt(D.B) : D.B}u$ by $u = ${Q.a}X^2/Y^2$, $v = ${Q.a}XW/Y^3$. ${why}, so every point of $E$ is one of its ${eqq.torsion.length + 1} torsion points (Nagell–Lutz), and pulling them back gives ${pts.length} points $(X : Y : W)$ up to scaling`;
+      if (n === 2 && P.domain === 'Q') { const sols = []; for (const [M, e, N] of pts) { if (!e) continue; const den = sQ * e * e; const v = P.vars.map(() => '0'); v[Q.xi] = DE.rstr(DE.R ? DE.R(M, e) : { n: M, d: e }); v[Q.zi] = DE.rstr(DE.R ? DE.R(N, den) : { n: N, d: den }); if (okV(v) && !sols.some(w => w.join() === v.join())) sols.push(v); }
+        Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, descentData: withData ? D : undefined, cert: `${pre}; the rational solutions are $${V[Q.xi]} = X/Y$, $${V[Q.zi]} = W/(${sQ === 1n ? '' : sQ}Y^2)$ for the points with $Y \\ne 0$.` }); }
+      else if (n === 3 && S.cons.primitive && (sQ < 0n ? -sQ : sQ) < 16n) { const sols = []; for (const p of pts) for (const sg of [1n, -1n]) for (const sz of [1n, -1n]) { const [M, e, N] = [sg * p[0], p[1], sz * p[2]]; if (N % sQ) continue; const v = P.vars.map(() => '0'); v[Q.xi] = String(M); v[Q.yi] = String(e); v[Q.zi] = String(N / sQ); if (okV(v) && !sols.some(w => w.join() === v.join())) sols.push(v); }
+        Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, descentData: withData ? D : undefined, cert: `${pre}. With gcd 1, $(${V[Q.xi]}, ${V[Q.yi]})$ is one of these primitive points itself (a common factor $g$ of $${V[Q.xi]}, ${V[Q.yi]}$ would divide $${V[Q.zi]}$ too), so checking them and their signs gives every solution.` }); }
+      else if (n === 2) { const sols = []; for (const [M, e, N] of pts) { if (e !== 1n && e !== -1n) continue; if (N % sQ) continue; const v = P.vars.map(() => '0'); v[Q.xi] = String(M * e); v[Q.zi] = String(N / sQ); if (okV(v) && !sols.some(w => w.join() === v.join())) sols.push(v); }
+        Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, descentData: withData ? D : undefined, cert: `${pre}; the integer solutions are those with $Y = \\pm 1$.` }); }
+      else { const mk = (p, g) => { const [M, e, N] = p; const v = P.vars.map(() => '0'); v[Q.xi] = String(g * M); v[Q.yi] = String(g * e); const w = g * g * N; if (w % sQ) return null; v[Q.zi] = String(w / sQ); return v; };
+        const inf = []; for (const p of pts) for (const sg of [1n, -1n]) { const q = [sg * p[0], sg * p[1], p[2]]; const g0 = 10n ** 6n * (sQ < 0n ? -sQ : sQ); const a1 = mk(q, g0), a2 = mk(q, g0 + (sQ < 0n ? -sQ : sQ)); if (a1 && a2 && okV(a1) && okV(a2)) inf.push(q); }
+        const zero = P.vars.map(() => '0');
+        if (inf.length) { const smp = []; for (const q of inf) for (let g = 1n; g <= 6n; g++) { const v = mk(q, g); if (v && okV(v) && !smp.some(w => w.join() === v.join())) smp.push(v); }
+          Object.assign(C, { verdict: 'infinite', order: 'sample', solutions: smp, descentData: withData ? D : undefined, vtext: `Infinitely many solutions${Object.values(S.cons).some(Boolean) ? ' meeting the constraints' : ''}, all of the form $(gX, gY, g^2 Z)$ with $g \\ge 1$ and $(X, Y, Z)$ one of ${inf.length} primitive points${inf.length <= 8 ? ': ' + inf.map(q => { const zq = q[2] % sQ === 0n ? String(q[2] / sQ) : (sQ < 0n ? '-' : '') + '\\tfrac{' + q[2] + '}{' + (sQ < 0n ? -sQ : sQ) + '}'; return '$(' + q[0] + ', ' + q[1] + ', ' + zq + ')$'; }).join(', ') : ''}.`, cert: `${pre}. Every integer solution is $g$ times one of them (with $${V[Q.zi]}$ scaled by $g^2$), and these meet the constraints for every large $g$.` }); }
+        else Object.assign(C, { final: true, verdict: okV(zero) ? 'complete' : 'none', solutions: okV(zero) ? [zero] : [], descentData: withData ? D : undefined, vtext: okV(zero) ? 'Complete: only the zero solution.' : 'No solutions.', cert: `${pre}; every integer solution is a multiple of one of these, scaled by $g$ (and $${V[Q.zi]}$ by $g^2$), and none of them meets the constraints for any $g$ (the constraints do not depend on $g \\ge 1$).` }); }
+}
 function quickSolvers() {
   const P = S.P, cls = S.cls, fam = id => cls.fam.find(f => f.id === id); const C = {}; S.rules = null;
   const eq = P.eqs[0];
@@ -10166,23 +10577,8 @@ function quickSolvers() {
       const sq = isSq(Q.a) ? 'a' : 'c'; const pt = sq === 'a' ? `(1 : 0 : ${DE.isqrt(BigInt(Q.a))})` : `(0 : 1 : ${DE.isqrt(BigInt(Q.c))})`;
       Object.assign(C, { verdict: 'infinite', order: 'sample', solutions: [], vtext: `Infinitely many ${S.cons.primitive ? 'primitive ' : ''}solutions${Object.values(S.cons).some(Boolean) ? ' meeting the constraints' : ''}: the quartic curve has a rational point and positive rank.`,
         cert: `With $W = ${Q.s === '1' ? '' : Q.s === '-1' ? '-' : Q.s}${V[Q.zi]}$ the equation reads $W^2 = ${Q.a}X^4 ${BigInt(Q.b) < 0n ? '-' : '+'} ${BigInt(Q.b) < 0n ? -BigInt(Q.b) : Q.b}X^2Y^2 ${BigInt(Q.c) < 0n ? '-' : '+'} ${BigInt(Q.c) < 0n ? -BigInt(Q.c) : Q.c}Y^4$ with $X = ${V[Q.xi]}$, $Y = ${V[Q.yi]}$. This curve has the rational point $${pt}$, so it is an elliptic curve, isogenous to $v^2 = u^3 + ${Q.b}u^2 + ${BigInt(Q.a) * BigInt(Q.c)}u$; a 2-isogeny descent (with explicit points for the image) proves the rank is ${eqq.rank} > 0. So there are infinitely many rational points $(X : Y : W)$, each giving a primitive integer solution, and only finitely many have a zero coordinate or two equal ones; the signs of $X, Y, W$ are free, so the constraints hold for all but finitely many.` }); }
-    if (eqq && eqq.rank === 0) { const Q = eqq.shape, sQ = BigInt(Q.s), n = P.vars.length; const okV = v => { try { return DE.verify(P, rationalTuple(v)).ok; } catch (e) { return false; } };
-      const pts = eqq.points.map(p => p.map(BigInt)); const V = P.vars.map(DE.varTex);
-      const Ftex = `${Q.a}X^4 ${BigInt(Q.b) < 0n ? '- ' + (-BigInt(Q.b)) + 'X^2Y^2' : BigInt(Q.b) ? '+ ' + Q.b + 'X^2Y^2' : ''} ${BigInt(Q.c) < 0n ? '-' : '+'} ${BigInt(Q.c) < 0n ? -BigInt(Q.c) : Q.c}Y^4`;
-      const D = eqq.descent; D.quartic = { x: P.vars[Q.xi], y: n === 3 ? P.vars[Q.yi] : null, z: P.vars[Q.zi], s: String(Q.s), a: String(Q.a), b: String(Q.b), c: String(Q.c), torsion: eqq.torsion, points: eqq.points }; const pre = `With $W = ${sQ === 1n ? '' : sQ === -1n ? '-' : sQ}${V[Q.zi]}$ the equation reads $W^2 = ${Ftex.replace(/X/g, V[Q.xi]).replace(/Y/g, n === 3 ? V[Q.yi] : '1')}$. Its rational points $(X : Y : W)$ map to the elliptic curve $E: v^2 = u^3 ${BigInt(D.A) ? (BigInt(D.A) < 0n ? '- ' + (-BigInt(D.A)) : '+ ' + D.A) + 'u^2' : ''} ${BigInt(D.B) < 0n ? '-' : '+'} ${BigInt(D.B) < 0n ? -BigInt(D.B) : D.B}u$ by $u = ${Q.a}X^2/Y^2$, $v = ${Q.a}XW/Y^3$. A 2-isogeny descent proves $E$ has rank 0 (see the proof card), so every point of $E$ is one of its ${eqq.torsion.length + 1} torsion points (Nagell–Lutz), and pulling them back gives ${pts.length} points $(X : Y : W)$ up to scaling`;
-      if (n === 2 && P.domain === 'Q') { const sols = []; for (const [M, e, N] of pts) { if (!e) continue; const den = sQ * e * e; const v = P.vars.map(() => '0'); v[Q.xi] = DE.rstr(DE.R ? DE.R(M, e) : { n: M, d: e }); v[Q.zi] = DE.rstr(DE.R ? DE.R(N, den) : { n: N, d: den }); if (okV(v) && !sols.some(w => w.join() === v.join())) sols.push(v); }
-        Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, descentData: D, cert: `${pre}; the rational solutions are $${V[Q.xi]} = X/Y$, $${V[Q.zi]} = W/(${sQ === 1n ? '' : sQ}Y^2)$ for the points with $Y \\ne 0$.` }); }
-      else if (n === 3 && S.cons.primitive && (sQ < 0n ? -sQ : sQ) < 16n) { const sols = []; for (const p of pts) for (const sg of [1n, -1n]) for (const sz of [1n, -1n]) { const [M, e, N] = [sg * p[0], p[1], sz * p[2]]; if (N % sQ) continue; const v = P.vars.map(() => '0'); v[Q.xi] = String(M); v[Q.yi] = String(e); v[Q.zi] = String(N / sQ); if (okV(v) && !sols.some(w => w.join() === v.join())) sols.push(v); }
-        Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, descentData: D, cert: `${pre}. With gcd 1, $(${V[Q.xi]}, ${V[Q.yi]})$ is one of these primitive points itself (a common factor $g$ of $${V[Q.xi]}, ${V[Q.yi]}$ would divide $${V[Q.zi]}$ too), so checking them and their signs gives every solution.` }); }
-      else if (n === 2) { const sols = []; for (const [M, e, N] of pts) { if (e !== 1n && e !== -1n) continue; if (N % sQ) continue; const v = P.vars.map(() => '0'); v[Q.xi] = String(M * e); v[Q.zi] = String(N / sQ); if (okV(v) && !sols.some(w => w.join() === v.join())) sols.push(v); }
-        Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols, descentData: D, cert: `${pre}; the integer solutions are those with $Y = \\pm 1$.` }); }
-      else { const mk = (p, g) => { const [M, e, N] = p; const v = P.vars.map(() => '0'); v[Q.xi] = String(g * M); v[Q.yi] = String(g * e); const w = g * g * N; if (w % sQ) return null; v[Q.zi] = String(w / sQ); return v; };
-        const inf = []; for (const p of pts) for (const sg of [1n, -1n]) { const q = [sg * p[0], sg * p[1], p[2]]; const g0 = 10n ** 6n * (sQ < 0n ? -sQ : sQ); const a1 = mk(q, g0), a2 = mk(q, g0 + (sQ < 0n ? -sQ : sQ)); if (a1 && a2 && okV(a1) && okV(a2)) inf.push(q); }
-        const zero = P.vars.map(() => '0');
-        if (inf.length) { const smp = []; for (const q of inf) for (let g = 1n; g <= 6n; g++) { const v = mk(q, g); if (v && okV(v) && !smp.some(w => w.join() === v.join())) smp.push(v); }
-          Object.assign(C, { verdict: 'infinite', order: 'sample', solutions: smp, descentData: D, vtext: `Infinitely many solutions${Object.values(S.cons).some(Boolean) ? ' meeting the constraints' : ''}, all of the form $(gX, gY, g^2 Z)$ with $g \\ge 1$ and $(X, Y, Z)$ one of ${inf.length} primitive points${inf.length <= 8 ? ': ' + inf.map(q => { const zq = q[2] % sQ === 0n ? String(q[2] / sQ) : (sQ < 0n ? '-' : '') + '\\tfrac{' + q[2] + '}{' + (sQ < 0n ? -sQ : sQ) + '}'; return '$(' + q[0] + ', ' + q[1] + ', ' + zq + ')$'; }).join(', ') : ''}.`, cert: `${pre}. Every integer solution is $g$ times one of them (with $${V[Q.zi]}$ scaled by $g^2$), and these meet the constraints for every large $g$.` }); }
-        else Object.assign(C, { final: true, verdict: okV(zero) ? 'complete' : 'none', solutions: okV(zero) ? [zero] : [], descentData: D, vtext: okV(zero) ? 'Complete: only the zero solution.' : 'No solutions.', cert: `${pre}; every integer solution is a multiple of one of these, scaled by $g$ (and $${V[Q.zi]}$ by $g^2$), and none of them meets the constraints for any $g$ (the constraints do not depend on $g \\ge 1$).` }); }
-    } }
+    if (eqq && eqq.rank === 0) q4Rank0(P, C, eqq, 'A 2-isogeny descent proves $E$ has rank 0 (see the proof card)', true);
+  }
   if (!C.final && P.eqs.length > 1 && ['Z', 'Q'].includes(P.domain)) { try { ruleApply(P, C); } catch (e) { console.warn('proof rules', e); } } // one equation: after the cubic job (run)
   if (!C.final && !C.verdict && P.eqs.every(e => e.deg >= 1)) { let lf = null; try { lf = DE.lineFamily(P); } catch (e) { console.warn('line family', e); }
     if (lf) { const anyC = Object.values(S.cons).some(Boolean); const fr = lf.free.map(v => '$' + DE.varTex(v) + '$');
@@ -10908,8 +11304,11 @@ function cnVerdict() {
     : { b: 'none', t: `No solutions: $${N}$ is not a congruent number.`, basis: 'cited', relies: [rel], cert: why };
   const inf = curve ? 'Infinitely many rational solutions' : 'Infinitely many solutions';
   switch (I.verdict) {
-    case 'congruent': return { b: 'complete', t: `${inf}: $${N}$ is a congruent number.`, basis: 'verified', cert: `A right triangle with rational sides and area $${N}$ was ${I.tri.how === 'Zagier' ? "taken from Zagier's computation" : I.tri.how === 'Sage' ? 'returned by Sage (from a generator of $E(\\mathbb{Q})$)' : 'found by the Analyzer'} and checked exactly by the Analyzer. It gives a point of infinite order on $y^2 = x^3 - n^2x$ with $n = ${N}$, so there are infinitely many; see the congruent number card.` };
+    case 'congruent': return { b: 'complete', t: `${inf}: $${N}$ is a congruent number.`, basis: 'verified', cert: `A right triangle with rational sides and area $${N}$ was ${I.tri.how === 'Zagier' ? "taken from Zagier's computation" : I.tri.how === 'Sage' ? 'returned by Sage (from a generator of $E(\\mathbb{Q})$)' : I.tri.how === 'PARI' ? `computed by the Analyzer with PARI/GP (from a point of infinite order of $E(\\mathbb{Q})$${I.pari && I.pari.heegner ? ', a Heegner point' : ''})` : 'found by the Analyzer'} and checked exactly by the Analyzer. It gives a point of infinite order on $y^2 = x^3 - n^2x$ with $n = ${N}$, so there are infinitely many; see the congruent number card.` };
     case 'not-sage': return none(CN_RELIES.sage, `Sage computed the rank of $y^2 = x^3 - ${I.m}^2x$ to be 0 (${I.sage.how === 'proven' ? "mwrank's 2-descent, a proof" : "the L-function: $L(E, 1) \\ne 0$, which makes the rank 0 by Coates–Wiles"}), so the curve has only its four torsion points.`);
+    case 'not-pari': { const R = I.pari, why = `the Analyzer computed the rank of $y^2 = x^3 - ${I.m}^2x$ with PARI/GP: ${R.lf ? erNotes(R) : 'a 2-descent with the Cassels pairing (ellrank) proves that it is 0'}, so the curve has only its four torsion points.`;
+      const v = none(cvLfRelies, why); if (!R.lf) { v.basis = 'verified'; v.relies = undefined; v.basisHow = 'rank of an elliptic curve, PARI/GP ellrank'; } return v; }
+    case 'congruent-lf': return { b: 'complete', t: `${inf}: $${N}$ is a congruent number.`, basis: 'cited', relies: [cvLfRelies], cert: `The Analyzer computed with PARI/GP that the $L$-function of $y^2 = x^3 - ${I.m}^2x$ has a simple zero at $s = 1$, so the curve has rank 1 and $${N}$ is congruent; no point of infinite order was computed, so there is no triangle to show (its sides can be enormous).` };
     case 'not-selmer': return none(CN_RELIES.selmer, `the 2-Selmer rank of $y^2 = x^3 - ${I.m}^2x$ is 0 (computed by the Analyzer with Monsky's formula), so the curve has rank 0.`);
     case 'not-tunnell': return none(CN_RELIES.tunnell, `Tunnell's criterion fails ($A_{${I.m}} = ${I.tunnell.A}$, $2B_{${I.m}} = ${2 * I.tunnell.B}$), which rules it out unconditionally.`);
     case 'congruent-heegner': return { b: 'complete', t: `${inf}: $${N}$ is a congruent number.`, basis: 'cited', relies: [CN_RELIES.heegner], cert: `${I.heegner === 'prime' ? `$${I.m}$ is a prime $\\equiv ${I.r8} \\pmod 8$` : `$${I.m} = 2 \\cdot ${I.m / 2n}$ with $${I.m / 2n} \\equiv 3 \\pmod 4$`}, so it is congruent by a theorem; the Analyzer did not find a triangle (its sides can be enormous).` };
@@ -11036,13 +11435,15 @@ function congruentCard() {
   else P.push(`**Tunnell's test.** Counting representations of $${m}$ by Tunnell's ternary forms is too large for the Analyzer.`);
   if (I.selmer != null) P.push(`**2-Selmer rank.** $s(n) = ${I.selmer}$, computed by the Analyzer from Monsky's matrix of Legendre symbols. The rank of $E$ is at most $s(n)$, and has the same parity if BSD holds. ${I.selmer === 0 ? 'Since $s(n) = 0$, the rank is 0 and $n$ is not congruent; this is unconditional.' : `$n \\equiv ${I.r8} \\pmod 8$, so the root number of $E$ is $${I.rootOdd ? '-1' : '+1'}$${I.rootOdd ? ': under BSD the rank is odd, so positive, and every squarefree $n \\equiv 5, 6, 7 \\pmod 8$ would be congruent' : ''}.`}`);
   P.push(`**What is known unconditionally.** Primes $p \\equiv 3 \\pmod 8$ are not congruent (Genocchi, 1855). Primes $p \\equiv 5, 7 \\pmod 8$ and $2p$ for $p \\equiv 3 \\pmod 4$ are congruent (Heegner 1952, Monsky 1990), by Heegner points. Tian (2014) proved that every residue class $5, 6, 7 \\pmod 8$ contains infinitely many squarefree congruent numbers with any given number of prime factors. That every $n \\equiv 5, 6, 7 \\pmod 8$ is congruent is a consequence of BSD and is open in general. Triangles can be enormous: for $157$ the simplest one (Zagier) has a hypotenuse whose numerator has $48$ digits.${I.heegner ? ` For $n = ${m}$, the Heegner/Monsky theorem applies, so $n$ is congruent.` : ''}`);
+  { const R = I.pari; if (R && R.state === 'done') P.push(`**PARI/GP.** The Analyzer computed the rank of $E$ on your device: ${R.lo === R.hi ? `$${R.hi}$ (${R.lf ? erNotes(R) : R.hi ? `at most ${R.hi} by a 2-descent with the Cassels pairing, at least ${R.hi} by independent points of infinite order` : 'a 2-descent with the Cassels pairing proves it'})` : `between ${R.lo} and ${R.hi}, not determined`}.${R.hi === 0 ? ` So $E(\\mathbb{Q})$ is the four torsion points and $n = ${m}$ is not congruent.` : R.bad ? ' Its point did not give a triangle that checks, so it was ignored.' : R.point && I.tri && I.tri.how === 'PARI' ? ` The triangle above comes from the point $P = (${R.point.map(fracTex).map(t => t.length > 90 ? '\\ldots' : t).join(', ')})$${R.heegner ? ', a Heegner point' : ''}: $a = |x^2 - n^2|/|y|$, $b = 2n|x|/|y|$, $c = (x^2 + n^2)/|y|$.` : R.lo === R.hi ? ' No point of infinite order was computed, so there is no triangle to show.' : ''}`);
+    else if (R && R.state === 'timeout') P.push(`**PARI/GP.** The rank of $E$ was not computed within the ${rtSec(R.budget)} allowed.`); }
   const G = I.sage || {};
   if (G.state === 'done' && G.rank != null) P.push(`**Sage.** SageMathCell computed the rank of $E$: $${G.rank}$ (${G.how === 'proven' ? "mwrank's 2-descent, a proof" : "with only_use_mwrank=False, from the L-function: $L(E, 1) \\ne 0$ proves rank 0 and $L'(E, 1) \\ne 0$ proves rank 1 (Coates–Wiles, Gross–Zagier, Kolyvagin), a proof"}).${G.rank === 0 ? ` So $E(\\mathbb{Q})$ is the four torsion points and $n = ${m}$ is not congruent.` : G.bad ? ' Its triangle did not check, so the Analyzer ignored it.' : I.tri && I.tri.how === 'Sage' ? ' The triangle above came from its generator.' : ''}`);
   const sageMsg = G.state === 'running' ? 'Running in SageMathCell (this can take a minute)…' : G.state === 'error' ? G.msg : '';
   P.push(`${G.state === 'done' ? 'The' : 'Run in Sage computes the rank of $E$ and, when it is positive, a triangle from a generator, on the public SageMathCell server (only when you click); the Analyzer rechecks the triangle exactly. The'} Sage code is under What you can do next.`);
   const btn = G.state === 'done' ? '' : `<div class="row"><button class="am-btn" id="runCnSage"${G.state === 'running' ? ' disabled' : ''}>Run in Sage</button><span class="msg${G.state === 'error' ? ' bad' : ''}">${esc(sageMsg)}</span></div>`;
   const refs = (`<ul class="refs">${['tunnell', 'coateswiles', 'heathbrown94', 'heegner52', 'monsky90', 'tian14', 'koblitz'].map(refItem).join('')}</ul>`);
-  const lab = { 'not-sage': ['none', 'not congruent'], congruent: ['complete', 'congruent'], 'congruent-heegner': ['complete', 'congruent'], 'not-selmer': ['none', 'not congruent'], 'not-tunnell': ['none', 'not congruent'], bsd: ['partial', 'congruent under BSD'], 'bsd-parity': ['partial', 'congruent under BSD'], unknown: ['partial', 'undecided'] }[I.verdict];
+  const lab = { 'not-sage': ['none', 'not congruent'], 'not-pari': ['none', 'not congruent'], 'congruent-lf': ['complete', 'congruent'], congruent: ['complete', 'congruent'], 'congruent-heegner': ['complete', 'congruent'], 'not-selmer': ['none', 'not congruent'], 'not-tunnell': ['none', 'not congruent'], bsd: ['partial', 'congruent under BSD'], 'bsd-parity': ['partial', 'congruent under BSD'], unknown: ['partial', 'undecided'] }[I.verdict];
   return `<div class="card" data-x="congruent"><h4>Congruent number problem${tipBtn('congruent')} ${badge(lab[0], lab[1])}</h4>${P.filter(Boolean).map(t => `<p>${richInline(t)}</p>`).join('')}${btn}${refs}</div>`;
 }
 
@@ -11053,7 +11454,7 @@ function verdict() { let v = verdict1(); const C0 = S.res && S.res.complete;
   if (v && !v.basis) v.basis = basisOf(v);
   // the Analyzer's own table of Mordell curves is part of the Analyzer (Alon, 2026-12-10): proven by it, with the outside table as an extra check
   if (v && v.basis === 'verified' && settledB(v.b) && ((S.X && S.X.mres && S.X.mres.solutions) || (!S.X && C0 && (C0.final || C0.verdict === 'infinite') && /Sage table/.test(C0.src || '')))) { v.table = true; v.basisHow = 'its table of Mordell curves, computed in Sage'; }
-  if (v && v.basis === 'verified' && C0 && C0.final && (C0.rt || C0.lnDescent || C0.qd) && C0.basisHow && ['none', 'complete'].includes(v.b)) v.basisHow = C0.basisHow; if (v) v.reliesOn = v.basis === 'cited' || v.basis === 'conditional' ? reliesOf(v) : [];
+  if (v && v.basis === 'verified' && C0 && C0.final && (C0.rt || C0.lnDescent || C0.qd || C0.cv || C0.er) && C0.basisHow && ['none', 'complete'].includes(v.b)) v.basisHow = C0.basisHow; if (v) v.reliesOn = v.basis === 'cited' || v.basis === 'conditional' ? reliesOf(v) : [];
   if (v && S.X && S.ran && S.ran.d === 'Q' && v.t && !/…$/.test(v.t)) { // variables in exponents are analyzed over Z: say so next to the verdict, and claim nothing more about Q
     const settled = v.b === 'complete' || v.b === 'none';
     if (settled && S.X.cop && S.X.cop.done && S.X.cop.qNote) { v.domainNote = S.X.cop.qNote; return v; } // coprime factors: the proof covers rational values of the variable
@@ -11137,7 +11538,7 @@ function verdict0() {
   if (C && C.final) return { b: 'complete', t: `Complete: ${countText(groupInfo(allSolutions()))}.`, cert: C.cert };
   if (r.box && r.box.res) return { b: n ? 'complete' : 'none', t: n ? `Complete: ${countText(groupInfo(allSolutions()))}.` : 'No solutions.', cert: r.box.box.kind === 'sub' ? `Equation ${r.box.box.sub + 1} alone has finitely many solutions meeting the constraints (${r.box.box.subKind === 'order' ? '' : 'bounded region: '}${r.box.box.reason}): all ${r.box.box.subCount} of them were found, and those that also satisfy the other equation${P.eqs.length > 2 ? 's' : ''} are the solutions.` : r.box.box.kind === 'split' ? `Complete by splitting: ${r.box.box.reason}.` : r.box.box.kind === 'order' ? `Complete: ${r.box.box.reason}.` : `The region is bounded (${r.box.box.reason}); every point was checked exactly.` };
   if (known.notes.some(x => x.status === 'open') && !n) return { b: 'open', t: 'Open problem: no solution is known.', cert: '' };
-  if (r.solving) return { b: '', t: 'Solving exactly…' + (S.rt && S.rt.state === 'run' && S.rt.step ? ' ' + S.rt.step : S.nf && S.nf.state === 'run' && S.nf.step ? ' ' + S.nf.step : ''), cert: '' };
+  if (r.solving) return { b: '', t: 'Solving exactly…' + (S.rt && S.rt.state === 'run' && S.rt.step ? ' ' + S.rt.step : S.nf && S.nf.state === 'run' && S.nf.step ? ' ' + S.nf.step : S.cv && S.cv.state === 'run' && S.cv.step ? ' ' + S.cv.step : S.er && S.er.state === 'run' && S.er.step ? ' ' + S.er.step : S.cnStep ? ' ' + S.cnStep : ''), cert: '' };
   if (r.searching) return { b: '', t: 'Searching…', cert: '' };
   { const sc = scaleFamily(n); if (sc) return sc; }
   { const dn = delaunayNagell(); if (dn) return dn; }
@@ -11515,16 +11916,17 @@ function cubicApply(P) { // verdicts and extra solutions from the group law
   const mtK = mordellKOf(c); const mtL = mtRowFor(mtK), mtRow = mtL.row;
   const tabRank0 = !!(mtRow && mtRow[0] === 0);
   const db = ecUsable(c); const dbRank0 = !!(db && db.rank === 0);
-  if (!c.rankLB && c.homog && c.tors && c.tors.pts && ((c.descent && c.descent.rank === 0) || tabRank0 || dbRank0)) { // ternary cubic form, rank 0: finitely many projective points
+  const pr = erUsable(c), prm = pr && pr.meta, prRank0 = !!(prm && prm.hi === 0);
+  if (!c.rankLB && c.homog && c.tors && c.tors.pts && ((c.descent && c.descent.rank === 0) || tabRank0 || dbRank0 || prRank0)) { // ternary cubic form, rank 0: finitely many projective points
     const C = S.res.complete || (S.res.complete = {}); if (C.final || C.verdict) return;
     const prim = v => { const b = v.map(x => BigInt(x)); const gg = (a, x) => { a = a < 0n ? -a : a; x = x < 0n ? -x : x; while (x) [a, x] = [x, a % x]; return a; }; const g = b.reduce(gg, 0n) || 1n; return b.map(x => (x / g).toString()); };
     const neg = v => v.map(x => (x.startsWith('-') ? x.slice(1) : x === '0' ? '0' : '-' + x));
     const pts = []; for (const u of [c.O.user, ...c.tors.pts.map(t => t.user)]) { if (!u || u.every(x => x === '0')) continue; const q = prim(u); if (!pts.some(r => r.join() === q.join() || r.join() === neg(q).join())) pts.push(q); }
-    const viaDb = !(c.descent && c.descent.rank === 0) && !tabRank0, viaTab = !(c.descent && c.descent.rank === 0) && !viaDb;
-    const rankWhy = viaDb ? `Its minimal Weierstrass model is the curve ${db.label} of ${ecSrc()}, where its rank is 0, marked proven there (cited, not rechecked by the Analyzer)` : viaTab ? `Its Weierstrass model is isomorphic over $\\mathbb{Q}$ to the Mordell curve $y^2 = x^3 ${mtK < 0n ? '-' : '+'} ${mtK < 0n ? -mtK : mtK}$ (it has $j = 0$)${mtIsoText(mtL)} (Mordell–Weil bases by mwrank)` : 'A 2-isogeny descent (see the elliptic-curve card) proves its rank is 0';
+    const viaPr = !(c.descent && c.descent.rank === 0) && !tabRank0 && !dbRank0, viaDb = !(c.descent && c.descent.rank === 0) && !tabRank0 && !viaPr, viaTab = !(c.descent && c.descent.rank === 0) && tabRank0;
+    const rankWhy = viaPr ? `For its minimal Weierstrass model (see the elliptic-curve card) ${erRankTex(prm)}` : viaDb ? `Its minimal Weierstrass model is the curve ${db.label} of ${ecSrc()}, where its rank is 0, marked proven there (cited, not rechecked by the Analyzer)` : viaTab ? `Its Weierstrass model is isomorphic over $\\mathbb{Q}$ to the Mordell curve $y^2 = x^3 ${mtK < 0n ? '-' : '+'} ${mtK < 0n ? -mtK : mtK}$ (it has $j = 0$)${mtIsoText(mtL)} (Mordell–Weil bases by mwrank)` : 'A 2-isogeny descent (see the elliptic-curve card) proves its rank is 0';
     const ptsTex = pts.map(q => '$(' + q.join(', ') + ')$').join(', ');
     const head = `The equation is a homogeneous cubic in three variables and the projective curve it defines is smooth with a rational point, so it is an elliptic curve. ${rankWhy}, so every rational point has finite order: up to sign, the curve has exactly ${pts.length} rational point${pts.length === 1 ? '' : 's'}: ${ptsTex} (torsion group $${c.tors.struct.replace(/×/g, '\\times').replace(/Z\//g, '\\mathbb{Z}/')}$, found by Nagell–Lutz). Every integer solution is an integer multiple of one of them.`;
-    const base = { final: true, descent: !viaTab && !viaDb, src: viaDb ? 'curve database' : viaTab ? 'Sage table' : undefined };
+    const base = Object.assign({ final: true, descent: !viaTab && !viaDb && !viaPr, src: viaDb ? 'curve database' : viaTab ? 'Sage table' : undefined }, viaPr ? erBase(prm) : {});
     const zero = P.vars.map(() => '0');
     if (S.cons.primitive) {
       const sols = []; for (const q of pts) for (const v of [q, neg(q)]) if (ok(v) && !sols.some(w => w.join() === v.join())) sols.push(v);
@@ -11605,6 +12007,31 @@ function cubicApply(P) { // verdicts and extra solutions from the group law
       } else { c.db.conflict = 'a solution the Analyzer found is missing from the database\'s list of integral points'; console.warn('curve database: integral points disagree'); }
     }
   }
+  if (!c.rankLB && prRank0 && c.tors && c.tors.pts && !c.homog) { // rank 0 by PARI/GP at run time: every rational point is torsion
+    const C = S.res.complete || (S.res.complete = {}); if (C.final || C.verdict) return;
+    const pts = [c.O.user, ...c.tors.pts.map(t => t.user)].filter(Boolean); const sols = pts.filter(ok);
+    const what = P.domain === 'Q' ? 'rational' : 'integer';
+    Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols }, erBase(prm), {
+      vtext: sols.length ? `Complete: ${sols.length} ${what} solution${sols.length === 1 ? '' : 's'}.` : `No ${what} solutions${anyCons ? ' meeting the constraints' : ''}.`,
+      cert: `The curve is a smooth cubic with a rational point, so it is an elliptic curve. For its minimal Weierstrass model (see the elliptic-curve card) ${erRankTex(prm)}. So every rational point has finite order: the rational points are the ${c.tors.pts.length + 1} torsion points (torsion group $${c.tors.struct.replace(/×/g, '\\times').replace(/Z\//g, '\\mathbb{Z}/')}$, found by Nagell–Lutz), ${pts.length} of them affine. ${P.domain === 'Z' ? 'The integer solutions are those with integer coordinates' : 'They are the solutions'}${anyCons ? ' meeting the constraints' : ''}.` });
+    return;
+  }
+  if (pr && prm.ints && prm.st === 2 && prm.lo === prm.hi && pr.intOk && pr.intMap && P.domain === 'Z' && !c.homog) { // integer solutions from all integral points of the model (elliptic logarithms, PARI/GP at run time)
+    const C = S.res.complete || (S.res.complete = {});
+    if (!(C.final || C.verdict)) {
+      const list = pr.intpts.filter(q => q.integral).map(q => q.user); const inList = v => list.some(w => w.join() === v.join());
+      const seen = [...c.points.map(q => q.user), ...c.gens.filter(g => g.integral).map(g => g.user), ...((S.res.search && S.res.search.solutions) || []), ...allSolutions().map(s2 => s2.vals)].filter(v => v && v.every(x => !String(x).includes('/')) && v.length === P.vars.length);
+      const P0 = Object.assign({}, P, { constraints: {}, exclusions: [] });
+      if (seen.every(v => { try { return !DE.verify(P0, rationalTuple(v.map(String))).ok || inList(v.map(String)); } catch (e) { return false; } })) { // a solution found here but missing there would mean the two disagree: then claim nothing
+        const sols = list.filter(ok); const xs = [...new Set(pr.intpts.map(q => q.min[0]))];
+        const same = c.mapTex && c.mapTex.join() === 'X = x,Y = y';
+        Object.assign(C, { final: true, verdict: sols.length ? 'complete' : 'none', solutions: sols }, erBase(prm), {
+          vtext: sols.length ? `Complete: ${sols.length} integer solution${sols.length === 1 ? '' : 's'}.` : `No integer solutions${anyCons ? ' meeting the constraints' : ''}.`,
+          cert: `The curve is a smooth cubic with a rational point, so it is an elliptic curve, and ${same ? 'the equation is already its minimal Weierstrass model' : `the change of coordinates to its minimal Weierstrass model ($${(c.mapTex || []).join(',\\ ')}$) has integer coefficients, so every integer solution gives a point of the model with integer coordinates`}. For that model ${erRankTex(prm)}${prm.hi ? `; the ${prm.hi === 1 ? 'point generates' : 'points generate'} the group modulo torsion (a lower bound for the height of a point of infinite order bounds the index, and the group is saturated up to that bound)` : ''}. Then the Analyzer computed every point of the model with integer coordinates${prm.hi ? ' by the method of elliptic logarithms (David\'s lower bound for linear forms in elliptic logarithms bounds the coefficients of an integral point on the generators, lattice reduction brings the bound down, and the small combinations are checked one by one; Stroeker–Tzanakis, Gebel–Pethő–Zimmer)' : ' (with rank 0 they are among the torsion points)'}: ${pr.intpts.length} point${pr.intpts.length === 1 ? '' : 's'}${xs.length ? `, with $X \\in \\{${xs.slice(0, 40).join(', ')}${xs.length > 40 ? ', \\ldots' : ''}\\}$` : ''}. Each was carried back to the equation and verified${anyCons ? ', keeping those that meet the constraints' : ''}.` });
+        return;
+      } else { pr.conflict = 'a solution the Analyzer found is missing from the list of integral points'; console.error('elliptic rank: integral points disagree'); }
+    }
+  }
   if (!c.rankLB) return;
   const infinite = P.domain === 'Q' || c.homog;
   // with constraints: a found point meeting their strict (open) form has a neighbourhood of rational points meeting them
@@ -11660,6 +12087,13 @@ function cubicCard() {
   const db = c.db || null, dbu = ecUsable(c), ec = S.ec || null;
   h += `<p>${T('\\Delta = ' + c.min.discTex)}, ${T('j = ' + fracTex(c.min.j))}.${db ? '' : ec && (ec.status === 'pending' || ec.busy) ? ' Looking the curve up…' : ec && ec.status === 'miss' ? (c.min.cond ? ` The conductor is ${T(c.min.cond)}${c.min.condPrime ? ', a prime' : ''} (${T('\\Delta')} is squarefree, so the conductor is ${T('|\\Delta|')}), beyond the Analyzer's copy of Cremona's tables, which holds every curve of conductor below ${ec.below}.` : ` Not among the curves of conductor below ${ec.below} (the Analyzer's copy of Cremona's tables holds all of those), so its conductor is at least ${ec.below}.`) + (ec.more ? ` It is not among the LMFDB's further curves either (the Analyzer's copy of those: prime conductors up to 300 million, and conductors divisible only by 2, 3, 5, 7). <a href="${lm}" target="_blank" rel="noopener">Search the LMFDB for this model</a> to see whether it has been added since.` : ` The LMFDB goes further for some curves (${c.min.condPrime ? 'it lists the curves of prime conductor up to 300 million, so this one should be there' : 'prime conductors up to 300 million, and conductors divisible only by 2, 3, 5, 7'}), but it cannot be read from another site: <a href="${lm}" target="_blank" rel="noopener">open this curve in the LMFDB</a> (the link searches for exactly this model).`) : ` <a href="${lm}" target="_blank" rel="noopener">Look it up in the LMFDB</a> (conductor, rank, generators).`}</p>`;
   if (db) h += ecBlock(c, db, dbu);
+  const pru = erUsable(c), prm = pru && pru.meta, er = S.er || null;
+  if (pru) { const gl = pru.gens.filter(g => g.min).map(g => T(`(${g.min.map(fracTex).join(', ')})` + (g.user ? ` \\mapsto ${DE.solTex(g.user)}` : '')));
+    h += `<p><b>Rank, computed by the Analyzer</b> (PARI/GP on your device${er && er.ms ? ', ' + (er.ms < 950 ? Math.round(er.ms) + ' ms' : (er.ms / 1000).toFixed(1) + ' s') : ''}): ${prm.lo === prm.hi ? `${prm.hi}. ${prm.lf ? richInline(erNotes(prm)) + '.' : prm.hi ? `A 2-descent with the Cassels pairing (ellrank) proves that the rank is at most ${prm.hi}, and ${prm.hi === 1 ? 'the point below has' : `the ${prm.hi} independent points below show it is at least ${prm.hi}; they have`} infinite order.` : 'A 2-descent with the Cassels pairing (ellrank) proves it, so every rational point is a torsion point.'}` : `not determined: between ${prm.lo} and ${prm.hi}. The 2-descent leaves room for ${prm.hi - prm.lo} more independent point${prm.hi - prm.lo === 1 ? '' : 's'}, which were not found (they may be large, or the Tate–Shafarevich group may account for the difference).`}</p>`;
+    if (gl.length) h += `<p>${prm.basis ? `A basis of the group modulo torsion (proven: the index of the subgroup these points generate is bounded through a lower bound for the height of a point of infinite order, and the group was saturated up to that bound)` : prm.lo === prm.hi ? 'Independent points of infinite order (generating a subgroup of finite index, saturated at 2 and 3)' : 'Independent points of infinite order found'}, on the model and on the equation: ${gl.join(', ')}.</p>`;
+    if (prm.ints) h += `<p>${richInline(`Points of the model with integer coordinates, all of them (${prm.hi ? 'elliptic logarithms' : 'torsion points'}): ${pru.intpts.length ? '$X \\in \\{' + [...new Set(pru.intpts.map(q => q.min[0]))].slice(0, 60).join(', ') + '\\}$' : 'none'}.${pru.intMap ? '' : ' The change of coordinates from the equation has denominators, so these do not bound its integer solutions.'}`)}</p>`;
+  } else if (c.pr && c.pr.conflict) h += `<p class="note">PARI/GP's computation and the Analyzer's own disagree (${esc(c.pr.conflict)}), so nothing is claimed from it.</p>`;
+  else if (er && er.state === 'timeout') h += `<p class="note">PARI/GP did not finish computing the rank within the ${rtSec(er.budget)} allowed, so nothing is claimed from it.</p>`;
   if (c.tors) { const t = c.tors; const ps = t.primes.slice(0, 6).join(', ');
     h += `<p><b>Torsion:</b> ${t.struct === 'trivial' ? 'trivial' : T(t.struct.replace(/Z\//g, '\\mathbb{Z}/').replace('×', '\\times'))}. ${t.pts === null ? `Its order divides ${t.bound} (the gcd of ${T('\\#E(\\mathbb{F}_p)')} for ${T(`p = ${ps}, \\ldots`)}).` : t.bound === '1' ? `The counts ${T('\\#E(\\mathbb{F}_p)')} for ${T(`p = ${ps}, \\ldots`)} have gcd 1, and the torsion injects into each.` : `The counts ${T('\\#E(\\mathbb{F}_p)')} for ${T(`p = ${ps}, \\ldots`)} have gcd ${t.bound}; by Nagell–Lutz a torsion point has integer coordinates on the short model with ${T('y = 0')} or ${T('y^2')} dividing the discriminant, and checking all of those leaves ${t.pts.length ? t.pts.length + ' point' + (t.pts.length > 1 ? 's' : '') + ' besides O' + (t.pts.some(q => q.user) ? ': ' + t.pts.filter(q => q.user).map(q => T(DE.solTex(q.user))).join(', ') : '') : 'none besides O'}.`}</p>`; }
   if (others.length) {
@@ -11674,17 +12108,21 @@ function cubicCard() {
     if (P.domain === 'Z' && !c.homog) h += `<p class="note">Integer solutions: finitely many (Siegel). ${S.res.complete && S.res.complete.final && S.res.complete.src === 'curve database' ? 'The list above is complete: see the certificate under the verdict.' : S.res.complete && S.res.complete.slices ? 'The list above is complete: see the certificate under the verdict (slicing along the asymptote).' : dbu.intMap ? 'Every integer solution is one of the database\'s integral points, carried back to the equation.' : 'The database\'s integral points are those of the minimal model; the change of coordinates from this equation has denominators, so they do not bound its integer solutions.'}</p>`;
   } else if (dbu && dbu.rank === 0 && !(c.descent && c.descent.rank === 0)) {
     h += `<p><b>Rank:</b> 0, from the database (cited): every rational point is a torsion point.</p>`;
+  } else if (pru && prm.lo === prm.hi && c.rankLB) {
+    const big = c.gens.filter(g => g.digits >= 6 && !g.how.startsWith('-')).sort((a, b) => b.digits - a.digits).slice(0, 1);
+    if (big.length) h += `<p>Combinations reach points no search would find, for example ${big.map(g => `${T(g.how.replace(/^\+/, ''))} with ${g.digits}-digit coordinates`).join(' and ')}${P.domain === 'Q' || c.homog ? '; the solutions list shows the small ones' : ''}.</p>`;
+    if (P.domain === 'Z' && !c.homog) h += `<p class="note">Integer solutions: finitely many (Siegel). ${S.res.complete && S.res.complete.final && S.res.complete.er ? 'The list in the Answer is complete: see the argument.' : pru.intMap ? '' : 'Integral points of the cubic are not integral points of the Weierstrass model (the map has denominators), so the model\'s integral points do not settle it.'}</p>`;
   } else if (c.rankLB) {
     h += `<p><b>Rank:</b> at least 1 (proven: ${T(c.points.find(q => q.label).label)} has infinite order). ` + (r === 1 ? `Every other point found is an exact multiple of ${T('P')}${c.points.some(q => q.rel && q.rel.includes('T')) ? ' (up to torsion)' : ''}, which is what rank 1 looks like; ${T('\\hat{h}(P) \\approx ' + hs[0])}.`
       : `${T(c.points.filter(q => q.label).map(q => q.label).join(', '))} look independent: their canonical height pairing has determinant (regulator) ${T('\\approx ' + (c.regulator * Math.pow(2 / 3, r)).toFixed(4))}, far from 0 (heights ${hs.join(', ')}), so the rank is apparently at least ${r}.`) + ` This is an estimate from the points in hand: the rank can be larger (independent points may lie beyond the search), and an upper bound needs a 2-descent (${T('\\texttt{E.rank()}')} in Sage, below).</p>`;
     const big = c.gens.filter(g => g.digits >= 6 && !g.how.startsWith('-')).sort((a, b) => b.digits - a.digits).slice(0, 1);
     if (big.length) h += `<p>Combinations reach points no search would find, for example ${big.map(g => `${T(g.how.replace(/^\+/, ''))} with ${g.digits}-digit coordinates`).join(' and ')}${P.domain === 'Q' || c.homog ? '; the solutions list shows the small ones' : ''}.</p>`;
     if (P.domain === 'Z' && !c.homog) { const ig = c.gens.filter(g => g.integral); h += `<p class="note">Integer solutions: finitely many (Siegel). ${ig.length ? `Integral combinations: ${ig.slice(0, 6).map(g => T(DE.solTex(g.user)) + ' = ' + T(g.how)).join(', ')}.` : ''} ${S.res.complete && S.res.complete.slices ? 'The list above is complete: see the certificate under the verdict (slicing along the asymptote).' : (c.mapTex && c.mapTex.join() === 'X = x,Y = y' ? 'Proving the list complete needs every integral point of the curve, which the Analyzer did not compute here.' : 'Proving the list complete needs more: integral points of the cubic are not integral points of the Weierstrass model (the map has denominators), so Sage’s E.integral_points() does not settle it.')}</p>`; }
-  } else if (others.length && !(c.descent && c.descent.rank === 0) && !(dbu && dbu.rank > 0)) h += `<p><b>Rank:</b> every point found has finite order. That does not show the rank is 0: generators can be large (on ${T('x^3 + y^3 = 6')} the smallest is ${T('(\\tfrac{17}{21}, \\tfrac{37}{21})')}). A descent decides it (Sage code below).</p>`;
+  } else if (others.length && !(c.descent && c.descent.rank === 0) && !(dbu && dbu.rank > 0) && !(pru && prm.lo === prm.hi)) h += `<p><b>Rank:</b> every point found has finite order. That does not show the rank is 0: generators can be large (on ${T('x^3 + y^3 = 6')} the smallest is ${T('(\\tfrac{17}{21}, \\tfrac{37}{21})')}). A descent decides it (Sage code below).</p>`;
   const dsc = c.descent && c.descent.rank != null ? c.descent : null;
   if (dsc) h += descentTex(dsc);
   else if (c.descent && c.descent.undecided) h += `<p class="note">A 2-isogeny descent was tried (the curve has a point of order 2) but did not settle the rank: for ${T('d = ' + c.descent.undecided)} the quartic ${T('N^2 = dM^4 + \\dots')} has neither a small point nor a local obstruction (an element of the Selmer group that may come from Sha). Sage's ${T('\\texttt{E.rank()}')} below goes further.</p>`;
-  return `<div class="card" data-x="elliptic"><h4>Elliptic curve ${dsc ? badge(dsc.rank ? 'infinite' : 'complete', `rank ${dsc.rank}`) : dbu ? badge(dbu.rank ? 'infinite' : 'complete', `rank ${dbu.rank} (cited)`) : c.rankLB ? `<span class="badge infinite">rank ${tex('\\ge ' + (r > 1 ? r : 1))}${r > 1 ? '?' : ''}</span>` : badge('partial', 'elliptic curve')}</h4>${h}<ul class="refs">${['silverman', 'mazur77', 'cremona', 'lmfdb'].map(refItem).join('')}</ul></div>`;
+  return `<div class="card" data-x="elliptic"><h4>Elliptic curve ${dsc ? badge(dsc.rank ? 'infinite' : 'complete', `rank ${dsc.rank}`) : dbu ? badge(dbu.rank ? 'infinite' : 'complete', `rank ${dbu.rank} (cited)`) : pru && prm.lo === prm.hi ? badge(prm.hi ? 'infinite' : 'complete', `rank ${prm.hi}`) : c.rankLB ? `<span class="badge infinite">rank ${tex('\\ge ' + (r > 1 ? r : 1))}${r > 1 ? '?' : ''}</span>` : badge('partial', 'elliptic curve')}</h4>${h}<ul class="refs">${['silverman', 'mazur77', 'cremona', 'lmfdb'].map(refItem).join('')}</ul></div>`;
 }
 // what is known about this very equation (a split into cases, a famous equation), as cards for How it was obtained
 function eqCards() {
@@ -11711,6 +12149,7 @@ function renderChecks() {
   { const rc = ruleCard(); if (rc) items.push(rc); }
   { const tc = rtCard(); if (tc) items.push(tc); }
   { const nc = nfCard(); if (nc) items.push(nc); }
+  { const vc = cvCard(); if (vc) items.push(vc); }
   { let fc = ''; try { fc = fibCard(); } catch (e) { console.warn('fibration card', e); } if (fc) items.push(fc); }
   if (r.bqTimeout) items.push(`<div class="card"><h4>Exact solver: out of time ${badge('partial', S.searchSec + ' s')}</h4><p>This equation has a complete method, but it stopped after ${S.searchSec} seconds while computing ${esc(r.bqTimeout)}. ${S.searchSec < 60 ? 'More time is offered under What you can do next.' : 'Larger time limits are not offered; the search still looks for solutions.'}</p></div>`);
   const settled = !!(C && C.final && S.cls.fam.some(f => f.settles)); // a theorem settles it: congruences add nothing
@@ -13088,7 +13527,7 @@ function fmt(v) {
 /* ---------------- 3D view: one equation in three unknowns (or homogeneous in four, chart w = 1) ---------------- */
 const V3 = { on: false, chart: -1, B: 1, mode: '', key: '', rotX: -0.42, rotY: 0.75, dist: 6.9, auto: true, raf: 0, dirty: true, pts: [], hoverI: -1 };
 window.__V3 = V3; // for tests
-window.__dio = { cert: () => !!certFor(S.P), view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), general: () => ((S.res && S.res.complete && S.res.complete.param) || []).map(String), noCite: on => { S.noCite = !!on; }, rtBudget: ms => { S.rtTest = ms || 0; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, examples: () => EXAMPLES.map(x => ({ t: x.t, e: x.e, d: x.d || 'Z', c: Object.keys(x.c || {}).filter(k => x.c[k]), g: x.g })), example: loadExample, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !!S.fibPending || !S.res || !S.res.local || !!(S.ec && (S.ec.status === 'pending' || S.ec.busy)) || MTX.pending > 0 || !!S.rtWait || !!S.nfWait, nf: S.nf ? S.nf.state : null, nfRole: S.nf ? S.nf.role : null, timeout: S.res && S.res.bqTimeout, rt: S.rt ? S.rt.state : null }; } }; // for the benchmark
+window.__dio = { cert: () => !!certFor(S.P), view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), general: () => ((S.res && S.res.complete && S.res.complete.param) || []).map(String), noCite: on => { S.noCite = !!on; }, rtBudget: ms => { S.rtTest = ms || 0; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, examples: () => EXAMPLES.map(x => ({ t: x.t, e: x.e, d: x.d || 'Z', c: Object.keys(x.c || {}).filter(k => x.c[k]), g: x.g })), example: loadExample, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !!S.fibPending || !S.res || !S.res.local || !!(S.ec && (S.ec.status === 'pending' || S.ec.busy)) || MTX.pending > 0 || !!S.rtWait || !!S.nfWait || !!S.cvWait || !!S.erWait || !!S.cnWait, cn: S.cong && S.cong.pari ? S.cong.pari.state : null, er: S.er ? S.er.state : null, cv: S.cv ? S.cv.state : null, cvResult: S.cv ? S.cv.result || null : null, nf: S.nf ? S.nf.state : null, nfRole: S.nf ? S.nf.role : null, timeout: S.res && S.res.bqTimeout, rt: S.rt ? S.rt.state : null }; } }; // for the benchmark
 const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 function loadThree() {
   if (window.THREE) return Promise.resolve(window.THREE);
