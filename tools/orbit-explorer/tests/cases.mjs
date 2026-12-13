@@ -17,6 +17,8 @@
 //             '?' (numerically id), '?' and proved not exactly id
 //   ids      Engine cases: [bool...], ids[k-1] = DynEngine.certifyIterateIdentity proves f^k = id (state 'proved')
 //   refute   Engine cases: 'disproved' | 'unknown', the state DynEngine.refuteCycle returns for the points in unit.n
+//   seq      Engine cases with unit.n a list of point arrays: makeRefuter's answers in order (true: dropped as
+//            proved false), or exactCycle's exact degrees per point (0: not named)
 //   status   {p: 'proved' | 'not certified' | 'provisional' | 'discontinuous'}  certification shown for period p
 //   sharkBest p | null      strongest period with a proved cycle and proved continuity on its span
 //   sharkCond p | null      strongest period that would force others if Sharkovsky's hypotheses hold (not proved)
@@ -565,6 +567,30 @@ export const CASES = [
   { id: 'E-refute-genuine', group: 'Engine', unit: { fn: 'refuteCycle', src: 'if(x == 4/7, 0, min(2x, 2 - 2x))', n: [0.2222222222222222, 0.4444444444444444, 0.8888888888888888] },
     math: 'The 3-cycle 2/9, 4/9, 8/9 of the same map is genuine, so refuteCycle must not disprove it.',
     basis: 'proved', expect: { refute: 'unknown' } },
+  // the audit of 2026-12-13 (two integration defects; the core proofs were right)
+  { id: 'memo-false-then-genuine-2cycle', group: '[a,b]', input: I('if(x == 4/3, 0, if(x == 40000000003/30000000000, 3, if(x == 3, 40000000003/30000000000, if(x < 2, 2x, 4 - x))))', 0, 4, 6),
+    math: 'Audit, 2026-12-13. Off three points this is 2x (x < 2), 4 - x (x >= 2), with fixed points 0, 2 and the 2-cycle 4/3, 8/3. f(4/3) = 0 destroys that 2-cycle; a = 4/3 + 10^-10 and 3 are sent to each other, a genuine 2-cycle. The search meets the false cycle first and the genuine one next; the old refutation cache keyed both by their least point rounded to 9 digits (1.33333333), reused the first proof and dropped the genuine cycle. Periods 3 to 6 are those of the tent-like map, untouched.',
+    basis: 'proved', diagram: 'the 2-cycle a, 3 and the fixed points 0, 2',
+    expect: { cycles: { 1: 2, 2: 1 }, has: { 1: [[0], [2]], 2: [[40000000003 / 30000000000, 3]] }, cont: 'disproved' } },
+  { id: 'E-memo-false-then-genuine', group: 'Engine', unit: { fn: 'makeRefuter', src: 'if(x == 4/3, 0, if(x == 40000000003/30000000000, 3, if(x == 3, 40000000003/30000000000, if(x < 2, 2x, 4 - x))))', n: [[4 / 3, 8 / 3], [40000000003 / 30000000000, 3], [8 / 3, 4 / 3], [3, 40000000003 / 30000000000]] },
+    math: 'The same two candidates through one refutation callback, with a rotation of each: the false cycle 4/3, 8/3 is dropped (its proof is near 8/3, since a genuine periodic point lies 10^-10 from 4/3), the genuine cycle a, 3 is kept, in either order.',
+    basis: 'proved', diagram: '–', expect: { seq: [true, false, true, false] } },
+  { id: 'remote-exact-label', group: 'R', input: R('x + ((x - 1)^2 + 1/10^18)(x^3 - 2)', 0, 2, 1),
+    math: 'Audit, 2026-12-13. f(x) - x = ((x - 1)^2 + 10^-18)(x^3 - 2), so the only real fixed point is the cube root of 2, repelling (f\' = 1.3217...). Near 1 the search sees a false, nearly tangent fixed point; Newton from 1 jumps to 4/3 and on to the cube root of 2, and its card showed x^3 - 2 with the multiplier 1 of the point 1. The point near 1 must get no exact value.',
+    basis: 'proved', diagram: 'the cube root of 2, named exactly; the point near 1 unnamed',
+    expect: { exDeg: { 1: [0, 3] }, kinds: { 1: ['neutral', 'repelling'] } } },
+  { id: 'E-remote-exact-label', group: 'Engine', unit: { fn: 'exactCycle', src: 'x + ((x - 1)^2 + 1/10^18)(x^3 - 2)', n: [[1], [1.2599210498948732]] },
+    math: 'makeExact(f).cycle names a point only by a root near it: nothing for 1, x^3 - 2 for the cube root of 2.',
+    basis: 'proved', diagram: '–', expect: { seq: [[0], [3]] } },
+  { id: 'E-remote-exact-label-quadratic', group: 'Engine', unit: { fn: 'exactCycle', src: 'x + ((x - 1)^2 + 1/10^18)(x^2 - 2)', n: [[1], [1.4142135623730951]] },
+    math: 'The same with x^2 - 2: the point 1 got the label sqrt 2 before the fix.',
+    basis: 'proved', diagram: '–', expect: { seq: [[0], [2]] } },
+  { id: 'E-remote-exact-label-rational', group: 'Engine', unit: { fn: 'exactCycle', src: 'x + ((x - 1)^2 + 1/10^18)(x - 2)', n: [[1], [2]] },
+    math: 'The same with x - 2: the point 1 got the label 2 before the fix.',
+    basis: 'proved', diagram: '–', expect: { seq: [[0], [1]] } },
+  { id: 'E-cycle-order-checked', group: 'Engine', unit: { fn: 'exactCycle', src: 'x^2 - 2', n: [[1.2469796037174672, -0.4450418679126287, -1.8019377358048383], [1.2469796037174672, 1.2469796037174672, 1.2469796037174672], [1.2469796037174672, -1.8019377358048383, -0.4450418679126288], [1.2469796037174672, 1.532088886237956, 0.34729635533386083]] },
+    math: 'x^2 - 2 doubles angles: 2cos(2π/7) → 2cos(4π/7) → 2cos(8π/7) is a 3-cycle (cubic x^3 + x^2 - 2x - 1). The same point three times, the cycle in the wrong order, and points of the m = 7 and m = 9 cycles mixed are not orbits and must not be named point by point.',
+    basis: 'proved', diagram: '–', expect: { seq: [[3, 3, 3], [0, 0, 0], [0, 0, 0], [0, 0, 0]] } },
   { id: 'E-sqrt0-constant', group: 'Engine', unit: { fn: 'certifyIterateIdentity', src: '1/(sqrt(2) - sqrt(0)*x)', n: 8 },
     math: 'Dot, 2026-12-08: f = 1/(sqrt 2 - sqrt 0 x) = 1/sqrt 2 is constant, so no iterate is the identity. Before the fix, sqrt(0) came out as 1 and f^4 = id was "proved".',
     basis: 'proved', diagram: '–',

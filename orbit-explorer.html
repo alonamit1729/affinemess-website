@@ -2221,6 +2221,31 @@ function refuteCycle(ast, Pq, pts, opt) {
     return { state: 'unknown', reason: why };
   }));
 }
+/* the refutation callback of the numerical search: true only for a candidate cycle (pts) proved not to be one.
+   The search meets the same false cycle many times (every phase, every multiple of its period), so a proof is
+   reused, but only within its scope: refuteCycle proves that f^n(x) = x has no solution in the exact interval
+   near around one phase; a later candidate of the same length is dropped without a new proof only when one of its
+   points lies in the middle half of such an interval (then no such solution is within 2^-21 of it, far beyond
+   any merging tolerance). A cheap rounded key is used only for "not refuted" answers, which are always safe.
+   count() is the number of separate exact exclusions. Stops trying after ms (later candidates are kept). */
+function makeRefuter(ast, Pq, opt) {
+  opt = opt || {};
+  const t0 = Date.now(), ms = opt.ms || 3000, proofs = [], kept = new Set();
+  const refute = pts => {
+    const n = pts.length, xs = pts.map(dblToQ);
+    if (xs.some(x => !x)) return false;
+    for (const w of proofs) if (w.n === n && xs.some(x => Q.cmp(w.lo, x) <= 0 && Q.cmp(x, w.hi) <= 0)) return true;
+    const key = n + ':' + pts.map(x => x.toPrecision(12)).sort().join(',');
+    if (kept.has(key) || Date.now() - t0 > ms) return false;
+    const r = refuteCycle(ast, Pq, pts);
+    if (r.state !== 'disproved') { kept.add(key); return false; }
+    const [a, b] = r.near, q = Q.div(Q.sub(b, a), Q.int(4));
+    proofs.push({ n, lo: Q.add(a, q), hi: Q.sub(b, q) });
+    return true;
+  };
+  refute.count = () => proofs.length;
+  return refute;
+}
 function refuteAt(ast, x0, n) {
   try {
     const c0 = dblToQ(x0);
@@ -3699,16 +3724,28 @@ function certifyCycleAlgebraic(ast, Pq, pts, opt) {
   }));
 }
 /* exact objects for a cycle of f (coefficients c) near the points X (fixed point, or null), by factoring Phi_n:
-   each point gets its minimal polynomial and an isolating interval. null if out of reach. */
+   each point gets its minimal polynomial and an isolating interval. null if out of reach, or if the roots found
+   are not one orbit in the order of pts (f of each root must be the next one: an exact image for rationals, else
+   an interval image inside the next isolating interval, which holds exactly one root of Phi_n). */
 function algebraicCycleObjects(c, X, pts, maxDeg) {
   const A = ALG(), n = pts.length;
   if (!A || Math.pow(c.length - 1, n) > maxDeg) return null;
+  const d = c.length - 1;
+  const fQ = x => { let y = c[d]; for (let k = d - 1; k >= 0; k--) y = Q.add(Q.mul(y, x), c[k]); return y; };
+  const fIv = (lo, hi) => {   // naive interval Horner over Q: an enclosure of f([lo, hi])
+    let l = c[d], h = c[d];
+    for (let k = d - 1; k >= 0; k--) {
+      const t = [Q.mul(l, lo), Q.mul(l, hi), Q.mul(h, lo), Q.mul(h, hi)];
+      l = Q.add(t.reduce(qmin), c[k]); h = Q.add(t.reduce(qmax), c[k]);
+    }
+    return [l, h];
+  };
   try {
     return A.withLimits({ timeMs: 600 }, () => {
       const P = leastPeriodPoly(c, n, maxDeg);
       if (!P || P.length < 2) return null;
       const facs = A.factor(P).factors.map(F => ({ f: F.f, seq: F.f.length > 2 ? A.sturmSeq(F.f) : null }));
-      return pts.map((x, i) => {
+      const raw = pts.map((x, i) => {
         const xq = X[i] != null ? Q.make(X[i], XONE) : dblToQ(x);
         if (!xq) return null;
         const scale = Q.make(1n << BigInt(Math.ceil(Math.log2(1 + Math.abs(x)))), 1n);
@@ -3723,20 +3760,33 @@ function algebraicCycleObjects(c, X, pts, maxDeg) {
           }
           if (hits.length !== 1 || !hits[0]) continue;
           const h = hits[0], f = h.F.f, deg = f.length - 1;
-          if (deg === 1) return { deg: 1, q: h.r, X: fxQ(h.r) };
+          if (deg === 1) return { r: h.r, a, b, o: { deg: 1, q: h.r, X: fxQ(h.r) } };
           const [lo, hi] = refineRoot(f, h.a, h.b, XP + 8), Xv = fxQ(lo);
           if (deg === 2) {
             const B = Q.make(f[1], f[2]), C = Q.make(f[0], f[2]);
-            return { deg: 2, B, C, X: Xv, sign: Xv > fxQ(Q.div(B, Q.int(-2))) ? 1 : -1 };
+            return { a, b, lo, hi, o: { deg: 2, B, C, X: Xv, sign: Xv > fxQ(Q.div(B, Q.int(-2))) ? 1 : -1 } };
           }
-          return { deg, f, lo, hi, X: Xv, alg: true };
+          return { a, b, lo, hi, o: { deg, f, lo, hi, X: Xv, alg: true } };
         }
         return null;
       });
+      if (!raw.every(Boolean)) return raw.map(v => v && v.o);
+      // one orbit, in this order: f(root i) is root i+1 (roots of Phi_n have least period n, so they are distinct)
+      for (let i = 0; i < n; i++) {
+        const u = raw[i], v = raw[(i + 1) % n];
+        if (u.r) { if (!v.r || Q.cmp(fQ(u.r), v.r) !== 0) return null; continue; }
+        if (v.r) return null;
+        const [l, h] = fIv(u.lo, u.hi);
+        if (!(Q.cmp(v.a, l) < 0 && Q.cmp(h, v.b) < 0)) return null;
+      }
+      return raw.map(v => v.o);
     });
   } catch (e) { if (e instanceof A.LimitError) return null; throw e; }
 }
 const fxQ = q => (q.n << XPb) / q.d;
+// how far an exact value may sit from the numerical point it names: the widest isolating radius of
+// algebraicCycleObjects (2^-12 times the binary scale of x)
+const exRadius = x => Math.pow(2, Math.ceil(Math.log2(1 + Math.abs(x))) - 12);
 const fxMul = (a, b) => (a * b) >> XPb;
 function fxNum(x) {
   if (!isFinite(x)) return null;
@@ -3880,7 +3930,10 @@ function makeExact(c) {
   /* a cycle given by floating-point points; returns one exact object per point */
   function cycle(pts, maxDeg) {   // maxDeg: factor f^n(x) - x over Q only up to this degree (default 16)
     const n = pts.length;
-    const Xs = pts.map(x => newton(x, cycF(n)));
+    // Newton may leave the node for a remote root (a false numerical cycle near a tangency): keep only a refined
+    // point within half the widest isolating radius algebraicCycleObjects uses, and name nothing that is farther
+    const Xs = pts.map(x => { const X = newton(x, cycF(n)); return X != null && Math.abs(fxToNum(X) - x) <= exRadius(x) / 2 ? X : null; });
+    const tied = out => out.every((o, i) => o && o.X != null && Math.abs(fxToNum(o.X) - pts[i]) <= exRadius(pts[i]));
     // rational?
     let q = null;
     if (Xs[0] != null) q = ratGuess(Xs[0], 120);
@@ -3899,14 +3952,16 @@ function makeExact(c) {
       } catch (e) { /* fall through */ }
     }
     // degree 3 and up (and anything the guesses miss): factor the least-period polynomial over Q
-    const alg = () => { const r = algebraicCycleObjects(c, Xs, pts, maxDeg || 16); return r && r.every(Boolean) ? r : null; };
+    const alg = () => { const r = algebraicCycleObjects(c, Xs, pts, maxDeg || 16); return r && r.every(Boolean) && tied(r) ? r : null; };
     if (Xs[0] == null) return alg() || pts.map(() => unknown(null));
     const K = quadGuess(Xs[0]);
     if (K) {
       try {
-        const out = []; let e = [Q.ZERO, Q.ONE];
-        for (let i = 0; i < n; i++) { out.push(elemObj(e, K, Xs[0])); e = fK(e, K); if (tooBig(e[0]) || tooBig(e[1])) throw 0; }
-        if (qeq(e[0], Q.ZERO) && qeq(e[1], Q.ONE)) {
+        const out = [], es = []; let e = [Q.ZERO, Q.ONE];
+        for (let i = 0; i < n; i++) { es.push(e); out.push(elemObj(e, K, Xs[0])); e = fK(e, K); if (tooBig(e[0]) || tooBig(e[1])) throw 0; }
+        // least period n: back at t after n steps and never before (distinct elements of Q(t))
+        const distinct = es.every((u, i) => es.slice(0, i).every(v => !(qeq(u[0], v[0]) && qeq(u[1], v[1]))));
+        if (distinct && qeq(e[0], Q.ZERO) && qeq(e[1], Q.ONE)) {
           // the floating-point order of pts must match
           if (out.every((o, i) => Math.abs(fxToNum(o.X) - pts[i]) < 1e-6 * (1 + Math.abs(pts[i])))) return out;
         }
@@ -3934,12 +3989,13 @@ function makeExact(c) {
       const g = ratGuessNum(y);
       try { if (g && qeq(fQ(g), parent.q)) return { deg: 1, q: g, X: fxQ(g) }; } catch (e) { /* too big */ }
     }
-    const Y = newton(y, preF(parent.X));
+    let Y = newton(y, preF(parent.X));
+    if (Y != null && Math.abs(fxToNum(Y) - y) > exRadius(y) / 2) Y = null;   // Newton left for another preimage
     if (Y == null) return unknown(null);
     if (parent.deg === 0 || parent.deg > 2) return unknown(Y);     // deg Q(y) >= deg Q(f(y))
     if (parent.deg === 1) {
       const q = ratGuess(Y, 120);
-      if (q && qeq(fQ(q), parent.q)) return { deg: 1, q, X: fxQ(q) };
+      if (q && qeq(fQ(q), parent.q) && Math.abs(Q.toNumber(q) - y) <= exRadius(y)) return { deg: 1, q, X: fxQ(q) };
     }
     const K = quadGuess(Y);
     if (K) {
@@ -4051,7 +4107,7 @@ G.DynEngine = {
   compileReal, compileComplex, compileExact, HC, Q, parseParamValue,
   sharkKey, sharkCmp, sharkForces, sharkDescribe, sharkSilent, v2,
   continuityOn: scanForDiscontinuities, scanForDiscontinuities, findRealCycles, sharkovskyAnalysis: numericalSharkovsky, numericalSharkovsky,
-  certifyContinuity, certifyMapsInto, certifyCycle, refuteCycle, mayHaveSpecialPoints, certifyIterateIdentity, certifiedSharkovsky, dblToQ, ratNear,
+  certifyContinuity, certifyMapsInto, certifyCycle, refuteCycle, makeRefuter, mayHaveSpecialPoints, certifyIterateIdentity, certifiedSharkovsky, dblToQ, ratNear,
   mobius, exactPeriodCount, findComplexCycles,
   makeZMap, makeZnMap, makeQMap, rationalStarts, analyzeDiscrete, escapeProof, buildDisplayGraph, layoutGraph, divisors
 };
@@ -5033,16 +5089,7 @@ async function computeReal(Pf, tick, Pq) {
   // a numerical cycle at a point where f is redefined or undefined (if(x == c, ...), a hole) is only the root of
   // the formula around it: drop the ones that exact piecewise analysis proves are not cycles
   let refute = null;
-  if (E.mayHaveSpecialPoints(ast)) {
-    const t0 = Date.now(), seen = new Map();
-    refute = pts => {
-      if (Date.now() - t0 > 3000) return false;
-      const key = pts.length + ':' + Math.min(...pts).toPrecision(9);
-      if (!seen.has(key)) seen.set(key, E.refuteCycle(ast, Pq, pts).state === 'disproved');
-      return seen.get(key);
-    };
-    refute.count = () => [...seen.values()].filter(Boolean).length;   // distinct cycles, not each root of each f^n
-  }
+  if (E.mayHaveSpecialPoints(ast)) refute = E.makeRefuter(ast, Pq);   // reuses a proof only within its interval
   const r = await E.findRealCycles(f, { lo, hi, N: S.N, G: S.grid, domain, tick, refute });
   // checks on the interval
   const K = 4000;

@@ -37,6 +37,7 @@ function expText(e) {
     out.push(`Julia: bounded ${b.join(', ') || '–'}; escape ${s.join(', ') || '–'}` + (J.areaFraction ? `; area ${J.areaFraction.join('–')} of the box` : ''));
   }
   if (e.drawn) out.push('diagram draws period ' + e.drawn.join(', '));
+  if (e.seq) out.push('answers ' + JSON.stringify(e.seq) + ', in order');
   if (e.ids) { const k = e.ids.map((b, i) => b ? i + 1 : 0).filter(Boolean); out.push(k.length ? `f^k = id exactly for k = ${k.join(', ')} (k ≤ ${e.ids.length})` : `no f^k = id for k ≤ ${e.ids.length}`); }
   if (e.error) out.push(`refuses: "${e.error}…"`);
   return out.join('; ');
@@ -50,7 +51,7 @@ for (const g of groups) {
   md += `\n## ${g} (${L.length})\n\n| # | case | map | where | expected | basis | diagram |\n|---|---|---|---|---|---|---|\n`;
   L.forEach(c => {
     const exp = expText(c.expect) + (c.gap ? `. Gap: ${expText(c.gap)}` : '') + (c.knownBug ? `. **Known bug:** ${c.knownBug}` : '');
-    md += `| ${CASES.indexOf(c) + 1} | ${c.id} | \`${(c.input || c.unit).src}\` | ${c.unit ? `\`DynEngine.${c.unit.fn}\`, n = ${c.unit.n}` : where(c.input)} | ${exp.replace(/\|/g, '\\|')}<br><sub>${c.math.replace(/\|/g, '\\|')}</sub> | ${c.basis} | ${c.diagram} |\n`;
+    md += `| ${CASES.indexOf(c) + 1} | ${c.id} | \`${(c.input || c.unit).src}\` | ${c.unit ? `\`DynEngine.${c.unit.fn}\`, n = ${JSON.stringify(c.unit.n)}` : where(c.input)} | ${exp.replace(/\|/g, '\\|')}<br><sub>${c.math.replace(/\|/g, '\\|')}</sub> | ${c.basis} | ${c.diagram} |\n`;
   });
 }
 fs.writeFileSync(path.join(here, 'CASES.md'), md);

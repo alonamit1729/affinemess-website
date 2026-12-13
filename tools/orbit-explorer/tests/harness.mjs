@@ -101,7 +101,12 @@ export async function runCase(page, c) {
 export async function runUnit(page, u) {
   return page.evaluate(({ fn, src, n }) => {
     const E = window.DynEngine, t0 = performance.now();
-    const r = E[fn](E.parse(src).ast, {}, n);
+    const ast = E.parse(src).ast;
+    // sequences: makeRefuter answers for the candidate arrays in n, in order (one callback, so its reuse of proofs
+    // is exercised); exactCycle the degrees of makeExact(f).cycle for each array in n (0: not named)
+    if (fn === 'makeRefuter') { const f = E.makeRefuter(ast, {}); return { kind: 'unit', ms: Math.round(performance.now() - t0), seq: n.map(p => f(p)) }; }
+    if (fn === 'exactCycle') { const X = E.makeExact(E.polyQ(ast, {})); return { kind: 'unit', ms: Math.round(performance.now() - t0), seq: n.map(p => X.cycle(p, 64).map(o => o ? o.deg : -1)) }; }
+    const r = E[fn](ast, {}, n);
     return { kind: 'unit', ms: Math.round(performance.now() - t0), state: r.state, ids: r.ids || null, reason: r.reason || null };
   }, u);
 }
