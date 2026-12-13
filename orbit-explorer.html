@@ -2083,6 +2083,18 @@ function orbitExact(ast, q0, n) {
   return orb;
 }
 /* a cycle near the numerical points pts: exact rational orbit, validated bracket, or (f in Q[x]) an algebraic proof */
+/* does the proved orbit (enclosures E[k] of f^k at the root near pts[i0]) pass through the listed points in order?
+   Each E[k] must lie within 1e-6 (relative) of pts[(i0 + k) % n] and strictly nearer to it than to every other
+   listed point, so a cycle proved near one point never vouches for points that are not on it. */
+function orbitMatches(E, pts, i0) {
+  const n = pts.length;
+  return E.length === n && E.every((v, k) => {
+    if (!v.lo || !v.hi) return false;
+    const x = pts[(i0 + k) % n], lo = Q.toNumber(v.lo), hi = Q.toNumber(v.hi);
+    if (!(lo <= hi) || Math.max(lo - x, x - hi, 0) > 1e-6 * (1 + Math.abs(x))) return false;
+    return pts.every((y, i) => i === (i0 + k) % n || (y > x ? hi < (x + y) / 2 : y < x ? lo > (x + y) / 2 : false));
+  });
+}
 function certifyCycle(ast, Pq, pts, opt) {
   const r = certifyCycleBase(ast, Pq, pts, opt);
   if (r.state === 'proved') return r;
@@ -2136,6 +2148,7 @@ function certifyCycleBase(ast, Pq, pts, opt) {
       if (!(sg(Ga) && sg(Gb) && sg(Ga) !== sg(Gb))) { why = 'no certified sign change of $' + (n === 1 ? 'f' : 'f^{' + n + '}') + '(x) - x$'; continue; }
       if (E.some(v => !v.lo || !v.hi)) { why = 'unbounded enclosure'; continue; }
       if (divs.some(d => !(Q.cmp(E[d].hi, a) < 0 || Q.cmp(E[d].lo, b) > 0))) { why = 'could not separate the bracket from points of lower period'; continue; }
+      if (!orbitMatches(E, pts, i0)) { why = 'the proved cycle does not pass through every listed point'; continue; }
       const H = [E.map(v => v.lo).reduce(qmin), E.map(v => v.hi).reduce(qmax)];
       if (!inDom(H[0], H[1])) return { state: 'unknown', reason: 'the orbit enclosure leaves the interval' };
       const cont = certifyContinuity(ast, Pq, H);
@@ -3670,7 +3683,20 @@ function isolateNear(P, seq, x, widths) {
     if (A.zSignAt(P, a) === 0 || A.zSignAt(P, b) === 0) continue;
     const k = A.sturmCount(seq, a, b);
     if (k === 1) return [a, b];
-    if (k > 1) return null;
+    if (k > 1) return shrinkTo1(P, seq, r, scale, sh);
+  }
+  return null;
+}
+/* several roots of P within scale 2^-sh of r (a tightly spaced cycle, or one at a tiny scale): narrow the interval
+   around r until exactly one is left; null if none is (r is not that close to any of them) */
+function shrinkTo1(P, seq, r, scale, sh) {
+  const A = ALG();
+  for (let s2 = sh + 8; s2 <= sh + 240; s2 += 8) {
+    const del = Q.mul(scale, Q.make(1n, 1n << BigInt(s2))), a = Q.sub(r, del), b = Q.add(r, del);
+    if (A.zSignAt(P, a) === 0 || A.zSignAt(P, b) === 0) continue;
+    const k = A.sturmCount(seq, a, b);
+    if (k === 1) return [a, b];
+    if (k === 0) return null;
   }
   return null;
 }
@@ -3700,7 +3726,6 @@ function certifyCycleAlgebraic(ast, Pq, pts, opt) {
     if (!P) return { state: 'unknown', reason: 'degree of $f^{' + n + '}$ too high' };
     if (P.length < 2) return { state: 'unknown', reason: 'no point of least period ' + n + ' exists' };
     const seq = A.sturmSeq(P), dom = opt.domain || null;
-    const close = (v, x) => v.lo && v.hi && Math.abs(Q.toNumber(qmid(v.lo, v.hi)) - x) <= 1e-6 * (1 + Math.abs(x));
     for (let i0 = 0; i0 < n; i0++) {
       const iv = isolateNear(P, seq, pts[i0], [40, 32, 26, 20, 16, 12, 8]);
       if (!iv) continue;
@@ -3712,7 +3737,7 @@ function certifyCycleAlgebraic(ast, Pq, pts, opt) {
       catch (e) { CTX.prec = 0; if (e.unknownProof || e.undefProof) continue; throw e; }
       CTX.prec = 0;
       if (E.some(v => !v.lo || !v.hi)) continue;
-      if (!E.every((v, k) => close(v, pts[(i0 + k) % n]))) continue;   // not the numerical cycle
+      if (!orbitMatches(E, pts, i0)) continue;   // not the numerical cycle, or not in this order
       const H = [E.map(v => v.lo).reduce(qmin), E.map(v => v.hi).reduce(qmax)];
       if (dom && !(Q.cmp(dom[0], H[0]) <= 0 && Q.cmp(H[1], dom[1]) <= 0)) return { state: 'unknown', reason: 'the orbit enclosure leaves the interval' };
       const cont = certifyContinuity(ast, Pq, H);
@@ -3749,17 +3774,23 @@ function algebraicCycleObjects(c, X, pts, maxDeg) {
         const xq = X[i] != null ? Q.make(X[i], XONE) : dblToQ(x);
         if (!xq) return null;
         const scale = Q.make(1n << BigInt(Math.ceil(Math.log2(1 + Math.abs(x)))), 1n);
-        for (const sh of X[i] != null ? [200, 120, 60, 40, 30, 20] : [40, 30, 20, 16, 12]) {
+        const probe = sh => {   // the roots of Phi_n within scale 2^-sh of xq (two nulls: several, or one at an end)
           const del = Q.mul(scale, Q.make(1n, 1n << BigInt(sh))), a = Q.sub(xq, del), b = Q.add(xq, del);
           const hits = [];
           for (const F of facs) {
-            if (F.f.length === 2) { const r = Q.make(-F.f[0], F.f[1]); if (Q.cmp(a, r) < 0 && Q.cmp(r, b) < 0) hits.push({ F, r }); continue; }
+            if (F.f.length === 2) { const r = Q.make(-F.f[0], F.f[1]); if (Q.cmp(a, r) < 0 && Q.cmp(r, b) < 0) hits.push({ F, r, a, b }); continue; }
             if (A.zSignAt(F.f, a) === 0 || A.zSignAt(F.f, b) === 0) { hits.push(null, null); break; }
             const k = A.sturmCount(F.seq, a, b);
             if (k === 1) hits.push({ F, a, b }); else if (k > 1) hits.push(null, null);
           }
+          return hits;
+        };
+        for (const sh0 of X[i] != null ? [200, 120, 60, 40, 30, 20] : [40, 30, 20, 16, 12]) {
+          let hits = probe(sh0);
+          // several roots this close (a cycle at a tiny scale): narrow around xq until one is left, or none
+          for (let sh = sh0 + 8; hits.length > 1 && sh <= sh0 + 240; sh += 8) hits = probe(sh);
           if (hits.length !== 1 || !hits[0]) continue;
-          const h = hits[0], f = h.F.f, deg = f.length - 1;
+          const h = hits[0], f = h.F.f, deg = f.length - 1, a = h.a, b = h.b;
           if (deg === 1) return { r: h.r, a, b, o: { deg: 1, q: h.r, X: fxQ(h.r) } };
           const [lo, hi] = refineRoot(f, h.a, h.b, XP + 8), Xv = fxQ(lo);
           if (deg === 2) {
@@ -3793,7 +3824,10 @@ function fxNum(x) {
   const e = Math.max(0, Math.ceil(Math.log2(Math.abs(x) + 1)));
   return BigInt(Math.round(x * Math.pow(2, 52 - e))) << BigInt(XP - 52 + e);
 }
-const fxToNum = a => Number(a >> BigInt(XP - 60)) / 1152921504606846976;
+const fxToNum = a => {   // nearest double (relative precision, so tiny values keep their digits)
+  const v = Number(a) / 2 ** XP;
+  return isFinite(v) ? v : Number(a >> BigInt(XP - 60)) / 1152921504606846976;
+};
 function fxDec(X, digits) {
   const neg = X < 0n, A = babs(X), ip = A >> XPb;
   const fr = (((A - (ip << XPb)) * 10n ** BigInt(digits)) >> XPb).toString().padStart(digits, '0');
@@ -4077,7 +4111,8 @@ function exIsolate(o) {
     for (let k = 1; k <= 60; k++) {
       const T = 10n ** BigInt(k), m = (o.X * T) >> XPb, a = Q.make(m, T), b = Q.make(m + 1n, T);
       if (A.zSignAt(o.f, a) === 0 || A.zSignAt(o.f, b) === 0 || A.sturmCount(seq, a, b) !== 1) continue;
-      if (Q.cmp(o.lo, b) > 0 || Q.cmp(o.hi, a) < 0) continue;
+      // the same root: [lo, hi] holds this point's root and lies inside [a, b], which holds only one
+      if (Q.cmp(a, o.lo) > 0 || Q.cmp(o.hi, b) > 0) continue;
       const dec = M => { const neg = M < 0n, Ab = babs(M), fr = (Ab % T).toString().padStart(k, '0'); return (neg ? '−' : '') + (Ab / T) + '.' + fr; };
       return [dec(m), dec(m + 1n)];
     }
@@ -4091,9 +4126,11 @@ function exIsolate(o) {
     const a = Q.make(m, T), b = Q.make(m + 1n, T);
     const ga = g(a), gb = g(b);
     if (ga.n === 0n || gb.n === 0n || (ga.n < 0n) === (gb.n < 0n)) continue;
-    // exactly one root inside: the vertex -B/2 must lie outside [a, b]
+    // exactly one root inside: the vertex -B/2 must lie outside [a, b]; it is the larger root when the vertex is
+    // to the left, the smaller when it is to the right, and that must be this point's root (o.sign)
     const v = Q.div(o.B, Q.int(-2));
     if (Q.cmp(v, a) > 0 && Q.cmp(v, b) < 0) continue;
+    if ((Q.cmp(v, a) <= 0 ? 1 : -1) !== o.sign) continue;
     const dec = M => { const neg = M < 0n, A = babs(M), fr = (A % T).toString().padStart(k, '0'); return (neg ? '−' : '') + (A / T) + '.' + fr; };
     return [dec(m), dec(m + 1n)];
   }

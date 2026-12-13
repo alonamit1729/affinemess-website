@@ -34,7 +34,11 @@ function check(c, out, ex) {
     if (out.kind !== 'unit' || out.state !== ex.refute) fail(`refuteCycle: state ${out.state}${out.reason ? ' (' + out.reason + ')' : ''}, expected ${ex.refute}`);
     return F;
   }
-  if (ex.seq) {
+  if (ex.state) {
+    if (out.kind !== 'unit' || out.state !== ex.state) fail(`${c.unit.fn}: state ${out.state}${out.reason ? ' (' + out.reason + ')' : ''}, expected ${ex.state}`);
+    return F;
+  }
+  if ('seq' in ex) {
     if (out.kind !== 'unit' || JSON.stringify(out.seq) !== JSON.stringify(ex.seq)) fail(`${c.unit.fn}: ${JSON.stringify(out.seq)}, expected ${JSON.stringify(ex.seq)}`);
     return F;
   }

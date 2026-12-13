@@ -17,6 +17,7 @@
 //             '?' (numerically id), '?' and proved not exactly id
 //   ids      Engine cases: [bool...], ids[k-1] = DynEngine.certifyIterateIdentity proves f^k = id (state 'proved')
 //   refute   Engine cases: 'disproved' | 'unknown', the state DynEngine.refuteCycle returns for the points in unit.n
+//   state    Engine cases: the state the function returns ('proved', 'unknown', ...) for the points in unit.n
 //   seq      Engine cases with unit.n a list of point arrays: makeRefuter's answers in order (true: dropped as
 //            proved false), or exactCycle's exact degrees per point (0: not named)
 //   status   {p: 'proved' | 'not certified' | 'provisional' | 'discontinuous'}  certification shown for period p
@@ -591,6 +592,31 @@ export const CASES = [
   { id: 'E-cycle-order-checked', group: 'Engine', unit: { fn: 'exactCycle', src: 'x^2 - 2', n: [[1.2469796037174672, -0.4450418679126287, -1.8019377358048383], [1.2469796037174672, 1.2469796037174672, 1.2469796037174672], [1.2469796037174672, -1.8019377358048383, -0.4450418679126288], [1.2469796037174672, 1.532088886237956, 0.34729635533386083]] },
     math: 'x^2 - 2 doubles angles: 2cos(2π/7) → 2cos(4π/7) → 2cos(8π/7) is a 3-cycle (cubic x^3 + x^2 - 2x - 1). The same point three times, the cycle in the wrong order, and points of the m = 7 and m = 9 cycles mixed are not orbits and must not be named point by point.',
     basis: 'proved', diagram: '–', expect: { seq: [[3, 3, 3], [0, 0, 0], [0, 0, 0], [0, 0, 0]] } },
+  // the audit's remaining gaps, closed 2026-12-13
+  { id: 'E-bracket-cycle', group: 'Engine', unit: { fn: 'certifyCycle', src: 'x^2 - 2', n: [1.2469796037174672, -0.4450418679126287, -1.8019377358048383] },
+    math: 'Control: the repelling 3-cycle 2cos(2π/7) → 2cos(4π/7) → 2cos(8π/7) of x^2 - 2 is proved (sign change of f^3(x) - x on a small bracket).',
+    basis: 'proved', diagram: '–', expect: { state: 'proved' } },
+  { id: 'E-bracket-repeated-point', group: 'Engine', unit: { fn: 'certifyCycle', src: 'x^2 - 2', n: [1.2469796037174672, 1.2469796037174672, 1.2469796037174672] },
+    math: 'The same point three times is not a 3-cycle. Before, the bracket proof near the first point proved a 3-cycle exists and vouched for all three listed points.',
+    basis: 'proved', diagram: '–', expect: { state: 'unknown' } },
+  { id: 'E-bracket-wrong-order', group: 'Engine', unit: { fn: 'certifyCycle', src: 'x^2 - 2', n: [1.2469796037174672, -1.8019377358048383, -0.4450418679126287] },
+    math: 'The right points in the wrong order: f(2cos(2π/7)) = 2cos(4π/7), not 2cos(8π/7).',
+    basis: 'proved', diagram: '–', expect: { state: 'unknown' } },
+  { id: 'E-bracket-mixed-cycles', group: 'Engine', unit: { fn: 'certifyCycle', src: 'x^2 - 2', n: [1.2469796037174672, 0.34729635533386083, -1.8793852415718166] },
+    math: 'One point of the m = 7 cycle with two of the m = 9 cycle (2cos(4π/9), 2cos(8π/9)): no single cycle passes through them.',
+    basis: 'proved', diagram: '–', expect: { state: 'unknown' } },
+  { id: 'E-scaled-neutral-cycle', group: 'Engine', unit: { fn: 'certifyCycle', src: '10000000000000x^2 - 7/(4*10000000000000)', n: [-1.746979603717467e-13, 1.3019377358048383e-13, -5.49581320873712e-15] },
+    math: 'x ↦ 10^13 x^2 - 7/(4·10^13) is conjugate to y ↦ y^2 - 7/4 by y = 10^13 x, so it has the neutral 3-cycle of R-neutral-3-cycle-7/4 scaled by 10^-13. Its points are 10^-13 apart, so the first isolating interval (2^-40) held all of them and the proof gave up; it now narrows until one root is left.',
+    basis: 'proved', diagram: '–', expect: { state: 'proved' } },
+  { id: 'E-scaled-neutral-labels', group: 'Engine', unit: { fn: 'exactCycle', src: '10000000000000x^2 - 7/(4*10000000000000)', n: [[-1.746979603717467e-13, 1.3019377358048383e-13, -5.49581320873712e-15]] },
+    math: 'The same cycle named exactly: each point a root of the cubic 8·10^39 x^3 + 4·10^26 x^2 - 18·10^13 x - 1 (the cubic of the 7/4 case, scaled).',
+    basis: 'proved', diagram: '–', expect: { seq: [[3, 3, 3]] } },
+  { id: 'E-exisolate-same-root', group: 'Engine', unit: { fn: 'exIsolate', src: 'x', n: { f: [6, 0, -5, 0, 1], lo: [29, 20], hi: [9, 5] } },
+    math: 'x^4 - 5x^2 + 6 = (x^2 - 2)(x^2 - 3). A point whose root interval [1.45, 1.8] holds sqrt 3 only. The decimal interval [1.4, 1.5] holds one root (sqrt 2) and overlaps [1.45, 1.8], so overlap alone showed sqrt 2\'s interval for sqrt 3. Now the root interval must lie inside the decimal one; for this deliberately wide input no decimal interval qualifies.',
+    basis: 'proved', diagram: '–', expect: { seq: null } },
+  { id: 'E-exisolate-control', group: 'Engine', unit: { fn: 'exIsolate', src: 'x', n: { f: [6, 0, -5, 0, 1], lo: [173205, 100000], hi: [173206, 100000] } },
+    math: 'Control: a tight root interval around sqrt 3 = 1.7320508... gets the decimal interval [1.7, 1.8], which holds sqrt 3 and no other root.',
+    basis: 'proved', diagram: '–', expect: { seq: ['1.7', '1.8'] } },
   { id: 'E-sqrt0-constant', group: 'Engine', unit: { fn: 'certifyIterateIdentity', src: '1/(sqrt(2) - sqrt(0)*x)', n: 8 },
     math: 'Dot, 2026-12-08: f = 1/(sqrt 2 - sqrt 0 x) = 1/sqrt 2 is constant, so no iterate is the identity. Before the fix, sqrt(0) came out as 1 and f^4 = id was "proved".',
     basis: 'proved', diagram: '–',

@@ -37,7 +37,8 @@ function expText(e) {
     out.push(`Julia: bounded ${b.join(', ') || '–'}; escape ${s.join(', ') || '–'}` + (J.areaFraction ? `; area ${J.areaFraction.join('–')} of the box` : ''));
   }
   if (e.drawn) out.push('diagram draws period ' + e.drawn.join(', '));
-  if (e.seq) out.push('answers ' + JSON.stringify(e.seq) + ', in order');
+  if (e.state) out.push('state ' + e.state);
+  if ('seq' in e) out.push('answers ' + JSON.stringify(e.seq) + ', in order');
   if (e.ids) { const k = e.ids.map((b, i) => b ? i + 1 : 0).filter(Boolean); out.push(k.length ? `f^k = id exactly for k = ${k.join(', ')} (k ≤ ${e.ids.length})` : `no f^k = id for k ≤ ${e.ids.length}`); }
   if (e.error) out.push(`refuses: "${e.error}…"`);
   return out.join('; ');

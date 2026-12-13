@@ -105,6 +105,12 @@ export async function runUnit(page, u) {
     // sequences: makeRefuter answers for the candidate arrays in n, in order (one callback, so its reuse of proofs
     // is exercised); exactCycle the degrees of makeExact(f).cycle for each array in n (0: not named)
     if (fn === 'makeRefuter') { const f = E.makeRefuter(ast, {}); return { kind: 'unit', ms: Math.round(performance.now() - t0), seq: n.map(p => f(p)) }; }
+    // exIsolate of a hand-made object: n = { f: integer coefficients (constant first), lo: [num, den], hi: [num, den] }
+    if (fn === 'exIsolate') {
+      const q = ([u, v]) => E.Q.make(BigInt(u), BigInt(v)), lo = q(n.lo), hi = q(n.hi);
+      const o = { deg: n.f.length - 1, f: n.f.map(BigInt), lo, hi, X: (lo.n << 384n) / lo.d, alg: true };
+      return { kind: 'unit', ms: Math.round(performance.now() - t0), seq: E.exIsolate(o) };
+    }
     if (fn === 'exactCycle') { const X = E.makeExact(E.polyQ(ast, {})); return { kind: 'unit', ms: Math.round(performance.now() - t0), seq: n.map(p => X.cycle(p, 64).map(o => o ? o.deg : -1)) }; }
     const r = E[fn](ast, {}, n);
     return { kind: 'unit', ms: Math.round(performance.now() - t0), state: r.state, ids: r.ids || null, reason: r.reason || null };
