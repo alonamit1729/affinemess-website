@@ -368,7 +368,7 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
         <li>On $\mathbb{R}$, intervals and $\mathbb{C}$, a filled cycle point is <em>attracting</em> (its multiplier $\lambda = f'(x_0)\cdots f'(x_{n-1})$ has $|\lambda| \lt 1$), a hollow one is <em>repelling</em> ($|\lambda| \gt 1$), and a half-filled one is <em>neutral</em> ($|\lambda| = 1$).</li>
         <li>On $\mathbb{Z}$, $\mathbb{Z}/n$ and $\mathbb{Q}$ there is no derivative, so cycle points are simply filled. On $\mathbb{Z}/n$, a hollow leaf is a point with no preimage.</li>
         <li>No point is drawn twice: a sample orbit stops with a solid arrow at the first point that is already in the picture. A dashed arrow into a ring means “converges to this cycle”; a dashed arrow out of a ring is a bi-infinite path emerging from a repelling cycle; on $\mathbb{Z}$, a dashed arrow labeled $+k$ skips steps spent outside the window.</li>
-        <li>No two arrows cross. Each piece of the diagram is a cycle with trees hanging on it, which can always be drawn flat: every point gets a wedge of its own, and the points that map to it sit further out inside that wedge. A repelling cycle with a bi-infinite path out of it is drawn in a wedge at the far end of that path, turned to face it, so the dashed arrow is short and straight.</li>
+        <li>No two arrows cross. Each piece of the diagram is a cycle with trees hanging on it, which can always be drawn flat: every point gets a wedge of its own, and the points that map to it sit further out inside that wedge. A repelling cycle with a bi-infinite path out of it is drawn in a wedge at the far end of that path, turned to face it, so the dashed arrow is short and straight. When the dashed arrows join pieces in a loop, the one that closes the loop goes round the outside of the picture.</li>
       </ul>
       <p>On $\mathbb{C}$ the picture is the plane itself, shaded by escape time, with the periodic points plotted where they are. Click a point or an orbit to highlight it. Drag to pan, scroll or pinch to zoom; labels appear as you zoom in.</p>
 
@@ -3048,8 +3048,12 @@ function buildDisplayGraph(res, opt) {
      its loop;
    - the dashed arrows out of repelling cycles (G.extra) join components. They are laid out as a forest: the
      component reached by such an arrow is drawn inside a wedge of its partner, as if it were one more child of the
-     arrow's endpoint there, and turned so that the arrow runs straight along that wedge's middle. An arrow that
-     would close a loop among components (rare) is drawn as it falls;
+     arrow's endpoint there, and turned so that the arrow runs straight along that wedge's middle;
+   - a dashed arrow that would close a loop among components (or lead back into its own component) cannot be
+     drawn straight. Each of its ends gets a free slot in its wedge, like one more child, and once everything is
+     placed the arrow is routed from slot to slot through the empty part of the plane (round the outside). This
+     always succeeds for the first such arrow: the rest of the drawing is a forest of trees on rings with nothing
+     inside a ring, so every node lies on its outer face;
    - the top-level groups are packed in shelves by their bounding boxes, which never overlap. */
 function layoutGraph(G, aspectHint) {
   const n = G.nodes.length;
@@ -3073,11 +3077,13 @@ function layoutGraph(G, aspectHint) {
   });
   // the components joined by dashed arrows, as a forest: the largest component of each group is its root
   const links = roots.map(() => []);
-  for (const x of G.extra || []) {
+  const extra = G.extra || [];
+  extra.forEach((x, ei) => {
     const a = rootOf[x.from], b = rootOf[x.to];
-    if (a < 0 || b < 0 || a === b) continue;
-    links[a].push([x.from, b, x.to]); links[b].push([x.to, a, x.from]);
-  }
+    if (a < 0 || b < 0 || a === b) return;
+    links[a].push([x.from, b, x.to, ei]); links[b].push([x.to, a, x.from, ei]);
+  });
+  const treeE = new Set();
   const upOf = roots.map(() => -1);           // the node of a nested component that its arrow attaches to
   const down = new Map();                     // node -> components hung from it
   const sub = roots.map(() => []);            // nested components, children before parents (filled below)
@@ -3089,15 +3095,22 @@ function layoutGraph(G, aspectHint) {
     const queue = [r0];
     while (queue.length) {
       const a = queue.shift();
-      for (const [u, b, w] of links[a]) {
+      for (const [u, b, w, ei] of links[a]) {
         if (seenR[b]) continue;
-        seenR[b] = 1; upOf[b] = w;
+        seenR[b] = 1; upOf[b] = w; treeE.add(ei);
         if (!down.has(u)) down.set(u, []);
         down.get(u).push(b);
         sub[a].push(b); queue.push(b);
       }
     }
   }
+  // the arrows left over close loops: each end gets a free slot (a stub) to leave its node by
+  const loopE = [], stubs = new Map();   // node -> the loop arrows that end there
+  extra.forEach((x, ei) => {
+    if (treeE.has(ei) || rootOf[x.from] < 0 || rootOf[x.to] < 0 || x.from === x.to) return;
+    loopE.push(ei);
+    for (const u of [x.from, x.to]) { if (!stubs.has(u)) stubs.set(u, []); stubs.get(u).push(ei); }
+  });
   const X = new Float64Array(n), Y = new Float64Array(n), ANG = new Float64Array(n);
   const placed = new Uint8Array(n);
   const DR = G.DR || 26, SP = G.SP || 26, MINARC = G.MINARC || 10;
@@ -3122,10 +3135,11 @@ function layoutGraph(G, aspectHint) {
       let w = 0;
       for (const c of children[u]) if (!onCycle[c]) w += weight.get(c);
       for (const b of down.get(u) || []) w += phW(b, u);
+      w += (stubs.get(u) || []).length;
       if (u === upOf[ri]) w += 1;
       weight.set(u, Math.max(1, w));
     }
-    const local = [], rings = [], hung = [];
+    const local = [], rings = [], hung = [], stubPts = [];
     let upAng = null;
     const sectors = [];
     if (isCyc && L > 1) {
@@ -3149,6 +3163,7 @@ function layoutGraph(G, aspectHint) {
       // the items sharing u's wedge: its children, the components hung from it, the arrow to the parent group
       const items = children[u].filter(c => !onCycle[c]).map(c => ({ c, w: weight.get(c) }));
       for (const b of down.get(u) || []) items.push({ b, w: phW(b, u) });
+      for (const e of stubs.get(u) || []) items.push({ e, w: 1 });
       let mid = null;
       if (u === upOf[ri]) mid = { up: true, w: 1 };
       else { const k = items.findIndex(it => it.b != null); if (k >= 0) mid = items.splice(k, 1)[0]; }
@@ -3172,8 +3187,9 @@ function layoutGraph(G, aspectHint) {
         const th = (s0 + s1) / 2, half = Math.min(s1 - s0, CAP) / 2;
         if (it.up) { upAng = th; return; }
         if (it.b != null) { hung.push({ b: it.b, u, th, half, nr }); return; }
+        if (it.e != null) { stubPts.push([it.e, u, nr * Math.cos(th), nr * Math.sin(th)]); maxD = Math.max(maxD, nr); return; }
         // a bare leaf stays close (one step out); everything with more behind it goes out to the common radius
-        const bare = !children[it.c].length && !down.has(it.c) && it.c !== upOf[ri];
+        const bare = !children[it.c].length && !down.has(it.c) && !stubs.has(it.c) && it.c !== upOf[ri];
         const rr = bare ? Math.min(nr, rad + DR) : nr;
         local.push([it.c, rr * Math.cos(th), rr * Math.sin(th), th]);
         queue.push([it.c, th - half, th + half, rr]);
@@ -3187,7 +3203,7 @@ function layoutGraph(G, aspectHint) {
     }
     // place each hung component in its wedge, beyond everything else there, turned so that its attaching node
     // faces the node it hangs from
-    const pos = new Map(local.map(e => [e[0], e]));
+    const pos = new Map(local.map(e => [e[0], e])), ownStubs = stubPts.length;
     const shape = [];   // points that outline the drawing (nodes, rings, loops), for fitting it into a wedge
     for (const h of hung) {
       const D = done[h.b], pu = pos.get(h.u);
@@ -3214,6 +3230,7 @@ function layoutGraph(G, aspectHint) {
       const tf = (x, y) => [cx + co * x - si * y, cy + si * x + co * y];
       for (const [id, x, y, th] of D.local) local.push([id, ...tf(x, y), th + rot]);
       for (const [ci, x, y, rr] of D.rings) rings.push([ci, ...tf(x, y), rr]);
+      for (const [e, u, x, y] of D.stubPts) stubPts.push([e, u, ...tf(x, y)]);
       for (const [x, y] of D.shape) shape.push(tf(x, y));
     }
     if (upAng === null) upAng = -Math.PI / 2;
@@ -3223,6 +3240,7 @@ function layoutGraph(G, aspectHint) {
       if (isCyc && L === 1 && id === r.ids[0]) for (let k = 0; k < 8; k++) shape.push([x + 9.5 * Math.cos(th) + 8 * Math.cos(k * Math.PI / 4), y + 9.5 * Math.sin(th) + 8 * Math.sin(k * Math.PI / 4)]);
     }
     if (rc > 0) for (let k = 0; k < 16; k++) shape.push([rc * Math.cos(k * Math.PI / 8), rc * Math.sin(k * Math.PI / 8)]);
+    for (const [, , x, y] of stubPts.slice(0, ownStubs)) shape.push([x, y]);
     // how wide the drawing is across the direction of its arrow to the parent group
     const ux = Math.cos(upAng), uy = Math.sin(upAng);
     let across = 0;
@@ -3230,7 +3248,7 @@ function layoutGraph(G, aspectHint) {
     let R = 0;
     for (const [x, y] of shape) R = Math.max(R, Math.hypot(x, y));
     R = Math.max(R, rc) + 22;
-    return { local, rings, R, upAng, rc, shape, across };
+    return { local, rings, R, upAng, rc, shape, across, stubPts };
   }
   // packing: shelves, using each group's actual bounding box (plus room for labels and loops)
   const comps = [];
@@ -3253,17 +3271,126 @@ function layoutGraph(G, aspectHint) {
   const pad = 8;
   const compOf = new Int32Array(n).fill(-1);   // the component (cycle or hub) a node belongs to, for highlighting
   const cycGeom = [];
+  const stubAt = new Map();   // 'arrow:node' -> where the arrow leaves (or enters) the node
   comps.forEach(c => {
     if (cx > 0 && cx + c.w > rowW) { cx = 0; cy += rowH + pad; rowH = 0; }
     c.cx = cx - c.bb[0]; c.cy = cy - c.bb[1];
     for (const [id, x, y, th] of c.local) { X[id] = c.cx + x; Y[id] = c.cy + y; ANG[id] = th; placed[id] = 1; compOf[id] = rootOf[id]; }
     for (const [ci, x, y, rr] of c.rings) cycGeom[ci] = [c.cx + x, c.cy + y, rr];
+    for (const [e, u, x, y] of c.stubPts) stubAt.set(e + ':' + u, [c.cx + x, c.cy + y]);
     cx += c.w + pad; rowH = Math.max(rowH, c.h);
   });
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (let i = 0; i < n; i++) if (placed[i]) { x0 = Math.min(x0, X[i]); x1 = Math.max(x1, X[i]); y0 = Math.min(y0, Y[i]); y1 = Math.max(y1, Y[i]); }
   if (!isFinite(x0)) { x0 = y0 = 0; x1 = y1 = 1; }
-  return { X, Y, ANG, placed, comps, compOf, cycGeom, bbox: [x0 - 20, y0 - 20, x1 + 20, y1 + 20], children };
+  const routes = routeLoopArrows(G, loopE, stubAt, { X, Y, ANG, placed, cycGeom }, [x0, y0, x1, y1]);
+  for (const pts of routes.values()) for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  return { X, Y, ANG, placed, comps, compOf, cycGeom, routes, bbox: [x0 - 20, y0 - 20, x1 + 20, y1 + 20], children };
+}
+
+/* Route the dashed arrows that close loops among components (layoutGraph): from the node out to its stub, through
+   the free part of the plane to the other end's stub, and in. The free part is a grid: every drawn arrow, ring, loop
+   and node is an obstacle with some clearance round it, and so is every stub's first piece and every arrow routed
+   already. A breadth-first search finds a way, which is then pulled tight (each corner skipped while the straight
+   piece stays free). Returns a map: arrow index -> polyline in layout coordinates, both nodes included. An arrow with
+   no free way (possible only when earlier loop arrows have closed it in) is left out and drawn straight. Nodes are
+   first kept at a distance that leaves room for their labels, and only if that blocks a way, at a smaller one. */
+function routeLoopArrows(G, loopE, stubAt, L, box) {
+  if (!loopE.length) return new Map();
+  const wide = routeLoopArrowsWith(G, loopE, stubAt, L, box, 34);
+  if (wide.size === loopE.length) return wide;
+  const narrow = routeLoopArrowsWith(G, loopE, stubAt, L, box, 16);
+  return narrow.size > wide.size ? narrow : wide;
+}
+function routeLoopArrowsWith(G, loopE, stubAt, L, box, NODE) {
+  const routes = new Map();
+  const { X, Y, ANG, placed, cycGeom } = L, n = G.nodes.length, extra = G.extra;
+  const M = 80, bx0 = box[0] - M, by0 = box[1] - M, bw = box[2] - box[0] + 2 * M, bh = box[3] - box[1] + 2 * M;
+  const h = Math.max(3, Math.sqrt(bw * bh / 250000));
+  const nx = Math.ceil(bw / h) + 1, ny = Math.ceil(bh / h) + 1;
+  const blocked = new Uint8Array(nx * ny);
+  const CLR = Math.max(8, 1.3 * h);
+  const disc = (x, y, r, val) => {
+    const i0 = Math.max(0, Math.floor((x - r - bx0) / h)), i1 = Math.min(nx - 1, Math.ceil((x + r - bx0) / h));
+    const j0 = Math.max(0, Math.floor((y - r - by0) / h)), j1 = Math.min(ny - 1, Math.ceil((y + r - by0) / h));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const cx = bx0 + i * h, cy = by0 + j * h;
+      if ((cx - x) ** 2 + (cy - y) ** 2 <= r * r) blocked[j * nx + i] = val;
+    }
+  };
+  const seg = (ax, ay, bx, by, r) => {
+    const k = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (h / 2)));
+    for (let t = 0; t <= k; t++) disc(ax + (bx - ax) * t / k, ay + (by - ay) * t / k, r, 1);
+  };
+  const poly = pts => { for (let k = 0; k + 1 < pts.length; k++) seg(pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1], CLR); };
+  for (let u = 0; u < n; u++) {
+    if (!placed[u]) continue;
+    disc(X[u], Y[u], G.nodes[u].pseudo ? NODE + 6 : NODE, 1);
+    const w = G.next[u];
+    if (w >= 0 && placed[w] && G.nodes[u].cyc < 0) seg(X[u], Y[u], X[w], Y[w], CLR);
+  }
+  extra.forEach((x, ei) => { if (!loopE.includes(ei) && placed[x.from] && placed[x.to]) seg(X[x.from], Y[x.from], X[x.to], Y[x.to], CLR); });
+  G.cycles.forEach((ids, ci) => {
+    const geo = cycGeom[ci]; if (!geo) return;
+    const [cx, cy, r] = ids.length === 1 ? [X[ids[0]] + 9.5 * Math.cos(ANG[ids[0]]), Y[ids[0]] + 9.5 * Math.sin(ANG[ids[0]]), 8] : geo;
+    const pts = []; for (let k = 0; k <= 32; k++) pts.push([cx + r * Math.cos(k * Math.PI / 16), cy + r * Math.sin(k * Math.PI / 16)]);
+    poly(pts);
+  });
+  const legs = loopE.map(ei => {
+    const x = extra[ei], a = stubAt.get(ei + ':' + x.from), b = stubAt.get(ei + ':' + x.to);
+    if (!a || !b || !placed[x.from] || !placed[x.to]) return null;
+    seg(X[x.from], Y[x.from], a[0], a[1], CLR); seg(b[0], b[1], X[x.to], Y[x.to], CLR);
+    return [a, b];
+  });
+  const cell = (x, y) => [Math.min(nx - 1, Math.max(0, Math.round((x - bx0) / h))), Math.min(ny - 1, Math.max(0, Math.round((y - by0) / h)))];
+  loopE.forEach((ei, k) => {
+    if (!legs[k]) return;
+    const x = extra[ei], [a, b] = legs[k];
+    // the stubs themselves are free (their first pieces were marked), within a little of the stub point
+    const saved = blocked.slice();
+    disc(a[0], a[1], CLR + h, 0); disc(b[0], b[1], CLR + h, 0);
+    const [si, sj] = cell(a[0], a[1]), [ti, tj] = cell(b[0], b[1]);
+    const prev = new Int32Array(nx * ny).fill(-1), s0 = sj * nx + si, t0 = tj * nx + ti;
+    prev[s0] = s0;
+    const q = [s0];
+    for (let qi = 0; qi < q.length && prev[t0] < 0; qi++) {
+      const c = q[qi], ci = c % nx, cj = (c - ci) / nx;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        const i = ci + di, j = cj + dj;
+        if ((!di && !dj) || i < 0 || j < 0 || i >= nx || j >= ny) continue;
+        const d = j * nx + i;
+        if (prev[d] >= 0 || blocked[d]) continue;
+        if (di && dj && (blocked[cj * nx + i] || blocked[j * nx + ci])) continue;   // no squeezing past a corner
+        prev[d] = c; q.push(d);
+      }
+    }
+    let path = null;
+    if (prev[t0] >= 0) {
+      const cells = [];
+      for (let c = t0; ; c = prev[c]) { cells.push([bx0 + (c % nx) * h, by0 + Math.floor(c / nx) * h]); if (c === s0) break; }
+      cells.reverse(); cells[0] = a; cells[cells.length - 1] = b;
+      const free = (p, r) => {
+        const m = Math.max(1, Math.ceil(Math.hypot(r[0] - p[0], r[1] - p[1]) / (h / 3)));
+        for (let t = 0; t <= m; t++) {
+          const [i, j] = cell(p[0] + (r[0] - p[0]) * t / m, p[1] + (r[1] - p[1]) * t / m);
+          if (blocked[j * nx + i]) return false;
+        }
+        return true;
+      };
+      path = [cells[0]];
+      for (let i = 0; i < cells.length - 1;) {
+        let best = i + 1;
+        for (let j = cells.length - 1; j > i + 1; j--) if (free(cells[i], cells[j])) { best = j; break; }
+        path.push(cells[best]); i = best;
+      }
+    }
+    blocked.set(saved);
+    if (!path) return;
+    const pts = [[X[x.from], Y[x.from]], ...path, [X[x.to], Y[x.to]]];
+    routes.set(ei, pts);
+    poly(pts);
+  });
+  return routes;
 }
 
 /* ===================== real orbits as a functional graph ===================== */
@@ -4959,9 +5086,12 @@ function drawGraph() {
     const x = e >= nE ? extra[e - nE] : null;
     const u = x ? x.from : e, w = x ? x.to : g.next[u];
     if (w < 0 || !L.placed[u] || !L.placed[w] || (!x && g.nodes[u].cyc >= 0)) continue;
-    if (!inView(u) && !inView(w)) continue;
+    // an arrow that closes a loop among components follows its route (layoutGraph); its last piece is the arrow
+    const route = x && L.routes ? L.routes.get(e - nE) : null;
+    const rp = route ? route.map(([px, py]) => [X(px), Y(py)]) : null;
+    if (rp ? !rp.some(([px, py]) => px > -60 && px < W + 60 && py > -60 && py < H + 60) : !inView(u) && !inView(w)) continue;
     const nu = g.nodes[u], nw = g.nodes[w];
-    const ax = X(L.X[u]), ay = Y(L.Y[u]), bx = X(L.X[w]), by = Y(L.Y[w]);
+    const [ax, ay] = rp ? rp[rp.length - 2] : [X(L.X[u]), Y(L.Y[u])], bx = X(L.X[w]), by = Y(L.Y[w]);
     const d = Math.hypot(bx - ax, by - ay); if (d < 0.5) continue;
     const ux = (bx - ax) / d, uy = (by - ay) / d;
     const rr = nw.pseudo ? pseudoR() : nr + 1.5;
@@ -4976,7 +5106,15 @@ function drawGraph() {
     if (nw.pseudo && ek !== 'exact') { col = nw.pseudo === 'esc' ? C.accent : C.faint; dash = [4, 4]; }
     ctx.globalAlpha = nodeHL(u) || (x && nodeHL(w)) ? 0.9 : 0.22;
     ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.setLineDash(dash);
-    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.beginPath();
+    if (rp) {
+      // corners rounded by a little, well inside the clearance the route keeps
+      ctx.moveTo(rp[0][0], rp[0][1]);
+      for (let k = 1; k < rp.length - 1; k++) ctx.arcTo(rp[k][0], rp[k][1], rp[k + 1][0], rp[k + 1][1], Math.min(4 * s, 0.4 * Math.hypot(rp[k + 1][0] - rp[k][0], rp[k + 1][1] - rp[k][1]), 0.4 * Math.hypot(rp[k][0] - rp[k - 1][0], rp[k][1] - rp[k - 1][1])));
+      ctx.lineTo(ex, ey);
+      for (let k = 0; k + 2 < rp.length; k++) segs.push([rp[k][0], rp[k][1], rp[k + 1][0], rp[k + 1][1]]);
+    } else { ctx.moveTo(ax, ay); ctx.lineTo(ex, ey); }
+    ctx.stroke();
     ctx.setLineDash([]);
     if (showArrows) arrowHead(ex, ey, Math.atan2(uy, ux), Math.min(7, 2.4 + 3 * s), col);
     segs.push([ax, ay, ex, ey]);

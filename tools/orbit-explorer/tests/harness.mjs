@@ -35,7 +35,7 @@ export async function runCase(page, c) {
     const T = window.OrbitExplorerTest, E = window.DynEngine;
     // Edge crossings in the diagram as laid out, computed here from the node positions alone (independently of
     // the applet's layout code): every arrow is a straight segment (steps, dashed approach arrows, the dashed
-    // arrows out of repelling cycles), a ring is its circle traced between consecutive cycle points, and a fixed
+    // arrows out of repelling cycles) except a dashed arrow the layout routed (layout.routes), which is its polyline; a ring is its circle traced between consecutive cycle points, and a fixed
     // point's loop is a circle of radius 8 whose centre lies 9.5 units from the point in the direction ANG.
     // Two curves that share an endpoint do not count; anything else that meets counts once.
     function countCrossings(g, L) {
@@ -46,8 +46,14 @@ export async function runCase(page, c) {
         if (w < 0 || !L.placed[u] || !L.placed[w] || g.nodes[u].cyc >= 0) continue;
         segs.push([L.X[u], L.Y[u], L.X[w], L.Y[w], u, w]);
       }
-      for (const x of g.extra || []) if (L.placed[x.from] && L.placed[x.to]) segs.push([L.X[x.from], L.Y[x.from], L.X[x.to], L.Y[x.to], x.from, x.to]);
       const curves = [];   // polylines: [points, endpoint ids]
+      // a dashed arrow with a route (one closing a loop among components) is that polyline, otherwise a segment
+      (g.extra || []).forEach((x, ei) => {
+        if (!L.placed[x.from] || !L.placed[x.to]) return;
+        const r = L.routes && L.routes.get(ei);
+        if (r) curves.push([r, [x.from, x.to]]);
+        else segs.push([L.X[x.from], L.Y[x.from], L.X[x.to], L.Y[x.to], x.from, x.to]);
+      });
       g.cycles.forEach((ids, ci) => {
         const geo = L.cycGeom[ci]; if (!geo || !ids.every(id => L.placed[id])) return;
         if (ids.length === 1) {
