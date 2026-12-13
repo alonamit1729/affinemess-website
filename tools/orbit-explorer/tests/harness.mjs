@@ -33,6 +33,59 @@ export async function openApplet() {
 export async function runCase(page, c) {
   return page.evaluate(async ({ input, julia }) => {
     const T = window.OrbitExplorerTest, E = window.DynEngine;
+    // Edge crossings in the diagram as laid out, computed here from the node positions alone (independently of
+    // the applet's layout code): every arrow is a straight segment (steps, dashed approach arrows, the dashed
+    // arrows out of repelling cycles), a ring is its circle traced between consecutive cycle points, and a fixed
+    // point's loop is a circle of radius 8 whose centre lies 9.5 units from the point in the direction ANG.
+    // Two curves that share an endpoint do not count; anything else that meets counts once.
+    function countCrossings(g, L) {
+      const segs = [];   // [x0, y0, x1, y1, endpointA, endpointB]
+      const n = g.nodes.length;
+      for (let u = 0; u < n; u++) {
+        const w = g.next[u];
+        if (w < 0 || !L.placed[u] || !L.placed[w] || g.nodes[u].cyc >= 0) continue;
+        segs.push([L.X[u], L.Y[u], L.X[w], L.Y[w], u, w]);
+      }
+      for (const x of g.extra || []) if (L.placed[x.from] && L.placed[x.to]) segs.push([L.X[x.from], L.Y[x.from], L.X[x.to], L.Y[x.to], x.from, x.to]);
+      const curves = [];   // polylines: [points, endpoint ids]
+      g.cycles.forEach((ids, ci) => {
+        const geo = L.cycGeom[ci]; if (!geo || !ids.every(id => L.placed[id])) return;
+        if (ids.length === 1) {
+          const id = ids[0], a = L.ANG[id], cx = L.X[id] + 9.5 * Math.cos(a), cy = L.Y[id] + 9.5 * Math.sin(a), pts = [];
+          for (let k = 0; k <= 32; k++) pts.push([cx + 8 * Math.cos(2 * Math.PI * k / 32), cy + 8 * Math.sin(2 * Math.PI * k / 32)]);
+          curves.push([pts, [id]]);
+          return;
+        }
+        for (let i = 0; i < ids.length; i++) {
+          const a0 = L.ANG[ids[i]]; let a1 = L.ANG[ids[(i + 1) % ids.length]]; while (a1 <= a0) a1 += 2 * Math.PI;
+          const pts = []; for (let k = 0; k <= 16; k++) { const a = a0 + (a1 - a0) * k / 16; pts.push([geo[0] + geo[2] * Math.cos(a), geo[1] + geo[2] * Math.sin(a)]); }
+          curves.push([pts, [ids[i], ids[(i + 1) % ids.length]]]);
+        }
+      });
+      for (const [pts, ends] of curves) for (let k = 0; k + 1 < pts.length; k++) {
+        // the first and last pieces of a ring arc touch its cycle points; a loop touches nothing but its point
+        const e = [k === 0 ? ends[0] : -1, k + 2 === pts.length ? ends[ends.length - 1] : -1];
+        segs.push([pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1], e[0], e[1], ends]);
+      }
+      const orient = (ax, ay, bx, by, cx, cy) => (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+      const hit = (s, t) => {
+        const d1 = orient(s[0], s[1], s[2], s[3], t[0], t[1]), d2 = orient(s[0], s[1], s[2], s[3], t[2], t[3]);
+        const d3 = orient(t[0], t[1], t[2], t[3], s[0], s[1]), d4 = orient(t[0], t[1], t[2], t[3], s[2], s[3]);
+        return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+      };
+      const owner = s => s[6] || [s[4], s[5]];
+      let count = 0;
+      const pairs = new Set();
+      for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
+        const s = segs[i], t = segs[j], os = owner(s), ot = owner(t);
+        if (os === ot) continue;   // pieces of the same curve
+        if (os.some(a => a >= 0 && ot.includes(a))) continue;   // curves that share an endpoint
+        if (!hit(s, t)) continue;
+        const key = (s[6] ? 'c' + s[6].join('.') : 'e' + s[4] + '.' + s[5]) + '|' + (t[6] ? 'c' + t[6].join('.') : 'e' + t[4] + '.' + t[5]);
+        if (!pairs.has(key)) { pairs.add(key); count++; }
+      }
+      return count;
+    }
     const t0 = performance.now();
     const R = await T.run(input);
     const ms = Math.round(performance.now() - t0);
@@ -82,6 +135,7 @@ export async function runCase(page, c) {
       out.counts = R.res.counts; out.stats = R.stats; out.drawnCycles = R.graph.cycles.length; out.nodes = R.graph.nodes.length;
       out.escWhy = R.escWhy;
     }
+    if (R.graph && R.layout) out.crossings = countCrossings(R.graph, R.layout);
     if (julia) {   // the escape-time picture, with the applet's own compiled map and the shading's escape rule
       const fc = R.fc, H = E.HC, res = {};
       const bounded = (zr, zi) => { for (let k = 0; k < (julia.it || 200); k++) { fc(zr, zi); zr = H.R; zi = H.I; if (!(Math.abs(zr) + Math.abs(zi) < 1e3)) return false; } return true; };

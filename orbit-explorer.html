@@ -368,6 +368,7 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
         <li>On $\mathbb{R}$, intervals and $\mathbb{C}$, a filled cycle point is <em>attracting</em> (its multiplier $\lambda = f'(x_0)\cdots f'(x_{n-1})$ has $|\lambda| \lt 1$), a hollow one is <em>repelling</em> ($|\lambda| \gt 1$), and a half-filled one is <em>neutral</em> ($|\lambda| = 1$).</li>
         <li>On $\mathbb{Z}$, $\mathbb{Z}/n$ and $\mathbb{Q}$ there is no derivative, so cycle points are simply filled. On $\mathbb{Z}/n$, a hollow leaf is a point with no preimage.</li>
         <li>No point is drawn twice: a sample orbit stops with a solid arrow at the first point that is already in the picture. A dashed arrow into a ring means “converges to this cycle”; a dashed arrow out of a ring is a bi-infinite path emerging from a repelling cycle; on $\mathbb{Z}$, a dashed arrow labeled $+k$ skips steps spent outside the window.</li>
+        <li>No two arrows cross. Each piece of the diagram is a cycle with trees hanging on it, which can always be drawn flat: every point gets a wedge of its own, and the points that map to it sit further out inside that wedge. A repelling cycle with a bi-infinite path out of it is drawn in a wedge at the far end of that path, turned to face it, so the dashed arrow is short and straight.</li>
       </ul>
       <p>On $\mathbb{C}$ the picture is the plane itself, shaded by escape time, with the periodic points plotted where they are. Click a point or an orbit to highlight it. Drag to pan, scroll or pinch to zoom; labels appear as you zoom in.</p>
 
@@ -3040,6 +3041,16 @@ function buildDisplayGraph(res, opt) {
 }
 
 /* ===================== layout of a functional graph ===================== */
+/* A functional graph (every node has one arrow out) is a disjoint union of components, each a cycle with trees
+   hanging on it (or a tree into a hub such as ∞), so it is planar, and the drawing is planar by construction:
+   - each component is drawn radially around its cycle: every node owns an angular wedge, at most π wide, and its
+     children split that wedge and sit further out, so subtrees never meet; a fixed point keeps a free wedge for
+     its loop;
+   - the dashed arrows out of repelling cycles (G.extra) join components. They are laid out as a forest: the
+     component reached by such an arrow is drawn inside a wedge of its partner, as if it were one more child of the
+     arrow's endpoint there, and turned so that the arrow runs straight along that wedge's middle. An arrow that
+     would close a loop among components (rare) is drawn as it falls;
+   - the top-level groups are packed in shelves by their bounding boxes, which never overlap. */
 function layoutGraph(G, aspectHint) {
   const n = G.nodes.length;
   const children = Array.from({ length: n }, () => []);
@@ -3050,66 +3061,183 @@ function layoutGraph(G, aspectHint) {
     if (v < 0 || onCycle[u]) continue;
     children[v].push(u);
   }
-  // weights (leaf counts) via iterative post-order from roots
-  const weight = new Float64Array(n), depth = new Int32Array(n);
   const roots = [];
   G.cycles.forEach((c, ci) => roots.push({ kind: 'cyc', ids: c, ci, prio: G.cycPrio ? G.cycPrio[ci] : 0 }));
   for (const [key, id] of G.terms) roots.push({ kind: 'term', ids: [id], prio: G.termPrio && G.termPrio.has(key) ? G.termPrio.get(key) : 1e6 });
-  const order = [];
-  for (const r of roots) {
-    const stack = r.ids.slice();
-    while (stack.length) { const u = stack.pop(); order.push(u); for (const c of children[u]) { depth[c] = depth[u] + 1; stack.push(c); } }
+  // the nodes of each component, parents before children
+  const rootOf = new Int32Array(n).fill(-1);
+  roots.forEach((r, ri) => {
+    const stack = r.ids.slice(), nodes = [];
+    while (stack.length) { const u = stack.pop(); if (rootOf[u] >= 0) continue; rootOf[u] = ri; nodes.push(u); for (const c of children[u]) stack.push(c); }
+    r.nodes = nodes;
+  });
+  // the components joined by dashed arrows, as a forest: the largest component of each group is its root
+  const links = roots.map(() => []);
+  for (const x of G.extra || []) {
+    const a = rootOf[x.from], b = rootOf[x.to];
+    if (a < 0 || b < 0 || a === b) continue;
+    links[a].push([x.from, b, x.to]); links[b].push([x.to, a, x.from]);
   }
-  for (let i = order.length - 1; i >= 0; i--) {
-    const u = order[i];
-    let w = 0; for (const c of children[u]) w += weight[c];
-    weight[u] = Math.max(1, w);
+  const upOf = roots.map(() => -1);           // the node of a nested component that its arrow attaches to
+  const down = new Map();                     // node -> components hung from it
+  const sub = roots.map(() => []);            // nested components, children before parents (filled below)
+  const top = [], seenR = new Uint8Array(roots.length);
+  const byGroupRoot = roots.map((r, ri) => ri).sort((a, b) => (roots[b].nodes.length - roots[a].nodes.length) || (roots[a].prio - roots[b].prio) || (a - b));
+  for (const r0 of byGroupRoot) {
+    if (seenR[r0]) continue;
+    seenR[r0] = 1; top.push(r0);
+    const queue = [r0];
+    while (queue.length) {
+      const a = queue.shift();
+      for (const [u, b, w] of links[a]) {
+        if (seenR[b]) continue;
+        seenR[b] = 1; upOf[b] = w;
+        if (!down.has(u)) down.set(u, []);
+        down.get(u).push(b);
+        sub[a].push(b); queue.push(b);
+      }
+    }
   }
   const X = new Float64Array(n), Y = new Float64Array(n), ANG = new Float64Array(n);
   const placed = new Uint8Array(n);
   const DR = G.DR || 26, SP = G.SP || 26, MINARC = G.MINARC || 10;
-  const comps = [];
-  for (const r of roots) {
-    const L = r.ids.length;
-    const isCyc = r.kind === 'cyc';
+  const LOOP = 1.15;                          // half-width of the wedge kept free for a fixed point's loop
+  const CAP = Math.PI;                        // a wedge wider than π is not convex: children would wrap round
+  const GAP = 14;                             // room kept round a nested component, for its labels
+  const done = roots.map(() => null);
+  // lay out component ri around (0, 0), with its nested components already in place; returns its drawing
+  function layOne(ri) {
+    const r = roots[ri];
+    for (const b of sub[ri]) if (!done[b]) done[b] = layOne(b);
+    const L = r.ids.length, isCyc = r.kind === 'cyc';
     const rc = isCyc ? (L === 1 ? 0 : Math.max(18, L * SP / (2 * Math.PI))) : 0;
-    let maxD = 0;
-    const local = [];
+    // weights: leaves count 1, a hung component counts by its size, the arrow to the parent group as one leaf
+    const weight = new Map();
+    // a component hung further out finds a wider arc there, so it claims less of the angle at the root
+    const level = new Map();
+    for (const u of r.nodes) level.set(u, onCycle[u] || r.ids.includes(u) ? 0 : level.get(G.next[u]) + 1);
+    const phW = (b, u) => (2 * done[b].across + 2 * GAP) / MINARC / Math.max(1, level.get(u));
+    for (let i = r.nodes.length - 1; i >= 0; i--) {
+      const u = r.nodes[i];
+      let w = 0;
+      for (const c of children[u]) if (!onCycle[c]) w += weight.get(c);
+      for (const b of down.get(u) || []) w += phW(b, u);
+      if (u === upOf[ri]) w += 1;
+      weight.set(u, Math.max(1, w));
+    }
+    const local = [], rings = [], hung = [];
+    let upAng = null;
     const sectors = [];
     if (isCyc && L > 1) {
       for (let i = 0; i < L; i++) { const th = -Math.PI / 2 + 2 * Math.PI * i / L; sectors.push([r.ids[i], th - Math.PI / L, th + Math.PI / L, rc, th]); }
+      rings.push([r.ci, 0, 0, rc]);
+    } else if (isCyc) {
+      // a fixed point: its loop points up (ANG), its trees hang in the rest of the circle
+      sectors.push([r.ids[0], -Math.PI / 2 + LOOP, 3 * Math.PI / 2 - LOOP, 0, -Math.PI / 2]);
+      rings.push([r.ci, 0, 0, 0]);
     } else {
       sectors.push([r.ids[0], -Math.PI / 2 - Math.PI, -Math.PI / 2 + Math.PI, 0, -Math.PI / 2]);
     }
-    // tree minimum angular width so leaves at depth d are at least ~SP apart is not enforced; we expand radius instead
     const queue = [];
     for (const [id, a0, a1, rad, th] of sectors) {
       local.push([id, rad * Math.cos(th), rad * Math.sin(th), th]);
       queue.push([id, a0, a1, rad]);
     }
+    let maxD = rc;
     while (queue.length) {
       const [u, a0, a1, rad] = queue.shift();
-      const ch = children[u].slice().sort((p, q) => weight[q] - weight[p]);
-      if (!ch.length) continue;
-      // keep heavy children in the middle
-      const arr = [];
-      ch.forEach((c, i) => { if (i % 2) arr.push(c); else arr.unshift(c); });
-      const W = weight[u] > 0 ? arr.reduce((s, c) => s + weight[c], 0) : 1;
-      let a = a0;
-      const nr = Math.max(rad + DR, MINARC * W / Math.max(1e-6, a1 - a0));
-      for (const c of arr) {
-        const span = (a1 - a0) * weight[c] / W;
-        const th = a + span / 2;
-        local.push([c, nr * Math.cos(th), nr * Math.sin(th), th]);
-        queue.push([c, a, a + span, nr]);
-        a += span;
-        maxD = Math.max(maxD, nr);
+      // the items sharing u's wedge: its children, the components hung from it, the arrow to the parent group
+      const items = children[u].filter(c => !onCycle[c]).map(c => ({ c, w: weight.get(c) }));
+      for (const b of down.get(u) || []) items.push({ b, w: phW(b, u) });
+      let mid = null;
+      if (u === upOf[ri]) mid = { up: true, w: 1 };
+      else { const k = items.findIndex(it => it.b != null); if (k >= 0) mid = items.splice(k, 1)[0]; }
+      if (!items.length && !mid) continue;
+      // the middle item sits exactly on u's own ray, so an arrow from u through it runs straight out of the wedge;
+      // the rest split into two sides, heavy ones nearest the middle
+      items.sort((p, q) => q.w - p.w);
+      const m = (a0 + a1) / 2, W = items.reduce((s, it) => s + it.w, 0) + (mid ? mid.w : 0);
+      const cw = mid ? (a1 - a0) * mid.w / W : 0;
+      const left = [], right = []; let wl = 0, wr = 0;
+      if (mid) {
+        for (const it of items) { if (wl <= wr) { left.unshift(it); wl += it.w; } else { right.push(it); wr += it.w; } }
+      } else {
+        items.forEach((it, i) => { if (i % 2) left.push(it); else left.unshift(it); });
+        wl = W;
       }
+      const runs = mid ? [[left, a0, m - cw / 2, wl], [right, m + cw / 2, a1, wr]] : [[left, a0, a1, wl]];
+      let nr = Math.max(rad + DR, MINARC * W / Math.max(1e-6, a1 - a0));
+      for (const [arr, b0, b1, ww] of runs) if (arr.length) nr = Math.max(nr, MINARC * ww / Math.max(1e-6, b1 - b0));
+      const put = (it, s0, s1) => {
+        const th = (s0 + s1) / 2, half = Math.min(s1 - s0, CAP) / 2;
+        if (it.up) { upAng = th; return; }
+        if (it.b != null) { hung.push({ b: it.b, u, th, half, nr }); return; }
+        // a bare leaf stays close (one step out); everything with more behind it goes out to the common radius
+        const bare = !children[it.c].length && !down.has(it.c) && it.c !== upOf[ri];
+        const rr = bare ? Math.min(nr, rad + DR) : nr;
+        local.push([it.c, rr * Math.cos(th), rr * Math.sin(th), th]);
+        queue.push([it.c, th - half, th + half, rr]);
+        maxD = Math.max(maxD, rr);
+      };
+      for (const [arr, b0, b1, ww] of runs) {
+        let a = b0;
+        for (const it of arr) { const span = (b1 - b0) * it.w / Math.max(1e-9, ww); put(it, a, a + span); a += span; }
+      }
+      if (mid) put(mid, m - cw / 2, m + cw / 2);
     }
-    let R = Math.max(rc, maxD) + 22;
-    comps.push({ local, R, root: r, rc, prio: r.prio });
+    // place each hung component in its wedge, beyond everything else there, turned so that its attaching node
+    // faces the node it hangs from
+    const pos = new Map(local.map(e => [e[0], e]));
+    const shape = [];   // points that outline the drawing (nodes, rings, loops), for fitting it into a wedge
+    for (const h of hung) {
+      const D = done[h.b], pu = pos.get(h.u);
+      // the nearest spot along the wedge's middle where the whole component, turned to face u, stays inside the
+      // wedge (clear of its sides) and beyond the radius of u's other children
+      const turn = rho => {
+        const cx = rho * Math.cos(h.th), cy = rho * Math.sin(h.th);
+        return [cx, cy, Math.atan2(pu[2] - cy, pu[1] - cx) - D.upAng];
+      };
+      const fits = rho => {
+        const [cx, cy, rot] = turn(rho), co = Math.cos(rot), si = Math.sin(rot);
+        for (const [x, y] of D.shape) {
+          const px = cx + co * x - si * y, py = cy + si * x + co * y, r = Math.hypot(px, py);
+          if (r < h.nr + GAP) return false;
+          let phi = Math.atan2(py, px) - h.th;
+          phi -= 2 * Math.PI * Math.round(phi / (2 * Math.PI));
+          if (Math.abs(phi) > h.half || r * Math.sin(Math.min(Math.PI / 2, h.half - Math.abs(phi))) < GAP) return false;
+        }
+        return true;
+      };
+      let rho = h.nr + GAP;
+      for (let it = 0; it < 400 && !fits(rho); it++) rho = rho * 1.04 + 2;
+      const [cx, cy, rot] = turn(rho), co = Math.cos(rot), si = Math.sin(rot);
+      const tf = (x, y) => [cx + co * x - si * y, cy + si * x + co * y];
+      for (const [id, x, y, th] of D.local) local.push([id, ...tf(x, y), th + rot]);
+      for (const [ci, x, y, rr] of D.rings) rings.push([ci, ...tf(x, y), rr]);
+      for (const [x, y] of D.shape) shape.push(tf(x, y));
+    }
+    if (upAng === null) upAng = -Math.PI / 2;
+    for (const [id, x, y, th] of local) {
+      if (shape.length && !pos.has(id)) continue;   // nested nodes are in the shape already
+      shape.push([x, y]);
+      if (isCyc && L === 1 && id === r.ids[0]) for (let k = 0; k < 8; k++) shape.push([x + 9.5 * Math.cos(th) + 8 * Math.cos(k * Math.PI / 4), y + 9.5 * Math.sin(th) + 8 * Math.sin(k * Math.PI / 4)]);
+    }
+    if (rc > 0) for (let k = 0; k < 16; k++) shape.push([rc * Math.cos(k * Math.PI / 8), rc * Math.sin(k * Math.PI / 8)]);
+    // how wide the drawing is across the direction of its arrow to the parent group
+    const ux = Math.cos(upAng), uy = Math.sin(upAng);
+    let across = 0;
+    for (const [x, y] of shape) across = Math.max(across, Math.abs(-x * uy + y * ux));
+    let R = 0;
+    for (const [x, y] of shape) R = Math.max(R, Math.hypot(x, y));
+    R = Math.max(R, rc) + 22;
+    return { local, rings, R, upAng, rc, shape, across };
   }
-  // packing: shelves, using each component's actual bounding box (plus room for labels and loops)
+  // packing: shelves, using each group's actual bounding box (plus room for labels and loops)
+  const comps = [];
+  for (const ri of top) {
+    const D = layOne(ri);
+    comps.push(Object.assign(D, { root: roots[ri], prio: roots[ri].prio, ri }));
+  }
   comps.sort((a, b) => (a.prio - b.prio) || (b.R - a.R));
   let area = 0, maxW = 0;
   for (const c of comps) {
@@ -3123,13 +3251,13 @@ function layoutGraph(G, aspectHint) {
   const rowW = Math.max(maxW, Math.sqrt(area * aspect) * 1.1);
   let cx = 0, cy = 0, rowH = 0;
   const pad = 8;
-  const compOf = new Int32Array(n).fill(-1);
+  const compOf = new Int32Array(n).fill(-1);   // the component (cycle or hub) a node belongs to, for highlighting
   const cycGeom = [];
-  comps.forEach((c, ci) => {
+  comps.forEach(c => {
     if (cx > 0 && cx + c.w > rowW) { cx = 0; cy += rowH + pad; rowH = 0; }
     c.cx = cx - c.bb[0]; c.cy = cy - c.bb[1];
-    for (const [id, x, y, th] of c.local) { X[id] = c.cx + x; Y[id] = c.cy + y; ANG[id] = th; placed[id] = 1; compOf[id] = ci; }
-    if (c.root.kind === 'cyc') cycGeom[c.root.ci] = [c.cx, c.cy, c.rc];
+    for (const [id, x, y, th] of c.local) { X[id] = c.cx + x; Y[id] = c.cy + y; ANG[id] = th; placed[id] = 1; compOf[id] = rootOf[id]; }
+    for (const [ci, x, y, rr] of c.rings) cycGeom[ci] = [c.cx + x, c.cy + y, rr];
     cx += c.w + pad; rowH = Math.max(rowH, c.h);
   });
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -4875,8 +5003,10 @@ function drawGraph() {
     if (len === 1) {
       const id = ids[0], px = X(L.X[id]), py = Y(L.Y[id]);
       const lr = Math.max(5, 8 * s);
-      ctx.beginPath(); ctx.arc(px, py - lr - nr * 0.4, lr, 0, 2 * Math.PI); ctx.stroke();
-      ringSegs(px, py - lr - nr * 0.4, lr);
+      // the loop points away from the trees (ANG: up, unless the component is turned to meet an arrow)
+      const la = L.ANG[id], lx = px + (lr + nr * 0.4) * Math.cos(la), ly = py + (lr + nr * 0.4) * Math.sin(la);
+      ctx.beginPath(); ctx.arc(lx, ly, lr, 0, 2 * Math.PI); ctx.stroke();
+      ringSegs(lx, ly, lr);
     } else {
       const cx = X(geo[0]), cy = Y(geo[1]), rc = geo[2] * s;
       ringSegs(cx, cy, rc);

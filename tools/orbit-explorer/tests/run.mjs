@@ -91,6 +91,9 @@ function check(c, out, ex) {
   for (const p of ex.drawn || []) {
     if (out.kind === 'real' && !out.drawn.includes(p)) fail(`the diagram draws no ${p}-cycle (drawn: ${out.drawn.join(', ') || 'none'})`);
   }
+  // every diagram is drawn without crossings: a functional graph is planar (cycles with trees hanging on them), and
+  // the dashed arrows out of repelling cycles are laid out as a forest of components (crossings: n to override)
+  if (out.crossings != null && out.crossings !== (ex.crossings || 0)) fail(`the diagram has ${out.crossings} edge crossings, expected ${ex.crossings || 0}`);
   for (const [k, want] of Object.entries(ex.stats || {})) if (!out.stats || out.stats[k] !== want) fail(`stats.${k} = ${out.stats && out.stats[k]}, expected ${want}`);
   for (const [d, want] of Object.entries(ex.samples || {})) {
     const got = (out.samples || {})[d] || 0;

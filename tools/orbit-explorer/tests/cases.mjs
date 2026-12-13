@@ -36,6 +36,7 @@
 //   formal   C: the column "of", nu(n)/n;  attracting {p: k};  absorbed {p: '>0'}
 //   julia    C: {bounded: {name: [re, im]}, escapes: {...}, area: [x0, x1, y0, y1], areaFraction: [lo, hi]}
 //   error    the tool must refuse with a message containing this text
+//   crossings  real, Z, Q, Z/n: edge crossings in the laid-out diagram (default 0, checked for every case; see harness.mjs)
 
 const I = (src, lo, hi, N, more) => ({ src, space: 'I', lo: String(lo), hi: String(hi), N, ...more });
 const R = (src, lo, hi, N, more) => ({ src, space: 'R', lo: String(lo), hi: String(hi), N, ...more });
@@ -280,6 +281,10 @@ export const CASES = [
     math: '|x|: every x ≥ 0 is fixed, f^n = f for all n, so no point has least period > 1. f is not the identity, so ∞ must not be claimed; an honest "?" at period 1 is expected.',
     basis: 'proved', diagram: 'no cycles drawn; a note that f^n looks like the identity on part of the window',
     expect: { continuum: { 1: 'near' } }, gap: { continuum: { 2: null, 3: null, 4: null }, cycles: { 2: 0, 3: 0, 4: 0 } } },
+  { id: 'layout-planar-logistic-R', group: 'R', input: R('r x (1 - x)', -1, 2, 6, par('r', '3.83', 2.8, 4)),
+    math: 'The logistic map in the period-3 window, on all of R: points outside [0, 1] escape to -infinity, so the picture has the attracting 3-cycle, the infinity hub and bi-infinite paths from the repelling fixed points, 2-cycle and 3-cycle into both. Every component is a cycle (or the hub) with trees, so the whole diagram is planar.',
+    basis: 'proved', diagram: 'no two arrows cross: each repelling cycle sits at the far end of its dashed arrow, not in a separate cluster (bug: the opening view drew long crossing dashed arrows between clusters, 2026-12-13)',
+    expect: { cycles: { 1: 2, 2: 1, 3: 2 }, drawn: [3], crossings: 0 } },
   { id: 'R-chebyshev-x2-2', group: 'R', input: R('x^2 - 2', -2.5, 2.5, 6),
     math: 'x^2 - 2 = 2 T_2(x/2): f^n has 2^n real fixed points in [-2, 2]; counts nu(n)/n = 2, 1, 2, 3, 6, 9; fixed points 2 and -1 exact.',
     basis: 'proved', diagram: 'repelling cycles; nothing attracts',

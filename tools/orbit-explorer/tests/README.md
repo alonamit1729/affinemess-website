@@ -22,6 +22,9 @@ from the local copy.
   It also checks that every entry of the Examples menu has a case that loads exactly that entry.
 - Cases in the group `Engine` call one `DynEngine` function directly (`unit: { fn, src, n }`), without the UI, for bugs
   that are clearest at the level of the exact arithmetic (such as `sqrt(0)` read as 1).
+- Every case with a diagram also checks that it has no edge crossings (`crossings`, default 0). The harness counts
+  them from the laid-out positions alone: arrows as segments, rings as circles between their points, a fixed point's
+  loop as a small circle.
 - `harness.mjs`: serves the repo, opens the applet, and loads a case through `window.OrbitExplorerTest`, a three-line
   hook at the end of the applet's script (`run(example)` resolves with the computed result).
 
