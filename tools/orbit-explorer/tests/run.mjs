@@ -30,6 +30,10 @@ function check(c, out, ex) {
     return F;
   }
   if (ex.error) { fail(`expected an error containing "${ex.error}", got a ${out.kind} result`); return F; }
+  if (ex.refute) {
+    if (out.kind !== 'unit' || out.state !== ex.refute) fail(`refuteCycle: state ${out.state}${out.reason ? ' (' + out.reason + ')' : ''}, expected ${ex.refute}`);
+    return F;
+  }
   if (ex.ids) {
     if (out.kind !== 'unit' || out.state !== 'proved') fail(`certifyIterateIdentity: state ${out.state}${out.reason ? ' (' + out.reason + ')' : ''}, expected proved`);
     else if (JSON.stringify(out.ids) !== JSON.stringify(ex.ids)) fail(`f^k = id for k = [${out.ids.map((b, i) => b ? i + 1 : 0).filter(Boolean)}], expected [${ex.ids.map((b, i) => b ? i + 1 : 0).filter(Boolean)}]`);

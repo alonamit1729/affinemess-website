@@ -406,7 +406,7 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
       <p>Use <span class="m">x</span> (or <span class="m">z</span>), numbers, <span class="m">+ − * / ^</span>, implicit multiplication (<span class="m">3x</span>, <span class="m">r x(1-x)</span>), constants <span class="m">pi</span>, <span class="m">e</span>, <span class="m">i</span>. Functions: <span class="m">sin cos tan exp log sqrt abs floor ceil round sign frac min max mod gcd</span>, and the hyperbolic and inverse trig functions. <span class="m">a % b</span> is the remainder in $[0, b)$. Comparisons <span class="m">&lt; &lt;= == != &gt;= &gt;</span> give 1 or 0, and <span class="m">if(cond, a, b)</span> picks a branch. <span class="m">pl(x, x1,y1, x2,y2, …)</span> is the piecewise-linear map through the given points. Single letters such as <span class="m">r</span>, <span class="m">c</span>, <span class="m">a</span>, <span class="m">k</span> become parameters with sliders; their boxes accept fractions like <span class="m">-29/16</span>, which stay exact over $\mathbb{Z}$ and $\mathbb{Q}$. The box takes plain text. While you type, a typeset preview under the box shows the formula as it was understood (with the parameters and their values), or, if it does not parse, what went wrong with the spot marked; the panel keeps the typeset formula once it is computed.</p>
 
       <h3>Fine print</h3>
-      <p>On $\mathbb{R}$ and $\mathbb{C}$ everything is floating point. Roots are verified by their residual, and a root counts as a point of least period $n$ only if it is located well enough (by how far from it $f^n(x) - x$ stays within rounding noise) to be told apart from every point of lower period. Near a multiple root, as at a period-doubling, that fails, and the root is not counted. A cycle that cannot be confirmed by a sign change, such as a tangential one, is marked <i>provisional</i>. All of this is numerical evidence: the census can miss cycles, and near a jump it can even list a false one. Guarantees rest only on the proofs described under Sharkovsky's theorem, which can confirm a provisional cycle (a rational one, say) and can refuse a confident-looking one. A cycle in the list says <i>exact cycle</i> or <i>cycle proved</i> when it was proved; the table says <i>not certified</i> for a period whose cycles were found but not proved. The proof engine is sound but deliberately incomplete. For example, it has no rigorous bounds for $\sin$, $\cos$ or $\exp$ yet, so an irrational cycle of a map built from them stays unproved, and a comparison that switches at an irrational point is not handled. When $f^n(x) = x$ seems to hold on whole intervals, the census shows $\infty$ only if $f^n$ is exactly the identity as a rational function and no lower iterate is; otherwise it shows a question mark. That check is exact for coefficients that are rational or lie in one field $\mathbb{Q}(\sqrt{d})$, as in $1/\bigl(\tfrac{1+\sqrt5}{2} - x\bigr)$, whose fifth iterate is the identity. Then every sample starting point lies on a cycle, and the diagram draws those cycles. Two cycles closer than about $10^{-8}$ are merged. Convergence of a sample orbit is declared when it comes within $10^{-10}$ of an attracting cycle, or when it repeats itself to $10^{-9}$ with some period up to $\max(N, 64)$; neutral cycles get a looser test, since orbits creep toward them. When $f^m = \mathrm{id}$ is proved and $f$ can be evaluated exactly, each sample start is first replayed in exact arithmetic, so an orbit that leaves the window and comes straight back, as for $10^{12} - x$ on $[-1, 1]$, or a 2-cycle narrower than the rounding tolerance, as for $-x$ on $[-10^{-12}, 10^{-12}]$, is still seen as an $m$-cycle. For a polynomial, an orbit is said to tend to $\pm\infty$ only when escape is proved, as on $\mathbb{Z}$: $10^{12} - x/2$ leaves $[-1, 1]$ at once, yet converges to its fixed point $2 \cdot 10^{12}/3$. On $\mathbb{Z}$ and $\mathbb{Q}$ only the explicitly listed operations are exact; a formula with <span class="m">sqrt</span> or <span class="m">sin</span> over $\mathbb{Z}$ falls back to floating point and must land on integers.</p>
+      <p>On $\mathbb{R}$ and $\mathbb{C}$ everything is floating point. Roots are verified by their residual, and a root counts as a point of least period $n$ only if it is located well enough (by how far from it $f^n(x) - x$ stays within rounding noise) to be told apart from every point of lower period. Near a multiple root, as at a period-doubling, that fails, and the root is not counted. A cycle that cannot be confirmed by a sign change, such as a tangential one, is marked <i>provisional</i>. All of this is numerical evidence: the census can miss cycles, and near a jump it can even list a false one. One kind of false cycle is removed exactly. Floating point never lands on a point such as $\tfrac43$, so a value redefined at one point, as in <span class="m">if(x == 4/3, 0, …)</span>, or a hole in a formula is invisible to it, and the root of the formula around that point looks like a cycle. When $f$ has comparisons, steps or divisions, each candidate is followed through $n$ steps on a small rational interval around it, cut at every point where a branch of $f$ can switch. On each piece $f^n$ is a single rational function whose roots are counted exactly, and the cut points are evaluated exactly. A candidate is dropped only when this proves that no point near it satisfies $f^n(x) = x$, and the panel says so. Guarantees rest only on the proofs described under Sharkovsky's theorem, which can confirm a provisional cycle (a rational one, say) and can refuse a confident-looking one. A cycle in the list says <i>exact cycle</i> or <i>cycle proved</i> when it was proved; the table says <i>not certified</i> for a period whose cycles were found but not proved. The proof engine is sound but deliberately incomplete. For example, it has no rigorous bounds for $\sin$, $\cos$ or $\exp$ yet, so an irrational cycle of a map built from them stays unproved, and a comparison that switches at an irrational point is not handled. When $f^n(x) = x$ seems to hold on whole intervals, the census shows $\infty$ only if $f^n$ is exactly the identity as a rational function and no lower iterate is; otherwise it shows a question mark. That check is exact for coefficients that are rational or lie in one field $\mathbb{Q}(\sqrt{d})$, as in $1/\bigl(\tfrac{1+\sqrt5}{2} - x\bigr)$, whose fifth iterate is the identity. Then every sample starting point lies on a cycle, and the diagram draws those cycles. Two cycles closer than about $10^{-8}$ are merged. Convergence of a sample orbit is declared when it comes within $10^{-10}$ of an attracting cycle, or when it repeats itself to $10^{-9}$ with some period up to $\max(N, 64)$; neutral cycles get a looser test, since orbits creep toward them. When $f^m = \mathrm{id}$ is proved and $f$ can be evaluated exactly, each sample start is first replayed in exact arithmetic, so an orbit that leaves the window and comes straight back, as for $10^{12} - x$ on $[-1, 1]$, or a 2-cycle narrower than the rounding tolerance, as for $-x$ on $[-10^{-12}, 10^{-12}]$, is still seen as an $m$-cycle. For a polynomial, an orbit is said to tend to $\pm\infty$ only when escape is proved, as on $\mathbb{Z}$: $10^{12} - x/2$ leaves $[-1, 1]$ at once, yet converges to its fixed point $2 \cdot 10^{12}/3$. On $\mathbb{Z}$ and $\mathbb{Q}$ only the explicitly listed operations are exact; a formula with <span class="m">sqrt</span> or <span class="m">sin</span> over $\mathbb{Z}$ falls back to floating point and must land on integers.</p>
     </aside>
   </div>
 </div>
@@ -1087,7 +1087,7 @@ async function findRealCycles(f, opt) {
   const iter = (x, n) => { for (let k = 0; k < n; k++) { x = f(x); if (!(x > -Infinity && x < Infinity)) return NaN; } return x; };
   const periods = new Map();   // p -> {orbits, pts:[{x,o}] sorted, full}
   const notes = [];
-  let leftDomain = 0;
+  let leftDomain = 0, refuted = 0;
   const per = p => { if (!periods.has(p)) periods.set(p, { p, orbits: [], pts: [], full: false, continuum: false }); return periods.get(p); };
   const findNear = (P, x, tol) => {
     const a = P.pts; let l = 0, h = a.length;
@@ -1129,6 +1129,7 @@ async function findRealCycles(f, opt) {
     if (!cert.ok) { P.merged = true; return; }
     const pts = o.slice(0, p);
     if (domain && pts.some(x => x < domain[0] - 1e-12 * (1 + Math.abs(x)) || x > domain[1] + 1e-12 * (1 + Math.abs(x)))) { leftDomain++; return; }
+    if (opt.refute && opt.refute(pts)) { refuted++; return; }   // exact analysis: no cycle there
     let lr = 1;
     for (const x of pts) lr *= deriv(x);
     const al = Math.abs(lr);
@@ -1215,7 +1216,7 @@ async function findRealCycles(f, opt) {
   const out = [];
   for (const [p, P] of periods) out.push({ p, orbits: P.orbits, full: P.full, continuum: P.continuum, merged: !!P.merged });
   out.sort((u, v) => u.p - v.p);
-  return { periods: out, notes, leftDomain, lo, hi, G };
+  return { periods: out, notes, leftDomain, refuted, lo, hi, G };
 }
 
 /* Sharkovsky, numerically: strongest found period with a non-provisional orbit whose hull passes the scan.
@@ -2146,6 +2147,152 @@ function certifyCycleBase(ast, Pq, pts, opt) {
     }
     return { state: 'unknown', reason: why };
   }));
+}
+
+/* ---------- refuting a numerical cycle: exact piecewise analysis of f^n near it ---------- */
+/* The numerical search evaluates f only at floating-point numbers, so it sees f up to a set those numbers never hit.
+   A value redefined at one point (if(x == c, ...)), or a hole where a formula is undefined, is invisible to it: the
+   sign change of f^n(x) - x of the formula around that point looks exactly like a root, and bisection converges to
+   the double next to it. This proves the opposite of certifyCycle: no x within delta of pts[i] has f^n(x) = x. It
+   follows a tiny rational interval B through n steps of f. Each cell of B is cut at the preimages of every point
+   where a branch of f can switch (or f is undefined), so that on each open cell f^k is one rational function; the
+   cut points themselves are followed in exact arithmetic. B holds no point of period dividing n when no open cell has
+   a root of f^n(x) - x (holes excluded) and no cut point returns exactly. Only for maps with such special points
+   (mayHaveSpecialPoints); 'unknown' whenever a step leaves rational functions or rational cut points. */
+function mayHaveSpecialPoints(ast) {
+  if (!structurallyContinuous(ast)) return true;
+  let any = false;
+  walk(ast, n => {
+    if (n.t !== 'bin' || !dependsX(n.b) && !(n.op === '^' && !(n.b.t === 'num' && /^\d+$/.test(n.b.s)))) return;
+    if (n.op === '/' || n.op === '^') any = true;
+  });
+  return any;
+}
+function pIvEval(p, l, h) {   // exact range enclosure of a polynomial on [l, h] (Horner in interval arithmetic)
+  let lo = pc(p, p.length - 1), hi = lo;
+  for (let i = p.length - 2; i >= 0; i--) {
+    const c = [Q.mul(lo, l), Q.mul(lo, h), Q.mul(hi, l), Q.mul(hi, h)];
+    lo = Q.add(c.reduce(qmin), pc(p, i)); hi = Q.add(c.reduce(qmax), pc(p, i));
+  }
+  return [lo, hi];
+}
+function rfRange(R, l, h) {
+  const [pl, ph] = pIvEval(R.P, l, h), [ql, qh] = pIvEval(R.Q, l, h);
+  if (qsgn(ql) * qsgn(qh) <= 0) unk('a pole near the orbit');
+  const c = [Q.div(pl, ql), Q.div(pl, qh), Q.div(ph, ql), Q.div(ph, qh)];
+  return [c.reduce(qmin), c.reduce(qmax)];
+}
+/* the root of p isolated in (a, b), if it is rational (it usually is: a preimage of a rational switch point under
+   a map that is linear there); otherwise unknown */
+function ratRootIn(p, a, b) {
+  const q = p.length === 2 ? Q.neg(Q.div(p[0], p[1])) : ratNear(0.5 * (Q.toNumber(a) + Q.toNumber(b)), 1e-12);
+  if (q && Q.cmp(a, q) < 0 && Q.cmp(q, b) < 0 && pEval(p, q).n === 0n) return q;
+  unk('an orbit that meets a switch point at an irrational point');
+}
+/* the same function with min, max and abs written as if(): branch points the piecewise analysis can cut at */
+const unfoldMemo = new WeakMap();
+function unfoldKinks(n) {
+  if (unfoldMemo.has(n)) return unfoldMemo.get(n);
+  let r = n;
+  const U = unfoldKinks, cmp = (op, a, b) => ({ t: 'cmp', op, a, b }), IF = (c, a, b) => ({ t: 'call', f: 'if', args: [c, a, b] });
+  if (n.t === 'neg') r = { t: 'neg', a: U(n.a) };
+  else if (n.t === 'bin' || n.t === 'cmp') r = { t: n.t, op: n.op, a: U(n.a), b: U(n.b) };
+  else if (n.t === 'call') {
+    const A = n.args.map(U);
+    if (n.f === 'abs' && A.length === 1) r = IF(cmp('>=', A[0], { t: 'q', q: QZ }), A[0], { t: 'neg', a: A[0] });
+    else if ((n.f === 'min' || n.f === 'max') && A.length >= 2)
+      r = A.slice(1).reduce((u, v) => IF(cmp(n.f === 'min' ? '<=' : '>=', u, v), u, v), A[0]);
+    else r = { t: 'call', f: n.f, args: A };
+  }
+  unfoldMemo.set(n, r);
+  return r;
+}
+function refuteCycle(ast, Pq, pts, opt) {
+  opt = opt || {};
+  ast = unfoldKinks(ast);
+  return withCtx(Pq, { ms: opt.ms || 400 }, () => runProof(() => {
+    const n = pts.length;
+    let why = 'no exact argument';
+    for (let i0 = 0; i0 < n; i0++) {
+      const r = refuteAt(ast, pts[i0], n);
+      if (r.state === 'disproved') return Object.assign(r, { i0 });
+      why = r.reason || why;
+    }
+    return { state: 'unknown', reason: why };
+  }));
+}
+function refuteAt(ast, x0, n) {
+  try {
+    const c0 = dblToQ(x0);
+    if (!c0) return { state: 'unknown', reason: 'not a finite point' };
+    const scale = Math.pow(2, Math.ceil(Math.log2(1 + Math.abs(x0))));
+    const del = Q.mul(dblToQ(scale), Q.make(1n, 1n << 20n));   // about 10^-6, wider than any merging tolerance
+    const B = [Q.sub(c0, del), Q.add(c0, del)];
+    const X = { P: [QZ, Q1], Q: [Q1] };
+    let cells = [{ l: B[0], h: B[1], R: X, holes: [] }];
+    const points = [B[0], B[1]];
+    for (let k = 0; k < n; k++) {
+      const next = [];
+      for (const cell of cells) {
+        if (next.length > 400) unk('too many cells');
+        const J = rfRange(cell.R, cell.l, cell.h);
+        if (qeq(J[0], J[1])) {   // f^k is constant on the cell
+          const v = ivEval(ast, ivPt(J[0]));
+          if (!isPt(v)) unk('a value that is not rational');
+          next.push({ l: cell.l, h: cell.h, R: { P: pTrim([v.lo]), Q: [Q1] }, holes: cell.holes });
+          continue;
+        }
+        const ps = pieces(ast, J[0], J[1]);
+        const brk = ps.slice(1).map(p => p.l);
+        let cuts = [];
+        for (const c of brk) {
+          const D = pSub(cell.R.P, pScale(cell.R.Q, c));
+          if (!D.length) unk('f^k is constant at a switch point');
+          for (const it of isolate(D, cell.l, cell.h)) cuts.push(it.x || ratRootIn(D, it.a, it.b));
+        }
+        cuts = cuts.sort(Q.cmp).filter((p, i, A) => !i || !qeq(p, A[i - 1]));
+        points.push(...cuts);
+        const ends = [cell.l, ...cuts, cell.h];
+        for (let j = 0; j + 1 < ends.length; j++) {
+          const l = ends[j], h = ends[j + 1], m = qmid(l, h);
+          const ym = Q.div(pEval(cell.R.P, m), pEval(cell.R.Q, m));
+          const pc_ = ps.find(p => Q.cmp(p.l, ym) <= 0 && Q.cmp(ym, p.h) <= 0);
+          if (!pc_) unk('lost track of a piece');
+          const e = ratForm(pc_.e);
+          if (!e) unk('a branch that is not a rational function');
+          const holes = cell.holes.slice();
+          for (const s of e.S) { const hs = rfCompose({ P: s, Q: [Q1] }, cell.R).P; if (hs.length > 1) holes.push(hs); else if (!hs.length) unk('undefined on a whole cell'); }
+          next.push({ l, h, R: rfCompose({ P: e.P, Q: e.Q }, cell.R), holes });
+        }
+      }
+      cells = next;
+    }
+    // open cells: roots of f^n(x) - x, except where some step was undefined
+    for (const cell of cells) {
+      let D = pSub(cell.R.P, pMul(X.P, cell.R.Q));
+      if (!D.length) return { state: 'unknown', reason: '$f^{' + n + '}$ is the identity near the orbit' };
+      D = sqfree(D);
+      for (const hp of cell.holes) { const g = pGcd(D, hp); if (g.length > 1) D = pDivmod(D, g)[0]; }
+      if (D.length > 1 && isolate(D, cell.l, cell.h).length) return { state: 'unknown', reason: 'a root of $f^{' + n + '}(x) - x$ near the orbit' };
+    }
+    // cut points and the ends of B, exactly
+    for (const c of points) {
+      let v = c, undef = false;
+      for (let k = 0; k < n && !undef; k++) {
+        let w;
+        try { w = ivEval(ast, ivPt(v)); } catch (e) { if (e.undefProof) { undef = true; break; } throw e; }
+        if (!isPt(w)) unk('a value that is not rational');
+        v = w.lo;
+      }
+      if (!undef && qeq(v, c)) return { state: 'unknown', reason: 'an exact point of period dividing ' + n + ' near the orbit' };
+    }
+    return { state: 'disproved', near: B, cuts: points.slice(2) };
+  } catch (e) {
+    if (e.unknownProof) return { state: 'unknown', reason: e.message };
+    if (e.undefProof) return { state: 'unknown', reason: e.message };
+    if (e instanceof DynErr) return { state: 'unknown', reason: e.message };
+    throw e;
+  }
 }
 
 /* f^n = id as rational functions? (only for f in Q(x)) */
@@ -3093,6 +3240,7 @@ async function analyzeRealOrbits(f, opt) {
     const al = Math.abs(lam);
     const kind = al < 1 - 1e-6 ? 'attracting' : al > 1 + 1e-6 ? 'repelling' : 'neutral';
     if (kind === 'repelling') return null;          // reached only through rounding
+    if (opt.refute && opt.refute(pts)) return 'skip';
     let m = 0; for (let t = 1; t < p; t++) if (pts[t] < pts[m]) m = t;
     cyc.push({ p, pts: pts.slice(m).concat(pts.slice(0, m)), kind, lambda: lam, src: 'orbit', provisional: false });
     rebuild();
@@ -3903,7 +4051,7 @@ G.DynEngine = {
   compileReal, compileComplex, compileExact, HC, Q, parseParamValue,
   sharkKey, sharkCmp, sharkForces, sharkDescribe, sharkSilent, v2,
   continuityOn: scanForDiscontinuities, scanForDiscontinuities, findRealCycles, sharkovskyAnalysis: numericalSharkovsky, numericalSharkovsky,
-  certifyContinuity, certifyMapsInto, certifyCycle, certifyIterateIdentity, certifiedSharkovsky, dblToQ, ratNear,
+  certifyContinuity, certifyMapsInto, certifyCycle, refuteCycle, mayHaveSpecialPoints, certifyIterateIdentity, certifiedSharkovsky, dblToQ, ratNear,
   mobius, exactPeriodCount, findComplexCycles,
   makeZMap, makeZnMap, makeQMap, rationalStarts, analyzeDiscrete, escapeProof, buildDisplayGraph, layoutGraph, divisors
 };
@@ -4882,7 +5030,20 @@ async function computeReal(Pf, tick, Pq) {
   const lo = a.v, hi = b.v;
   if (!(hi > lo)) throw new E.DynErr('input', 'The interval $[a, b]$ needs $a < b$.');
   const domain = S.space === 'I' ? [lo, hi] : null;
-  const r = await E.findRealCycles(f, { lo, hi, N: S.N, G: S.grid, domain, tick });
+  // a numerical cycle at a point where f is redefined or undefined (if(x == c, ...), a hole) is only the root of
+  // the formula around it: drop the ones that exact piecewise analysis proves are not cycles
+  let refute = null;
+  if (E.mayHaveSpecialPoints(ast)) {
+    const t0 = Date.now(), seen = new Map();
+    refute = pts => {
+      if (Date.now() - t0 > 3000) return false;
+      const key = pts.length + ':' + Math.min(...pts).toPrecision(9);
+      if (!seen.has(key)) seen.set(key, E.refuteCycle(ast, Pq, pts).state === 'disproved');
+      return seen.get(key);
+    };
+    refute.count = () => [...seen.values()].filter(Boolean).length;   // distinct cycles, not each root of each f^n
+  }
+  const r = await E.findRealCycles(f, { lo, hi, N: S.N, G: S.grid, domain, tick, refute });
   // checks on the interval
   const K = 4000;
   let undef = null, mn = Infinity, mx = -Infinity, argMn = lo, argMx = lo;
@@ -4912,7 +5073,7 @@ async function computeReal(Pf, tick, Pq) {
   let fq = null; try { fq = E.exactOrNull(ast, Pq); } catch (e) { fq = null; }
   let co = null; try { co = E.polyQ(ast, Pq); } catch (e) { co = null; }
   const escPf = co ? E.escapeProof(co) : null;
-  const A = await E.analyzeRealOrbits(f, { lo, hi, loQ: a.q, hiQ: b.q, fq, poly: !!co, escR: escPf && escPf.R !== null ? Number(escPf.R) : null, domain: !!domain, periods: r.periods, N: S.N, perDest: S.perDest, biInf: S.biInf, idPeriod, tick });
+  const A = await E.analyzeRealOrbits(f, { lo, hi, loQ: a.q, hiQ: b.q, fq, poly: !!co, escR: escPf && escPf.R !== null ? Number(escPf.R) : null, domain: !!domain, periods: r.periods, N: S.N, perDest: S.perDest, biInf: S.biInf, idPeriod, tick, refute });
   // census by period, from the search plus attracting cycles found by following orbits
   const byP = new Map();
   A.cyc.forEach((c, ci) => {
@@ -4961,7 +5122,7 @@ async function computeReal(Pf, tick, Pq) {
       }
     }
   }
-  const res = { kind: 'real', f, A, periods, notes: r.notes, leftDomain: r.leftDomain, lo, hi, cont, structCont, undef, invariant, contCert, invCert, shark, deg, G: r.G, EX,
+  const res = { kind: 'real', f, A, periods, notes: r.notes, leftDomain: r.leftDomain, refuted: refute ? refute.count() : 0, lo, hi, cont, structCont, undef, invariant, contCert, invCert, shark, deg, G: r.G, EX,
     label: nd => { const L = nd.ex && exLab(nd.ex); if (L && L.length <= 18) return L;
       // fmtR rounds |x| < 10^-13 to 0; on a window that small, show the number
       if (nd.v !== 0 && Math.abs(nd.v) < 1e-13 && Math.abs(nd.v) >= 1e-6 * (hi - lo)) return canvasNum(nd.v.toExponential(1).replace('e', '·10^').replace('+', '').replace(/-/g, '−'));
@@ -5308,6 +5469,7 @@ function panelReal(R) {
     const parts = [r1 ? r1 + ' rational' : '', r2 ? r2 + ' quadratic' : '', r3 ? r3 + ' of higher degree' : ''].filter(Boolean);
     h += note('$f$ has rational coefficients, so points are named exactly where an exact check succeeds' + (parts.length ? ': ' + (parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]) + ' periodic point' + (r1 + r2 + r3 === 1 ? '' : 's') : '; no periodic point named exactly yet') + '. Click a point for its minimal polynomial.');
   }
+  if (R.refuted) h += note('The numerical search also found ' + (R.refuted === 1 ? 'a candidate cycle through a point' : R.refuted + ' candidate cycles through points') + ' where $f$ is redefined or undefined. Floating point never lands on such a point, so it sees only the formula around it. Exact evaluation proves ' + (R.refuted === 1 ? 'it is not a cycle, so it is' : 'none of them is a cycle, so they are') + ' not listed.');
   R.notes.forEach(t => { h += note(t, true); });
   // iterates that look like the identity
   const byState = st => R.periods.filter(P => P.continuum && P.cstate === st).map(P => P.p);

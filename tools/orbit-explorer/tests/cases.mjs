@@ -16,6 +16,7 @@
 //   continuum {p: 'continuum' | 'none' | 'near' | 'notid'}  ∞ (f^p = id exactly), 0 (a lower iterate is id),
 //             '?' (numerically id), '?' and proved not exactly id
 //   ids      Engine cases: [bool...], ids[k-1] = DynEngine.certifyIterateIdentity proves f^k = id (state 'proved')
+//   refute   Engine cases: 'disproved' | 'unknown', the state DynEngine.refuteCycle returns for the points in unit.n
 //   status   {p: 'proved' | 'not certified' | 'provisional' | 'discontinuous'}  certification shown for period p
 //   sharkBest p | null      strongest period with a proved cycle and proved continuity on its span
 //   sharkCond p | null      strongest period that would force others if Sharkovsky's hypotheses hold (not proved)
@@ -81,8 +82,7 @@ export const CASES = [
   { id: 'ex-period3-moved', group: 'Examples', example: '0:6', input: I('if(x == 4/3, 0, if(x <= 1, x + 1, 4 - 2x))', 0, 2, 10),
     math: 'Changing the single value f(4/3) = 0 kills the only fixed point but keeps the 3-cycle 0 → 1 → 2; the map is no longer continuous, so Sharkovsky forces nothing.',
     basis: 'proved', diagram: 'the 3-cycle; no fixed point',
-    expect: { cycles: { 1: 0, 3: '>=1' }, has: { 3: [[0, 1, 2]] }, status: { 3: 'discontinuous' }, sharkBest: null, cont: 'disproved', drawn: [3] },
-    knownBug: 'lists a fixed point at 4/3 ("not certified"), though exact evaluation gives f(4/3) = 0: a false cycle at the moved value' },
+    expect: { cycles: { 1: 0, 3: '>=1' }, has: { 3: [[0, 1, 2]] }, status: { 3: 'discontinuous' }, sharkBest: null, cont: 'disproved', drawn: [3] } },   // listed a false fixed point at 4/3 before the refutation step
   { id: 'ex-mobius-3', group: 'Examples', example: '0:7', input: R('1/(1 - x)', -3, 3, 6),
     math: 'f(x) = 1/(1 - x) satisfies f^3 = id as a rational function and f, f^2 are not the identity; its fixed points are complex (x^2 - x + 1). So every real x other than 0 and 1 lies on a 3-cycle x → 1/(1-x) → (x-1)/x, each straddling the pole at 1. f^6 = id but f^3 already is, so no 6-cycles.',
     basis: 'proved', diagram: 'a few sample 3-cycles (the continuum cannot be drawn one by one, but some should be)',
@@ -532,6 +532,39 @@ export const CASES = [
     expect: { cycles: full2(3), formal: full2(3) } },
 
   // ======================= the exact engine, called directly =======================
+  // A value redefined at one point, or a hole in the formula, is invisible to floating point: the sign change of the
+  // formula's f^n(x) - x around it looked like a root. Each case below listed a false cycle there before the exact
+  // refutation step (refuteCycle), except the two controls (moved-off-cycle, hole-at-fixed-point).
+  { id: 'moved-tent-3cycle', group: '[a,b]', input: I('if(x == 4/7, 0, min(2x, 2 - 2x))', 0, 1, 6),
+    math: 'The tent map has the 3-cycles 2/7 → 4/7 → 6/7 and 2/9 → 4/9 → 8/9. Sending 4/7 to the fixed point 0 destroys the first and nothing else: a cycle through 4/7 is the orbit of 4/7, and 0 was already fixed. Counts nu(n)/n of the tent map (2, 1, 2, 3, 6, 9) with one 3-cycle fewer.',
+    basis: 'proved', diagram: 'one 3-cycle, 2/9, 4/9, 8/9',
+    expect: { cycles: { 1: 2, 2: 1, 3: 1, 4: 3, 5: 6, 6: 9 }, has: { 3: [[2 / 9, 4 / 9, 8 / 9]] }, cont: 'disproved' } },
+  { id: 'moved-tent-2cycle', group: '[a,b]', input: I('if(x == 2/5, 1, min(2x, 2 - 2x))', 0, 1, 4),
+    math: 'The tent map\'s only 2-cycle is 2/5 → 4/5. Sending 2/5 to 1 (then 0, fixed) destroys it; no other cycle passes through 2/5. Fixed points 0 and 2/3, two 3-cycles and three 4-cycles remain.',
+    basis: 'proved', diagram: 'no 2-cycle',
+    expect: { cycles: { 1: 2, 2: 0, 3: 2, 4: 3 }, has: { 1: [[0], [2 / 3]] }, cont: 'disproved' } },
+  { id: 'moved-logistic-fixed', group: '[a,b]', input: I('if(x == 3/4, 1/2, 4x(1 - x))', 0, 1, 4),
+    math: '4x(1 - x) has the fixed points 0 and 3/4. Sending 3/4 to 1/2 (then 1, then 0) leaves 0 as the only fixed point; the 2-cycle (5 ± sqrt 5)/8, two 3-cycles and three 4-cycles avoid 3/4 and remain.',
+    basis: 'proved', diagram: 'no fixed point at 3/4',
+    expect: { cycles: { 1: 1, 2: 1, 3: 2, 4: 3 }, has: { 1: [[0]] }, cont: 'disproved' } },
+  { id: 'moved-off-cycle', group: '[a,b]', input: I('if(x == 1/3, 0, if(x <= 1, x + 1, 4 - 2x))', 0, 2, 6),
+    math: 'Control: 1/3 is not periodic (1/3 → 4/3, fixed), so redefining f(1/3) = 0 removes no cycle and adds none (1/3 → 0 → 1 → 2 → 0). The fixed point 4/3 and the 3-cycle 0, 1, 2 stay.',
+    basis: 'proved', diagram: 'the fixed point 4/3 and the 3-cycle',
+    expect: { cycles: { 1: 1, 3: '>=1' }, has: { 1: [[4 / 3]], 3: [[0, 1, 2]] }, cont: 'disproved' } },
+  { id: 'hole-at-fixed-point', group: 'R', input: R('(2 - 2x)(3x - 2)/(3x - 2)', -1, 3, 4),
+    math: 'The formula is 2 - 2x with a hole at 2/3, its only fixed point. f^n is affine with slope (-2)^n off the preimages of the hole and fixes only 2/3, where f is undefined. So there are no cycles at all. Control: the numerical search already rejected this one, because the formula evaluates to NaN or far off near the hole; the refutation step must not add anything.',
+    basis: 'proved', diagram: 'no cycles',
+    expect: { cycles: { 1: 0, 2: 0, 3: 0, 4: 0 }, only: true, cont: 'disproved' } },
+  { id: 'punctured-by-branches', group: 'R', input: R('if(x < 2/3, 2 - 2x, if(x > 2/3, 2 - 2x, 0))', -1, 3, 4),
+    math: 'The same map written with two strict comparisons: 2 - 2x everywhere except f(2/3) = 0 (then 2, -2, 6, ... to infinity). No cycles.',
+    basis: 'proved', diagram: 'no cycles',
+    expect: { cycles: { 1: 0, 2: 0, 3: 0, 4: 0 }, only: true, cont: 'disproved' } },
+  { id: 'E-refute-moved', group: 'Engine', unit: { fn: 'refuteCycle', src: 'if(x == 4/7, 0, min(2x, 2 - 2x))', n: [0.2857142857142857, 0.5714285714285714, 0.8571428571428571] },
+    math: 'refuteCycle proves that no point within 10^-6 of the false 3-cycle 2/7, 4/7, 6/7 has f^3(x) = x: the preimage of the switch point 4/7 is cut out and followed exactly.',
+    basis: 'proved', expect: { refute: 'disproved' } },
+  { id: 'E-refute-genuine', group: 'Engine', unit: { fn: 'refuteCycle', src: 'if(x == 4/7, 0, min(2x, 2 - 2x))', n: [0.2222222222222222, 0.4444444444444444, 0.8888888888888888] },
+    math: 'The 3-cycle 2/9, 4/9, 8/9 of the same map is genuine, so refuteCycle must not disprove it.',
+    basis: 'proved', expect: { refute: 'unknown' } },
   { id: 'E-sqrt0-constant', group: 'Engine', unit: { fn: 'certifyIterateIdentity', src: '1/(sqrt(2) - sqrt(0)*x)', n: 8 },
     math: 'Dot, 2026-12-08: f = 1/(sqrt 2 - sqrt 0 x) = 1/sqrt 2 is constant, so no iterate is the identity. Before the fix, sqrt(0) came out as 1 and f^4 = id was "proved".',
     basis: 'proved', diagram: '–',
