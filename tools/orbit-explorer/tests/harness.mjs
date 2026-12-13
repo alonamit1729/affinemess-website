@@ -31,7 +31,7 @@ export async function openApplet() {
 
 /* runs in the page: load the case, wait for the result, and reduce it to plain data */
 export async function runCase(page, c) {
-  return page.evaluate(async ({ input, julia }) => {
+  return page.evaluate(async ({ input, julia, then }) => {
     const T = window.OrbitExplorerTest, E = window.DynEngine;
     // Edge crossings in the diagram as laid out, computed here from the node positions alone (independently of
     // the applet's layout code): every arrow is a straight segment (steps, dashed approach arrows, the dashed
@@ -87,7 +87,16 @@ export async function runCase(page, c) {
       return count;
     }
     const t0 = performance.now();
-    const R = await T.run(input);
+    let R = await T.run(input);
+    // then: type new parameter values into the bar after loading, as a user would, and wait for the new result
+    for (const [name, value] of Object.entries((then && then.params) || {})) {
+      const el = document.querySelector('[data-pt="' + name + '"]');
+      if (!el) throw new Error('no box for parameter ' + name);
+      const before = T.state.res;
+      el.value = value; el.dispatchEvent(new Event('input', { bubbles: true }));
+      for (let k = 0; T.state.res === before; k++) { if (k > 600) throw new Error('no result after setting ' + name); await new Promise(r => setTimeout(r, 25)); }
+      R = T.state.res;
+    }
     const ms = Math.round(performance.now() - t0);
     const out = { kind: R.kind, ms };
     if (R.kind === 'error') { out.error = R.msg; return out; }
@@ -136,6 +145,15 @@ export async function runCase(page, c) {
       out.escWhy = R.escWhy;
     }
     if (R.graph && R.layout) out.crossings = countCrossings(R.graph, R.layout);
+    // the view on the diagram: how much of the canvas the laid-out picture fills (its larger side, as a fraction of
+    // the canvas side) and how far its centre sits from the canvas centre (fractions of width and height)
+    if (R.graph && R.layout && T.state.views.G) {
+      const v = T.state.views.G, cv = document.querySelector('#cv').getBoundingClientRect(), [x0, y0, x1, y1] = R.layout.bbox;
+      const sx = x => cv.width / 2 + (x - v.cx) * v.s, sy = y => cv.height / 2 + (y - v.cy) * v.s;
+      out.view = { fill: Math.max((sx(x1) - sx(x0)) / cv.width, (sy(y1) - sy(y0)) / cv.height),
+        offX: ((sx(x0) + sx(x1)) / 2 - cv.width / 2) / cv.width, offY: ((sy(y0) + sy(y1)) / 2 - cv.height / 2) / cv.height,
+        inside: sx(x0) >= -1 && sx(x1) <= cv.width + 1 && sy(y0) >= -1 && sy(y1) <= cv.height + 1 };
+    }
     if (julia) {   // the escape-time picture, with the applet's own compiled map and the shading's escape rule
       const fc = R.fc, H = E.HC, res = {};
       const bounded = (zr, zi) => { for (let k = 0; k < (julia.it || 200); k++) { fc(zr, zi); zr = H.R; zi = H.I; if (!(Math.abs(zr) + Math.abs(zi) < 1e3)) return false; } return true; };
@@ -148,7 +166,7 @@ export async function runCase(page, c) {
       out.julia = res;
     }
     return out;
-  }, { input: c.input, julia: c.julia || null });
+  }, { input: c.input, julia: c.julia || null, then: c.then || null });
 }
 
 /* an Engine case: call one DynEngine function directly (no UI), e.g. certifyIterateIdentity(parse(src).ast, {}, n) */

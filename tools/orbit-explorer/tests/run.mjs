@@ -93,6 +93,12 @@ function check(c, out, ex) {
   }
   // every diagram is drawn without crossings: a functional graph is planar (cycles with trees hanging on them), and
   // the dashed arrows out of repelling cycles are laid out as a forest of components (crossings: n to override)
+  if (ex.fitted) {
+    const v = out.view;
+    if (!v) fail('no view on the diagram');
+    else if (!(v.inside && v.fill >= 0.8 && Math.abs(v.offX) < 0.05 && Math.abs(v.offY) < 0.05))
+      fail(`the view is not fitted to the diagram: it fills ${(100 * v.fill).toFixed(0)}% of the canvas, centre off by (${(100 * v.offX).toFixed(0)}%, ${(100 * v.offY).toFixed(0)}%)${v.inside ? '' : ', part of it outside'}`);
+  }
   if (out.crossings != null && out.crossings !== (ex.crossings || 0)) fail(`the diagram has ${out.crossings} edge crossings, expected ${ex.crossings || 0}`);
   for (const [k, want] of Object.entries(ex.stats || {})) if (!out.stats || out.stats[k] !== want) fail(`stats.${k} = ${out.stats && out.stats[k]}, expected ${want}`);
   for (const [d, want] of Object.entries(ex.samples || {})) {
@@ -129,7 +135,7 @@ for (const c of list) {
   const errBefore = A.errors.length;
   let out, F, G = [];
   try {
-    out = c.unit ? await runUnit(A.page, c.unit) : await runCase(A.page, { input: c.input, julia });
+    out = c.unit ? await runUnit(A.page, c.unit) : await runCase(A.page, { input: c.input, julia, then: c.then });
     F = check(c, out, c.expect);
     if (c.gap) G = check(c, out, c.gap);
   } catch (e) { out = { kind: 'crash' }; F = ['harness: ' + e.message]; }

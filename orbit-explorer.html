@@ -5228,11 +5228,12 @@ async function recompute() {
   if (my !== job) return;
   setBusy('');
   readout.textContent = '';
-  const prevKind = S.res && S.res.kind;
   S.res = res;
   hideCard();
   if (S.hl && !hlValid()) S.hl = null;
-  if (res.graph) { if (!S.views.G || prevKind !== res.kind) fitGraph(); updateHlComps(); }
+  // Every new result is a new layout (a changed parameter, function or option moves every node), so the old view
+  // means nothing for it: fit and centre the new diagram, as Fit does. Panning and zooming last until the next result.
+  if (res.graph) { fitGraph(); updateHlComps(); }
   if (res.kind === 'complex') scheduleShade(30); else shade = null;
   renderPanel();
   draw();
