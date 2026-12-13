@@ -77,7 +77,7 @@ async def main():
             c = await pg.evaluate('window.__dio.card()'); e = list(V.iter_errors(c)) if c else ['no card']
             check(not e and c['schema_version'] == '1.7', f'card for {eqs[0]} over {d} matches the schema ' + str([getattr(x, 'message', x) for x in e[:2]]))
         import subprocess, tempfile  # congruent numbers: the card's claim validates and replays (triangle, Tunnell, Selmer rank)
-        for eqs, d, want in [(['a^2+b^2=c^2', 'ab=314'], 'Q', 'verified'), (['a^2+b^2=c^2', 'ab=34'], 'Q', 'cited'), (['y^2=x^3-x'], 'Q', 'cited'), (['a^2+b^2=c^2', 'ab=274'], 'Q', 'conditional')]:
+        for eqs, d, want in [(['a^2+b^2=c^2', 'ab=314'], 'Q', 'verified'), (['a^2+b^2=c^2', 'ab=34'], 'Q', 'cited'), (['y^2=x^3-x'], 'Q', 'cited'), (['a^2+b^2=c^2', 'ab=200010'], 'Q', 'conditional')]:  # 100005: no triangle found at run time. It was 137 (ab=274) until 2026-12-12, when run-time ranks and Heegner points began to find that triangle.
             await pg.evaluate(f"window.__dio.load({_j.dumps(eqs)}, '{d}', [])"); s = await settle(pg)
             c = await pg.evaluate('window.__dio.card()'); e = list(V.iter_errors(c)) if c else ['no card']
             cl = [x for x in (c or {}).get('claims', []) if x['kind'] == 'congruent-number']

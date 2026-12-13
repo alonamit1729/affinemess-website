@@ -4,6 +4,27 @@
 function makeEngine() {
 'use strict';
 
+/* ================= The shared exact-arithmetic engine: lib/algebraic.js =================
+   Rationals, integer polynomials, exact integer and rational roots, factoring over Q and real algebraic numbers come
+   from the site's one shared engine, lib/algebraic.js (see lib/README.md); new exact arithmetic goes there, not here.
+   build.py pastes that file in place of the loader between the two markers, so the built page and its Web Workers
+   (which run makeEngine.toString()) are self-contained. Unbuilt (Node: tests, certificates) the loader finds the file
+   in the repo. */
+const ALG = /*__ALGEBRAIC__*/(function () {
+  if (typeof Algebraic !== 'undefined') return Algebraic;
+  const tryReq = (rq, f) => { try { return rq(f); } catch (_) { return null; } };
+  let A = typeof require === 'function' ? tryReq(require, '../../../lib/algebraic.js') : null;
+  if (!A && typeof process !== 'undefined') {  // source run through eval / new Function: search upward for lib/algebraic.js
+    const rq = typeof require === 'function' ? require : process.getBuiltinModule ? process.getBuiltinModule('module').createRequire(process.cwd() + '/') : process.mainModule.require.bind(process.mainModule);
+    const path = rq('path'), fs = rq('fs');
+    for (let d of [process.cwd(), process.argv[1] ? path.dirname(path.resolve(process.argv[1])) : null]) {
+      for (; d && !A; d = path.dirname(d) === d ? null : path.dirname(d)) { const f = path.join(d, 'lib', 'algebraic.js'); if (fs.existsSync(f)) A = tryReq(rq, f); }
+    }
+  }
+  if (!A) throw new Error('lib/algebraic.js not found (the Analyzer needs the shared engine)');
+  return A;
+})()/*__END_ALGEBRAIC__*/;
+
 /* ================= BigInt arithmetic ================= */
 const babs = a => a < 0n ? -a : a;
 function bgcd(a, b) { a = babs(a); b = babs(b); while (b) { const t = a % b; a = b; b = t; } return a; }
@@ -81,20 +102,8 @@ function divisors(n, cap = 200000) {
 }
 
 /* ================= Rationals ================= */
-function R(n, d = 1n) {
-  if (typeof n === 'number') n = BigInt(n); if (typeof d === 'number') d = BigInt(d);
-  if (d === 0n) throw new Error('division by zero');
-  if (d < 0n) { n = -n; d = -d; }
-  const g = bgcd(n, d) || 1n; return { n: n / g, d: d / g };
-}
-const radd = (a, b) => R(a.n * b.d + b.n * a.d, a.d * b.d);
-const rsub = (a, b) => R(a.n * b.d - b.n * a.d, a.d * b.d);
-const rmul = (a, b) => R(a.n * b.n, a.d * b.d);
-const rdiv = (a, b) => { if (b.n === 0n) throw new Error('division by zero'); return R(a.n * b.d, a.d * b.n); };
-const rneg = a => ({ n: -a.n, d: a.d });
-const rpow = (a, e) => e >= 0 ? R(a.n ** BigInt(e), a.d ** BigInt(e)) : rpow(rdiv(R(1n), a), -e);
-const rstr = a => a.d === 1n ? a.n.toString() : a.n + '/' + a.d;
-const rIsInt = a => a.d === 1n;
+// a rational is { n, d }: BigInt, d > 0, reduced. The arithmetic is the shared engine's (same representation).
+const { R, radd, rsub, rmul, rdiv, rneg, rpow, rstr, rIsInt } = ALG;
 function rParse(s) {
   s = String(s).trim().replace(/[−–]/g, '-').replace(/\s+/g, '');
   let m = s.match(/^([+-]?\d+)(?:\/(\d+))?$/); if (m) return R(BigInt(m[1]), m[2] ? BigInt(m[2]) : 1n);
@@ -421,7 +430,27 @@ function realRoots(cn) { // cn: Number coeffs, low->high, returns sorted real ro
   if (Math.abs(f(M)) < 1e-12) out.push(M);
   return out;
 }
-/* integer roots of a univariate integer polynomial; returns {roots:[BigInt], all:bool} */
+/* integer roots of a univariate integer polynomial; returns {roots:[BigInt], all:bool, exact:bool}.
+   all: the zero polynomial (every integer is a root). exact: the list is proven complete. Degree <= 2 is done in closed
+   form. Above that, candidates come from a fast floating-point root finder and are tested exactly; then the roots found
+   are divided out and the rest must be shown to have no integer root: either it has no root modulo some small prime,
+   or the shared engine's exact root finder (p-adic lifting, lib/algebraic.js) settles it and supplies any root the
+   floating-point pass missed (roots beyond 2^53, roots close together). Before 2026-12-13 a missed root went unnoticed.
+   exact = true (callers that claim a complete list) runs that proof, or, when the constant term is small, simply tries
+   its divisors. exact = false (the search's inner loops, which only look for solutions) returns the tested candidates
+   and says exact: false. */
+const SMALL_PRIMES = [2, 3, 5, 7, 11, 13];
+function noRootModSmallPrime(c) { // true: c has no root modulo some small prime, so no integer root
+  for (const p of SMALL_PRIMES) {
+    const P = BigInt(p), m = c.map(v => Number(((v % P) + P) % P)); let any = false;
+    for (let x = 0; x < p && !any; x++) { let v = 0; for (let i = m.length - 1; i >= 0; i--) v = (v * x + m[i]) % p; if (!v) any = true; }
+    if (!any) return true;
+  }
+  return false;
+}
+function algIntRoots(c, ms = 3000) { // exact integer roots by the shared engine; null if it runs out of time
+  try { return ALG.withLimits({ timeMs: ms }, () => ALG.integerRoots(c)); } catch (e) { if (e instanceof ALG.LimitError) return null; throw e; }
+}
 function uIntRoots(c, exact = false) {
   c = uTrim(c);
   if (!c.length) return { all: true, roots: [] };
@@ -429,44 +458,47 @@ function uIntRoots(c, exact = false) {
   const roots = new Set();
   let k = 0; while (c[k] === 0n) k++;
   if (k > 0) { roots.add(0n); c = c.slice(k); }
-  if (c.length === 1) return { all: false, roots: [...roots] };
-  if (c.length === 2) { if (c[0] % c[1] === 0n) roots.add(-c[0] / c[1]); return { all: false, roots: [...roots] }; }
-  if (c.length === 3) { const [C, Bq, A] = c; const D = Bq * Bq - 4n * A * C; if (D >= 0n) { const s = isqrt(D); if (s * s === D) for (const num of [-Bq + s, -Bq - s]) if (num % (2n * A) === 0n) roots.add(num / (2n * A)); } return { all: false, roots: [...roots] }; }
-  if (exact) {
+  if (c.length === 1) return { all: false, roots: [...roots], exact: true };
+  if (c.length === 2) { if (c[0] % c[1] === 0n) roots.add(-c[0] / c[1]); return { all: false, roots: [...roots], exact: true }; }
+  if (c.length === 3) { const [C, Bq, A] = c; const D = Bq * Bq - 4n * A * C; if (D >= 0n) { const s = isqrt(D); if (s * s === D) for (const num of [-Bq + s, -Bq - s]) if (num % (2n * A) === 0n) roots.add(num / (2n * A)); } return { all: false, roots: [...roots], exact: true }; }
+  if (exact && bitlen(babs(c[0])) <= 64) { // a small constant term: every integer root divides it
     const ds = divisors(c[0]);
     if (ds) { for (const d of ds) for (const r of [d, -d]) if (uEval(c, r) === 0n) roots.add(r); return { all: false, roots: [...roots], exact: true }; }
   }
-  // scale to avoid overflow in Number
+  // candidates in floating point (scaled to avoid overflow in Number), each tested exactly
   const mx = c.reduce((m, v) => { const b = bitlen(babs(v)); return b > m ? b : m; }, 0);
   const shift = mx > 900 ? BigInt(mx - 900) : 0n;
   const cn = c.map(v => Number(shift ? v >> shift : v));
+  const found = new Set();
   for (const r of realRoots(cn)) {
     if (!isFinite(r) || Math.abs(r) > 1e300) continue;
     const base = BigInt(Math.round(r));
-    for (const dlt of [-1n, 0n, 1n]) { const x = base + dlt; if (uEval(c, x) === 0n) roots.add(x); }
+    for (const dlt of [-1n, 0n, 1n]) { const x = base + dlt; if (uEval(c, x) === 0n) found.add(x); }
   }
-  return { all: false, roots: [...roots] };
+  if (!exact) { for (const r of [...found].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) roots.add(r); return { all: false, roots: [...roots], exact: false }; }
+  // divide the found roots out (with multiplicity); what is left must have no integer root
+  let g = c;
+  for (const r of found) for (;;) { const q = new Array(g.length - 1); let carry = 0n; for (let i = g.length - 1; i >= 1; i--) { carry = g[i] + carry * r; q[i - 1] = carry; } if (g[0] + carry * r !== 0n) break; g = q; if (g.length === 1) break; }
+  let proven = g.length === 1 || (g.length === 2 && g[0] % g[1] !== 0n) || noRootModSmallPrime(g);
+  if (!proven && g.length === 3) { const D = g[1] * g[1] - 4n * g[0] * g[2]; proven = D < 0n || isqrt(D) ** 2n !== D; }
+  if (!proven && exact) { const more = algIntRoots(g); if (more) { for (const r of more) found.add(r); proven = true; } }
+  for (const r of [...found].sort((a, b) => (babs(a) < babs(b) ? -1 : babs(a) > babs(b) ? 1 : a > b ? -1 : a < b ? 1 : 0))) roots.add(r);
+  return { all: false, roots: [...roots], exact: proven };
 }
-function uRatRoots(c) { // rational roots via rational root theorem; null if factoring fails
+/* rational roots, exactly (the shared engine: p-adic lifting, no factoring of the constant term); null if it runs out of
+   time. Order: 0 first, then by |numerator|, denominator, positive before negative. */
+function uRatRoots(c) {
   c = uTrim(c); if (c.length < 2) return c.length ? [] : null;
-  const out = []; let k = 0; while (c[k] === 0n) k++; if (k) { out.push(R(0n)); c = c.slice(k); }
-  if (c.length < 2) return out;
-  const P = divisors(c[0]), Q = divisors(c[c.length - 1]); if (!P || !Q || P.length * Q.length > 400000) return null;
-  const seen = new Set();
-  for (const p of P) for (const q of Q) for (const s of [p, -p]) {
-    const r = R(s, q); const key = rstr(r); if (seen.has(key)) continue; seen.add(key);
-    // evaluate q^n * f(p/q) exactly
-    let acc = 0n; const n = c.length - 1; for (let i = n; i >= 0; i--) acc = acc * r.n + c[i] * r.d ** BigInt(n - i) ;
-    if (acc === 0n) out.push(r);
-  }
-  return out;
+  let rs; try { rs = ALG.withLimits({ timeMs: 3000 }, () => ALG.rationalRoots(c)); } catch (e) { if (e instanceof ALG.LimitError) return null; throw e; }
+  const key = r => [r.n === 0n ? 0 : 1, babs(r.n), r.d, r.n > 0n ? 0 : 1];
+  return rs.sort((a, b) => { const x = key(a), y = key(b); for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1; return 0; });
 }
 /* polynomial gcd over Q for squarefree checks (coefficients as R) */
 function qpolyDivmod(a, b) { a = a.slice(); const q = []; const db = b.length - 1; const lb = b[db];
   while (a.length - 1 >= db && a.some(v => v.n !== 0n)) { const k = a.length - 1 - db; const f = rdiv(a[a.length - 1], lb); q[k] = f; for (let i = 0; i <= db; i++) a[k + i] = rsub(a[k + i], rmul(f, b[i])); a.pop(); while (a.length && a[a.length - 1].n === 0n) a.pop(); }
   return a; }
 function qgcdDeg(f, g) { let a = f.map(v => R(v)), b = g.map(v => R(v)); while (b.length && b.some(v => v.n !== 0n)) { const r = qpolyDivmod(a, b); a = b; b = r; } return a.length - 1; }
-function isSquarefree(c) { c = uTrim(c); if (c.length < 3) return true; const d = c.slice(1).map((v, i) => v * BigInt(i + 1)); return qgcdDeg(c, d) === 0; }
+function isSquarefree(c) { c = uTrim(c); return c.length < 3 || ALG.zGcd(c, ALG.zDeriv(c)).length < 2; }
 
 /* ================= Problem structure helpers ================= */
 const isHomog = eq => eq.terms.length > 0 && eq.terms.every(t => tdeg(t) === eq.deg);
@@ -740,6 +772,40 @@ function enumerateBox(P, box, opts = {}) {
   return { solutions: sols, complete: true };
 }
 
+/* A binary form F of degree d with no rational linear factor that is still reducible over Q (factoring over Q: the shared
+   engine, lib/algebraic.js): F = G H with integer forms G, H of positive degree, G irreducible. In F(x, y) = m (m != 0)
+   the integer G(x, y) is a divisor k of m and H(x, y) = m / k. When the curves G = k and H = m / k share no component,
+   eliminating x leaves a nonzero polynomial in y (the resultant), whose integer roots are found exactly; each root
+   gives finitely many x. F[i] is the coefficient of x^i y^(d-i). Returns null when F is irreducible, a power of one form
+   (a Thue equation in disguise), or too large. */
+function formFactorSplit(P, fp, F) {
+  let fac; try { fac = ALG.withLimits({ timeMs: 2000 }, () => ALG.factor(F)); } catch (e) { if (e instanceof ALG.LimitError) return null; throw e; }
+  if (fac.factors.length < 2) return null; // irreducible, or c G^e
+  const G = fac.factors[0].f, H = ALG.zDivExact(F, G); if (!H || H.length < 2) return null;
+  const g = G.length - 1, h = H.length - 1, m = fp.m;
+  const fm = factor(m); if (!fm.complete) return null;
+  const ds = divisorsOf(fm); if (ds.length > 1000) return null;
+  const at = (A, deg, y, k) => { const c = A.map((v, i) => v * y ** BigInt(deg - i)); c[0] -= k; return c; }; // A(x, y) - k as a polynomial in x
+  const D = g * h, ys = Array.from({ length: D + 1 }, (_, j) => BigInt(j - (D >> 1)));
+  const sols = [], seen = new Set(); let lines = 0;
+  for (const q of ds) for (const k of [q, -q]) {
+    lines++; const k2 = m / k;
+    // Res_x(G(x, y) - k, H(x, y) - k2): degree at most g h in y; evaluate at g h + 1 integers and interpolate (Newton)
+    const vals = ys.map(y => R(ALG.zResultant(at(G, g, y, k), at(H, h, y, k2))));
+    const dd = vals.slice(); for (let j = 1; j <= D; j++) for (let i = D; i >= j; i--) dd[i] = rdiv(rsub(dd[i], dd[i - 1]), R(ys[i] - ys[i - j]));
+    let poly = [R(0n)]; for (let i = D; i >= 0; i--) { const nx = new Array(poly.length + 1).fill(R(0n)); poly.forEach((v, t) => { nx[t + 1] = radd(nx[t + 1], v); nx[t] = rsub(nx[t], rmul(v, R(ys[i]))); }); nx[0] = radd(nx[0], dd[i]); poly = nx; }
+    if (!poly.every(rIsInt)) return null;
+    const res = uTrim(poly.map(v => v.n)); if (!res.length) return null; // a common component
+    const ry = uIntRoots(res, true); if (!ry.exact) return null;
+    for (const y of ry.roots) {
+      const rx = uIntRoots(at(G, g, y, k), true); if (rx.all || !rx.exact) return null;
+      for (const x of rx.roots) { const v = [x, y], key = v.join(','); if (seen.has(key)) continue; const val = v.map(z => R(z)); if (verify(P, val).ok) { seen.add(key); sols.push(val.map(rstr)); } }
+    }
+  }
+  const form = (A, deg) => termsTex(A.map((c, i) => ({ c, e: [i, deg - i] })).filter(t => t.c).reverse(), P.vars), Gs = form(G, g), Hs = form(H, h);
+  return { solutions: sols, complete: true, lines, factor: [G.map(String), H.map(String)], m: String(m), kind: 'factors',
+    reason: `the form has no rational linear factor but factors over the rationals as $(${Gs})(${Hs})$, so $${Gs}$ is a divisor $k$ of $${m}$ and $${Hs} = ${m}/k$; for each of the ${lines} divisors $k$ (both signs) the two curves share no component, so eliminating $${varTex(P.vars[0])}$ leaves a nonzero polynomial in $${varTex(P.vars[1])}$ (a resultant) whose integer roots were found exactly, and each root allows finitely many $${varTex(P.vars[0])}$` };
+}
 /* ================= Harder curves: definite forms and split binary forms (family 6) ================= */
 /* Sturm sequence over Q: number of distinct real roots of c (BigInt, low -> high) in (a, +inf), a a BigInt that is not a root. */
 function sturmAbove(c, a) { // a === null: -infinity
@@ -799,7 +865,7 @@ function formSplit(P) {
   const d = fp.d, F = new Array(d + 1).fill(0n); for (const t of fp.form) F[t.e[0]] += t.c; // F(t,1) = sum F[k] t^k
   let al, be; // L = al x + be y
   if (F[d] === 0n) { al = 0n; be = 1n; } else if (F[0] === 0n) { al = 1n; be = 0n; }
-  else { const rr = uRatRoots(F); if (!rr || !rr.length) return null; const r = rr[0]; al = r.d; be = -r.n; } // x/y = r  ->  d x - n y
+  else { const rr = uRatRoots(F); if (!rr) return null; if (!rr.length) return formFactorSplit(P, fp, F); const r = rr[0]; al = r.d; be = -r.n; } // x/y = r  ->  d x - n y
   const fm = factor(fp.m); if (!fm.complete) return null;
   const ds = divisorsOf(fm); if (ds.length > 20000) return null;
   // extended gcd for al x + be y = 1
@@ -1002,15 +1068,7 @@ function upCompose(c, a, b) { // c(a s + b)
   for (let k = 0; k < c.length; k++) { for (let j = 0; j < pw.length; j++) out[j] = (out[j] || 0n) + c[k] * pw[j]; const nx = []; for (let j = 0; j < pw.length; j++) { nx[j] = (nx[j] || 0n) + pw[j] * lin[0]; nx[j + 1] = (nx[j + 1] || 0n) + pw[j] * lin[1]; } pw = nx; }
   return upTrim(out.map(x => x || 0n));
 }
-function upResultant(f, g) { // Sylvester determinant, fraction-free (Bareiss)
-  f = upTrim(f); g = upTrim(g); const m = f.length - 1, k = g.length - 1; if (m < 0 || k < 0) return 0n; if (m === 0) return f[0] ** BigInt(k); if (k === 0) return g[0] ** BigInt(m);
-  const N = m + k, M = []; for (let i = 0; i < k; i++) { const r = Array(N).fill(0n); for (let j = 0; j <= m; j++) r[i + j] = f[m - j]; M.push(r); }
-  for (let i = 0; i < m; i++) { const r = Array(N).fill(0n); for (let j = 0; j <= k; j++) r[i + j] = g[k - j]; M.push(r); }
-  let sign = 1n, prev = 1n;
-  for (let p = 0; p < N - 1; p++) { if (!M[p][p]) { const s = M.findIndex((r, i) => i > p && r[p]); if (s < 0) return 0n; [M[p], M[s]] = [M[s], M[p]]; sign = -sign; }
-    for (let i = p + 1; i < N; i++) { for (let j = p + 1; j < N; j++) M[i][j] = (M[i][j] * M[p][p] - M[i][p] * M[p][j]) / prev; M[i][p] = 0n; } prev = M[p][p]; }
-  return sign * M[N - 1][N - 1];
-}
+const upResultant = ALG.zResultant; // Sylvester determinant, fraction-free (Bareiss): the shared engine's
 function fpToUni(A, i) { const c = []; for (const [k, v] of A) { const e = fpExp(k); c[e[i]] = (c[e[i]] || 0n) + v; } for (let j = 0; j < c.length; j++) c[j] = c[j] || 0n; return upTrim(c); }
 // one-parameter family x_i = u_i(t): do the constraints hold for every large t?  primitive: along t = t0 + step*s
 function famCheckUni(P, U, opts = {}) {
@@ -2000,7 +2058,7 @@ function prodSplit(P) { // f = 0 with C^(n-1) (f + s) = prod_v F_v(x_v): every F
     let N = shift * Cn; // normalize: F_v primitive with positive leading coefficient
     for (const c of Fv) { let g = c.reduce((a, b) => bgcd(a, b < 0n ? -b : b), 0n); if (c[c.length - 1] < 0n) g = -g; for (let k = 0; k < c.length; k++) c[k] /= g;
       if (N % g) return { shift: String(shift), C: String(C), N: String(N), factors: Fv.map(c => c.map(String)), all: 0, solutions: [], indivisible: true }; N /= g; }
-    if (N === 0n) { const anyRoot = Fv.some(c => uIntRoots(c).roots.length); return { shift: String(shift), C: String(C), N: '0', factors: Fv.map(c => c.map(String)), solutions: anyRoot ? null : [], zero: true }; }
+    if (N === 0n) { const anyRoot = Fv.some(c => uIntRoots(c, true).roots.length); return { shift: String(shift), C: String(C), N: '0', factors: Fv.map(c => c.map(String)), solutions: anyRoot ? null : [], zero: true }; }
     const ds = divisors(N < 0n ? -N : N, 20000); if (!ds) return null;
     const opts = Fv.map(c => { const o = []; for (const d0 of ds) for (const d of [d0, -d0]) { const cc = c.slice(); cc[0] -= d; for (const r of uIntRoots(cc, true).roots) o.push([r, d]); } return o; });
     const sols = []; let nodes = 0;
@@ -3801,7 +3859,8 @@ function xFactBound(X, opts = {}) {
     if (y === undefined) { try { if (xVerify(X, vals).ok) sols.push(vals.map(String)); } catch (e) { /* skip */ } continue; }
     const c = xUnivariate(X, vals, y); if (!c) return { done: false, why: 'a value too large', bound: best };
     if (c.every(z => z === 0n)) return { done: false, why: `every ${X.vars[y]} works when ${X.vars[n]} = ${k}`, bound: best };
-    for (const r of uIntRoots(c).roots) { vals[y] = r; if (xVerify(X, vals).ok) sols.push(vals.map(String)); }
+    const rr = uIntRoots(c, true); if (!rr.exact) return { done: false, why: 'the roots of a polynomial could not be settled', bound: best };
+    for (const r of rr.roots) { vals[y] = r; if (xVerify(X, vals).ok) sols.push(vals.map(String)); }
   }
   return { done: true, m: best.m, K: best.K, n: X.vars[n], y: y === undefined ? null : X.vars[y], lo, sols };
 }
@@ -3847,7 +3906,8 @@ function xFactExp(X, n, deadline) {
     const c = []; for (const t of X.terms) { let co = t.c, e = 0; for (const q of t.f) { if (q.fact) e += q.m; else co *= q.b ** (BigInt(q.m) * BigInt(kk)); } c[e] = (c[e] || 0n) + co; }
     for (let j = 0; j < c.length; j++) c[j] = c[j] || 0n;
     if (c.every(z => z === 0n)) return null;
-    for (const u of uIntRoots(c).roots) { if (u < 1n) continue; let f = 1n, nn = 0; while (f < u) { nn++; f *= BigInt(nn); } if (f === u) for (const n2 of nn <= 1 ? [0, 1] : [nn]) if (n2 >= best.K) { const v = []; v[n] = n2; v[k] = kk; add(v); } }
+    const rr = uIntRoots(c, true); if (!rr.exact) return null;
+    for (const u of rr.roots) { if (u < 1n) continue; let f = 1n, nn = 0; while (f < u) { nn++; f *= BigInt(nn); } if (f === u) for (const n2 of nn <= 1 ? [0, 1] : [nn]) if (n2 >= best.K) { const v = []; v[n] = n2; v[k] = kk; add(v); } }
   }
   return { done: true, kind: 'exp', m: best.m, K: best.K, pre: best.pre, T: best.T, S: best.S, n: X.vars[n], k: X.vars[k], y: null, lo, sols };
 }
@@ -4483,7 +4543,7 @@ function xSquareSplit(X, opts = {}) {
         const terms = [...out.values()].filter(t => t.c);
         if (!terms.length) return null; // R vanishes identically: y = s b^m for every m
         if (terms.some(t => t.f.length)) { const z = xOneVar({ vars: ['m'], ev: [true], fv: [false], terms, constraints: { positive: false } }); if (!z) return null; zeros = z.solutions.map(q => Number(q[0])); }
-        else { const c = []; for (const t of terms) c[t.p[0]] = (c[t.p[0]] || 0n) + t.c; for (let j = 0; j < c.length; j++) c[j] = c[j] || 0n; zeros = uIntRoots(c).roots.filter(z => z >= 0n).map(Number); }
+        else { const c = []; for (const t of terms) c[t.p[0]] = (c[t.p[0]] || 0n) + t.c; for (let j = 0; j < c.length; j++) c[j] = c[j] || 0n; const rr = uIntRoots(c, true); if (!rr.exact) return null; zeros = rr.roots.filter(z => z >= 0n).map(Number); }
       }
       for (let m = 0; m < M; m++) if (2 * m + r >= lo) addX(2 * m + r);
       for (const z of zeros) if (2 * z + r >= lo) addX(2 * z + r);
@@ -4521,26 +4581,10 @@ function xLteFamily(X) {
    alpha = (a + b sqrt(-D))/2:   2^p = b G(a, b),  a, b odd (only when D = 3 mod 4), so b = ±1 and G(a) = ±2^p;
    with G(a) = sum_k C(p, 2k+1) (-D)^k a^(p-1-2k). Each is a polynomial equation in a, whose integer roots are found
    exactly. This is the classical method (Nagell; Cohn 1993 used it for most D <= 100). */
-function polyEvalB(c, t) { let r = 0n; for (let i = c.length - 1; i >= 0; i--) r = r * t + c[i]; return r; }
-// integers u such that every real root of c of odd multiplicity lies in [u, u + 1], together with every integer root
-function polyRootFloors(c) {
-  c = c.slice(); while (c.length && c[c.length - 1] === 0n) c.pop();
-  if (c.length <= 1) return [];
-  const sg = v => v > 0n ? 1 : v < 0n ? -1 : 0, lead = babs(c[c.length - 1]);
-  let B = 0n; for (let i = 0; i < c.length - 1; i++) { const q = babs(c[i]) / lead + 1n; if (q > B) B = q; } B += 1n;
-  const crit = new Set([-B, B]); for (const f of polyRootFloors(c.slice(1).map((v, i) => v * BigInt(i + 1)))) { crit.add(f); crit.add(f + 1n); }
-  const pts = [...crit].filter(u => u >= -B && u <= B).sort((a, b) => a < b ? -1 : a > b ? 1 : 0), out = new Set();
-  for (let i = 0; i < pts.length; i++) {
-    const u = pts[i], fu = polyEvalB(c, u); if (fu === 0n) out.add(u);
-    if (i + 1 === pts.length) break;
-    let lo = u, hi = pts[i + 1]; const fv = polyEvalB(c, hi); if (fu === 0n || fv === 0n || sg(fu) === sg(fv)) continue;
-    let slo = sg(fu), hit = false;
-    while (hi - lo > 1n) { const mid = (lo + hi) / 2n, fm = polyEvalB(c, mid); if (fm === 0n) { out.add(mid); hit = true; break; } if (sg(fm) === slo) lo = mid; else hi = mid; }
-    if (!hit) out.add(lo);
-  }
-  return [...out].sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
-}
-function polyIntRoots(c) { return polyRootFloors(c).filter(u => polyEvalB(c, u) === 0n); }
+// the integer roots of an integer polynomial, increasing, exactly (the shared engine: p-adic lifting). Until 2026-12-13
+// this was a bisection between integer critical points, which lost roots when two critical points shared a unit
+// interval: it missed the root 1 of (x-1)(x-2)(x^2-2).
+function polyIntRoots(c) { c = uTrim(c); return c.length < 2 ? [] : ALG.integerRoots(c); }
 // class number of the quadratic field of discriminant disc < 0 (fundamental): the reduced forms (a, b, c), counted
 function classNumberNeg(disc) {
   const d = Number(disc); if (!(d < 0) || d < -8e6) return null; let h = 0;

@@ -5,14 +5,14 @@ own versions of it.
 
 | File | What | Used by |
 |---|---|---|
-| `algebraic.js` | Exact real algebraic numbers: BigInt rationals and integer polynomials, resultants, Sturm sequences, factoring over Q (Zassenhaus), and the type `AlgebraicReal` (minimal polynomial + isolating interval) with `+ − × ÷`, integer and rational powers, real roots, `cosPi`/`sinPi`, comparison, and `integerPowers` (which powers x^n are integers). | `fractional-powers.html`, `orbit-explorer.html` (checks: `node tools/orbit-explorer/tests/run.mjs`) |
+| `algebraic.js` | Exact real algebraic numbers: BigInt rationals and integer polynomials, resultants, Sturm sequences, factoring over Q (Zassenhaus), and the type `AlgebraicReal` (minimal polynomial + isolating interval) with `+ − × ÷`, integer and rational powers, real roots, `cosPi`/`sinPi`, comparison, and `integerPowers` (which powers x^n are integers). Also `integerRoots` and `rationalRoots` of an integer polynomial: exact, by p-adic lifting, with no factoring and no degree limit. | `fractional-powers.html`, `orbit-explorer.html` (checks: `node tools/orbit-explorer/tests/run.mjs`), the Diophantine Analyzer (built in, see below) |
 
 ## Using `algebraic.js`
 
 In a page in the repo root:
 
 ```html
-<script src="lib/algebraic.js?v=2026-12-12a"></script>
+<script src="lib/algebraic.js?v=2026-12-13a"></script>
 <script>
   const x = Algebraic.parse('cbrt(2+sqrt(5)) + cbrt(2-sqrt(5))');      // or build with fromRational, add, mul, root, ...
   x.isRational();               // true: it is 1
@@ -41,10 +41,23 @@ Every applet that loads it changes with it, on the next page load. So:
 3. Bump `VERSION` in the file and the `?v=` in every page that loads it, so browsers don't keep an old copy
    (the site viewer cache-busts the applet's page, not the scripts it loads).
 
+## The Diophantine Analyzer builds the file in
+
+The Analyzer (`tools/diophantine-analyzer/`) does not load `algebraic.js` with a `<script src>`: its build
+(`src/build.py`) pastes the file into the page, because its engine also runs inside Web Workers and its claude.ai
+artifact has to be a single file. There is still one source, this folder. Since 2026-12-13 the Analyzer takes from it
+its rational arithmetic, resultants, squarefree test, exact integer and rational roots, and factoring over Q
+(`engine.js`, the `ALG` object).
+
+So a change here reaches the Analyzer only at its next build, and that is on purpose: every Analyzer change has to
+pass its tests and its benchmark first. If you change `algebraic.js` for another applet, you don't have to rebuild
+the Analyzer; `tools/diophantine-analyzer/tests/lib_sync_test.py` reports that its copy is older, and the next
+Analyzer session rebuilds after running `tests/shared_engine_test.js` and the benchmark.
+
 ## Not here (yet)
 
-The Diophantine Analyzer (`tools/diophantine-analyzer/src/engine.js`) still has its own rational and polynomial code,
-which `algebraic.js` grew from. The Orbit Explorer uses `algebraic.js` for cycles of polynomials over Q (least-period
+The Analyzer keeps what is not algebraic-number arithmetic: integer factoring and primality, multivariate
+polynomials, quadratic-field descents, elliptic curves. The Orbit Explorer uses `algebraic.js` for cycles of polynomials over Q (least-period
 polynomials, factoring, Sturm isolation: `zFromQ`, `zSquarefree`, `zGcd`, `zDivExact`, `zSignAt`, `sturmSeq`,
 `sturmCount`, `factor`, `withLimits`, `LimitError`), but keeps its own rationals and rational-coefficient polynomials
 for evaluating maps and for its continuity proofs. Until those are merged, fix a bug in shared logic in every copy.

@@ -64,6 +64,9 @@ then delete the branch. Don't leave branches behind.
 - A change there changes every applet that loads it: keep the API backward compatible, run
   `node lib/tests/algebraic_test.js` and the users' checks, and bump `VERSION` and the `?v=` of every page that
   loads it. Details and the list of users: `lib/README.md`.
+- The Diophantine Analyzer builds `lib/algebraic.js` into its page (`tools/diophantine-analyzer/src/build.py`) instead of
+  loading it (Web Workers, single-file artifact). A change in `lib/` reaches it at its next build, after its tests and
+  benchmark, so you need not rebuild the Analyzer when you change `lib/` for another applet.
 
 ## How the site shows an applet (matters for anything with more than one page)
 

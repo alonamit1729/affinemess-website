@@ -21,7 +21,7 @@ further. Every solution shown is re-verified with exact arithmetic.
 
 | Path | What |
 |---|---|
-| `src/engine.js` | `makeEngine()`: exact BigInt rationals and polynomials, parser, classifier, solvers, search. Pure; runs in node, in the page, and in the page's Web Worker. |
+| `src/engine.js` | `makeEngine()`: parser, classifier, solvers, search. Pure; runs in node, in the page, and in the page's Web Worker. Its exact rationals, resultants, integer/rational roots and factoring over Q are the site's shared engine `lib/algebraic.js`, pasted in by `build.py` (see "The shared exact engine"). |
 | `src/app.js` | Page logic: pipeline (`run`), quick solvers, rendering, plot (2D canvas, 3D three.js), Claude panel and tools, db log. |
 | `src/app.html` | Template (affine·mess am-kit look, light only). `/*__ENGINE__*/` and `/*__APP__*/` are filled by the build. |
 | `src/build.py` | `python3 src/build.py [out.html]` → `build/index.html` (git-ignored). Injects the newest `data/mordell*.json`. |
@@ -1722,3 +1722,45 @@ Alon's instruction (2026-12-11): an Analyzer proof first, the citations as a com
 - **Not done**: discriminants that are quartics without the even shape (general quartic models go through the cubic
   job only when it finds a rational point); A depending on the other unknown; equations in three unknowns such as
   x^2 − Dy^4 = z^2; the code offered under "Run code" does not yet call `am_eq4`; the claude.ai artifact (no PARI).
+
+## The shared exact engine: lib/algebraic.js (2026-12-13, Alon: "Go, built into the page")
+
+The site has one engine for exact algebraic arithmetic, `lib/algebraic.js` (repo root; `lib/README.md`). It grew out
+of this engine's rational code, and the Analyzer now uses it instead of carrying its own copy.
+
+- **How it gets in.** `makeEngine()` starts with `const ALG = /*__ALGEBRAIC__*/…/*__END_ALGEBRAIC__*/`. In the source
+  the part between the markers is a loader for Node (tests, certificates: `require`, or a search upward from the
+  working directory when the source is run through `new Function`). `build.py` replaces it with the file itself, for
+  both outputs, so the page, its Web Workers (`makeEngine.toString()`) and the single-file artifact carry it. Alon
+  chose this over a live `<script src>`: a change to `lib/` by another project reaches the Analyzer only at its next
+  build, after its tests and benchmark. `tests/lib_sync_test.py` fails while a built page carries an older copy; the
+  build stamp's hash covers the pasted file.
+- **What comes from it.** `R, radd, rsub, rmul, rdiv, rneg, rpow, rstr, rIsInt` (same `{ n, d }` representation as
+  before), `upResultant` (= `zResultant`), `isSquarefree` (`zGcd`), exact integer and rational roots
+  (`integerRoots`, `rationalRoots`, added to the lib for this: roots mod a small prime, lifted p-adically past the
+  bound, tested exactly), factoring over Q (`factor`). New exact arithmetic goes into the lib, not here.
+- **What stays here.** Integer factoring, primality and divisors (`factor` in engine.js is the integer one), `rParse`
+  (the Analyzer's input syntax), multivariate polynomials and rational functions, `sturmAbove` / `realRootBound`
+  (rigorous already), quadratic-field descents, elliptic curves; number fields in general stay in PARI.
+- **Two bugs this fixed.** (1) `polyIntRoots`, used by the Lebesgue–Nagell descent, bisected between integer critical
+  points and lost roots when two critical points shared a unit interval: it returned only 2 for (x−1)(x−2)(x^2−2).
+  No descent polynomial is known to have hit it. (2) `uIntRoots` took candidates from a floating-point root finder
+  and so lost integer roots beyond 2^53 (1, 10^9, 10^18: lost 10^18); with `exact` it first tried to factor the
+  constant term, and for (x−N)(x^2+1), N a product of two 20-digit primes, ran 85 s and returned nothing (the page
+  stayed on "Searching…"). Now: degree <= 2 closed form; a constant term of at most 64 bits: its divisors, as before;
+  otherwise float candidates, tested exactly, then the found roots are divided out and the rest is proven to have no
+  integer root (no root modulo a small prime, or the lib's exact root finder, which also supplies missed roots).
+  The result says `exact: true` only when the list is proven complete. `exact = false` is kept for the search's
+  inner loops, which only look for solutions. `uRatRoots` no longer needs to factor anything.
+- **New: reducible binary forms** (`formFactorSplit`, reached from `formSplit` when the form has no rational linear
+  factor). F = G·H over Q with G irreducible; in F(x, y) = m the integer G(x, y) is a divisor k of m and
+  H(x, y) = m/k; the resultant in x of the two curves is a nonzero polynomial in y, its integer roots are exact, and
+  each gives finitely many x. Complete and elementary. (x^2−2y^2)(x^2−3y^2) = 6 and (x^2−2y^2)(x^3−2y^3) = 119 were
+  "found, completeness not established" before. Not covered: F irreducible or c·G^e (a Thue equation, PARI's job),
+  more than 1000 divisors, domain Q.
+- **Speed.** The search's inner loop is unchanged. The exact path costs about the same as before on small inputs
+  (200,000 cubics: 385 ms against 435 ms).
+- **Validation.** `tests/shared_engine_test.js` (30 checks: both bugs, 3000 random polynomials against factoring
+  over Q, nine reducible forms against brute force), `node lib/tests/algebraic_test.js` (133 checks). Benchmark regime
+  31 (10 cases). Full benchmark before and after: see the commit message.
+

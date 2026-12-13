@@ -9,6 +9,16 @@ args = [a for a in sys.argv[1:] if a != '--site']
 site = '--site' in sys.argv[1:]
 rd = lambda p: open(os.path.join(here, p)).read()
 t, e, a = rd('app.html'), rd('engine.js').replace("if (typeof module !== 'undefined') module.exports = makeEngine;", ''), rd('app.js')
+# The shared exact-arithmetic engine, lib/algebraic.js (one source for the whole site): pasted into makeEngine in place
+# of the loader, so the page and its workers carry it and the claude.ai artifact stays a single file. The copy is taken
+# at build time, so a change to lib/algebraic.js reaches the Analyzer at its next build, after its tests and benchmark;
+# tests/lib_sync_test.py fails while a built page carries an older copy.
+import re
+lib = open(os.path.join(here, '..', '..', '..', 'lib', 'algebraic.js')).read().replace('</script', '<\\/script')  # the file's header comment shows a script tag
+assert e.count('/*__ALGEBRAIC__*/') == 1 and e.count('/*__END_ALGEBRAIC__*/') == 1
+i, j = e.index('/*__ALGEBRAIC__*/'), e.index('/*__END_ALGEBRAIC__*/') + len('/*__END_ALGEBRAIC__*/')
+e = e[:i] + '/*__ALGEBRAIC__*/(function () { const module = { exports: {} };\n' + lib + '\nreturn module.exports; })()/*__END_ALGEBRAIC__*/' + e[j:]
+print('shared engine lib/algebraic.js', re.search(r"const VERSION = '([^']+)'", lib).group(1))
 assert '</script' not in e and '</script' not in a
 # Build stamp, shown at the top of the About drawer: the date the sources last changed and a short hash of them, so
 # anyone can tell which build a page is (the site's footer version counts changes to the website, not to this applet).

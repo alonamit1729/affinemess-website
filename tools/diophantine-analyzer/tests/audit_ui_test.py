@@ -48,7 +48,9 @@ async def main():
         s = await run(['x^y=y^x'], 'Q', ['positive'])
         check('Domain.' in s['text'] and '27' in s['text'], '4: Domain note with (9/4, 27/8) next to the verdict')
         s = await run(['2^x+1=y^2'], 'Q')
-        check(s['b'] == 'partial' and s['t'].startswith('Over the integers'), f"4: integer answer not presented as the rational one (got {s['b']}, {s['t']!r})")
+        # Since the Domain note (y is a rational root of a monic integer polynomial, so an integer) the integer answer is
+        # the rational one, and the page says why; before that note it was shown as "Over the integers ...", partial.
+        check(s['b'] == 'complete' and 'Over Q the answer is the same' in s['text'] and 'rational root theorem' in s['text'], f"4: the integer answer stands over Q only with the Domain note that justifies it (got {s['b']}, {s['t']!r})")
         s = await run(['2^x+1=y^2'], 'Z')
         check(s['b'] == 'complete' and 'Domain.' not in s['text'], '4: over Z the verdict is unchanged')
         s = await run(['1/a^2-1/b^2=1/c^2-1/d^2'], 'Z', ['positive'])

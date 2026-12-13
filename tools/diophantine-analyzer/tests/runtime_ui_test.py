@@ -55,7 +55,10 @@ async def main():
         s = await solve(pg, 'y^2 = x^3 + 17')
         ok(s['rt'] is None and s['n'] == 16, 'a curve of the table is answered from the table')
         s = await solve(pg, 'y^2 = x^3 + 1000000000001')
-        ok(s['rt'] == 'toobig' and s['b'] == 'partial' and 'keep going' in s['checks'].lower(), 'k = 10^12 + 1: too large, nothing claimed, Keep going offered')
+        # too large for the Thue route; since 2026-12-12 the curve's rank, generators and integral points (PARI at run time) settle it
+        ok(s['rt'] == 'toobig' and s['b'] == 'complete' and s['n'] == 8 and 'integral points' in s['label'], 'k = 10^12 + 1: too large for Thue equations, settled by integral points: 8 solutions')
+        s = await solve(pg, 'y^2 = x^3 + 1000000000000001')
+        ok(s['rt'] == 'toobig' and s['b'] == 'partial' and 'keep going' in s['checks'].lower(), 'k = 10^15 + 1: too large, nothing claimed, Keep going offered')
         # the deadline: a budget of 1.5 s on an equation that needs minutes
         await pg.evaluate('window.__dio.rtBudget(1500)')
         s = await solve(pg, 'x^3 - 1000003x^2*y + 7x*y^2 - 11y^3 = 1')

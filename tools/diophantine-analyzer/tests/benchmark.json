@@ -10431,6 +10431,124 @@
      "68"
     ]
    ]
+  },
+  {
+   "r": 31,
+   "eq": [
+    "(x^2-2y^2)(x^2-3y^2) = 6"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "must": [
+    [
+     "0",
+     "1"
+    ]
+   ]
+  },
+  {
+   "r": 31,
+   "eq": [
+    "(x^2-2y^2)(x^2-3y^2) = -2"
+   ],
+   "truth": "none"
+  },
+  {
+   "r": 31,
+   "eq": [
+    "(x^2+y^2)(x^2-2y^2) = 10"
+   ],
+   "truth": "finite",
+   "n": 4,
+   "must": [
+    [
+     "2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "r": 31,
+   "eq": [
+    "(x^2-2y^2)(x^3-2y^3) = 119"
+   ],
+   "truth": "finite",
+   "n": 1,
+   "must": [
+    [
+     "-1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "r": 31,
+   "eq": [
+    "(x^2-2y^2)(x^3-2y^3) = 7"
+   ],
+   "truth": "none"
+  },
+  {
+   "r": 31,
+   "eq": [
+    "x^4 - 4y^4 = 60"
+   ],
+   "truth": "none"
+  },
+  {
+   "r": 31,
+   "eq": [
+    "x^6 - 8y^6 = 56"
+   ],
+   "truth": "finite",
+   "n": 4,
+   "must": [
+    [
+     "2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "r": 31,
+   "eq": [
+    "2(x^2-2y^2)(x^2-5y^2) = 8"
+   ],
+   "truth": "finite",
+   "n": 4,
+   "must": [
+    [
+     "1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "r": 31,
+   "eq": [
+    "(x - 100000000000000001380000000000000004437)(x^2+1) = 0"
+   ],
+   "truth": "finite",
+   "n": 1,
+   "must": [
+    [
+     "100000000000000001380000000000000004437"
+    ]
+   ],
+   "note": "the root is a product of two 20-digit primes: the old root finder tried to factor the constant term and never answered"
+  },
+  {
+   "r": 31,
+   "eq": [
+    "(x-1)(x-2)(x^2-2)(x-10^18) = 0"
+   ],
+   "truth": "finite",
+   "n": 3,
+   "must": [
+    [
+     "1000000000000000000"
+    ]
+   ]
   }
  ],
  "regimes": {
@@ -10463,6 +10581,7 @@
   "27": "Descent in a quadratic field: a x^2 + b x + c = m y^n",
   "28": "Descents on genus-1 covers; ranks and integral points computed at run time (Cohen, Number Theory I, Ch. 6)",
   "29": "Andreescu–Andrica, Quadratic Diophantine Equations, Ch. 5: power substitution, Bennett–Skinner, coprime split, four cubes",
-  "30": "Squares in Pell sequences: quartics w^2 = a u^4 + b u^2 + c by integral points (Andreescu–Andrica, Quadratic Diophantine Equations, 5.1)"
+  "30": "Squares in Pell sequences: quartics w^2 = a u^4 + b u^2 + c by integral points (Andreescu–Andrica, Quadratic Diophantine Equations, 5.1)",
+  "31": "Shared exact engine: reducible binary forms (factoring over Q), one-variable equations with huge roots"
  }
 }
