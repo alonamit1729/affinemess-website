@@ -120,6 +120,9 @@ function d7forms() { // x,y,z,u,v,w of the degree-7 curve on S, expanded (coeffi
           mul(mpn, [4, 8, 13, 11, 17, 12, 5]), neg(mul(M, [4, 6, 7, -3, -14, -15, -5])), neg(mul(N, [8, 23, 37, 37, 32, 18, 5]))];
 }
 const D7 = d7forms();
+// the degree-6 curve on S (coefficients of m^6, m^5 n, ..., n^6)
+const D6 = [[0, -40, 0, -192, 0, -1568, 0], [-5, 14, 38, 288, 812, -392, 13720], [5, 14, -38, 288, -812, -392, -13720],
+            [0, -8, 0, -192, 0, -7840, 0], [-5, -2, -58, 288, -532, 2744, 13720], [5, -2, 58, 288, 532, 2744, -13720]];
 
 /* ---------------- state ---------------- */
 const S = { node: 'm6', B: 100000, hl: 'none', sel: null, C: 7, tab: 'F', q: '', sec: 6, mn: [1, 3] };
@@ -128,7 +131,7 @@ const S = { node: 'm6', B: 100000, hl: 'none', sel: null, C: 7, tab: 'F', q: '',
 const NODES = {
   m6: {
     crumb: '$M_6$', title: R`Where the solutions of $x^6+y^6+z^6=u^6+v^6+w^6$ live`,
-    lead: R`Each dot is one primitive non-trivial solution with all terms at most $B$. All $1003$ of them up to $10^5$ are known. Click a box (or its “open” button) to go inside it; click a dot to show that solution in the side panel. Pause over anything to see what a click will do.`,
+    lead: R`Each dot is one primitive non-trivial solution with all terms at most $B$. All $1003$ of them up to $10^5$ are known. Click a region’s name to go inside it; click a dot to show that solution in the side panel. Pause over anything to see what a click will do.`,
     viz: vizMap, pts: () => true,
     facts: [
       ['P', R`$M_6$ is a smooth sextic fourfold in $\mathbb P^5$, so a Calabi–Yau fourfold. Its symmetry group (signed permutations of each side, swapping the sides, modulo $\pm1$) has order $2304$.`],
@@ -157,8 +160,9 @@ const NODES = {
     facts: [
       ['C', R`$65$ of the $1003$ solutions ($6.5\%$). Searches for structure (linear and quadratic relations with small coefficients, power relations, low-degree curves through several points) found nothing beyond chance.`],
       ['H', R`The circle method predicts infinitely many, about $15$ per unit of $\ln B$ (singular series $\approx872$). The observed increments, $7.5,\ 10.9,\ 21.5,\ 14.9,\ 28$ per unit of $\ln B$ over the five ranges of the census, are consistent with that.`],
-      ['C', R`#62 $=(492,752,1055\mid86,801,1046)$ is a $(3,6)$-multigrade: also $492^3+752^3+1046^3=86^3+801^3+1055^3$.`],
-      ['O', R`Is #62 on a rational curve of the threefold $\sum x^6=\sum u^6,\ x^3+y^3+w^3=u^3+v^3+z^3$? Are there infinitely many such multigrades?`],
+      ['C', R`#62 is a signed $(3,6)$-multigrade: $(492,752,-1055\mid86,801,-1046)$ has equal sums of cubes ($-629\,886\,879$) and of sixth powers. It is the only one of the $65$ with such a signed cube tie; #24 is the only one with a signed tie of first powers.`],
+      ['C', R`No line and no conic through #62 lies on the threefold $\sum x^3=\sum u^3,\ \sum x^6=\sum u^6$ (a check modulo $11$).`],
+      ['O', R`Is #62 on a rational curve of that threefold? Are there infinitely many such multigrades?`],
     ],
   },
   w: {
@@ -170,7 +174,7 @@ const NODES = {
       ['P', R`Its resolutions have $b_3=70$, with $h^{3,0}=20$ and $h^{2,1}=15$. Its symmetry group has order $4608$.`],
       ['P', R`$W$ contains $120$ planes ($48$ rational, $72$ over $\mathbb Q(i)$), $48$ copies of $V$ and $32$ copies of $S$.`],
       ['P', R`$\mathrm{Cl}(W)\otimes\mathbb Q$ has rank $96$ and is spanned by the hyperplane class and the planes, so there is no hidden surface class. The copies of $V$ span rank $27$, those of $S$ rank $19$, together $37$.`],
-      ['P', R`Every point of $W$ lies on $120$ plane quintics of genus $6$ contained in $W$.`],
+      ['P', R`Every point of $W$ lies on $120$ plane quintics of genus $6$ contained in $W$. So for each direction $(x-u:y-v:z-w)$ only finitely many solutions off the planes and off $S$ have it (Faltings).`],
       ['H', R`Because $W$ is of general type, the circle-method count of “random” points of $W$ converges: only finitely many are expected off special subvarieties (Bombieri–Lang).`],
       ['C', R`The $81$ unexplained points grow roughly like $B^{0.4}$ over the census, so they are not random points of $W$.`],
       ['J', R`<b>Conjecture W.</b> $W(\mathbb Q)$ is the union of the planes, the copies of $V$ and $S$, finitely many curves and a finite set.`],
@@ -201,7 +205,9 @@ const NODES = {
       ['P', R`$32$ lines ($8$ rational), $24$ conics ($12$ rational), no cubics. All smooth rational curves of degree $\le12$ are enumerated: $62$ symmetry classes over $\mathbb Q$ in degrees $4$ to $12$, $52$ of them new. The fifteen published parametric families are ten curves.`],
       ['C', R`$726$ of the $1003$ solutions are on $V$; $219$ of these are on Brudno’s quartic alone. Of the $41$ with terms $\le1343$, $40$ lie on a smooth rational curve of degree $\le12$.`],
       ['H', R`A rational curve of degree $d$ carries about $B^{2/d}$ points of height $\le B$, an elliptic fibre of rank $r$ about $(\log B)^{r/2}$. So most points of $V$ are expected to lie on no rational curve at all.`],
-      ['O', R`Does #49 $=(268,499,885\mid65,572,879)$ lie on any rational curve? It lies on none of degree $\le12$. Singular rational curves have not been enumerated.`],
+      ['P', R`#49 $=(268,499,885\mid65,572,879)$, the one point of the $41$ on no curve of degree $\le12$, lies on a smooth rational curve of degree $50$, given by six explicit binary forms. It comes from an elliptic curve in the abelian surface behind $V$ (the idea is in Kuwata 2007).`],
+      ['C', R`The same construction puts #1, #457 and #591 on smooth rational curves of degrees $26$, $74$ and $26$. Among the $726$ census points no other has such a relation with small coefficients.`],
+      ['O', R`Is $50$ the least degree of a rational curve through #49? Singular rational curves have not been enumerated.`],
     ],
   },
   brudno: {
@@ -300,13 +306,15 @@ const NODES = {
   s: {
     parent: 'w', crumb: '$S$', title: R`Choudhry’s K3 surface $S$`, eq: R`S=W\cap\{x+y+z=u+v+w\}\qquad(\text{first powers equal too})`,
     lead: R`The solutions for which the first powers also agree. A K3 surface of degree $6$; $W$ contains $32$ copies, one for each sign pattern. It carries $131$ of the $1003$ solutions.`,
-    viz: vizS, pts: s => s.c === 'S', kids: ['chp', 'd7', 'vs'],
+    viz: vizS, pts: s => s.c === 'S', kids: ['chp', 'd6', 'd7', 'vs'],
     facts: [
-      ['P', R`A complete intersection of type $(1,2,3)$ in $\mathbb P^5$ with $42$ lines ($6$ rational, all trivial; $36$ over $\mathbb Q(i)$), the maximum for a smooth sextic K3. The lines span a lattice of rank $19$; $\rho(S_{\mathbb Q})=11$.`],
+      ['P', R`A complete intersection of type $(1,2,3)$ in $\mathbb P^5$ with $42$ lines ($6$ rational, all trivial; $36$ over $\mathbb Q(i)$), the maximum for a smooth sextic K3. The lines span $\mathrm{NS}(S_{\overline{\mathbb Q}})$, of rank $19$ and discriminant $54$; $\rho(S_{\mathbb Q})=11$.`],
+      ['P', R`The transcendental lattice is $\left(\begin{smallmatrix}2&3\\3&0\end{smallmatrix}\right)\oplus\langle6\rangle$. Its discriminant is not divisible by $8$, so $S$ is not a Kummer surface.`],
       ['P', R`Choudhry’s pencil of plane cubics has Mordell–Weil group $\mathbb Z/3$ over $\mathbb Q(\alpha)$, rank $0$. So no solution comes from a section; each sits on a fibre whose rank jumps.`],
-      ['P', R`Rank-one pencils of residual quartics give infinitely many rational curves on $S$; among them a polynomial family of degree $7$, the first polynomial identity for equal sums of first, second and sixth powers.`],
-      ['C', R`Every census solution on $S$ lies on fibres of Choudhry’s pencil of positive rank, where the rank was determined; $19$ of the $131$ lie on the degree-$7$ curve.`],
-      ['O', R`Is $\mathrm{NS}(S_{\overline{\mathbb Q}})$ spanned by the lines? What is the transcendental lattice? Is $S$ a Kummer surface? Is the degree-$7$ curve the smallest that carries solutions? What is Bremner’s conjecture for $S$?`],
+      ['P', R`Rank-one pencils of residual quartics give infinitely many rational curves on $S$; among them a polynomial family of degree $7$.`],
+      ['P', R`There is a polynomial family of degree $6$ on $S$ as well: a rational curve with one node, a bisection of Choudhry’s pencil.`],
+      ['C', R`Every census solution on $S$ lies on fibres of Choudhry’s pencil of positive rank, where the rank was determined. $19$ of the $131$ lie on the degree-$7$ curve and $8$ on the degree-$6$ curve; two lie on both, so the two curves carry $25$.`],
+      ['O', R`Is $6$ the least degree of a polynomial family on $S$? A proof has been written and is being checked. What is Bremner’s conjecture for $S$?`],
     ],
   },
   chp: {
@@ -329,7 +337,19 @@ const NODES = {
       ['P', R`The identities for $r=1,2,6$ hold symbolically. As far as we know it is the first polynomial identity for this system.`],
       ['P', R`The parameters $(1:0),(0:1),(-1:1),(1:1),(-1:2)$ give trivial solutions.`],
       ['C', R`It carries $19$ of the $131$ solutions on $S$ up to $10^5$ ($15$ of $69$ up to $30\,000$), including six rows of Choudhry’s table.`],
-      ['O', R`Is there a curve of smaller degree on $S$ carrying non-trivial solutions?`],
+      ['P', R`It is not the curve of least degree on $S$ that carries solutions: there is one of degree $6$.`],
+    ],
+  },
+  d6: {
+    parent: 's', crumb: 'degree-6 curve', title: R`A curve of degree $6$ on $S$`,
+    eq: R`\begin{aligned}x&=-8mn(5m^4+24m^2n^2+196n^4)\\ y&=-5m^6+14m^5n+38m^4n^2+288m^3n^3+812m^2n^4-392mn^5+13720n^6\\ z&=5m^6+14m^5n-38m^4n^2+288m^3n^3-812m^2n^4-392mn^5-13720n^6\\ u&=-8mn(m^4+24m^2n^2+980n^4)\\ v&=-5m^6-2m^5n-58m^4n^2+288m^3n^3-532m^2n^4+2744mn^5+13720n^6\\ w&=5m^6-2m^5n+58m^4n^2+288m^3n^3+532m^2n^4+2744mn^5-13720n^6\end{aligned}`,
+    lead: R`A second polynomial family with $\sum x^r=\sum u^r$ for $r=1,2,6$, of smaller degree than the first. It was found by ChatGPT in December 2026. $(m,n)=(7,2)$ gives $23^6+432^6+479^6=127^6+393^6+496^6$.`,
+    viz: vizD6, pts: s => !!s.d6,
+    facts: [
+      ['P', R`The identities for $r=1,2,6$ hold symbolically (rechecked independently).`],
+      ['P', R`The curve is rational with one node. It meets the fibres of one of Choudhry’s two pencils in $2$ points and those of the other in $4$.`],
+      ['C', R`It carries $8$ of the $131$ solutions on $S$ up to $10^5$: #28, 47, 63, 290, 300, 522, 687 and 847. Two of them, #47 and #300, are also on the degree-$7$ curve.`],
+      ['O', R`Is $6$ the least degree of a polynomial family on $S$, singular curves included? A proof by reduction to bisections of Choudhry’s pencil has been written and is being checked.`],
     ],
   },
   x: {
@@ -340,7 +360,7 @@ const NODES = {
       ['C', R`$81$ of the $938$ solutions on $W$ up to $10^5$. Their count grows roughly like $B^{0.4}$.`],
       ['H', R`$W$ is of general type, so random points of $W$ should be finite in number. A count growing like $B^{0.4}$ means these points are not random: they should lie on subvarieties with many points.`],
       ['J', R`Conjecture W predicts that they lie on finitely many curves, plus a finite set.`],
-      ['C', R`They concentrate on the hyperplanes $x+y+Cz=u+v+Cw$: $11$ on $Y_7$ (about $1.6$ expected), $6$ on $Y_5$, $5$ on $Y_9$, $5$ on $Y_{15}$.`],
+      ['C', R`They concentrate on the hyperplanes $x+y+Cz=u+v+Cw$: $11$ on $Y_7$ (about $1.6$ expected), $6$ on $Y_5$, $5$ on $Y_9$, $5$ on $Y_{15}$. Four points are counted twice, so $23$ of the $81$ are on these four surfaces and $58$ are not.`],
       ['C', R`What they are not: no hyperplane or quadric with small coefficients, no symmetric-function relation, no Delorme-type quartic, no twist of $V$ or $S$, no surface of degree $\le4$ invariant under the pencil’s stabiliser, and no such curve of degree $\le8$ through the eleven points of $Y_7$.`],
       ['C', R`Searches of $Y_7$ to $10^6$ and of $Y_5,Y_9,Y_{15}$ to $3\cdot10^5$ found no new unexplained point: on those surfaces the count does not grow.`],
       ['O', R`Which curves? Curves of genus $\ge2$ in $T_7$ through several of the eleven, with Chabauty to finish? Why $C=7$?`],
@@ -358,8 +378,9 @@ const NODES = {
       ['C', R`Over its $288$ positions, $H_C$ cuts the copies of $V$ in: $96$ smooth octics of genus $5$, $96$ conic $+$ sextic of genus $2$, $48$ line $+$ septic of genus $3$, and $48$ line $+$ conic $+$ elliptic quintic (checked for $C=5,7$ and on a sample for $C=9$).`],
       ['P', R`The components of genus $2,3,5$ have finitely many rational points (Faltings).`],
       ['P', R`On each $T_C$ the plane quintics of genus $6$ form two pencils.`],
-      ['H', R`$T_C$ is expected to be of general type for $C\ne\pm1$ (not verified), so Bombieri–Lang predicts its rational points lie on finitely many curves.`],
-      ['O', R`Why the concentration at $C=7$? Is $T_C$ of general type?`],
+      ['P', R`For $C=4,5,7,9,15$ the surface $T_C$ is a smooth complete intersection of a quadric and a quintic in $\mathbb P^4$. So it is of general type, with $K=2H$, $K^2=40$, $p_g=14$ and $q=0$. $T_2$ has one singular point and $T_3$ has four.`],
+      ['H', R`Bombieri–Lang then predicts that the rational points of $T_C$ lie on finitely many curves.`],
+      ['O', R`Why the concentration at $C=7$?`],
     ],
   },
   y7: {
@@ -392,9 +413,10 @@ const GOTIP = {
   bc: 'Bremner’s conjecture: what is proved and what is still open',
   hyp: 'the $43$ curves through many $V$-points found by a hyperplane search',
   vs: 'why no solution lies on both $V$ and $S$',
-  s: 'Choudhry’s surface $S$: its $131$ points, its pencil and its degree-$7$ curve',
+  s: 'Choudhry’s surface $S$: its $131$ points, its pencil and its curves of degree $6$ and $7$',
   chp: 'Choudhry’s pencil of cubics and the ranks of the fibres carrying solutions',
   d7: 'the degree-$7$ curve on $S$: evaluate it at any $(m:n)$, and its $19$ census points',
+  d6: 'the degree-$6$ curve on $S$: evaluate it at any $(m:n)$, and its $8$ census points',
   x: 'the $81$ unexplained points: where they concentrate and what they are not',
   yc: 'the pencil $Y_C$: choose $C$ and see which solutions lie on $Y_C$',
   y7: 'the surface $Y_7$ and its $35$ known points',
@@ -419,6 +441,7 @@ const TILE = {
   hyp: ['plane sections', 43, 'Curves through many points, from a search.'],
   chp: ['Choudhry’s pencil', null, 'Rank $0$: no section gives a solution.'],
   d7: ['the degree-$7$ curve', 19, 'A polynomial family for $r=1,2,6$.'],
+  d6: ['the degree-$6$ curve', 8, 'A second family, of smaller degree.'],
 };
 
 /* ---------------- rendering ---------------- */
@@ -503,12 +526,13 @@ function renderPane() {
   }
 }
 function fillList(pts) {
-  const q = S.q.replace(/^#/, '');
+  const q = S.q;
   let a = pts;
-  if (q) a = pts.filter(s => String(s.i) === q || s.t.some(x => String(Math.abs(x)).indexOf(q) === 0));
+  if (q.charAt(0) === '#') a = pts.filter(s => String(s.i) === q.slice(1).trim());   // #49 means solution number 49 only
+  else if (q) a = pts.filter(s => String(s.i) === q || s.t.some(x => String(Math.abs(x)).indexOf(q) === 0));
   const lim = 1100;
-  const tag = s => (s.q ? 'q' : '') + (s.d7 ? '7c' : '') + (onY(s, 7) ? (s.q || s.d7 ? ' ' : '') + 'Y7' : '');
-  const body = '<p class="pl-count">' + T((q ? a.length + ' of ' : '') + pts.length + ' solution' + (pts.length === 1 ? '' : 's') + ', smallest first. q: on Brudno’s quartic; 7c: on the degree-7 curve; Y7: on $Y_7$.') + '</p><div class="plist">' +
+  const tag = s => [s.q ? 'q' : '', s.d6 ? '6c' : '', s.d7 ? '7c' : '', onY(s, 7) ? 'Y7' : ''].filter(Boolean).join(' ');
+  const body = '<p class="pl-count">' + T((q ? a.length + ' of ' : '') + pts.length + ' solution' + (pts.length === 1 ? '' : 's') + ', smallest first. q: on Brudno’s quartic; 6c, 7c: on the curves of degree 6 and 7 on $S$; Y7: on $Y_7$.') + '</p><div class="plist">' +
     a.slice(0, lim).map(s => '<div class="prow' + (S.sel === s.i ? ' sel' : '') + '" data-pt="' + s.i + '"><span class="pi">' + (s.extra ? '>10⁵' : '#' + s.i) + '</span><span>' + solShort(s.t) + '<span class="tg">' + tag(s) + '</span></span><span class="pd" style="background:' + COLOR[s.c] + '"></span></div>').join('') + '</div>';
   $('plbody').innerHTML = body;
 }
@@ -532,10 +556,11 @@ function cardHtml(i) {
   if (s.c === 'S' && onS) h += '<dt>frame</dt><dd>' + T('$(' + s.t.slice(0, 3).join(',') + '\\mid ' + s.t.slice(3).join(',') + ')$: also $x+y+z=u+v+w$ <span class="ok">✓</span>') + '</dd>';
   if (s.q) h += '<dt>family</dt><dd><span class="cl" data-go="quartic">Brudno’s quartic</span> ' + T('at $(m:n)=(' + s.q[0] + ':' + s.q[1] + ')$') + '</dd>';
   if (s.d7) h += '<dt>family</dt><dd><span class="cl" data-go="d7">the degree-7 curve on S</span> ' + T('at $(m:n)=(' + s.d7[0] + ':' + s.d7[1] + ')$') + '</dd>';
+  if (s.d6) h += '<dt>family</dt><dd><span class="cl" data-go="d6">the degree-6 curve on S</span> ' + T('at $(m:n)=(' + s.d6[0] + ':' + s.d6[1] + ')$') + '</dd>';
   h += '<dt>pencil</dt><dd>' + (Cs.length ? T(s.c === 'O' ? 'on the hyperplane $H_C$ (but not on $Y_C$, which lies in $W$) for $|C|=$ ' : 'on $Y_C$ for $|C|=$ ') + Cs.map(c => '<span class="cl" data-yc="' + c + '">' + c + '</span>').join(', ') : T('on no $Y_C$ with $|C|\\le60$')) + '</dd>';
   h += '<dt>height</dt><dd>' + m(num(s.h)) + '</dd>';
-  if (s.i === 49) h += '<dt>note</dt><dd>' + T('On no rational curve of degree $\\le12$ of $V$; open whether it is on any.') + '</dd>';
-  if (s.i === 62) h += '<dt>note</dt><dd>' + T('A $(3,6)$-multigrade: $492^3+752^3+1046^3=86^3+801^3+1055^3$.') + '</dd>';
+  if (s.i === 49) h += '<dt>note</dt><dd>' + T('On no smooth rational curve of degree $\\le12$ of $V$, but on a smooth rational curve of degree $50$. Whether $50$ is the least degree is open.') + '</dd>';
+  if (s.i === 62) h += '<dt>note</dt><dd>' + T('A signed $(3,6)$-multigrade: $(492,752,-1055\\mid86,801,-1046)$ has equal sums of cubes and of sixth powers. No rational curve through it is known.') + '</dd>';
   return h + '</dl></div>';
 }
 function select(i) {
@@ -562,7 +587,7 @@ function layoutWaffles() {
     w.pts.forEach((pt, k) => {
       const cx = (k % cols) * p + p / 2, cy = Math.floor(k / cols) * p + p / 2;
       const cls = 'dt' + (S.sel === pt.i ? ' sel' : '') + (w.o.ghost && w.o.ghost(pt) ? ' ghost' : '') + (w.o.dim && w.o.dim(pt) ? ' dim' : '');
-      s += '<circle class="' + cls + '" data-pt="' + pt.i + '" cx="' + cx + '" cy="' + cy + '" r="' + w.o.r + '" fill="' + w.o.color(pt) + '"/>';
+      s += '<circle class="' + cls + '" data-pt="' + pt.i + '" cx="' + cx + '" cy="' + cy + '" r="' + w.o.r + '" fill="' + w.o.color(pt) + '"' + (w.o.ring && w.o.ring(pt) ? ' stroke="#1E1810" stroke-width="1.5"' : '') + '/>';
     });
     w.el.innerHTML = s + '</svg>';
   }
@@ -647,8 +672,8 @@ function vizMap(el) {
   const cnt = f => SOLS.filter(s => f(s) && vis(s)).length;
   const HL = { none: null, q: s => !!s.q, d7: s => !!s.d7, y7: s => onY(s, 7) };
   const hl = HL[S.hl];
-  const rg = (cls, node, title, n, sub, pill, dots) => '<div class="rg ' + cls + '" data-go="' + node + '" tabindex="0" role="button">' +
-    '<div class="rg-h"><span class="rg-t">' + T(title) + '</span>' + (n != null ? '<span class="rg-n">' + n + '</span>' : '') + '<span class="open">open ›</span></div>' +
+  const rg = (cls, node, title, n, sub, pill, dots) => '<div class="rg ' + cls + '">' +
+    '<div class="rg-h whead" data-go="' + node + '" tabindex="0" role="button"><span class="rg-t">' + T(title) + '</span>' + (n != null ? '<span class="rg-n">' + n + '</span>' : '') + '<span class="open">open ›</span></div>' +
     (sub ? '<div class="rg-sub">' + T(sub) + '</div>' : '') + (dots ? '<div class="dotsbox" data-w="' + dots + '"></div>' : '') +
     (pill ? '<div class="rg-pill">' + badge(pill[0]) + '<span>' + T(pill[1]) + '</span></div>' : '') + '</div>';
   let h = '<div class="map"><div class="fr"><div class="rg-h" style="margin-bottom:8px"><span class="rg-t">' + T('$M_6$, a sextic fourfold in $\\mathbb P^5$') + '</span><span class="rg-n">' + cnt(() => true) + '</span><span class="rg-sub">' + T('solutions with terms $\\le B$') + '</span></div>';
@@ -791,6 +816,13 @@ function vizQuartic(el) {
   el.querySelectorAll('.sl').forEach(e => { e.innerHTML = T(e.textContent.replace('V', '$V$')); });
   growth($('qg'), ['V', 'q'], [{ name: 'B^1/2', color: '#24584E', f: B => 219 * Math.sqrt(B / 1e5) }]);
 }
+function vizD6(el) {
+  if (S.mn[0] === 1 && S.mn[1] === 3) S.mn = [7, 2];
+  evaluator(el, {
+    forms: () => D6,
+    extraCheck: v => (v[0] + v[1] + v[2] === v[3] + v[4] + v[5]) ? ' &nbsp;<span class="ok">✓</span> ' + T('$x+y+z=u+v+w$') : '',
+  });
+}
 function vizD7(el) {
   if (S.mn[0] === 1 && S.mn[1] === 3) S.mn = [-3, 2];
   evaluator(el, {
@@ -861,9 +893,9 @@ function vizVS(el) {
     '<div class="eqn">' + m('y^2=x^3+12933x-2285226', true) + '</div><p class="cap">' + T('The curve that decides it: conductor $110$, Mordell–Weil group $\\mathbb Z/5$, all five points trivial.') + '</p></div></div>';
 }
 function vizS(el) {
-  el.innerHTML = '<div class="dotsbox" id="sd" style="max-width:640px"></div><p class="cap">' + T('The $131$ census points on $S$, in order of solution number. Dark: the $19$ on the degree-$7$ curve.') + '</p>';
+  el.innerHTML = '<div class="dotsbox" id="sd" style="max-width:640px"></div><p class="cap">' + T('The $131$ census points on $S$, in order of solution number. Dark: the $19$ on the degree-$7$ curve. Ringed: the $8$ on the degree-$6$ curve.') + '</p>';
   const v = SOLS.filter(s => s.c === 'S');
-  waffle($('sd'), v, { pitch: 12, r: 4, maxCols: 33, color: s => s.d7 ? '#8A3F12' : '#E0A57E' });
+  waffle($('sd'), v, { pitch: 12, r: 4, maxCols: 33, color: s => s.d7 ? '#8A3F12' : '#E0A57E', ring: s => !!s.d6 });
 }
 function vizChp(el) {
   const fr_ = DATA.chfib || {};
@@ -949,8 +981,7 @@ document.addEventListener('mousedown', hideTip);
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-pt],[data-go],[data-yc],[data-hl],[data-unsel]');
   if (!t) return;
-  if (!t.dataset.pt && e.target.closest('.dotsbox')) return;   // the space between dots does nothing
-  if (t.dataset.unsel) { select(S.sel); return; }
+    if (t.dataset.unsel) { select(S.sel); return; }
   if (t.dataset.pt) { e.stopPropagation(); const v = t.dataset.pt; select(/^\d+$/.test(v) ? +v : v); return; }
   if (t.dataset.yc) { S.C = +t.dataset.yc; go('yc'); return; }
   if (t.dataset.hl) { S.hl = t.dataset.hl; render(); return; }

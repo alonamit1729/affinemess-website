@@ -5,7 +5,7 @@ Reads the research files from a checkout of alonamit1729/brudno-sextic next to t
 (../brudno-sextic, or $BRUDNO_SEXTIC) and writes the JSON between /*DATA-START*/ and /*DATA-END*/
 in ../../brudno-sextic-explorer.html. Every tag it writes is re-derived here, not copied:
   - class (V, S, X, off M2) from primitive_M100000_classified.txt (labels V, W(=S), X, *);
-  - Brudno's quartic and Choudhry's degree-7 curve by enumerating the parametrisations;
+  - Brudno's quartic and the curves of degree 7 and 6 on Choudhry's S by enumerating the parametrisations;
   - the integer values |C| <= CMAX of x+y+Cz=u+v+Cw over all 2304 arrangements;
 and the script checks the counts against the paper (Atlas / draft v5) before writing.
 """
@@ -41,12 +41,19 @@ def d7(m, n):  # the degree-7 curve on Choudhry's S (paper v5, eq. deg7)
             -m*(4*m**6+6*m**5*n+7*m**4*n**2-3*m**3*n**3-14*m**2*n**4-15*m*n**5-5*n**6),
             -n*(8*m**6+23*m**5*n+37*m**4*n**2+37*m**3*n**3+32*m**2*n**4+18*m*n**5+5*n**6)]
 
+def d6(m, n):  # the degree-6 curve on Choudhry's S (ChatGPT, Dec 2026; rechecked)
+    a, b, R = m*m+6*m*n-14*n*n, m*m-6*m*n-14*n*n, 6*(m*m+14*n*n)
+    d, h = (-a-b, a, b), (a-b, a+2*b, -2*a-b)
+    s, q, t = -(a-b)*(a+2*b)*(2*a+b), -25*a*a+5*a*b-25*b*b, 3*(a-b)*R
+    return [s+q*h[j]+e*t*d[j] for e in (1, -1) for j in range(3)]
+
 def scan(f, N, keys):
     hits = {}
     for m in range(-N, N+1):
         for n in range(-N, N+1):
             if gcd(m, n) != 1: continue
             t = prim(f(m, n))
+            if not any(t): continue
             assert sum(x**6 for x in t[:3]) == sum(x**6 for x in t[3:])
             k = key(t)
             if k in keys and k not in hits: hits[k] = [m, n]
@@ -80,12 +87,17 @@ def main():
     hq = scan(bq, 200, keys); h7 = scan(d7, 40, keys)
     assert len(hq) == 219 and all(keys[k] == 'V' for k in hq)
     assert len(h7) == 19 and all(keys[k] == 'S' for k in h7)
+    h6 = scan(d6, 60, keys)
+    for m, n in ((7, 2), (3, 5), (-4, 9)):
+        t = d6(m, n); assert all(sum(x**r for x in t[:3]) == sum(x**r for x in t[3:]) for r in (1, 2, 6))
+    assert len(h6) == 8 and all(keys[k] == 'S' for k in h6) and len(set(h6) & set(h7)) == 2, len(h6)
     out = []
     for i, (t, c) in enumerate(sols, 1):
         k = key(t)
         rec = {'i': i, 't': t, 'c': c, 'h': max(abs(x) for x in t), 'C': cvals(t)}
         if k in hq: rec['q'] = hq[k]
         if k in h7: rec['d7'] = h7[k]
+        if k in h6: rec['d6'] = h6[k]
         out.append(rec)
     cnt = Counter(r['c'] for r in out)
     assert cnt == Counter({'V': 726, 'S': 131, 'X': 81, 'O': 65}), cnt
