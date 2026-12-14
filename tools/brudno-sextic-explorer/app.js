@@ -128,7 +128,7 @@ const S = { node: 'm6', B: 100000, hl: 'none', sel: null, C: 7, tab: 'F', q: '',
 const NODES = {
   m6: {
     crumb: '$M_6$', title: R`Where the solutions of $x^6+y^6+z^6=u^6+v^6+w^6$ live`,
-    lead: R`Each dot is one primitive non-trivial solution with all terms at most $B$. All $1003$ of them up to $10^5$ are known. Click a region to go inside it, or a dot to open that solution.`,
+    lead: R`Each dot is one primitive non-trivial solution with all terms at most $B$. All $1003$ of them up to $10^5$ are known. Click a box (or its “open” button) to go inside it; click a dot to show that solution in the side panel. Pause over anything to see what a click will do.`,
     viz: vizMap, pts: () => true,
     facts: [
       ['P', R`$M_6$ is a smooth sextic fourfold in $\mathbb P^5$, so a Calabi–Yau fourfold. Its symmetry group (signed permutations of each side, swapping the sides, modulo $\pm1$) has order $2304$.`],
@@ -376,6 +376,29 @@ const NODES = {
   },
 };
 for (const k in NODES) NODES[k].id = k;
+// what a click that opens a view will show (the hover tooltip)
+const GOTIP = {
+  m6: 'the map of all solutions',
+  m2: 'the quadric $M_2$: why almost every solution satisfies $\\sum x^2=\\sum u^2$, with a chart by height',
+  off: 'the $65$ solutions off $M_2$, their growth against the circle-method prediction, and their list',
+  w: 'the threefold $W$: its geometry, Conjecture W, growth charts, and the $938$ solutions on it',
+  planes: 'the $120$ planes of trivial solutions',
+  v: 'Bremner’s surface $V$: its $726$ points, and its curves, pencils and open questions',
+  brudno: 'the Brudno pencil: its twelve small sections, which you can evaluate at any $(m:n)$',
+  e1: 'the Brudno–Kaplansky curve $E_1$, with the multiples $nP$ computed exactly',
+  quartic: 'Brudno’s quartic: evaluate it at any $(m:n)$, and its $219$ census points',
+  phi: 'the fibration $\\varphi$ and the ranks of its fibres',
+  curves: 'the table of rational curves on $V$ by degree',
+  bc: 'Bremner’s conjecture: what is proved and what is still open',
+  hyp: 'the $43$ curves through many $V$-points found by a hyperplane search',
+  vs: 'why no solution lies on both $V$ and $S$',
+  s: 'Choudhry’s surface $S$: its $131$ points, its pencil and its degree-$7$ curve',
+  chp: 'Choudhry’s pencil of cubics and the ranks of the fibres carrying solutions',
+  d7: 'the degree-$7$ curve on $S$: evaluate it at any $(m:n)$, and its $19$ census points',
+  x: 'the $81$ unexplained points: where they concentrate and what they are not',
+  yc: 'the pencil $Y_C$: choose $C$ and see which solutions lie on $Y_C$',
+  y7: 'the surface $Y_7$ and its $35$ known points',
+};
 const TILE = {
   w: ['$W=M_6\\cap M_2$', 938, 'The threefold that carries almost everything.'],
   off: ['off $M_2$', 65, 'No family known; heuristically infinite.'],
@@ -539,7 +562,7 @@ function layoutWaffles() {
     w.pts.forEach((pt, k) => {
       const cx = (k % cols) * p + p / 2, cy = Math.floor(k / cols) * p + p / 2;
       const cls = 'dt' + (S.sel === pt.i ? ' sel' : '') + (w.o.ghost && w.o.ghost(pt) ? ' ghost' : '') + (w.o.dim && w.o.dim(pt) ? ' dim' : '');
-      s += '<circle class="' + cls + '" data-pt="' + pt.i + '" cx="' + cx + '" cy="' + cy + '" r="' + w.o.r + '" fill="' + w.o.color(pt) + '"><title>' + (pt.extra ? '' : '#' + pt.i + '  ') + solShort(pt.t) + '</title></circle>';
+      s += '<circle class="' + cls + '" data-pt="' + pt.i + '" cx="' + cx + '" cy="' + cy + '" r="' + w.o.r + '" fill="' + w.o.color(pt) + '"/>';
     });
     w.el.innerHTML = s + '</svg>';
   }
@@ -560,7 +583,7 @@ function barChart(el, o) {
   o.cats.forEach((c, i) => {
     const x = ml + i * step + (step - bw) / 2;
     let acc = 0;
-    s += '<g class="bar' + (o.onBar ? ' click' : '') + '" data-bar="' + i + '">';
+    s += '<g class="bar' + (o.onBar ? ' click' : '') + '" data-bar="' + i + '"' + (o.barTip ? ' data-tip="' + esc(o.barTip(i)) + '"' : '') + '>';
     s += '<rect x="' + (ml + i * step) + '" y="' + mt + '" width="' + step + '" height="' + (H - mt - mb) + '" fill="transparent"/>';
     o.series.forEach(sr => {
       const v = sr.vals[i]; if (!v) return;
@@ -592,12 +615,16 @@ function lineChart(el, o) {
     s += '<path d="' + d + '" fill="none" stroke="' + r.color + '" stroke-width="1.2" stroke-dasharray="5 4"/>';
     s += '<text class="lbl" x="' + (W - mr + 4) + '" y="' + (ys(r.f(o.xmax)) - 8) + '" style="fill:' + r.color + '">' + esc(r.name) + '</text>';
   });
+  const labs = [];
   o.series.forEach(sr => {
     const d = sr.pts.map((p, k) => (k ? 'L' : 'M') + xs(p[0]).toFixed(1) + ',' + ys(p[1]).toFixed(1)).join('');
     s += '<path d="' + d + '" fill="none" stroke="' + sr.color + '" stroke-width="1.8"' + (sr.dash ? ' stroke-dasharray="4 3"' : '') + '/>';
     const last = sr.pts[sr.pts.length - 1];
-    s += '<text class="lbl" x="' + (xs(last[0]) + 5) + '" y="' + (ys(last[1]) + 4 + (sr.dy || 0)) + '" style="fill:' + sr.color + '">' + esc(sr.name) + ' ' + last[1] + '</text>';
+    labs.push({ x: xs(last[0]) + 5, y: ys(last[1]) + 4, t: esc(sr.name) + ' ' + last[1], c: sr.color });
   });
+  labs.sort((a, b) => a.y - b.y);                       // keep end labels at least 14px apart
+  for (let k = 1; k < labs.length; k++) if (labs[k].y - labs[k - 1].y < 14) labs[k].y = labs[k - 1].y + 14;
+  labs.forEach(l => { s += '<text class="lbl" x="' + l.x + '" y="' + l.y + '" style="fill:' + l.c + '">' + l.t + '</text>'; });
   if (o.xlab) s += '<text class="lbl" x="' + (ml + (W - ml - mr) / 2) + '" y="' + (H - 4) + '" text-anchor="middle">' + esc(o.xlab) + '</text>';
   el.innerHTML = s + '</svg>';
 }
@@ -621,37 +648,37 @@ function vizMap(el) {
   const HL = { none: null, q: s => !!s.q, d7: s => !!s.d7, y7: s => onY(s, 7) };
   const hl = HL[S.hl];
   const rg = (cls, node, title, n, sub, pill, dots) => '<div class="rg ' + cls + '" data-go="' + node + '" tabindex="0" role="button">' +
-    '<div class="rg-h"><span class="rg-t">' + T(title) + '</span>' + (n != null ? '<span class="rg-n">' + n + '</span>' : '') + '</div>' +
+    '<div class="rg-h"><span class="rg-t">' + T(title) + '</span>' + (n != null ? '<span class="rg-n">' + n + '</span>' : '') + '<span class="open">open ›</span></div>' +
     (sub ? '<div class="rg-sub">' + T(sub) + '</div>' : '') + (dots ? '<div class="dotsbox" data-w="' + dots + '"></div>' : '') +
     (pill ? '<div class="rg-pill">' + badge(pill[0]) + '<span>' + T(pill[1]) + '</span></div>' : '') + '</div>';
   let h = '<div class="map"><div class="fr"><div class="rg-h" style="margin-bottom:8px"><span class="rg-t">' + T('$M_6$, a sextic fourfold in $\\mathbb P^5$') + '</span><span class="rg-n">' + cnt(() => true) + '</span><span class="rg-sub">' + T('solutions with terms $\\le B$') + '</span></div>';
   h += '<div class="map-top">';
   h += '<div class="map-off">' + rg('dashed c-o', 'off', 'off $M_2$', cnt(s => s.c === 'O'), 'no family known', ['H', 'infinitely many (circle method)'], 'O') + '</div>';
-  h += '<div class="fr inner map-w" data-go="w"><div class="rg-h"><span class="rg-t">' + T('$W=M_6\\cap M_2$') + '</span><span class="rg-n">' + cnt(s => s.c !== 'O') + '</span></div>' +
+  h += '<div class="fr inner map-w"><div class="rg-h whead" data-go="w" tabindex="0" role="button"><span class="rg-t">' + T('$W=M_6\\cap M_2$') + '</span><span class="rg-n">' + cnt(s => s.c !== 'O') + '</span><span class="open">open ›</span></div>' +
     '<div class="rg-sub">' + T('threefold of general type with $710$ nodes, on the quadric ') + '<span class="wlink" data-go="m2">' + T('$M_2\\colon\\sum x_i^2=\\sum u_i^2$') + '</span></div>';
   h += '<div class="w-grid">';
   h += rg('solid c-v v', 'v', 'Bremner’s K3 surface $V$', cnt(s => s.c === 'V'), '$48$ copies in $W$; degree $8$, three quadrics', ['P', '$V(\\mathbb Q)$ is Zariski dense'], 'V');
   h += rg('solid c-s', 's', 'Choudhry’s K3 surface $S$', cnt(s => s.c === 'S'), '$32$ copies; first powers equal too', ['P', 'infinitely many rational curves'], 'S');
   h += rg('dashed c-x', 'x', 'unexplained', cnt(s => s.c === 'X'), 'on no plane, no $V$, no $S$', ['J', 'finitely many curves plus a finite set'], 'X');
   h += '</div><div class="w-foot">';
-  h += '<div class="rg vs" data-go="vs" tabindex="0" role="button"><div class="rg-pill" style="margin:0">' + badge('P') + '<span>' + T('$V\\cap S$: trivial points only, for all $48\\times32$ pairs of copies') + '</span></div></div>';
-  h += '<div class="rg yc" data-go="yc" tabindex="0" role="button"><div class="rg-pill" style="margin:0"><span class="rg-t" style="font-size:15px;color:var(--c-yc)">' + T('the pencil $Y_C=W\\cap\\{x+y+Cz=u+v+Cw\\}$') + '</span><span>' + T('cuts across $V$, $S$ and the unexplained points; $11$ unexplained on $Y_7$ where $1.6$ are expected') + '</span></div></div>';
-  h += '<div class="rg planes" data-go="planes" tabindex="0" role="button"><div class="rg-pill" style="margin:0">' + badge('P') + '<span>' + T('$120$ planes ($48$ rational, $72$ over $\\mathbb Q(i)$): trivial solutions only, left out of the census') + '</span></div></div>';
+  h += '<div class="rg vs" data-go="vs" tabindex="0" role="button"><div class="rg-pill" style="margin:0">' + badge('P') + '<span>' + T('$V\\cap S$: trivial points only, for all $48\\times32$ pairs of copies') + '</span><span class="open">open ›</span></div></div>';
+  h += '<div class="rg yc" data-go="yc" tabindex="0" role="button"><div class="rg-pill" style="margin:0"><span class="rg-t" style="font-size:15px;color:var(--c-yc)">' + T('the pencil $Y_C=W\\cap\\{x+y+Cz=u+v+Cw\\}$') + '</span><span>' + T('cuts across $V$, $S$ and the unexplained points; $11$ unexplained on $Y_7$ where $1.6$ are expected') + '</span><span class="open">open ›</span></div></div>';
+  h += '<div class="rg planes" data-go="planes" tabindex="0" role="button"><div class="rg-pill" style="margin:0">' + badge('P') + '<span>' + T('$120$ planes ($48$ rational, $72$ over $\\mathbb Q(i)$): trivial solutions only, left out of the census') + '</span><span class="open">open ›</span></div></div>';
   h += '</div></div></div></div>';
   // controls
   const bexp = Math.log10(B);
   h += '<div class="mctl"><div class="grp"><span class="am-label">Height</span><input type="range" id="bslider" min="2" max="5" step="0.05" value="' + bexp.toFixed(2) + '" aria-label="Height bound B"><span class="bval" id="bval">' + m('B=' + (bexp >= 4.999 ? '10^5' : num(Math.round(B)))) + '</span></div>';
   h += '<div class="grp"><span class="am-label">Show</span>' + [['none', 'everything'], ['q', 'Brudno’s quartic'], ['d7', 'the degree-$7$ curve'], ['y7', 'on $Y_7$']].map(([k, l]) => '<button type="button" class="chip" data-hl="' + k + '" aria-pressed="' + (S.hl === k) + '">' + T(l) + '</button>').join('') + '</div></div>';
-  h += '<div class="charts2" style="margin-top:12px"><div><div class="sl">Growth with height</div><div class="chart" id="gch"></div></div><div><div class="sl">The $C=7$ spike</div><div class="chart" id="cch"></div><p class="cap">' + T('Unexplained points having a rearrangement on $x+y+Cz=u+v+Cw$, by $|C|$. Click a bar to open $Y_C$.') + '</p></div></div>';
+  h += '<p class="cap">' + T('In every box the dots run in order of solution number, left to right and row by row: #1 is the solution with the smallest common sum of sixth powers. Hover over a dot to see which solution it is.') + '</p>';
+  h += '<div class="charts2" style="margin-top:12px"><div><div class="sl">Growth with height</div><div class="chart" id="gch"></div></div><div><div class="sl">The $C=7$ spike</div><div class="chart" id="cch"></div><p class="cap" id="cchcap">' + T('Unexplained points having a rearrangement on $x+y+Cz=u+v+Cw$, by $|C|$. Click a bar to open $Y_C$.') + '</p></div></div>';
   h += '</div>';
   el.innerHTML = h;
   el.querySelectorAll('.dotsbox').forEach(b => {
     const c = b.dataset.w;
     let pts = SOLS.filter(s => s.c === c);
-    if (c === 'V') pts = pts.filter(s => s.q).concat(pts.filter(s => !s.q));
     waffle(b, pts, { pitch: c === 'O' ? 12 : 10, r: c === 'O' ? 3.8 : 3.3, ghost: s => !vis(s), dim: hl ? s => !hl(s) : null });
   });
-  el.querySelector('.cap').innerHTML = T('Unexplained points having a rearrangement on $x+y+Cz=u+v+Cw$, by $|C|$. Click a bar to open $Y_C$.');
+  $('cchcap').innerHTML = T('Unexplained points having a rearrangement on $x+y+Cz=u+v+Cw$, by $|C|$. Click a bar to open $Y_C$.');
   el.querySelectorAll('.sl').forEach(e => { e.innerHTML = T(e.textContent); });
   growth($('gch'), ['V', 'q', 'S', 'X', 'O']);
   censusBars($('cch'), ['X'], 15, 7);
@@ -672,7 +699,8 @@ function censusBars(el, classes, cmax, hl, onBar) {
   const names = { V: 'on V', S: 'on S', X: 'unexplained', O: 'off M₂' };
   const series = classes.map(c => ({ name: names[c], color: COLOR[c], vals: cats.map(C => SOLS.filter(s => s.c === c && s.C.indexOf(C) >= 0).length) }));
   if (classes.length === 1 && classes[0] === 'X') series[0].colorAt = i => i === hl ? '#35598F' : '#B79AAD';
-  barChart(el, { cats, series, hl: classes.length === 1 ? null : hl, labelTop: classes.length === 1, xlab: '|C|', onBar: onBar || (i => { S.C = i; go('yc'); }) });
+  barChart(el, { cats, series, hl: classes.length === 1 ? null : hl, labelTop: classes.length === 1, xlab: '|C|', onBar: onBar || (i => { S.C = i; go('yc'); }),
+    barTip: i => series.map(sr => sr.name + ': ' + sr.vals[i]).join(', ') + ' with $|C|=' + i + '$. ' + (onBar ? 'Click to choose $C=' + i + '$; its points appear in the list.' : 'Click to open the pencil view at $C=' + i + '$.') });
 }
 function vizM2(el) {
   const edges = [0, 1000, 3000, 10000, 30000, 100000];
@@ -707,9 +735,9 @@ function vizPlanes(el) {
   el.innerHTML = '<div class="chart">' + s + '</svg></div><p class="cap">' + T('Filled: the $48$ planes defined over $\\mathbb Q$, such as $u=x,\\ v=y,\\ w=z$. Dashed: the $72$ defined over $\\mathbb Q(i)$, such as $x=iy,\\ u=iv,\\ z=w$.') + '</p>';
 }
 function vizV(el) {
-  el.innerHTML = '<div class="dotsbox" id="vd"></div><p class="cap">' + T('The $726$ census points on $V$. Dark: the $219$ on Brudno’s quartic. Each dot opens its solution.') + '</p>';
+  el.innerHTML = '<div class="dotsbox" id="vd"></div><p class="cap">' + T('The $726$ census points on $V$, in order of solution number, row by row. Dark: the $219$ on Brudno’s quartic. Click a dot to see that solution.') + '</p>';
   const v = SOLS.filter(s => s.c === 'V');
-  waffle($('vd'), v.filter(s => s.q).concat(v.filter(s => !s.q)), { color: s => s.q ? '#24584E' : '#8DB8AD' });
+  waffle($('vd'), v, { color: s => s.q ? '#24584E' : '#8DB8AD' });
 }
 function evaluator(el, o) {
   // o: {forms() -> forms, title, extra(htmlBefore), note(v) -> html}
@@ -740,7 +768,7 @@ function vizBrudno(el) {
   const secs = DATA.sections;
   let t = '<div class="sl">The twelve sections of degree at most 12, up to symmetry</div><div class="tblwrap"><table class="tbl"><thead><tr><th>orbit</th><th class="l">representative</th><th>degree</th><th class="l">what it is</th></tr></thead><tbody>';
   const lin = mw => { let r = ''; [0, 1, 2].forEach(j => { const c = mw[j]; if (!c) return; r += (c < 0 ? '-' : r ? '+' : '') + (Math.abs(c) === 1 ? '' : Math.abs(c)) + 'g_' + (j + 1); }); return r || '0\\ (\\Gamma_5)'; };
-  secs.forEach((s, k) => { const mw = s.mw; t += '<tr class="click' + (S.sec === k ? ' hl' : '') + '" data-sec="' + k + '"><td>' + s.orbit + '</td><td class="l">' + m(lin(mw)) + '</td><td>' + s.deg + '</td><td class="l">' + T(SECTION_NAMES[k]) + '</td></tr>'; });
+  secs.forEach((s, k) => { const mw = s.mw; t += '<tr class="click' + (S.sec === k ? ' hl' : '') + '" data-sec="' + k + '" data-tip="Load this section into the calculator above"><td>' + s.orbit + '</td><td class="l">' + m(lin(mw)) + '</td><td>' + s.deg + '</td><td class="l">' + T(SECTION_NAMES[k]) + '</td></tr>'; });
   t += '</tbody></table></div>';
   el.innerHTML = '<div class="sl">Evaluate a section at λ = m/n</div>';
   el.querySelector('.sl').innerHTML = T('Evaluate a section at $\\lambda=m/n$');
@@ -833,9 +861,9 @@ function vizVS(el) {
     '<div class="eqn">' + m('y^2=x^3+12933x-2285226', true) + '</div><p class="cap">' + T('The curve that decides it: conductor $110$, Mordell–Weil group $\\mathbb Z/5$, all five points trivial.') + '</p></div></div>';
 }
 function vizS(el) {
-  el.innerHTML = '<div class="dotsbox" id="sd" style="max-width:640px"></div><p class="cap">' + T('The $131$ census points on $S$. Dark: the $19$ on the degree-$7$ curve.') + '</p>';
+  el.innerHTML = '<div class="dotsbox" id="sd" style="max-width:640px"></div><p class="cap">' + T('The $131$ census points on $S$, in order of solution number. Dark: the $19$ on the degree-$7$ curve.') + '</p>';
   const v = SOLS.filter(s => s.c === 'S');
-  waffle($('sd'), v.filter(s => s.d7).concat(v.filter(s => !s.d7)), { pitch: 12, r: 4, maxCols: 33, color: s => s.d7 ? '#8A3F12' : '#E0A57E' });
+  waffle($('sd'), v, { pitch: 12, r: 4, maxCols: 33, color: s => s.d7 ? '#8A3F12' : '#E0A57E' });
 }
 function vizChp(el) {
   const fr_ = DATA.chfib || {};
@@ -845,9 +873,9 @@ function vizChp(el) {
   $('chcap').innerHTML = T('Each solution on $S$ (height $\\le30\\,000$) lies on several fibres, one for each way of pairing its terms. The bar marked ? counts fibres whose rank was not determined. Every fibre whose rank is known has positive rank, although the pencil as a whole has rank $0$.');
 }
 function vizX(el) {
-  el.innerHTML = '<div class="dotsbox" id="xd" style="max-width:560px"></div><p class="cap">' + T('The $81$ unexplained points; dark: the $11$ on $Y_7$.') + '</p><div class="charts2"><div><div class="sl">By hyperplane</div><div class="chart" id="xc"></div><p class="cap">' + T('Points with a rearrangement on $x+y+Cz=u+v+Cw$, by $|C|$. Click a bar to open $Y_C$.') + '</p></div><div><div class="sl">Growth</div><div class="chart" id="xg"></div></div></div>';
+  el.innerHTML = '<div class="dotsbox" id="xd" style="max-width:560px"></div><p class="cap">' + T('The $81$ unexplained points, in order of solution number; blue: the $11$ on $Y_7$.') + '</p><div class="charts2"><div><div class="sl">By hyperplane</div><div class="chart" id="xc"></div><p class="cap">' + T('Points with a rearrangement on $x+y+Cz=u+v+Cw$, by $|C|$. Click a bar to open $Y_C$.') + '</p></div><div><div class="sl">Growth</div><div class="chart" id="xg"></div></div></div>';
   const v = SOLS.filter(s => s.c === 'X'), y = s => onY(s, 7);
-  waffle($('xd'), v.filter(y).concat(v.filter(s => !y(s))), { pitch: 13, r: 4.3, maxCols: 27, color: s => y(s) ? '#35598F' : COLOR.X });
+  waffle($('xd'), v, { pitch: 13, r: 4.3, maxCols: 27, color: s => y(s) ? '#35598F' : COLOR.X });
   censusBars($('xc'), ['X'], 15, 7);
   growth($('xg'), ['X'], [{ name: 'B^0.4', color: COLOR.X, f: B => 81 * Math.pow(B / 1e5, .4) }]);
 }
@@ -869,25 +897,67 @@ function vizYC(el) {
 }
 function vizY7(el) {
   const pts = SOLS.filter(s => onY(s, 7)).concat(Y7X);
-  el.innerHTML = '<div class="dotsbox" id="y7d" style="max-width:520px"></div><p class="cap">' + T('All $35$ points of $Y_7$ up to height $10^6$: $24$ on $V$ (two of them above $10^5$, ringed) and $11$ unexplained.') + '</p>' +
+  el.innerHTML = '<div class="dotsbox" id="y7d" style="max-width:520px"></div><p class="cap">' + T('All $35$ points of $Y_7$ up to height $10^6$, in order: $24$ on $V$ (green; the last two, ringed, are above $10^5$) and $11$ unexplained (plum).') + '</p>' +
     '<div class="sl">The two elliptic curves</div><div class="tblwrap"><table class="tbl"><thead><tr><th class="l">fibre of φ</th><th class="l">curve</th><th>rank</th></tr></thead><tbody><tr><td class="l">' + m('t=7') + '</td><td class="l">' + m('850\\mathrm k2') + '</td><td>1</td></tr><tr><td class="l">' + m('t=-7') + '</td><td class="l">' + T('conductor $2\\,342\\,490$') + '</td><td>2</td></tr></tbody></table></div>';
   el.querySelector('th.l').innerHTML = T('fibre of $\\varphi$');
-  waffle($('y7d'), pts.filter(s => s.c === 'X').concat(pts.filter(s => s.c === 'V')), { pitch: 16, r: 5.2 });
+  waffle($('y7d'), pts, { pitch: 16, r: 5.2 });
   setTimeout(() => document.querySelectorAll('#y7d .dt').forEach(c => { if (/^Y/.test(c.dataset.pt)) { c.setAttribute('stroke', '#35598F'); c.setAttribute('stroke-width', '2'); } }), 0);
 }
+
+/* ---------------- hover tooltips: say what a click will do ---------------- */
+const tip = document.createElement('div'); tip.className = 'tip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip);
+let tipEl = null, tipT = 0, tipXY = [0, 0];
+function tipText(el) {
+  if (el.dataset.tip) return el.dataset.tip;
+  if (el.dataset.unsel) return 'Close this card';
+  if (el.dataset.pt) {
+    const s = getPt(/^\d+$/.test(el.dataset.pt) ? +el.dataset.pt : el.dataset.pt); if (!s) return '';
+    const head = (s.extra ? 'A point of $Y_7$ above $10^5$' : '<b>#' + s.i + '</b>') + ' &nbsp;' + solShort(s.t);
+    return head + '<br>' + (S.sel === s.i ? 'Click to close its card.' : 'Click to show this solution in the side panel.');
+  }
+  if (el.dataset.yc) return 'Open the pencil view at $C=' + el.dataset.yc + '$';
+  if (el.dataset.hl) return el.dataset.hl === 'none' ? 'Show all dots at full strength' : 'Dim every dot that is not ' + { q: 'on Brudno’s quartic', d7: 'on the degree-$7$ curve on $S$', y7: 'on $Y_7$' }[el.dataset.hl];
+  if (el.dataset.go) {
+    if (el.classList.contains('crumb')) return el.classList.contains('cur') ? '' : 'Go back to ' + GOTIP[el.dataset.go];
+    return 'Opens ' + GOTIP[el.dataset.go] + '.';
+  }
+  return '';
+}
+function showTip() {
+  if (!tipEl || !document.body.contains(tipEl)) return;
+  const t = tipText(tipEl); if (!t) return;
+  tip.innerHTML = T(t); tip.style.display = 'block';
+  const r = tip.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+  let x = tipXY[0] + 14, y = tipXY[1] + 18;
+  if (x + r.width > W - 6) x = Math.max(6, W - r.width - 6);
+  if (y + r.height > H - 6) y = tipXY[1] - r.height - 10;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+function hideTip() { clearTimeout(tipT); tip.style.display = 'none'; }
+const TIPSEL = '[data-tip],[data-pt],[data-go],[data-yc],[data-hl],[data-unsel]';
+document.addEventListener('mouseover', e => {
+  const el = e.target.closest && e.target.closest(TIPSEL);
+  if (el === tipEl) return;
+  hideTip(); tipEl = el;
+  if (el) tipT = setTimeout(showTip, 450);
+});
+document.addEventListener('mousemove', e => { tipXY = [e.clientX, e.clientY]; });
+document.addEventListener('scroll', hideTip, true);
+document.addEventListener('mousedown', hideTip);
 
 /* ---------------- events ---------------- */
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-pt],[data-go],[data-yc],[data-hl],[data-unsel]');
   if (!t) return;
+  if (!t.dataset.pt && e.target.closest('.dotsbox')) return;   // the space between dots does nothing
   if (t.dataset.unsel) { select(S.sel); return; }
-  if (t.dataset.pt) { e.stopPropagation(); const v = t.dataset.pt; select(/^\d+$/.test(v) ? +v : v); if (S.tab !== 'P' && !t.closest('.pane')) setTab('P'); return; }
+  if (t.dataset.pt) { e.stopPropagation(); const v = t.dataset.pt; select(/^\d+$/.test(v) ? +v : v); return; }
   if (t.dataset.yc) { S.C = +t.dataset.yc; go('yc'); return; }
   if (t.dataset.hl) { S.hl = t.dataset.hl; render(); return; }
   if (t.dataset.go) { go(t.dataset.go); }
 });
 document.addEventListener('keydown', e => {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.rg[data-go],.fr[data-go]')) { e.preventDefault(); go(e.target.dataset.go); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.rg[data-go],.whead')) { e.preventDefault(); go(e.target.dataset.go); }
   if (e.key === 'Backspace' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && NODES[S.node].parent) { e.preventDefault(); go(NODES[S.node].parent); }
 });
 $('tabF').addEventListener('click', () => setTab('F'));
