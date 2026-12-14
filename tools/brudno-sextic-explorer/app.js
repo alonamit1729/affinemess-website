@@ -316,6 +316,7 @@ const NODES = {
       ['P', R`There is a polynomial family of degree $6$ on $S$ as well: a rational curve with one node, a bisection of Choudhry’s pencil.`],
       ['C', R`Every census solution on $S$ lies on fibres of Choudhry’s pencil of positive rank, where the rank was determined. $19$ of the $131$ lie on the degree-$7$ curve and $8$ on the degree-$6$ curve; two lie on both, so the two curves carry $25$.`],
       ['P', R`No curve of degree $\le5$ on $S$ can be parametrized over $\mathbb Q$, apart from the six trivial lines. So the degree-$6$ curve has the least possible degree.`],
+      ['P', R`The non-trivial rational points of $S$ are dense in $S(\mathbb R)$, which is a torus. The points of the degree-$6$ curve with $(m,n)\equiv(7,2)\pmod{437}$ have infinite order on their fibres of Choudhry’s pencil, and their multiples fill the fibres.`],
       ['O', R`What is Bremner’s conjecture for $S$?`],
     ],
   },
@@ -355,7 +356,8 @@ const NODES = {
       ['C', R`It carries $8$ of the $131$ solutions on $S$ up to $10^5$: #28, 47, 63, 290, 300, 522, 687 and 847. Two of them, #47 and #300, are also on the degree-$7$ curve.`],
       ['P', R`$6$ is the least degree: every curve of degree $\le5$ on $S$ that can be parametrized over $\mathbb Q$ is one of the six trivial lines, singular curves included. A curve of degree $4$ or $5$ would meet the fibres of one of Choudhry’s pencils twice, and all such curves were enumerated exactly. The proof is by ChatGPT’s agent (14 December 2026); the enumeration was redone independently here.`],
       ['P', R`A by-product: $S$ contains curves of degree $4$ and genus $0$, defined over $\mathbb Q$, with no real points (nine for each pencil).`],
-      ['O', R`Does the third pencil have a section of infinite order? It would give more rational curves on $S$.`],
+      ['P', R`The third pencil has no section over $\mathbb Q$: every rational divisor class meets its fibres in an even number of points, so its index is $2$. It does have sections over $\mathbb Q(i)$; $16$ of the $42$ lines are sections. Found by ChatGPT’s agent, rechecked here with the lattice of the $42$ lines.`],
+      ['O', R`What is the Mordell–Weil group of the Jacobian of the third pencil? It acts on the pencil, and a point of infinite order would move rational curves to new ones.`],
     ],
   },
   x: {
