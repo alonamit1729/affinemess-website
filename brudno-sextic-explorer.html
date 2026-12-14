@@ -669,10 +669,11 @@ const NODES = {
     ],
   },
   s: {
-    parent: 'w', crumb: '$S$', title: R`Choudhry’s K3 surface $S$`, eq: R`S=W\cap\{x+y+z=u+v+w\}\qquad(\text{first powers equal too})`,
+    parent: 'w', crumb: '$S$', title: R`Choudhry’s K3 surface $S$`, eq: R`S\subset W\cap\{x+y+z=u+v+w\}\qquad(\text{first powers equal too})`,
     lead: R`The solutions for which the first powers also agree. A K3 surface of degree $6$; $W$ contains $32$ copies, one for each sign pattern. It carries $131$ of the $1003$ solutions.`,
     viz: vizS, pts: s => s.c === 'S', kids: ['chp', 'd6', 'd7', 'vs'],
     facts: [
+      ['P', R`$W\cap\{x+y+z=u+v+w\}$ is $S$ together with six planes of trivial solutions, $(u,v,w)=\sigma(x,y,z)$. $S$ itself is cut out by the hyperplane, the quadric $M_2$ and the cubic $xyz+uvw+2(x+y+z)(x^2+y^2+z^2)=0$, and it is smooth.`],
       ['P', R`A complete intersection of type $(1,2,3)$ in $\mathbb P^5$ with $42$ lines ($6$ rational, all trivial; $36$ over $\mathbb Q(i)$), the maximum for a smooth sextic K3. The lines span $\mathrm{NS}(S_{\overline{\mathbb Q}})$, of rank $19$ and discriminant $54$; $\rho(S_{\mathbb Q})=11$.`],
       ['P', R`The transcendental lattice is $\left(\begin{smallmatrix}2&3\\3&0\end{smallmatrix}\right)\oplus\langle6\rangle$. Its discriminant is not divisible by $8$, so $S$ is not a Kummer surface.`],
       ['P', R`Choudhry’s pencil of plane cubics has Mordell–Weil group $\mathbb Z/3$ over $\mathbb Q(\alpha)$, rank $0$. So no solution comes from a section; each sits on a fibre whose rank jumps.`],
@@ -690,7 +691,7 @@ const NODES = {
       ['P', R`Singular fibres $\mathrm I_2$ at $\alpha/\beta=1,-2,-\tfrac12$ and $\mathrm I_3$ at $\pm i,\ -1\pm i,\ (-1\pm i)/2$.`],
       ['P', R`Mordell–Weil group $\mathbb Z/3$ over $\mathbb Q(\alpha)$ (rank $0$), rank $2$ over $\overline{\mathbb Q}(\alpha)$, with the sections defined over $\mathbb Q(i)$ and conjugation acting by $-1$.`],
       ['C', R`Every fibre carrying a census solution (height $\le30\,000$) whose rank was determined has positive rank, from $1$ to $5$; most have rank $1$ or $2$ (chart). The solutions mostly sit alone on their fibres.`],
-      ['P', R`Any rational curve on $S$ meets each fibre in a multiple of the class forced by the rank-$0$ pencil; the degree-$7$ curve meets each fibre in four points.`],
+      ['P', R`$S$ has two such pencils, with fibre classes $F_1,F_2$ and $H=F_1+F_2$, $F_1\cdot F_2=3$. Rank $0$ rules out sections, not other rational curves: the degree-$7$ curve meets the fibres of the two pencils in $4$ and $3$ points, the degree-$6$ curve in $2$ and $4$.`],
     ],
   },
   d7: {
@@ -712,9 +713,12 @@ const NODES = {
     viz: vizD6, pts: s => !!s.d6,
     facts: [
       ['P', R`The identities for $r=1,2,6$ hold symbolically (rechecked independently).`],
-      ['P', R`The curve is rational with one node. It meets the fibres of one of Choudhry’s two pencils in $2$ points and those of the other in $4$.`],
+      ['P', R`The parametrization is one-to-one onto a curve of degree exactly $6$, and the curve has a single singular point over $\overline{\mathbb Q}$: a node at the trivial point $(0,1,-1\mid0,1,-1)$, where $(m:n)=(1:0)$ and $(0:1)$ meet. The proof is an independent certification note (ChatGPT, 14 December 2026), rechecked here.`],
+      ['P', R`It meets the fibres of one of Choudhry’s two pencils in $2$ points and those of the other in $4$.`],
+      ['P', R`Arithmetic genus $1$ and self-intersection $0$: the curve is a singular fibre of a third pencil of genus-one curves on $S$, defined over $\mathbb Q$.`],
       ['C', R`It carries $8$ of the $131$ solutions on $S$ up to $10^5$: #28, 47, 63, 290, 300, 522, 687 and 847. Two of them, #47 and #300, are also on the degree-$7$ curve.`],
-      ['O', R`Is $6$ the least degree of a polynomial family on $S$, singular curves included? A proof by reduction to bisections of Choudhry’s pencil has been written and is being checked.`],
+      ['O', R`Is $6$ the least degree of a non-trivial polynomial family on $S$, singular curves included? What is certified is only that the least degree is at most $6$. A proof of the lower bound, by excluding rational bisections of degree $4$ and $5$, has been written and is being checked.`],
+      ['O', R`Does the third pencil have a section of infinite order? It would give more rational curves on $S$.`],
     ],
   },
   x: {
