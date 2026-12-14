@@ -315,7 +315,8 @@ const NODES = {
       ['P', R`Rank-one pencils of residual quartics give infinitely many rational curves on $S$; among them a polynomial family of degree $7$.`],
       ['P', R`There is a polynomial family of degree $6$ on $S$ as well: a rational curve with one node, a bisection of Choudhry’s pencil.`],
       ['C', R`Every census solution on $S$ lies on fibres of Choudhry’s pencil of positive rank, where the rank was determined. $19$ of the $131$ lie on the degree-$7$ curve and $8$ on the degree-$6$ curve; two lie on both, so the two curves carry $25$.`],
-      ['O', R`Is $6$ the least degree of a polynomial family on $S$? A proof has been written and is being checked. What is Bremner’s conjecture for $S$?`],
+      ['P', R`No curve of degree $\le5$ on $S$ can be parametrized over $\mathbb Q$, apart from the six trivial lines. So the degree-$6$ curve has the least possible degree.`],
+      ['O', R`What is Bremner’s conjecture for $S$?`],
     ],
   },
   chp: {
@@ -338,7 +339,7 @@ const NODES = {
       ['P', R`The identities for $r=1,2,6$ hold symbolically. As far as we know it is the first polynomial identity for this system.`],
       ['P', R`The parameters $(1:0),(0:1),(-1:1),(1:1),(-1:2)$ give trivial solutions.`],
       ['C', R`It carries $19$ of the $131$ solutions on $S$ up to $10^5$ ($15$ of $69$ up to $30\,000$), including six rows of Choudhry’s table.`],
-      ['P', R`It is not the curve of least degree on $S$ that carries solutions: there is one of degree $6$.`],
+      ['P', R`It is not the curve of least degree on $S$ that carries solutions: there is one of degree $6$, and $6$ is the least possible.`],
     ],
   },
   d6: {
@@ -352,7 +353,8 @@ const NODES = {
       ['P', R`It meets the fibres of one of Choudhry’s two pencils in $2$ points and those of the other in $4$.`],
       ['P', R`Arithmetic genus $1$ and self-intersection $0$: the curve is a singular fibre of a third pencil of genus-one curves on $S$, defined over $\mathbb Q$.`],
       ['C', R`It carries $8$ of the $131$ solutions on $S$ up to $10^5$: #28, 47, 63, 290, 300, 522, 687 and 847. Two of them, #47 and #300, are also on the degree-$7$ curve.`],
-      ['O', R`Is $6$ the least degree of a non-trivial polynomial family on $S$, singular curves included? What is certified is only that the least degree is at most $6$. A proof of the lower bound, by excluding rational bisections of degree $4$ and $5$, has been written and is being checked.`],
+      ['P', R`$6$ is the least degree: every curve of degree $\le5$ on $S$ that can be parametrized over $\mathbb Q$ is one of the six trivial lines, singular curves included. A curve of degree $4$ or $5$ would meet the fibres of one of Choudhry’s pencils twice, and all such curves were enumerated exactly. The proof is by ChatGPT’s agent (14 December 2026); the enumeration was redone independently here.`],
+      ['P', R`A by-product: $S$ contains curves of degree $4$ and genus $0$, defined over $\mathbb Q$, with no real points (nine for each pencil).`],
       ['O', R`Does the third pencil have a section of infinite order? It would give more rational curves on $S$.`],
     ],
   },
@@ -445,7 +447,7 @@ const TILE = {
   hyp: ['plane sections', 43, 'Curves through many points, from a search.'],
   chp: ['Choudhry’s pencil', null, 'Rank $0$: no section gives a solution.'],
   d7: ['the degree-$7$ curve', 19, 'A polynomial family for $r=1,2,6$.'],
-  d6: ['the degree-$6$ curve', 8, 'A second family, of smaller degree.'],
+  d6: ['the degree-$6$ curve', 8, 'A second family, of the least possible degree.'],
 };
 
 /* ---------------- rendering ---------------- */
