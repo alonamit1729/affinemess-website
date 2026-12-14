@@ -358,7 +358,11 @@ const NODES = {
       ['P', R`A by-product: $S$ contains curves of degree $4$ and genus $0$, defined over $\mathbb Q$, with no real points (nine for each pencil).`],
       ['P', R`The third pencil has no section over $\mathbb Q$: every rational divisor class meets its fibres in an even number of points, so its index is $2$. It does have sections over $\mathbb Q(i)$; $16$ of the $42$ lines are sections. Found by ChatGPT’s agent, rechecked here with the lattice of the $42$ lines.`],
       ['P', R`The Jacobian of the third pencil has Mordell–Weil rank $1$ over $\mathbb Q$ (rank $3$ over $\overline{\mathbb Q}$). It acts on the pencil, so the translates of a trivial line that meets the fibres twice are infinitely many rational curves on $S$, each meeting the fibres twice. Found by ChatGPT’s agent, rechecked here with the lattice of the $42$ lines.`],
-      ['O', R`What are these curves, and what are their degrees? What is a generator of the rank-$1$ group?`],
+      ['P', R`These curves are now computed (new here). The rational points of the Jacobian form the group $\mathbb Z\oplus\mathbb Z/2$, and ChatGPT’s point generates the infinite part. The $k$-th translate of a line is a smooth rational curve of degree $9k^2+1$: degrees $10, 37, 82, 145,\dots$`],
+      ['P', R`The first translate is a new polynomial family of degree $10$, for instance $x=2mn(931m^8+608m^6n^2+70m^4n^4-8m^2n^6-n^8)$; the identities for $r=1,2,6$ hold symbolically. The translates of the other lines are the same curve up to the symmetries of $S$.`],
+      ['C', R`The degree-$10$ family carries five solutions up to $10^5$: #88, 281, 322, 625 and 889, at $(m,n)=(1,3),(3,7),(1,7),(1,5),(1,2)$. Four of them are on neither the degree-$6$ nor the degree-$7$ curve.`],
+      ['C', R`The second translate, of degree $37$, is also written down. The smallest solution we found on it has terms of $15$ digits: $132554266020665$, $7133365556695$, $-124993831072032$ on one side and $64638871842007$, $-142912217968416$, $92967146631737$ on the other.`],
+      ['O', R`Which other solutions on $S$ lie on translates of the degree-$6$ and degree-$7$ curves by this group?`],
     ],
   },
   x: {
