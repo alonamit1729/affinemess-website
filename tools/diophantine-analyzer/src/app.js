@@ -645,10 +645,53 @@ function decodeProblem(hash) { // '#q-<hex>' -> snapshot, or null; never a parti
     return { l: o.l.slice(), d: o.d, c: o.c.slice() };
   } catch (e) { return null; }
 }
+/* A link to a problem that a person can read and type (2026-12-15): #eq=y^2=x^3-5&over=Z, one eq= per equation, then
+   with=positive,distinct (the constraint keys) when there are any, and over=Z or over=Q last, so that the address never
+   ends in a bracket or other punctuation that a mail or chat program would cut off. Spaces next to an operator are
+   dropped (the parser ignores them); everything outside letters, digits and + - * / ^ = ( ) , . ! is percent-encoded.
+   The affinemess.com page is addressed this way. The copy inside claude.ai still needs #q-<hex> (see above), so both
+   pages read both forms. As with #q-, a link that is malformed or names something unknown loads nothing. */
+const SITE_URL = 'https://affinemess.com/diophantine-analyzer.html', LINK_MAX = 2000;
+function linkHash(snap) { // snapshot -> 'eq=...&over=Z', or null when it would be too long for an address
+  if (!snap || !snap.l.length) return null;
+  const val = s => encodeURIComponent(s.trim().replace(/\s+/g, ' ').replace(/ ?([-+*\/^=(),]) ?/g, '$1')).replace(/%5E/g, '^').replace(/%2B/g, '+').replace(/%2F/g, '/').replace(/%3D/g, '=').replace(/%2C/g, ',');
+  const h = snap.l.map(l => 'eq=' + val(l)).concat(snap.c.length ? ['with=' + snap.c.join(',')] : [], ['over=' + snap.d]).join('&');
+  return h.length > LINK_MAX ? null : h;
+}
+function parseLink(hash) { // '#eq=...&over=Z' -> snapshot, or null; over= may be left out (integers), nothing else may be wrong
+  const h = String(hash || '').replace(/^#/, ''); if (!/^eq=/.test(h) || h.length > 4 * LINK_MAX) return null;
+  const snap = { l: [], d: 'Z', c: [] };
+  try {
+    for (const part of h.split('&')) {
+      const i = part.indexOf('='); if (i < 0) return null;
+      const k = part.slice(0, i), v = decodeURIComponent(part.slice(i + 1)).trim();
+      if (k === 'eq') { if (!v) return null; snap.l.push(v); }
+      else if (k === 'over') { if (v !== 'Z' && v !== 'Q') return null; snap.d = v; }
+      else if (k === 'with') { for (const c of v.split(',').filter(Boolean)) { if (!Object.prototype.hasOwnProperty.call(S.cons, c)) return null; if (!snap.c.includes(c)) snap.c.push(c); } }
+      else return null;
+    }
+  } catch (e) { return null; }
+  return snap.l.length ? snap : null;
+}
+const readLink = hash => decodeProblem(hash) || parseLink(hash);
+// The address to give someone for a problem: inside claude.ai the Analyzer's page there, anywhere else affinemess.com
+function shareUrl(snap) { if (IN_CLAUDE) { const h = snap && encodeProblem(snap); return h ? CLAUDE_URL + '#' + h : null; } const h = linkHash(snap); return h ? SITE_URL + '#' + h : null; }
+function siteUrl(snap) { const h = linkHash(snap); return h ? SITE_URL + '#' + h : null; }
 (function loadFromHash() {
-  const snap = decodeProblem(location.hash); if (!snap) return;
+  const snap = readLink(location.hash); if (!snap) return;
   S.lines = snap.l; S.domain = snap.d; for (const k in S.cons) S.cons[k] = snap.c.includes(k);
 })();
+// a link opened in a tab that already shows the Analyzer changes only the hash: load it then too
+addEventListener('hashchange', () => { const snap = readLink(location.hash); if (snap) window.__dio.load(snap.l, snap.d, snap.c); });
+// After each analysis the address bar holds the link to it (replaceState: no history entry; only when the Analyzer is the
+// top window, since a framed page's address is not shown). #about and #examples are left alone on the first run.
+function syncAddress() {
+  let top = false; try { top = window.self === window.top; } catch (e) { /* framed */ }
+  if (!top || IN_CLAUDE || !S.ran) return;
+  if (S.runId <= 1 && /^#(about|examples)$/.test(location.hash)) return;
+  const h = linkHash(S.ran);
+  try { history.replaceState(history.state, '', location.pathname + location.search + (h ? '#' + h : '')); } catch (e) { /* file: pages */ }
+}
 
 /* ---------------- editor ---------------- */
 function loadExample(i) {
@@ -876,7 +919,7 @@ function rtCard() {
   const R = S.rt, P = S.P; if (!R || R.state === 'run' || !P) return '';
   const isM = R.kind === 'mordell', took = R.ms ? ` It took ${R.ms < 950 ? Math.round(R.ms) + ' ms' : (R.ms / 1000).toFixed(1) + ' s'}.` : '';
   const card = (title, b, label, text, html = '') => `<div class="card"><h4>${title} ${badge(b, label)}</h4><p>${richInline(text)}${html ? ' ' + html : ''}</p>`;
-  const siteLink = (() => { const h = S.ran && encodeProblem(S.ran); return h ? `<a href="https://affinemess.com/diophantine-analyzer.html#${h}" target="_blank" rel="noopener">Open this equation on affinemess.com &#8599;</a>` : `<a href="https://affinemess.com/#applets/diophantine-analyzer" target="_blank" rel="noopener">Open the Analyzer on affinemess.com &#8599;</a>`; })();
+  const siteLink = (() => { const h = S.ran && siteUrl(S.ran); return h ? `<a href="${esc(h)}" target="_blank" rel="noopener">Open this equation on affinemess.com &#8599;</a>` : `<a href="https://affinemess.com/#applets/diophantine-analyzer" target="_blank" rel="noopener">Open the Analyzer on affinemess.com &#8599;</a>`; })();
   if (R.state === 'nopari') return card('Runtime solver: needs PARI/GP', 'partial', 'not run', `${isM ? `This $k$ is not in the table. The Analyzer can solve it at run time through ${R.nIrr} cubic Thue equation${R.nIrr === 1 ? '' : 's'}` : 'The Analyzer can solve a Thue equation completely at run time'}, with PARI/GP compiled for the browser. This copy runs inside claude.ai, which does not let it load PARI, so nothing was proven. On affinemess.com it is solved automatically.`, siteLink) + '</div>';
   if (R.state === 'toobig') return card('Runtime solver: too large', 'partial', 'not run', `Outside its table the Analyzer solves $y^2 = x^3 + k$ through the binary cubic forms of discriminant $-108k$. ${S.rtLong ? 'For $|k|$ this large (roughly beyond $10^{10}$) listing those forms alone takes too long in a browser, so this equation is too hard to solve in a browser in a reasonable time.' : 'For $|k|$ beyond about $10^8$ listing those forms alone takes more than a moment, so it was not attempted within the time limit.'} The search below still looks for solutions, without proving the list complete.`, S.rtLong ? '' : '<button class="am-btn" id="rtMore2">Keep going (up to 5 minutes)</button>') + '</div>';
   if (R.state === 'timeout') return card(`Runtime solver: too hard in ${rtSec(R.budget)}`, 'partial', 'out of time', `The method is complete, but PARI/GP did not finish ${isM ? `Thue equation ${R.at} of ${R.nIrr}` : 'the Thue equation'} within the ${rtSec(R.budget)} allowed${isM && R.at > 1 ? ` (${R.at - 1} ${R.at === 2 ? 'was' : 'were'} solved)` : ''}, so nothing is claimed. The slow part is usually certifying the class group and units of the number field.${S.rtLong ? ' This equation is too hard for the browser in a reasonable time. The search below still looks for solutions, without proving the list complete; the PARI/GP code under What you can do next has no time limit in your own gp.' : isM && R.at > 1 ? ' The equations already solved are kept.' : ''}`, S.rtLong ? '' : '<button class="am-btn" id="rtMore2">Keep going (up to 5 minutes)</button>') + '</div>';
@@ -1062,7 +1105,7 @@ function nfCard() { // states that are not a proof
   const R = S.nf; if (!R || R.state === 'run' || R.state === 'done') return '';
   const card = (title, b, label, text, html = '') => `<div class="card"><h4>${title} ${badge(b, label)}</h4><p>${richInline(text)}${html ? ' ' + html : ''}</p></div>`;
   const more = S.rtLong ? '' : '<button class="am-btn" id="rtMore2">Keep going (up to 5 minutes)</button>', main = R.role === 'main', what = main ? 'so nothing is claimed from it' : 'so the answer above rests on the other method alone';
-  const siteLink = (() => { const h = S.ran && encodeProblem(S.ran); return h ? `<a href="https://affinemess.com/diophantine-analyzer.html#${h}" target="_blank" rel="noopener">Open this equation on affinemess.com &#8599;</a>` : ''; })();
+  const siteLink = (() => { const h = S.ran && siteUrl(S.ran); return h ? `<a href="${esc(h)}" target="_blank" rel="noopener">Open this equation on affinemess.com &#8599;</a>` : ''; })();
   if (R.state === 'nopari') return main ? card('Descent in a quadratic field: needs PARI/GP', 'partial', 'not run', 'The Analyzer can solve this equation completely by factoring it in a quadratic field (class group, units, then Thue equations), with PARI/GP compiled for the browser. This copy runs inside claude.ai, which does not let it load PARI, so nothing was proven. On affinemess.com it is solved automatically.', siteLink) : card('Descent in a quadratic field', 'partial', 'not run', 'Not available: a second proof, by factoring in a quadratic field, needs PARI/GP, which this copy inside claude.ai cannot load. On affinemess.com it is shown beside the first.');
   if (R.state === 'timeout') return card(`Descent in a quadratic field: too hard in ${rtSec(R.budget)}`, 'partial', 'out of time', `The method is complete, but PARI/GP did not finish the class group, the units and the Thue equations within the ${rtSec(R.budget)} allowed, ${what}.${S.rtLong ? ' This equation is too hard for the browser in a reasonable time.' : ''}`, more);
   if (R.state === 'toomany') return card('Descent in a quadratic field: too many cases', 'partial', 'not run', `Factoring this equation in a quadratic field leaves more than 400 cases (many primes split), ${what}.`);
@@ -1256,7 +1299,7 @@ function cvCard() {
   const sh = R.sh, what = sh.kind === 'q4' ? 'a 2-descent on an elliptic curve' : sh.kind === 'dc' ? 'a 3-descent on an elliptic curve' : 'elliptic curves covered by the quartic and a descent in the 8th roots of unity';
   const card = (title, b, label, text, html = '') => `<div class="card"><h4>${title} ${badge(b, label)}</h4><p>${richInline(text)}</p>${html}</div>`;
   const more = S.rtLong ? '' : '<p><button class="am-btn" id="rtMore2">Keep going (up to 5 minutes)</button></p>';
-  const siteLink = (() => { const h = S.ran && encodeProblem(S.ran); return h ? `<p><a href="https://affinemess.com/diophantine-analyzer.html#${h}" target="_blank" rel="noopener">Open this equation on affinemess.com &#8599;</a></p>` : ''; })();
+  const siteLink = (() => { const h = S.ran && siteUrl(S.ran); return h ? `<p><a href="${esc(h)}" target="_blank" rel="noopener">Open this equation on affinemess.com &#8599;</a></p>` : ''; })();
   if (R.state === 'nopari') return card('Descent on an elliptic curve: needs PARI/GP', 'partial', 'not run', `The Analyzer can decide equations of this shape through ${what}, with PARI/GP compiled for the browser. This copy runs inside claude.ai, which does not let it load PARI, so nothing was proven. On affinemess.com it runs automatically.`, siteLink);
   if (R.state === 'timeout') return card(`Descent on an elliptic curve: too hard in ${rtSec(R.budget)}`, 'partial', 'out of time', `PARI/GP did not finish the rank and generators of the elliptic curve within the ${rtSec(R.budget)} allowed, so nothing is claimed from it.`, more);
   if (R.state === 'error') return card('Descent on an elliptic curve: no result', 'partial', 'not used', `The computation stopped without a result that could be trusted (${String(R.err || 'unknown').slice(0, 200).replace(/[$`*]/g, '')}), so nothing is claimed from it.`);
@@ -1463,6 +1506,7 @@ function run() {
   const lines = S.lines.filter(l => l.trim());
   const P = DE.buildProblem(lines, { domain: S.domain, constraints: S.cons });
   S.P = P; S.res = {}; S.claude = null; S.idLog = []; S.runId++; jobs.cancel(); S.X = null;
+  syncAddress();
   if ((S.rt && S.rt.state === 'run') || (S.nf && S.nf.state === 'run') || (S.cv && S.cv.state === 'run') || (S.er && S.er.state === 'run') || (S.pq && S.pq.state === 'run') || (S.cong && S.cong.pari && S.cong.pari.state === 'run')) pariStop('a new analysis started'); // a runtime computation of the previous problem
   if (S.rtLong && S.rtLongFor !== S.lines.join('\n') + S.domain) S.rtLong = false; S.rtLongFor = S.lines.join('\n') + S.domain; S.rt = null; S.rtWait = false; S.nf = null; S.nfWait = false; S.cv = null; S.cvWait = false; S.er = null; S.erWait = false; S.pq = null; S.pqWait = false; S.cnWait = false; S.cnStep = ''; S.proofTab = 0;
   if (P.expo) { runExpo(P.expo); return; } // variables in exponents: a separate pipeline
@@ -4085,9 +4129,9 @@ function renderOffers() {
   if (!X && r.bqTimeout && S.searchSec < 60) d.push(offer({ title: 'Give the exact solver more time', get: 'The complete answer, if the method finishes within 60 seconds.', why: `This equation has a complete method, but it stopped after ${S.searchSec} seconds while computing ${r.bqTimeout}.`, body: '<div class="btns"><button class="am-btn" id="bqMore">Try again with 60 s</button></div>' }));
   const R = !X && S.rt;
   if (R && ['timeout', 'toobig', 'nopari'].includes(R.state) && !done) {
-    const h = S.ran && encodeProblem(S.ran);
+    const h = S.ran && siteUrl(S.ran);
     if (R.state === 'nopari') d.push(offer({ title: 'Solve it completely on affinemess.com', get: 'A proven, complete list of solutions, when the method finishes: there the Analyzer runs PARI/GP on its own.', why: 'A complete method exists for this equation, but PARI/GP cannot run inside claude.ai.',
-      body: `<div class="btns"><a class="am-btn" href="https://affinemess.com/${h ? 'diophantine-analyzer.html#' + h : '#applets/diophantine-analyzer'}" target="_blank" rel="noopener">${h ? 'Open this equation on affinemess.com' : 'Open the Analyzer on affinemess.com'} &#8599;</a></div>` }));
+      body: `<div class="btns"><a class="am-btn" href="${h ? esc(h) : 'https://affinemess.com/#applets/diophantine-analyzer'}" target="_blank" rel="noopener">${h ? 'Open this equation on affinemess.com' : 'Open the Analyzer on affinemess.com'} &#8599;</a></div>` }));
     else if (!S.rtLong) d.push(offer({ title: 'Let the complete method run longer', get: 'A proven, complete list of solutions, if PARI/GP finishes within 5 minutes on your device.', why: R.state === 'toobig' ? 'A complete method exists for this equation, but it was too large to start within the time limit.' : `A complete method exists for this equation, but PARI/GP did not finish it in ${rtSec(R.budget)}.`, body: '<div class="btns"><button class="am-btn" id="rtMore">Keep going (up to 5 minutes)</button></div>' }));
   }
   if (!X && !(S.cls.fam || []).some(f => f.id === 'homog')) { const to = S.domain === 'Z' ? 'Q' : 'Z';
@@ -4103,8 +4147,22 @@ function renderKeep() {
   const v = verdict() || {};
   el.innerHTML = goalHead('keep') + (v.b && !S.X ? offer({ x: 'proofcard', title: 'Download a proof card', get: 'A JSON file that records this answer: the problem as analyzed, the solutions, and every claim with what it rests on.',
     why: 'To cite, archive or re-check the answer without the Analyzer: a short Python script replays it.',
-    body: `<div class="btns"><button class="am-btn" id="cardBtn">Download proof card</button>${tipBtn('proof-card', 'What is a proof card?')}</div><div id="cardOut" hidden><p class="note">Downloads are unavailable here; copy the card (selected) and save it as a .json file.</p><textarea readonly rows="8" style="width:100%;font-family:var(--mono);font-size:11px"></textarea></div>` }) : '');
+    body: `<div class="btns"><button class="am-btn" id="cardBtn">Download proof card</button>${tipBtn('proof-card', 'What is a proof card?')}</div><div id="cardOut" hidden><p class="note">Downloads are unavailable here; copy the card (selected) and save it as a .json file.</p><textarea readonly rows="8" style="width:100%;font-family:var(--mono);font-size:11px"></textarea></div>` }) : '') + linkOffer();
 }
+function linkOffer() { // a link that reopens this problem; built from the analyzed snapshot, like the proof card
+  if (!S.ran || !S.ran.l.length) return '';
+  const u = shareUrl(S.ran), where = IN_CLAUDE ? 'the Analyzer in Claude' : 'the Analyzer on affinemess.com';
+  return offer({ x: 'link', title: 'Copy a link to this answer', get: `A web address that opens ${where} with this problem filled in (the equations, the domain and the constraints) and analyzes it again, so whoever opens it sees this answer.`,
+    why: 'To share the answer, cite it, or come back to it.',
+    body: u ? `<div class="btns"><button class="am-btn" id="copyLink">Copy link</button></div><p class="note sharelink" id="shareLink">${esc(u)}</p>`
+      : '<p class="note">This problem is too long to fit in a web address, so there is no link for it. The proof card above records it in full.</p>' });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('#copyLink'); if (!b) return;
+  const el = $('#shareLink'), done = t => { b.textContent = t; setTimeout(() => { b.textContent = 'Copy link'; }, 1600); };
+  const pick = () => { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); done('Selected: copy it'); };
+  try { navigator.clipboard.writeText(el.textContent).then(() => done('Copied'), pick); } catch (_) { pick(); }
+});
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#switchDom'); if (b) setDomain(b.dataset.dom); });
 const badge = (b, label) => b ? `<span class="badge ${b}">${mathText(label || ({ complete: 'settled', none: 'no solutions', partial: 'partial', open: 'open', finite: 'finitely many', infinite: 'infinitely many' }[b] || b))}</span>` : '';
 const squash = s => String(s).replace(/\\cdot|\s+/g, '');
@@ -5955,7 +6013,7 @@ function fmt(v) {
 /* ---------------- 3D view: one equation in three unknowns (or homogeneous in four, chart w = 1) ---------------- */
 const V3 = { on: false, chart: -1, B: 1, mode: '', key: '', rotX: -0.42, rotY: 0.75, dist: 6.9, auto: true, raf: 0, dirty: true, pts: [], hoverI: -1 };
 window.__V3 = V3; // for tests
-window.__dio = { cert: () => !!certFor(S.P), view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), general: () => ((S.res && S.res.complete && S.res.complete.param) || []).map(String), noCite: on => { S.noCite = !!on; }, rtBudget: ms => { S.rtTest = ms || 0; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, examples: () => EXAMPLES.map(x => ({ t: x.t, e: x.e, d: x.d || 'Z', c: Object.keys(x.c || {}).filter(k => x.c[k]), g: x.g })), example: loadExample, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !!S.fibPending || !S.res || !S.res.local || !!(S.ec && (S.ec.status === 'pending' || S.ec.busy)) || MTX.pending > 0 || !!S.rtWait || !!S.nfWait || !!S.cvWait || !!S.erWait || !!S.pqWait || !!S.cnWait, pq: S.pq ? S.pq.state : null, pqResult: S.pq ? S.pq.result || null : null, cn: S.cong && S.cong.pari ? S.cong.pari.state : null, er: S.er ? S.er.state : null, cv: S.cv ? S.cv.state : null, cvResult: S.cv ? S.cv.result || null : null, nf: S.nf ? S.nf.state : null, nfRole: S.nf ? S.nf.role : null, timeout: S.res && S.res.bqTimeout, rt: S.rt ? S.rt.state : null }; } }; // for the benchmark
+window.__dio = { cert: () => !!certFor(S.P), view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), general: () => ((S.res && S.res.complete && S.res.complete.param) || []).map(String), noCite: on => { S.noCite = !!on; }, rtBudget: ms => { S.rtTest = ms || 0; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, link: { linkHash, parseLink, readLink, shareUrl, siteUrl, LINK_MAX, parse: s => DE.parseEquation(s) }, examples: () => EXAMPLES.map(x => ({ t: x.t, e: x.e, d: x.d || 'Z', c: Object.keys(x.c || {}).filter(k => x.c[k]), g: x.g })), example: loadExample, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !!S.fibPending || !S.res || !S.res.local || !!(S.ec && (S.ec.status === 'pending' || S.ec.busy)) || MTX.pending > 0 || !!S.rtWait || !!S.nfWait || !!S.cvWait || !!S.erWait || !!S.pqWait || !!S.cnWait, pq: S.pq ? S.pq.state : null, pqResult: S.pq ? S.pq.result || null : null, cn: S.cong && S.cong.pari ? S.cong.pari.state : null, er: S.er ? S.er.state : null, cv: S.cv ? S.cv.state : null, cvResult: S.cv ? S.cv.result || null : null, nf: S.nf ? S.nf.state : null, nfRole: S.nf ? S.nf.role : null, timeout: S.res && S.res.bqTimeout, rt: S.rt ? S.rt.state : null }; } }; // for the benchmark
 const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 function loadThree() {
   if (window.THREE) return Promise.resolve(window.THREE);

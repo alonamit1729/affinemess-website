@@ -1206,7 +1206,7 @@ the proof rules), ℤ only, one equation, two variables:
   every form was reducible (no PARI involved). The glossary says what is trusted (PARI's implementation; real
   arithmetic with rigorous bounds). `C.rt` verdicts come ahead of a famous-equation citation in `verdict0`.
 - **Claude artifact**: PARI cannot load there; the card says so and links to
-  `affinemess.com/diophantine-analyzer.html#q-…` with the equation. A Mordell k whose forms are all reducible is
+  `affinemess.com/diophantine-analyzer.html#eq=…` with the equation (see "Links to a problem"). A Mordell k whose forms are all reducible is
   still solved there.
 - **Benchmark** (740 cases, site build): as written, swapped and scaled 696 proven (562 by the Analyzer, 134 cited),
   30 correct not proven, 14 no answer; renamed 694 (the two known rename gaps); 0 wrong in all four. Before: 673 of
@@ -1765,4 +1765,27 @@ of this engine's rational code, and the Analyzer now uses it instead of carrying
 - **Validation.** `tests/shared_engine_test.js` (30 checks: both bugs, 3000 random polynomials against factoring
   over Q, nine reducible forms against brute force), `node lib/tests/algebraic_test.js` (133 checks). Benchmark regime
   31 (10 cases). Full benchmark before and after: see the commit message.
+
+## Links to a problem (2026-12-15, Alon: "a deep link to the solution to a specific equation")
+
+- Before: only `#q-<hex of JSON>` (made for the site's Ask Claude button; both pages read it), no readable address and
+  nothing to copy.
+- Readable form, for affinemess.com: `diophantine-analyzer.html#eq=y^2=x^3-5&over=Z`. One `eq=` per equation; then
+  `with=positive,nonneg,nonzero,distinct,primitive` (the keys of `CONS`) when any is set; `over=Z` or `over=Q` last, so
+  the address ends in a letter (mail and chat programs cut trailing brackets and punctuation). Spaces next to an
+  operator are dropped, `+ - * / ^ = ( ) , . !` stay as typed, the rest is percent-encoded. By hand, `over=` may be
+  left out (integers). Anything else wrong (unknown key, domain or constraint, bad escape) loads nothing, as with `#q-`.
+  The time limit and the view are not part of a link. `linkHash`, `parseLink`, `readLink` (either form) in src/app.js.
+- The link opens the standalone page, not `affinemess.com/#applets/diophantine-analyzer` (the homepage viewer does not
+  pass a hash to the frame).
+- Inside claude.ai the copied link is `CLAUDE_URL#q-<hex>`: claude.ai passes only a plain `#name` to the page, so the
+  readable form cannot arrive there. `shareUrl` picks by `IN_CLAUDE`; `siteUrl` is always the affinemess.com address
+  (used by "Open this equation on affinemess.com").
+- Where: "Copy a link to this answer" under Keep and contribute (`linkOffer`), built from the analyzed snapshot
+  `S.ran`, with the address shown as text (selected instead when the clipboard is refused). A problem over 2000
+  characters of hash gets no link and the offer says so.
+- Address bar: after each analysis `syncAddress` puts the link in the address with `replaceState` (no history entry),
+  only when the page is the top window and not in Claude; `#about` and `#examples` survive the first automatic run. A
+  `hashchange` loads a link pasted into a tab that already shows the Analyzer.
+- `tests/link_test.py` (both builds, framed, in-Claude stub, all examples round-trip).
 
