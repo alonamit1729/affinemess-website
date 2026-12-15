@@ -131,7 +131,7 @@ const S = { node: 'm6', B: 100000, hl: 'none', sel: null, C: 7, tab: 'F', q: '',
 const NODES = {
   m6: {
     crumb: '$M_6$', title: R`Where the solutions of $x^6+y^6+z^6=u^6+v^6+w^6$ live`,
-    lead: R`Each dot is one primitive non-trivial solution with all terms at most $B$. All $1003$ of them up to $10^5$ are known. Click a region’s name to go inside it; click a dot to show that solution in the side panel. Pause over anything to see what a click will do.`,
+    lead: R`Each dot is one primitive non-trivial solution. All $1003$ with terms up to $10^5$ are known; the slider in the heading lowers that bound. Click a region’s name to go inside it; click a dot to show that solution in the side panel. Pause over anything to see what a click will do.`,
     viz: vizMap, ptsWhat: 'all solutions with terms $\\le10^5$', pts: () => true,
     facts: [
       ['P', R`$M_6$ is a smooth sextic fourfold in $\mathbb P^5$, so a Calabi–Yau fourfold. Its symmetry group (signed permutations of each side, swapping the sides, modulo $\pm1$) has order $2304$.`],
@@ -561,6 +561,11 @@ function fillList(pts) {
     a.slice(0, lim).map(s => '<div class="prow' + (S.sel === s.i ? ' sel' : '') + '" data-pt="' + s.i + '"><span class="pi">' + (s.extra ? '>10⁵' : '#' + s.i) + '</span><span>' + solShort(s.t) + '<span class="tg">' + tag(s) + '</span></span><span class="pd" style="background:' + COLOR[s.c] + '"></span></div>').join('') + '</div>';
   $('plbody').innerHTML = body;
 }
+const HCTIP = {
+  H_C: '$H_C$ is the hyperplane $x+y+Cz=u+v+Cw$ of $\\mathbb P^5$, one for each $C$. A solution is on it when some rearrangement of its terms satisfies this equation: permute each side, change signs, or swap the two sides. Click to open the pencil $Y_C$.',
+  Y_C: '$Y_C=W\\cap H_C$: the part of $W$ on the hyperplane $H_C\\colon x+y+Cz=u+v+Cw$. A solution is on it when it lies on $W$ and some rearrangement of its terms (permuting, changing signs, swapping sides) satisfies this equation. Click to open the pencil $Y_C$.',
+};
+const hcLink = (t, c) => '<span class="cl" data-yc="' + c + '" data-tip="' + esc(HCTIP[t]) + '">' + m(t) + '</span>';
 function getPt(i) { return typeof i === 'number' ? BYI.get(i) : Y7X.find(s => s.i === i); }
 function cardHtml(i) {
   const s = getPt(i); if (!s) return '';
@@ -582,7 +587,7 @@ function cardHtml(i) {
   if (s.q) h += '<dt>family</dt><dd><span class="cl" data-go="quartic">Brudno’s quartic</span> ' + T('at $(m:n)=(' + s.q[0] + ':' + s.q[1] + ')$') + '</dd>';
   if (s.d7) h += '<dt>family</dt><dd><span class="cl" data-go="d7">the degree-7 curve on S</span> ' + T('at $(m:n)=(' + s.d7[0] + ':' + s.d7[1] + ')$') + '</dd>';
   if (s.d6) h += '<dt>family</dt><dd><span class="cl" data-go="d6">the degree-6 curve on S</span> ' + T('at $(m:n)=(' + s.d6[0] + ':' + s.d6[1] + ')$') + '</dd>';
-  h += '<dt>pencil</dt><dd>' + (Cs.length ? T(s.c === 'O' ? 'on the hyperplane $H_C$ (but not on $Y_C$, which lies in $W$) for $|C|=$ ' : 'on $Y_C$ for $|C|=$ ') + Cs.map(c => '<span class="cl" data-yc="' + c + '">' + c + '</span>').join(', ') : T('on no $Y_C$ with $|C|\\le60$')) + '</dd>';
+  h += '<dt>pencil</dt><dd>' + (Cs.length ? (s.c === 'O' ? T('on the hyperplane ') + hcLink('H_C', Cs[0]) + T(' (but not on ') + hcLink('Y_C', Cs[0]) + T(', which lies in $W$) for $|C|=$ ') : T('on ') + hcLink('Y_C', Cs[0]) + T(' for $|C|=$ ')) + Cs.map(c => '<span class="cl" data-yc="' + c + '">' + c + '</span>').join(', ') : T('on no $Y_C$ with $|C|\\le60$')) + '</dd>';
   h += '<dt>height</dt><dd>' + m(num(s.h)) + '</dd>';
   if (s.i === 49) h += '<dt>note</dt><dd>' + T('On no smooth rational curve of degree $\\le12$ of $V$, but on a smooth rational curve of degree $50$. Whether $50$ is the least degree is open.') + '</dd>';
   if (s.i === 62) h += '<dt>note</dt><dd>' + T('A signed $(3,6)$-multigrade: $(492,752,-1055\\mid86,801,-1046)$ has equal sums of cubes and of sixth powers. No rational curve through it is known.') + '</dd>';
@@ -700,6 +705,7 @@ function growth(el, keys, refs) {
 }
 
 /* ---------------- views ---------------- */
+const bLabel = B => m(B >= 100000 ? '10^5' : num(B));
 function vizMap(el) {
   const B = S.B, vis = s => s.h <= B;
   const cnt = f => SOLS.filter(s => f(s) && vis(s)).length;
@@ -715,7 +721,7 @@ function vizMap(el) {
     (lane ? '<div class="yclane" data-yc="7" tabindex="0" role="button">' + lane + '</div>' : '') + '</div>';
   const lane = (c, first) => (first ? '<span class="yc-L">' + m('Y_C') + '</span><span class="ycf">a pencil of surfaces in ' + m('W') + ', crossing ' + m('V') + ', ' + m('S') + ' and ' + m('X') + '</span>' : '') +
     '<span class="yc-n">' + T('on $Y_7$: ') + '<b data-y7="' + c + '">' + y7(c) + '</b></span>';
-  let h = '<div class="map"><div class="fr"><div class="rg-h" style="margin-bottom:8px"><span class="rg-L">' + m('M_6') + '</span><span class="rg-t">' + T('a sextic fourfold in $\\mathbb P^5$') + '</span><span class="rg-n">' + cnt(() => true) + '</span><span class="rg-sub">' + T('solutions with terms $\\le B$') + '</span></div>';
+  let h = '<div class="map"><div class="fr"><div class="rg-h" style="margin-bottom:8px"><span class="rg-L">' + m('M_6') + '</span><span class="rg-t">' + T('a sextic fourfold in $\\mathbb P^5$') + '</span><span class="rg-n">' + cnt(() => true) + '</span><span class="hctl">' + T('solutions with terms $\\le$') + ' <span class="bval" id="bval">' + bLabel(B) + '</span><input type="range" id="bslider" min="2" max="5" step="0.05" value="' + Math.log10(B).toFixed(2) + '" aria-label="Largest term allowed"></span></div>';
   h += '<div class="map-top">';
   h += '<div class="map-off">' + rg('dashed c-o', 'off', null, 'off $M_2$', cnt(s => s.c === 'O'), 'no family known', ['H', 'infinitely many (circle method)'], 'O') + '</div>';
   h += '<div class="fr inner map-w"><div class="rg-h whead" data-go="w" tabindex="0" role="button"><span class="rg-L">' + m('W') + '</span><span class="rg-t">' + T('$=M_6\\cap M_2$') + '</span><span class="rg-n">' + cnt(s => s.c !== 'O') + '</span><span class="open">open ›</span></div>' +
@@ -729,9 +735,7 @@ function vizMap(el) {
   h += '<div class="rg planes" data-go="planes" tabindex="0" role="button"><div class="rg-pill" style="margin:0">' + badge('P') + '<span>' + T('$120$ planes ($48$ rational, $72$ over $\\mathbb Q(i)$): trivial solutions only, left out of the census') + '</span><span class="open">open ›</span></div></div>';
   h += '</div></div></div></div>';
   // controls
-  const bexp = Math.log10(B);
-  h += '<div class="mctl"><div class="grp"><span class="am-label">Height</span><input type="range" id="bslider" min="2" max="5" step="0.05" value="' + bexp.toFixed(2) + '" aria-label="Height bound B"><span class="bval" id="bval">' + m('B=' + (bexp >= 4.999 ? '10^5' : num(Math.round(B)))) + '</span></div>';
-  h += '<div class="grp"><span class="am-label">Show</span>' + [['none', 'everything'], ['q', 'Brudno’s quartic'], ['d7', 'the degree-$7$ curve'], ['y7', 'on $Y_7$']].map(([k, l]) => '<button type="button" class="chip" data-hl="' + k + '" aria-pressed="' + (S.hl === k) + '">' + T(l) + '</button>').join('') + '</div></div>';
+  h += '<div class="mctl"><div class="grp"><span class="am-label">Show</span>' + [['none', 'everything'], ['q', 'Brudno’s quartic'], ['d7', 'the degree-$7$ curve'], ['y7', 'on $Y_7$']].map(([k, l]) => '<button type="button" class="chip" data-hl="' + k + '" aria-pressed="' + (S.hl === k) + '">' + T(l) + '</button>').join('') + '</div></div>';
   h += '<p class="cap">' + T('In every box the dots run in order of solution number, left to right and row by row: #1 is the solution with the smallest common sum of sixth powers. Hover over a dot to see which solution it is.') + '</p>';
   h += '<div class="charts2" style="margin-top:12px"><div><div class="sl">Growth with height</div><div class="chart" id="gch"></div></div><div><div class="sl">The $C=7$ spike</div><div class="chart" id="cch"></div><p class="cap" id="cchcap">' + T('Points of $X$ having a rearrangement on $x+y+Cz=u+v+Cw$, by $|C|$. Click a bar to open $Y_C$.') + '</p></div></div>';
   h += '</div>';
@@ -756,7 +760,7 @@ function updateMapCounts() {
   const vals = [cnt(() => true), cnt(s => s.c === 'O'), cnt(s => s.c !== 'O'), cnt(s => s.c === 'V'), cnt(s => s.c === 'S'), cnt(s => s.c === 'X')];
   ns.forEach((e, k) => { if (vals[k] != null) e.textContent = vals[k]; });
   document.querySelectorAll('.map [data-y7]').forEach(e => { const c = e.dataset.y7; e.textContent = cnt(s => s.c === c && onY(s, 7)); });
-  $('bval').innerHTML = m('B=' + (B >= 100000 ? '10^5' : num(B)));
+  $('bval').innerHTML = bLabel(B);
 }
 function censusBars(el, classes, cmax, hl, onBar) {
   const cats = Array.from({ length: cmax + 1 }, (_, k) => k);
