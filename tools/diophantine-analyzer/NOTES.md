@@ -1371,7 +1371,9 @@ One order for every result, polynomial or exponential. The mockup Alon approved 
 
 Rules (Alon): a fact appears once (the count is in the headline, not again above the chips; source tags on chips only
 when the sources differ; "verified" is one row under What this rests on). A filled button is an action and every
-button in the report is filled; toggles keep the kit's look. A named work or algorithm is a link where it is named.
+button in the report is filled; toggles keep the kit's look. The converse holds too (Alon, 2026-12-15): white text on
+a black fill is only for something clickable, so a badge, tag or status label is never filled (`.badge.complete` /
+`.badge.ok` are ink text in an ink outline); `tests/fill_rule_test.py` checks the page for filled non-clickable elements. A named work or algorithm is a link where it is named.
 Results from the Analyzer's own table of Mordell curves are "Proven" by the Analyzer (`v.table`, basis `verified`),
 with Bennett–Ghadermarzi as "also checked against"; the curve database stays cited. "Submit a solution (or a
 comment)" is on every result, exponential ones included (those are checked with `xVerify` and kept for the visit).

@@ -220,7 +220,8 @@ a.xref:hover { color:var(--accent); text-decoration-style:solid; }
 .refs li { margin:2px 0; }
 a { color:var(--accent-deep); }
 .badge { font-family:var(--mono); font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; border:1px solid var(--line); padding:2px 6px; border-radius:2px; color:var(--ink-soft); white-space:nowrap; font-style:normal; }
-.badge.complete, .badge.ok { background:var(--ink); color:var(--paper-card); border-color:var(--ink); }
+/* A badge is a label, never a filled box: a white-on-black fill means a clickable action (Alon). */
+.badge.complete, .badge.ok { color:var(--ink); border-color:var(--ink); }
 .badge.none, .badge.bad { color:var(--accent-deep); border-color:var(--accent); }
 .badge.open { color:var(--ink-faint); border-style:dashed; }
 .basis { font-family:var(--mono); font-size:9.5px; letter-spacing:.08em; color:var(--ink-faint); white-space:nowrap; border:1px dotted var(--line); padding:2px 6px; border-radius:2px; }
@@ -449,7 +450,7 @@ h3.sub .katex { text-transform:none; letter-spacing:0; margin-left:6px; }
     <aside class="am-about" id="am-about" aria-hidden="true">
       <button class="am-btn am-close">Close</button>
       <h2>Diophantine Analyzer</h2>
-      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-13 · ce1072</p>
+      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-15 · 57aafc</p>
       <p>Type an equation (or a system) and choose whether you want <em>integer</em> or <em>rational</em> solutions. The Analyzer normalizes the equation, classifies it, looks for local obstructions, runs exact searches and, where a complete algorithm exists, solves it outright.<span data-claude-only> Then you can ask Claude to go further.</span></p>
       <h3>What counts as an answer</h3>
       <p>Every solution the Analyzer shows has been substituted back into the equations with exact integer arithmetic, whoever proposed it: the search, a published table, <span data-claude-only>Claude, </span>or you. A "no solutions" verdict comes with a certificate: a modulus with no solutions, an empty real locus, or a finite region enumerated completely. When the Analyzer only searched, it says how far.</p>
