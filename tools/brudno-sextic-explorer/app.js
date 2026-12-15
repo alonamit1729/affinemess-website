@@ -10,7 +10,7 @@ const onY = (s, C) => s.c !== 'O' && !!s.C && s.C.indexOf(C) >= 0;   // Y_C = W 
 const Y7X = (DATA.y7extra || []).map((s, k) => Object.assign({ i: 'Y' + (k + 1), C: null, extra: true }, s));
 const COLOR = { V: '#3F7A6E', S: '#B85820', X: '#7D4B6B', O: '#8A7D66' };
 const CLASSNODE = { V: 'v', S: 's', X: 'x', O: 'off' };
-const CLASSNAME = { V: 'on a copy of $V$', S: 'on a copy of $S$', X: 'in $X$, the unexplained points: on $W$, on no plane, no $V$, no $S$', O: 'off the quadric $M_2$' };
+const CLASSNAME = { V: 'on a copy of $V$', S: 'on a copy of $S$', X: 'in $X$, the unexplained points: on $W$, but on none of the $48$ rational planes in $M_6$ (the trivial solutions), no copy of $V$ and no copy of $S$', O: 'off the quadric $M_2$' };
 
 /* ---------------- references: named things link where they are named ---------------- */
 const REFS = {
@@ -368,7 +368,7 @@ const NODES = {
   },
   x: {
     parent: 'w', crumb: '$X$', title: R`$X$: the unexplained points`,
-    lead: R`$X$ is the set of solutions on $W$ that lie on no plane, no copy of $V$ and no copy of $S$. No family of any kind is known through them, and they are the test case for Conjecture W.`,
+    lead: R`$X$ is the set of solutions on $W$ that lie on none of the $48$ rational planes in $M_6$ (whose points are the trivial solutions), on no copy of $V$ and on no copy of $S$. No family of any kind is known through them, and they are the test case for Conjecture W.`,
     viz: vizX, ptsWhat: 'the points of $X$', pts: s => s.c === 'X', kids: ['yc', 'y7'],
     facts: [
       ['C', R`$81$ of the $938$ solutions on $W$ up to $10^5$. Their count grows roughly like $B^{0.4}$.`],
@@ -732,7 +732,7 @@ function vizMap(el) {
   h += '<div class="w-grid">';
   h += rg('solid c-v v', 'v', 'V', 'Bremner’s K3 surface', cnt(s => s.c === 'V'), '$48$ copies in $W$; degree $8$, three quadrics', ['P', '$V(\\mathbb Q)$ is Zariski dense'], 'V', lane('V', true));
   h += rg('solid c-s', 's', 'S', 'Choudhry’s K3 surface', cnt(s => s.c === 'S'), '$32$ copies; first powers equal too', ['P', '$S$ carries infinitely many rational curves'], 'S', lane('S'));
-  h += rg('dashed c-x', 'x', 'X', 'the unexplained points', cnt(s => s.c === 'X'), 'on no plane, no $V$, no $S$', ['J', '$X$ lies on finitely many curves, plus a finite set'], 'X', lane('X'));
+  h += rg('dashed c-x', 'x', 'X', 'the unexplained points', cnt(s => s.c === 'X'), 'on none of the $48$ rational planes in $M_6$, no $V$, no $S$', ['J', '$X$ lies on finitely many curves, plus a finite set'], 'X', lane('X'));
   h += '<div class="ycband" aria-hidden="true"></div></div><div class="w-foot">';
   h += '<div class="rg vs" data-go="vs" tabindex="0" role="button"><div class="rg-pill" style="margin:0">' + badge('P') + '<span>' + T('$V\\cap S$: trivial points only, for all $48\\times32$ pairs of copies') + '</span><span class="open">open ›</span></div></div>';
   h += '<div class="rg planes" data-go="planes" tabindex="0" role="button"><div class="rg-pill" style="margin:0">' + badge('P') + '<span>' + T('$120$ planes ($48$ rational, $72$ over $\\mathbb Q(i)$): trivial solutions only, left out of the census') + '</span><span class="open">open ›</span></div></div>';
