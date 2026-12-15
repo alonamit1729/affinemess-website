@@ -679,7 +679,7 @@ const NODES = {
       ['P', R`Choudhry’s pencil of plane cubics has Mordell–Weil group $\mathbb Z/3$ over $\mathbb Q(\alpha)$, rank $0$. So no solution comes from a section; each sits on a fibre whose rank jumps.`],
       ['P', R`Rank-one pencils of residual quartics give infinitely many rational curves on $S$; among them a polynomial family of degree $7$.`],
       ['P', R`There is a polynomial family of degree $6$ on $S$ as well: a rational curve with one node, a bisection of Choudhry’s pencil.`],
-      ['C', R`Every census solution on $S$ lies on fibres of Choudhry’s pencil of positive rank, where the rank was determined. $19$ of the $131$ lie on the degree-$7$ curve and $8$ on the degree-$6$ curve; two lie on both, so the two curves carry $25$.`],
+      ['C', R`Every census solution on $S$ lies on fibres of Choudhry’s pencil of positive rank, where the rank was determined. $19$ of the $131$ lie on the degree-$7$ curve and $8$ on the degree-$6$ curve; two lie on both, so the two curves carry $25$. With the degree-$10$ curve and the images of the three curves under automorphisms of $S$, $56$ of the $131$ lie on rational curves.`],
       ['P', R`No curve of degree $\le5$ on $S$ can be parametrized over $\mathbb Q$, apart from the six trivial lines. So the degree-$6$ curve has the least possible degree.`],
       ['P', R`The non-trivial rational points of $S$ are dense in $S(\mathbb R)$, which is a torus. The points of the degree-$6$ curve with $(m,n)\equiv(7,2)\pmod{437}$ have infinite order on their fibres of Choudhry’s pencil, and their multiples fill the fibres.`],
       ['O', R`What is Bremner’s conjecture for $S$?`],
@@ -727,7 +727,8 @@ const NODES = {
       ['P', R`The first translate is a new polynomial family of degree $10$, for instance $x=2mn(931m^8+608m^6n^2+70m^4n^4-8m^2n^6-n^8)$; the identities for $r=1,2,6$ hold symbolically. The translates of the other lines are the same curve up to the symmetries of $S$.`],
       ['C', R`The degree-$10$ family carries five solutions up to $10^5$: #88, 281, 322, 625 and 889, at $(m,n)=(1,3),(3,7),(1,7),(1,5),(1,2)$. Four of them are on neither the degree-$6$ nor the degree-$7$ curve.`],
       ['C', R`The second translate, of degree $37$, is also written down. The smallest solution we found on it has terms of $15$ digits: $132554266020665$, $7133365556695$, $-124993831072032$ on one side and $64638871842007$, $-142912217968416$, $92967146631737$ on the other.`],
-      ['O', R`Which other solutions on $S$ lie on translates of the degree-$6$ and degree-$7$ curves by this group?`],
+      ['C', R`Translating the degree-$6$ and degree-$7$ curves one step by this group picks up no further census solution. Choudhry’s involutions do better: they link $27$ more solutions to solutions on the curves of degree $6$, $7$ and $10$. So $56$ of the $131$ solutions on $S$ up to $10^5$ lie on rational curves, the images of these three curves under automorphisms of $S$.`],
+      ['O', R`Of the other $75$ solutions, $36$ fall into twelve groups whose members are images of one another under these automorphisms, for instance #70, 77, 97, 179, 190, 331 and 908. Is there a rational curve through them?`],
     ],
   },
   x: {
