@@ -634,6 +634,7 @@ let roT = 0;
 new ResizeObserver(() => { cancelAnimationFrame(roT); roT = requestAnimationFrame(layoutWaffles); }).observe(pic);
 
 /* ---------------- charts ---------------- */
+const sw = c => '<i class="sw" style="background:' + c + '"></i>';   // colour swatch for legends and captions
 function barChart(el, o) {
   // o: {cats, series:[{name,color,vals}], hl: index, onBar: true, ylab, xlab, w, h}
   const W = o.w || 640, H = o.h || 230, ml = 34, mr = 10, mt = 14, mb = 34;
@@ -659,7 +660,9 @@ function barChart(el, o) {
   });
   if (o.xlab) s += '<text class="lbl" x="' + (ml + (W - ml - mr) / 2) + '" y="' + (H - 4) + '" text-anchor="middle">' + esc(o.xlab) + '</text>';
   s += '</svg>';
-  el.innerHTML = s;
+  // a colour legend whenever there is more than one series (o.legend: extra [color, tex] entries)
+  const lg = (o.series.length > 1 ? o.series.map(sr => [sr.color, sr.lab || sr.name]) : []).concat(o.legend || []);
+  el.innerHTML = (lg.length ? '<div class="chlg">' + lg.map(e => '<span>' + sw(e[0]) + T(e[1]) + '</span>').join('') + '</div>' : '') + s;
   if (o.onBar) el.querySelectorAll('.bar').forEach(g => g.addEventListener('click', () => o.onBar(+g.dataset.bar)));
 }
 function lineChart(el, o) {
@@ -765,9 +768,11 @@ function updateMapCounts() {
 function censusBars(el, classes, cmax, hl, onBar) {
   const cats = Array.from({ length: cmax + 1 }, (_, k) => k);
   const names = { V: 'on V', S: 'on S', X: 'in X', O: 'off M₂' };
-  const series = classes.map(c => ({ name: names[c], color: COLOR[c], vals: cats.map(C => SOLS.filter(s => s.c === c && s.C.indexOf(C) >= 0).length) }));
+  const labs = { V: 'on $V$', S: 'on $S$', X: 'in $X$', O: 'off $M_2$' };
+  const series = classes.map(c => ({ name: names[c], lab: labs[c], color: COLOR[c], vals: cats.map(C => SOLS.filter(s => s.c === c && s.C.indexOf(C) >= 0).length) }));
   if (classes.length === 1 && classes[0] === 'X') series[0].colorAt = i => i === hl ? '#35598F' : '#B79AAD';
-  barChart(el, { cats, series, hl: classes.length === 1 ? null : hl, labelTop: classes.length === 1, xlab: '|C|', onBar: onBar || (i => { S.C = i; go('yc'); }),
+  const xleg = classes.length === 1 && classes[0] === 'X' && hl != null ? [['#B79AAD', 'points of $X$'], ['#35598F', '$C=' + hl + '$']] : null;
+  barChart(el, { cats, series, legend: xleg, hl: classes.length === 1 ? null : hl, labelTop: classes.length === 1, xlab: '|C|', onBar: onBar || (i => { S.C = i; go('yc'); }),
     barTip: i => '$|C|=' + i + '$: ' + series.map((sr, k) => sr.vals[i] + ' ' + { V: 'on $V$', S: 'on $S$', X: 'in $X$', O: 'off $M_2$' }[classes[k]]).join(', ') + '. ' + (onBar ? 'Click to set $C=' + i + '$: the census solutions on $Y_{' + i + '}$ are then listed in the Points tab on the right.' : 'Click to open the pencil $Y_C$ at $C=' + i + '$.') });
 }
 function vizM2(el) {
@@ -776,7 +781,7 @@ function vizM2(el) {
   const on = [], off = [];
   for (let k = 1; k < edges.length; k++) { const a = SOLS.filter(s => s.h > edges[k - 1] && s.h <= edges[k]); on.push(a.filter(s => s.c !== 'O').length); off.push(a.filter(s => s.c === 'O').length); }
   el.innerHTML = '<div class="sl">New solutions in each range of height</div><div class="chart" id="m2c"></div><p class="cap" id="m2cap"></p>';
-  barChart($('m2c'), { cats, series: [{ name: 'on M₂', color: '#3F7A6E', vals: on }, { name: 'off M₂', color: COLOR.O, vals: off }], labelTop: true, xlab: 'height range' });
+  barChart($('m2c'), { cats, series: [{ name: 'on M₂', lab: 'on $M_2$', color: '#3F7A6E', vals: on }, { name: 'off M₂', lab: 'off $M_2$', color: COLOR.O, vals: off }], labelTop: true, xlab: 'height range' });
   $('m2cap').innerHTML = T('Green: on $M_2$; grey: off $M_2$. Shares by range: ' + on.map((o, k) => Math.round(100 * o / (o + off[k])) + '\\%').map(x => '$' + x + '$').join(', ') + '.');
 }
 function vizOff(el) {
@@ -910,7 +915,7 @@ function vizE1(el) {
 function vizPhi(el) {
   el.innerHTML = '<div class="sl">Rank of the fibre over t</div><div class="chart" id="phc"></div><p class="cap">' + T('Ranks of $E_t(\\mathbb Q)$ for the small integers $t$ that were computed. The generic rank is $2$; $t=7$ (where $Y_7$ lives) drops to $1$.') + '</p>';
   el.querySelector('.sl').innerHTML = T('Rank of the fibre over $t$');
-  barChart($('phc'), { cats: PHI_RANKS.map(r => r[0]), series: [{ name: 'rank', color: '#3F7A6E', vals: PHI_RANKS.map(r => r[1]), colorAt: i => PHI_RANKS[i][0] === 7 ? '#35598F' : '#3F7A6E' }], labelTop: true, xlab: 't', h: 200 });
+  barChart($('phc'), { cats: PHI_RANKS.map(r => r[0]), series: [{ name: 'rank', color: '#3F7A6E', vals: PHI_RANKS.map(r => r[1]), colorAt: i => PHI_RANKS[i][0] === 7 ? '#35598F' : '#3F7A6E' }], legend: [['#3F7A6E', 'fibres $E_t$'], ['#35598F', '$t=7$']], labelTop: true, xlab: 't', h: 200 });
 }
 function vizCurves(el) {
   el.innerHTML = '<div class="sl">Q-rational smooth rational curves, symmetry classes by degree</div><div class="chart" id="cvc"></div>';
@@ -948,7 +953,7 @@ function vizChp(el) {
   $('chcap').innerHTML = T('Each solution on $S$ (height $\\le30\\,000$) lies on several fibres, one for each way of pairing its terms. The bar marked ? counts fibres whose rank was not determined. Every fibre whose rank is known has positive rank, although the pencil as a whole has rank $0$.');
 }
 function vizX(el) {
-  el.innerHTML = '<div class="dotsbox" id="xd" style="max-width:560px"></div><p class="cap">' + T('The $81$ points of $X$, in order of solution number; blue: the $11$ on $Y_7$.') + '</p><div class="charts2"><div><div class="sl">By hyperplane</div><div class="chart" id="xc"></div><p class="cap">' + T('Points with a rearrangement on $x+y+Cz=u+v+Cw$, by $|C|$. Click a bar to open $Y_C$.') + '</p></div><div><div class="sl">Growth</div><div class="chart" id="xg"></div></div></div>';
+  el.innerHTML = '<div class="dotsbox" id="xd" style="max-width:560px"></div><p class="cap">' + T('The $81$ points of $X$, in order of solution number;') + ' ' + sw('#35598F') + T('the $11$ on $Y_7$.') + '</p><div class="charts2"><div><div class="sl">By hyperplane</div><div class="chart" id="xc"></div><p class="cap">' + T('Points with a rearrangement on $x+y+Cz=u+v+Cw$, by $|C|$. Click a bar to open $Y_C$.') + '</p></div><div><div class="sl">Growth</div><div class="chart" id="xg"></div></div></div>';
   const v = SOLS.filter(s => s.c === 'X'), y = s => onY(s, 7);
   waffle($('xd'), v, { pitch: 13, r: 4.3, maxCols: 27, color: s => y(s) ? '#35598F' : COLOR.X });
   censusBars($('xc'), ['X'], 15, 7);
@@ -956,7 +961,7 @@ function vizX(el) {
 }
 function vizYC(el) {
   el.innerHTML = '<div class="ev-row" style="margin-bottom:6px"><span class="am-label">Choose</span><label for="cin">' + m('|C|=') + '</label><input class="am-input" id="cin" type="number" min="0" max="60" value="' + S.C + '" style="width:74px"><input type="range" id="crng" min="0" max="30" value="' + Math.min(30, S.C) + '" aria-label="C"><span id="csum" class="note"></span></div>' +
-    '<div class="sl">Census points on Y_C, by |C|</div><div class="chart" id="ycc"></div><p class="cap">' + T('Stacked: on $V$ (green), on $S$ (ochre), in $X$ (plum). $C=1$ is $S$ itself; on $V$, $C=3$ gives Brudno’s quartic, which lies on $3x+y+z=3u+v+w$, plus $8$ more points. Click a bar to choose $C$.') + '</p>' +
+    '<div class="sl">Census points on Y_C, by |C|</div><div class="chart" id="ycc"></div><p class="cap">' + T('Bars are stacked by kind of point. $C=1$ is $S$ itself; on $V$, $C=3$ gives Brudno’s quartic, which lies on $3x+y+z=3u+v+w$, plus $8$ more points. Click a bar to choose $C$.') + '</p>' +
     '<div class="sl">How H_C meets V</div><div class="tblwrap"><table class="tbl"><thead><tr><th>positions</th><th class="l">components</th><th>genus</th><th class="l">rational points of the main curve</th></tr></thead><tbody>' +
     '<tr><td>96</td><td class="l">smooth octic</td><td>5</td><td class="l">' + T(badge('P') + ' finitely many on the octic') + '</td></tr><tr><td>96</td><td class="l">conic + sextic</td><td>2</td><td class="l">' + T(badge('P') + ' finitely many on the sextic') + '</td></tr><tr><td>48</td><td class="l">line + septic</td><td>3</td><td class="l">' + T(badge('P') + ' finitely many on the septic') + '</td></tr><tr><td>48</td><td class="l">line + conic + quintic</td><td>1</td><td class="l">' + T(badge('P') + ' a fibre of $\\varphi$: rank $\\ge2$ for almost all $C$') + '</td></tr></tbody></table></div>';
   el.querySelectorAll('.sl').forEach(e => { e.innerHTML = T(e.textContent.replace('Y_C', '$Y_C$').replace('|C|', '$|C|$').replace('H_C', '$H_C$').replace(' V', ' $V$')); });
@@ -972,7 +977,7 @@ function vizYC(el) {
 }
 function vizY7(el) {
   const pts = SOLS.filter(s => onY(s, 7)).concat(Y7X);
-  el.innerHTML = '<div class="dotsbox" id="y7d" style="max-width:520px"></div><p class="cap">' + T('All $35$ points of $Y_7$ up to height $10^6$, in order: $24$ on $V$ (green; the last two, ringed, are above $10^5$) and $11$ in $X$ (plum).') + '</p>' +
+  el.innerHTML = '<div class="dotsbox" id="y7d" style="max-width:520px"></div><p class="cap">' + T('All $35$ points of $Y_7$ up to height $10^6$, in order:') + ' ' + sw(COLOR.V) + T('$24$ on $V$ (the last two, ringed, are above $10^5$) and') + ' ' + sw(COLOR.X) + T('$11$ in $X$.') + '</p>' +
     '<div class="sl">The two elliptic curves</div><div class="tblwrap"><table class="tbl"><thead><tr><th class="l">fibre of φ</th><th class="l">curve</th><th>rank</th></tr></thead><tbody><tr><td class="l">' + m('t=7') + '</td><td class="l">' + m('850\\mathrm k2') + '</td><td>1</td></tr><tr><td class="l">' + m('t=-7') + '</td><td class="l">' + T('conductor $2\\,342\\,490$') + '</td><td>2</td></tr></tbody></table></div>';
   el.querySelector('th.l').innerHTML = T('fibre of $\\varphi$');
   waffle($('y7d'), pts, { pitch: 16, r: 5.2 });
