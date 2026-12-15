@@ -10,7 +10,7 @@ const onY = (s, C) => s.c !== 'O' && !!s.C && s.C.indexOf(C) >= 0;   // Y_C = W 
 const Y7X = (DATA.y7extra || []).map((s, k) => Object.assign({ i: 'Y' + (k + 1), C: null, extra: true }, s));
 const COLOR = { V: '#3F7A6E', S: '#B85820', X: '#7D4B6B', O: '#8A7D66' };
 const CLASSNODE = { V: 'v', S: 's', X: 'x', O: 'off' };
-const CLASSNAME = { V: 'on a copy of $V$', S: 'on a copy of $S$', X: 'unexplained: on $W$, on no plane, no $V$, no $S$', O: 'off the quadric $M_2$' };
+const CLASSNAME = { V: 'on a copy of $V$', S: 'on a copy of $S$', X: 'in $X$, the unexplained points: on $W$, on no plane, no $V$, no $S$', O: 'off the quadric $M_2$' };
 
 /* ---------------- references: named things link where they are named ---------------- */
 const REFS = {
@@ -132,20 +132,20 @@ const NODES = {
   m6: {
     crumb: '$M_6$', title: R`Where the solutions of $x^6+y^6+z^6=u^6+v^6+w^6$ live`,
     lead: R`Each dot is one primitive non-trivial solution with all terms at most $B$. All $1003$ of them up to $10^5$ are known. Click a region’s name to go inside it; click a dot to show that solution in the side panel. Pause over anything to see what a click will do.`,
-    viz: vizMap, pts: () => true,
+    viz: vizMap, ptsWhat: 'all solutions with terms $\\le10^5$', pts: () => true,
     facts: [
       ['P', R`$M_6$ is a smooth sextic fourfold in $\mathbb P^5$, so a Calabi–Yau fourfold. Its symmetry group (signed permutations of each side, swapping the sides, modulo $\pm1$) has order $2304$.`],
       ['C', R`All $1003$ primitive non-trivial solutions with terms $\le10^5$ are known, by an exhaustive search. $938$ of them ($93.5\%$) also satisfy $\sum x_i^2=\sum u_i^2$.`],
       ['P', R`Every known parametric family of solutions lies on the threefold $W=M_6\cap M_2$, on one of its copies of $V$ or $S$.`],
       ['H', R`Off $M_2$ the circle method predicts infinitely many solutions, about $15$ for each unit of $\ln B$. The observed rate agrees.`],
-      ['J', R`<b>Conjecture W.</b> The rational points of $W$ are those of the $120$ planes, the $48$ copies of $V$ and the $32$ copies of $S$, plus finitely many curves and finitely many further points. So the unexplained points are predicted to lie on finitely many curves, plus a finite set.`],
+      ['J', R`<b>Conjecture W.</b> The rational points of $W$ are those of the $120$ planes, the $48$ copies of $V$ and the $32$ copies of $S$, plus finitely many curves and finitely many further points. So the unexplained points, the set $X$, are predicted to lie on finitely many curves, plus a finite set.`],
       ['O', R`Any structure at all among the solutions off $M_2$.`],
     ],
   },
   m2: {
     parent: 'm6', crumb: '$M_2$', title: R`The quadric $M_2$`, eq: R`M_2\colon\ x^2+y^2+z^2=u^2+v^2+w^2`,
     lead: R`Subba Rao noticed that solutions of the sextic tend to satisfy the quadratic equation as well. Almost all of the census does: most solutions lie on K3 surfaces inside $W=M_6\cap M_2$.`,
-    viz: vizM2, pts: () => true, kids: ['w', 'off'],
+    viz: vizM2, ptsWhat: 'all solutions with terms $\\le10^5$', pts: () => true, kids: ['w', 'off'],
     facts: [
       ['C', R`$938$ of the $1003$ solutions up to $10^5$ lie on $M_2$. The share falls slowly with the height (chart).`],
       ['P', R`$W=M_6\cap M_2$ is a complete intersection of type $(2,6)$, a threefold. It is the home of every known family of solutions.`],
@@ -156,7 +156,7 @@ const NODES = {
   off: {
     parent: 'm6', crumb: R`off $M_2$`, title: R`Solutions off $M_2$`, eq: R`\textstyle\sum x_i^6=\sum u_i^6,\qquad \sum x_i^2\ne\sum u_i^2`,
     lead: R`The $65$ solutions up to $10^5$ that do not satisfy the quadratic equation. No family of any kind is known through them.`,
-    viz: vizOff, pts: s => s.c === 'O',
+    viz: vizOff, ptsWhat: 'solutions off $M_2$', pts: s => s.c === 'O',
     facts: [
       ['C', R`$65$ of the $1003$ solutions ($6.5\%$). Searches for structure (linear and quadratic relations with small coefficients, power relations, low-degree curves through several points) found nothing beyond chance.`],
       ['H', R`The circle method predicts infinitely many, about $15$ per unit of $\ln B$ (singular series $\approx872$). The observed increments, $7.5,\ 10.9,\ 21.5,\ 14.9,\ 28$ per unit of $\ln B$ over the five ranges of the census, are consistent with that.`],
@@ -168,7 +168,7 @@ const NODES = {
   w: {
     parent: 'm6', crumb: '$W$', title: R`The threefold $W=M_6\cap M_2$`, eq: R`W\colon\ \textstyle\sum x_i^6=\sum u_i^6,\ \ \sum x_i^2=\sum u_i^2\qquad\subset\mathbb P^5`,
     lead: R`A threefold of general type that carries $938$ of the $1003$ solutions. Its rational points come in a few kinds: the trivial ones on planes, the points of two kinds of K3 surface, and $81$ that nobody can explain yet.`,
-    viz: vizW, pts: s => s.c !== 'O', kids: ['planes', 'v', 's', 'vs', 'x', 'yc', 'm2'],
+    viz: vizW, ptsWhat: 'solutions on $W$', pts: s => s.c !== 'O', kids: ['planes', 'v', 's', 'vs', 'x', 'yc', 'm2'],
     facts: [
       ['P', R`A $(2,6)$ complete intersection: normal, simply connected, of general type ($\omega_W=\mathcal O(2)$), with exactly $710$ ordinary double points ($122$ of them rational) and defect $95$.`],
       ['P', R`Its resolutions have $b_3=70$, with $h^{3,0}=20$ and $h^{2,1}=15$. Its symmetry group has order $4608$.`],
@@ -176,7 +176,7 @@ const NODES = {
       ['P', R`$\mathrm{Cl}(W)\otimes\mathbb Q$ has rank $96$ and is spanned by the hyperplane class and the planes, so there is no hidden surface class. The copies of $V$ span rank $27$, those of $S$ rank $19$, together $37$.`],
       ['P', R`Every point of $W$ lies on $120$ plane quintics of genus $6$ contained in $W$. So for each direction $(x-u:y-v:z-w)$ only finitely many solutions off the planes and off $S$ have it (Faltings).`],
       ['H', R`Because $W$ is of general type, the circle-method count of “random” points of $W$ converges: only finitely many are expected off special subvarieties (Bombieri–Lang).`],
-      ['C', R`The $81$ unexplained points grow roughly like $B^{0.4}$ over the census, so they are not random points of $W$.`],
+      ['C', R`The $81$ unexplained points (the set $X$) grow roughly like $B^{0.4}$ over the census, so they are not random points of $W$.`],
       ['J', R`<b>Conjecture W.</b> $W(\mathbb Q)$ is the union of the planes, the copies of $V$ and $S$, finitely many curves and a finite set.`],
       ['O', R`Identify the $70$-dimensional Galois representation $H^3(\widetilde W)$; its traces are computed for $p<2600$.`],
     ],
@@ -196,7 +196,7 @@ const NODES = {
     parent: 'w', crumb: '$V$', title: R`Bremner’s K3 surface $V$`,
     eq: R`Q(x,u)=Q(w,z),\quad Q(y,v)=Q(u,x),\quad Q(z,w)=Q(v,y),\qquad Q(s,t)=s^2+st-t^2`,
     lead: R`Three quadrics in $\mathbb P^5$ cut out a K3 surface of degree $8$ lying on $W$ (Bremner 1981); $W$ contains $48$ copies of it. Most solutions live here: $726$ of the $1003$.`,
-    viz: vizV, pts: s => s.c === 'V', kids: ['brudno', 'quartic', 'phi', 'curves', 'bc', 'hyp', 'vs'],
+    viz: vizV, ptsWhat: 'solutions on copies of $V$', pts: s => s.c === 'V', kids: ['brudno', 'quartic', 'phi', 'curves', 'bc', 'hyp', 'vs'],
     facts: [
       ['P', R`$\mathrm{NS}(V_{\overline{\mathbb Q}})$ has rank $19$ and discriminant $48$; Bremner’s $19$ divisors (lines and conics) are a $\mathbb Z$-basis, and $\mathrm{NS}\cong U(2)\oplus E_8(-1)^2\oplus\langle-12\rangle$. Over $\mathbb Q$ the rank is $13$.`],
       ['P', R`$V\cong\mathrm{Km}(E_1\times E_2)$ for a $3$-isogeny $E_1\to E_2$; the zeta function is given by $\mathrm{Sym}^2$ of a newform of level $320$. Kuwata 2007 found the Picard number independently.`],
@@ -213,7 +213,7 @@ const NODES = {
   brudno: {
     parent: 'v', crumb: 'Brudno pencil', title: R`The Brudno pencil`,
     lead: R`An elliptic fibration $V\to\mathbb P^1_\lambda$ (the class $Q_5+Q_{10}$) whose fibres are space quartics of genus one. A section of the pencil is a rational curve on $V$, so a polynomial family of solutions in a parameter $\lambda=m/n$.`,
-    viz: vizBrudno, pts: s => s.c === 'V', kids: ['e1', 'quartic'],
+    viz: vizBrudno, ptsWhat: 'solutions on copies of $V$', pts: s => s.c === 'V', kids: ['e1', 'quartic'],
     facts: [
       ['P', R`Singular fibres $\mathrm I_4^4\,\mathrm I_2^2\,\mathrm I_1^4$. Mordell–Weil group $E(\mathbb Q(\lambda))\cong\mathbb Z^3\oplus\mathbb Z/4$, generated by Bremner’s sections $g_1,g_2,g_3$ and a $4$-torsion section $T$.`],
       ['P', R`The degree of the curve of a section is a quadratic form: $\deg C_S=2\langle S-\gamma/4,\,S-\gamma/4\rangle$ with $\gamma=-g_1+g_2+g_3$.`],
@@ -239,7 +239,7 @@ const NODES = {
     parent: 'v', crumb: 'Brudno’s quartic', title: R`Brudno’s quartic`,
     eq: R`\begin{aligned}x&=2m^4+4m^3n-5m^2n^2-12mn^3-9n^4, & u&=m^4-3m^3n-14m^2n^2-15mn^3-9n^4,\\ y&=3m^4+9m^3n+18m^2n^2+21mn^3+9n^4, & v&=3m^4+8m^3n+9m^2n^2,\\ z&=-m^4-10m^3n-17m^2n^2-12mn^3, & w&=2m^4+12m^3n+19m^2n^2+18mn^3+9n^4\end{aligned}`,
     lead: R`Brudno 1976 published this family without saying where it came from. It is a section of the Brudno pencil, and the most productive curve on $V$.`,
-    viz: vizQuartic, pts: s => !!s.q,
+    viz: vizQuartic, ptsWhat: 'solutions on Brudno’s quartic', pts: s => !!s.q,
     facts: [
       ['P', R`It satisfies $\sum x^6=\sum u^6$, $\sum x^2=\sum u^2$ and $3x+y+z=3u+v+w$ identically; its image is a rational normal quartic spanning that hyperplane.`],
       ['P', R`It is the section $g_1+g_3+2T$ of the Brudno pencil. Brudno’s involution $(m:n)\mapsto(-3(m+n):m+3n)$ is a symmetry of $V$, so every solution comes from two ratios.`],
@@ -306,7 +306,7 @@ const NODES = {
   s: {
     parent: 'w', crumb: '$S$', title: R`Choudhry’s K3 surface $S$`, eq: R`S\subset W\cap\{x+y+z=u+v+w\}\qquad(\text{first powers equal too})`,
     lead: R`The solutions for which the first powers also agree. A K3 surface of degree $6$; $W$ contains $32$ copies, one for each sign pattern. It carries $131$ of the $1003$ solutions.`,
-    viz: vizS, pts: s => s.c === 'S', kids: ['chp', 'd6', 'd7', 'vs'],
+    viz: vizS, ptsWhat: 'solutions on copies of $S$', pts: s => s.c === 'S', kids: ['chp', 'd6', 'd7', 'vs'],
     facts: [
       ['P', R`$W\cap\{x+y+z=u+v+w\}$ is $S$ together with six planes of trivial solutions, $(u,v,w)=\sigma(x,y,z)$. $S$ itself is cut out by the hyperplane, the quadric $M_2$ and the cubic $xyz+uvw+2(x+y+z)(x^2+y^2+z^2)=0$, and it is smooth.`],
       ['P', R`A complete intersection of type $(1,2,3)$ in $\mathbb P^5$ with $42$ lines ($6$ rational, all trivial; $36$ over $\mathbb Q(i)$), the maximum for a smooth sextic K3. The lines span $\mathrm{NS}(S_{\overline{\mathbb Q}})$, of rank $19$ and discriminant $54$; $\rho(S_{\mathbb Q})=11$.`],
@@ -323,7 +323,7 @@ const NODES = {
   chp: {
     parent: 's', crumb: 'Choudhry’s pencil', title: R`Choudhry’s pencil of cubics`,
     lead: R`On $S$ the planes through a line cut out plane cubics: an elliptic fibration with parameter $(\alpha:\beta)$. Choudhry 2000 used it to find his solutions.`,
-    viz: vizChp, pts: s => s.c === 'S',
+    viz: vizChp, ptsWhat: 'solutions on copies of $S$', pts: s => s.c === 'S',
     facts: [
       ['P', R`Singular fibres $\mathrm I_2$ at $\alpha/\beta=1,-2,-\tfrac12$ and $\mathrm I_3$ at $\pm i,\ -1\pm i,\ (-1\pm i)/2$.`],
       ['P', R`Mordell–Weil group $\mathbb Z/3$ over $\mathbb Q(\alpha)$ (rank $0$), rank $2$ over $\overline{\mathbb Q}(\alpha)$, with the sections defined over $\mathbb Q(i)$ and conjugation acting by $-1$.`],
@@ -335,7 +335,7 @@ const NODES = {
     parent: 's', crumb: 'degree-7 curve', title: R`A curve of degree $7$ on $S$`,
     eq: R`\begin{aligned}x&=-(m+n)^2(4m^5+2m^4n+9m^3n^2-m^2n^3-4mn^4-5n^5)\\ y&=m(4m^6+8m^5n+21m^4n^2+37m^3n^3+46m^2n^4+33mn^5+11n^6)\\ z&=-n^2(13m^5+28m^4n+38m^3n^2+35m^2n^3+21mn^4+5n^5)\\ u&=(m+n)(4m^6+8m^5n+13m^4n^2+11m^3n^3+17m^2n^4+12mn^5+5n^6)\\ v&=-m(4m^6+6m^5n+7m^4n^2-3m^3n^3-14m^2n^4-15mn^5-5n^6)\\ w&=-n(8m^6+23m^5n+37m^4n^2+37m^3n^3+32m^2n^4+18mn^5+5n^6)\end{aligned}`,
     lead: R`A polynomial family with $\sum x^r=\sum u^r$ for $r=1,2,6$ at once. $(m,n)=(-3,2)$ gives Choudhry’s smallest solution, $83^6+211^6+300^6=124^6+185^6+303^6$.`,
-    viz: vizD7, pts: s => !!s.d7,
+    viz: vizD7, ptsWhat: 'solutions on the degree-$7$ curve', pts: s => !!s.d7,
     facts: [
       ['P', R`The identities for $r=1,2,6$ hold symbolically. As far as we know it is the first polynomial identity for this system.`],
       ['P', R`The parameters $(1:0),(0:1),(-1:1),(1:1),(-1:2)$ give trivial solutions.`],
@@ -347,7 +347,7 @@ const NODES = {
     parent: 's', crumb: 'degree-6 curve', title: R`A curve of degree $6$ on $S$`,
     eq: R`\begin{aligned}x&=-8mn(5m^4+24m^2n^2+196n^4)\\ y&=-5m^6+14m^5n+38m^4n^2+288m^3n^3+812m^2n^4-392mn^5+13720n^6\\ z&=5m^6+14m^5n-38m^4n^2+288m^3n^3-812m^2n^4-392mn^5-13720n^6\\ u&=-8mn(m^4+24m^2n^2+980n^4)\\ v&=-5m^6-2m^5n-58m^4n^2+288m^3n^3-532m^2n^4+2744mn^5+13720n^6\\ w&=5m^6-2m^5n+58m^4n^2+288m^3n^3+532m^2n^4+2744mn^5-13720n^6\end{aligned}`,
     lead: R`A second polynomial family with $\sum x^r=\sum u^r$ for $r=1,2,6$, of smaller degree than the first. It was found by ChatGPT in December 2026. $(m,n)=(7,2)$ gives $23^6+432^6+479^6=127^6+393^6+496^6$.`,
-    viz: vizD6, pts: s => !!s.d6,
+    viz: vizD6, ptsWhat: 'solutions on the degree-$6$ curve', pts: s => !!s.d6,
     facts: [
       ['P', R`The identities for $r=1,2,6$ hold symbolically (rechecked independently).`],
       ['P', R`The parametrization is one-to-one onto a curve of degree exactly $6$, and the curve has a single singular point over $\overline{\mathbb Q}$: a node at the trivial point $(0,1,-1\mid0,1,-1)$, where $(m:n)=(1:0)$ and $(0:1)$ meet. The proof is an independent certification note (ChatGPT, 14 December 2026), rechecked here.`],
@@ -367,24 +367,24 @@ const NODES = {
     ],
   },
   x: {
-    parent: 'w', crumb: 'unexplained', title: R`The unexplained points`,
-    lead: R`Solutions on $W$ that lie on no plane, no copy of $V$ and no copy of $S$. No family of any kind is known through them, and they are the test case for Conjecture W.`,
-    viz: vizX, pts: s => s.c === 'X', kids: ['yc', 'y7'],
+    parent: 'w', crumb: '$X$', title: R`$X$: the unexplained points`,
+    lead: R`$X$ is the set of solutions on $W$ that lie on no plane, no copy of $V$ and no copy of $S$. No family of any kind is known through them, and they are the test case for Conjecture W.`,
+    viz: vizX, ptsWhat: 'the points of $X$', pts: s => s.c === 'X', kids: ['yc', 'y7'],
     facts: [
       ['C', R`$81$ of the $938$ solutions on $W$ up to $10^5$. Their count grows roughly like $B^{0.4}$.`],
       ['H', R`$W$ is of general type, so random points of $W$ should be finite in number. A count growing like $B^{0.4}$ means these points are not random: they should lie on subvarieties with many points.`],
-      ['J', R`Conjecture W predicts that they lie on finitely many curves, plus a finite set.`],
+      ['J', R`Conjecture W predicts that $X$ lies on finitely many curves, plus a finite set.`],
       ['C', R`They concentrate on the hyperplanes $x+y+Cz=u+v+Cw$: $11$ on $Y_7$ (about $1.6$ expected), $6$ on $Y_5$, $5$ on $Y_9$, $5$ on $Y_{15}$. Four points are counted twice, so $23$ of the $81$ are on these four surfaces and $58$ are not.`],
       ['C', R`What they are not: no hyperplane or quadric with small coefficients, no symmetric-function relation, no Delorme-type quartic, no twist of $V$ or $S$, no surface of degree $\le4$ invariant under the pencil’s stabiliser, and no such curve of degree $\le8$ through the eleven points of $Y_7$.`],
-      ['C', R`Searches of $Y_7$ to $10^6$ and of $Y_5,Y_9,Y_{15}$ to $3\cdot10^5$ found no new unexplained point: on those surfaces the count does not grow.`],
+      ['C', R`Searches of $Y_7$ to $10^6$ and of $Y_5,Y_9,Y_{15}$ to $3\cdot10^5$ found no new point of $X$: on those surfaces the count does not grow.`],
       ['O', R`Which curves? Curves of genus $\ge2$ in $T_7$ through several of the eleven, with Chabauty to finish? Why $C=7$?`],
     ],
   },
   yc: {
     parent: 'w', crumb: '$Y_C$', title: R`The pencil $Y_C$`,
     eq: R`H_C\colon x+y+Cz=u+v+Cw,\qquad Y_C=W\cap H_C=\Pi_1\cup\Pi_2\cup T_C`,
-    lead: R`A pencil of hyperplanes through two planes of trivial solutions. A solution lies on $Y_C$ when some rearrangement of it satisfies the linear equation with that $C$. Pick $C$ below; the points on $Y_C$ appear in the list.`,
-    viz: vizYC, pts: s => onY(s, S.C), kids: ['y7', 'phi', 'x'],
+    lead: R`A pencil of hyperplanes through two planes of trivial solutions. A solution lies on $Y_C$ when some rearrangement of it satisfies the linear equation with that $C$. Pick $C$ below; the census solutions on $Y_C$ are then listed in the Points tab on the right.`,
+    viz: vizYC, ptsWhat: () => 'solutions on $Y_{' + S.C + '}$', pts: s => onY(s, S.C), kids: ['y7', 'phi', 'x'],
     facts: [
       ['P', R`$H_C$ is the tangent hyperplane of $M_2$ at the trivial point $(1,1,C\mid1,1,C)$. $Y_C$ is a surface of degree $12$; $T_C$, of degree $10$, is the part off the two planes.`],
       ['P', R`$Y_1=S\cup(\text{six planes})$. For $C=2,3,5,7,9,15$ the residual surface $T_C$ is irreducible, and no copy of $V$ or $S$ lies in $H_C$ for $C\ne\pm1$.`],
@@ -399,14 +399,14 @@ const NODES = {
   },
   y7: {
     parent: 'yc', crumb: '$Y_7$', title: R`The surface $Y_7$`, eq: R`Y_7=W\cap\{x+y+7z=u+v+7w\}`,
-    lead: R`Eleven of the $81$ unexplained points lie on $Y_7$, where about $1.6$ would be expected. It was searched to height $10^6$.`,
-    viz: vizY7, pts: s => onY(s, 7), extra: true,
+    lead: R`Eleven of the $81$ points of $X$ (the unexplained points) lie on $Y_7$, where about $1.6$ would be expected. It was searched to height $10^6$.`,
+    viz: vizY7, ptsWhat: 'solutions on $Y_7$, to height $10^6$', pts: s => onY(s, 7), extra: true,
     facts: [
-      ['C', R`$33$ census points up to $10^5$: $22$ on copies of $V$ and $11$ unexplained, none on $S$.`],
-      ['C', R`A search to $10^6$ (four machines, $1.59\cdot10^{14}$ lines) found exactly $35$ points: the $33$ and two $V$-points of heights $100\,829$ and $385\,804$, both predicted by the Mordell–Weil computation. No twelfth unexplained point.`],
+      ['C', R`$33$ census points up to $10^5$: $22$ on copies of $V$ and $11$ in $X$, none on $S$.`],
+      ['C', R`A search to $10^6$ (four machines, $1.59\cdot10^{14}$ lines) found exactly $35$ points: the $33$ and two $V$-points of heights $100\,829$ and $385\,804$, both predicted by the Mordell–Weil computation. No twelfth point of $X$.`],
       ['C', R`The elliptic quintics on $Y_7$ are $850\mathrm k2$ (rank $1$) and a curve of conductor $2\,342\,490$ (rank $2$). $10$ of the $22$ $V$-points lie on them; $14$ lie only on components of genus $2$, $3$ or $5$ (two on both), all of height $\le12\,776$.`],
       ['P', R`Those components of genus $\ge2$ carry finitely many points (Faltings).`],
-      ['O', R`One genus-$6$ quintic of $T_7$ carries two of the eleven unexplained points. Its rational points are not determined; Chabauty needs the Jacobian’s rank to be below $6$.`],
+      ['O', R`One genus-$6$ quintic of $T_7$ carries two of the eleven points of $X$. Its rational points are not determined; Chabauty needs the Jacobian’s rank to be below $6$.`],
     ],
   },
 };
@@ -431,7 +431,7 @@ const GOTIP = {
   chp: 'Choudhry’s pencil of cubics and the ranks of the fibres carrying solutions',
   d7: 'the degree-$7$ curve on $S$: evaluate it at any $(m:n)$, and its $19$ census points',
   d6: 'the degree-$6$ curve on $S$: evaluate it at any $(m:n)$, and its $8$ census points',
-  x: 'the $81$ unexplained points: where they concentrate and what they are not',
+  x: 'the set $X$ of $81$ unexplained points: where they concentrate and what they are not',
   yc: 'the pencil $Y_C$: choose $C$ and see which solutions lie on $Y_C$',
   y7: 'the surface $Y_7$ and its $35$ known points',
 };
@@ -443,9 +443,9 @@ const TILE = {
   v: ['Bremner’s $V$', 726, 'Zariski dense (proved); $48$ copies.'],
   s: ['Choudhry’s $S$', 131, 'First powers equal too; $32$ copies.'],
   vs: ['$V\\cap S$', 0, 'Only trivial points (proved).'],
-  x: ['unexplained', 81, 'Predicted: finitely many curves plus a finite set.'],
+  x: ['$X$, the unexplained points', 81, 'Conjecture: finitely many curves plus a finite set.'],
   yc: ['the pencil $Y_C$', null, 'Hyperplanes $x+y+Cz=u+v+Cw$.'],
-  y7: ['$Y_7$', 35, '$11$ unexplained points; searched to $10^6$.'],
+  y7: ['$Y_7$', 35, '$11$ points of $X$; searched to $10^6$.'],
   brudno: ['the Brudno pencil', null, 'Rank $3$; twelve sections of degree $\\le12$.'],
   quartic: ['Brudno’s quartic', 219, 'The most productive curve on $V$.'],
   e1: ['the curve $E_1$', null, '$480\\mathrm f4$, the 1970/1974 family.'],
@@ -462,8 +462,10 @@ const TILE = {
 const pic = $('pic'), pane = $('pane'), crumbs = $('crumbs');
 let waffles = [];          // live dot plots, re-laid out on resize
 
+const BACK = [];          // views visited in this session, for the Back button
 function go(node, opts) {
   if (!NODES[node]) node = 'm6';
+  if (!(opts && opts.back) && (node !== S.node || S.node === 'yc')) { BACK.push({ node: S.node, C: S.C }); if (BACK.length > 200) BACK.shift(); }
   S.node = node;
   if (!opts || !opts.keepSel) { /* keep selection across views: it is the reader's thread */ }
   writeHash(); render();
@@ -483,6 +485,11 @@ function readHash() {
     if (/^p(\d+|Y\d)$/.test(p)) { const v = p.slice(1); S.sel = /^\d+$/.test(v) ? +v : v; }
   }
 }
+function goBack() {
+  hideTip();
+  while (BACK.length) { const b = BACK.pop(); if (b.node !== S.node || b.C !== S.C) { S.C = b.C; go(b.node, { back: true }); return; } }
+  if (NODES[S.node].parent) go(NODES[S.node].parent, { back: true });
+}
 function trail(node) { const t = []; for (let n = node; n; n = NODES[n].parent) t.unshift(n); return t; }
 
 function render() {
@@ -491,6 +498,8 @@ function render() {
   crumbs.innerHTML = trail(S.node).map((k, j, a) => (j ? '<span class="crumb-sep">›</span>' : '') +
     '<button type="button" class="crumb' + (k === S.node ? ' cur' : '') + '" data-go="' + k + '"' + (k === S.node ? ' aria-current="page"' : '') + '>' + T(NODES[k].crumb) + '</button>').join('');
   $('mapBtn').disabled = S.node === 'm6';
+  $('backBtn').disabled = S.node === 'm6' && !BACK.length;
+  { const pb = BACK.slice().reverse().find(b => b.node !== S.node || b.C !== S.C), pv = pb ? pb.node : NODES[S.node].parent; $('backBtn').dataset.tip = pv ? 'Back to ' + GOTIP[pv] : ''; }
   // picture
   waffles = [];
   let h = '<div class="ph"><h1>' + T(N.title) + '</h1>';
@@ -533,7 +542,9 @@ function renderPane() {
   } else {
     const pts = nodePoints(N);
     if (!pts) { pane.innerHTML = h + '<p class="note">' + T(S.node === 'planes' ? 'The points of the planes are the trivial solutions, which the census leaves out.' : 'This view has no list of its own. The census points are listed in the views of the surfaces that carry them.') + '</p>'; return; }
-    h += '<div class="pl-ctl"><input class="am-input" id="plq" type="search" placeholder="filter: a number, or #49" value="' + esc(S.q) + '" aria-label="Filter the points"></div><div id="plbody"></div>';
+    const what = typeof N.ptsWhat === 'function' ? N.ptsWhat() : N.ptsWhat;
+    h += '<div class="pl-what"><span class="am-label">Listing</span><span>' + T(what) + ': <b>' + pts.length + '</b></span>' + (S.node === 'yc' ? '<span class="note">' + T('Change $C$ on the left.') + '</span>' : '') + '</div>';
+    h += '<div class="pl-ctl"><input class="am-input" id="plq" type="search" placeholder="search within these: a term, or #49" value="' + esc(S.q) + '" aria-label="Search within these solutions"></div><div id="plbody"></div>';
     pane.innerHTML = h;
     fillList(pts);
     $('plq').addEventListener('input', e => { S.q = e.target.value.trim(); fillList(pts); });
@@ -605,6 +616,14 @@ function layoutWaffles() {
     });
     w.el.innerHTML = s + '</svg>';
   }
+  layoutBand();
+}
+function layoutBand() {
+  const g = document.querySelector('.map .w-grid'), band = g && g.querySelector('.ycband');
+  if (!band) return;
+  const rows = [];
+  g.querySelectorAll('.yclane').forEach(l => { const t = l.offsetTop + l.offsetParent.offsetTop, hgt = l.offsetHeight; if (!rows.some(r => Math.abs(r[0] - t) < 3)) rows.push([t, hgt]); });
+  band.innerHTML = rows.map(r => '<i style="top:' + r[0] + 'px;height:' + r[1] + 'px"></i>').join('');
 }
 let roT = 0;
 new ResizeObserver(() => { cancelAnimationFrame(roT); roT = requestAnimationFrame(layoutWaffles); }).observe(pic);
@@ -628,7 +647,7 @@ function barChart(el, o) {
       const v = sr.vals[i]; if (!v) return;
       const y0 = ys(acc), y1 = ys(acc + v); acc += v;
       const hl = o.hl === i || o.hl == null;
-      s += '<rect x="' + x + '" y="' + y1 + '" width="' + bw + '" height="' + Math.max(0.5, y0 - y1) + '" fill="' + (sr.colorAt ? sr.colorAt(i) : sr.color) + '" opacity="' + (hl ? 1 : .55) + '"><title>' + esc(sr.name) + ': ' + v + '</title></rect>';
+      s += '<rect x="' + x + '" y="' + y1 + '" width="' + bw + '" height="' + Math.max(0.5, y0 - y1) + '" fill="' + (sr.colorAt ? sr.colorAt(i) : sr.color) + '" opacity="' + (hl ? 1 : .55) + '">/>';
     });
     if (o.labelTop) s += '<text x="' + (x + bw / 2) + '" y="' + (ys(tot[i]) - 4) + '" text-anchor="middle">' + (tot[i] || '') + '</text>';
     s += '<text x="' + (x + bw / 2) + '" y="' + (H - mb + 13) + '" text-anchor="middle"' + (o.hl === i ? ' style="fill:#1E1810;font-weight:500"' : '') + '>' + c + '</text></g>';
@@ -672,7 +691,7 @@ function fmtTick(v) { if (v >= 1000) { const e = Math.log10(v); if (Math.abs(e -
 function cum(filter, Bs) { const hs = SOLS.filter(filter).map(s => s.h).sort((a, b) => a - b); return Bs.map(B => { let lo = 0, hi = hs.length; while (lo < hi) { const md = (lo + hi) >> 1; if (hs[md] <= B) lo = md + 1; else hi = md; } return [B, lo]; }); }
 const LOGB = Array.from({ length: 41 }, (_, k) => Math.round(Math.pow(10, 2 + 3 * k / 40)));
 function growth(el, keys, refs) {
-  const defs = { V: ['V', COLOR.V, s => s.c === 'V'], q: ['quartic', COLOR.V, s => !!s.q, 1], S: ['S', COLOR.S, s => s.c === 'S'], X: ['unexplained', COLOR.X, s => s.c === 'X'], O: ['off M₂', COLOR.O, s => s.c === 'O'], all: ['all', '#1E1810', () => true] };
+  const defs = { V: ['V', COLOR.V, s => s.c === 'V'], q: ['quartic', COLOR.V, s => !!s.q, 1], S: ['S', COLOR.S, s => s.c === 'S'], X: ['X', COLOR.X, s => s.c === 'X'], O: ['off M₂', COLOR.O, s => s.c === 'O'], all: ['all', '#1E1810', () => true] };
   const series = keys.map(k => { const d = defs[k]; return { name: d[0], color: d[1], dash: d[3], pts: cum(d[2], LOGB).filter(p => p[1] > 0) }; });
   // spread end labels apart
   const ends = series.map((s, k) => [Math.log10(s.pts[s.pts.length - 1][1]), k]).sort((a, b) => b[0] - a[0]);
@@ -686,22 +705,27 @@ function vizMap(el) {
   const cnt = f => SOLS.filter(s => f(s) && vis(s)).length;
   const HL = { none: null, q: s => !!s.q, d7: s => !!s.d7, y7: s => onY(s, 7) };
   const hl = HL[S.hl];
-  const rg = (cls, node, title, n, sub, pill, dots) => '<div class="rg ' + cls + '">' +
-    '<div class="rg-h whead" data-go="' + node + '" tabindex="0" role="button"><span class="rg-t">' + T(title) + '</span>' + (n != null ? '<span class="rg-n">' + n + '</span>' : '') + '<span class="open">open ›</span></div>' +
-    (sub ? '<div class="rg-sub">' + T(sub) + '</div>' : '') + (dots ? '<div class="dotsbox" data-w="' + dots + '"></div>' : '') +
-    (pill ? '<div class="rg-pill">' + badge(pill[0]) + '<span>' + T(pill[1]) + '</span></div>' : '') + '</div>';
-  let h = '<div class="map"><div class="fr"><div class="rg-h" style="margin-bottom:8px"><span class="rg-t">' + T('$M_6$, a sextic fourfold in $\\mathbb P^5$') + '</span><span class="rg-n">' + cnt(() => true) + '</span><span class="rg-sub">' + T('solutions with terms $\\le B$') + '</span></div>';
+  const STW = { P: 'Proved', C: 'Computed', J: 'Conjecture', H: 'Heuristic', O: 'Open' };
+  const claim = (k, text) => '<div class="claim cl-' + k + '">' + badge(k) + '<span>' + T(text) + '</span></div>';
+  const y7 = c => cnt(s => s.c === c && onY(s, 7));
+  // a region: big letter label L, then its name, count, a sub-line, the status claim, the dots and the Y_C lane
+  const rg = (cls, node, L, title, n, sub, pill, dots, lane) => '<div class="rg ' + cls + '">' +
+    '<div class="rg-h whead" data-go="' + node + '" tabindex="0" role="button">' + (L ? '<span class="rg-L">' + m(L) + '</span>' : '') + '<span class="rg-t">' + T(title) + '</span>' + (n != null ? '<span class="rg-n">' + n + '</span>' : '') + '<span class="open">open ›</span></div>' +
+    (sub ? '<div class="rg-sub">' + T(sub) + '</div>' : '') + (pill ? claim(pill[0], pill[1]) : '') + (dots ? '<div class="dotsbox" data-w="' + dots + '"></div>' : '') +
+    (lane ? '<div class="yclane" data-yc="7" tabindex="0" role="button">' + lane + '</div>' : '') + '</div>';
+  const lane = (c, first) => (first ? '<span class="yc-L">' + m('Y_C') + '</span><span class="ycf">a pencil of surfaces in ' + m('W') + ', crossing ' + m('V') + ', ' + m('S') + ' and ' + m('X') + '</span>' : '') +
+    '<span class="yc-n">' + T('on $Y_7$: ') + '<b data-y7="' + c + '">' + y7(c) + '</b></span>';
+  let h = '<div class="map"><div class="fr"><div class="rg-h" style="margin-bottom:8px"><span class="rg-L">' + m('M_6') + '</span><span class="rg-t">' + T('a sextic fourfold in $\\mathbb P^5$') + '</span><span class="rg-n">' + cnt(() => true) + '</span><span class="rg-sub">' + T('solutions with terms $\\le B$') + '</span></div>';
   h += '<div class="map-top">';
-  h += '<div class="map-off">' + rg('dashed c-o', 'off', 'off $M_2$', cnt(s => s.c === 'O'), 'no family known', ['H', 'infinitely many (circle method)'], 'O') + '</div>';
-  h += '<div class="fr inner map-w"><div class="rg-h whead" data-go="w" tabindex="0" role="button"><span class="rg-t">' + T('$W=M_6\\cap M_2$') + '</span><span class="rg-n">' + cnt(s => s.c !== 'O') + '</span><span class="open">open ›</span></div>' +
+  h += '<div class="map-off">' + rg('dashed c-o', 'off', null, 'off $M_2$', cnt(s => s.c === 'O'), 'no family known', ['H', 'infinitely many (circle method)'], 'O') + '</div>';
+  h += '<div class="fr inner map-w"><div class="rg-h whead" data-go="w" tabindex="0" role="button"><span class="rg-L">' + m('W') + '</span><span class="rg-t">' + T('$=M_6\\cap M_2$') + '</span><span class="rg-n">' + cnt(s => s.c !== 'O') + '</span><span class="open">open ›</span></div>' +
     '<div class="rg-sub">' + T('threefold of general type with $710$ nodes, on the quadric ') + '<span class="wlink" data-go="m2">' + T('$M_2\\colon\\sum x_i^2=\\sum u_i^2$') + '</span></div>';
   h += '<div class="w-grid">';
-  h += rg('solid c-v v', 'v', 'Bremner’s K3 surface $V$', cnt(s => s.c === 'V'), '$48$ copies in $W$; degree $8$, three quadrics', ['P', '$V(\\mathbb Q)$ is Zariski dense'], 'V');
-  h += rg('solid c-s', 's', 'Choudhry’s K3 surface $S$', cnt(s => s.c === 'S'), '$32$ copies; first powers equal too', ['P', 'infinitely many rational curves'], 'S');
-  h += rg('dashed c-x', 'x', 'unexplained', cnt(s => s.c === 'X'), 'on no plane, no $V$, no $S$', ['J', 'finitely many curves plus a finite set'], 'X');
-  h += '</div><div class="w-foot">';
+  h += rg('solid c-v v', 'v', 'V', 'Bremner’s K3 surface', cnt(s => s.c === 'V'), '$48$ copies in $W$; degree $8$, three quadrics', ['P', '$V(\\mathbb Q)$ is Zariski dense'], 'V', lane('V', true));
+  h += rg('solid c-s', 's', 'S', 'Choudhry’s K3 surface', cnt(s => s.c === 'S'), '$32$ copies; first powers equal too', ['P', '$S$ carries infinitely many rational curves'], 'S', lane('S'));
+  h += rg('dashed c-x', 'x', 'X', 'the unexplained points', cnt(s => s.c === 'X'), 'on no plane, no $V$, no $S$', ['J', '$X$ lies on finitely many curves, plus a finite set'], 'X', lane('X'));
+  h += '<div class="ycband" aria-hidden="true"></div></div><div class="w-foot">';
   h += '<div class="rg vs" data-go="vs" tabindex="0" role="button"><div class="rg-pill" style="margin:0">' + badge('P') + '<span>' + T('$V\\cap S$: trivial points only, for all $48\\times32$ pairs of copies') + '</span><span class="open">open ›</span></div></div>';
-  h += '<div class="rg yc" data-go="yc" tabindex="0" role="button"><div class="rg-pill" style="margin:0"><span class="rg-t" style="font-size:15px;color:var(--c-yc)">' + T('the pencil $Y_C=W\\cap\\{x+y+Cz=u+v+Cw\\}$') + '</span><span>' + T('cuts across $V$, $S$ and the unexplained points; $11$ unexplained on $Y_7$ where $1.6$ are expected') + '</span><span class="open">open ›</span></div></div>';
   h += '<div class="rg planes" data-go="planes" tabindex="0" role="button"><div class="rg-pill" style="margin:0">' + badge('P') + '<span>' + T('$120$ planes ($48$ rational, $72$ over $\\mathbb Q(i)$): trivial solutions only, left out of the census') + '</span><span class="open">open ›</span></div></div>';
   h += '</div></div></div></div>';
   // controls
@@ -709,7 +733,7 @@ function vizMap(el) {
   h += '<div class="mctl"><div class="grp"><span class="am-label">Height</span><input type="range" id="bslider" min="2" max="5" step="0.05" value="' + bexp.toFixed(2) + '" aria-label="Height bound B"><span class="bval" id="bval">' + m('B=' + (bexp >= 4.999 ? '10^5' : num(Math.round(B)))) + '</span></div>';
   h += '<div class="grp"><span class="am-label">Show</span>' + [['none', 'everything'], ['q', 'Brudno’s quartic'], ['d7', 'the degree-$7$ curve'], ['y7', 'on $Y_7$']].map(([k, l]) => '<button type="button" class="chip" data-hl="' + k + '" aria-pressed="' + (S.hl === k) + '">' + T(l) + '</button>').join('') + '</div></div>';
   h += '<p class="cap">' + T('In every box the dots run in order of solution number, left to right and row by row: #1 is the solution with the smallest common sum of sixth powers. Hover over a dot to see which solution it is.') + '</p>';
-  h += '<div class="charts2" style="margin-top:12px"><div><div class="sl">Growth with height</div><div class="chart" id="gch"></div></div><div><div class="sl">The $C=7$ spike</div><div class="chart" id="cch"></div><p class="cap" id="cchcap">' + T('Unexplained points having a rearrangement on $x+y+Cz=u+v+Cw$, by $|C|$. Click a bar to open $Y_C$.') + '</p></div></div>';
+  h += '<div class="charts2" style="margin-top:12px"><div><div class="sl">Growth with height</div><div class="chart" id="gch"></div></div><div><div class="sl">The $C=7$ spike</div><div class="chart" id="cch"></div><p class="cap" id="cchcap">' + T('Points of $X$ having a rearrangement on $x+y+Cz=u+v+Cw$, by $|C|$. Click a bar to open $Y_C$.') + '</p></div></div>';
   h += '</div>';
   el.innerHTML = h;
   el.querySelectorAll('.dotsbox').forEach(b => {
@@ -717,7 +741,7 @@ function vizMap(el) {
     let pts = SOLS.filter(s => s.c === c);
     waffle(b, pts, { pitch: c === 'O' ? 12 : 10, r: c === 'O' ? 3.8 : 3.3, ghost: s => !vis(s), dim: hl ? s => !hl(s) : null });
   });
-  $('cchcap').innerHTML = T('Unexplained points having a rearrangement on $x+y+Cz=u+v+Cw$, by $|C|$. Click a bar to open $Y_C$.');
+  $('cchcap').innerHTML = T('Points of $X$ having a rearrangement on $x+y+Cz=u+v+Cw$, by $|C|$. Click a bar to open $Y_C$.');
   el.querySelectorAll('.sl').forEach(e => { e.innerHTML = T(e.textContent); });
   growth($('gch'), ['V', 'q', 'S', 'X', 'O']);
   censusBars($('cch'), ['X'], 15, 7);
@@ -731,15 +755,16 @@ function updateMapCounts() {
   const ns = document.querySelectorAll('.map .rg-n');
   const vals = [cnt(() => true), cnt(s => s.c === 'O'), cnt(s => s.c !== 'O'), cnt(s => s.c === 'V'), cnt(s => s.c === 'S'), cnt(s => s.c === 'X')];
   ns.forEach((e, k) => { if (vals[k] != null) e.textContent = vals[k]; });
+  document.querySelectorAll('.map [data-y7]').forEach(e => { const c = e.dataset.y7; e.textContent = cnt(s => s.c === c && onY(s, 7)); });
   $('bval').innerHTML = m('B=' + (B >= 100000 ? '10^5' : num(B)));
 }
 function censusBars(el, classes, cmax, hl, onBar) {
   const cats = Array.from({ length: cmax + 1 }, (_, k) => k);
-  const names = { V: 'on V', S: 'on S', X: 'unexplained', O: 'off M₂' };
+  const names = { V: 'on V', S: 'on S', X: 'in X', O: 'off M₂' };
   const series = classes.map(c => ({ name: names[c], color: COLOR[c], vals: cats.map(C => SOLS.filter(s => s.c === c && s.C.indexOf(C) >= 0).length) }));
   if (classes.length === 1 && classes[0] === 'X') series[0].colorAt = i => i === hl ? '#35598F' : '#B79AAD';
   barChart(el, { cats, series, hl: classes.length === 1 ? null : hl, labelTop: classes.length === 1, xlab: '|C|', onBar: onBar || (i => { S.C = i; go('yc'); }),
-    barTip: i => series.map(sr => sr.name + ': ' + sr.vals[i]).join(', ') + ' with $|C|=' + i + '$. ' + (onBar ? 'Click to choose $C=' + i + '$; its points appear in the list.' : 'Click to open the pencil view at $C=' + i + '$.') });
+    barTip: i => '$|C|=' + i + '$: ' + series.map((sr, k) => sr.vals[i] + ' ' + { V: 'on $V$', S: 'on $S$', X: 'in $X$', O: 'off $M_2$' }[classes[k]]).join(', ') + '. ' + (onBar ? 'Click to set $C=' + i + '$: the census solutions on $Y_{' + i + '}$ are then listed in the Points tab on the right.' : 'Click to open the pencil $Y_C$ at $C=' + i + '$.') });
 }
 function vizM2(el) {
   const edges = [0, 1000, 3000, 10000, 30000, 100000];
@@ -763,10 +788,10 @@ function vizW(el) {
   el.innerHTML = '<div class="sl">The 938 solutions on W, by where they lie</div><div class="chart" id="wbar"></div><div class="sl">Growth with height</div><div class="chart" id="wg"></div><p class="cap" id="wcap"></p>';
   const tot = c('V') + c('S') + c('X');
   let s = '<svg viewBox="0 0 640 52">'; let x = 0;
-  [['V', 'on copies of V'], ['S', 'on copies of S'], ['X', 'unexplained']].forEach(([k, n]) => { const w = 640 * c(k) / tot; s += '<g class="bar click" data-go="' + CLASSNODE[k] + '"><rect x="' + x + '" y="0" width="' + (w - 2) + '" height="26" fill="' + COLOR[k] + '"/><text class="lbl" x="' + (x + 4) + '" y="44">' + n + ' ' + c(k) + '</text></g>'; x += w; });
+  [['V', 'on copies of V'], ['S', 'on copies of S'], ['X', 'X (unexplained)']].forEach(([k, n]) => { const w = 640 * c(k) / tot; s += '<g class="bar click" data-go="' + CLASSNODE[k] + '"><rect x="' + x + '" y="0" width="' + (w - 2) + '" height="26" fill="' + COLOR[k] + '"/><text class="lbl" x="' + (x + 4) + '" y="44">' + n + ' ' + c(k) + '</text></g>'; x += w; });
   $('wbar').innerHTML = s + '</svg>';
   growth($('wg'), ['V', 'S', 'X'], [{ name: 'B^0.4', color: COLOR.X, f: B => 81 * Math.pow(B / 1e5, .4) }]);
-  $('wcap').innerHTML = T('The dashed curve is $c\\,B^{0.4}$ through the unexplained count at $10^5$. On a threefold of general type random points would not grow at all.');
+  $('wcap').innerHTML = T('The dashed curve is $c\\,B^{0.4}$ through the count of $X$ at $10^5$. On a threefold of general type random points would not grow at all.');
 }
 function vizPlanes(el) {
   let s = '<svg viewBox="0 0 640 150" style="max-width:640px">';
@@ -919,7 +944,7 @@ function vizChp(el) {
   $('chcap').innerHTML = T('Each solution on $S$ (height $\\le30\\,000$) lies on several fibres, one for each way of pairing its terms. The bar marked ? counts fibres whose rank was not determined. Every fibre whose rank is known has positive rank, although the pencil as a whole has rank $0$.');
 }
 function vizX(el) {
-  el.innerHTML = '<div class="dotsbox" id="xd" style="max-width:560px"></div><p class="cap">' + T('The $81$ unexplained points, in order of solution number; blue: the $11$ on $Y_7$.') + '</p><div class="charts2"><div><div class="sl">By hyperplane</div><div class="chart" id="xc"></div><p class="cap">' + T('Points with a rearrangement on $x+y+Cz=u+v+Cw$, by $|C|$. Click a bar to open $Y_C$.') + '</p></div><div><div class="sl">Growth</div><div class="chart" id="xg"></div></div></div>';
+  el.innerHTML = '<div class="dotsbox" id="xd" style="max-width:560px"></div><p class="cap">' + T('The $81$ points of $X$, in order of solution number; blue: the $11$ on $Y_7$.') + '</p><div class="charts2"><div><div class="sl">By hyperplane</div><div class="chart" id="xc"></div><p class="cap">' + T('Points with a rearrangement on $x+y+Cz=u+v+Cw$, by $|C|$. Click a bar to open $Y_C$.') + '</p></div><div><div class="sl">Growth</div><div class="chart" id="xg"></div></div></div>';
   const v = SOLS.filter(s => s.c === 'X'), y = s => onY(s, 7);
   waffle($('xd'), v, { pitch: 13, r: 4.3, maxCols: 27, color: s => y(s) ? '#35598F' : COLOR.X });
   censusBars($('xc'), ['X'], 15, 7);
@@ -927,14 +952,14 @@ function vizX(el) {
 }
 function vizYC(el) {
   el.innerHTML = '<div class="ev-row" style="margin-bottom:6px"><span class="am-label">Choose</span><label for="cin">' + m('|C|=') + '</label><input class="am-input" id="cin" type="number" min="0" max="60" value="' + S.C + '" style="width:74px"><input type="range" id="crng" min="0" max="30" value="' + Math.min(30, S.C) + '" aria-label="C"><span id="csum" class="note"></span></div>' +
-    '<div class="sl">Census points on Y_C, by |C|</div><div class="chart" id="ycc"></div><p class="cap">' + T('Stacked: on $V$ (green), on $S$ (ochre), unexplained (plum). $C=1$ is $S$ itself; $C=3$ on $V$ is Brudno’s quartic ($3x+y+z=3u+v+w$) plus $8$ more. Click a bar to choose $C$.') + '</p>' +
+    '<div class="sl">Census points on Y_C, by |C|</div><div class="chart" id="ycc"></div><p class="cap">' + T('Stacked: on $V$ (green), on $S$ (ochre), in $X$ (plum). $C=1$ is $S$ itself; $C=3$ on $V$ is Brudno’s quartic ($3x+y+z=3u+v+w$) plus $8$ more. Click a bar to choose $C$.') + '</p>' +
     '<div class="sl">How H_C meets V</div><div class="tblwrap"><table class="tbl"><thead><tr><th>positions</th><th class="l">components</th><th>genus</th><th class="l">rational points of the main curve</th></tr></thead><tbody>' +
     '<tr><td>96</td><td class="l">smooth octic</td><td>5</td><td class="l">' + T(badge('P') + ' finitely many on the octic') + '</td></tr><tr><td>96</td><td class="l">conic + sextic</td><td>2</td><td class="l">' + T(badge('P') + ' finitely many on the sextic') + '</td></tr><tr><td>48</td><td class="l">line + septic</td><td>3</td><td class="l">' + T(badge('P') + ' finitely many on the septic') + '</td></tr><tr><td>48</td><td class="l">line + conic + quintic</td><td>1</td><td class="l">' + T(badge('P') + ' a fibre of $\\varphi$: rank $\\ge2$ for almost all $C$') + '</td></tr></tbody></table></div>';
   el.querySelectorAll('.sl').forEach(e => { e.innerHTML = T(e.textContent.replace('Y_C', '$Y_C$').replace('|C|', '$|C|$').replace('H_C', '$H_C$').replace(' V', ' $V$')); });
   const draw = () => {
     censusBars($('ycc'), ['V', 'S', 'X'], 30, S.C <= 30 ? S.C : null, i => setC(i));
     const on = SOLS.filter(s => onY(s, S.C)), c = k => on.filter(s => s.c === k).length;
-    $('csum').innerHTML = T('$' + on.length + '$ census points on $Y_{' + S.C + '}$: $' + c('V') + '$ on $V$, $' + c('S') + '$ on $S$, $' + c('X') + '$ unexplained.');
+    $('csum').innerHTML = T('$' + on.length + '$ census points on $Y_{' + S.C + '}$: $' + c('V') + '$ on $V$, $' + c('S') + '$ on $S$, $' + c('X') + '$ in $X$.');
   };
   const setC = c => { S.C = Math.max(0, Math.min(60, c | 0)); $('cin').value = S.C; $('crng').value = Math.min(30, S.C); draw(); writeHash(); renderPane(); };
   $('cin').addEventListener('input', e => { if (e.target.value !== '') setC(+e.target.value); });
@@ -943,7 +968,7 @@ function vizYC(el) {
 }
 function vizY7(el) {
   const pts = SOLS.filter(s => onY(s, 7)).concat(Y7X);
-  el.innerHTML = '<div class="dotsbox" id="y7d" style="max-width:520px"></div><p class="cap">' + T('All $35$ points of $Y_7$ up to height $10^6$, in order: $24$ on $V$ (green; the last two, ringed, are above $10^5$) and $11$ unexplained (plum).') + '</p>' +
+  el.innerHTML = '<div class="dotsbox" id="y7d" style="max-width:520px"></div><p class="cap">' + T('All $35$ points of $Y_7$ up to height $10^6$, in order: $24$ on $V$ (green; the last two, ringed, are above $10^5$) and $11$ in $X$ (plum).') + '</p>' +
     '<div class="sl">The two elliptic curves</div><div class="tblwrap"><table class="tbl"><thead><tr><th class="l">fibre of φ</th><th class="l">curve</th><th>rank</th></tr></thead><tbody><tr><td class="l">' + m('t=7') + '</td><td class="l">' + m('850\\mathrm k2') + '</td><td>1</td></tr><tr><td class="l">' + m('t=-7') + '</td><td class="l">' + T('conductor $2\\,342\\,490$') + '</td><td>2</td></tr></tbody></table></div>';
   el.querySelector('th.l').innerHTML = T('fibre of $\\varphi$');
   waffle($('y7d'), pts, { pitch: 16, r: 5.2 });
@@ -961,7 +986,7 @@ function tipText(el) {
     const head = (s.extra ? 'A point of $Y_7$ above $10^5$' : '<b>#' + s.i + '</b>') + ' &nbsp;' + solShort(s.t);
     return head + '<br>' + (S.sel === s.i ? 'Click to close its card.' : 'Click to show this solution in the side panel.');
   }
-  if (el.dataset.yc) return 'Open the pencil view at $C=' + el.dataset.yc + '$';
+  if (el.dataset.yc) return el.classList.contains('yclane') ? 'The surfaces $Y_C=W\\cap\\{x+y+Cz=u+v+Cw\\}$ cut across $V$, $S$ and $X$; the counts are for $C=7$, where $11$ points of $X$ lie although about $1.6$ would be expected. Click to open the pencil $Y_C$ at $C=7$.' : 'Open the pencil $Y_C$ at $C=' + el.dataset.yc + '$.';
   if (el.dataset.hl) return el.dataset.hl === 'none' ? 'Show all dots at full strength' : 'Dim every dot that is not ' + { q: 'on Brudno’s quartic', d7: 'on the degree-$7$ curve on $S$', y7: 'on $Y_7$' }[el.dataset.hl];
   if (el.dataset.go) {
     if (el.classList.contains('crumb')) return el.classList.contains('cur') ? '' : 'Go back to ' + GOTIP[el.dataset.go];
@@ -1003,11 +1028,13 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.rg[data-go],.whead')) { e.preventDefault(); go(e.target.dataset.go); }
-  if (e.key === 'Backspace' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && NODES[S.node].parent) { e.preventDefault(); go(NODES[S.node].parent); }
+  if (e.key === 'Enter' && e.target.matches('.yclane')) { e.preventDefault(); S.C = 7; go('yc'); }
+  if (e.key === 'Backspace' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && !$('backBtn').disabled) { e.preventDefault(); goBack(); }
 });
 $('tabF').addEventListener('click', () => setTab('F'));
 $('tabP').addEventListener('click', () => setTab('P'));
 $('mapBtn').addEventListener('click', () => go('m6'));
+$('backBtn').addEventListener('click', goBack);
 window.addEventListener('katex-ready', render);
 window.addEventListener('hashchange', () => { readHash(); render(); });
 readHash();
