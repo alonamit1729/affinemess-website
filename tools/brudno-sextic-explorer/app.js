@@ -652,7 +652,7 @@ function barChart(el, o) {
       const v = sr.vals[i]; if (!v) return;
       const y0 = ys(acc), y1 = ys(acc + v); acc += v;
       const hl = o.hl === i || o.hl == null;
-      s += '<rect x="' + x + '" y="' + y1 + '" width="' + bw + '" height="' + Math.max(0.5, y0 - y1) + '" fill="' + (sr.colorAt ? sr.colorAt(i) : sr.color) + '" opacity="' + (hl ? 1 : .55) + '">/>';
+      s += '<rect x="' + x + '" y="' + y1 + '" width="' + bw + '" height="' + Math.max(0.5, y0 - y1) + '" fill="' + (sr.colorAt ? sr.colorAt(i) : sr.color) + '" opacity="' + (hl ? 1 : .55) + '"/>';
     });
     if (o.labelTop) s += '<text x="' + (x + bw / 2) + '" y="' + (ys(tot[i]) - 4) + '" text-anchor="middle">' + (tot[i] || '') + '</text>';
     s += '<text x="' + (x + bw / 2) + '" y="' + (H - mb + 13) + '" text-anchor="middle"' + (o.hl === i ? ' style="fill:#1E1810;font-weight:500"' : '') + '>' + c + '</text></g>';
@@ -956,7 +956,7 @@ function vizX(el) {
 }
 function vizYC(el) {
   el.innerHTML = '<div class="ev-row" style="margin-bottom:6px"><span class="am-label">Choose</span><label for="cin">' + m('|C|=') + '</label><input class="am-input" id="cin" type="number" min="0" max="60" value="' + S.C + '" style="width:74px"><input type="range" id="crng" min="0" max="30" value="' + Math.min(30, S.C) + '" aria-label="C"><span id="csum" class="note"></span></div>' +
-    '<div class="sl">Census points on Y_C, by |C|</div><div class="chart" id="ycc"></div><p class="cap">' + T('Stacked: on $V$ (green), on $S$ (ochre), in $X$ (plum). $C=1$ is $S$ itself; $C=3$ on $V$ is Brudno’s quartic ($3x+y+z=3u+v+w$) plus $8$ more. Click a bar to choose $C$.') + '</p>' +
+    '<div class="sl">Census points on Y_C, by |C|</div><div class="chart" id="ycc"></div><p class="cap">' + T('Stacked: on $V$ (green), on $S$ (ochre), in $X$ (plum). $C=1$ is $S$ itself; on $V$, $C=3$ gives Brudno’s quartic, which lies on $3x+y+z=3u+v+w$, plus $8$ more points. Click a bar to choose $C$.') + '</p>' +
     '<div class="sl">How H_C meets V</div><div class="tblwrap"><table class="tbl"><thead><tr><th>positions</th><th class="l">components</th><th>genus</th><th class="l">rational points of the main curve</th></tr></thead><tbody>' +
     '<tr><td>96</td><td class="l">smooth octic</td><td>5</td><td class="l">' + T(badge('P') + ' finitely many on the octic') + '</td></tr><tr><td>96</td><td class="l">conic + sextic</td><td>2</td><td class="l">' + T(badge('P') + ' finitely many on the sextic') + '</td></tr><tr><td>48</td><td class="l">line + septic</td><td>3</td><td class="l">' + T(badge('P') + ' finitely many on the septic') + '</td></tr><tr><td>48</td><td class="l">line + conic + quintic</td><td>1</td><td class="l">' + T(badge('P') + ' a fibre of $\\varphi$: rank $\\ge2$ for almost all $C$') + '</td></tr></tbody></table></div>';
   el.querySelectorAll('.sl').forEach(e => { e.innerHTML = T(e.textContent.replace('Y_C', '$Y_C$').replace('|C|', '$|C|$').replace('H_C', '$H_C$').replace(' V', ' $V$')); });
