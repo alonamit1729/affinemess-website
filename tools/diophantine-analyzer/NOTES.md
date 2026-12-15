@@ -1378,6 +1378,45 @@ Results from the Analyzer's own table of Mordell curves are "Proven" by the Anal
 with Bennett–Ghadermarzi as "also checked against"; the curve database stays cited. "Submit a solution (or a
 comment)" is on every result, exponential ones included (those are checked with `xVerify` and kept for the visit).
 `setHtml` re-renders a pane without closing the folds the visitor opened.
+## The status label (2026-12-15, Alon: "Settled" only for a complete description of all solutions)
+
+Alon's report: $x^3 + y^3 + z^3 = 1$ said "Settled", though only families are known. The old label had three words in
+use (Settled, Partial, Open) and gave Settled to every proof of "infinitely many". Now the label is a head word and a
+phrase (`GRADES`, `gradeOf`, `headHtml` in `src/app.js`); `verdict()` adds `v.g` and `v.open`, and `__dio.state()`
+returns them as `g` and `open`:
+
+| `g` | Label |
+|---|---|
+| `none` | Settled: no solutions, proven |
+| `list` | Settled: complete list of solutions, proven |
+| `general` | Settled: general solution giving every solution, proven |
+| `fin0` | Partial: finitely many solutions, proven; none found |
+| `finsome` | Partial: finitely many solutions, proven; some found, list not proven complete |
+| `inf` | Partial: infinitely many solutions, proven; no description of all of them |
+| `inf0` | Partial: infinitely many solutions, proven; none found yet |
+| `unk0` | Unknown: no solutions found; not known whether any exist |
+| `unksome` | Unknown: some solutions found; not known whether there are others, or infinitely many |
+
+- **Open problem** replaces the head word Unknown (`v.open`) only when the catalog of known results records the
+  question as open (a note with `status: 'open'`: three cubes for 114, Brocard). "Unknown" is not "open": most
+  equations the Analyzer cannot finish are only beyond what it did.
+- `v.b` is unchanged: it is the class of the claim that was proven (`complete` still covers "infinitely many, proven"),
+  and the benchmark scores it as before. The grade is what the visitor reads. Tests about the label read `g`.
+- An infinite answer is `general` when `C.param` is a general solution (not `familyOnly`), or the sentence says "the
+  general solution is below", or it describes every solution in words (`EXACT_RE`: "exactly the multiples", "all of
+  the form", "every solution is"); otherwise `inf`. So **a new solver that describes every solution must set
+  `C.param` without `familyOnly`, or use one of those sentences**; a family that is not everything sets `familyOnly`.
+  An elliptic curve of positive rank over $\mathbb{Q}$ is `general` when proven generators are shown, `inf` when only
+  the rank is known (congruent numbers, "a point of infinite order").
+- A verdict with basis `conditional` (BSD, GRH) is graded by what is proven without the hypothesis: Unknown or Partial.
+- `inf0` is only for a sentence that says "none was found" (Hasse–Minkowski existence); a solution too large to list
+  (Bremner–Macleod, the cattle problem) counts as found.
+- The label carries the status and the sentence only the specifics, so `headHtml` drops from the sentence what the
+  label says ("Complete:", "completeness not established", "not all solutions", a bare "No solutions."). `v.t` itself
+  is unchanged (tests and proof cards read it).
+- `inf` answers get a "Not known" row: a description of all the solutions.
+- Test: `node tests/status_label_test.js`. A run of all 933 benchmark cases (2026-12-15) gave Settled 674
+  (list 368, none 205, general 101), Partial 205 (inf 197, finsome 6, fin0 2), Unknown 49, Open problem 3.
 ## A polynomial equal to a product of prime powers: coprime factors (2026-12-10, Alon: x(x+1) = 2^a)
 
 Alon's case: $x(x+1) = 2^a$ was only searched (two solutions, "completeness not established"). The general method is

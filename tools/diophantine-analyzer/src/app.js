@@ -3909,7 +3909,8 @@ function congruentCard() {
 }
 
 /* ---------------- verdict ---------------- */
-function verdict() { let v = verdict1(); const C0 = S.res && S.res.complete;
+function verdict() { const v = verdictA(); if (v) Object.assign(v, gradeOf(v)); return v; }
+function verdictA() { let v = verdict1(); const C0 = S.res && S.res.complete;
   if (v && S.nf && S.nf.state === 'conflict') v = { b: 'partial', t: 'Two of the Analyzer\'s methods disagree about this equation, so no complete list is claimed.', cert: '', basis: 'searched' };
   if (v && !v.basis && C0 && C0.final && C0.basis && ['none', 'complete'].includes(v.b)) { v.basis = C0.basis; if (!v.relies) v.relies = C0.relies; } // a solver that rests on a cited theorem says so
   if (v && !v.basis) v.basis = basisOf(v);
@@ -3947,7 +3948,7 @@ function basisLabel(v) {
   if (!v || !v.basis) return '';
   if (v.basis === 'verified') return 'proven by the Analyzer' + (v.basisHow ? ' (' + v.basisHow + ')' : '');
   if (v.basis === 'searched') return 'not proven: searched up to a bound';
-  if (v.basis === 'conditional') return 'conditional on BSD';
+  if (v.basis === 'conditional') return /GRH/.test((v.relies || []).join(' ')) ? 'conditional on GRH' : 'conditional on BSD';
   return ['none', 'complete', 'finite', 'infinite'].includes(v.b) ? 'proven, relies on cited results' : 'status from a cited source';
 }
 function basisOf(v) {
@@ -3955,6 +3956,40 @@ function basisOf(v) {
   if (v.b === 'open') return 'cited';
   if (v.b === 'none' || v.b === 'complete' || v.b === 'finite' || v.b === 'infinite') { const C = S.res && S.res.complete; return C && (C.final || C.verdict === 'infinite') && /curve database/.test(C.src || '') ? 'cited' : 'verified'; }
   return '';
+}
+/* The status shown in the Answer box (Alon, 2026-12-15): a head word and a phrase saying exactly what is known.
+   "Settled" only for a complete description of every solution, with proof. "Partial" when the number of solutions is
+   proven (finitely or infinitely many) but they are not all described. "Unknown" when nothing is proven about the rest;
+   "Open problem" replaces Unknown only when the literature records the question as open. A result that depends on an
+   unproven hypothesis (BSD, GRH) is graded by what is proven without it. v.b stays the class of the claim. */
+const GRADES = {
+  none: ['settled', 'Settled', 'no solutions, proven'],
+  list: ['settled', 'Settled', 'complete list of solutions, proven'],
+  general: ['settled', 'Settled', 'general solution giving every solution, proven'],
+  fin0: ['partial', 'Partial', 'finitely many solutions, proven; none found'],
+  finsome: ['partial', 'Partial', 'finitely many solutions, proven; some found, list not proven complete'],
+  inf: ['partial', 'Partial', 'infinitely many solutions, proven; no description of all of them'],
+  inf0: ['partial', 'Partial', 'infinitely many solutions, proven; none found yet'],
+  unk0: ['open', 'Unknown', 'no solutions found; not known whether any exist'],
+  unksome: ['open', 'Unknown', 'some solutions found; not known whether there are others, or infinitely many'],
+};
+// an answer with infinitely many solutions: 'general' (a general solution gives every one), 'exact' (described exactly in words), 'some' (families only), '' (not infinite)
+const EXACT_RE = /all of them are|every solution is|exactly the multiples|, all of the form /i; // sentences that describe every solution in words
+function infKind(v) {
+  const X = !!S.X, C = S.res && S.res.complete;
+  if (!(/^Infinitely many/.test(v.t || '') || v.b === 'infinite' || (C && C.verdict === 'infinite'))) return '';
+  if ((C && C.param && !C.familyOnly) || (X && S.X.cat && S.X.cat.settles) || /the general solution is below/.test(v.t || '')) return 'general';
+  return EXACT_RE.test(v.t || '') ? 'exact' : 'some';
+}
+function gradeOf(v) {
+  if (!v || !v.b) return { g: '', open: false };
+  const X = !!S.X, r = S.res || {}, n = (X ? expoSolutions() : allSolutions()).length, proven = v.basis !== 'conditional';
+  let g;
+  if (proven && v.b === 'none') g = 'none';
+  else if (proven && (v.b === 'complete' || v.b === 'infinite')) { const k = infKind(v); g = !k ? 'list' : k === 'some' ? (!n && /none was found/.test(v.t || '') ? 'inf0' : 'inf') : 'general'; } // a solution too large to list is still a solution found
+  else { const fin = v.b === 'finite' || /^(Finitely many|Exactly \d+ rational solution)/.test(v.t || '') || (!X && S.cls && S.cls.fam.some(f => f.status === 'finite')); g = fin ? (n ? 'finsome' : 'fin0') : n ? 'unksome' : 'unk0'; }
+  const notes = X ? (S.X.notes || []) : ((r.known && r.known.notes) || []);
+  return { g, open: v.b === 'open' || ((g === 'unk0' || g === 'unksome') && notes.some(x => x.status === 'open')) };
 }
 const BASIS_LABEL = { verified: GLOSSARY['basis-verified'].tag, cited: GLOSSARY['basis-cited'].tag, searched: GLOSSARY['basis-searched'].tag, conditional: GLOSSARY['basis-conditional'].tag };
 function verdict1() { // a variable that occurs only in a denominator: only solvers that account for it may claim completeness
@@ -4158,7 +4193,7 @@ function linkOffer() { // a link that reopens this problem; built from the analy
   const u = shareUrl(S.ran), where = IN_CLAUDE ? 'the Analyzer in Claude' : 'the Analyzer on affinemess.com';
   return offer({ x: 'link', title: 'Copy a link to this answer', get: `A web address that opens ${where} with this problem filled in (the equations, the domain and the constraints) and analyzes it again, so whoever opens it sees this answer.`,
     why: 'To share the answer, cite it, or come back to it.',
-    body: u ? `<div class="btns"><button class="am-btn" id="copyLink">Copy link</button></div><p class="note sharelink" id="shareLink">${esc(u)}</p>`
+    body: u ? `<div class="btns"><button class="am-btn" id="copyLink">Copy link</button></div><p class="note sharelink" id="shareLink" data-raw-ok>${esc(u)}</p>`
       : '<p class="note">This problem is too long to fit in a web address, so there is no link for it. The proof card above records it in full.</p>' });
 }
 document.addEventListener('click', e => {
@@ -4193,12 +4228,13 @@ function problemHtml(o) { // o: { dom, eqTex, unknowns, domain, cons, kind }
     <ul class="readas"><li><b>Unknowns</b>${o.unknowns}</li><li><b>Domain</b>${o.domain}</li><li><b>Constraints</b>${o.cons}</li><li><b>Kind</b>${o.kind}</li>${o.as ? `<li class="analyzedas"><b>Analyzed as</b>${o.as}</li>` : ''}</ul>`;
 }
 const stripP = h => String(h).replace(/^<p>|<\/p>$/g, '');
-function headHtml(v) { // the status and the one-sentence answer
+function headHtml(v) { // the status (head word and phrase) and the one-sentence answer; the sentence keeps only what the status does not say
   if (!v) return '';
-  const cls = v.b === 'partial' || v.b === 'finite' ? 'partial' : v.b === 'open' ? 'open' : v.b ? 'settled' : '';
-  const label = { complete: 'Settled', none: 'Settled', partial: 'Partial', open: 'Open', finite: 'Finitely many', infinite: 'Infinitely many' }[v.b] || '';
-  const t = String(v.t || '').replace(/^Complete: (.)/, (m, c) => c.toUpperCase());
-  return `${label ? `<span class="status ${cls}">${label}</span>` : ''}<span class="say vline">${richInline(t)}</span>${v.domainNote ? `<div class="note domnote"><b>Domain.</b> ${stripP(rich(v.domainNote))}</div>` : ''}`;
+  const G = GRADES[v.g];
+  let t = String(v.t || '').replace(/^Complete: (.)/, (m, c) => c.toUpperCase());
+  if (G) t = t.replace(/^No solutions found; completeness not established\.$/, '').replace(/; completeness not established\.$/, '.').replace(/^Open problem: no solution is known\.$/, '').replace(/^No solutions\.$/, '')
+    .replace(/; not all solutions\)/, ')').replace(/ \(not all solutions\)/, '').replace(/; the general solution is below\.$/, '.');
+  return `${G ? `<span class="status ${v.open ? 'open' : G[0]}" data-grade="${v.g}"${v.open ? ' data-open="1"' : ''}><b>${v.open ? 'Open problem' : G[1]}</b><span class="ph">${G[2]}</span></span>` : ''}<span class="say vline">${richInline(t)}</span>${v.domainNote ? `<div class="note domnote"><b>Domain.</b> ${stripP(rich(v.domainNote))}</div>` : ''}`;
 }
 const BG_ALSO = `Also checked against the independent table of <a href="${'https://arxiv.org/abs/1311.7077'}" target="_blank" rel="noopener">Bennett and Ghadermarzi (2015)</a>.`;
 /* "What this rests on": one claim per row. tag: proven (by the Analyzer's own computation, its Sage tables included),
@@ -4217,12 +4253,13 @@ function restsRows(v) {
   const fin = !X && S.cls && S.cls.fam.find(f => f.status === 'finite');
   if (settledB(v.b)) {
     const inf = /^Infinitely many/.test(v.t || '') || v.b === 'infinite' || (C && C.verdict === 'infinite');
-    const gen = (C && C.param && !C.familyOnly) || (X && S.X.cat && S.X.cat.settles);
-    const claim = v.b === 'none' ? 'There are no solutions.' : inf ? (gen ? 'The general solution above gives every solution.' : /all of them are|every solution is/i.test(v.t || '') ? 'The solutions are exactly the ones described above.' : 'There are infinitely many solutions.') : n ? 'There are no other solutions.' : stripP(rich(v.t));
+    const gen = infKind(v) === 'general';
+    const claim = v.b === 'none' ? 'There are no solutions.' : inf ? (gen ? 'The general solution above gives every solution.' : EXACT_RE.test(v.t || '') ? 'The solutions are exactly the ones described above.' : 'There are infinitely many solutions.') : n ? 'There are no other solutions.' : stripP(rich(v.t));
     const hasArg = !!(v.cert || (C && C.cert));
     if (v.basis === 'cited') rows.push(['cited', 'Proven, cited', claim, `Relies on ${relies || 'a cited result'}.${hasArg ? ' The argument is under How it was obtained.' : ''}`, 'basis-cited']);
-    else if (v.basis === 'conditional') rows.push(['conditional', 'Conditional', claim, `This follows from the Birch–Swinnerton-Dyer conjecture; it is not proven.${relies ? ' Relies on ' + relies + '.' : ''}`, 'basis-conditional']);
+    else if (v.basis === 'conditional') rows.push(['conditional', 'Conditional', claim, `${/GRH/.test(relies) ? 'This assumes the generalized Riemann hypothesis' : 'This follows from the Birch–Swinnerton-Dyer conjecture'}; it is not proven.${relies ? ' Relies on ' + relies + '.' : ''}`, 'basis-conditional']);
     else rows.push(['proven', 'Proven', claim, `By the Analyzer${table ? ': its table of Mordell curves $y^2 = x^3 + k$, computed in Sage (the rank, a Mordell–Weil basis, then every integral point by elliptic logarithms)'.replace(/\$(.+?)\$/, (m, t) => tex(t)) : v.basisHow ? ' (' + esc(v.basisHow) + ')' : ''}.${hasArg ? ' The argument is under How it was obtained.' : ''}${table ? ' ' + BG_ALSO : ''}`, 'basis-verified']);
+    if (v.g === 'inf' || v.g === 'inf0') rows.push(['unknown', 'Not known', 'A description of all the solutions.', 'What is proven is that there are infinitely many. Nothing here describes every one of them.']);
   } else {
     if (v.basis === 'cited' || v.basis === 'conditional') { const nt = !relies && notes.length ? notes.shift() : null; rows.push([v.basis, v.basis === 'cited' ? 'Cited' : 'Conditional', v.b === 'open' ? 'No solution is known to anyone.' : stripP(rich(v.t)), relies ? `Relies on ${relies}.` : nt ? noteHtml(nt) : 'The source is under How it was obtained.']); }
     if (cover) rows.push(['searched', 'Searched', n ? 'There is no other solution in the range searched.' : 'There is no solution in the range searched.', `By the Analyzer: ${stripP(rich(cover.replace(/^[A-Z]/, c => c.toLowerCase())))} This says nothing beyond that range.`, v.basis === 'searched' ? 'basis-searched' : '']);
@@ -6017,7 +6054,7 @@ function fmt(v) {
 /* ---------------- 3D view: one equation in three unknowns (or homogeneous in four, chart w = 1) ---------------- */
 const V3 = { on: false, chart: -1, B: 1, mode: '', key: '', rotX: -0.42, rotY: 0.75, dist: 6.9, auto: true, raf: 0, dirty: true, pts: [], hoverI: -1 };
 window.__V3 = V3; // for tests
-window.__dio = { cert: () => !!certFor(S.P), view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), general: () => ((S.res && S.res.complete && S.res.complete.param) || []).map(String), noCite: on => { S.noCite = !!on; }, rtBudget: ms => { S.rtTest = ms || 0; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, link: { linkHash, parseLink, readLink, shareUrl, siteUrl, LINK_MAX, parse: s => DE.parseEquation(s) }, examples: () => EXAMPLES.map(x => ({ t: x.t, e: x.e, d: x.d || 'Z', c: Object.keys(x.c || {}).filter(k => x.c[k]), g: x.g })), example: loadExample, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !!S.fibPending || !S.res || !S.res.local || !!(S.ec && (S.ec.status === 'pending' || S.ec.busy)) || MTX.pending > 0 || !!S.rtWait || !!S.nfWait || !!S.cvWait || !!S.erWait || !!S.pqWait || !!S.cnWait, pq: S.pq ? S.pq.state : null, pqResult: S.pq ? S.pq.result || null : null, cn: S.cong && S.cong.pari ? S.cong.pari.state : null, er: S.er ? S.er.state : null, cv: S.cv ? S.cv.state : null, cvResult: S.cv ? S.cv.result || null : null, nf: S.nf ? S.nf.state : null, nfRole: S.nf ? S.nf.role : null, timeout: S.res && S.res.bqTimeout, rt: S.rt ? S.rt.state : null }; } }; // for the benchmark
+window.__dio = { cert: () => !!certFor(S.P), view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), general: () => ((S.res && S.res.complete && S.res.complete.param) || []).map(String), noCite: on => { S.noCite = !!on; }, rtBudget: ms => { S.rtTest = ms || 0; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, link: { linkHash, parseLink, readLink, shareUrl, siteUrl, LINK_MAX, parse: s => DE.parseEquation(s) }, examples: () => EXAMPLES.map(x => ({ t: x.t, e: x.e, d: x.d || 'Z', c: Object.keys(x.c || {}).filter(k => x.c[k]), g: x.g })), example: loadExample, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, g: v && v.g, open: !!(v && v.open), t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !!S.fibPending || !S.res || !S.res.local || !!(S.ec && (S.ec.status === 'pending' || S.ec.busy)) || MTX.pending > 0 || !!S.rtWait || !!S.nfWait || !!S.cvWait || !!S.erWait || !!S.pqWait || !!S.cnWait, pq: S.pq ? S.pq.state : null, pqResult: S.pq ? S.pq.result || null : null, cn: S.cong && S.cong.pari ? S.cong.pari.state : null, er: S.er ? S.er.state : null, cv: S.cv ? S.cv.state : null, cvResult: S.cv ? S.cv.result || null : null, nf: S.nf ? S.nf.state : null, nfRole: S.nf ? S.nf.role : null, timeout: S.res && S.res.bqTimeout, rt: S.rt ? S.rt.state : null }; } }; // for the benchmark
 const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 function loadThree() {
   if (window.THREE) return Promise.resolve(window.THREE);
