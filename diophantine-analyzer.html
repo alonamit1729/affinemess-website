@@ -451,7 +451,7 @@ h3.sub .katex { text-transform:none; letter-spacing:0; margin-left:6px; }
     <aside class="am-about" id="am-about" aria-hidden="true">
       <button class="am-btn am-close">Close</button>
       <h2>Diophantine Analyzer</h2>
-      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-15 · 75a070</p>
+      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-15 · 836adb</p>
       <p>Type an equation (or a system) and choose whether you want <em>integer</em> or <em>rational</em> solutions. The Analyzer normalizes the equation, classifies it, looks for local obstructions, runs exact searches and, where a complete algorithm exists, solves it outright.<span data-claude-only> Then you can ask Claude to go further.</span></p>
       <h3>What counts as an answer</h3>
       <p>Every solution the Analyzer shows has been substituted back into the equations with exact integer arithmetic, whoever proposed it: the search, a published table, <span data-claude-only>Claude, </span>or you. A "no solutions" verdict comes with a certificate: a modulus with no solutions, an empty real locus, or a finite region enumerated completely. When the Analyzer only searched, it says how far.</p>
@@ -9372,12 +9372,12 @@ function siteUrl(snap) { const h = linkHash(snap); return h ? SITE_URL + '#' + h
 // a link opened in a tab that already shows the Analyzer changes only the hash: load it then too
 addEventListener('hashchange', () => { const snap = readLink(location.hash); if (snap) window.__dio.load(snap.l, snap.d, snap.c); });
 // After each analysis the address bar holds the link to it (replaceState: no history entry; only when the Analyzer is the
-// top window, since a framed page's address is not shown). #about and #examples are left alone on the first run.
+// top window or inside claude.ai, since the address of any other frame is not shown). #about and #examples are left alone on the first run.
 function syncAddress() {
   let top = false; try { top = window.self === window.top; } catch (e) { /* framed */ }
-  if (!top || IN_CLAUDE || !S.ran) return;
+  if (!S.ran || (!top && !IN_CLAUDE)) return;
   if (S.runId <= 1 && /^#(about|examples)$/.test(location.hash)) return;
-  const h = linkHash(S.ran);
+  const h = IN_CLAUDE ? encodeProblem(S.ran) : linkHash(S.ran); // claude.ai copies a plain #name of its frame into its own address and its Share link
   try { history.replaceState(history.state, '', location.pathname + location.search + (h ? '#' + h : '')); } catch (e) { /* file: pages */ }
 }
 

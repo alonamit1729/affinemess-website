@@ -684,12 +684,12 @@ function siteUrl(snap) { const h = linkHash(snap); return h ? SITE_URL + '#' + h
 // a link opened in a tab that already shows the Analyzer changes only the hash: load it then too
 addEventListener('hashchange', () => { const snap = readLink(location.hash); if (snap) window.__dio.load(snap.l, snap.d, snap.c); });
 // After each analysis the address bar holds the link to it (replaceState: no history entry; only when the Analyzer is the
-// top window, since a framed page's address is not shown). #about and #examples are left alone on the first run.
+// top window or inside claude.ai, since the address of any other frame is not shown). #about and #examples are left alone on the first run.
 function syncAddress() {
   let top = false; try { top = window.self === window.top; } catch (e) { /* framed */ }
-  if (!top || IN_CLAUDE || !S.ran) return;
+  if (!S.ran || (!top && !IN_CLAUDE)) return;
   if (S.runId <= 1 && /^#(about|examples)$/.test(location.hash)) return;
-  const h = linkHash(S.ran);
+  const h = IN_CLAUDE ? encodeProblem(S.ran) : linkHash(S.ran); // claude.ai copies a plain #name of its frame into its own address and its Share link
   try { history.replaceState(history.state, '', location.pathname + location.search + (h ? '#' + h : '')); } catch (e) { /* file: pages */ }
 }
 

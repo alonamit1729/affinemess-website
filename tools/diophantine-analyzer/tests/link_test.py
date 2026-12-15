@@ -74,7 +74,7 @@ async def main():
         shown = await pg.inner_text('#shareLink')
         back = await pg.evaluate('(u) => window.__dio.link.readLink("#" + u.split("#")[1])', shown)
         ok(shown.startswith('https://claude.ai/artifact/') and back == {'l': ['x^2-2y^2=1'], 'd': 'Z', 'c': []}, 'in Claude: link goes to the Claude page ' + shown[:60])
-        ok(await pg.evaluate('() => location.hash') == '#eq=x^2-2y^2=1&over=Z', 'in Claude: address left alone')
+        ok('#' + shown.split('#')[1] == await pg.evaluate('() => location.hash'), 'in Claude: the frame carries the same #q- name (claude.ai puts it in its Share link)')
         await pg.close()
         # #examples and #about still open their drawers, and survive the first automatic analysis
         pg = await ctx.new_page(); await pg.goto(SITE + '#examples'); await settle(pg)

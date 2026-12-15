@@ -1785,7 +1785,8 @@ of this engine's rational code, and the Analyzer now uses it instead of carrying
   `S.ran`, with the address shown as text (selected instead when the clipboard is refused). A problem over 2000
   characters of hash gets no link and the offer says so.
 - Address bar: after each analysis `syncAddress` puts the link in the address with `replaceState` (no history entry),
-  only when the page is the top window and not in Claude; `#about` and `#examples` survive the first automatic run. A
+  when the page is the top window; inside claude.ai it sets `#q-<hex>` on its frame instead, which claude.ai copies
+  into its own address and Share link (per the artifact rules; not verified on claude.ai from the sandbox); `#about` and `#examples` survive the first automatic run. A
   `hashchange` loads a link pasted into a tab that already shows the Analyzer.
 - `tests/link_test.py` (both builds, framed, in-Claude stub, all examples round-trip).
 
