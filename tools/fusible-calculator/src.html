@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fusible Numbers · affine·mess</title>
-<meta name="claude:search" content="A calculator and a game for fusible numbers, the numbers built from 0 by the fusion (a+b+1)/2 of two numbers less than 1 apart. Type a number to learn whether it is fusible, see its next fusible numbers, its meek, shortest and tallest trees and the binary digit test step by step. In the game you click two numbers to fuse them and try to reach a target. Cream paper style with typeset math and tree diagrams.">
+<meta name="claude:search" content="A calculator and a game for fusible numbers, the numbers built from 0 by the fusion (a+b+1)/2 of two numbers less than 1 apart. Type a number to learn whether it is fusible, see its next fusible numbers, its meek, shortest and tallest trees, a gallery of all its trees as shapes or with labels, and the binary digit test step by step. In the game you click two numbers to fuse them and try to reach a target. Cream paper style with typeset math and tree diagrams.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..500,0..100&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -157,6 +157,37 @@ a { color:var(--accent-deep); }
 .tv-tools .am-btn { background:var(--paper-card); padding:6px 9px; }
 
 /* digit test */
+.fc-all { position:absolute; inset:0; overflow:auto; padding:12px 16px 28px; }
+.fc-all p { margin:10px 0; max-width:70ch; font-size:16px; line-height:1.4; }
+.fc-allbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; }
+.fc-allms { display:inline-flex; align-items:center; gap:7px; }
+.fc-allms .am-input { padding:5px 7px; }
+.fc-hts { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:10px; }
+.fc-hts .fc-chip { font-size:14px; padding:2px 9px; }
+.fc-hts small { color:var(--ink-faint); font-size:12px; margin-left:3px; }
+.fc-hts .fc-chip.hit small { color:var(--line); }
+.fc-key { border-bottom:2px solid var(--ink); padding-bottom:1px; white-space:nowrap; }
+.fc-key.mk { border-color:var(--accent); }
+.fc-grid { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px; margin-top:12px; }
+.fc-grid.pin { padding-bottom:12px; border-bottom:1px solid var(--line-soft); }
+.fc-tree { margin:0; padding:8px 9px 6px; background:var(--paper-card); border:1px solid var(--line-soft); border-radius:4px; max-width:100%; overflow-x:auto; }
+.fc-tree.short { border:1.5px solid var(--ink); }
+.fc-tree.meek { border:1.5px solid var(--accent); box-shadow:0 0 0 2px rgba(184,88,32,.18); }
+.fc-tree figcaption { font-family:var(--mono); font-size:10px; letter-spacing:.06em; color:var(--ink-faint); margin-top:5px; white-space:nowrap; }
+.fc-tree figcaption .katex, .fc-tree figcaption .mv { font-size:1em; font-family:var(--mono); }
+.fc-tree figcaption b { font-weight:400; text-transform:uppercase; letter-spacing:.1em; margin-left:8px; color:var(--ink); }
+.fc-tree figcaption b.mk { color:var(--accent-deep); }
+.fc-shape { display:block; margin:0 auto; max-width:none; }
+.fc-shape line { stroke:var(--ink-faint); stroke-width:.9; }
+.fc-shape circle { fill:var(--ink); }
+.fc-shape circle.lf { fill:var(--paper-card); stroke:var(--ink-faint); stroke-width:.8; }
+.fc-tree.meek .fc-shape circle:not(.lf) { fill:var(--accent); }
+.fc-ltree { position:relative; margin:0 auto; }
+.fc-ltree svg { position:absolute; left:0; top:0; }
+.fc-ltree line { stroke:var(--line); stroke-width:1.3; }
+.fc-ltree .tv-node { cursor:default; font-size:14px; padding:1px 8px; }
+.fc-toobig { font-size:13px; font-style:italic; color:var(--ink-faint); padding:6px 2px; }
+.fc-wait { font-style:italic; color:var(--ink-soft); }
 .fc-digits { position:absolute; inset:0; overflow:auto; padding:14px 18px 24px; background:var(--paper-card); }
 .fc-digits p { margin:0 0 10px; font-size:15.5px; max-width:70ch; }
 .fc-digits table { border-collapse:collapse; font-size:15px; margin:8px 0 12px; }
@@ -220,6 +251,7 @@ a { color:var(--accent-deep); }
           <span class="am-seg" id="tabSeg">
             <button class="am-btn" data-tab="meek" aria-pressed="true">Meek tree</button>
             <button class="am-btn" data-tab="short" aria-pressed="false">Shortest tree</button>
+            <button class="am-btn" data-tab="all" aria-pressed="false">All trees</button>
             <button class="am-btn" data-tab="digits" aria-pressed="false">Digit test</button>
           </span>
           <span class="fc-cap" id="cap"></span>
@@ -246,6 +278,7 @@ a { color:var(--accent-deep); }
         <li>the next fusible number at or above it (the <em>weak successor</em>) and strictly above it (the <em>strict successor</em> <span class="tex" data-tex="s(r)">s(r)</span>);</li>
         <li>its <em>meek tree</em>, which follows the splitting rule that Erickson, Nivasch and Xu conjectured always works. <a href="https://github.com/alonamit1729/fusible-numbers/blob/main/papers/On-Fusible-Numbers.pdf" target="_blank" rel="noopener">On Fusible Numbers</a> proves the conjecture (Theorem 1.1);</li>
         <li>its shortest and tallest trees. Efficiency here means height: by Theorem 1.4 of <a href="https://github.com/alonamit1729/fusible-numbers/blob/main/papers/On-Fusible-Numbers.pdf" target="_blank" rel="noopener">On Fusible Numbers</a> the heights of the trees of <span class="tex" data-tex="z">z</span> are exactly the integers from <span class="tex" data-tex="h_0(z)=\max\{\nu(z),\lceil 2z\rceil\}">h0(z)</span> to <span class="tex" data-tex="h_{\max}(z)">hmax(z)</span>, where <span class="tex" data-tex="2^{\nu(z)}">2^ν</span> is the denominator of <span class="tex" data-tex="z">z</span>, and the meek tree is a tallest one. So the least efficient tree shown is the meek tree;</li>
+        <li>all its trees (the <em>All trees</em> tab), as bare shapes or with every value written in. Two trees that differ only by swapping the two children of a node count as one. The meek tree is marked; there is exactly one, because the meek rule fixes both children at every node, although it is usually not the only tallest tree. The shortest tree marked is the one the Shortest tab shows. The number of trees grows very quickly, so the count runs in the background under a time limit that you can raise to five minutes, and the trees are drawn a page at a time;</li>
         <li>the <em>digit test</em>: write <span class="tex" data-tex="r=N+1-D">r = N+1−D</span> with <span class="tex" data-tex="0<D\le 1">0 &lt; D ≤ 1</span> and read the binary digits of <span class="tex" data-tex="D">D</span> while a pointer walks left from <span class="tex" data-tex="N">N</span> through smaller fusible numbers (Definition 3.1 of the paper).</li>
       </ul>
       <p>Click a tree node to open or close it. Drag to move the picture, scroll or pinch to zoom.</p>
@@ -297,7 +330,7 @@ a { color:var(--accent-deep); }
   load('quora/katex/katex.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js');
 })();
 </script>
-<script>
+<script id="fc-engine">
 /*@@ENGINE@@*/
 </script>
 <script>

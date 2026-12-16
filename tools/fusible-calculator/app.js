@@ -227,7 +227,7 @@ const C = { r: null, tab: 'meek', roots: {}, view: null, dmode: 'weak', dstep: I
 const res = $('res'), pane = $('pane'), cap = $('cap');
 
 function compute(src) {
-  clearInterval(C.timer);
+  clearInterval(C.timer); allStop(); A.key = null; A.data = null;
   let r;
   try { r = F.parse(src); } catch (e) { res.innerHTML = '<h3>Number</h3><p class="fc-err">' + esc(e.message === 'empty' ? 'Type a number, for example 21/16.' : e.message) + '</p>' + tryRow(); return; }
   const c = { r, src }; C.r = r; C.c = c; C.roots = {}; C.dstep = Infinity;
@@ -383,13 +383,15 @@ function message(html) { pane.innerHTML = '<div class="fc-msg"><div>' + html + '
 function renderTab(fresh) {
   clearInterval(C.timer);
   const c = C.c; if (!c) return;
-  if (C.tab === 'digits') { cap.innerHTML = 'Definition 3.1 of ' + paper('On Fusible Numbers') + ', one binary digit at a time.'; C.view = null; renderDigits(); return; }
+  if (C.tab === 'digits') { allStop(); cap.innerHTML = 'Definition 3.1 of ' + paper('On Fusible Numbers') + ', one binary digit at a time.'; C.view = null; renderDigits(); return; }
   const r = c.r;
   if (!c.fus) {
-    cap.innerHTML = '';
+    cap.innerHTML = ''; allStop();
     message(c.fusErr ? limitText(c.fusErr) : m('r') + ' is not fusible, so it has no tree.' + (c.weak ? ' The next fusible number is ' + mq(c.weak) + '.' + goBtn(c.weak, 'Go there') : ''));
     return;
   }
+  if (C.tab === 'all') { C.view = null; renderAll(); return; }
+  allStop();
   const mode = C.tab;
   let root = C.roots[mode];
   if (!root) {
@@ -420,6 +422,170 @@ function onCalcNode(k) {
     for (const c2 of ks) if (!c2.sym && c2.v.n !== 0n && kidsOf(c2).length && c2.kids.every(g => g.sym || g.v.n === 0n)) c2.open = true;
   }
   renderTab(false);
+}
+
+/* ----- all trees ----- */
+/* Runs inside a Web Worker (or, when workers are unavailable, on the page itself).  It may only use F and post. */
+function treeHandler(F, post) {
+  let sp = null;
+  return function (msg) {
+    try {
+      if (msg.type === 'build') {
+        sp = null;
+        const t0 = Date.now(), b = F.makeBudget({ maxBits: msg.bits, maxMs: msg.ms, maxRecords: Infinity, maxInt: 4096 });
+        let last = t0;
+        const s = new F.TreeSpace(F.parse(msg.key, 1e9), b, { maxNodes: 1500000, onProgress: n => { const t = Date.now(); if (t - last > 150) { last = t; post({ type: 'progress', job: msg.job, nodes: n }); } } });
+        b.maxMs = Infinity;
+        const sp1 = t => { let u = null; try { u = s.specialTree(t); } catch (_) {} return u ? s.plain(u, msg.cap) : null; };
+        const out = { type: 'built', job: msg.job, total: s.total.toString(), heights: s.heights().map(r => ({ h: r.h, n: r.n.toString() })), nodes: s.nodes.size, meek: sp1('meek'), short: sp1('short'), ms: Date.now() - t0 };
+        sp = s; post(out);
+      } else if (msg.type === 'list' && sp) {
+        const trees = [];
+        for (let i = 0; i < msg.limit; i++) {
+          const j = BigInt(msg.offset + i);
+          if (msg.h === null) { if (j >= sp.total) break; trees.push(sp.plain(sp.treeLE(sp.root, j), msg.cap)); }
+          else { const row = sp.root.le, k = msg.h - sp.root.lo, n = row[k] - (k ? row[k - 1] : 0n); if (j >= n) break; trees.push(sp.plain(sp.tree(sp.root, msg.h, j), msg.cap)); }
+        }
+        post({ type: 'trees', job: msg.job, h: msg.h, offset: msg.offset, trees });
+      }
+    } catch (e) {
+      post({ type: 'error', job: msg.job, kind: e && e.kind ? e.kind : 'other', bits: e && e.info ? e.info.bits : undefined, message: String(e && e.message) });
+    }
+  };
+}
+const A = { key: null, data: null, state: 'idle', err: null, labels: false, ms: 5000, hsel: null, items: [], more: false, job: 0, w: null, local: null, noWorker: false, nodes: 0, t0: 0, tick: 0, kill: 0 };
+const ALL_MS = [[5000, '5 s'], [30000, '30 s'], [60000, '1 min'], [300000, '5 min']];
+const DRAWCAP = 400, LABELCAP = 48;
+function allWorker() {
+  if (A.w || A.noWorker) return;
+  try {
+    const src = document.getElementById('fc-engine').textContent + '\n;var __h=(' + treeHandler.toString() + ')(self.Fus,function(m){postMessage(m);});onmessage=function(e){__h(e.data);};';
+    A.w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    A.w.onmessage = e => onAllMsg(e.data);
+    A.w.onerror = () => { A.w = null; A.noWorker = true; if (A.state === 'run') allStart(); };
+  } catch (_) { A.w = null; A.noWorker = true; }
+}
+function allSend(msg) {
+  allWorker();
+  if (A.w) { A.w.postMessage(msg); return; }
+  if (!A.local) A.local = treeHandler(F, mm => setTimeout(() => onAllMsg(mm), 0));
+  setTimeout(() => A.local(msg), 40);
+}
+function allStop() {                             /* abandon a running count */
+  clearInterval(A.tick); clearTimeout(A.kill);
+  if (A.state !== 'run') return;
+  A.job++; A.state = 'idle'; A.key = null;
+  if (A.w) { A.w.terminate(); A.w = null; }
+}
+function allStart() {
+  const c = C.c; clearInterval(A.tick); clearTimeout(A.kill);
+  if (A.w && A.state === 'run') { A.w.terminate(); A.w = null; }
+  A.key = key(c.r) + '|' + LIMIT; A.data = null; A.err = null; A.state = 'run'; A.items = []; A.hsel = null; A.nodes = 0; A.t0 = Date.now();
+  const job = ++A.job; allWorker();
+  const ms = A.w ? A.ms : Math.min(A.ms, 5000);    /* without a worker the page itself is busy: keep it short */
+  allSend({ type: 'build', job, key: key(c.r), bits: LIMIT, ms, cap: DRAWCAP });
+  if (A.w) {
+    A.tick = setInterval(allPaint, 500);
+    A.kill = setTimeout(() => { if (A.job !== job || A.state !== 'run') return; A.w.terminate(); A.w = null; onAllMsg({ type: 'error', job, kind: 'time' }); }, ms + 1500);
+  }
+}
+function onAllMsg(d) {
+  if (d.job !== A.job) return;
+  if (d.type === 'progress') { A.nodes = d.nodes; return; }
+  if (d.type === 'built') { clearInterval(A.tick); clearTimeout(A.kill); A.state = 'done'; A.data = d; allList(0); return; }
+  if (d.type === 'trees') { A.items = d.offset ? A.items.concat(d.trees) : d.trees; A.more = false; if (C.tab === 'all') allPaint(); return; }
+  if (d.type === 'error') { clearInterval(A.tick); clearTimeout(A.kill); A.state = 'err'; A.err = d; if (C.tab === 'all') allPaint(); }
+}
+function allPage() { return A.labels ? 12 : 60; }
+function allList(offset) { A.more = offset > 0; allSend({ type: 'list', job: A.job, h: A.hsel, offset, limit: allPage(), cap: DRAWCAP }); }
+function renderAll() {
+  const c = C.c;
+  if (A.key !== key(c.r) + '|' + LIMIT || A.state === 'idle') allStart();
+  allPaint();
+}
+const big = s => { const f = fmtInt(BigInt(s)); return m(f.tex, f.plain); };
+/* one tree, from its plain form: a bare shape, or with every value written out */
+function expand(pl) { const mk = i => { const r = pl.nodes[i]; return r[1] < 0 ? { key: r[0], kids: [] } : { key: r[0], kids: [mk(r[1]), mk(r[2])] }; }; return mk(0); }
+function shapeSvg(pl) {
+  const pts = [], lines = []; let leaf = 0;
+  const lay = (n, d) => { let x; if (!n.kids.length) x = leaf++; else { const a = lay(n.kids[0], d + 1), b = lay(n.kids[1], d + 1); x = (a + b) / 2; lines.push([x, d, a, d + 1], [x, d, b, d + 1]); } pts.push([x, d, !n.kids.length]); return x; };
+  lay(expand(pl), 0);
+  const ux = leaf <= 24 ? 11 : Math.max(3, 264 / leaf), uy = leaf <= 24 ? 17 : 14, r = Math.max(1.1, Math.min(3, ux * 0.3)), pad = 6;
+  const W = (leaf - 1) * ux + 2 * pad, H = pl.h * uy + 2 * pad, X = x => (pad + x * ux).toFixed(1), Y = y => pad + y * uy;
+  let s = '<svg class="fc-shape" viewBox="0 0 ' + W.toFixed(1) + ' ' + H + '" width="' + W.toFixed(0) + '" height="' + H + '">';
+  for (const l of lines) s += '<line x1="' + X(l[0]) + '" y1="' + Y(l[1]) + '" x2="' + X(l[2]) + '" y2="' + Y(l[3]) + '"/>';
+  for (const q of pts) s += '<circle cx="' + X(q[0]) + '" cy="' + Y(q[1]) + '" r="' + (q[2] ? r * 0.8 : r) + '"' + (q[2] ? ' class="lf"' : '') + '/>';
+  return s + '</svg>';
+}
+function labelTree(pl) {
+  const root = expand(pl), val = n => n.q || (n.q = F.parse(n.key, 1e9));
+  const items = layoutTree(root, n => n.kids, n => fmt(val(n)).w), byKey = new Map(items.map(it => [it.key, it]));
+  let x0 = Infinity, x1 = -Infinity;
+  for (const it of items) { x0 = Math.min(x0, it.x - it.w / 2); x1 = Math.max(x1, it.x + it.w / 2); }
+  const RY = 46, W = x1 - x0 + 12, H = pl.h * RY + 34, X = it => it.x - x0 + 6, Y = it => it.depth * RY + 17;
+  let s = '<div class="fc-ltree" style="width:' + W.toFixed(0) + 'px;height:' + H + 'px"><svg width="' + W.toFixed(0) + '" height="' + H + '">';
+  for (const it of items) if (it.parentKey !== null) { const q = byKey.get(it.parentKey); s += '<line x1="' + X(q).toFixed(1) + '" y1="' + Y(q) + '" x2="' + X(it).toFixed(1) + '" y2="' + Y(it) + '"/>'; }
+  s += '</svg>';
+  for (const it of items) s += '<div class="tv-node' + (it.n.kids.length ? '' : ' leaf') + (it.key === '' ? ' root' : '') + '" style="transform:translate(' + X(it).toFixed(1) + 'px,' + Y(it) + 'px) translate(-50%,-50%)">' + mq(val(it.n)) + '</div>';
+  return s + '</div>';
+}
+function treeCard(pl, tag) {
+  const n = BigInt(pl.size), badges = (pl.meek ? '<b class="mk">meek tree</b>' : '') + (pl.short ? '<b class="sh">shortest tree</b>' : '');
+  let body;
+  if (!pl.nodes) body = '<div class="fc-toobig">Too large to draw</div>';
+  else if (A.labels && n <= BigInt(LABELCAP)) body = labelTree(pl);
+  else body = shapeSvg(pl) + (A.labels ? '<div class="fc-toobig">Too large for labels</div>' : '');
+  return '<figure class="fc-tree' + (pl.meek ? ' meek' : '') + (pl.short ? ' short' : '') + '">' + body + '<figcaption>' + (tag ? tag + ' · ' : '') + 'height ' + pl.h + ' · ' + big(pl.size) + (n === 1n ? ' fusion' : ' fusions') + badges + '</figcaption></figure>';
+}
+function allPaint() {
+  if (C.tab !== 'all' || !C.c) return;
+  const r = C.c.r, old = pane.querySelector('.fc-all'), top = old ? old.scrollTop : 0;
+  const msSel = '<label class="fc-allms"><span class="am-label">Time limit</span> <select class="am-input" id="allMs">' + ALL_MS.map(o => '<option value="' + o[0] + '"' + (o[0] === A.ms ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>';
+  const next = ALL_MS.find(o => o[0] > A.ms);
+  if (A.state === 'run') {
+    cap.innerHTML = 'All trees of ' + mq(r) + '.';
+    pane.innerHTML = '<div class="fc-all"><div class="fc-allbar">' + msSel + '</div><p class="fc-wait">Counting the trees… ' + Math.floor((Date.now() - A.t0) / 1000) + ' s' + (A.nodes ? ', ' + nf(A.nodes) + ' different numbers met so far' : '') + '. <button class="fc-link" data-all="stop">Stop</button></p></div>';
+    return;
+  }
+  if (A.state === 'err') {
+    const e = A.err; let t;
+    if (e.kind === 'time') t = 'Stopped at the time limit of ' + ALL_MS.find(o => o[0] === A.ms)[1] + ' before all the trees were counted.' + (A.noWorker ? ' (This browser gives the page no background thread, so the limit stays at 5 s.)' : next ? ' <button class="fc-link" data-all="ms" data-ms="' + next[0] + '">Try ' + next[1] + '</button>' : '');
+    else if (e.kind === 'stopped') t = 'Stopped. <button class="fc-link" data-all="again">Start again</button>';
+    else if (e.kind === 'bits') t = 'These trees cannot be listed: some of them are taller than ' + nf(LIMIT) + ' levels, the bit limit.' + raise({ kind: 'bits' });
+    else if (e.kind === 'work') t = 'Stopped: more than 1,500,000 different numbers occur in these trees.';
+    else if (e.kind === 'integer' || e.kind === 'input-bits') t = limitText(new F.LimitError(e.kind));
+    else t = 'Something went wrong: ' + esc(e.message || '');
+    cap.innerHTML = 'All trees of ' + mq(r) + '.';
+    pane.innerHTML = '<div class="fc-all"><div class="fc-allbar">' + msSel + '</div><p class="fc-limit">' + t + '</p></div>';
+    return;
+  }
+  const d = A.data; if (!d) return;
+  const total = BigInt(d.total), hs = d.heights, one = total === 1n;
+  cap.innerHTML = (one ? 'The only tree of ' : 'All ' + big(d.total) + ' trees of ') + mq(r) + (hs.length > 1 ? ', of heights ' + m(hs[0].h + '\\le h\\le ' + hs[hs.length - 1].h, hs[0].h + ' to ' + hs[hs.length - 1].h) : ', ' + (one ? 'of' : 'all of') + ' height ' + m(String(hs[0].h))) + '. Left and right are not told apart.';
+  let h = '<div class="fc-all"><div class="fc-allbar"><span class="am-seg"><button class="am-btn" data-all="view" data-v="0" aria-pressed="' + !A.labels + '">Shapes</button><button class="am-btn" data-all="view" data-v="1" aria-pressed="' + A.labels + '">Labels</button></span>' + msSel + '</div>';
+  if (hs.length > 1) {
+    h += '<div class="fc-hts"><span class="am-label">Height</span><button class="fc-chip' + (A.hsel === null ? ' hit' : '') + '" data-all="h" data-h="">all</button>';
+    for (const x of hs) h += '<button class="fc-chip' + (A.hsel === x.h ? ' hit' : '') + '" data-all="h" data-h="' + x.h + '">' + m(String(x.h)) + ' <small>' + big(x.n) + '</small></button>';
+    h += '</div>';
+  }
+  const inSel = A.hsel === null ? total : BigInt(hs.find(x => x.h === A.hsel).n), allShown = BigInt(A.items.length) >= inSel;
+  h += '<p class="fc-note">The <span class="fc-key mk">meek tree</span> is unique: its rule fixes both children at every node. ' + (hs[hs.length - 1].n === '1' ? 'Here it is the only tallest tree.' : 'It is one of the ' + big(hs[hs.length - 1].n) + ' tallest.') + ' The <span class="fc-key sh">shortest tree</span> marked is the one in the Shortest tab, ' + (hs[0].n === '1' ? 'the only one' : 'one of ' + big(hs[0].n)) + ' of the least height.</p>';
+  if (!(A.hsel === null && allShown) && (d.meek || d.short)) {
+    h += '<div class="fc-grid pin">' + (d.short ? treeCard(d.short, 'Shortest tab') : '') + (d.meek ? treeCard(d.meek, 'Meek') : '') + '</div>';
+  }
+  h += '<div class="fc-grid">' + A.items.map((t, i) => treeCard(t, '#' + (i + 1))).join('') + '</div>';
+  if (!allShown) h += '<p class="fc-more">' + nf(A.items.length) + ' of ' + big(inSel.toString()) + ' shown. ' + (A.more ? 'Loading…' : '<button class="fc-link" data-all="more">Show ' + allPage() + ' more</button>') + '</p>';
+  pane.innerHTML = h + '</div>';
+  pane.querySelector('.fc-all').scrollTop = top;
+}
+function allClick(t) {
+  const a = t.getAttribute('data-all');
+  if (a === 'stop') { allStop(); A.state = 'err'; A.err = { kind: 'stopped' }; A.key = key(C.c.r) + '|' + LIMIT; allPaint(); }
+  else if (a === 'again') allStart(), allPaint();
+  else if (a === 'ms') { A.ms = Number(t.getAttribute('data-ms')); allStart(); allPaint(); }
+  else if (a === 'view') { const v = t.getAttribute('data-v') === '1'; if (v !== A.labels) { A.labels = v; if (A.items.length > allPage()) A.items = A.items.slice(0, allPage()); allPaint(); } }
+  else if (a === 'h') { const v = t.getAttribute('data-h'); A.hsel = v === '' ? null : Number(v); A.items = []; allList(0); }
+  else if (a === 'more' && !A.more) { allList(A.items.length); allPaint(); }
 }
 
 /* ----- digit test ----- */
@@ -609,8 +775,9 @@ $('goBtn').addEventListener('click', run);
 numIn.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
 $('limSel').addEventListener('change', e => { LIMIT = Number(e.target.value); run(); });
 document.querySelector('.fc-calc').addEventListener('click', e => {
-  const t = e.target.closest('[data-go],[data-tab],[data-raise],[data-dm],[data-ds]'); if (!t) return;
-  if (t.hasAttribute('data-go')) { numIn.value = t.getAttribute('data-go'); run(); }
+  const t = e.target.closest('[data-go],[data-tab],[data-raise],[data-dm],[data-ds],[data-all]'); if (!t) return;
+  if (t.hasAttribute('data-all')) allClick(t);
+  else if (t.hasAttribute('data-go')) { numIn.value = t.getAttribute('data-go'); run(); }
   else if (t.hasAttribute('data-tab')) setTab(t.getAttribute('data-tab'));
   else if (t.hasAttribute('data-raise')) { LIMIT = Math.min(1000000, LIMIT * 10); $('limSel').value = String(LIMIT); run(); }
   else if (t.hasAttribute('data-dm')) { C.dmode = t.getAttribute('data-dm'); C.dstep = Infinity; clearInterval(C.timer); renderDigits(); }
@@ -624,6 +791,7 @@ document.querySelector('.fc-calc').addEventListener('click', e => {
     renderDigits();
   }
 });
+pane.addEventListener('change', e => { if (e.target.id === 'allMs') { A.ms = Number(e.target.value); if (A.state !== 'done') { allStart(); allPaint(); } } });
 addEventListener('keydown', e => {
   if (document.body.getAttribute('data-mode') === 'calc' && C.tab === 'digits' && document.activeElement !== numIn && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
     const tot = C.dtotal || 0, cur = Math.min(C.dstep, tot); clearInterval(C.timer);

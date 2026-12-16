@@ -223,6 +223,156 @@ function shortSplit(z, h, b) {
   return { a, b: sub(sub(mul(z, Q(2)), ONE), a) };
 }
 
+/* ---------- all trees of a fusible number ---------- */
+/* Trees are counted up to swapping the two children of a node (left and right do not matter).
+   A tree is then the same thing as its shape: the values are forced from the leaves up. */
+function isqrt(n) { if (n < 2n) return n; let x = 1n << BigInt((bitLen(n) + 1) >> 1); for (;;) { const y = (x + n / x) >> 1n; if (y >= x) return x; x = y; } }
+/* largest fusible number <= y, for dyadic y >= 0 */
+function floorFus(y, b) { const c = weakDyadic(y, b); return eq(c, y) ? y : sub(c, Q(1n, c.d)); }
+/* All ways to write a fusible x > 0 as a ~ b with a <= b fusible.  Finite: b runs down a well-ordered set.
+   Every child has a tree of height < h_max(x), so it lies on the grid 2^-(h_max(x)-1); that is the step used after a hit. */
+function allSplits(x, b) {
+  b = b || makeBudget();
+  const s = sub(mul(x, Q(2)), ONE);
+  if (cmp(x, ONE) < 0) return [[ZEROQ, s]];
+  const mh = maxHeight(x, b);
+  if (mh.h === undefined) throw new LimitError('bits', { bits: mh.atLeast });
+  const step = pow2(1 - mh.h), half = div(s, Q(2)), out = [];
+  let alpha = add(sub(x, ONE), step);
+  for (;;) {
+    charge(b);
+    if (cmp(alpha, half) > 0) break;
+    const a = weakDyadic(alpha, b);
+    if (cmp(a, half) > 0) break;
+    const bs = sub(s, a), bf = floorFus(bs, b);
+    if (eq(bf, bs)) { out.push([a, bs]); alpha = add(a, step); }
+    else alpha = sub(s, bf);
+  }
+  return out;
+}
+/* The space of all trees of x.  For every number v that occurs in some tree it holds the splits of v and
+   le[i] = the number of trees of v of height <= lo + i.  Trees of a given height are then produced by index. */
+function TreeSpace(x, b, opts) {
+  opts = opts || {};
+  this.b = b = b || makeBudget();
+  this.nodes = new Map(); this.memo = new Map(); this.special = { meek: new Map(), short: new Map() };
+  const maxNodes = opts.maxNodes || 300000, self = this;
+  const get = v => {
+    const k = key(v); let n = self.nodes.get(k);
+    if (!n) {
+      if (self.nodes.size >= maxNodes) throw new LimitError('work', { records: self.nodes.size });
+      n = { v, key: k, pairs: null, todo: 0, lo: 0, le: null }; self.nodes.set(k, n);
+      if (v.n === 0n) { n.pairs = []; n.le = [1n]; }
+      if (opts.onProgress && (self.nodes.size & 255) === 0) opts.onProgress(self.nodes.size);
+    }
+    return n;
+  };
+  this.root = get(x);
+  const stack = this.root.le ? [] : [this.root];
+  while (stack.length) {
+    const top = stack[stack.length - 1];
+    if (!top.pairs) top.pairs = allSplits(top.v, b).map(p => [get(p[0]), get(p[1])]);
+    let pushed = false;
+    while (top.todo < 2 * top.pairs.length) {
+      const c = top.pairs[top.todo >> 1][top.todo & 1]; top.todo++;
+      if (!c.le) { stack.push(c); pushed = true; break; }
+    }
+    if (pushed) continue;
+    let lo = Infinity, hi = 0;
+    for (const [a, c] of top.pairs) {
+      lo = Math.min(lo, 1 + Math.max(a.lo, c.lo));
+      hi = Math.max(hi, 1 + Math.max(a.lo + a.le.length - 1, c.lo + c.le.length - 1));
+    }
+    top.lo = lo; top.le = [];
+    for (let h = lo; h <= hi; h++) {
+      let t = 0n; charge(b);
+      for (const p of top.pairs) t += W(p, h - 1);
+      top.le.push(t);
+    }
+    stack.pop();
+  }
+  this.total = this.root.le[this.root.le.length - 1];
+}
+/* number of trees of n of height <= k */
+function LE(n, k) { return k < n.lo ? 0n : k >= n.lo + n.le.length - 1 ? n.le[n.le.length - 1] : n.le[k - n.lo]; }
+/* number of unordered pairs of trees (one of p[0], one of p[1]), both of height <= k */
+function W(p, k) { const A = LE(p[0], k); return p[0] === p[1] ? A * (A + 1n) / 2n : A * LE(p[1], k); }
+TreeSpace.prototype.heights = function () {
+  const r = this.root, out = [];
+  for (let i = 0; i < r.le.length; i++) out.push({ h: r.lo + i, n: r.le[i] - (i ? r.le[i - 1] : 0n) });
+  return out;
+};
+/* the tree number i (from 0) among the trees of node n of height exactly h */
+TreeSpace.prototype.tree = function (n, h, i) {
+  if (n.v.n === 0n) return this.leaf || (this.leaf = { v: n.v, key: '0', h: 0, kids: null, size: 0n, meek: true, short: true });
+  const mk = n.key + '|' + h + '|' + i; let t = this.memo.get(mk); if (t) return t;
+  const k = h - 1; let p = null;
+  for (const q of n.pairs) { const c = W(q, k) - W(q, k - 1); if (i < c) { p = q; break; } i -= c; }
+  if (!p) throw new RangeError('no such tree');
+  const a = p[0], c = p[1], Alt = LE(a, k - 1), Aeq = LE(a, k) - Alt;
+  let t1, t2;
+  if (a === c) {                               /* t1 <= t2 in the order (height, index); t2 has height k */
+    const B = 2n * Alt + 1n; let j = (isqrt(B * B + 8n * i) - B) / 2n;
+    const upto = jj => jj * Alt + jj * (jj + 1n) / 2n;
+    while (upto(j + 1n) <= i) j++;
+    while (upto(j) > i) j--;
+    t2 = this.tree(a, k, j); t1 = this.treeLE(a, i - upto(j));
+  } else {
+    const Ble = LE(c, k), Beq = Ble - LE(c, k - 1);
+    if (i < Aeq * Ble) { t1 = this.tree(a, k, i / Ble); t2 = this.treeLE(c, i % Ble); }
+    else { i -= Aeq * Ble; t1 = this.treeLE(a, i / Beq); t2 = this.tree(c, k, i % Beq); }
+  }
+  t = { v: n.v, key: n.key, h, kids: [t1, t2], size: 1n + t1.size + t2.size };
+  t.meek = t1.meek && t2.meek && this.isSplit(n, 'meek', t1, t2);
+  t.short = t1.short && t2.short && this.isSplit(n, 'short', t1, t2);
+  if (this.memo.size > 400000) this.memo.clear();
+  this.memo.set(mk, t); charge(this.b); return t;
+};
+/* the tree number j of node n when its trees are listed by height, then by index */
+TreeSpace.prototype.treeLE = function (n, j) {
+  if (n.v.n === 0n) return this.tree(n, 0, 0n);
+  let i = 0; while (n.le[i] <= j) i++;
+  return this.tree(n, n.lo + i, j - (i ? n.le[i - 1] : 0n));
+};
+/* the prescribed split of node n: the meek one, or the one the shortest tree uses; null when it is out of reach */
+TreeSpace.prototype.split = function (n, mode) {
+  const f = mode + 'Kids'; if (n[f] !== undefined) return n[f];
+  let r = null;
+  try {
+    if (mode === 'meek') { const s = meekSplit(n.v, this.b); if (!s.symbolic) r = [key(s.C), key(s.A)]; }
+    else { const s = shortSplit(n.v, minHeight(n.v), this.b); r = [key(s.a), key(s.b)]; }
+  } catch (e) { if (!(e instanceof LimitError) || e.kind === 'time') throw e; }
+  return (n[f] = r);
+};
+TreeSpace.prototype.isSplit = function (n, mode, t1, t2) {
+  const s = this.split(n, mode);
+  return !!s && ((s[0] === t1.key && s[1] === t2.key) || (s[0] === t2.key && s[1] === t1.key));
+};
+/* the meek tree, or the shortest tree the page shows, as a tree object (null when out of reach) */
+TreeSpace.prototype.specialTree = function (mode) {
+  const self = this, memo = this.special[mode];
+  const rec = n => {
+    if (n.v.n === 0n) return self.tree(n, 0, 0n);
+    let t = memo.get(n.key); if (t !== undefined) return t;
+    const s = self.split(n, mode); t = null;
+    if (s) {
+      const t1 = rec(self.nodes.get(s[0])), t2 = rec(self.nodes.get(s[1]));
+      if (t1 && t2) { t = { v: n.v, key: n.key, h: 1 + Math.max(t1.h, t2.h), kids: cmp(t1.v, t2.v) <= 0 ? [t1, t2] : [t2, t1], size: 1n + t1.size + t2.size, meek: mode === 'meek' && t1.meek && t2.meek, short: mode === 'short' && t1.short && t2.short }; }
+    }
+    memo.set(n.key, t); return t;
+  };
+  try { return rec(this.root); } catch (e) { if (e instanceof RangeError) return null; throw e; }
+};
+/* plain data for one tree: {h, size, meek, short, nodes}.  nodes is [[key, kid, kid], ...] with the root first
+   and shared subtrees stored once; it is null when the tree has more than cap fusions. */
+TreeSpace.prototype.plain = function (t, cap) {
+  const out = { h: t.h, size: t.size.toString(), meek: !!t.meek, short: !!t.short, nodes: null };
+  if (t.size > BigInt(cap)) return out;
+  const ids = new Map(), nodes = [];
+  const rec = u => { let id = ids.get(u); if (id !== undefined) return id; id = nodes.length; ids.set(u, id); const row = [u.key, -1, -1]; nodes.push(row); if (u.kids) { row[1] = rec(u.kids[0]); row[2] = rec(u.kids[1]); } return id; };
+  rec(t); out.nodes = nodes; return out;
+};
+
 /* ---------- trace of Definition 3.1, for the visualization ---------- */
 /* Reads the deficit N+1-r bit by bit.  bitsOf: array of positions (1-based) of the set bits to read.
    Returns rows {pos, state, limit, move, next, scale} and the outcome. */
@@ -303,6 +453,7 @@ function parse(src, maxBits) {
 const api = { Q, add, sub, mul, div, cmp, eq, key, floorQ, bitLen, isPow2, isDyadic, expo, pow2, fuse, legal,
   floorGrid, ceilGrid, ceilLog2, LimitError, makeBudget, DEFAULTS, weakDyadic, isFusible, ceiling, weakSucc, strictSucc,
   lastWeight, isLimit, floorWithGap, maxHeight, minHeight, meekSplit, shortSplit, trace, deficitBits, parse,
+  isqrt, floorFus, allSplits, TreeSpace,
   ZEROQ, ONE, HALF };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Fus = api;
 })(typeof self !== 'undefined' ? self : this);

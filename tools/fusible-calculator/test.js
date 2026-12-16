@@ -171,4 +171,55 @@ ok(throwsKind(() => F.parse('(3/5)^4', 12), undefined) && key(F.parse('(3/5)^4',
 ok(throwsKind(() => F.lastWeight(Q(0)), undefined), 'lastWeight(0)');
 console.log('audit regressions:', ncert, 'successor certificates');
 
+/* 9. All trees of a number: counts by height and the trees themselves, against a plain enumeration on a grid */
+{
+  const GE = 11, G = 1n << BigInt(GE), bruteMemo = new Map();
+  const brute = x => {                       /* canonical strings of all trees of x (children unordered) */
+    const kx = key(x); let r = bruteMemo.get(kx); if (r) return r;
+    r = new Set();
+    if (x.n === 0n) r.add('0');
+    else if (x.n > 0n) {
+      const s2 = sub(F.mul(x, Q(2)), Q(1));
+      for (let n = 0n; ; n++) {
+        const a = Q(n, G), c = sub(s2, a);
+        if (cmp(a, c) > 0) break;
+        if (!legal(a, c)) continue;
+        const ta = brute(a); if (!ta.size) continue; const tc = brute(c);
+        for (const u of ta) for (const w of tc) r.add(u <= w ? '(' + u + w + ')' : '(' + w + u + ')');
+      }
+    }
+    bruteMemo.set(kx, r); return r;
+  };
+  const canon = t => t.canon || (t.canon = t.kids ? (() => { const u = canon(t.kids[0]), w = canon(t.kids[1]); return u <= w ? '(' + u + w + ')' : '(' + w + u + ')'; })() : '0');
+  let nx = 0, ntrees = 0;
+  const list = []; for (let pp = 1; pp <= 132; pp++) list.push(Q(BigInt(pp), 64n)); for (const t of ['189/128', '2047/1024', '3/2-2^-9', '271/256']) list.push(p(t));
+  for (const x of list) {
+    if (!F.isFusible(x, big())) { ok(brute(x).size === 0, 'no trees for the non-fusible ' + key(x)); continue; }
+    const mh = F.maxHeight(x, big()); if (mh.h === undefined || mh.h > GE + 1) continue;
+    const sp = new F.TreeSpace(x, big()), hs = sp.heights(), want = brute(x);
+    ok(sp.total === BigInt(want.size), 'number of trees of ' + key(x) + ': ' + sp.total + ' vs ' + want.size);
+    ok(BigInt(hs[0].h) === F.minHeight(x) && hs[hs.length - 1].h === mh.h && hs.every(r => r.n > 0n), 'heights of the trees of ' + key(x) + ' fill [h0, hmax]');
+    const seen = new Set(); let meek = 0, short = 0;
+    for (const { h, n } of hs) for (let i = 0n; i < n; i++) {
+      const t = sp.tree(sp.root, h, i), c = canon(t);
+      ok(t.h === h && want.has(c) && !seen.has(c), 'tree ' + i + ' of height ' + h + ' of ' + key(x)); seen.add(c);
+      if (t.meek) { meek++; ok(h === mh.h && c === canon(sp.specialTree('meek')), 'the meek tree of ' + key(x)); }
+      if (t.short) { short++; ok(h === hs[0].h && c === canon(sp.specialTree('short')), 'the shortest tree of ' + key(x)); }
+      const pl = sp.plain(t, 1e9); ok(pl.nodes[0][0] === key(x) && pl.size === t.size.toString(), 'plain form');
+    }
+    ok(seen.size === want.size && meek === 1 && short === 1, 'all trees of ' + key(x) + ' listed once, one meek, one shortest');
+    nx++; ntrees += want.size;
+  }
+  ok(nx > 50 && ntrees > 20000, 'enough trees compared');
+  ok(new F.TreeSpace(p('189/128'), big()).total === 5n && new F.TreeSpace(p('23/16'), big()).total === 7n, 'the two drawn examples');
+  for (let mm = 3; mm <= 30; mm++) ok(new F.TreeSpace(sub(Q(3, 2), F.pow2(-mm)), big()).total === BigInt(3 * mm - 5), 'N(3/2 - 2^-m) = 3m - 5');
+  ok(new F.TreeSpace(p('9/4'), big()).total === 13227162n, 'N(9/4)');
+  { const sp = new F.TreeSpace(p('9/4'), big()), t = sp.tree(sp.root, 16, 161279n), u = sp.tree(sp.root, 9, 12345n);
+    const legalTree = w => !w.kids || (eq(fuse(w.kids[0].v, w.kids[1].v), w.v) && legal(w.kids[0].v, w.kids[1].v) && legalTree(w.kids[0]) && legalTree(w.kids[1]));
+    ok(t.h === 16 && u.h === 9 && legalTree(t) && legalTree(u) && canon(t) !== canon(u), 'trees of 9/4 by index'); }
+  ok(throwsKind(() => new F.TreeSpace(p('3'), F.makeBudget({ maxBits: 500 })), 'bits'), 'trees of 3 are out of reach');
+  ok(F.isqrt(10n ** 40n + 5n) === 10n ** 20n && F.isqrt(15n) === 3n && F.isqrt(16n) === 4n, 'isqrt');
+  console.log('all trees:', nx, 'numbers,', ntrees, 'trees compared with the enumeration');
+}
+
 console.log('all', checks, 'checks passed');
