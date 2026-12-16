@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lean proof reader · affine·mess</title>
+<meta name="claude:search" content="A prototype applet that reads a Lean formal proof from a public repository and explains it in plain language: what is proved, what is assumed, whether any sorry remains, whether the kernel accepts it, and a step-by-step narrated walkthrough. Cream paper look with serif type. Two worked case studies: fusible numbers and Schanuel's conjecture.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..500,0..100&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css">
+<style>
+/* am-kit v1 BEGIN */
+:root{
+  --paper:#F2EBD9; --paper-card:#FBF6E8; --paper-hover:#FFFAEC;
+  --ink:#1E1810; --ink-soft:#5C5142; --ink-faint:#8A7D66;
+  --accent:#B85820; --accent-deep:#8A3F12;
+  --grid:#D8CCAE; --line:#B8AB8A; --line-soft:#D4C9AC;
+  --serif:'Fraunces', Georgia, 'Times New Roman', serif;
+  --mono:'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+html, body { margin:0; height:100%; }
+body {
+  background:var(--paper); color:var(--ink);
+  font-family:var(--serif); font-weight:380; line-height:1.5;
+  font-variation-settings:"opsz" 14, "SOFT" 50;
+  -webkit-font-smoothing:antialiased;
+}
+*, *::before, *::after { box-sizing:border-box; }
+.am-app { height:100%; display:flex; flex-direction:column; overflow:hidden; }
+.am-bar {
+  display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; flex-shrink:0;
+  padding:10px 14px; background:var(--paper-card); border-bottom:1px solid var(--line);
+}
+.am-spacer { flex:1 1 auto; }
+.am-hint { font-size:14px; color:var(--ink-soft); line-height:1.3; }
+.am-hint b { font-weight:500; font-style:italic; color:var(--ink); }
+.am-label { font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); }
+.am-stage { position:relative; flex:1 1 auto; min-height:0; }
+.am-dots {
+  background-color:var(--paper-card);
+  background-image:radial-gradient(circle, var(--grid) 1px, transparent 1.4px);
+  background-size:32px 32px;
+}
+.am-home {
+  display:none; white-space:nowrap; text-decoration:none; color:var(--ink);
+  font-family:var(--serif); font-weight:500; font-size:17px;
+  font-variation-settings:"opsz" 144, "SOFT" 30;
+  padding-right:12px; border-right:1px solid var(--line-soft);
+}
+.am-home .sep { color:var(--accent); font-style:italic; font-weight:400; margin:0 .12em; }
+.am-home:hover { color:var(--accent-deep); }
+html.am-standalone .am-home { display:inline-block; }
+.am-btn {
+  font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--ink-soft); background:transparent; border:1px solid var(--line); border-radius:3px;
+  padding:8px 11px; cursor:pointer; white-space:nowrap; touch-action:manipulation;
+  transition:color .2s, border-color .2s, background .2s;
+}
+.am-btn:hover, .am-btn:focus-visible { color:var(--accent); border-color:var(--accent); background:var(--paper-hover); outline:none; }
+.am-btn:disabled { opacity:.4; cursor:default; color:var(--ink-soft); border-color:var(--line); background:transparent; }
+.am-btn[aria-pressed="true"], .am-btn.is-on { color:var(--paper-card); background:var(--ink); border-color:var(--ink); }
+.am-seg { display:inline-flex; border:1px solid var(--line); border-radius:3px; overflow:hidden; }
+.am-seg .am-btn { border:0; border-radius:0; border-right:1px solid var(--line); }
+.am-seg .am-btn:last-child { border-right:0; }
+.am-input { font-family:var(--mono); font-size:13px; color:var(--ink); background:var(--paper-card); border:1px solid var(--line); border-radius:3px; padding:7px 9px; }
+.am-input:focus { outline:none; border-color:var(--accent); }
+input[type=range] { accent-color:var(--accent); }
+.am-about {
+  position:absolute; top:0; right:0; bottom:0; z-index:20;
+  width:min(440px, 100%); overflow-y:auto;
+  background:var(--paper-card); border-left:1px solid var(--line);
+  box-shadow:-14px 0 30px -20px rgba(30,24,16,.45);
+  padding:20px 24px 28px;
+  transform:translateX(104%); visibility:hidden;
+  transition:transform .35s cubic-bezier(.16,1,.3,1), visibility 0s linear .35s;
+}
+.am-about.open { transform:none; visibility:visible; transition:transform .35s cubic-bezier(.16,1,.3,1); }
+.am-about h2 { font-family:var(--serif); font-style:italic; font-weight:400; font-size:26px; line-height:1.1; font-variation-settings:"opsz" 144, "SOFT" 80; letter-spacing:-.01em; margin:4px 0 14px; }
+.am-about h3 { font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); font-weight:400; margin:22px 0 8px; }
+.am-about p, .am-about li { font-size:15.5px; line-height:1.6; }
+.am-about p { margin:0 0 12px; }
+.am-about em { color:var(--accent-deep); }
+.am-about a { color:var(--accent-deep); }
+.am-about .am-close { float:right; margin:0 0 8px 12px; }
+@media (max-width:600px) {
+  .am-bar { padding:8px 10px; }
+  .am-hint { font-size:12.5px; flex:1 1 100%; order:5; }
+  .am-about { width:100%; border-left:0; padding:16px 18px 24px; }
+}
+/* am-kit v1 END */
+/* ---- this applet ---- */
+.katex, .mv { text-transform:none; letter-spacing:0; }
+.mv { font-style:italic; font-family:var(--serif); }
+.am-about { width:min(620px,100%); }
+#src { width:min(380px, 100%); flex:1 1 220px; }
+.scroller { position:absolute; inset:0; overflow-y:auto; overflow-x:hidden; }
+.sheet { max-width:1120px; margin:0 auto; padding:22px 22px 60px; }
+a { color:var(--accent-deep); }
+.kicker { font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); }
+h1 { font-weight:400; font-style:italic; font-size:clamp(28px,4.2vw,44px); line-height:1.05; margin:6px 0 8px; font-variation-settings:"opsz" 144, "SOFT" 80; letter-spacing:-.01em; }
+.sub { color:var(--ink-soft); font-size:15px; margin:0 0 18px; }
+.sub code, .mono { font-family:var(--mono); font-size:12.5px; }
+.plain { font-size:clamp(17px,1.9vw,20px); line-height:1.55; max-width:62ch; margin:0 0 8px; }
+.precise { background:var(--paper-card); border:1px solid var(--line-soft); border-radius:4px; padding:14px 16px; margin:12px 0 4px; overflow-x:auto; }
+.tiles { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; margin:22px 0 8px; }
+.tile { background:var(--paper-card); border:1px solid var(--line); border-radius:4px; padding:12px 14px 12px; display:flex; flex-direction:column; gap:4px; cursor:pointer; text-align:left; font:inherit; color:inherit; }
+.tile:hover, .tile:focus-visible { border-color:var(--accent); background:var(--paper-hover); outline:none; }
+.tile .q { font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-faint); }
+.tile .a { font-size:22px; line-height:1.15; font-variation-settings:"opsz" 72, "SOFT" 60; }
+.tile .d { font-size:13.5px; color:var(--ink-soft); line-height:1.35; }
+.mark, .ec .dots i { display:inline-grid; place-items:center; width:18px; height:18px; border-radius:50%; border:1.5px solid var(--ink-soft); margin-right:8px; vertical-align:2px; font:600 11px/1 var(--mono); font-style:normal; color:var(--ink-soft); }
+.mark::before, .ec .dots i::before { content:"\2713"; }
+.st-warn .mark, .ec .dots i.warn { border-color:var(--accent); color:var(--accent-deep); }
+.st-warn .mark::before, .ec .dots i.warn::before { content:"!"; }
+.st-pend .mark, .ec .dots i.pend { border-style:dashed; border-color:var(--accent); color:var(--accent-deep); }
+.st-pend .mark::before, .ec .dots i.pend::before { content:"?"; }
+.st-warn .a, .st-pend .a { color:var(--accent-deep); }
+.legend { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:13px; color:var(--ink-soft); margin:6px 0 4px; }
+.tag { font-family:var(--mono); font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; padding:2px 6px; border-radius:2px; border:1px solid var(--line); color:var(--ink-soft); white-space:nowrap; vertical-align:2px; }
+.tag { cursor:default; user-select:none; }
+.tag.ran { border-width:1.5px; border-color:var(--ink-soft); color:var(--ink); }
+.tag.ran::before { content:"\2713 "; }
+.tag.rep { border-style:dashed; border-color:var(--accent); color:var(--accent-deep); }
+.tag.gloss { font-style:italic; border-style:dotted; }
+.tag.mock { border-color:var(--accent); color:var(--accent-deep); border-width:1.5px; }
+.made { margin:18px 0 0; border:1px solid var(--line-soft); border-radius:4px; background:var(--paper-card); }
+.made summary { cursor:pointer; padding:10px 14px; font-size:15px; color:var(--accent-deep); }
+.made summary:hover { color:var(--accent); }
+.made ol { margin:0; padding:0 18px 12px 34px; } .made li { font-size:15px; margin:0 0 8px; max-width:78ch; }
+.who { display:flex; flex-wrap:wrap; gap:6px 18px; font-size:13.5px; color:var(--ink-soft); margin:10px 0 0; }
+.who b { font-weight:500; color:var(--ink); }
+.ledger .hd .src { text-transform:none; letter-spacing:0; font-family:var(--serif); font-size:12.5px; color:var(--ink-faint); display:block; margin-top:2px; }
+.ledger .lean.proof { border-left:3px solid var(--line); }
+section.blk { border-top:1px solid var(--line); margin-top:30px; padding-top:14px; }
+section.blk > h2 { font-weight:400; font-size:clamp(21px,2.4vw,27px); line-height:1.15; margin:2px 0 12px; font-variation-settings:"opsz" 96, "SOFT" 60; }
+section.blk > h2 small { font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); display:block; margin-bottom:4px; }
+.ledger { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); border:1px solid var(--line-soft); border-radius:4px; overflow:hidden; background:var(--paper-card); }
+.ledger > div { padding:8px 12px; border-bottom:1px solid var(--line-soft); }
+.ledger > div:nth-last-child(-n+2) { border-bottom:0; }
+.ledger .lean { font-family:var(--mono); font-size:12.5px; white-space:pre-wrap; overflow-wrap:anywhere; background:#F6F0DF; border-right:1px solid var(--line-soft); color:var(--ink); }
+.ledger .en { font-size:15px; }
+.ledger .hd { font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-faint); background:var(--paper); }
+.rows { display:grid; gap:0; border:1px solid var(--line-soft); border-radius:4px; background:var(--paper-card); }
+.row { display:grid; grid-template-columns:minmax(0,13em) minmax(0,1fr) auto; gap:4px 16px; padding:10px 14px; border-bottom:1px solid var(--line-soft); align-items:baseline; }
+.row:last-child { border-bottom:0; }
+.row .k { font-family:var(--mono); font-size:12px; color:var(--ink); }
+.row .v { font-size:15px; }
+.row .v .note { display:block; color:var(--ink-soft); font-size:13.5px; margin-top:2px; }
+.row .res { font-family:var(--mono); font-size:11px; letter-spacing:.06em; text-transform:uppercase; }
+.res.ok::before { content:"\25CF  "; }
+.res.warn { color:var(--accent-deep); }
+.res.warn::before { content:"\25CF  "; color:var(--accent); }
+.res.pend { color:var(--accent-deep); }
+.res.pend::before { content:"\25CB  "; color:var(--accent); }
+.two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; }
+.card { background:var(--paper-card); border:1px solid var(--line-soft); border-radius:4px; padding:12px 14px; }
+.card h4 { margin:0 0 6px; font-weight:500; font-size:15.5px; }
+.card p { margin:0 0 6px; font-size:14.5px; }
+.card .who { font-size:12.5px; color:var(--ink-faint); }
+ul.notes { margin:0; padding-left:1.1em; }
+ul.notes li { margin:0 0 8px; font-size:15px; max-width:75ch; }
+/* walkthrough */
+.walk { display:grid; grid-template-columns:minmax(0,220px) minmax(0,1fr); gap:0; border:1px solid var(--line); border-radius:4px; background:var(--paper-card); overflow:hidden; }
+.walk ol { list-style:none; margin:0; padding:6px 0; border-right:1px solid var(--line-soft); background:var(--paper); }
+.walk ol li button { all:unset; display:block; box-sizing:border-box; width:100%; padding:7px 12px; font-size:14px; line-height:1.3; cursor:pointer; color:var(--ink-soft); }
+.walk ol li button .n { font-family:var(--mono); font-size:10px; color:var(--ink-faint); margin-right:6px; }
+.walk ol li button:hover, .walk ol li button:focus-visible { color:var(--accent-deep); background:var(--paper-hover); }
+.walk ol li button.cur { color:var(--paper-card); background:var(--ink); }
+.walk ol li button.cur .n { color:var(--line); }
+.stepbody { padding:14px 18px 16px; min-height:260px; display:flex; flex-direction:column; }
+.stepbody h3 { margin:0 0 8px; font-weight:400; font-style:italic; font-size:23px; line-height:1.15; font-variation-settings:"opsz" 96, "SOFT" 80; }
+.stepbody .say { font-size:16.5px; line-height:1.6; max-width:66ch; }
+.stepbody .say p { margin:0 0 10px; }
+.stepbody .where { margin-top:auto; padding-top:10px; border-top:1px dashed var(--line-soft); font-size:13px; color:var(--ink-soft); }
+.stepbody .where code { font-family:var(--mono); font-size:12px; background:var(--paper); padding:1px 4px; border-radius:2px; overflow-wrap:anywhere; }
+.walkbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:10px 0 0; }
+.walkbar .prog { font-family:var(--mono); font-size:11px; color:var(--ink-faint); margin-left:auto; }
+.speaking .say { background:linear-gradient(transparent 0 0); }
+/* pipeline (mock) */
+.pipe { display:grid; gap:0; counter-reset:p; }
+.pipe .ps { display:grid; grid-template-columns:28px minmax(0,1fr) auto; gap:4px 12px; padding:10px 0; border-bottom:1px solid var(--line-soft); align-items:baseline; }
+.pipe .ps::before { counter-increment:p; content:counter(p); font-family:var(--mono); font-size:12px; color:var(--ink-faint); }
+.pipe .ps b { font-weight:500; }
+.pipe .ps .t { font-family:var(--mono); font-size:11px; color:var(--ink-faint); }
+.bars { display:grid; gap:6px; }
+.bar { display:grid; grid-template-columns:minmax(0,11em) minmax(0,1fr) 5.5em; gap:10px; align-items:center; font-size:13.5px; }
+.bar .tr { height:12px; background:var(--paper); border:1px solid var(--line-soft); border-radius:2px; overflow:hidden; }
+.bar .fl { height:100%; background:var(--line); }
+.bar .fl.acc { background:var(--accent); }
+.bar .num { font-family:var(--mono); font-size:11.5px; text-align:right; color:var(--ink-soft); }
+.libgrp { margin:26px 0 8px; }
+.libgrp h2 { font-weight:400; font-size:clamp(21px,2.4vw,27px); margin:0 0 2px; font-variation-settings:"opsz" 96, "SOFT" 60; }
+.libgrp > p { margin:0 0 12px; color:var(--ink-soft); font-size:14.5px; }
+.cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%,250px),1fr)); gap:12px; }
+.ec { all:unset; box-sizing:border-box; cursor:pointer; background:var(--paper-card); border:1px solid var(--line); border-radius:4px; padding:12px 14px; display:flex; flex-direction:column; gap:6px; }
+.ec:hover, .ec:focus-visible { border-color:var(--accent); background:var(--paper-hover); }
+.ec .t { font-size:17px; line-height:1.2; font-variation-settings:"opsz" 72, "SOFT" 60; }
+.ec .c { font-size:13.5px; color:var(--ink-soft); line-height:1.4; }
+.ec .r { font-family:var(--mono); font-size:10px; color:var(--ink-faint); overflow-wrap:anywhere; margin-top:auto; }
+.ec .dots { display:flex; gap:5px; }
+.ec .dots i { margin-right:0; width:17px; height:17px; font-size:10px; }
+.others { margin:10px 0 0; padding-left:1.1em; } .others li { font-size:14.5px; margin:0 0 4px; }
+.lgd { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%,230px),1fr)); gap:8px 20px; background:var(--paper-card); border:1px solid var(--line-soft); border-radius:4px; padding:12px 14px; margin:14px 0 4px; font-size:14px; color:var(--ink-soft); }
+.lgd h4 { grid-column:1/-1; margin:0; font-weight:500; font-size:15px; color:var(--ink); }
+.lgd .mark, .lgd i { margin-right:6px; }
+.cmd { position:relative; margin:8px 0 6px; }
+.cmd pre { margin:0; background:#F6F0DF; border:1px solid var(--line-soft); border-radius:4px; padding:12px 84px 12px 14px; font:12.5px/1.55 var(--mono); color:var(--ink); white-space:pre; overflow-x:auto; }
+.cmd .am-btn { position:absolute; top:8px; right:8px; background:var(--paper-card); }
+.cost { display:flex; flex-wrap:wrap; gap:6px 22px; font-size:14px; color:var(--ink-soft); margin:6px 0 0; }
+.cost b { font-weight:500; color:var(--ink); }
+.foot { margin-top:34px; font-size:13px; color:var(--ink-faint); }
+@media (max-width:860px) {
+  .tiles { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .two { grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width:600px) {
+  .sheet { padding:14px 12px 50px; }
+  .ledger { grid-template-columns:minmax(0,1fr); }
+  .ledger .lean { border-right:0; border-bottom:0; }
+  .ledger .hd:nth-child(2) { display:none; }
+  .row { grid-template-columns:minmax(0,1fr); }
+  .walk { grid-template-columns:minmax(0,1fr); }
+  .walk ol { display:flex; overflow-x:auto; border-right:0; border-bottom:1px solid var(--line-soft); padding:0; }
+  .walk ol li button { white-space:nowrap; }
+  .bar { grid-template-columns:minmax(0,7em) minmax(0,1fr) 4.5em; }
+  #src { order:4; flex:1 1 100%; font-size:16px; }
+}
+@media (prefers-reduced-motion: reduce) { .am-about { transition:none !important; } }
+</style></head>
+<body>
+<div class="am-app">
+  <header class="am-bar">
+    <a class="am-home" href="https://affinemess.com/#applets/lean-proof-reader" target="_top">affine<span class="sep">·</span>mess</a>
+    <button class="am-btn" id="lib" aria-pressed="false">Library</button>
+    <input id="src" class="am-input" type="text" spellcheck="false" autocomplete="off" aria-label="Repository or theorem URL" placeholder="Paste a GitHub link: a repo, a .lean file, or a line">
+    <button class="am-btn" id="read">Read</button>
+    <span class="am-spacer"></span>
+    <button class="am-btn" data-am-about aria-expanded="false" aria-controls="am-about">About</button>
+  </header>
+  <div class="am-stage">
+    <div class="scroller" id="scroller"><div class="sheet" id="sheet">Loading the report…</div></div>
+    <aside class="am-about" id="am-about" aria-hidden="true">
+      <button class="am-btn am-close">Close</button>
+      <h2>Lean proof reader</h2>
+      <p>Point it at a Lean proof in a public repository and it tells a non-specialist five things: <em>what is proved</em>, in words and in typeset math; <em>what is assumed</em> (libraries, toolchain, axioms); whether any <em>loose ends</em> such as <span class="mono">sorry</span> remain; whether the <em>Lean kernel accepts</em> the proof; and a narrated <em>walkthrough</em> of how the proof goes.</p>
+      <p><em>Nothing runs live.</em> The Library holds 23 reports, prepared in advance from the real repositories at pinned commits; two of them come with a narrated walkthrough. Pasting a link to a proof that is not in the Library shows the steps a full version would run on a server. It does not clone, build or check anything. To check a proof yourself, every report ends with commands you can paste into your own terminal.</p>
+      <h3>How you point it at a proof</h3>
+      <p>Paste the GitHub link you would send a friend. A repository link (<span class="mono">github.com/alonamit1729/fusible-numbers</span>) asks the reader to find the main theorem, usually from the README. In a big library that holds hundreds of results, open the file on GitHub, click the line number of the theorem and copy the link: it ends in <span class="mono">#L12</span>, and that line picks the theorem. A link containing a commit hash, which GitHub gives you when you press <span class="mono">y</span>, also fixes the exact version being checked.</p>
+      <h3>Where each claim comes from</h3>
+      <p>Every line carries a label. <span class="tag ran">Run by Claude</span> means Claude ran the Lean toolchain in a sandbox while preparing the report (not when you open the page). <span class="tag read">From the source</span> was read or counted directly in the files. <span class="tag rep">Reported by others</span> is a published check by the authors or a third party, linked where it is named, and not reproduced. <span class="tag gloss">Claude's reading, unchecked</span> is plain English written by Claude from the source and the paper; no computer checks it, so a mathematician should read it against the Lean.</p>
+      <h3>The one thing a green check cannot tell you</h3>
+      <p>The kernel certifies that the formal statement follows from the axioms. It does not certify that the formal statement says what the paper claims. That is why the statement ledger, which pairs each Lean clause with plain English, sits above the check results: it is the part a human has to read.</p>
+      <h3>How a full version would work</h3>
+      <p>A small server clones the repository at a commit, reads <span class="mono">lean-toolchain</span> and the Lake manifest, fetches the pinned toolchain and a cached Mathlib build, then runs: the build; <span class="mono">#print axioms</span> on the headline theorems; an independent replay with <span class="mono">leanchecker</span> (and optionally other kernels); a comment-aware scan for <span class="mono">sorry</span>, <span class="mono">axiom</span>, <span class="mono">native_decide</span> and <span class="mono">implemented_by</span>; and an import-graph walk from the headline theorem. Claude then drafts the ledger and the walkthrough from the statement, the dependency graph, docstrings and the paper, and every sentence is tied to a declaration so a reader can click through. Small Init-only projects check in minutes. Mathlib-scale projects take hours and are better cached or taken from a published check.</p>
+      <h3>Sources</h3>
+      <ul class="notes" id="srclist"></ul>
+    </aside>
+  </div>
+</div>
+<script>
+/* am-kit v1 BEGIN */
+(function () {
+  try { if (window.top === window) document.documentElement.classList.add('am-standalone'); }
+  catch (_) { /* cross-origin parent: we are framed */ }
+  var btn = document.querySelector('[data-am-about]');
+  var pane = document.getElementById('am-about');
+  if (!btn || !pane) return;
+  function set(open) {
+    pane.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    pane.setAttribute('aria-hidden', open ? 'false' : 'true');
+  }
+  btn.addEventListener('click', function () { set(!pane.classList.contains('open')); });
+  var close = pane.querySelector('.am-close');
+  if (close) close.addEventListener('click', function () { set(false); });
+  addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
+  if (location.hash === '#about') set(true);
+})();
+/* am-kit v1 END */
+</script>
+<script>
+{
+const FN = 'https://github.com/alonamit1729/fusible-numbers';
+const FNC = '9bfad07e57dbbb1dc94a11ea8bd3287a0b0a0ed5';
+const OA = 'https://github.com/openai/math';
+const OAC = '0a7d702ba75db81ba09de7600adeefcd637588c1';
+const fnf = p => FN + '/blob/' + FNC + '/' + p;
+const oaf = p => OA + '/blob/' + OAC + '/' + p;
+
+const REFS = {
+  enx: { c: 'J. Erickson, G. Nivasch and J. Xu, Fusible numbers and Peano Arithmetic', u: 'https://arxiv.org/abs/2003.14342' },
+  fnrepo: { c: 'alonamit1729/fusible-numbers on GitHub', u: FN },
+  meekpaper: { c: 'Every fusible number is meek (manuscript)', u: fnf('papers/Every-fusible-number-is-meek.pdf') },
+  oamath: { c: 'openai/math on GitHub', u: OA },
+  schpaper: { c: "OpenAI, Schanuel's conjecture (preprint, Dec 11, 2026)", u: oaf('preprints/Schanuels-conjecture-December-11-2026/paper.pdf') },
+  drew: { c: "A. Sutherland, independent checks of OpenAI's Schanuel formalization", u: 'https://math.mit.edu/~drew/schanuel/' },
+  fc: { c: 'Formal Conjectures (Google DeepMind)', u: 'https://github.com/google-deepmind/formal-conjectures' },
+};
+const NAME_LINKS = [
+  ['Erickson, Nivasch and Xu', 'enx'], ['Erickson–Nivasch–Xu', 'enx'],
+  ['fusible-numbers repository', 'fnrepo'], ['Every fusible number is meek', 'meekpaper'],
+  ["OpenAI's Schanuel paper", 'schpaper'], ['openai/math', 'oamath'],
+  ["Sutherland's check page", 'drew'], ['Andrew Sutherland', 'drew'], ['Sutherland', 'drew'],
+  ['Formal Conjectures', 'fc'],
+];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function linkNames(html) {
+  // one pass, longest phrases first, no nested links
+  const pats = NAME_LINKS.map(([p]) => esc(p).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const re = new RegExp('(' + pats.join('|') + ')', 'g');
+  return html.replace(re, m => {
+    const hit = NAME_LINKS.find(([p]) => esc(p) === m); const r = hit && REFS[hit[1]];
+    return r && /^https:\/\//.test(r.u) ? '<a href="' + esc(r.u) + '" target="_blank" rel="noopener">' + m + '</a>' : m;
+  });
+}
+const m = (tex, disp) => window.katex ? katex.renderToString(tex, { throwOnError:false, displayMode:!!disp }) : '<span class="mv">' + esc(tex) + '</span>';
+// prose: $..$ inline math, $$..$$ display, `..` code, [text](url) links (only our own data)
+function prose(s) {
+  return String(s).replace(/\\`/g, '`').split(/(\$\$[^$]+\$\$|\$[^$]+\$|`[^`]+`|\[[^\]]+\]\(https:[^)]+\))/g).map(part => {
+    if (part.startsWith('$$')) return m(part.slice(2, -2), true);
+    if (part.startsWith('$')) return m(part.slice(1, -1));
+    if (part.startsWith('`')) return '<code class="mono">' + esc(part.slice(1, -1)) + '</code>';
+    const l = part.match(/^\[([^\]]+)\]\((https:[^)]+)\)$/);
+    if (l) return '<a href="' + esc(l[2]) + '" target="_blank" rel="noopener">' + esc(l[1]) + '</a>';
+    return linkNames(esc(part)).replace(/\*([^*\s][^*]*)\*/g, '<em>$1</em>');
+  }).join('');
+}
+const TAG = { ran:'Run by Claude', read:'From the source', rep:'Reported by others', gloss:'Claude\'s reading, unchecked', mock:'Not live' };
+const tag = k => '<span class="tag ' + k + '">' + TAG[k] + '</span>';
+
+/* ------------------------------------------------------------------ */
+const CASES = {
+fusible: {
+  kicker: 'Case study 1 · alonamit1729/fusible-numbers · commit 9bfad07',
+  title: 'Every fusible number is meek',
+  sub: 'Headline theorem `ENX.every_fusible_is_meek`, equivalent to `Pilot.conjecture71`. Conjecture 7.1 of Erickson, Nivasch and Xu.',
+  plain: 'Start from $0$ and allow one move: if two numbers $a,b$ you already have are less than $1$ apart, you may add $\\tfrac{a+b+1}{2}$. The numbers you can reach are the *fusible numbers*. Erickson, Nivasch and Xu conjectured an exact recipe for the fusibles that sit just above $x+1$: each one is a fusion of a specific later fusible with a fusible just below $x+1$. The Lean file proves that recipe for every fusible $x$ and every depth $n$.',
+  precise: 'Let $s(x)$ be the next fusible after $x$, let $m=s(x)-x$, and put $w_n = 2m/2^{n}$, $\\ell_n = s(x)+1-w_n$. Then every fusible $x$ has a next fusible, and for every $n\\ge 1$ and every fusible $r$ with $\\ell_n \\le r < \\ell_{n+1}$ there is a fusible $z$ with $$\\begin{gathered} x+1-w_n \\le z < x+1,\\\\ |s^{n}(x)-z|<1,\\\\ r=\\frac{s^{n}(x)+z+1}{2}. \\end{gathered}$$',
+  tiles: [
+    { st:'ok', q:'What it proves', a:'Conjecture 7.1', d:'Stated with finite trees over $\\mathbb{Q}$, in a 48-line file that imports nothing but Lean core.', to:'ledger' },
+    { st:'ok', q:'What it assumes', a:'Lean core only', d:'No Mathlib. Axioms: propext, Classical.choice, Quot.sound.', to:'assume' },
+    { st:'ok', q:'Loose ends', a:'0 sorry', d:'No axiom declarations, no native_decide, no implemented_by.', to:'loose' },
+    { st:'ok', q:'Does it check?', a:'Accepted', d:'Built and replayed here by two independent checkers.', to:'check' },
+  ],
+  ledgerSrc: { label:'lean/Pilot/TreeSpec.lean', url: fnf('lean/Pilot/TreeSpec.lean') },
+  ledger: [
+    ['import Init', 'Only Lean\'s core library is loaded. Nothing in this file can come from Mathlib or from the proof itself.'],
+    ['inductive Tree\n  | leaf\n  | join (l r : Tree)', 'A fusion tree: a single leaf, or a fork joining two smaller trees.'],
+    ['def value : Tree → Rat\n  | .leaf => 0\n  | .join l r => (value l + value r + 1) / 2', 'A leaf is worth $0$; a fork is worth $\\tfrac{a+b+1}{2}$ where $a,b$ are its children\'s values. Values are exact rationals.'],
+    ['def legal : Tree → Prop\n  … (value l - value r).abs < 1', 'A tree is legal if at every fork the two children differ by less than $1$.'],
+    ['def F (x : Rat) : Prop := ∃ t, legal t ∧ value t = x', '$x$ is fusible if some legal tree has value $x$.'],
+    ['def Next (x y : Point) : Prop :=\n  x.val < y.val ∧ ∀ z, x.val < z.val → y.val ≤ z.val', '$y$ is the immediate successor of $x$ among fusibles: larger than $x$, and no fusible lies strictly between.'],
+    ['noncomputable def s (x : Point) : Point :=\n  if h : ∃ y, Next x y then Classical.choose h else x', '$s(x)$ picks that successor. The fallback "$s(x)=x$" would be a loophole, so the statement below separately demands that $s(x)$ really is the successor.'],
+    ['def width x n := 2 * ((s x).val - x.val) / 2^n\ndef ell x n := (s x).val + 1 - width x n', '$w_n = 2m/2^n$ with $m = s(x)-x$, and $\\ell_n = s(x)+1-w_n$.'],
+    ['def Statement : Prop :=\n  (∀ x, Next x (s x)) ∧', 'Part one: every fusible has an immediate successor, and $s$ finds it.'],
+    ['  ∀ x n, 1 ≤ n → ∀ r,\n    ell x n ≤ r.val → r.val < ell x (n+1) →', 'Part two: take any fusible $x$, any $n\\ge 1$, and any fusible $r$ in the window $[\\ell_n,\\ell_{n+1})$ …'],
+    ['    ∃ z, x.val+1-width x n ≤ z.val ∧ z.val < x.val+1 ∧\n      ((iter x n).val - z.val).abs < 1 ∧\n      r.val = ((iter x n).val + z.val + 1)/2', '… then some fusible $z$ in $[x+1-w_n,\\,x+1)$ is within $1$ of $s^n(x)$, the $n$-th successor, and fusing the two gives exactly $r$.'],
+    ['theorem ENX.every_fusible_is_meek : ENX.Statement :=\n  ENX.statement_iff.mpr Pilot.conjecture71', 'The headline theorem. It is proved by showing this statement is equivalent to the project\'s internal formulation and then citing the main proof.'],
+  ],
+  assume: [
+    { k:'Toolchain', v:'Lean 4.36.0 (from `lean-toolchain`)', note:'The checker used for this report is the same release.', src:'ran' },
+    { k:'Libraries', v:'None. The Lake project declares no dependencies.', note:'`lake-manifest.json` lists no packages; the statement file imports only `Init`.', src:'read' },
+    { k:'Axioms', v:'`propext`, `Classical.choice`, `Quot.sound` for 753 of 762 audited declarations; 9 use none.', note:'These are Lean\'s three standard axioms: equal propositions are interchangeable, choice, and quotients behave. Mathlib relies on the same three.', src:'ran' },
+    { k:'Number system', v:'Rationals, not reals.', note:'The paper works in $\\mathbb{R}$. Every fusible is a dyadic rational, so nothing is lost, but that bridge is an argument in the README, not in Lean.', src:'read' },
+  ],
+  loose: [
+    { k:'sorry / admit', v:'0 occurrences in 134 Lean files (20,662 lines)', src:'read', res:'ok', r:'None' },
+    { k:'axiom declarations', v:'0', src:'read', res:'ok', r:'None' },
+    { k:'native_decide, implemented_by, unsafe', v:'0', note:'These let compiled code, rather than the kernel, vouch for a fact.', src:'read', res:'ok', r:'None' },
+  ],
+  checks: [
+    { k:'lake build', v:'All 253 build jobs succeed (Pilot and Results).', src:'ran', res:'ok', r:'Pass' },
+    { k:'#print axioms', v:'762 named declarations audited against the allowed list.', note:'`Pilot.conjecture71` and `ENX.every_fusible_is_meek` depend on exactly the three standard axioms.', src:'ran', res:'ok', r:'Pass' },
+    { k:'leanchecker replay', v:'Every audited declaration and its dependencies exported and re-checked from scratch by Lean\'s standalone checker: accepted.', src:'ran', res:'@REPLAY', r:'@REPLAYR' },
+    { k:'con-ron --verified', v:'Same export, an independent kernel implementation: 9,929 declarations accepted.', src:'ran', res:'@REPLAY', r:'@REPLAYR' },
+    { k:'Separate export of the main theorem', v:'`Pilot.conjecture71` alone, type and dependencies inspected, then both checkers again: 4,956 declarations accepted.', note:'The export\'s only axioms are the standard three, and all 12 expected proof milestones are present.', src:'ran', res:'@REPLAY', r:'@REPLAYR' },
+  ],
+  checkNote: '@CHECKNOTE',
+  fidelity: [
+    'The statement file is short and self-contained, which is the best case: a reader can check it against [the conjecture in Erickson, Nivasch and Xu, Section 7](https://arxiv.org/pdf/2003.14342#page=22) without trusting anything else in the repository.',
+    'Endpoints: the window for $r$ is half-open $[\\ell_n,\\ell_{n+1})$ and the window for $z$ is $[x+1-w_n,x+1)$. Strict inequality $|s^n(x)-z|<1$ is the legality rule. These match the paper\'s conventions as quoted in the repository\'s README.',
+    'Rationals versus reals is the one gap between paper and Lean, and it is harmless for the reason given above.',
+    'The repository also proves the converse direction `ENX.statement_iff`, so the Init-only statement and the internal `Pilot.Conjecture71` cannot drift apart.',
+  ],
+  sizes: [ ['Statement file', 48], ['Main proof (Pilot)', 5303], ['Further results', 13722] ],
+  steps: [
+    { t:'What we must show', s:['Fusible numbers are well ordered, so every fusible $x$ has a next one, $s(x)$. The conjecture says the fusibles just above $x+1$ come in tidy bands, each band made by fusing one particular fusible, $s^n(x)$, with fusibles just below $x+1$.', 'The proof turns this into a single cleaner claim: a certain explicitly described set of numbers is closed under fusion.'], w:['Pilot.Conjecture71', 'Pilot.conjecture_iff_closure'], f:['lean/Pilot/Target.lean'] },
+    { t:'Fusibles, honestly defined', s:['First, fusible numbers are built inductively over $\\mathbb{Q}$: $0$ is fusible, and if $a,b$ are fusible with $|a-b|<1$ then $\\tfrac{a+b+1}{2}$ is fusible.', 'Lean then proves they are well ordered. That is what makes "the next fusible" meaningful.'], w:['Pilot.Fusible', 'Pilot.WellOrder'], f:['lean/Pilot/Bridge.lean', 'lean/Pilot/WellOrder.lean'] },
+    { t:'A digit model', s:['Next comes a candidate description that does not mention trees at all: a set $M$ of rationals defined by a rule on their binary digits.', 'Much of the code is about this rule: how it behaves under adding $1$, how carries move, and how the gaps of $M$ shrink by halves. From the digit rule alone one can read off the half-open intervals that the conjecture predicts.'], w:['Pilot.Digit.Model', 'Pilot.Digit.integer_test', 'Pilot.Digit.prefix_limit'], f:['lean/Pilot/Digit.lean', 'lean/Pilot/Successor.lean', 'lean/Pilot/Affine.lean'] },
+    { t:'If the model were not closed', s:['Suppose some legal fusion of two members of $M$ lands outside $M$. Because everything is well ordered, there is a least such missing value.', 'An exchange argument compares that least failure with the intervals from the previous step and leaves only two cases.'], w:['Pilot.Exchange.intervalExchange', 'Pilot.modelExchange'], f:['lean/Pilot/Minimum.lean', 'lean/Pilot/Exchange.lean', 'lean/Pilot/Application.lean'] },
+    { t:'Pinning down the failure', s:['A cutoff lemma and two projection lemmas force the least failure onto a very specific grid of points, with midpoint and spacing conditions that can be written down exactly.'], w:['Pilot.FullCutoff', 'Pilot.Transfer'], f:['lean/Pilot/FullCutoff.lean', 'lean/Pilot/Projection.lean', 'lean/Pilot/Transfer.lean'] },
+    { t:'Infinite descent', s:['Those conditions are preserved while a natural number strictly decreases. A natural number cannot decrease forever, and the stopping case is ruled out separately. So the least failure cannot exist, and $M$ is closed under fusion.'], w:['Pilot.Descent.impossible', 'Pilot.modelClosure'], f:['lean/Pilot/Descent.lean', 'lean/Pilot/Lifting.lean', 'lean/Pilot/Propagation.lean', 'lean/Pilot/Terminal.lean'] },
+    { t:'Three sets are one', s:['Closure gives $M = $ fusibles, since $M$ is contained in the fusibles and now contains everything fusion can make. The intervals proved for $M$ therefore hold for the true successors, which is Conjecture 7.1.', 'The same closure shows $M$ also equals the recursively defined *meek* set, hence the title: every fusible number is meek.'], w:['Pilot.conjecture71', 'Pilot.model_eq_fusible', 'Pilot.every_fusible_is_meek'], f:['lean/Pilot.lean'] },
+    { t:'Back to the plain statement', s:['Finally, a bridge file proves that the 48-line Init-only statement is equivalent to the internal one, in both directions, without using the main proof. Plugging the main proof in gives `ENX.every_fusible_is_meek`.'], w:['ENX.statement_iff', 'ENX.every_fusible_is_meek'], f:['lean/Pilot/TreeBridge.lean', 'lean/Pilot.lean'] },
+  ],
+  link: fnf,
+  sources: ['enx', 'fnrepo', 'meekpaper'],
+},
+/* ------------------------------------------------------------------ */
+schanuel: {
+  kicker: 'Case study 2 · openai/math · commit 0a7d702 · posted Dec 12, 2026',
+  title: "Schanuel's conjecture (claimed)",
+  sub: 'Headline theorem `OAI.NumberTheory.Transcendence.schanuel`, from OpenAI\'s Schanuel paper. Machine-generated; no human referee has reviewed it yet.',
+  plain: 'Take any complex numbers $z_1,\\dots,z_n$ with no rational linear relation among them. Then among the $2n$ numbers $z_1,\\dots,z_n,e^{z_1},\\dots,e^{z_n}$, at least $n$ are algebraically independent: no polynomial with rational coefficients ties them together. Open since the 1960s, it implies, for instance, that $e$ and $\\pi$ are algebraically independent, so $e+\\pi$ is irrational.',
+  precise: 'For all $n$ and all $z\\in\\mathbb{C}^n$ that are linearly independent over $\\mathbb{Q}$, $$\\operatorname{trdeg}_{\\mathbb{Q}}\\ \\mathbb{Q}\\big(z_1,\\dots,z_n,\\,e^{z_1},\\dots,e^{z_n}\\big)\\ \\ge\\ n.$$',
+  tiles: [
+    { st:'ok', q:'What it proves', a:"Schanuel, as usually stated", d:'The statement was written by a third party, the Formal Conjectures project, before the proof existed.', to:'ledger' },
+    { st:'warn', q:'What it assumes', a:'Mathlib + 59 packages', d:'Standard three axioms only, but a large trusted library stack, and new OpenAI results inside the proof.', to:'assume' },
+    { st:'ok', q:'Loose ends', a:'0 sorry', d:'In the 880 Schanuel files. The 14 sorries in the repo are the empty challenge stubs, by design.', to:'loose' },
+    { st:'pend', q:'Does it check?', a:'Passing, one check running', d:'Reported by Andrew Sutherland. Too large to rebuild inside this sketch.', to:'check' },
+  ],
+  ledgerSrc: { label:'lean/ComparatorChallenges/Schanuel.lean', url: oaf('lean/ComparatorChallenges/Schanuel.lean') },
+  ledger: [
+    ['-- Copyright 2025 The Formal Conjectures Authors\n-- This file was modified.', 'Who wrote the statement matters. This one comes from Formal Conjectures, a public list of open problems stated in Lean, with light edits. That is strong evidence it was not tailored to fit the proof.'],
+    ['public import Mathlib', 'All of Mathlib is in scope, so every symbol below means its Mathlib definition.'],
+    ['theorem schanuel (n : ℕ) (z : Fin n → ℂ)', 'For any whole number $n$ and any list $z_1,\\dots,z_n$ of complex numbers …'],
+    ['  (h : LinearIndependent ℚ z) :', '… that are linearly independent over $\\mathbb{Q}$ (no relation $q_1z_1+\\dots+q_nz_n=0$ with rational $q_i$ not all zero) …'],
+    ['  n ≤ Algebra.trdeg ℚ', '… the transcendence degree over $\\mathbb{Q}$ is at least $n$. Here $n$ is compared as a cardinal, because transcendence degree can be infinite in general. For a finitely generated field it is an ordinary number.'],
+    ['    (adjoin ℚ (Set.range z ∪ Set.range (cexp ∘ z)))', '… of the field generated over $\\mathbb{Q}$ by the $z_i$ together with $e^{z_i}$.'],
+    ['  := by sorry', 'The challenge file is deliberately left unproved. The checker named comparator accepts the solution only if OpenAI\'s theorem has exactly this type and uses only the permitted axioms.'],
+    ['theorem schanuel … :=\n  Schanuel.Conjecture.holds n z hz', 'OpenAI\'s solution file, [Schanuel.lean](' + 'https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Schanuel.lean' + '), restates the same type and cites the proof.'],
+  ],
+  assume: [
+    { k:'Toolchain', v:'Lean 4.34.1 (from `lean-toolchain`)', note:'Comparator itself was run on 4.36.0 by Sutherland.', src:'read' },
+    { k:'Libraries', v:'Mathlib at `d13f23b7` plus 59 other pinned packages', note:'Carleson, the strong prime number theorem, class field theory and more. Sutherland reports the Mathlib copy is byte-identical to a pristine one. The others are trusted only through the kernel check.', src:'rep' },
+    { k:'Axioms', v:'`propext`, `Classical.choice`, `Quot.sound`', note:'Reported for all 14 challenge theorems in the release. Not re-run here.', src:'rep' },
+    { k:'New results inside', v:'The proof passes through `Exponential.LogAI`: logarithms of algebraic numbers are algebraically independent over $\\overline{\\mathbb{Q}}$.', note:'That is itself a famous open problem, proved elsewhere in the same release. It is discharged as a theorem, not assumed, so the kernel covers it. A human reader should know the proof leans on it.', src:'read' },
+  ],
+  loose: [
+    { k:'sorry / admit in the proof', v:'0 in the 880 files under `Schanuel/` (176,081 lines)', src:'read', res:'ok', r:'None' },
+    { k:'sorry in the repository', v:'14 sorry warnings, all in the challenge stubs', note:'Stubs carry the statement with an empty proof on purpose. A naive scan of the whole repository finds 561 files mentioning sorry or admit, which is why the applet scans only the theorem\'s import closure.', src:'rep', res:'ok', r:'Expected' },
+    { k:'axiom declarations', v:'0', note:'A plain text search finds 7 lines beginning with "axiom"; all 7 are inside comments. The applet must parse, not grep.', src:'read', res:'ok', r:'None' },
+    { k:'native_decide', v:'0 occurrences in the repository', src:'read', res:'ok', r:'None' },
+  ],
+  checks: [
+    { k:'Sandboxed build', v:'Solution modules built with no network access: 0 errors, 4,891 s.', src:'rep', res:'ok', r:'Pass' },
+    { k:'Comparator', v:'"Your solution is okay!" for all nine challenges, with five kernels: Lean, Lean paranoid, nanoda, con-leche, con-ron.', src:'rep', res:'ok', r:'Pass' },
+    { k:'#print axioms', v:'Exactly the three standard axioms, for all 14 theorems.', src:'rep', res:'ok', r:'Pass' },
+    { k:'lean4lean replay', v:'Whole dependency closure replayed fresh: exit 0, 1 h 5 min.', src:'rep', res:'ok', r:'Pass' },
+    { k:'leanchecker --fresh', v:'Whole-closure replay by Lean\'s own standalone checker.', note:'Still running at the last update of Sutherland\'s check page (Dec 12, 22:01 UTC).', src:'rep', res:'pend', r:'Running' },
+    { k:'Rebuild in this sketch', v:'Not attempted.', note:'About 5,993 modules and a full Mathlib build: hours of compute. The full applet would cache Mathlib or defer to a published check like this one.', src:'mock', res:'warn', r:'Skipped' },
+  ],
+  checkNote: 'These are Andrew Sutherland\'s results, run with Claude Code within hours of the release and published on Sutherland\'s check page. This report reads them; it did not reproduce them.',
+  fidelity: [
+    'The Lean statement is the textbook one and was written independently of the proof, which is the strongest kind of statement evidence a reader can get.',
+    'The paper claims more than the Lean proves: decidability of the real exponential field (via Macintyre and Wilkie) and the strong four exponentials conjecture are argued in prose. The OpenAI release itself lists the decidability result as not Lean-checked.',
+    'A kernel check makes the mathematics correct, not readable. The 176,000-line proof introduces its own vocabulary (arithmetic tensor geometry, "registers", "microstates", "GHZ" systems) that no human has yet related to the paper line by line.',
+    'No independent mathematician has publicly reviewed the paper at the time of this report.',
+  ],
+  sizes: [ ['Challenge statement', 44], ['Schanuel proof folder', 176081] ],
+  steps: [
+    { t:'What we must show', s:['If $z_1,\\dots,z_n$ have no rational linear relation, then $\\mathbb{Q}(z,e^{z})$ has transcendence degree at least $n$.', 'Examples show why it is delicate: $e^{i\\pi}=-1$ is algebraic, so the exponentials alone are not enough; it is the pair of lists together that must carry $n$ independent numbers.'], w:['Schanuel.Conjecture'], f:['lean/OAI/NumberTheory/Transcendence/Schanuel/Statement.lean'] },
+    { t:'Add the loop $2\\pi i$', s:['The proof adjoins $\\theta=2\\pi i$ as an extra coordinate, the one number whose exponential is $1$. It sits in slot "none" of the tuple, ahead of the given $z_i$.', 'Geometrically, every $z$ is an integral $\\int_1^{e^{z}} du/u$ along a path, and $2\\pi i$ is the integral around the loop at $0$.'], w:['Schanuel.Counterexample.tau'], f:['lean/OAI/NumberTheory/Transcendence/Schanuel/Counterexample.lean'] },
+    { t:'An Ax-style reduction', s:['Using derivations, the proof measures the "discrepancy" $D(z_i) - D(e^{z_i})/e^{z_i}$. If Schanuel failed, one could build a very rigid configuration: a field of exactly the wrong transcendence degree in which this discrepancy map is injective and satisfies an Ax-type spanning property.', 'This step also uses the independence of logarithms of algebraic numbers, a separate new theorem in the same release, to handle the purely algebraic case.'], w:['Schanuel.Conjecture.of_noCounterexample', 'Exponential.LogAI', 'Schanuel.Ax.disc_complex'], f:['lean/OAI/NumberTheory/Transcendence/Schanuel/Reduction.lean'] },
+    { t:'Algebraic endpoints: Galois on loops', s:['When all the endpoints $e^{z_i}$ are algebraic, work over a number field. In 2-adic relative homology, Galois scales the loop and shifts the other paths by multiples of it.', 'A "fixed line test" from the companion paper on monodromy and periods rules out any polynomial relation among the integrals.'], w:['Schanuel.Orbit.Kummer', 'Schanuel.Orbit.SheetOrbits.holds'], f:['lean/OAI/NumberTheory/Transcendence/Schanuel/Orbit'] },
+    { t:'Transcendental endpoints: let them move', s:['Otherwise let the endpoints vary on an algebraic variety, follow nearby analytic branches, and pick algebraic points whose conjugates land on chosen lifts.', 'An arithmetic orbit estimate gives a rational basis of controlled height, which yields small equations for the group acting on paths.'], w:['Schanuel.Specialization.SystemExistence.holds', 'Schanuel.EllipticReturn.SeedReturn.holds'], f:['lean/OAI/NumberTheory/Transcendence/Schanuel/Specialization', 'lean/OAI/NumberTheory/Transcendence/Schanuel/EllipticReturn'] },
+    { t:'Counting zeros: too many to fit', s:['Restrict polynomials on that group to the local image of the variety and measure their orders of vanishing at the identity. Comparing conjugate points bounds the average order by a constant times the degree.', 'If the image failed to contain the group germ, truncating at a large multiple of the degree would push the average above that bound. Contradiction.'], w:['Schanuel.NoCounterexample.holds', 'Schanuel.MomentPacking', 'Schanuel.JetBound'], f:['lean/OAI/NumberTheory/Transcendence/Schanuel/Proof.lean'] },
+    { t:'Assemble', s:['The no-counterexample theorem and the logarithm theorem feed the reduction, giving `Conjecture.holds`. In the Lean file this last step is four lines; the 253 named "holds" theorems before it are the bookkeeping for the arguments above.', 'The comparator then confirms the result has exactly the type in the independently written challenge file.'], w:['Schanuel.Conjecture.holds', 'OAI.NumberTheory.Transcendence.schanuel'], f:['lean/OAI/NumberTheory/Transcendence/Schanuel/Proof.lean', 'lean/OAI/NumberTheory/Transcendence/Schanuel.lean'] },
+  ],
+  link: oaf,
+  sources: ['schpaper', 'oamath', 'drew', 'fc'],
+},
+};
+
+/* real run of verification/check.sh, filled in at build time */
+const RUN = { replay: 'ok', replayR: 'Pass', note: 'These checks were actually run for this report: the repository\'s own `verification/check.sh` on Lean 4.36.0, commit 9bfad07, Dec 13, 2026. Wall time 2 min 17 s on 4 cores.' };
+
+/* ------------------------------------------------------------------ */
+const sheet = document.getElementById('sheet');
+const scroller = document.getElementById('scroller');
+let cur = 'fusible', step = 0, speaking = false;
+
+const MLRUN = { primes:'propext, Classical.choice, Quot.sound', sqrt2:'propext, Classical.choice, Quot.sound', cantor:'no axioms at all' };
+function fill(v) {
+  if (typeof v === 'string' && v.startsWith('@ML')) {
+    const m = v.match(/^@ML(T|D)?_([a-z0-9]+)(R)?$/); const x = MLRUN[m[2]];
+    if (m[1] === 'T') return x ? 'Checked by Claude' : 'Mathlib CI';
+    if (m[1] === 'D') return x ? '#print axioms run on a fresh build: ' + x : 'Reported by Mathlib\'s CI.';
+    return m[3] ? (x ? 'Pass' : 'Pending') : (x ? 'ok' : 'pend');
+  }
+  if (v === '@REPLAY') return RUN.replay;
+  if (v === '@REPLAYR') return RUN.replayR;
+  return v;
+}
+function rowsHTML(list, withRes) {
+  return '<div class="rows">' + list.map(x =>
+    '<div class="row"><div class="k">' + esc(x.k) + '</div><div class="v">' + prose(x.v) +
+    (x.note ? '<span class="note">' + prose(x.note) + '</span>' : '') + ' ' + tag(x.src) + '</div>' +
+    (withRes && x.res ? '<div class="res ' + fill(x.res) + '">' + esc(fill(x.r)) + '</div>' : '<div></div>') + '</div>'
+  ).join('') + '</div>';
+}
+
+function buildsHTML(c) {
+  const b = BUILDS[c.id]; if (!b) return '';
+  return '<h2 style="font-size:17px;margin:20px 0 6px"><small>Builds on</small></h2><p class="sub" style="margin:0 0 8px">Context, not a warning. Everything listed here is ordinary Lean code that the kernel checks along with the proof, so none of it has to be taken on trust. It tells you which established results the proof stands on.</p>' +
+    '<div class="rows">' + b.map(x => '<div class="row"><div class="k">' + esc(x.k) + '</div><div class="v">' + prose(x.v) + (x.note ? '<span class="note">' + prose(x.note) + '</span>' : '') + ' ' + tag(x.src) + '</div><div></div></div>').join('') + '</div>';
+}
+function verifyCmds(c) {
+  const v = VERIFY[c.id]; if (!v || v.none) return null;
+  const L = ['# Needs git and elan (Lean\'s installer). Run in an empty folder.'];
+  const dir = v.repo.split('/')[1];
+  L.push('git clone --depth 1 https://github.com/' + v.repo + '.git ' + dir + ' && cd ' + dir);
+  L.push('git fetch --depth 1 origin ' + v.sha + ' && git checkout -q ' + v.sha);
+  if (v.sub) L.push('cd ' + v.sub);
+  if (v.custom) return L.concat(v.custom).join('\n');
+  if (v.mathlib) L.push('lake exe cache get          # downloads prebuilt Mathlib');
+  if (v.target !== false) L.push('lake build' + (v.target ? ' ' + v.target : ''));
+  L.push("printf 'import " + v.mod + "\\n#print axioms " + v.thm + "\\n' > axioms_check.lean");
+  L.push('lake env lean axioms_check.lean');
+  L.push('# Expect: \'' + v.thm + '\' depends on axioms: [' + (v.axioms || 'propext, Classical.choice, Quot.sound') + ']');
+  if (v.cmp) { L.push(''); L.push('# Optional, stricter: compare against the challenge statement and replay'); L.push('# with a second kernel. Needs landrun, lean4export and nanoda on your PATH.'); L.push('lake exe comparator ' + v.cmp); }
+  return L.join('\n');
+}
+function verifyHTML(c) {
+  const v = VERIFY[c.id]; if (!v) return '';
+  const head = '<section class="blk" id="verify"><h2><small>Verify it yourself</small>Run the check on your own computer</h2>';
+  if (v.none) return head + '<p class="sub">' + prose(v.none) + '</p></section>';
+  return head + '<p class="sub">If you have Lean installed through elan, paste these commands into a terminal. They fetch this exact version of the code, build it, and ask Lean which axioms the main theorem rests on. Building runs the project\'s code as your user, as any build does.</p>' +
+    '<div class="cmd"><pre id="cmdtext">' + esc(verifyCmds(c)) + '</pre><button class="am-btn" id="copycmd">Copy</button></div>' +
+    '<div class="cost"><span><b>Time:</b> ' + prose(v.time) + '</span><span><b>Disk:</b> ' + prose(v.disk) + '</span>' + (v.costNote ? '<span>' + prose(v.costNote) + '</span>' : '') + '</div></section>';
+}
+function srcLink(c) { return '<a href="' + esc(c.ledgerSrc.url) + '" target="_blank" rel="noopener"><code class="mono">' + esc(c.ledgerSrc.label) + '</code></a>'; }
+function ledgerCaption(c) {
+  const cut = c.ledger.some(([l]) => l.includes('…'));
+  const left = c.fullProof ? 'The left column is the complete theorem and its proof, copied line for line from ' + srcLink(c) + '.'
+    : 'The left column is copied from ' + srcLink(c) + (cut ? '; a line containing … has been shortened, and the link opens the full text' : '') + '. It shows the <b>statement</b>, what is claimed, not the proof' + (c.proofLines ? ' (the proof runs to ' + c.proofLines + ' more lines in the file)' : '') + '.';
+  return left + ' The right column is <b>Claude\'s reading</b> of that Lean. Nothing has checked it: it can be wrong, and a fluent paraphrase can make a wrong statement look right. Use it as a guide while you check the Lean yourself, with the definitions listed under the table.';
+}
+const DOC = n => 'https://leanprover-community.github.io/mathlib4_docs/find/?pattern=' + encodeURIComponent(n) + '#doc';
+function defsHTML(c) {
+  if (!c.defs && !c.context) return '';
+  return '<div class="card" style="margin-top:12px">' +
+    (c.context ? '<h4>Context the reading depends on</h4><ul class="notes">' + c.context.map(x => '<li>' + prose(x) + '</li>').join('') + '</ul>' : '') +
+    (c.defs ? '<h4' + (c.context ? ' style="margin-top:10px"' : '') + '>Definitions to check the reading against</h4><ul class="notes">' + c.defs.map(([n, note, u]) => '<li><a href="' + esc(u || DOC(n)) + '" target="_blank" rel="noopener"><code class="mono">' + esc(n) + '</code></a>' + (note ? ': ' + prose(note) : '') + '</li>').join('') + '</ul>' : '') +
+    '<p class="who" style="margin-top:6px">Links go to the Mathlib documentation, which shows each definition and its source.</p></div>';
+}
+function madeHTML(c) {
+  const ran = c.checks.some(x => x.src === 'ran'), rep = c.checks.some(x => x.src === 'rep');
+  const repo = c.repo || (c.ledgerSrc.url.match(/github\.com\/([^/]+\/[^/]+)/) || [])[1] || 'the repository';
+  const sha = (c.ledgerSrc.url.match(/\/blob\/([0-9a-f]{7})/) || [])[1];
+  const steps = [
+    'Fetch. Claude downloaded <b>' + esc(repo) + '</b>' + (sha ? ' at commit <code class="mono">' + sha + '</code>' : '') + '. Every piece of Lean on this page is copied from there, unchanged. ' + tag('read'),
+    'Scan. A script Claude wrote read every Lean file and counted the warning signs: <code class="mono">sorry</code> (a step skipped), new <code class="mono">axiom</code>s (a fact assumed), and shortcuts that let compiled code vouch for a fact. That is the Loose ends section. ' + tag('read'),
+    ran ? 'Check. Claude installed Lean in a sandbox, rebuilt the proof from scratch and asked Lean which axioms it rests on' + (c.id === 'fusible' ? ', then had two independent checkers re-verify every step' : '') + '. Those rows are marked ' + tag('ran') + '.' + (rep ? ' Other rows repeat results published by others, marked ' + tag('rep') + '.' : '')
+        : 'Check. This proof is too large to rebuild in the sandbox, so Claude did not run it. The check results shown were published by others (the authors, Mathlib\'s CI, or an independent checker) and are marked ' + tag('rep') + '.',
+    'Explain. The summary at the top, the "Claude\'s reading" column' + (c.steps ? ', the notes on fidelity and the walkthrough' : ' and the notes on fidelity') + ' were written by Claude (Claude Opus 5.5) from the Lean, the repository\'s own notes and the paper. No machine checks this prose; it is there to help a reader check the Lean, and is not a check itself. ' + tag('gloss'),
+  ];
+  return '<details class="made"><summary>How this page was made, and who wrote what</summary><ol>' + steps.map(x => '<li>' + x + '</li>').join('') + '</ol></details>' +
+    '<div class="who"><span><b>Lean code:</b> the repository\'s authors</span><span><b>Plain English:</b> Claude</span><span><b>Checks:</b> ' + (ran ? 'run by Claude here' + (rep ? ', plus published results' : '') : 'published by others') + '</span></div>';
+}
+function render() {
+  const c = CASES[cur];
+  const sizes = (c.sizes || []).filter(s => s[1] > 0), mx = Math.max(1, ...sizes.map(s => s[1]));
+  const checkNote = c.checkNote === '@CHECKNOTE' ? RUN.note : c.checkNote;
+  sheet.innerHTML =
+    '<div class="kicker">' + esc(c.kicker) + '</div>' +
+    '<h1>' + esc(c.title) + '</h1>' +
+    '<p class="sub">' + prose(c.sub) + '</p>' +
+    '<p class="plain">' + prose(c.plain) + ' ' + tag('gloss') + '</p>' +
+    '<div class="precise">' + prose(c.precise) + '</div>' +
+    '<div class="tiles">' + c.tiles.map(t =>
+      '<button class="tile st-' + t.st + '" data-to="' + t.to + '"><span class="q">' + esc(t.q) + '</span>' +
+      '<span class="a"><span class="mark"></span>' + esc(fill(t.a)) + '</span><span class="d">' + prose(fill(t.d)) + '</span></button>').join('') + '</div>' +
+    madeHTML(c) +
+
+    '<section class="blk" id="ledger"><h2><small>What is proven</small>' + (c.fullProof ? 'The statement and its proof, line by line' : 'The statement, clause by clause') + '</h2>' +
+    '<p class="sub">' + ledgerCaption(c) + '</p>' +
+    '<div class="ledger"><div class="hd">Lean<span class="src">copied from the source, not written by Claude</span></div><div class="hd">Claude\'s reading<span class="src">unchecked, a guide for your own check</span></div>' +
+    c.ledger.map(([l, e, k]) => '<div class="lean' + (k ? ' ' + k : '') + '">' + esc(l) + '</div><div class="en">' + prose(e) + '</div>').join('') + '</div>' + defsHTML(c) + '</section>' +
+
+    '<section class="blk" id="assume"><h2><small>What is assumed</small>Toolchain, libraries and axioms</h2>' + rowsHTML(c.assume, false) + buildsHTML(c) + '</section>' +
+
+    '<section class="blk" id="loose"><h2><small>Loose ends</small>Anything left unproved or taken on faith</h2>' + rowsHTML(c.loose, true) + '</section>' +
+
+    '<section class="blk" id="check"><h2><small>Does it check</small>What the kernel says</h2><p class="sub">' + prose(checkNote) + '</p>' + rowsHTML(c.checks, true) +
+    (sizes.length ? '<h2 style="font-size:17px;margin:20px 0 8px"><small>Size of what was checked, Lean lines</small></h2><div class="bars">' +
+    sizes.map(([k, v], i) => '<div class="bar"><span>' + esc(k) + '</span><span class="tr"><span class="fl' + (i === 0 ? ' acc' : '') + '" style="width:' + Math.max(0.6, 100 * Math.sqrt(v / mx)) + '%"></span></span><span class="num">' + v.toLocaleString('en-US') + '</span></div>').join('') +
+    '</div><p class="sub" style="margin-top:6px">Bar lengths use a square-root scale so the statement stays visible. The orange bar is all a reader has to trust by eye.</p>' : '') + '</section>' +
+
+    verifyHTML(c) +
+    '<section class="blk" id="fidelity"><h2><small>The gap a checker cannot close</small>Does the Lean say what the paper says?</h2><ul class="notes">' +
+    c.fidelity.map(f => '<li>' + prose(f) + '</li>').join('') + '</ul>' +
+    (c.others ? '<h2 style="font-size:17px;margin:18px 0 4px"><small>Other headline results in this repository</small></h2><ul class="others">' + c.others.map(o => '<li>' + prose(o) + '</li>').join('') + '</ul>' : '') + '</section>' +
+    (c.steps ? 
+    '<section class="blk" id="walk"><h2><small>Walkthrough</small>How the proof goes</h2>' +
+    '<p class="sub">An outline, drafted by Claude from the proof\'s own guide, its file structure and the paper. Each step names the Lean declarations it summarises. ' + tag('gloss') + '</p>' +
+    '<div class="walk"><ol id="stepl">' + c.steps.map((s, i) => '<li><button data-step="' + i + '"><span class="n">' + (i + 1) + '</span>' + prose(s.t) + '</button></li>').join('') + '</ol>' +
+    '<div class="stepbody" id="stepb"></div></div>' +
+    '<div class="walkbar"><button class="am-btn" id="back">Back</button><button class="am-btn" id="next">Step</button><button class="am-btn" id="say" aria-pressed="false">Narrate</button><span class="prog" id="prog"></span></div></section>'
+    : '<section class="blk" id="walk"><h2><small>Walkthrough</small>Not drafted yet</h2><p class="sub">The two worked case studies have narrated walkthroughs. For this entry the full applet would draft one from the repository\'s own guide' + (c.id === 'flt' ? ' (here PROOF-PATH.md, which already names the Lean theorem behind each step)' : '') + ' and the import graph.</p></section>') +
+
+    '<div class="foot">' + (c.sources.length ? 'Sources: ' : 'Repository: <a href="' + esc(c.url) + '" target="_blank" rel="noopener">' + esc(c.repo || '') + '</a>') + c.sources.map(k => '<a href="' + esc(REFS[k].u) + '" target="_blank" rel="noopener">' + esc(REFS[k].c) + '</a>').join(' · ') + '. Report assembled Dec 13, 2026.</div>';
+  const cb = document.getElementById('copycmd');
+  if (cb) cb.onclick = () => {
+    const t = document.getElementById('cmdtext').textContent;
+    const done = ok => { cb.textContent = ok ? 'Copied' : 'Select and copy'; setTimeout(() => cb.textContent = 'Copy', 1800); };
+    try { navigator.clipboard.writeText(t).then(() => done(true), () => { selectCmd(); done(false); }); } catch (_) { selectCmd(); done(false); }
+  };
+  sheet.querySelectorAll('.tile').forEach(b => b.onclick = () => document.getElementById(b.dataset.to).scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  if (!c.steps) return;
+  sheet.querySelectorAll('[data-step]').forEach(b => b.onclick = () => go(+b.dataset.step));
+  document.getElementById('back').onclick = () => go(step - 1);
+  document.getElementById('next').onclick = () => go(step + 1);
+  document.getElementById('say').onclick = toggleSay;
+  go(0, true);
+}
+
+function go(i, quiet) {
+  const c = CASES[cur]; if (!c.steps) return; const n = c.steps.length;
+  step = Math.max(0, Math.min(n - 1, i));
+  const s = c.steps[step];
+  document.getElementById('stepb').innerHTML =
+    '<h3>' + prose(s.t) + '</h3><div class="say">' + s.s.map(p => '<p>' + prose(p) + '</p>').join('') + '</div>' +
+    '<div class="where">In Lean: ' + s.w.map(w => '<code>' + esc(w) + '</code>').join(' ') + '<br>Files: ' +
+    s.f.map(f => '<a href="' + esc(c.link(f).replace('/blob/', f.endsWith('.lean') ? '/blob/' : '/tree/')) + '" target="_blank" rel="noopener">' + esc(f.split('/').slice(-2).join('/')) + '</a>').join(' · ') + '</div>';
+  sheet.querySelectorAll('[data-step]').forEach((b, j) => b.classList.toggle('cur', j === step));
+  document.getElementById('back').disabled = step === 0;
+  document.getElementById('next').disabled = step === n - 1;
+  document.getElementById('prog').textContent = 'Step ' + (step + 1) + ' of ' + n;
+  if (speaking && !quiet) speak();
+}
+
+/* narration: the browser's own speech synthesis reads the step aloud */
+function plainText(s) { return s.replace(/\$\$?([^$]+)\$\$?/g, (_, t) => t.replace(/\\[a-zA-Z]+/g, ' ').replace(/[{}^_\\]/g, ' ')).replace(/`/g, ''); }
+function speak() {
+  try {
+    speechSynthesis.cancel();
+    const s = CASES[cur].steps[step];
+    const u = new SpeechSynthesisUtterance(plainText(s.t + '. ' + s.s.join(' ')));
+    u.rate = 0.98;
+    u.onend = () => { if (speaking && step < CASES[cur].steps.length - 1) setTimeout(() => go(step + 1), 500); else setSay(false); };
+    speechSynthesis.speak(u);
+  } catch (_) { setSay(false); document.getElementById('prog').textContent = 'Narration is not available in this browser'; }
+}
+function setSay(on) { speaking = on; const b = document.getElementById('say'); if (b) { b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.textContent = on ? 'Stop' : 'Narrate'; } }
+function toggleSay() { if (speaking) { setSay(false); try { speechSynthesis.cancel(); } catch (_) {} } else { setSay(true); speak(); } }
+
+/* any other input: show the pipeline the real applet would run (not live) */
+function renderPipeline(src) {
+  setSay(false); try { speechSynthesis.cancel(); } catch (_) {}
+  document.getElementById('lib').setAttribute('aria-pressed', 'false');
+  const P = [
+    ['Resolve', 'Parse the link. A repo link means "find its main theorem"; a file link narrows to that file; a `#L` line anchor picks the theorem on that line; a commit in the link pins the version, otherwise the latest commit is pinned. Then clone ' + src + '.', 'seconds'],
+    ['Find the headline', 'Read README, docs and docstrings; rank theorems by how often they are named; let the reader pick if unsure.', 'seconds'],
+    ['Toolchain', 'Read `lean-toolchain` and `lake-manifest.json`; fetch that Lean release and cached library builds.', 'minutes'],
+    ['Build', 'Run `lake build` in a sandbox with no network.', 'minutes to hours'],
+    ['Axioms', 'Run `#print axioms` on the headline theorems; flag anything beyond the standard three.', 'seconds'],
+    ['Loose ends', 'Parse (not grep) the import closure for sorry, axiom, native_decide, implemented_by, unsafe.', 'seconds'],
+    ['Replay', 'Export the closure and re-check it with `leanchecker`, optionally other kernels.', 'minutes to hours'],
+    ['Explain', 'Claude drafts the clause-by-clause ledger and the walkthrough, every sentence tied to a declaration.', 'a minute'],
+    ['Publish', 'A report at a permanent link, keyed by commit, like the reports in the Library.', ''],
+  ];
+  sheet.innerHTML = '<div class="kicker">Not live in this sketch ' + tag('mock') + '</div><h1>What would happen with <span class="mono" style="font-size:.6em;font-style:normal">' + esc(src) + '</span></h1>' +
+    '<p class="plain">A static page cannot clone a repository or run Lean, so this prototype stops here. A full version would run these steps on a server and fill in the same report layout as the Library. Nothing below has been run for this link.</p>' +
+    '<div class="pipe">' + P.map(([a, b, t]) => '<div class="ps"><div><b>' + esc(a) + '.</b> ' + prose(b) + '</div><div class="t">' + esc(t) + '</div></div>').join('') + '</div>' +
+    '<p class="sub" style="margin-top:16px">Open the Library to see the finished reports.</p>';
+  scroller.scrollTop = 0;
+}
+
+/* ---------------- examples library (added Dec 15, 2026) ---------------- */
+const R = String.raw;
+const gh = (repo, sha) => p => 'https://github.com/' + repo + '/blob/' + sha + '/' + p;
+const STD = '`propext`, `Classical.choice`, `Quot.sound`';
+const SCANNOTE = 'Comment-aware scan of every .lean file, run for this report on Dec 15, 2026.';
+function stdAssume(o) {
+  const rows = [
+    { k:'Toolchain', v:'Lean ' + o.tc + ' (from `lean-toolchain`)', src:'read' },
+    { k:'Libraries', v: o.ml ? 'Mathlib at `' + o.ml + '`' + (o.pkgs > 1 ? ' plus ' + (o.pkgs - 1) + ' other pinned packages (mostly Mathlib\'s own dependencies)' : '') : o.libs, note:o.libNote, src:'read' },
+    { k:'Axioms', v: o.axv || STD, note: o.axNote || (o.cmp ? 'The comparator configuration permits only these three, so any other axiom would fail the check.' : 'As reported by the authors.'), src: o.axSrc || (o.cmp ? 'read' : 'rep') },
+  ];
+  return rows.concat(o.extraAssume || []);
+}
+function stdLoose(o) {
+  const rows = [
+    { k:'sorry / admit', v: o.sorryV, note:o.sorryNote, src:'read', res: o.sorryRes || 'ok', r: o.sorryR || (o.sorryRes === 'warn' ? 'Look' : 'None in proofs') },
+    { k:'axiom declarations', v: o.axDecl || '0', note:o.axDeclNote, src:'read', res: o.axDeclRes || 'ok', r: o.axDeclR || 'None' },
+    { k:'native_decide, implemented_by, unsafe', v: o.nd || '0', note:o.ndNote, src:'read', res: o.ndRes || 'ok', r: o.ndR || 'None' },
+  ];
+  return rows;
+}
+const NOTRUN = { k:'Rebuild in this sketch', v:'Not attempted.', note:'A Mathlib-scale build needs Mathlib\'s compiled cache, which this sandbox cannot download. The full applet would run it on a server.', src:'mock', res:'warn', r:'Skipped' };
+function E(o) {
+  const link = gh(o.repo, o.sha);
+  return Object.assign({
+    link,
+    kicker: o.kicker || (o.repo + ' · commit ' + o.sha.slice(0, 7) + (o.date ? ' · ' + o.date : '')),
+    url: o.url || ('https://github.com/' + o.repo + '/blob/' + o.sha + '/' + o.file + (o.line ? '#L' + o.line : '')),
+    ledgerSrc: { label: o.file, url: link(o.file) + (o.line ? '#L' + o.line : '') },
+    assume: stdAssume(o), loose: stdLoose(o),
+    checkNote: o.checkNote || 'These results are the authors\' own, as recorded in the repository. This report reads them; it did not reproduce them.',
+    sources: o.sources || [],
+  }, o);
+}
+const tiles = (p, a, l, c) => [
+  Object.assign({ q:'What it proves', to:'ledger', st:'ok' }, p),
+  Object.assign({ q:'What it assumes', to:'assume', st:'ok' }, a),
+  Object.assign({ q:'Loose ends', to:'loose', st:'ok' }, l),
+  Object.assign({ q:'Does it check?', to:'check', st:'pend' }, c),
+];
+Object.assign(REFS, {
+  tenp: { c:'OpenAI, Ten advances in mathematics and theoretical computer science', u:'https://openai.com/index/ten-advances-in-mathematics/' },
+  erdos183: { c:'Erdős problem 183', u:'https://www.erdosproblems.com/183' },
+  clayns: { c:'the Clay Institute\'s official problem description', u:'https://www.claymath.org/wp-content/uploads/2022/06/navierstokes.pdf' },
+  nsblog: { c:'OpenAI, Navier–Stokes announcement', u:'https://openai.com/index/navier-stokes-solution/' },
+  longgaps: { c:'OpenAI, Improved long gaps between primes (paper)', u:'https://cdn.openai.com/pdf/51126fac-1b68-4128-9666-c908bcc16033/long_gaps.pdf' },
+  cdcexp: { c:'A proof of the cycle double cover conjecture by OpenAI: an exposition (arXiv:2607.16356)', u:'https://arxiv.org/abs/2607.16356' },
+  cdcarx: { c:"OpenAI's proof of the Cycle Double Cover Theorem (arXiv:2607.15399)", u:'https://arxiv.org/abs/2607.15399' },
+  cdcpdf: { c:'OpenAI, cycle double cover proof (PDF)', u:'https://cdn.openai.com/pdf/04d1d1e4-bc75-476a-97cf-49055cd98d31/cdc_proof.pdf' },
+  leangym: { c:'Formal Mathematics Statement Curriculum Learning (arXiv:2202.01344)', u:'https://arxiv.org/abs/2202.01344' },
+  minif2f: { c:'MiniF2F: a cross-system benchmark (arXiv:2109.00110)', u:'https://arxiv.org/abs/2109.00110' },
+  fltblog: { c:'Anthropic, Formalizing Fermat\'s Last Theorem', u:'https://www.anthropic.com/research/formalizing-fermats-last-theorem' },
+  af: { c:'Alpöge and Furman, arXiv:2608.13637', u:'https://arxiv.org/abs/2608.13637' },
+  avw: { c:'Alman and Vassilevska Williams, arXiv:2610.06783', u:'https://arxiv.org/abs/2610.06783' },
+  palomar: { c:'Palomar registry', u:'https://palomar-registry.org/' },
+  comparator: { c:'leanprover/comparator', u:'https://github.com/leanprover/comparator' },
+  mathlib: { c:'Mathlib', u:'https://github.com/leanprover-community/mathlib4' },
+});
+NAME_LINKS.unshift(
+  ['Erdős problem 183', 'erdos183'], ['the Clay Institute\'s official problem description', 'clayns'],
+  ['Alpöge and Furman', 'af'], ['Alman and Vassilevska Williams', 'avw'], ['Palomar', 'palomar'], ['Comparator', 'comparator'],
+);
+
+const FA = 'anthropics/formal-math', FAS = '6bb031d7ecd6f25331359cd20e5d4333f389da9b';
+const ML = 'leanprover-community/mathlib4', MLS = 'cbec901b2bf1156bb0dda5565e84fc4c71c18fb7';
+
+const MORE = {
+/* ============================ OpenAI ============================ */
+tenproofs: E({ group:'openai', repo:'openai/ten-proofs', sha:'94bc0feb6a9ff12c7d31d6de640a725c9d43d2b6', date:'Aug 2026',
+  file:'ComparatorChallenges/I_MulticolorTriangleRamsey.lean', line:18,
+  title:'Ten advances, featuring Erdős problem 183',
+  card:'Ten results from sphere packing to non-sofic groups. Featured: multicolour triangle Ramsey numbers grow faster than any exponential.',
+  sub:'Ten formalized results from OpenAI\'s "Ten advances" release. The featured theorem is `erdos_183`; the other nine are listed below.',
+  plain: R`Colour the edges of a complete graph with $k$ colours. Let $R(3;k)$ be the fewest vertices that force a triangle in a single colour. Erdős asked for the limit of $R(3;k)^{1/k}$ (Erdős problem 183). The Lean theorem says the limit is infinite: these Ramsey numbers outgrow every exponential $c^k$.`,
+  precise: R`$$\lim_{k\to\infty} R(3;k)^{1/k} = \infty,\qquad R(3;k)=\min\{\,n : \text{every }k\text{-colouring of }K_n\text{ has a monochromatic triangle}\,\}.$$`,
+  tiles: tiles({ a:'Erdős 183, plus nine more', d:'Statement imports only Mathlib; 50 lines for the featured result.' }, { a:'Mathlib + 11 packages', d:'Three standard axioms permitted by every comparator config.' }, { a:'0 sorry in proofs', d:'All 42 sorries sit in the challenge stubs.' }, { a:'Comparator configs, no published run', d:'The README says how to check; it records no results.' }),
+  ledger: [
+    ['import Mathlib', 'Only Mathlib definitions are in play.'],
+    ['def TriangleFree (C : TopEdgeLabeling (Fin n) (Fin k)) :=\n  ∀ colour, (C.labelGraph colour).CliqueFree 3', 'A colouring of the edges of $K_n$ with $k$ colours is triangle-free if no colour class contains a triangle.'],
+    ['def ForcesMonochromaticTriangle (n k) :=\n  ∀ C, ¬ TriangleFree C', '$n$ vertices force a one-coloured triangle if every $k$-colouring has one.'],
+    ['def triangleRamseyNumber (k) :=\n  sInf {n | ForcesMonochromaticTriangle n k}', R`$R(3;k)$ is the least such $n$. In Lean, the infimum of an empty set of naturals is $0$; that never happens here because some $n$ always works, but it is the kind of convention a reader should know.`],
+    ['theorem erdos_183 : Tendsto\n  (fun k => (triangleRamseyNumber k : ℝ) ^ (1 / k))\n  atTop atTop', R`$R(3;k)^{1/k}\to\infty$. At $k=0$ Lean reads $1/0$ as $0$, so the $k=0$ term is $1$; a single term cannot change a limit.`],
+  ],
+  tc:'4.32.0', ml:'81a5d257', pkgs:12, cmp:true,
+  sorryV:'0 outside the challenge files; 42 in `ComparatorChallenges/` (stubs, by design)', nd:'0',
+  checks: [
+    { k:'Comparator configurations', v:'12 configurations covering 38 theorems, each pairing a challenge file with the proof.', src:'read', res:'ok', r:'Present' },
+    { k:'Published check results', v:'The README gives the commands but records no run.', src:'read', res:'pend', r:'Not recorded' },
+    NOTRUN ],
+  fidelity: [
+    'The statement file credits no outside source, unlike the Navier–Stokes and Schanuel challenges, so the definitions above are OpenAI\'s own. They are short and standard.',
+    'The other nine results are much longer statements (sphere packing densities, quantum games, NP-hardness reductions). Each has its own challenge file, and each needs its own ledger before a reader can trust it.',
+  ],
+  others: ['Sphere packing: asymptotic upper bounds reaching the Cohn–Elkies threshold', 'Binary and spherical codes: exponentially stronger upper bounds', 'A finitely presented non-sofic group', 'Counterexample to Connes\'s rigidity conjecture', 'Permanent: $n^4/\log n$ formula lower bound', 'Exponential parallel repetition for quantum games', 'Polynomial-factor hardness of approximating CVP', 'Ehrhart\'s volume conjecture, sharp in every dimension', 'Counterexamples to the compactness and degeneracy conjectures (Erdős 146, 180)'],
+  sizes: [['Featured statement', 50], ['All .lean files', 549980]], sources:['tenp', 'erdos183'],
+}),
+navierstokes: E({ group:'openai', repo:'openai/NavierStokesAndEuler', sha:'f9e8bc5b38b6e212696e8a30e3e91517af887bbd', date:'Sep 2026',
+  file:'ComparatorChallenges/NavierStokes.lean', line:273,
+  title:'Finite-time breakdown for Navier–Stokes (claimed)',
+  card:'Alternatives (C) and (D) of the Clay Millennium Problem, plus blowup for Euler. Statement adapted from Formal Conjectures.',
+  sub:'Headline theorems `navier_stokes_breakdown_R3` and `navier_stokes_breakdown_periodic`, with `euler_breakdown_R3` for the Euler equations.',
+  plain: R`For every positive viscosity $\nu$, there are smooth, rapidly decaying initial velocity and forcing on $\mathbb{R}^3$ for which the Navier–Stokes equations have no global smooth solution of bounded energy. This is alternative (C) in the Clay Institute's official problem description; the periodic version (D) is proved too.`,
+  precise: R`$$\forall \nu>0\ \ \exists\, u_0, f \text{ (smooth, decaying)}:\ \ \neg\,\exists\,(u,p)\ \text{smooth on } \mathbb{R}^3\times[0,\infty) \text{ solving } \partial_t u + (u\cdot\nabla)u = \nu\Delta u - \nabla p + f,\ \nabla\cdot u=0,\ u(\cdot,0)=u_0,\ \text{with bounded energy.}$$`,
+  tiles: tiles({ a:'Clay (C) and (D)', d:'286 lines of definitions encode the Clay conditions. Adapted from Formal Conjectures.' }, { a:'Mathlib + 10 packages', d:'Three standard axioms permitted.' }, { a:'0 sorry in proofs', d:'4 sorries, all in the two challenge files.' }, { a:'Comparator configs, no published run', d:'Recorded results not in the repository.' }),
+  ledger: [
+    ['-- This file has been modified from its original\n-- form in the Formal Conjectures project.', 'The statement started life in Formal Conjectures, written before the proof. "Modified" means a reader should diff it against the original.'],
+    ['theorem navier_stokes_breakdown_R3 (nu : ℝ) (hnu : nu > 0) :', R`For every viscosity $\nu>0$ …`],
+    ['  ∃ (u₀ : ℝ³ → ℝ³) (f : ℝ³ → ℝ → ℝ³),\n  InitialVelocityConditionDecay u₀ ∧ ForceConditionDecay f ∧', R`… there are an initial velocity $u_0$ and a force $f$ meeting the Clay smoothness and decay conditions (stated as definitions earlier in the file) …`],
+    ['  ¬ (∃ v p, NavierStokesExistenceAndSmoothnessRn nu u₀ f v p)', R`… for which no velocity $v$ and pressure $p$ form a global smooth solution with bounded energy.`],
+  ],
+  tc:'4.34.0-rc2', ml:'85e3a25e', pkgs:11, cmp:true,
+  sorryV:'0 outside the challenge files; 4 in `ComparatorChallenges/`', nd:'0',
+  checks: [ { k:'Comparator configurations', v:'2 configurations (Navier–Stokes, Euler), 4 theorems.', src:'read', res:'ok', r:'Present' }, { k:'Published check results', v:'Not recorded in the repository.', src:'read', res:'pend', r:'Not recorded' }, NOTRUN ],
+  fidelity: [
+    'Everything rides on the 286 lines of definitions: what "smooth", "decaying" and "bounded energy" mean, and the exact form of the equations. A reader should check them against the Clay Institute\'s official problem description line by line.',
+    'Lean can only certify the Lean statement. Whether these definitions are exactly Clay\'s, and so whether this would settle the prize, is a human judgment.',
+  ],
+  others: ['Periodic breakdown on $\mathbb{R}^3/\mathbb{Z}^3$ (Clay alternative D)', 'Euler: smooth compactly supported data with finite-time singularity'],
+  sizes: [['Challenge statements', 472], ['All .lean files', 641332]], sources:['nsblog', 'clayns'],
+}),
+primegaps: E({ group:'openai', repo:'openai/PrimeGaps186', sha:'61340d0b74163003b32756bb16e91d9209a5e330', date:'Sep 2026',
+  file:'Challenge.lean', line:963,
+  title:'Prime gaps at most 186, conditionally',
+  card:'Infinitely many consecutive primes at most 186 apart. Conditional: three inputs are assumed as axioms.',
+  sub:'Headline theorem `PrimeGap186.primeGapLiminf_le_186`. This is the one example here that adds axioms of its own.',
+  plain: R`Infinitely often, the next prime after $p_n$ is at most $186$ larger. Unconditionally the record has long been $246$ (Polymath8b), so this would improve it. But the Lean proof assumes three facts it does not prove: two bounds on Kloosterman sums that follow from Deligne's work, and a table of numerically computed integral bounds.`,
+  precise: R`$$\liminf_{n\to\infty}\,(p_{n+1}-p_n)\ \le\ 186 \qquad\text{assuming the three axioms below.}$$`,
+  tiles: tiles({ a:'Gap ≤ 186', d:'Statement imports only Mathlib.' }, { st:'warn', a:'3 extra axioms', d:'Two Deligne-type Kloosterman bounds and a numerical certificate.' }, { a:'0 sorry in proofs', d:'3 sorries, all in the challenge file.' }, { a:'Conditional result', d:'Comparator is told to permit the three extra axioms.' }),
+  ledger: [
+    ['theorem primeGapLiminf_le_186 :\n  primeGapLiminf ≤ (186 : EReal)', R`The lower limit of $p_{n+1}-p_n$ is at most $186$. It is valued in the extended reals, so "$\infty$" would have been allowed had the gaps grown without bound.`],
+    ['axiom PrimeGap186.kloosterman3_bound :\n  ∀ p [Fact p.Prime] (c : ZMod p), c ≠ 0 →\n    ‖normalizedKloosterman3 p c‖ ≤ 3', R`Assumed: the normalized hyper-Kloosterman sum $\mathrm{Kl}_3(c;p)$ has absolute value at most $3$ for every prime $p$. True by Deligne, but not proved in Lean.`],
+    ['axiom PrimeGap186.kloosterman2_correlation_bound : …', 'Assumed: a correlation bound for Kloosterman sums (Fouvry, Kowalski and Michel).'],
+    ['axiom PrimeGap186.physical_integral_bounds : …', 'Assumed: a long list of numerical inequalities, produced by the Python certificate in the repository.'],
+  ],
+  tc:'4.34.0-rc2', ml:'bbcd1968', pkgs:11, cmp:true,
+  axv:STD + ' plus `kloosterman3_bound`, `kloosterman2_correlation_bound`, `physical_integral_bounds`',
+  axNote:'The comparator configuration lists all six as permitted. The applet must surface such additions loudly: they are where the proof stops.',
+  sorryV:'0 outside `Challenge.lean`; 3 there', axDecl:'3 in the proof file (each also stated in `Challenge.lean`)', axDeclRes:'warn', axDeclR:'3 assumed',
+  axDeclNote:'Each one is documented with its literature source. The numerical one is the most fragile: it is backed by a Python script, not by Lean.', nd:'0',
+  checks: [ { k:'Comparator configuration', v:'1 configuration, 3 theorems, six permitted axioms.', src:'read', res:'ok', r:'Present' }, { k:'Published check results', v:'Not recorded in the repository.', src:'read', res:'pend', r:'Not recorded' }, NOTRUN ],
+  fidelity: [ 'A green check here means "186 follows from these three assumptions", not "186 is proved". The repository says so plainly, and so should any explainer.', 'The two Kloosterman bounds are accepted theorems of mathematics. The numerical certificate is new and is checked only by its Python script.' ],
+  sizes: [['Challenge statement', 966], ['Proof file', 210637]], sources:[],
+}),
+longgaps: E({ group:'openai', repo:'openai/LongGapsBetweenPrimes', sha:'03a1190d0bc5502d9f54eeb60ad3e45e22b0df0b', date:'Sep 2026',
+  file:'Challenge.lean', line:6,
+  title:'Longer gaps between primes',
+  card:'Large prime gaps grow at least like log X (log log X)² …, improving Ford–Green–Konyagin–Maynard–Tao. A 15-line statement.',
+  sub:'Headline theorem `long_prime_gaps`. The whole statement fits in a 15-line file that imports only Mathlib.',
+  plain: R`Let $G(X)$ be the largest gap between consecutive primes up to $X$. The theorem says $G(X)$ is at least a constant times $\log X\,(\log\log X)^2\,\log\log\log\log X\,/\,(\log\log\log X)^2$ for all large $X$. The previous record, due to Ford, Green, Konyagin, Maynard and Tao, had one fewer factor of $\log\log X/\log\log\log X$.`,
+  precise: R`$$\exists\,c>0,\ X_0\ \ \forall X\ge X_0\ \ \exists n:\ \ p_{n+1}<X\ \text{ and }\ p_{n+1}-p_n\ >\ c\,\frac{\log X\,(\log\log X)^2\,\log\log\log\log X}{(\log\log\log X)^2}.$$`,
+  tiles: tiles({ a:'A new gap lower bound', d:'15-line statement, Mathlib only.' }, { a:'Mathlib + 10 packages', d:'Three standard axioms permitted.' }, { a:'0 sorry in proofs', d:'1 sorry, in the challenge stub.' }, { a:'Comparator config, no published run', d:'' }),
+  ledger: [
+    ['theorem long_prime_gaps :\n  ∃ c X₀ : ℝ, 0 < c ∧ ∀ X : ℝ, X₀ ≤ X →', R`There are constants $c>0$ and $X_0$ such that for every real $X\ge X_0$ …`],
+    ['  ∃ n : ℕ, (Nat.nth Nat.Prime (n + 1) : ℝ) < X ∧', R`… some prime $p_{n+1}$ is below $X$ (Lean counts primes from $p_0=2$) …`],
+    ['    c * (log X * log (log X) ^ 2 *\n      log (log (log (log X))) /\n      log (log (log X)) ^ 2)\n    < p (n+1) - p n', R`… and its gap to the previous prime exceeds the bound. For small $X$ the iterated logarithms can be zero or negative (Lean sets $\log 0 = 0$), which is why the statement only speaks about $X \ge X_0$.`],
+  ],
+  tc:'4.33.0', ml:'db584cd6', pkgs:11, cmp:true,
+  sorryV:'0 outside `Challenge.lean`; 1 there', nd:'0',
+  checks: [ { k:'Comparator configuration', v:'1 configuration, 1 theorem.', src:'read', res:'ok', r:'Present' }, { k:'Published check results', v:'Not recorded in the repository.', src:'read', res:'pend', r:'Not recorded' }, NOTRUN ],
+  fidelity: [ 'This is close to the ideal shape: a short statement in Mathlib\'s vocabulary that a number theorist can read in a minute.', 'The proof is one 4,500-line file.' ],
+  sizes: [['Challenge statement', 15], ['Proof', 4546]], sources:['longgaps'],
+}),
+cdc: E({ group:'openai', repo:'openai/cdc-lean', sha:'577e9d9ea326d520f80672ee69b830bf1d513df5', date:'Jul 2026',
+  file:'CDCLean/Main.lean', line:58,
+  title:'The cycle double cover conjecture (claimed)',
+  card:'Every bridgeless graph has a family of cycles covering each edge exactly twice. Graph notions defined in the repo itself.',
+  sub:'Headline theorem `CDCLean.cycleDoubleCover_of_bridgeless`. No challenge file: the definitions live in the project.',
+  plain: R`In any finite graph without a bridge (an edge whose removal disconnects it), one can list cycles so that every edge lies on exactly two of them. Conjectured by Szekeres and by Seymour in the 1970s. The Lean proof goes through the Jaeger–Kilpatrick eight-flow theorem.`,
+  precise: R`$$G \text{ finite, loopless, bridgeless} \ \Longrightarrow\ \exists\ \text{cycles } C_1,\dots,C_m:\ \ \#\{i : e\in C_i\} = 2\ \text{ for every edge } e.$$`,
+  tiles: tiles({ a:'Cycle double cover', d:'Graphs, bridges and cycles are defined inside the project, not taken from Mathlib.' }, { a:'Mathlib + 8 packages', d:'Three standard axioms, by the authors\' audit.' }, { a:'0 sorry', d:'No challenge file at all, so none by design either.' }, { a:'Authors\' build and audit', d:'No comparator config.' }),
+  ledger: [
+    ['structure FiniteGraph (V E) where\n  endAt : E → Fin 2 → V\n  loopless : ∀ e, endAt e 0 ≠ endAt e 1', 'A finite multigraph: each edge has two distinct ends. Parallel edges are allowed; loops are excluded (a loop can always be covered twice by itself).'],
+    ['def Bridgeless (G) : Prop :=\n  ∀ S : Finset V, (cut G S).card ≠ 1', 'Bridgeless: no set of vertices is joined to the rest by exactly one edge.'],
+    ['structure Cycle where\n  edges : Finset E; nonempty; even\n  minimal : ∀ D, D.Nonempty → D ⊆ edges → even D → D = edges', 'A cycle is a nonempty set of edges with every vertex of even degree, and minimal with that property: exactly a circuit. This matters: with non-minimal even sets the statement would be much weaker.'],
+    ['structure CycleDoubleCover where\n  cycles : List G.Cycle\n  coveredTwice : ∀ e, (cycles.filter (e ∈ ·.edges)).length = 2', 'A cycle double cover: a list of cycles (repeats allowed) in which each edge appears exactly twice.'],
+    ['theorem cycleDoubleCover_of_bridgeless\n  (G : FiniteGraph V E) (hb : G.Bridgeless) :\n  Nonempty G.CycleDoubleCover', 'Every bridgeless finite multigraph has one.'],
+  ],
+  tc:'4.31.0', ml:'9a9483a9', pkgs:9, cmp:false,
+  sorryV:'0 in 16 files (7,156 lines)', nd:'0',
+  checks: [ { k:'lake build', v:'1,727 jobs, no warnings (July 9, 2026).', src:'rep', res:'ok', r:'Pass' }, { k:'#print axioms', v:'Exactly the three standard axioms for the final theorem and audited intermediate ones.', src:'rep', res:'ok', r:'Pass' }, { k:'Independent kernel replay', v:'None recorded.', src:'read', res:'pend', r:'Not recorded' }, NOTRUN ],
+  fidelity: [ 'Because there is no Mathlib-only challenge file, the reader must check the four definitions above. They are short and match the usual ones, with multigraphs allowed.', 'Human write-ups exist: an exposition on arXiv (2607.16356) and a second paper (2607.15399), alongside OpenAI\'s own PDF.' ],
+  sizes: [['Definitions to read', 30], ['All .lean files', 7156]], sources:['cdcpdf', 'cdcexp', 'cdcarx'],
+}),
+leangym: E({ group:'openai', repo:'openai/lean-gym', sha:'1585ac4d2e56a1ceb72243ce859645b9d0069d34', date:'2022',
+  file:'src/repl.lean', title:'lean-gym: a REPL, not a proof',
+  card:'A 2022 tool for driving Lean 3 from a prover model. Nothing here to verify; shows how the reader handles non-proof repos.',
+  sub:'Lean 3 tooling used in OpenAI\'s 2022 curriculum-learning work. The reader should say "this is not a proof" rather than invent a headline theorem.',
+  plain: 'This repository lets a program talk to Lean over a text protocol: start a proof search at a named Mathlib lemma, try a tactic, get the new goal back. It was used to train automated provers. It proves nothing itself.',
+  precise: 'No theorem to report.',
+  tiles: tiles({ st:'pend', a:'Nothing (it is a tool)', d:'No headline theorem.' }, { st:'warn', a:'Lean 3, end of life', d:'Lean 3 and Mathlib 3 are no longer maintained.' }, { a:'4 sorry', d:'In tests and a proof-shrinking tool, by design.' }, { st:'pend', a:'Not applicable', d:'' }),
+  ledger: [ ['["init_search", ["int.prime.dvd_mul", ""]]', 'A sample request: start a search at the Mathlib 3 lemma `int.prime.dvd_mul`.'] ],
+  tc:'3 (leanpkg)', libs:'Mathlib 3 via `leanpkg.toml`', pkgs:0, axv:'Not applicable', axSrc:'read', axNote:'No theorem, so no axioms to audit.',
+  sorryV:'4, in `tests/` and `src/tools/`', sorryNote:'Test fixtures use sorry on purpose.', nd:'0',
+  checks: [ { k:'Verdict', v:'Nothing to check.', src:'read', res:'ok', r:'N/A' } ],
+  checkNote:'A good explainer recognizes tooling and benchmarks and says so.',
+  fidelity: [ 'Included so the Library covers every public Lean repository from OpenAI.' ],
+  sources:['leangym'],
+}),
+minif2f: E({ group:'openai', repo:'openai/miniF2F', sha:'4e433ff5cadff23f9911a2bb5bbab2d351ce5554', date:'2022',
+  file:'lean/src/test.lean', line:609, title:'miniF2F: 488 olympiad statements',
+  card:'A benchmark: olympiad and textbook problems stated in Lean 3, Metamath, Isabelle and HOL Light. Here sorry means "exercise".',
+  sub:'244 test and 244 validation problems in Lean 3. The reader should treat each sorry as an open exercise for a prover, not as a gap.',
+  plain: 'A shared benchmark for automated provers: problems from AMC, AIME, IMO and high-school and undergraduate courses, stated formally. Most have no proof in the repository; the point is for a machine to supply one.',
+  precise: R`Example, IMO 1959 Problem 1: for every positive integer $n$, $\gcd(21n+4,\,14n+3)=1$.`,
+  tiles: tiles({ a:'488 problem statements', d:'Lean 3, plus three other systems.' }, { st:'warn', a:'Lean 3, end of life', d:'Modern ports exist elsewhere.' }, { st:'warn', a:'335 sorry', d:'By design: unsolved exercises.' }, { st:'pend', a:'Statements only', d:'' }),
+  ledger: [ ['theorem imo_1959_p1 (n : ℕ) (h₀ : 0 < n) :\n  nat.gcd (21*n + 4) (14*n + 3) = 1 :=\nbegin\n  sorry\nend', R`For positive $n$, the fraction $\frac{21n+4}{14n+3}$ is in lowest terms. The \`sorry\` is the blank for the prover to fill.`] ],
+  tc:'3 (leanpkg)', libs:'Mathlib 3', pkgs:0, axv:'Not applicable', axSrc:'read', axNote:'Statements only.',
+  sorryV:'335 in `lean/src/test.lean` and `valid.lean`', sorryRes:'warn', sorryR:'By design', nd:'0',
+  checks: [ { k:'Verdict', v:'Statements type-check in Lean 3 (per the benchmark); proofs are mostly absent by design.', src:'rep', res:'ok', r:'N/A' } ],
+  fidelity: [ 'For a benchmark, the reader\'s job flips: the interesting question is whether each formal statement matches the original competition problem. Mis-formalized benchmark problems are a known issue.' ],
+  sources:['minif2f'],
+}),
+/* ============================ Anthropic ============================ */
+flt: E({ group:'anthropic', repo:'anthropics/fermats-last-theorem', sha:'6e837e75355538c7f80bab5b956861e86c4eacc2', date:'Sep 2026',
+  file:'verification/comparator/Challenge.lean', line:7,
+  title:"Fermat's Last Theorem",
+  card:'The whole Wiles–Taylor–Wiles route, machine-checked on Mathlib. 60,475 modules; statement in elementary terms.',
+  sub:'Headline theorem `fermat_last_theorem`, matched by comparator against a 14-line, Mathlib-only challenge file.',
+  plain: R`For any exponent $n\ge 3$, there are no positive whole numbers $a,b,c$ with $a^n+b^n=c^n$. Proved by Wiles and Taylor–Wiles in 1994–95; this repository checks the entire argument in Lean, from the Frey curve through modularity lifting.`,
+  precise: R`$$\forall n\ge 3\ \ \forall a,b,c\in\mathbb{Z}_{>0}:\qquad a^n+b^n\ne c^n.$$`,
+  tiles: tiles({ a:"Fermat's Last Theorem", d:'Uses only ℕ, +, ≤, ≠ and ^ from the libraries.' }, { a:'Mathlib v4.33.0 + 8 packages', d:'Three standard axioms, enforced by a #guard_msgs check in the build.' }, { a:'0 sorry in proofs', d:'2 in the comparator challenge, by design.' }, { st:'ok', a:'Two kernels, comparator', d:'Reported by the authors.' }),
+  ledger: [
+    ['theorem FLT_for_comparator (n : ℕ) (hn : 3 ≤ n)\n  (a b c : ℕ) (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) :', R`For every natural $n\ge 3$ and positive naturals $a,b,c$ …`],
+    ['  a ^ n + b ^ n ≠ c ^ n', R`… $a^n+b^n\neq c^n$. Nothing else is needed: Mathlib's \`^\` on ℕ is Lean's built-in power.`],
+    ['theorem FLT_mathlib_for_comparator : FermatLastTheorem', 'The same fact in Mathlib\'s own named form, so the result plugs into the library.'],
+  ],
+  tc:'4.33.1', ml:'v4.33.0 (db584cd6)', pkgs:9, cmp:true,
+  sorryV:'0 in the package; 2 in `verification/comparator/Challenge.lean`', nd:'0',
+  ndNote:'The authors also report no `extern`, `partial def` or `#eval` anywhere.',
+  checks: [
+    { k:'lake build', v:'From scratch, Mathlib compiled from source: all 60,475 modules.', src:'rep', res:'ok', r:'Pass' },
+    { k:'Comparator', v:'"Your solution is okay!" against the Mathlib-only challenge.', src:'rep', res:'ok', r:'Pass' },
+    { k:'nanoda (second kernel)', v:'Checked 1,052,234 declarations with no errors (with four speed patches, none touching typing rules).', src:'rep', res:'ok', r:'Pass' },
+    NOTRUN ],
+  fidelity: [ 'The statement is as unambiguous as a formal statement gets. The open question is not "is this FLT?" but "are the intermediate classical theorems what their names say?", which does not affect correctness of the final theorem.', 'PROOF-PATH.md names the Lean theorem behind each step of the classical argument, and says how strong each named result is as proved: an ideal source for the walkthrough.' ],
+  sizes: [['Challenge statement', 14], ['All .lean files', 13499380]], sources:['fltblog'],
+}),
+isp: E({ group:'anthropic', repo:FA, sha:FAS, date:'Dec 2026',
+  file:'isp-hilbert-spaces/Statement.lean', line:21,
+  title:'The invariant subspace problem on ℓ² has a negative answer (claimed)',
+  card:'A bounded operator on ℓ² with no nontrivial closed invariant subspace. The statement is 38 lines of Mathlib.',
+  sub:'Headline theorems `onL2` and `not_ISP` in `isp-hilbert-spaces/`. Paper and formalization by an internal Claude research model.',
+  plain: R`There is a bounded linear operator $T$ on the Hilbert space $\ell^2$ whose only closed invariant subspaces are $\{0\}$ and all of $\ell^2$. So the invariant subspace problem, open for separable Hilbert space since von Neumann, has a negative answer.`,
+  precise: R`$$\exists\, T\in\mathcal{B}(\ell^2):\ \ M\subseteq \ell^2 \text{ closed},\ T M\subseteq M\ \Longrightarrow\ M=\{0\}\ \text{or}\ M=\ell^2.$$`,
+  tiles: tiles({ a:'¬ ISP', d:'38-line statement, Mathlib only.' }, { a:'Mathlib v4.34.1 + 8 packages', d:'Three standard axioms permitted.' }, { a:'0 sorry in proofs', d:'3 in the challenge file.' }, { a:'CI: comparator + nanoda', d:'Run by the repository\'s CI on each change.' }),
+  ledger: [
+    ['def OnL2 : Prop := ∃ T : L2 →L[ℂ] L2,\n  ∀ M : Submodule ℂ L2, IsClosed (M : Set L2) →\n  (∀ x ∈ M, T x ∈ M) → M = ⊥ ∨ M = ⊤', R`Some bounded operator on $\ell^2(\mathbb{N},\mathbb{C})$ has every closed invariant subspace trivial.`],
+    ['def ISP : Prop := ∀ (H : Type) [InnerProductSpace ℂ H]\n  [CompleteSpace H] [SeparableSpace H],\n  ¬ FiniteDimensional ℂ H → ∀ T : H →L[ℂ] H,\n  ∃ M, IsClosed M ∧ M ≠ ⊥ ∧ M ≠ ⊤ ∧ ∀ x ∈ M, T x ∈ M', 'The problem as usually posed: every bounded operator on every separable infinite-dimensional complex Hilbert space has a nontrivial closed invariant subspace.'],
+    ['theorem not_ISP : ¬ ISP', 'That statement is false.'],
+  ],
+  tc:'4.34.1', ml:'d13f23b7 (v4.34.1)', pkgs:9, cmp:true,
+  sorryV:'0 outside `Challenge.lean`; 3 there', nd:'0',
+  checks: [ { k:'CI: lake build + #print axioms', v:'No sorry outside challenge files; three standard axioms.', src:'rep', res:'ok', r:'Pass' }, { k:'CI: Comparator with nanoda', v:'The Palomar acceptance check, "Your solution is okay!".', src:'rep', res:'ok', r:'Pass' }, NOTRUN ],
+  fidelity: [ 'The statement is short on purpose, so that a functional analyst can check it in minutes. `DEVIATIONS.md` lists every place the Lean route differs from the paper.', 'The README says Anthropic researchers read and confirmed the paper\'s argument. Outside review is a separate matter.' ],
+  sizes: [['Statement', 38], ['All .lean files', 3753]], sources:[],
+}),
+zeta23: E({ group:'anthropic', repo:FA, sha:FAS, date:'2026',
+  file:'zeta23/Challenge.lean', line:131,
+  title:'More than two thirds of zeta zeros are simple and on the line',
+  card:'Alpöge–Furman: at least 2/3 of the nontrivial zeros of ζ are simple and on the critical line. Every analytic input proved.',
+  sub:'Formalization of Alpöge and Furman (arXiv:2608.13637), with 17 headline theorems for ζ and Dirichlet L-functions.',
+  plain: R`Count the nontrivial zeros $\rho$ of the Riemann zeta function with $T<\operatorname{Im}\rho\le 2T$. For large $T$, at least $2/3$ of them (less any $\varepsilon$) lie on the line $\operatorname{Re}s=\tfrac12$, and the same fraction are simple. The previous records were around $41\%$.`,
+  precise: R`$$\forall\varepsilon>0\ \exists T_0\ \forall T\ge T_0:\quad \big(\tfrac23-\varepsilon\big)\,N(T,2T)\ \le\ N_0^{*}(T,2T).$$`,
+  tiles: tiles({ a:'2/3 on the critical line', d:'Counting functions defined in 337 lines of challenge files.' }, { a:'Mathlib + 8 packages', d:'No axioms declared; three standard ones permitted.' }, { a:'0 sorry in proofs', d:'23 in the challenge stubs.' }, { a:'CI: comparator + nanoda', d:'Reported by the authors.' }),
+  ledger: [
+    ['theorem two_thirds_on_critical_line :\n  ∀ ε > 0, ∃ T₀ : ℝ, ∀ T ≥ T₀,', R`For every $\varepsilon>0$ and all large enough $T$ …`],
+    ['  (2 / 3 - ε) * (Ncount T (2 * T) : ℝ)\n    ≤ N0star T (2 * T)', R`… $(2/3-\varepsilon)$ times the number of zeros in the window (with multiplicity) is at most the number of distinct zeros in the window on the critical line. Counting the right side without multiplicity makes the statement stronger, not weaker.`],
+  ],
+  tc:'4.33.0-rc2', ml:'51e6992e', pkgs:9, cmp:true,
+  sorryV:'0 outside the challenge files; 23 in `Challenge.lean` and `Challenge/XiPrime.lean`', nd:'0',
+  checks: [ { k:'#print axioms', v:'Only the three standard axioms on each headline theorem.', src:'rep', res:'ok', r:'Pass' }, { k:'CI: Comparator with nanoda', v:'Palomar acceptance check.', src:'rep', res:'ok', r:'Pass' }, NOTRUN ],
+  fidelity: [ 'Here the paper has human authors, Alpöge and Furman, and the formalization follows it. The reader should check how `Ncount` and `N0star` are defined before trusting the fraction.', 'The README says every analytic input is proved, including Weil\'s explicit formula and the Riemann–von Mangoldt formula. Nothing is assumed.' ],
+  others: ['Cumulative and dyadic forms; at least 5/6 of zeros distinct', 'The optimal Montgomery–Taylor window: $2-1/c_1^*\approx 0.6725$', 'The same for primitive Dirichlet L-functions'],
+  sizes: [['Challenge statements', 337], ['All .lean files', 103032]], sources:['af'],
+}),
+eth: E({ group:'anthropic', repo:FA, sha:FAS, date:'2026',
+  file:'eth/Challenge.lean', line:12,
+  title:'The Exponential Time Hypothesis is false (claimed)',
+  card:'One Turing machine counts satisfying assignments of k-CNFs in subexponential time. Machine model taken from Mathlib.',
+  sub:'Headline theorems `MainResults.ethIsFalse` and `MainResults.mainTheorem` in `eth/`. Paper by Claude.',
+  plain: R`The Exponential Time Hypothesis says 3-SAT on $n$ variables needs time $2^{\delta n}$ for some fixed $\delta>0$. The theorem gives a single deterministic Turing machine that counts the satisfying assignments of any $k$-CNF fast enough that no such $\delta$ exists.`,
+  precise: R`$$s_3 = \inf\{\delta\ge 0:\ \text{3-SAT is decided in } c\,2^{\delta n} \text{ steps}\} = 0, \quad\text{via a } 2^{O(\min\{k^2 n\log\log n/\sqrt{\log n},\ km/\sqrt{\log m}\})}\text{-step counter}.$$`,
+  tiles: tiles({ a:'¬ ETH', d:'Defined in a 182-line file that imports only Mathlib.' }, { a:'Mathlib + 8 packages', d:'Three standard axioms permitted.' }, { a:'0 sorry in proofs', d:'2 in the challenge stub.' }, { a:'CI: comparator + nanoda', d:'Reported by the authors.' }),
+  ledger: [
+    ['import MainResults', 'Every definition comes from `MainResults.lean`, which imports Mathlib alone. Reading that one file is enough to know what is claimed.'],
+    ['def ETH : Prop := 0 < s 3', R`ETH: the exponent $s_3$ for deterministic 3-SAT is positive.`],
+    ['def ETHIsFalse : Prop := ¬ ETH', R`Its negation, i.e. $s_3=0$.`],
+    ['theorem MainResults.ethIsFalse : MainResults.ETHIsFalse', 'The claim.'],
+  ],
+  tc:'4.33.1', ml:'0df444a3 (v4.33.1)', pkgs:9, cmp:true,
+  sorryV:'0 outside `Challenge.lean`; 2 there', nd:'0',
+  checks: [ { k:'CI: build + comparator + nanoda', v:'Palomar acceptance check on each change.', src:'rep', res:'ok', r:'Pass' }, NOTRUN ],
+  fidelity: [ 'For complexity claims the machine model is the whole story. Here it is Mathlib\'s `Turing.FinTM2`, with an input encoding defined in `MainResults.lean`. A complexity theorist should check that encoding and the step count are the standard ones.', 'The file\'s comments explain why refuting this deterministic form also refutes the randomized one. That remark is outside Lean.' ],
+  sizes: [['Statement file', 182], ['All .lean files', 152420]], sources:[],
+}),
+vpvnp: E({ group:'anthropic', repo:FA, sha:FAS, date:'2026',
+  file:'vp-vnp/Challenge.lean', line:23,
+  title:'VP ≠ VNP (claimed)',
+  card:"Superpolynomial circuit lower bounds for the permanent and Hamiltonian cycle polynomial: Valiant's conjecture.",
+  sub:'Headline theorems `separation` and `separationClosure` in `vp-vnp/`. Paper by Claude.',
+  plain: R`Over every field, computing the Hamiltonian cycle polynomial (and the permanent, away from characteristic 2) with arithmetic circuits needs more than $m^{c(\log m)^{1/3}}$ gates. Consequently the algebraic classes VP and VNP differ: Valiant's algebraic analogue of P versus NP.`,
+  precise: R`$$\forall\,\text{fields } F:\qquad \mathrm{VP}_F \subsetneq \mathrm{VNP}_F, \qquad \mathrm{VNP}_F \not\subseteq \overline{\mathrm{VP}}_F.$$`,
+  tiles: tiles({ a:'VP ⊊ VNP over every field', d:'VP, VNP and circuits defined in a 98-line file.' }, { a:'Mathlib + 8 packages', d:'Three standard axioms permitted.' }, { a:'0 sorry in proofs', d:'5 in the challenge stub.' }, { a:'CI: comparator + nanoda', d:'Reported by the authors.' }),
+  ledger: [
+    ['def Separation : Prop :=\n  ∀ (F : Type u) [Field F], VP F ⊂ VNP F', R`For every field $F$, VP over $F$ is a proper subset of VNP over $F$.`],
+    ['def SeparationClosure : Prop :=\n  ∀ (F : Type u) [Field F], ¬ VNP F ⊆ VPBar F', 'Stronger: VNP is not even inside the closure of VP (approximating circuits).'],
+    ['theorem separation : Separation.{u}', 'Both are claimed as theorems, for every universe level.'],
+  ],
+  tc:'4.33.1', ml:'0df444a3', pkgs:9, cmp:true,
+  sorryV:'0 outside `Challenge.lean`; 5 there', nd:'0',
+  checks: [ { k:'CI: build + comparator + nanoda', v:'Palomar acceptance check on each change.', src:'rep', res:'ok', r:'Pass' }, NOTRUN ],
+  fidelity: [ 'The 98 lines defining circuits, p-families, VP and VNP carry all the meaning. An algebraic complexity theorist should check them against Valiant\'s definitions (degree bounds, projections, the field-independence of the classes).' ],
+  sizes: [['Statement file', 98], ['All .lean files', 72932]], sources:[],
+}),
+threesum: E({ group:'anthropic', repo:FA, sha:FAS, date:'2026',
+  file:'3sum-apsp/Challenge/EndStatement.lean', line:63,
+  title:'Truly subquadratic 3SUM and subcubic APSP',
+  card:'Alman–Vassilevska Williams: 3SUM in n^1.9992 and APSP in n^2.99942 on a word RAM. 137 paper items, stated one by one.',
+  sub:'Formalization of Alman and Vassilevska Williams (arXiv:2610.06783). Five headline claims in a 139-line file that imports nothing.',
+  plain: R`3SUM asks whether three of $n$ integers sum to zero. The theorem gives a word-RAM program that answers in $O(n^{1.9992})$ steps on integers of polynomial size, and similar programs for the $(\min,+)$ matrix product and all-pairs shortest paths in $O(n^{2.99942})$, breaking the standard 3SUM and APSP hypotheses.`,
+  precise: R`$$\text{3SUM on } n \text{ integers in } [-n^{\kappa}, n^{\kappa}] \ \text{ in } O(n^{1.9992}) \text{ word-RAM steps};\qquad \text{APSP in } O(n^{2.99942}).$$`,
+  tiles: tiles({ a:'5 headline claims, 137 items', d:'Headline file imports nothing at all.' }, { a:'Mathlib + 8 packages', d:'Three standard axioms permitted.' }, { a:'0 sorry in proofs', d:'137 in the challenge files, one per stated item.' }, { a:'CI: comparator + nanoda', d:'Reported by the authors.' }),
+  ledger: [
+    ['theorem endStatement_theorem_22_3SUM :\n  EndStatement.Theorem_22_3SUM', R`Theorem 22 of the paper for 3SUM: on $n$ integers of absolute value at most $n^\kappa$, a word-RAM program decides 3SUM in $O(n^{1.9992})$ steps.`],
+    ['-- EndStatement.lean: 139 lines, imports nothing', 'The machine model, the cost of each instruction and the five claims are all in that one file. Its authors say it is all a reader must check for the five claims.'],
+  ],
+  tc:'4.33.1', ml:'v4.33.1', pkgs:9, cmp:true,
+  sorryV:'0 outside the challenge files; 137 in `Challenge/`', nd:'0',
+  checks: [ { k:'CI: build + comparator + nanoda', v:'2 comparator configurations.', src:'rep', res:'ok', r:'Pass' }, NOTRUN ],
+  fidelity: [ 'The README separates what is proved about programs of the machine from what is not proved (for example parts of Corollary 40), item by item. That table is exactly what an explainer should surface.' ],
+  sizes: [['Headline file', 139], ['All .lean files', 102310]], sources:['avw'],
+}),
+lattices: E({ group:'anthropic', repo:FA, sha:FAS, date:'2026',
+  file:'lattices/Challenge/Paper1.lean', title:'Quantum algorithms for lattice problems (four papers)',
+  card:'385 stated theorems about programs of a quantum word RAM. Not yet submitted to Palomar; CI runs only on request.',
+  sub:'The main theorems of four papers on lattices and lattice-based cryptography, in `lattices/`. Papers by Claude.',
+  plain: 'Four papers on lattice problems, among them quasi-polynomial quantum algorithms for integral and module lattices, stated as theorems about programs of a quantum word RAM. If correct, these bear on the security of lattice-based cryptography.',
+  precise: 'Example, Theorem 1.1 of the first paper: a Las Vegas quantum program finds an orthonormal basis of any lattice isometric to $\\mathbb{Z}^m$.',
+  tiles: tiles({ a:'385 statements', d:'Across three challenge files.' }, { a:'Mathlib + 8 packages', d:'Three standard axioms permitted.' }, { st:'warn', a:'implemented_by in 2 files', d:'Compiler hooks; the kernel ignores them unless native code is trusted.' }, { a:'Manual CI only', d:'Not yet submitted to Palomar.' }),
+  ledger: [ ['theorem QL.P01.theorem_1_1 : …', 'Theorem 1.1 of paper 1: an orthonormal basis of a lattice isometric to $\\mathbb{Z}^m$, by a Las Vegas quantum program.'] ],
+  tc:'4.34.1', ml:'d13f23b7', pkgs:9, cmp:true,
+  sorryV:'0 outside the challenge files; 385 in `Challenge/`', nd:'4 `implemented_by` and 3 `unsafe`, in `proof/QL/Extract/Memo.lean` and `proof/QL/Host/Oblivious/Load.lean`', ndRes:'warn', ndR:'Check',
+  ndNote:'These swap in faster compiled code for evaluation. They cannot affect a kernel check unless a proof uses native evaluation (which would show up as an extra axiom in #print axioms). Flag, then verify with #print axioms.',
+  checks: [ { k:'CI', v:'Runs only when started by hand, at tool pins of its own.', src:'read', res:'pend', r:'Manual' }, NOTRUN ],
+  fidelity: [ 'The repository itself marks this project as not yet submitted to Palomar. An explainer should pass that hesitation on.' ],
+  sizes: [['All .lean files', 894633]], sources:[],
+}),
+flashprove: E({ group:'anthropic', repo:'anthropics/FlashProve', sha:'9e2bdd8ff5bf9c62f18263d7dac189b0400b260c', date:'Oct 2026',
+  file:'lean/THEOREM.md', title:'FlashProve: a soundness proof for verifiable AI inference',
+  card:'Zero-knowledge proofs that a reply came from a committed model, with soundness proved in Lean. Cryptography, not pure math.',
+  sub:'Six theorems about one committer, prover and verifier, led by `sound`. A research prototype; not maintained.',
+  plain: R`A provider commits to secret model weights, then proves for each reply that it came from those weights. The Lean theorem \`sound\` says a cheating provider gets a wrong reply accepted with probability at most about $q/2^{124}+2^{-101}$ after $q$ hash queries, in the random-oracle model.`,
+  precise: R`$$\Pr[\text{verifier accepts output}\ne\text{model}(x)]\ \le\ \approx q/2^{124} + 2^{-101}\qquad(\text{random oracle, } q \text{ hash queries}).$$`,
+  tiles: tiles({ a:'Soundness + 5 more', d:'Soundness, binding, completeness, zero knowledge and two bookkeeping facts.' }, { st:'warn', a:'Random-oracle model', d:'Proved for a random hash, not for BLAKE2b itself.' }, { a:'0 sorry', d:'156 hits for "admit" are a field and a function named admit.' }, { a:'Authors\' build', d:'No comparator config.' }),
+  ledger: [ ['theorem sound : …', 'Soundness: a cheating committer and prover with $q$ hash queries make the verifier accept output that is not the model\'s with probability at most about $q/2^{124}+2^{-101}$, at the weights an extractor reads from the commitment.'], ['-- lean/LIMITS.md', 'A numbered list of what the theorems do not cover, such as public files chosen after seeing the hash function. An explainer should show it next to the theorem.'] ],
+  tc:'4.29.1', ml:'5e932f97', pkgs:9, cmp:false,
+  sorryV:'0', sorryNote:'A naive scan reports 156 uses of `admit`. They are a structure field and a function both named `admit`, not the tactic: one more reason to parse rather than grep.', nd:'0',
+  checks: [ { k:'Authors\' instructions', v:'Build and check the stored example proof; the README is written for a coding agent to follow.', src:'read', res:'pend', r:'Not recorded' }, NOTRUN ],
+  fidelity: [ 'For cryptography the gap between the formal model and reality is the main event: random oracle versus BLAKE2b, which inputs are covered, what is leaked. THEOREM.md and LIMITS.md are unusually candid about it.' ],
+  sizes: [['All .lean files', 6016507]], sources:[],
+}),
+};
+
+/* ============================ Mathlib classics ============================ */
+const mlRun = id => ({ k:'#print axioms', v:'Run here on a fresh Mathlib build.', src:'ran', res:'@ML_' + id, r:'@ML_' + id + 'R' });
+const MLCHECK = { k:'Mathlib CI', v:'Every Mathlib commit is built and checked before it merges.', src:'rep', res:'ok', r:'Pass' };
+function C(o) { return E(Object.assign({ group:'mathlib', repo:ML, sha:MLS, date:'Mathlib master, Dec 15, 2026', tc:'4.37.0', libs:'Mathlib itself', pkgs:0, cmp:false,
+  axNote:'Standard for Mathlib. Marked "Ran here" on the three classics whose part of Mathlib was rebuilt for this report.', axSrc:'rep',
+  sorryV:'0 (Mathlib forbids sorry on master)', nd:'0',
+  checkNote:'Mathlib theorems are checked by Mathlib\'s CI on every commit. Where this report says "Ran here", the theorem\'s part of Mathlib was rebuilt from source in this sandbox.' }, o)); }
+Object.assign(MORE, {
+primes: C({ file:'Mathlib/Data/Nat/Prime/Infinite.lean', line:38, title:'There are infinitely many primes', defs:[['Nat.Prime','a natural number $p\\ge 2$ whose only divisors are $1$ and $p$ (defined via irreducibility)'],['Nat.minFac','the smallest prime factor; by convention minFac 1 = 1'],['Nat.factorial','$n!$, written n ! in Lean']], context:['The file is inside `namespace Nat`, so the bare word `Prime` means `Nat.Prime`. Outside that namespace, `Prime` is a different, general notion for monoids (they agree on ℕ, by a separate theorem).'], axSrc:'ran', axNote:'#print axioms, run here on a fresh build of this part of Mathlib (Lean 4.37.0, about 3,500 build jobs).',
+  card:"Euclid's theorem, in the form: above every n there is a prime.",
+  sub:'`Nat.exists_infinite_primes`, with Euclid\'s proof via $n!+1$.',
+  plain: R`For every natural number $n$ there is a prime $p\ge n$. The Lean proof is Euclid's: the smallest prime factor of $n!+1$ cannot be below $n$, since every number up to $n$ divides $n!$.`,
+  precise: R`$$\forall n\in\mathbb{N}\ \ \exists p\ \text{prime},\ \ p\ge n.$$`,
+  fullProof:true,
+  tiles: tiles({ a:"Euclid's theorem", d:'Statement: one line of Lean. Proof: nine.' }, { a:'Mathlib', d:'Three standard axioms.' }, { a:'0 sorry', d:'' }, { st:'ok', a:'@MLT_primes', d:'@MLD_primes' }),
+  ledger: [
+    ['theorem exists_infinite_primes (n : ℕ) :\n    ∃ p, n ≤ p ∧ Prime p :=', R`The statement: for every $n$ there is a $p$ with $n\le p$ and $p$ prime. Inside \`namespace Nat\`, \`Prime\` means \`Nat.Prime\`, the usual notion. Every row below is the proof.`],
+    ['  let p := minFac (n ! + 1)', R`Let $p$ be the smallest prime factor of $n!+1$.`, 'proof'],
+    ['  have f1 : n ! + 1 ≠ 1 :=\n    ne_of_gt <| succ_lt_succ <| factorial_pos _', R`$n!+1\ne 1$, because $n!\ge 1$. (For the number $1$, "smallest prime factor" would make no sense.)`, 'proof'],
+    ['  have pp : Prime p := minFac_prime f1', R`So $p$ really is prime.`, 'proof'],
+    ['  have np : n ≤ p :=\n    le_of_not_ge fun h =>', R`Now show $n\le p$. Suppose instead $p\le n$ …`, 'proof'],
+    ['      have h₁ : p ∣ n ! :=\n        dvd_factorial (minFac_pos _) h', R`… then $p$ divides $n! = 1\cdot 2\cdots n$, since $1\le p\le n$ …`, 'proof'],
+    ['      have h₂ : p ∣ 1 :=\n        (Nat.dvd_add_iff_right h₁).2 (minFac_dvd _)', R`… and $p$ divides $n!+1$, so it divides the difference, $1$ …`, 'proof'],
+    ['      pp.not_dvd_one h₂', R`… but no prime divides $1$. Contradiction, so $n\le p$.`, 'proof'],
+    ['  ⟨p, np, pp⟩', R`Return $p$ together with the two facts just proved.`, 'proof'],
+  ],
+  checks: [ MLCHECK, mlRun('primes') ], fidelity: [ 'Nothing to worry about: the statement is exactly the textbook one.' ],
+}),
+sqrt2: C({ file:'Mathlib/NumberTheory/Real/Irrational.lean', line:138, title:'√2 is irrational', defs:[['Irrational','x is not the image of any rational number'],['Real.sqrt','√ on ℝ; returns 0 for negative inputs'],['Nat.Prime.irrational_sqrt','the lemma the proof cites']], axSrc:'ran', axNote:'#print axioms, run here on a fresh build of this part of Mathlib (Lean 4.37.0, about 3,500 build jobs).',
+  card:'The oldest irrationality proof, here derived from "√p is irrational for every prime p".',
+  sub:'`irrational_sqrt_two`.',
+  plain: R`The real number $\sqrt2$ is not a ratio of two integers. Mathlib proves it as a special case: $\sqrt{p}$ is irrational for every prime $p$, because $p$ is not a perfect square.`,
+  precise: R`$$\sqrt2\notin\mathbb{Q}.$$`,
+  fullProof:true,
+  tiles: tiles({ a:'Irrationality of √2', d:'Statement and proof: two lines, citing a general lemma.' }, { a:'Mathlib', d:'Three standard axioms.' }, { a:'0 sorry', d:'' }, { st:'ok', a:'@MLT_sqrt2', d:'@MLD_sqrt2' }),
+  ledger: [ ['theorem irrational_sqrt_two : Irrational (√2)', R`\`Irrational x\` means $x$ is not in the image of $\mathbb{Q}\to\mathbb{R}$. Here \`√\` is \`Real.sqrt\`, which returns $0$ on negative inputs, a convention that does not matter at $2$.`], ['  simpa using Nat.prime_two.irrational_sqrt', 'The whole proof: apply the general fact "the square root of a prime is irrational" to the prime 2, and let the simplifier tidy up. That general fact is proved a few lines earlier in the same file, from "a prime is not a perfect square".', 'proof'] ],
+  checks: [ MLCHECK, mlRun('sqrt2') ], fidelity: [ 'Exactly the textbook statement.' ],
+}),
+cantor: C({ file:'Mathlib/Logic/Function/Basic.lean', line:376, title:"Cantor's diagonal argument", defs:[['Function.Surjective','every element of the target is hit'],['Set','Set α is the type of subsets of α (predicates α → Prop)']], context:['`{α}` is an implicit type: the theorem holds for every type α, including the empty one.'],
+  card:'No map from a set onto its power set. A two-line proof.',
+  sub:'`Function.cantor_surjective`.',
+  plain: R`No function $f$ from a set $\alpha$ to the subsets of $\alpha$ hits every subset. The proof is the diagonal: the set $\{a : a\notin f(a)\}$ cannot be $f(a)$ for any $a$.`,
+  precise: R`$$\forall f:\alpha\to\mathcal{P}(\alpha):\quad f \text{ is not surjective}.$$`,
+  axv:'None', axSrc:'ran', axNote:'#print axioms reports that this theorem uses no axioms at all: the diagonal argument is purely constructive.',
+  fullProof:true,
+  tiles: tiles({ a:"Cantor's theorem", d:'Statement: one line. Proof: two.' }, { a:'No axioms at all', d:'Not even the three standard ones.' }, { a:'0 sorry', d:'' }, { st:'ok', a:'@MLT_cantor', d:'@MLD_cantor' }),
+  ledger: [ ['theorem cantor_surjective {α} (f : α → Set α) :\n  ¬Surjective f', R`No $f:\alpha\to\operatorname{Set}\alpha$ is onto.`], ['  let ⟨a, ha⟩ := hf {a | a ∉ f a}\n  iff_not_self <| .of_eq <| congrArg (a ∈ ·) ha', R`The whole proof. If $f$ were onto, some $a$ would have $f(a)=\{x : x\notin f(x)\}$. Then $a\in f(a)\iff a\notin f(a)$, a contradiction.`, 'proof'] ],
+  checks: [ MLCHECK, mlRun('cantor') ], fidelity: [ 'A nice case for a walkthrough: the Lean proof is the diagonal argument, line for line.' ],
+}),
+fta: C({ file:'Mathlib/Analysis/Complex/Polynomial/Basic.lean', line:41, title:'The fundamental theorem of algebra', defs:[['Polynomial.degree','degree with values in ℕ ∪ {⊥}; the zero polynomial has degree ⊥'],['Polynomial.IsRoot','f.eval z = 0']], context:['Inside `namespace Complex`; `ℂ[X]` is notation for polynomials with complex coefficients.'],
+  card:'Every nonconstant complex polynomial has a root, proved with Liouville\'s theorem.',
+  sub:'`Complex.exists_root`.',
+  plain: R`Every polynomial with complex coefficients and positive degree has a complex root. Mathlib's proof: if $f$ had no root, $1/f$ would be a bounded entire function, hence constant by Liouville's theorem, which is absurd.`,
+  precise: R`$$f\in\mathbb{C}[X],\ \deg f>0\ \Longrightarrow\ \exists z\in\mathbb{C}:\ f(z)=0.$$`,
+  fullProof:true,
+  tiles: tiles({ a:'FTA', d:'Statement: two lines. Proof: ten, via Liouville.' }, { a:'Mathlib (complex analysis)', d:'Three standard axioms.' }, { a:'0 sorry', d:'' }, { st:'ok', a:'Mathlib CI', d:'Not rebuilt here: its imports are large.' }),
+  ledger: [ ['theorem exists_root {f : ℂ[X]} (hf : 0 < degree f) :\n  ∃ z : ℂ, IsRoot f z', R`If $f$ has positive degree, it has a root. Mathlib's \`degree\` takes values in $\mathbb{N}\cup\{-\infty\}$, with $\deg 0=-\infty$, so "$0<\deg f$" says exactly "nonconstant".`],
+    ["  by_contra! hf'", 'Suppose, for contradiction, that $f$ has no root.', 'proof'],
+    ["  have (z : ℂ) : (f.eval z)⁻¹ = 0 :=\n    (f.differentiable.inv hf').apply_eq_of_tendsto_cocompact z <|\n      Metric.cobounded_eq_cocompact (α := ℂ) ▸\n        (Filter.tendsto_inv₀_cobounded.comp <| by\n          simpa only [tendsto_norm_atTop_iff_cobounded]\n            using f.tendsto_norm_atTop hf tendsto_norm_cobounded_atTop)", R`Then $1/f$ is differentiable everywhere and tends to $0$ at infinity, because $|f(z)|\to\infty$. By Liouville's theorem it is constant, hence identically $0$.`, 'proof'],
+    ['  obtain rfl : f = C 0 :=\n    Polynomial.funext fun z ↦ inv_injective <| by simp [this]', R`So $f$ is the zero polynomial …`, 'proof'],
+    ['  simp at hf', R`… whose degree is $-\infty$, contradicting $\deg f>0$.`, 'proof'] ],
+  checks: [ MLCHECK, { k:'#print axioms', v:'Not run here; the complex-analysis imports would take hours to build in this sandbox.', src:'mock', res:'warn', r:'Skipped' } ], fidelity: [ 'Textbook statement. The degree convention is the only thing a newcomer could trip on.' ],
+}),
+qr: C({ file:'Mathlib/NumberTheory/LegendreSymbol/QuadraticReciprocity.lean', line:107, title:'Quadratic reciprocity', defs:[['legendreSym','legendreSym p a is the Legendre symbol (a/p): note the order of arguments'],['Fact','a wrapper that lets a hypothesis such as p.Prime be passed automatically']], context:['A `variable {p q : ℕ} [Fact p.Prime] [Fact q.Prime]` line earlier in the file adds the primality hypotheses. They do not appear in the theorem line, but they are part of the statement.','`p / 2` is division of natural numbers, rounding down, so for odd $p$ it equals $(p-1)/2$.'],
+  card:"Gauss's law for Legendre symbols, with hypotheses hiding in a variable line.",
+  sub:'`legendreSym.quadratic_reciprocity`.',
+  plain: R`For distinct odd primes $p$ and $q$, $\left(\frac{q}{p}\right)\left(\frac{p}{q}\right) = (-1)^{\frac{p-1}{2}\cdot\frac{q-1}{2}}$. Whether $q$ is a square mod $p$ and whether $p$ is a square mod $q$ are linked by a sign that depends only on $p,q \bmod 4$.`,
+  precise: R`$$\Big(\frac{q}{p}\Big)\Big(\frac{p}{q}\Big)=(-1)^{\frac{p-1}{2}\cdot\frac{q-1}{2}},\qquad p\ne q \text{ odd primes}.$$`,
+  proofLines:11,
+  tiles: tiles({ a:'Quadratic reciprocity', d:'Primality is assumed in a variable declaration above the theorem.' }, { a:'Mathlib', d:'Three standard axioms.' }, { a:'0 sorry', d:'' }, { st:'ok', a:'Mathlib CI', d:'Not rebuilt here.' }),
+  ledger: [ ['variable {p q : ℕ} [Fact p.Prime] [Fact q.Prime]', 'Easy to miss: the primality of $p$ and $q$ is declared once, near the top of the section, not in the theorem itself. A good explainer must pull such hidden hypotheses into view.'],
+    ['theorem quadratic_reciprocity (hp : p ≠ 2) (hq : q ≠ 2) (hpq : p ≠ q) :', R`$p$ and $q$ are odd and distinct …`],
+    ['  legendreSym q p * legendreSym p q\n    = (-1) ^ (p / 2 * (q / 2))', R`… then the product of Legendre symbols is $(-1)^{\lfloor p/2\rfloor\lfloor q/2\rfloor}$. For odd $p$, \`p / 2\` (natural-number division) is $(p-1)/2$, so this is the textbook sign. Note the argument order: \`legendreSym q p\` is $\left(\frac{p}{q}\right)$.`] ],
+  checks: [ MLCHECK, { k:'#print axioms', v:'Not run here.', src:'mock', res:'warn', r:'Skipped' } ], fidelity: [ 'Two classic traps for readers: hypotheses in `variable` lines, and truncating division standing in for $(p-1)/2$.' ],
+}),
+basel: C({ file:'Mathlib/NumberTheory/ZetaValues.lean', line:453, title:'The Basel problem', defs:[['HasSum','the series converges unconditionally to the given value'],['Real.pi','π']], context:['Division by zero is $0$ in Lean, so the $n=0$ term of the sum is $0$, not undefined.'],
+  card:'1 + 1/4 + 1/9 + … = π²/6, with a division-by-zero convention in plain sight.',
+  sub:'`hasSum_zeta_two`, derived from the general formula for $\\zeta(2k)$ via Bernoulli numbers.',
+  plain: R`The sum of the reciprocals of the squares is $\pi^2/6$. Mathlib gets it from its formula for $\zeta(2k)$ in terms of Bernoulli numbers.`,
+  precise: R`$$\sum_{n=1}^{\infty}\frac{1}{n^2}=\frac{\pi^2}{6}.$$`,
+  fullProof:true,
+  tiles: tiles({ a:'ζ(2) = π²/6', d:'The sum starts at n = 0 in Lean.' }, { a:'Mathlib', d:'Three standard axioms.' }, { a:'0 sorry', d:'' }, { st:'ok', a:'Mathlib CI', d:'Not rebuilt here.' }),
+  ledger: [ ['theorem hasSum_zeta_two :\n  HasSum (fun n : ℕ => (1 : ℝ) / (n : ℝ) ^ 2) (π ^ 2 / 6)', R`The series $\sum_{n\ge 0} 1/n^2$ sums to $\pi^2/6$. The sum runs over all naturals, including $n=0$, where Lean's convention $1/0=0$ makes the term vanish. So the statement is the classical one, but only once you know the convention.`],
+    ['  convert hasSum_zeta_nat one_ne_zero using 1; rw [mul_one]', R`The proof: specialise Mathlib's general formula for $\zeta(2k)$, which uses the Bernoulli number $B_{2k}$, to $k=1$ …`, 'proof'],
+    ["  rw [bernoulli_eq_bernoulli'_of_ne_one (by decide : 2 ≠ 1), bernoulli'_two]", R`… substitute $B_2=\tfrac16$ …`, 'proof'],
+    ['  simp [Nat.factorial]; ring', R`… and simplify the arithmetic to $\pi^2/6$.`, 'proof'] ],
+  checks: [ MLCHECK, { k:'#print axioms', v:'Not run here.', src:'mock', res:'warn', r:'Skipped' } ], fidelity: [ 'The $n=0$ term is the textbook example of why a statement ledger is needed: the formula looks wrong to a mathematician until the convention is explained.' ],
+}),
+});
+for (const [k, v] of Object.entries(MORE)) CASES[k] = v;
+CASES.fusible.group = 'mine'; CASES.fusible.card = 'Every fusible number is meek: Conjecture 7.1 of Erickson, Nivasch and Xu, in core Lean, rebuilt by Claude.';
+CASES.fusible.url = 'https://github.com/alonamit1729/fusible-numbers';
+CASES.schanuel.group = 'openai'; CASES.schanuel.card = "openai/math: 748 manuscripts. Featured: Schanuel's conjecture, with the statement written by Formal Conjectures.";
+CASES.schanuel.url = 'https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Schanuel.lean#L12';
+const MLB = (imports, uses, src) => [
+  { k:'Mathlib files imported', v: imports.map(x => '`' + x + '`').join(', '), src:'read' },
+  { k:'Results the proof cites', v: uses.map(x => '`' + x + '`').join(', '), note: src === 'ran' ? 'The constants Lean records in the proof term, minus notation and typeclass plumbing. Each is a Mathlib theorem or definition, checked by the kernel like the proof itself.' : 'Names that appear in the proof text. Each is a Mathlib result, checked by the kernel like the proof itself.', src },
+];
+const OWN = (lib, extra) => [{ k:'Libraries the proof imports', v:'Mathlib and the project\'s own modules' + (lib ? ' (' + lib + ')' : '') + ', nothing else.', note: extra || 'Found by listing the top-level name of every import line in the project. Other packages in the manifest, if any, are build tools such as Comparator, not proof dependencies.', src:'read' }];
+const BUILDS = {
+  fusible: [{ k:'Libraries the proof imports', v:'Nothing beyond Lean\'s core library (`Init`). No Mathlib.', note:'Every definition the proof needs, down to well-ordering of the fusibles, is proved inside the repository.', src:'read' }],
+  schanuel: [{ k:'Libraries the proof imports', v:'Mathlib and OpenAI\'s own `OAI` library. The Schanuel folder imports nothing else.', note:'Elsewhere the OAI library also uses PrimeNumberTheoremAnd, StrongPNT and a few others; this report did not trace whether any of them sit under the Schanuel proof.', src:'read' },
+    { k:'Key results it stands on', v:'`Exponential.LogAI.assembled`: logarithms of algebraic numbers are algebraically independent over $\\overline{\\mathbb{Q}}$.', note:'Itself a new result of the same release, proved (not assumed) in the OAI library.', src:'read' }],
+  tenproofs: OWN('one large file per result, e.g. `MulticolorTriangleRamsey.lean`'),
+  navierstokes: OWN('`NavierStokes`, `Euler`'), primegaps: OWN('a single 210,000-line file'), longgaps: OWN('a single file'),
+  cdc: OWN('`CDCLean`', 'Includes its own formalization of the Jaeger–Kilpatrick eight-flow theorem, which the proof uses to build a nowhere-zero $(\\mathbb{Z}/2)^3$ flow.'),
+  flt: OWN('`Definitions`, `Theorems`, `P2M`', 'The Frey package definition is adapted from the Imperial College London FLT project. PROOF-PATH.md lists which classical theorems (Ribet, Wiles, Taylor–Wiles) are proved here and in what strength.'),
+  isp: OWN('`Minimal`'), zeta23: OWN('`Zeta23`', 'The README says every analytic input is proved inside the project, including Weil\'s explicit formula and Riemann–von Mangoldt.'),
+  eth: OWN('`ClauseBound`, `ToTuring`, `StepMachines` and others'), vpvnp: OWN('`Nc`, `Paper` and others'), threesum: OWN('`ThreeSumApsp`'),
+  lattices: OWN('`QL`, `Crypto`, `PaperDefs` and others'), flashprove: OWN('`Johnson`, `OnBytes`, `Cb` and others'),
+  primes: MLB(['Mathlib.Data.Nat.Prime.Defs', 'Mathlib.Order.Bounds.Basic', 'Mathlib.Data.Nat.Factorial.Basic'], ['Nat.minFac_prime', 'Nat.minFac_pos', 'Nat.minFac_dvd', 'Nat.factorial_pos', 'Nat.dvd_factorial', 'Nat.dvd_add_iff_right', 'Nat.Prime.not_dvd_one'], 'ran'),
+  sqrt2: MLB(['Mathlib.Analysis.Real.Sqrt', 'Mathlib.Data.Rat.Sqrt', 'Mathlib.RingTheory.Algebraic.Basic', 'Mathlib.Data.Nat.Prime.Int'], ['Nat.Prime.irrational_sqrt', 'Nat.prime_two'], 'ran'),
+  cantor: MLB(['Mathlib.Logic.Function.Defs', 'Mathlib.Basic.Logic.Basic', 'and four other basic files'], ['iff_not_self', 'Iff.of_eq', 'congrArg'], 'ran'),
+  fta: MLB(['Mathlib.Analysis.Complex.Liouville', 'Mathlib.Topology.Algebra.Polynomial', 'Mathlib.FieldTheory.PolynomialGaloisGroup', 'and two more'], ['Differentiable.apply_eq_of_tendsto_cocompact (Liouville)', 'Polynomial.tendsto_norm_atTop', 'Polynomial.funext'], 'read'),
+  qr: MLB(['Mathlib.NumberTheory.LegendreSymbol.Basic', 'Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.GaussSum'], ['quadraticChar_odd_prime', 'quadraticChar_neg_one', 'quadraticChar_sq_one', 'χ₄_eq_neg_one_pow', 'ZMod.card'], 'read').concat([{ k:'Where the real work is', v:'The file header says the proof rests on results about quadratic characters of finite fields (`QuadraticChar.GaussSum`), which in turn use quadratic Gauss sums (`LegendreSymbol.GaussSum`).', note:'Those are other parts of Mathlib, checked by the kernel like everything else. They matter for understanding the proof, not for trusting it.', src:'read' }]),
+  basel: MLB(['Mathlib.Analysis.Fourier.AddCircle', 'Mathlib.NumberTheory.BernoulliPolynomials', 'Mathlib.Analysis.PSeries', 'and two more'], ['hasSum_zeta_nat (the formula for ζ(2k))', 'bernoulli\'_two'], 'read'),
+};
+const MLV = (mod, thm, axioms) => ({ repo:'leanprover-community/mathlib4', sha:MLS, mathlib:true, target:false, mod, thm, axioms, time:'about 10–20 minutes, mostly downloading', disk:'about 6 GB', costNote:'Rough guess for a laptop with a fast connection.' });
+const VERIFY = {
+  fusible: { repo:'alonamit1729/fusible-numbers', sha:'9bfad07e57dbbb1dc94a11ea8bd3287a0b0a0ed5', custom:['sh verification/check.sh', '# Expect, at the end: Combined replay and separate check of Pilot.conjecture71 passed.'], time:'about 2–3 minutes (2 min 17 s measured here on 4 cores), plus the Lean download', disk:'under 1 GB, mostly the Lean toolchain' },
+  schanuel: { repo:'openai/math', sha:'0a7d702ba75db81ba09de7600adeefcd637588c1', sub:'lean', mathlib:true, target:'OAI.NumberTheory.Transcendence.Schanuel', mod:'OAI.NumberTheory.Transcendence.Schanuel', thm:'OAI.NumberTheory.Transcendence.schanuel', cmp:'ComparatorChallenges/Schanuel.json', time:'hours: Sutherland\'s sandboxed build took 4,891 s (about 1 h 20 min) on his machine', disk:'tens of GB: the repository alone has over 200,000 files', costNote:'The clone is large; a laptop will be slow.' },
+  tenproofs: { repo:'openai/ten-proofs', sha:'94bc0feb6a9ff12c7d31d6de640a725c9d43d2b6', mathlib:true, target:'MulticolorTriangleRamsey', mod:'MulticolorTriangleRamsey', thm:'ErdosProblems.MulticolourTriangleRamsey.erdos_183', cmp:'ComparatorChallenges/I_MulticolorTriangleRamsey.json', time:'roughly 30–90 minutes for this one result', disk:'about 8 GB', costNote:'Rough guess.' },
+  navierstokes: { repo:'openai/NavierStokesAndEuler', sha:'f9e8bc5b38b6e212696e8a30e3e91517af887bbd', mathlib:true, target:'NavierStokes.ComparatorSolution', mod:'NavierStokes.ComparatorSolution', thm:'NavierStokes.Comparator.navier_stokes_breakdown_R3', cmp:'ComparatorChallenges/NavierStokes.json', time:'roughly 1–3 hours (about 2,600 Lean files)', disk:'about 10 GB', costNote:'Rough guess.' },
+  primegaps: { repo:'openai/PrimeGaps186', sha:'61340d0b74163003b32756bb16e91d9209a5e330', mathlib:true, mod:'PrimeGaps186', thm:'PrimeGap186.primeGapLiminf_le_186', axioms:'propext, Classical.choice, Quot.sound, PrimeGap186.kloosterman3_bound, PrimeGap186.kloosterman2_correlation_bound, PrimeGap186.physical_integral_bounds', cmp:'comparator/main.json', time:'roughly 30–60 minutes', disk:'about 7 GB', costNote:'Rough guess. The three extra axioms in the expected output are the point.' },
+  longgaps: { repo:'openai/LongGapsBetweenPrimes', sha:'03a1190d0bc5502d9f54eeb60ad3e45e22b0df0b', mathlib:true, mod:'LongGapsBetweenPrimes', thm:'LongGapsBetweenPrimes.long_prime_gaps', cmp:'comparator.json', time:'roughly 15–30 minutes', disk:'about 6 GB', costNote:'Rough guess.' },
+  cdc: { repo:'openai/cdc-lean', sha:'577e9d9ea326d520f80672ee69b830bf1d513df5', mathlib:true, target:'CDCLean', mod:'CDCLean.Main', thm:'CDCLean.cycleDoubleCover_of_bridgeless', time:'roughly 15–30 minutes', disk:'about 6 GB', costNote:'Rough guess.' },
+  leangym: { none:'Nothing to verify: this is a tool, and it targets Lean 3, which is no longer maintained.' },
+  minif2f: { none:'Nothing to verify: these are problem statements for provers, written in Lean 3, which is no longer maintained.' },
+  flt: { repo:'anthropics/fermats-last-theorem', sha:'6e837e75355538c7f80bab5b956861e86c4eacc2', mathlib:true, mod:'FinalCheck', thm:'fermat_last_theorem', cmp:'verification/comparator/config.json', time:'many hours: 60,475 modules', disk:'tens of GB', costNote:'Rough guess. The default build already fails if the axioms are not exactly the standard three.' },
+  isp: { repo:'anthropics/formal-math', sha:FAS, sub:'isp-hilbert-spaces', mathlib:true, mod:'Solution', thm:'Solution.not_ISP', cmp:'comparator.json', time:'roughly 15–30 minutes', disk:'about 6 GB', costNote:'Rough guess.' },
+  zeta23: { repo:'anthropics/formal-math', sha:FAS, sub:'zeta23', mathlib:true, mod:'Solution', thm:'two_thirds_on_critical_line', cmp:'comparator.json', time:'roughly 1–2 hours', disk:'about 8 GB', costNote:'Rough guess.' },
+  eth: { repo:'anthropics/formal-math', sha:FAS, sub:'eth', mathlib:true, mod:'Solution', thm:'MainResults.ethIsFalse', cmp:'comparator.json', time:'roughly 1–3 hours', disk:'about 9 GB', costNote:'Rough guess.' },
+  vpvnp: { repo:'anthropics/formal-math', sha:FAS, sub:'vp-vnp', mathlib:true, mod:'Solution', thm:'Solution.separation', cmp:'comparator.json', time:'roughly 30–90 minutes', disk:'about 7 GB', costNote:'Rough guess.' },
+  threesum: { repo:'anthropics/formal-math', sha:FAS, sub:'3sum-apsp', mathlib:true, mod:'Solution.EndStatement', thm:'ThreeSumApsp.endStatement_theorem_22_3SUM', cmp:'comparator-endstatement.json', time:'roughly 30–90 minutes', disk:'about 7 GB', costNote:'Rough guess.' },
+  lattices: { repo:'anthropics/formal-math', sha:FAS, sub:'lattices', mathlib:true, mod:'Solution', thm:'QL.P01.theorem_1_1', time:'many hours: over 4,000 Lean files', disk:'tens of GB', costNote:'Rough guess. Check the module and theorem names against the project README before running.' },
+  flashprove: { repo:'anthropics/FlashProve', sha:'9e2bdd8ff5bf9c62f18263d7dac189b0400b260c', sub:'lean', custom:['lake exe cache get', 'LEAN_ABORT_ON_PANIC=1 lake build Johnson.Goal.Skeleton.SoundOfVerifyAt > .lake/sound_of_verify_at.log 2>&1; echo "exit status: $?"', 'grep -A1 "sound_of_verify_at\' depends" .lake/sound_of_verify_at.log', '# Expect: depends on axioms: [propext, Classical.choice, Quot.sound]', '# These are the authors\' own commands, from lean/THEOREM.md.'], time:'hours: about 16,000 files', disk:'tens of GB', costNote:'Rough guess.' },
+  primes: MLV('Mathlib.Data.Nat.Prime.Infinite', 'Nat.exists_infinite_primes'),
+  sqrt2: MLV('Mathlib.NumberTheory.Real.Irrational', 'irrational_sqrt_two'),
+  cantor: MLV('Mathlib.Logic.Function.Basic', 'Function.cantor_surjective', 'none'),
+  fta: MLV('Mathlib.Analysis.Complex.Polynomial.Basic', 'Complex.exists_root'),
+  qr: MLV('Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity', 'legendreSym.quadratic_reciprocity'),
+  basel: MLV('Mathlib.NumberTheory.ZetaValues', 'hasSum_zeta_two'),
+};
+const GROUPS = [
+  ['mine', 'Fully worked example', 'Alon Amit\'s fusible-numbers repository, with a narrated walkthrough. Claude rebuilt and replayed every check in a sandbox while preparing it.'],
+  ['openai', 'OpenAI', 'Every public Lean repository on github.com/openai as of Dec 15, 2026.'],
+  ['anthropic', 'Anthropic', 'Every public Lean repository on github.com/anthropics, with the six formal-math projects shown separately.'],
+  ['mathlib', 'Classics in Mathlib', 'Short, famous statements: the easy end of the scale, and good places to learn the conventions.'],
+];
+
+function pick(k) {
+  setSay(false); try { speechSynthesis.cancel(); } catch (_) {}
+  cur = k; CASES[k].id = k;
+  document.getElementById('lib').setAttribute('aria-pressed', 'false');
+  document.getElementById('src').value = CASES[k].url || '';
+  render(); scroller.scrollTop = 0;
+  try { history.replaceState(null, '', '#' + k); } catch (_) {}
+}
+function selectCmd() { const r = document.createRange(); r.selectNodeContents(document.getElementById('cmdtext')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+function verdict(c) { return (c.tiles || []).map(t => '<i class="' + t.st + '"></i>').join(''); }
+function renderLibrary() {
+  setSay(false); try { speechSynthesis.cancel(); } catch (_) {}
+  document.getElementById('lib').setAttribute('aria-pressed', 'true');
+  document.getElementById('src').value = '';
+  const n = Object.keys(CASES).length;
+  sheet.innerHTML = '<div class="kicker">Examples · ' + n + ' reports</div><h1>Pick a proof to read</h1>' +
+    '<p class="plain">Each card opens a report on one Lean proof: what it proves, what it assumes, whether anything is left unproved, and what the checkers say. The reports were prepared in advance; nothing is run when you open one.</p>' +
+    '<div class="lgd"><h4>How to read a card</h4>' +
+    '<span>The four marks answer, in order: <b>What it proves</b>, <b>What it assumes</b>, <b>Loose ends</b>, <b>Does it check?</b></span>' +
+    '<span><span class="mark" style="display:inline-grid"></span>Fine: nothing unusual found</span>' +
+    '<span class="st-warn"><span class="mark"></span>Needs a look: for example extra axioms, or code that skips the kernel</span>' +
+    '<span class="st-pend"><span class="mark"></span>Unconfirmed: nobody has published a check, or one is still running</span>' +
+    '</div>' +
+    '<div class="lgd"><h4>Labels inside a report</h4>' + ['ran', 'read', 'rep', 'gloss'].map(k => '<span>' + tag(k) + ' ' + ({ ran:'Claude ran Lean on it in a sandbox', read:'Read or counted directly in the code', rep:'Published by the authors or a third party; not reproduced', gloss:'Claude\'s plain-English reading; nothing checks it' })[k] + '</span>').join('') + '</div>' +
+    GROUPS.map(([g, h, d]) => '<div class="libgrp"><h2>' + esc(h) + '</h2><p>' + prose(d) + '</p><div class="cards">' +
+      Object.entries(CASES).filter(([, c]) => c.group === g).map(([k, c]) =>
+        '<button class="ec" data-open="' + k + '"><span class="dots">' + verdict(c) + '</span><span class="t">' + esc(c.title) + '</span><span class="c">' + prose(c.card || '').replace(/<\/?a\b[^>]*>/g, '') + '</span><span class="r">' + esc((c.url || '').replace('https://github.com/', '').split('/blob/')[0]) + '</span></button>').join('') +
+      '</div></div>').join('') +
+    '<p class="sub" style="margin-top:22px">Or paste any GitHub link above. Only these examples have reports in this sketch.</p>';
+  sheet.querySelectorAll('[data-open]').forEach(b => b.onclick = () => pick(b.dataset.open));
+  scroller.scrollTop = 0;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+}
+document.getElementById('lib').onclick = renderLibrary;
+function readInput() {
+  const v = document.getElementById('src').value.trim(); const lv = v.toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+  if (!v) return;
+  const hits = Object.entries(CASES).map(([k, c]) => {
+    const u = (c.url || '').toLowerCase().replace(/^https:\/\//, '').split('#')[0];
+    const repo = u.split('/blob/')[0], path = (u.split('/blob/')[1] || '').split('/').slice(1).join('/');
+    let sc = 0;
+    if (lv.startsWith(repo)) { sc = 1; if (path && lv.includes(path)) sc = 3; else if (path && lv.includes(path.split('/')[0] + '/') && c.repo === 'anthropics/formal-math') sc = 2; }
+    if (lv.includes(k.toLowerCase())) sc = Math.max(sc, 2);
+    return [k, sc];
+  }).filter(h => h[1] > 0).sort((a, b) => b[1] - a[1]);
+  if (hits.length > 1 && hits[0][1] === hits[1][1] && hits[0][1] < 2) renderLibrary();
+  else if (hits.length) pick(hits[0][0]); else renderPipeline(v);
+}
+document.getElementById('read').onclick = readInput;
+document.getElementById('src').addEventListener('keydown', e => { if (e.key === 'Enter') readInput(); });
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowRight' && document.getElementById('next')) go(step + 1);
+  if (e.key === 'ArrowLeft' && document.getElementById('back')) go(step - 1);
+});
+document.getElementById('srclist').innerHTML = Object.values(REFS).map(r => '<li><a href="' + esc(r.u) + '" target="_blank" rel="noopener">' + esc(r.c) + '</a></li>').join('');
+
+let routed = false;
+function route() { const h = location.hash.slice(1); if (CASES[h]) { if (!routed || h !== cur || document.getElementById('lib').getAttribute('aria-pressed') === 'true') pick(h); } else if (h !== 'about') renderLibrary(); }
+route(); routed = true; addEventListener("hashchange", route);
+
+/* KaTeX: render once it arrives */
+const ks = document.createElement('script');
+ks.src = 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js';
+ks.onload = () => { const y = scroller.scrollTop, st = step; if (document.getElementById('lib').getAttribute('aria-pressed') === 'true') renderLibrary(); else { render(); go(st, true); } scroller.scrollTop = y; dispatchEvent(new Event('katex-ready')); };
+document.head.appendChild(ks);
+}
+</script>
+</body></html>
