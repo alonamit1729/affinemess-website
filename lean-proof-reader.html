@@ -93,7 +93,10 @@ input[type=range] { accent-color:var(--accent); }
 .katex, .mv { text-transform:none; letter-spacing:0; }
 .mv { font-style:italic; font-family:var(--serif); }
 .am-about { width:min(620px,100%); }
-#src { width:min(380px, 100%); flex:1 1 220px; }
+.tabs { display:flex; gap:18px; align-items:stretch; align-self:stretch; margin:-10px 0; }
+.tab { font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-faint); text-decoration:none; display:flex; align-items:center; border-bottom:2px solid transparent; padding-top:2px; }
+.tab:hover, .tab:focus-visible { color:var(--accent); outline:none; }
+.tab[aria-current="page"] { color:var(--ink); border-bottom-color:var(--accent); }
 .scroller { position:absolute; inset:0; overflow-y:auto; overflow-x:hidden; }
 .sheet { max-width:1120px; margin:0 auto; padding:22px 22px 60px; }
 a { color:var(--accent-deep); }
@@ -234,7 +237,12 @@ ul.notes li { margin:0 0 8px; font-size:15px; max-width:75ch; }
 .nform a.am-btn { text-decoration:none; }
 .nform a.am-btn[aria-disabled="true"] { opacity:.4; cursor:default; color:var(--ink-soft); border-color:var(--line); background:transparent; }
 .nopt { margin-top:10px; } .nopt summary { cursor:pointer; } .nopt[open] { display:grid; gap:6px; }
-.nform textarea { min-height:200px; }
+.nform textarea { min-height:0; height:auto; }
+#nin { min-height:84px; white-space:pre-wrap; font:13px/1.5 var(--mono); }
+.am-btn.primary { color:var(--paper-card); background:var(--ink); border-color:var(--ink); }
+.am-btn.primary:hover, .am-btn.primary:focus-visible { color:var(--paper-card); background:var(--accent-deep); border-color:var(--accent-deep); }
+.nsrc { max-height:320px; overflow:auto; font:12px/1.5 var(--mono); background:var(--paper-card); border:1px solid var(--line-soft); padding:10px; margin:6px 0 0; white-space:pre; }
+#nfst a { color:var(--accent-deep); }
 .ec .dots i { margin-right:0; width:17px; height:17px; font-size:10px; }
 .others { margin:10px 0 0; padding-left:1.1em; } .others li { font-size:14.5px; margin:0 0 4px; }
 .lgd { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%,230px),1fr)); gap:8px 20px; background:var(--paper-card); border:1px solid var(--line-soft); border-radius:4px; padding:12px 14px; margin:14px 0 4px; font-size:14px; color:var(--ink-soft); }
@@ -260,7 +268,6 @@ ul.notes li { margin:0 0 8px; font-size:15px; max-width:75ch; }
   .walk ol { display:flex; overflow-x:auto; border-right:0; border-bottom:1px solid var(--line-soft); padding:0; }
   .walk ol li button { white-space:nowrap; }
   .bar { grid-template-columns:minmax(0,7em) minmax(0,1fr) 4.5em; }
-  #src { order:4; flex:1 1 100%; font-size:16px; }
 }
 @media (prefers-reduced-motion: reduce) { .am-about { transition:none !important; } }
 </style></head>
@@ -268,10 +275,7 @@ ul.notes li { margin:0 0 8px; font-size:15px; max-width:75ch; }
 <div class="am-app">
   <header class="am-bar">
     <a class="am-home" href="https://affinemess.com/#applets/lean-proof-reader" target="_top">affine<span class="sep">·</span>mess</a>
-    <button class="am-btn" id="lib" aria-pressed="false">Library</button>
-    <input id="src" class="am-input" type="text" spellcheck="false" autocomplete="off" aria-label="Repository or theorem URL" placeholder="Paste a GitHub link: a repo, a .lean file, or a line">
-    <button class="am-btn" id="read">Read</button>
-    <button class="am-btn" id="ask" aria-pressed="false">Ask Claude</button>
+    <nav class="tabs" aria-label="Views"><a href="#" class="tab" id="lib">Library</a><a href="#narrate" class="tab" id="ask">Your own proof</a></nav>
     <span class="am-spacer"></span>
     <button class="am-btn" data-am-about aria-expanded="false" aria-controls="am-about">About</button>
   </header>
@@ -643,7 +647,7 @@ function render() {
   sheet.querySelectorAll('.linkbtn[data-open]').forEach(b => b.onclick = () => pick(b.dataset.open));
   const dw = document.getElementById('draftwalk');
   if (dw) dw.onclick = () => { NARR.url = walkUrl(c); NARR.thm = (VERIFY[c.id] && VERIFY[c.id].thm) || ''; NARR.code = ''; NARR.root = VERIFY[c.id] && VERIFY[c.id].sub ? VERIFY[c.id].sub : null; NARR.offer = c.id;
-    renderNarrate('Drafting a walkthrough for *' + c.title + '*, from ' + (NARR.url ? 'the file that proves its main theorem' : 'its source') + '.' + (IN_CLAUDE ? ' This page cannot download from GitHub inside Claude: open the link, copy the file and paste it below.' : ' The applet fetches it from GitHub; then press Narrate it in Claude.'));
+    renderNarrate('Drafting a walkthrough for *' + c.title + '*, from ' + (NARR.url ? 'the file that proves its main theorem' : 'its source') + '.' + '');
     if (!IN_CLAUDE && ghParse(NARR.url) && ghParse(NARR.url).path.endsWith('.lean')) fetchSource(); };
   if (!c.steps) return;
   sheet.querySelectorAll('[data-step]').forEach(b => b.onclick = () => go(+b.dataset.step));
@@ -686,7 +690,7 @@ function toggleSay() { if (speaking) { setSay(false); try { speechSynthesis.canc
 /* any other input: show the pipeline the real applet would run (not live) */
 function renderPipeline(src) {
   setSay(false); try { speechSynthesis.cancel(); } catch (_) {}
-  document.getElementById('lib').setAttribute('aria-pressed', 'false');
+  
   const P = [
     ['Resolve', 'Parse the link. A repo link means "find its main theorem"; a file link narrows to that file; a `#L` line anchor picks the theorem on that line; a commit in the link pins the version, otherwise the latest commit is pinned. Then clone ' + src + '.', 'seconds'],
     ['Find the headline', 'Read README, docs and docstrings; rank theorems by how often they are named; let the reader pick if unsure.', 'seconds'],
@@ -1308,12 +1312,12 @@ const GROUPS = [
   ['mathlib', 'Classics in Mathlib', 'Short, famous statements: the easy end of the scale, and good places to learn the conventions.'],
 ];
 
+function setTab(t) { ['lib', 'ask'].forEach(id => { const e = document.getElementById(id); if (id === t) e.setAttribute('aria-current', 'page'); else e.removeAttribute('aria-current'); }); }
 function pick(k) {
-  view = 'case'; document.getElementById('ask').setAttribute('aria-pressed', 'false');
+  view = 'case'; setTab('');
   setSay(false); try { speechSynthesis.cancel(); } catch (_) {}
   cur = k; CASES[k].id = k;
-  document.getElementById('lib').setAttribute('aria-pressed', 'false');
-  document.getElementById('src').value = CASES[k].url || '';
+  
   render(); scroller.scrollTop = 0;
   try { history.replaceState(null, '', '#' + k); } catch (_) {}
 }
@@ -1325,10 +1329,9 @@ function facts(c) {
   return '<span class="facts">' + (c.tiles || []).map(t => '<span class="k">' + esc(CARDQ[t.q] || t.q) + '</span><span class="v">' + prose(String(fill(t.a))).replace(/<\/?a\b[^>]*>/g, '') + (FLAG[t.st] ? ' <span class="flag">(' + FLAG[t.st] + ')</span>' : '') + '</span>').join('') + '</span>';
 }
 function renderLibrary() {
-  view = 'lib'; document.getElementById('ask').setAttribute('aria-pressed', 'false');
+  view = 'lib'; setTab('');
   setSay(false); try { speechSynthesis.cancel(); } catch (_) {}
-  document.getElementById('lib').setAttribute('aria-pressed', 'true');
-  document.getElementById('src').value = '';
+  setTab('lib');
   const n = Object.keys(CASES).length;
   sheet.innerHTML = '<div class="kicker">Examples · ' + n + ' reports</div><h1>Pick a proof to read</h1>' +
     (IN_CLAUDE ? '<div class="nform" style="margin:0 0 14px"><label class="am-label" for="lpaste">Narrate any Lean file: paste it here and Claude starts</label><textarea id="lpaste" class="am-input" spellcheck="false" style="min-height:64px" placeholder="Paste Lean 4 code (came from affinemess.com? it is on your clipboard)"></textarea></div>' : '') +
@@ -1339,47 +1342,37 @@ function renderLibrary() {
       Object.entries(CASES).filter(([, c]) => c.group === g).map(([k, c]) =>
         '<button class="ec" data-open="' + k + '"><span class="t">' + esc(c.title) + '</span><span class="c">' + prose(c.card || '').replace(/<\/?a\b[^>]*>/g, '') + '</span>' + facts(c) + '<span class="r">' + esc((c.url || '').replace('https://github.com/', '').split('/blob/')[0]) + '</span></button>').join('') +
       '</div></div>').join('') +
-    '<p class="sub" style="margin-top:22px">Or paste any GitHub link above. Proofs outside the Library can be narrated by Claude: press <b>Ask Claude</b>.</p>';
+    '<p class="sub" style="margin-top:22px">Have a Lean proof that is not here? Open <a href="#narrate" id="lownp">Your own proof</a>, paste its GitHub link, and Claude narrates it.</p>';
   sheet.querySelectorAll('[data-open]').forEach(b => b.onclick = () => pick(b.dataset.open));
+  document.getElementById('lownp').onclick = e => { e.preventDefault(); NARR.offer = null; renderNarrate(''); };
   const lp = document.getElementById('lpaste');
   if (lp) lp.addEventListener('paste', () => setTimeout(() => { const c = lp.value; if (!c.trim()) return; Object.assign(NARR, { url: '', thm: '', code: c, root: null, offer: null, note: '' }); askNarrate(); }, 0));
   scroller.scrollTop = 0;
   try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
 }
-document.getElementById('lib').onclick = renderLibrary;
-document.getElementById('ask').onclick = () => { NARR.offer = null; renderNarrate(''); };
+document.getElementById('lib').onclick = e => { e.preventDefault(); renderLibrary(); };
+document.getElementById('ask').onclick = e => { e.preventDefault(); NARR.offer = null; renderNarrate(''); };
 function caseFiles(c) { return [c.url, c.ledgerSrc && c.ledgerSrc.url].map(u => ghParse(u || '')).filter(Boolean); }
 const sameRef = (a, b) => !!a && !!b && (a === b || (/^[0-9a-f]{7,40}$/i.test(a) && /^[0-9a-f]{7,40}$/i.test(b) && (a.startsWith(b) || b.startsWith(a))));
 // A prepared report opens only for a repository-root link (one report for that repo), a folder that holds one
 // report, or the report's own file at the report's own commit. Anything else goes to Ask Claude.
-function readInput() {
-  const v = document.getElementById('src').value.trim(); if (!v) return;
-  if (CASES[v] && v !== 'narrated') return pick(v);
-  const g = ghParse(v), toAsk = (note, offer) => { NARR.url = v; NARR.code = ''; NARR.root = null; NARR.offer = offer || null; renderNarrate(note); if (!IN_CLAUDE && g && g.path.endsWith('.lean')) fetchSource(); };
-  if (!g) return toAsk('That does not look like a GitHub link. Paste the address of a .lean file on GitHub, or paste the Lean below.');
+// What the Library holds for a GitHub link: { open: report id } when a prepared report is exactly this link
+// (a repo with one report, a folder with one report, or the report's own file at its own commit), or
+// { near: report id, note } when it has a report for the same file at another commit.
+function linkInfo(v) {
+  const g = ghParse(v); if (!g) return {};
   const key = (g.owner + '/' + g.repo).toLowerCase();
   const same = Object.entries(CASES).filter(([k, c]) => k !== 'narrated' && caseFiles(c).some(f => (f.owner + '/' + f.repo).toLowerCase() === key));
   if (!g.path || !g.path.endsWith('.lean')) {
     const hit = g.path ? same.filter(([, c]) => caseFiles(c).some(f => f.path.startsWith(g.path.replace(/\/$/, '') + '/'))) : same;
-    if (hit.length === 1) return pick(hit[0][0]);
-    if (hit.length > 1) return renderLibrary();
-    return toAsk(same.length ? 'This folder has no prepared report. Open the .lean file with the theorem on GitHub and paste that link, or paste the Lean below.' : 'This repository is not in the Library. Open the .lean file with the theorem on GitHub and paste that link, or paste the Lean below.');
+    return hit.length === 1 ? { open: hit[0][0] } : {};
   }
   const exact = same.filter(([, c]) => caseFiles(c).some(f => f.path === g.path));
   const atRef = exact.find(([, c]) => caseFiles(c).some(f => f.path === g.path && sameRef(f.ref, g.ref)));
-  if (atRef) return pick(atRef[0]);
-  if (exact.length) { const f = caseFiles(exact[0][1]).find(f => f.path === g.path);
-    return toAsk('The Library has a prepared report for this file, but at commit `' + f.ref.slice(0, 7) + '`, and your link points to ' + (/^[0-9a-f]{7,40}$/i.test(g.ref) ? 'commit `' + g.ref.slice(0, 7) + '`' : '`' + g.ref + '`, which may have changed since') + '. Claude can narrate your version' + (IN_CLAUDE ? ' if you paste it below' : '') + ', or you can open the prepared one.', exact[0][0]); }
-  return toAsk('This file is not in the Library, so there is no prepared report. Claude can narrate it for you' + (IN_CLAUDE ? ': paste the file below.' : ': the applet fetches it from GitHub, then you press Narrate it in Claude.'));
+  if (atRef) return { open: atRef[0] };
+  if (exact.length) { const f = caseFiles(exact[0][1]).find(f => f.path === g.path); return { near: exact[0][0], at: f.ref.slice(0, 7) }; }
+  return {};
 }
-document.getElementById('read').onclick = readInput;
-document.getElementById('src').addEventListener('keydown', e => { if (e.key === 'Enter') readInput(); });
-addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-  if (e.key === 'ArrowRight' && document.getElementById('next')) go(step + 1);
-  if (e.key === 'ArrowLeft' && document.getElementById('back')) go(step - 1);
-});
-document.getElementById('srclist').innerHTML = Object.values(REFS).map(r => '<li><a href="' + esc(r.u) + '" target="_blank" rel="noopener">' + esc(r.c) + '</a></li>').join('');
 
 /* ---------------- Ask Claude: narrate any Lean proof (added Dec 16, 2026) ---------------- */
 // On affinemess.com there is no window.claude: the page fetches the file from GitHub and hands it to the
@@ -1427,46 +1420,47 @@ function scanLean(src) {
 }
 const norm = s => String(s).replace(/\s+/g, ' ').trim();
 
+const isLink = v => /^\s*(?:https?:\/\/)?(?:www\.)?github\.com\/\S+\s*$/.test(v);
 function renderNarrate(note) {
   if (note !== undefined) NARR.note = note; note = NARR.note;
   view = 'nform'; setSay(false); try { speechSynthesis.cancel(); } catch (_) {}
-  document.getElementById('lib').setAttribute('aria-pressed', 'false');
-  document.getElementById('ask').setAttribute('aria-pressed', 'true');
-  let act;
-  if (!IN_CLAUDE) act = '<div class="btns"><a class="am-btn" id="nhand" target="_blank" rel="noopener">Narrate it in Claude &#8599;</a></div><p class="sub" id="nhandnote"></p>';
+  setTab('ask');
+  let act = '';
+  if (!IN_CLAUDE) act = '<div class="btns"><a class="am-btn primary" id="nhand" target="_blank" rel="noopener">Narrate it in Claude &#8599;</a></div><p class="sub" id="nhandnote"></p>';
   else if (NARR.busy) act = '<div class="btns"><button class="am-btn" id="nstop">Stop</button><span class="sub">' + esc(NARR.status || 'Thinking…') + '</span></div>';
   else if (!sampleFn) act = '<p class="sub">' + (NARR.auto ? 'Connecting to Claude; the narration starts by itself…' : 'Connecting to Claude…') + '</p>';
-  else act = '<div class="btns"><button class="am-btn" id="ngo">Narrate with Claude</button></div>';
+  else if (NARR.code.trim()) act = '<div class="btns"><button class="am-btn primary" id="ngo">Narrate with Claude</button></div>';
   const opts = '<details class="nopt"' + (NARR.thm || NARR.tier !== 'default' ? ' open' : '') + '><summary class="am-label">Options</summary>' +
     '<label class="am-label" for="nthm">Theorem to narrate</label>' +
     '<input id="nthm" class="am-input" type="text" spellcheck="false" placeholder="for example Nat.exists_infinite_primes; empty means the main result" value="' + esc(NARR.thm) + '">' +
     (IN_CLAUDE ? '<span class="am-label">Depth</span><div class="btns"><span class="am-seg">' + [['quick', 'Quick'], ['default', 'Standard'], ['complex', 'Deep']].map(([k, l]) => '<button class="am-btn' + (NARR.tier === k ? ' is-on' : '') + '" data-tier="' + k + '" aria-pressed="' + (NARR.tier === k) + '">' + l + '</button>').join('') + '</span></div>' +
       '<p class="sub">Quick: a short outline in seconds. Standard (the default): about a minute. Deep: the most capable model, a few minutes.</p>' : '') + '</details>';
-  sheet.innerHTML = '<div class="kicker">Ask Claude</div><h1>Narrate any Lean proof</h1>' +
-    '<p class="plain">' + (IN_CLAUDE ? 'Paste a Lean file below and Claude starts by itself' : 'Paste a GitHub link to a .lean file (or the Lean itself) and press the button') + '. Claude writes the kind of report the Library\'s walkthroughs have: what the theorem says, clause by clause, and a narrated, step-by-step account of how the proof goes.</p>' +
-    '<p class="sub" style="max-width:70ch"><b>What this is not:</b> nothing gets built or checked. Lean is not run, so this cannot tell you whether the proof is correct. Everything Claude writes is labeled ' + tag('gloss') + '. The page itself checks two things for you: that every Lean line Claude quotes really is in the file, and that every declaration it names appears there.</p>' +
+  sheet.innerHTML = '<div class="kicker">Your own proof</div><h1>Narrate a Lean proof</h1>' +
+    '<p class="plain">' + (IN_CLAUDE ? 'Paste Lean code into the box and Claude starts by itself.' : 'Paste a GitHub link to a .lean file, or the Lean code itself, then press the button.') + ' Claude explains what the theorem says, clause by clause, and walks you through the proof step by step.</p>' +
     (note ? '<p class="sub" style="color:var(--accent-deep)">' + prose(note) + '</p>' : '') +
-    (NARR.offer && CASES[NARR.offer] ? '<div class="btns" style="margin:6px 0"><button class="am-btn" id="noffer">Open the prepared report: ' + esc(CASES[NARR.offer].title) + '</button></div>' : '') +
     '<div class="nform">' +
-    '<label class="am-label" for="nurl">' + (IN_CLAUDE ? 'Where the file is from (optional)' : 'GitHub link to a .lean file') + '</label>' +
-    '<input id="nurl" class="am-input" type="text" spellcheck="false" placeholder="https://github.com/owner/repo/blob/main/Path/File.lean#L40" value="' + esc(NARR.url) + '">' +
-    '<p class="sub" id="nfst" style="margin:2px 0 0"></p>' + (IN_CLAUDE ? '' : act) +
-    '<label class="am-label" for="ncode">The Lean source' + (IN_CLAUDE ? '' : ' (filled in from the link, or paste it here)') + '</label>' +
-    '<textarea id="ncode" class="am-input" spellcheck="false" placeholder="' + (IN_CLAUDE ? 'Paste Lean 4 code here; Claude starts as soon as you paste' : 'Paste Lean 4 code here') + '">' + esc(NARR.code) + '</textarea>' +
-    (IN_CLAUDE ? act : '') + (NARR.err ? '<p class="sub" style="color:var(--accent-deep)">' + esc(NARR.err) + '</p>' : '') + opts + '</div>' +
-    '<p class="sub" style="margin-top:18px">For a ready-made, more thorough report, with toolchain, axioms and checker results, see the <a href="#" id="nlib">Library</a>.</p>';
+    '<textarea id="nin" class="am-input" spellcheck="false" aria-label="GitHub link or Lean code" placeholder="' + (IN_CLAUDE ? 'Paste Lean 4 code here' : 'https://github.com/owner/repo/blob/main/Path/File.lean   (or paste Lean code)') + '">' + esc(NARR.url || NARR.code) + '</textarea>' +
+    '<p class="sub" id="nfst"></p>' + act + (NARR.err ? '<p class="sub" style="color:var(--accent-deep)">' + esc(NARR.err) + '</p>' : '') +
+    '<details id="nview" hidden><summary class="am-label">See the code</summary><pre class="nsrc"></pre></details>' + opts + '</div>' +
+    '<p class="sub" style="margin-top:22px;max-width:70ch"><b>What this is not:</b> a check. Lean is not run, so this cannot tell you whether the proof is correct, and everything Claude writes is labeled ' + tag('gloss') + '. The page does confirm that every Lean line Claude quotes, and every name it cites, really is in the file. For reports that were checked, see the <a href="#" id="nlib">Library</a>.</p>';
   const $n = id => document.getElementById(id);
-  const keep = () => { NARR.url = $n('nurl').value.trim(); NARR.thm = $n('nthm').value.trim(); NARR.code = $n('ncode').value; if (!IN_CLAUDE) { clearTimeout(packTimer); packTimer = setTimeout(repack, 200); refreshHand(); } };
-  ['nthm', 'ncode'].forEach(id => $n(id).addEventListener('input', keep));
-  $n('nurl').addEventListener('input', () => { keep(); if (!IN_CLAUDE) { clearTimeout(fetchTimer); fetchTimer = setTimeout(autoFetch, 350); } });
-  if (IN_CLAUDE) $n('ncode').addEventListener('paste', () => { const was = $n('ncode').value.trim(); setTimeout(() => { keep(); if (!was && NARR.code.trim() && !NARR.busy) askNarrate(); }, 0); });
+  const keep = () => { NARR.thm = $n('nthm').value.trim(); if (!IN_CLAUDE) { clearTimeout(packTimer); packTimer = setTimeout(repack, 200); } refreshHand(); };
+  const takeBox = () => {
+    const v = $n('nin').value;
+    if (isLink(v)) { const u = v.trim(); if (u !== NARR.url) { NARR.url = u; NARR.code = ''; NARR.root = null; NARR.fst = ''; fetchedFor = ''; } }
+    else { NARR.url = ''; NARR.code = v; NARR.root = null; NARR.fst = ''; fetchedFor = ''; }
+    NARR.offer = null; NARR.note = ''; keep();
+    if (!IN_CLAUDE && NARR.url) { clearTimeout(fetchTimer); fetchTimer = setTimeout(autoFetch, 300); }
+  };
+  $n('nthm').addEventListener('input', keep);
+  $n('nin').addEventListener('input', takeBox);
+  if (IN_CLAUDE) $n('nin').addEventListener('paste', () => { const was = $n('nin').value.trim(); setTimeout(() => { takeBox(); if (!was && NARR.code.trim() && !NARR.busy) askNarrate(); else if (!NARR.busy) renderNarrate(); }, 0); });
   $n('nlib').onclick = e => { e.preventDefault(); renderLibrary(); };
-  if ($n('noffer')) $n('noffer').onclick = () => pick(NARR.offer);
   if ($n('nhand')) $n('nhand').addEventListener('click', e => { keep(); handOff(e); });
   if ($n('ngo')) $n('ngo').onclick = () => { keep(); askNarrate(); };
   if ($n('nstop')) $n('nstop').onclick = () => NARR.ctl && NARR.ctl.abort();
   sheet.querySelectorAll('[data-tier]').forEach(b => b.onclick = () => { keep(); NARR.tier = b.dataset.tier; renderNarrate(); });
-  if (!IN_CLAUDE) { refreshHand(); repack(); }
+  refreshHand(); if (!IN_CLAUDE) repack();
   try { history.replaceState(null, '', location.pathname + location.search + '#narrate'); } catch (_) {}
 }
 // The Lake project is the nearest folder above the file that holds lakefile.lean or lakefile.toml.
@@ -1483,8 +1477,7 @@ async function findLakeRoot(gh) {
 let fetchTimer = 0, fetching = false, fetchedFor = '';
 function autoFetch() {
   const gh = ghParse(NARR.url);
-  if (gh && gh.path.endsWith('.lean')) { if (NARR.url !== fetchedFor) fetchSource(); }
-  else { NARR.fst = NARR.url ? 'Waiting for a link to a .lean file on GitHub (open the file on GitHub and copy the address).' : ''; refreshHand(); }
+  if (gh && gh.path.endsWith('.lean')) { if (NARR.url !== fetchedFor) fetchSource(); } else refreshHand();
 }
 async function fetchSource() {
   const gh = ghParse(NARR.url);
@@ -1497,7 +1490,6 @@ async function fetchSource() {
     if (NARR.url !== want) return;
     NARR.code = code; NARR.root = root; fetchedFor = want;
     NARR.fst = 'Fetched ' + gh.path.split('/').pop() + ' (' + code.split('\n').length.toLocaleString('en-US') + ' lines).';
-    const t = document.getElementById('ncode'); if (t) t.value = code;
   } catch (e) { if (NARR.url === want) NARR.fst = 'Could not fetch the file: ' + (e.message || e) + ' You can paste the Lean below instead.'; }
   finally { if (NARR.url === want) fetching = false; }
   await repack(); refreshHand();
@@ -1513,26 +1505,42 @@ async function repack() {
   refreshHand();
 }
 const packed = () => packFor && packFor.k === packKey();
+function libLine() {
+  const li = NARR.url ? linkInfo(NARR.url) : {}, k = li.open || li.near || NARR.offer;
+  if (!k || !CASES[k]) return '';
+  const a = '<a href="#' + k + '" data-open="' + k + '">' + esc(CASES[k].title) + '</a>';
+  return li.near ? ' The Library has a prepared report on this file, ' + a + ', made at commit <code class="mono">' + esc(li.at) + '</code>; your link may show a newer version.' : ' The Library has a prepared report on this: ' + a + '.';
+}
 function refreshHand() {
-  if (view !== 'nform' || IN_CLAUDE) return;
-  const b = document.getElementById('nhand'), n = document.getElementById('nhandnote'), f = document.getElementById('nfst');
-  if (f) f.textContent = NARR.fst || '';
+  if (view !== 'nform') return;
+  const f = document.getElementById('nfst'), pv = document.getElementById('nview');
+  if (f) {
+    const g = NARR.url ? ghParse(NARR.url) : null;
+    let st = NARR.fst || '';
+    if (NARR.url && !(g && g.path.endsWith('.lean'))) st = 'To narrate, link to one .lean file: open it on GitHub and copy the address.';
+    else if (NARR.url && IN_CLAUDE && !NARR.code.trim()) st = 'Inside Claude this page cannot download from GitHub. Paste the Lean code instead (on affinemess.com the applet fetches it for you).';
+    else if (!NARR.url && NARR.code.trim()) { const n = NARR.code.split('\n').length; st = n.toLocaleString('en-US') + (n === 1 ? ' line' : ' lines') + ' of Lean.'; }
+    f.innerHTML = esc(st) + libLine();
+    f.querySelectorAll('[data-open]').forEach(a => a.onclick = e => { e.preventDefault(); pick(a.dataset.open); });
+  }
+  if (pv) { const show = !!(NARR.url && NARR.code.trim()); pv.hidden = !show; if (show) { pv.querySelector('.nsrc').textContent = NARR.code; pv.querySelector('summary').textContent = 'See the code (' + NARR.code.split('\n').length.toLocaleString('en-US') + ' lines)'; } }
+  if (IN_CLAUDE) return;
+  const b = document.getElementById('nhand'), n = document.getElementById('nhandnote');
   if (!b || !n) return;
   const ready = !!NARR.code.trim() && !fetching && packed();
   if (ready) b.href = CLAUDE_URL + '#' + (packFor.big || 'narrate-paste'); else b.removeAttribute('href');
   b.setAttribute('aria-disabled', ready ? 'false' : 'true');
-  n.innerHTML = fetching ? 'One moment, fetching the file…'
-    : !NARR.code.trim() ? 'Paste a link above (the file is fetched by itself) or paste the Lean into the box.'
+  n.innerHTML = fetching || !NARR.code.trim() ? ''
     : !packed() ? 'Preparing…'
-    : packFor.big ? 'Opens this applet inside Claude with the Lean filled in, and Claude starts narrating. It runs on your own Claude account, so you need to be signed in; Claude asks you to allow it the first time.'
-    : '<b>This file is long</b> (' + Math.round(NARR.code.length / 1000) + ' KB), too long to send in a link. The button copies it to your clipboard and opens Claude; there, paste it (Ctrl+V or &#8984;V) and Claude starts.';
+    : packFor.big ? 'Opens Claude in a new tab and starts narrating there, on your own Claude account (sign in if asked; Claude asks you to allow it the first time).'
+    : '<b>This file is long</b> (' + Math.round(NARR.code.length / 1000) + ' KB), too long to send in a link. The button copies it to your clipboard and opens Claude; paste it there (Ctrl+V or &#8984;V) and Claude starts.';
 }
 function handOff(e) {
   if (!NARR.code.trim() || fetching || !packed()) { e.preventDefault(); return; }
   // Always copy too: if the link's Lean does not come through, a paste in Claude is the fallback.
   try { const pr = navigator.clipboard.writeText(NARR.code); if (pr && pr.catch) pr.catch(() => {}); } catch (_) {}
   const n = document.getElementById('nhandnote');
-  if (n) n.innerHTML = 'Opened Claude in a new tab. The Lean is also on your clipboard: if the Claude tab shows the Library instead of a narration, paste it into the box at the top there.';
+  if (n) n.innerHTML = 'Opened Claude in a new tab. The Lean is also on your clipboard, in case the Claude tab shows the Library instead: paste it into the box at the top there.';
 }
 function narrPrompt() {
   const src = NARR.code.length > 180000 ? NARR.code.slice(0, 180000) + '\n-- [file cut here by the page: too long]' : NARR.code;
@@ -1642,11 +1650,11 @@ function renderNarrReport(o) {
 let routed = false;
 function route() { const h = location.hash.slice(1);
   if (h === 'narrate') { if (view !== 'nform' && view !== 'nrep') renderNarrate(); return; }
-  if (h === 'narrate-paste') { renderNarrate('*Paste the Lean now.* The file was too long to send in a link, so affinemess.com copied it to your clipboard: click in the box below and paste (Ctrl+V or ⌘V). Claude starts as soon as you paste.'); const t = document.getElementById('ncode'); if (t) t.focus(); return; }
+  if (h === 'narrate-paste') { renderNarrate('*Paste the Lean now.* The file was too long to send in a link, so affinemess.com copied it to your clipboard: click in the box below and paste (Ctrl+V or ⌘V). Claude starts as soon as you paste.'); const t = document.getElementById('nin'); if (t) t.focus(); return; }
   if (h.startsWith('n-')) { unpack(h).then(o => { if (o) Object.assign(NARR, o);
     if (!o) return renderNarrate('The link did not carry a readable Lean file. If you came from affinemess.com, the Lean is on your clipboard: paste it below.');
     if (IN_CLAUDE) { NARR.note = 'The Lean arrived from affinemess.com.'; askNarrate(); } else renderNarrate(''); }); return; }
-  if (CASES[h] && h !== 'narrated') { if (!routed || h !== cur || document.getElementById('lib').getAttribute('aria-pressed') === 'true') pick(h); } else if (h !== 'about') renderLibrary(); }
+  if (CASES[h] && h !== 'narrated') { if (!routed || h !== cur || view === 'lib') pick(h); } else if (h !== 'about') renderLibrary(); }
 route(); routed = true; addEventListener("hashchange", route);
 
 /* KaTeX: render once it arrives */
