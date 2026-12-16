@@ -204,6 +204,24 @@ ul.notes li { margin:0 0 8px; font-size:15px; max-width:75ch; }
 .ec .facts .flag { font-style:italic; color:var(--accent-deep); white-space:nowrap; }
 .ec .dots { display:flex; gap:5px; }
 .flag-i { font-style:italic; color:var(--accent-deep); }
+.dig { list-style:none; margin:0; padding:0 0 0 18px; border-left:1px solid var(--line-soft); }
+.dig.top { padding-left:0; border-left:0; margin-top:12px; }
+.dig li { margin:6px 0; }
+.dig details > summary { cursor:pointer; list-style:none; }
+.dig details > summary::-webkit-details-marker { display:none; }
+.dig details > summary::before { content:"\25B8"; display:inline-block; width:1em; color:var(--accent-deep); transition:transform .15s; }
+.dig details[open] > summary::before { transform:rotate(90deg); }
+.dig .dleaf > .dsum { padding-left:1em; }
+.dig .dsum { display:block; line-height:1.4; }
+.dig .dsum:hover .dsay { color:var(--ink); }
+.dig .dsay { display:block; margin:2px 0 0 1em; color:var(--ink-soft); font-size:15px; }
+.dig .dhow { margin:4px 0 4px 1em; font-size:14.5px; color:var(--ink-soft); max-width:75ch; }
+.dig .dsrc { font-family:var(--mono); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; margin-left:6px; }
+.role { font-family:var(--mono); font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-faint); border:1px solid var(--line-soft); border-radius:3px; padding:1px 5px; margin-left:6px; white-space:nowrap; vertical-align:1px; }
+.role.heart { color:var(--accent-deep); border-color:var(--accent); }
+.role.step { color:var(--ink-soft); border-color:var(--line); }
+.dheart { border-color:var(--accent); margin-top:12px; }
+.dheart p { margin:4px 0 0; }
 .linkbtn { all:unset; cursor:pointer; color:var(--accent-deep); text-decoration:underline; text-underline-offset:2px; }
 .linkbtn:hover, .linkbtn:focus-visible { color:var(--accent); }
 .tile.static, .tile.static:hover { cursor:default; border-color:var(--line); background:var(--paper-card); }
@@ -586,6 +604,7 @@ function render() {
     '<div class="ledger"><div class="hd">Lean<span class="src">copied from the source, not written by Claude</span></div><div class="hd">Claude\'s reading<span class="src">unchecked, a guide for your own check</span></div>' +
     c.ledger.map(([l, e, k]) => '<div class="lean' + (k ? ' ' + k : '') + '">' + esc(l) + '</div><div class="en">' + prose(e) + '</div>').join('') + '</div>' + defsHTML(c) + '</section>' +
 
+    digHTML(c) +
     '<section class="blk" id="assume"><h2><small>What is assumed</small>Toolchain, libraries and axioms</h2>' + rowsHTML(c.assume, false) + buildsHTML(c) + '</section>' +
 
     '<section class="blk" id="loose"><h2><small>Loose ends</small>Anything left unproved or taken on faith</h2>' + rowsHTML(c.loose, true) + '</section>' +
@@ -1191,6 +1210,85 @@ const VERIFY = {
   qr: MLV('Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity', 'legendreSym.quadratic_reciprocity'),
   basel: MLV('Mathlib.NumberTheory.ZetaValues', 'hasSum_zeta_two'),
 };
+/* ---------------- Dig deeper: dependency trees for the Mathlib classics (added Dec 16, 2026) ---------------- */
+// Edges for primes, sqrt2 and cantor come from the proof terms (Lean 4.37.0, Mathlib cbec901): the theorems each proof
+// term uses directly. For fta, qr and basel they are read from the source. The English is Claude's reading.
+const MLSRC = (f, l) => 'https://github.com/' + ML + '/blob/' + MLS + '/' + f + (l ? '#L' + l : '');
+const DIG = {
+sqrt2: { src:'ran', heart:'Write $\\sqrt n = a/b$ in lowest terms. Then $n = a^2/b^2$, and that fraction is still in lowest terms, because $\\gcd(a,b)=1$ forces $\\gcd(a^2,b^2)=1$. A whole number written in lowest terms has denominator $1$, so $b=1$ and $n=a^2$. In Mathlib this blackboard argument is proved once, for every rational number, in `Rat.mul_self_num` and `Rat.mul_self_den`, and then specialized.',
+  plumbing:'Lean\'s proof term also uses more than 100 routine facts within five steps of the top: conversions between $\\mathbb N$, $\\mathbb Z$, $\\mathbb Q$ and $\\mathbb R$, order facts, and type-class instances such as "$\\mathbb Q$ is an ordered field". They are left out here.',
+  t: { n:'irrational_sqrt_two', f:'Mathlib/NumberTheory/Real/Irrational.lean', l:137, role:'wrapper', say:'$\\sqrt2$ is irrational.', how:'$2$ is prime, so this is the next theorem with $p = 2$.', kids: [
+    { n:'Nat.Prime.irrational_sqrt', f:'Mathlib/NumberTheory/Real/Irrational.lean', l:134, role:'wrapper', say:'$\\sqrt p$ is irrational for every prime $p$.', how:'Two facts combined: $\\sqrt n$ is irrational exactly when $n$ is not a perfect square, and a prime is not a perfect square.', kids: [
+      { n:'irrational_sqrt_natCast_iff', f:'Mathlib/NumberTheory/Real/Irrational.lean', l:126, role:'step', say:'For a natural number $n$: $\\sqrt n$ is irrational if and only if $n$ is not a perfect square.', how:'$\\sqrt n$ is rational exactly when $n$ is the square of a rational number, and a natural number that is the square of a rational is the square of a natural number. The second half is where the work is.', kids: [
+        { n:'irrational_sqrt_ratCast_iff_of_nonneg', f:'Mathlib/NumberTheory/Real/Irrational.lean', l:99, role:'support', say:'For a rational $q \\ge 0$: $\\sqrt q$ is irrational if and only if $q$ is not the square of a rational.', how:'Unwinding the definitions: if $\\sqrt q = r$ with $r$ rational then $q = r^2$; if $q = r^2$ then $\\sqrt q = |r|$.' },
+        { n:'Rat.isSquare_natCast_iff', f:'Mathlib/Data/Rat/Lemmas.lean', l:167, role:'step', say:'A natural number is the square of a rational if and only if it is the square of a natural number.', how:'A rational is a square exactly when its numerator and denominator (in lowest terms) are squares. A natural number has denominator $1$, so only the numerator matters.', kids: [
+          { n:'Rat.isSquare_iff', f:'Mathlib/Data/Rat/Lemmas.lean', l:158, role:'step', say:'A rational number is a square if and only if its numerator and its denominator, in lowest terms, are both squares.', how:'If $q = r^2$, the next two lemmas say the numerator and denominator of $q$ are those of $r$, squared. Conversely, if $q = a^2/b^2$ then $q = (a/b)^2$.', kids: [
+            { n:'Rat.mul_self_num', f:'Mathlib/Data/Rat/Lemmas.lean', l:143, role:'heart', say:'Squaring a fraction in lowest terms squares its numerator: no cancellation happens.', how:'Mathlib stores every rational in lowest terms, $r = a/b$ with $\\gcd(a,b)=1$. Since $a$ and $b$ share no factor, neither do $a^2$ and $b^2$, so $a^2/b^2$ is already in lowest terms and its numerator is $a^2$.', kids: [
+              { n:'Nat.Coprime.mul_right', f:null, role:'leaf', say:'If $\\gcd(k,m)=1$ and $\\gcd(k,n)=1$ then $\\gcd(k,mn)=1$.', how:'Part of Lean\'s core library, not Mathlib.' } ] },
+            { n:'Rat.mul_self_den', f:'Mathlib/Data/Rat/Lemmas.lean', l:147, role:'heart', say:'The same for the denominator: squaring $a/b$ in lowest terms gives denominator $b^2$.', how:'The same coprimality argument.' } ] },
+          { n:'Int.isSquare_natCast_iff', f:'Mathlib/Algebra/Ring/Int/Parity.lean', l:120, role:'support', say:'A natural number that is the square of an integer is the square of a natural number.', how:'If $n = z^2$ then $n = |z|^2$.' } ] } ] },
+      { n:'Irreducible.not_isSquare', f:'Mathlib/Algebra/Group/Irreducible/Lemmas.lean', l:108, role:'support', say:'A prime number is not a perfect square.', how:'If $p = y^2 = y \\cdot y$, then $p$ splits into two factors that are not $\\pm1$, which a prime cannot do. (Lean uses the general version for irreducible elements.)' } ] },
+    { n:'Nat.prime_two', f:'Mathlib/Data/Nat/Prime/Defs.lean', l:178, role:'leaf', say:'$2$ is prime.', how:'Checked by computation (`decide`).' } ] } },
+primes: { src:'ran', heart:'Here the theorem\'s own proof is the argument: it is Euclid\'s, shown in full above. Take the smallest prime factor $p$ of $n!+1$; if $p \\le n$ then $p$ divides $n!$ and $n!+1$, hence $1$, which is impossible. The lemmas below are the small facts it uses.',
+  plumbing:'Order facts (such as $\\neg(p<n) \\Rightarrow n \\le p$) are left out.',
+  t: { n:'Nat.exists_infinite_primes', f:'Mathlib/Data/Nat/Prime/Infinite.lean', l:36, role:'heart', say:'Above every $n$ there is a prime.', how:'Euclid\'s argument, as above.', kids: [
+    { n:'Nat.minFac_prime', f:'Mathlib/Data/Nat/Prime/Defs.lean', l:293, role:'step', say:'The smallest divisor greater than $1$ of a number $m \\ne 1$ is prime.', how:'If it had a divisor $d$ with $1<d$ smaller than itself, $d$ would also divide $m$, contradicting minimality. (Mathlib computes the smallest factor by trial division up to $\\sqrt m$; a further lemma checks that this search is correct.)' },
+    { n:'Nat.dvd_factorial', f:'Mathlib/Data/Nat/Factorial/Basic.lean', l:83, role:'support', say:'Every $m$ with $1 \\le m \\le n$ divides $n!$.', how:'$m!$ divides $n!$, and $m$ divides $m!$.' },
+    { n:'Nat.dvd_add_iff_right', f:null, role:'leaf', say:'If $p \\mid a$, then $p \\mid a+b$ exactly when $p \\mid b$.', how:'Part of Lean\'s core library.' },
+    { n:'Nat.Prime.not_dvd_one', f:'Mathlib/Data/Nat/Prime/Defs.lean', l:198, role:'leaf', say:'A prime does not divide $1$.', how:'Only $1$ divides $1$, and $1$ is not prime.' },
+    { n:'Nat.minFac_dvd', f:'Mathlib/Data/Nat/Prime/Defs.lean', l:290, role:'leaf', say:'The smallest factor of $m$ divides $m$.', how:'By construction.' } ] } },
+cantor: { src:'ran', heart:'The theorem\'s own two-line proof is the whole argument, Cantor\'s diagonal set: if $f$ hit every set, it would hit $D = \\{a : a \\notin f(a)\\}$, say $f(a) = D$, and then $a \\in D \\iff a \\notin D$. It uses only logic, which is why it needs no axioms at all.',
+  plumbing:'Two rewriting steps (`congrArg`, `Iff.of_eq`) are left out.',
+  t: { n:'Function.cantor_surjective', f:'Mathlib/Logic/Function/Basic.lean', l:376, role:'heart', say:'No function from a set to its power set is onto.', how:'The diagonal argument, as above.', kids: [
+    { n:'iff_not_self', f:null, role:'leaf', say:'No statement is equivalent to its own negation.', how:'Part of Lean\'s core library: from $P \\iff \\neg P$, assuming $P$ gives $\\neg P$, a contradiction; so $\\neg P$, hence $P$.' } ] } },
+fta: { src:'read', heart:'The idea of this proof is Liouville\'s theorem, and the idea of Liouville\'s theorem is Cauchy\'s estimate: a bounded entire function has $|f\'(c)| \\le C/R$ for every radius $R$, so $f\' = 0$. The deepest input underneath is the Cauchy integral formula, which is a large part of Mathlib\'s complex analysis.',
+  plumbing:'Topology bookkeeping (limits "at infinity", bornologies, completions of the target space) is left out.',
+  t: { n:'Complex.exists_root', f:'Mathlib/Analysis/Complex/Polynomial/Basic.lean', l:41, role:'step', say:'Every complex polynomial of positive degree has a root.', how:'If $f$ had no root, $1/f$ would be differentiable everywhere and tend to $0$ at infinity. By Liouville it is then constant, equal to $0$, which is impossible.', kids: [
+    { n:'Polynomial.tendsto_norm_atTop', f:'Mathlib/Topology/Algebra/Polynomial.lean', l:132, role:'support', say:'For a polynomial of positive degree, $|f(z)| \\to \\infty$ as $|z| \\to \\infty$.', how:'The leading term dominates.' },
+    { n:'Differentiable.apply_eq_of_tendsto_cocompact', f:'Mathlib/Analysis/Complex/Liouville.lean', l:166, role:'wrapper', say:'An entire function with a limit $c$ at infinity is the constant $c$.', how:'Such a function is bounded, so Liouville applies.', kids: [
+      { n:'Differentiable.apply_eq_apply_of_bounded', f:'Mathlib/Analysis/Complex/Liouville.lean', l:119, role:'wrapper', say:'Liouville\'s theorem: a bounded entire function is constant.', how:'Reduces to the version for functions of one complex variable, below.', kids: [
+        { n:'Complex.liouville_theorem_aux', f:'Mathlib/Analysis/Complex/Liouville.lean', l:97, role:'heart', say:'A bounded entire function $f:\\mathbb C \\to F$ has $f(z) = f(w)$ for all $z, w$.', how:'It suffices that $f\' = 0$ everywhere. If $|f| \\le C$, Cauchy\'s estimate on the circle of radius $C/\\varepsilon$ gives $|f\'(c)| \\le \\varepsilon$, for every $\\varepsilon > 0$.', kids: [
+          { n:'Complex.norm_deriv_le_of_forall_mem_sphere_norm_le', f:'Mathlib/Analysis/Complex/Liouville.lean', l:81, role:'step', say:'Cauchy\'s estimate: if $|f| \\le C$ on the circle of radius $R$ about $c$, then $|f\'(c)| \\le C/R$.', how:'Write $f\'(c)$ as an integral over the circle (Cauchy\'s formula) and bound the integral.', kids: [
+            { n:'DiffContOnCl.circleIntegral_one_div_sub_center_pow_smul', f:'Mathlib/Analysis/Complex/CauchyIntegral.lean', l:1022, role:'leaf', say:'Cauchy\'s integral formula for derivatives: $f^{(n)}(c) = \\frac{n!}{2\\pi i}\\oint \\frac{f(z)}{(z-c)^{n+1}}\\,dz$.', how:'The deep analytic input. Its own proof runs through a long chain in Mathlib\'s complex analysis.' } ] } ] } ] } ] },
+    { n:'Polynomial.funext', f:'Mathlib/Algebra/Polynomial/Roots.lean', l:489, role:'leaf', say:'Two polynomials over an infinite field that agree at every point are equal.', how:'Their difference has infinitely many roots.' } ] } },
+qr: { src:'read', heart:'The engine is a Gauss sum $g$. Two facts about it, $g^2 = \\chi(-1)\\,|F|$ and $g^{p} = \\chi(p)\\,g$ (Frobenius: raising to the $p$-th power in characteristic $p$), combine to $(\\chi(-1)|F|)^{(p-1)/2} = \\chi(p)$. With Euler\'s criterion that is the reciprocity law. This is Gauss\'s sixth proof, done for any finite field.',
+  plumbing:'Facts about characteristic, casts into $\\mathbb Z/p$, and the parity bookkeeping that turns $\\chi(-1)$ into $(-1)^{(p-1)/2}$ are left out.',
+  t: { n:'legendreSym.quadratic_reciprocity', f:'Mathlib/NumberTheory/LegendreSymbol/QuadraticReciprocity.lean', l:107, role:'wrapper', say:'For distinct odd primes $p, q$: $\\left(\\frac qp\\right)\\left(\\frac pq\\right) = (-1)^{\\frac{p-1}2\\cdot\\frac{q-1}2}$.', how:'A statement about the quadratic character of any finite field, applied to the field $\\mathbb Z/q$.', kids: [
+    { n:'quadraticChar_odd_prime', f:'Mathlib/NumberTheory/LegendreSymbol/QuadraticChar/GaussSum.lean', l:93, role:'wrapper', say:'The quadratic character of a finite field $F$ at an odd prime $p$, in terms of the character of $\\mathbb Z/p$ at $\\pm|F|$.', how:'The next lemma with $F\' = \\mathbb Z/p$.', kids: [
+      { n:'quadraticChar_card_card', f:'Mathlib/NumberTheory/LegendreSymbol/QuadraticChar/GaussSum.lean', l:77, role:'step', say:'For two finite fields $F, F\'$ of different odd characteristic: $\\chi_F(|F\'|) = \\chi_{F\'}(\\chi_F(-1)\\,|F|)$.', how:'Push the quadratic character of $F$ into $F\'$ and apply the Gauss sum identity below.', kids: [
+        { n:'Char.card_pow_card', f:'Mathlib/NumberTheory/GaussSum.lean', l:317, role:'heart', say:'For a nontrivial quadratic character $\\chi: F \\to F\'$: $(\\chi(-1)|F|)^{|F\'|/2} = \\chi(|F\'|)$.', how:'Work in a field containing $p$-th roots of unity, form the Gauss sum $g = \\sum_x \\chi(x)\\psi(x)$, and compare $g^{|F\'|}$ computed in two ways, using the two lemmas below.', kids: [
+          { n:'gaussSum_sq', f:'Mathlib/NumberTheory/GaussSum.lean', l:236, role:'step', say:'$g^2 = \\chi(-1)\\,|F|$.', how:'Expand the product of two sums and use orthogonality of characters.' },
+          { n:'gaussSum_frob', f:'Mathlib/NumberTheory/GaussSum.lean', l:259, role:'step', say:'$g^{p} = $ the Gauss sum with $\\chi$ shifted by $p$, in characteristic $p$; for quadratic $\\chi$ this is $\\chi(p)\\,g$.', how:'In characteristic $p$, $(\\sum a_i)^p = \\sum a_i^p$.' } ] } ] },
+      { n:'quadraticChar_neg_one', f:'Mathlib/NumberTheory/LegendreSymbol/QuadraticChar/Basic.lean', l:277, role:'support', say:'$\\chi(-1) = \\chi_4(|F|)$: $-1$ is a square in $F$ exactly when $|F| \\equiv 1 \\pmod 4$.', how:'The multiplicative group of $F$ is cyclic of order $|F|-1$.' } ] },
+    { n:'ZMod.χ₄_eq_neg_one_pow', f:'Mathlib/NumberTheory/LegendreSymbol/ZModChar.lean', l:79, role:'leaf', say:'For odd $n$: $\\chi_4(n) = (-1)^{(n-1)/2}$.', how:'Check $n \\bmod 4$.' } ] } },
+basel: { src:'read', heart:'The real work is a Fourier series: the $k$-th Bernoulli polynomial, made periodic on $[0,1]$, has Fourier coefficients $-k!/(2\\pi i n)^k$, and its Fourier series converges to it. Setting $x = 0$ and $k = 2$ gives $\\sum 1/n^2 = \\pi^2/6$.',
+  plumbing:'Real/complex conversions, the split into sine and cosine series, and the handling of the endpoints $x=0, 1$ are left out.',
+  t: { n:'hasSum_zeta_two', f:'Mathlib/NumberTheory/ZetaValues.lean', l:453, role:'wrapper', say:'$\\sum_{n\\ge1} 1/n^2 = \\pi^2/6$.', how:'The case $k=1$ of the formula for $\\zeta(2k)$, with the Bernoulli number $B_2 = 1/6$.', kids: [
+    { n:'hasSum_zeta_nat', f:'Mathlib/NumberTheory/ZetaValues.lean', l:432, role:'wrapper', say:'$\\zeta(2k) = (-1)^{k+1} 2^{2k-1}\\pi^{2k} B_{2k}/(2k)!$.', how:'Evaluate the cosine series below at $x=0$.', kids: [
+      { n:'hasSum_one_div_nat_pow_mul_cos', f:'Mathlib/NumberTheory/ZetaValues.lean', l:358, role:'step', say:'$\\sum_n \\cos(2\\pi n x)/n^{2k}$ equals an explicit multiple of the Bernoulli polynomial $B_{2k}(x)$, for $0 \\le x \\le 1$.', how:'The real part of the complex Fourier series below.', kids: [
+        { n:'hasSum_one_div_pow_mul_fourier_mul_bernoulliFun', f:'Mathlib/NumberTheory/ZetaValues.lean', l:303, role:'heart', say:'$\\sum_{n\\ne0} e^{2\\pi i n x}/n^k = -\\frac{(2\\pi i)^k}{k!}B_k(x)$ for $0 \\le x \\le 1$, $k \\ge 2$.', how:'Compute the Fourier coefficients of the periodic Bernoulli function, check they are summable, and apply the theorem that a continuous function with summable Fourier coefficients equals its Fourier series.', kids: [
+          { n:'bernoulliFourierCoeff_eq', f:'Mathlib/NumberTheory/ZetaValues.lean', l:251, role:'step', say:'The $n$-th Fourier coefficient of $B_k$ on $[0,1]$ is $-k!/(2\\pi i n)^k$.', how:'Integration by parts gives a recurrence in $k$, using $B_k\' = kB_{k-1}$; then induction.' },
+          { n:'AddCircle.hasSum_fourier_series_apply_of_summable', f:'Mathlib/Analysis/Fourier/AddCircle.lean', l:509, role:'leaf', say:'A continuous periodic function whose Fourier coefficients are summable equals its Fourier series at every point.', how:'General Fourier analysis in Mathlib (via $L^2$ theory on the circle).' } ] } ] } ] },
+    { n:'bernoulli\'_two', f:'Mathlib/NumberTheory/Bernoulli.lean', l:120, role:'leaf', say:'$B_2 = 1/6$.', how:'Computed from the recursive definition.' } ] } },
+};
+const ROLE = { heart:'The real argument', step:'A real step', support:'Routine fact', wrapper:'Passes the work on', leaf:'Bottom of the trail' };
+function digPath(t) { if (t.role === 'heart') return true; return (t.kids || []).some(digPath); }
+function digNode(t, depth) {
+  const open = (t.kids || []).length && digPath(t) && t.role !== 'heart' ? ' open' : '';
+  const head = '<a href="' + esc(DOC(t.n)) + '" target="_blank" rel="noopener"><code class="mono">' + esc(t.n) + '</code></a> <span class="role ' + t.role + '">' + ROLE[t.role] + '</span><span class="dsay">' + prose(t.say) + '</span>';
+  const body = '<div class="dhow"><b>How:</b> ' + prose(t.how) + (t.f ? ' <a class="dsrc" href="' + esc(MLSRC(t.f, t.l)) + '" target="_blank" rel="noopener">Source</a>' : '') + '</div>';
+  if (!(t.kids || []).length) return '<li class="dleaf"><div class="dsum">' + head + '</div>' + body + '</li>';
+  return '<li><details' + open + '><summary class="dsum">' + head + '</summary>' + body + '<ul class="dig">' + t.kids.map(k => digNode(k, depth + 1)).join('') + '</ul></details></li>';
+}
+function digHTML(c) {
+  const d = DIG[c.id]; if (!d) return '';
+  return '<section class="blk" id="dig"><h2><small>Dig deeper</small>Where the real argument is</h2>' +
+    '<p class="sub" style="max-width:70ch">Mathlib proofs are often short because the work happens in lemmas they cite, which cite further lemmas. This is that trail, from the theorem down to the lemma where the argument you would write on a blackboard actually happens. Click a line to open it. Each name opens its entry in the Mathlib documentation, and <i>Source</i> opens the exact lines at the commit this report used.</p>' +
+    '<div class="card dheart"><h4>In one paragraph</h4><p>' + prose(d.heart) + ' ' + tag('gloss') + '</p></div>' +
+    '<ul class="dig top">' + digNode(d.t, 0) + '</ul>' +
+    '<p class="sub" style="margin-top:8px">' + prose(d.plumbing) + ' ' + (d.src === 'ran' ? 'Which lemma uses which was read off the proofs\' compiled terms by Lean, on a fresh build of this part of Mathlib. ' + tag('ran') : 'Which lemma uses which was read from the source files. ' + tag('read')) + ' The plain-English lines are Claude\'s reading. ' + tag('gloss') + '</p></section>';
+}
+
 // The file whose proof a drafted walkthrough should follow (the statement files of comparator repos hold only sorry).
 const WALK = { tenproofs:'MulticolorTriangleRamsey.lean', navierstokes:'NavierStokes/ComparatorR3Theorem.lean', longgaps:'LongGapsBetweenPrimes.lean',
   cdc:'CDCLean/Main.lean', flt:'Theorems/Thm_fermat_last_theorem.lean', isp:'isp-hilbert-spaces/Solution.lean', zeta23:'zeta23/Solution.lean',
