@@ -1423,6 +1423,7 @@ const norm = s => String(s).replace(/\s+/g, ' ').trim();
 const isLink = v => /^\s*(?:https?:\/\/)?(?:www\.)?github\.com\/\S+\s*$/.test(v);
 function renderNarrate(note) {
   if (note !== undefined) NARR.note = note; note = NARR.note;
+  const hadFocus = !!(document.activeElement && document.activeElement.id === 'nin');
   view = 'nform'; setSay(false); try { speechSynthesis.cancel(); } catch (_) {}
   setTab('ask');
   let act = '';
@@ -1461,6 +1462,7 @@ function renderNarrate(note) {
   if ($n('nstop')) $n('nstop').onclick = () => NARR.ctl && NARR.ctl.abort();
   sheet.querySelectorAll('[data-tier]').forEach(b => b.onclick = () => { keep(); NARR.tier = b.dataset.tier; renderNarrate(); });
   refreshHand(); if (!IN_CLAUDE) repack();
+  if (hadFocus) $n('nin').focus();
   try { history.replaceState(null, '', location.pathname + location.search + '#narrate'); } catch (_) {}
 }
 // The Lake project is the nearest folder above the file that holds lakefile.lean or lakefile.toml.
@@ -1532,15 +1534,14 @@ function refreshHand() {
   b.setAttribute('aria-disabled', ready ? 'false' : 'true');
   n.innerHTML = fetching || !NARR.code.trim() ? ''
     : !packed() ? 'Preparing…'
-    : packFor.big ? 'Opens Claude in a new tab and starts narrating there, on your own Claude account (sign in if asked; Claude asks you to allow it the first time).'
-    : '<b>This file is long</b> (' + Math.round(NARR.code.length / 1000) + ' KB), too long to send in a link. The button copies it to your clipboard and opens Claude; paste it there (Ctrl+V or &#8984;V) and Claude starts.';
+    : 'The button copies the Lean and opens Claude in a new tab. There, paste it into the box (&#8984;V or Ctrl+V) and Claude starts narrating, on your own Claude account (sign in if asked; Claude asks you to allow it the first time).';
 }
 function handOff(e) {
   if (!NARR.code.trim() || fetching || !packed()) { e.preventDefault(); return; }
   // Always copy too: if the link's Lean does not come through, a paste in Claude is the fallback.
   try { const pr = navigator.clipboard.writeText(NARR.code); if (pr && pr.catch) pr.catch(() => {}); } catch (_) {}
   const n = document.getElementById('nhandnote');
-  if (n) n.innerHTML = 'Opened Claude in a new tab. The Lean is also on your clipboard, in case the Claude tab shows the Library instead: paste it into the box at the top there.';
+  if (n) n.innerHTML = '<b>Copied.</b> In the Claude tab that just opened, click the box and paste (&#8984;V or Ctrl+V); Claude starts by itself.';
 }
 function narrPrompt() {
   const src = NARR.code.length > 180000 ? NARR.code.slice(0, 180000) + '\n-- [file cut here by the page: too long]' : NARR.code;
@@ -1654,6 +1655,7 @@ function route() { const h = location.hash.slice(1);
   if (h.startsWith('n-')) { unpack(h).then(o => { if (o) Object.assign(NARR, o);
     if (!o) return renderNarrate('The link did not carry a readable Lean file. If you came from affinemess.com, the Lean is on your clipboard: paste it below.');
     if (IN_CLAUDE) { NARR.note = 'The Lean arrived from affinemess.com.'; askNarrate(); } else renderNarrate(''); }); return; }
+  if (!h && IN_CLAUDE && !routed) { renderNarrate('Came from affinemess.com? The Lean is on your clipboard: click the box below and paste it (⌘V or Ctrl+V). Claude starts as soon as you paste.'); const t = document.getElementById('nin'); if (t) t.focus(); return; }
   if (CASES[h] && h !== 'narrated') { if (!routed || h !== cur || view === 'lib') pick(h); } else if (h !== 'about') renderLibrary(); }
 route(); routed = true; addEventListener("hashchange", route);
 
