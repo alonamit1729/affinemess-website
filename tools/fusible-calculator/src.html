@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fusible Numbers · affine·mess</title>
+<meta name="claude:search" content="A calculator and a game for fusible numbers, the numbers built from 0 by the fusion (a+b+1)/2 of two numbers less than 1 apart. Type a number to learn whether it is fusible, see its next fusible numbers, its meek, shortest and tallest trees and the binary digit test step by step. In the game you click two numbers to fuse them and try to reach a target. Cream paper style with typeset math and tree diagrams.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..500,0..100&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="quora/katex/katex.min.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css'">
+<style>
+/* am-kit v1 BEGIN */
+:root{
+  --paper:#F2EBD9; --paper-card:#FBF6E8; --paper-hover:#FFFAEC;
+  --ink:#1E1810; --ink-soft:#5C5142; --ink-faint:#8A7D66;
+  --accent:#B85820; --accent-deep:#8A3F12;
+  --grid:#D8CCAE; --line:#B8AB8A; --line-soft:#D4C9AC;
+  --serif:'Fraunces', Georgia, 'Times New Roman', serif;
+  --mono:'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+html, body { margin:0; height:100%; }
+body {
+  background:var(--paper); color:var(--ink);
+  font-family:var(--serif); font-weight:380; line-height:1.5;
+  font-variation-settings:"opsz" 14, "SOFT" 50;
+  -webkit-font-smoothing:antialiased;
+}
+*, *::before, *::after { box-sizing:border-box; }
+.am-app { height:100%; display:flex; flex-direction:column; overflow:hidden; }
+.am-bar {
+  display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; flex-shrink:0;
+  padding:10px 14px; background:var(--paper-card); border-bottom:1px solid var(--line);
+}
+.am-spacer { flex:1 1 auto; }
+.am-hint { font-size:14px; color:var(--ink-soft); line-height:1.3; }
+.am-hint b { font-weight:500; font-style:italic; color:var(--ink); }
+.am-label { font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); }
+.am-stage { position:relative; flex:1 1 auto; min-height:0; }
+.am-dots {
+  background-color:var(--paper-card);
+  background-image:radial-gradient(circle, var(--grid) 1px, transparent 1.4px);
+  background-size:32px 32px;
+}
+.am-home {
+  display:none; white-space:nowrap; text-decoration:none; color:var(--ink);
+  font-family:var(--serif); font-weight:500; font-size:17px;
+  font-variation-settings:"opsz" 144, "SOFT" 30;
+  padding-right:12px; border-right:1px solid var(--line-soft);
+}
+.am-home .sep { color:var(--accent); font-style:italic; font-weight:400; margin:0 .12em; }
+.am-home:hover { color:var(--accent-deep); }
+html.am-standalone .am-home { display:inline-block; }
+.am-btn {
+  font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--ink-soft); background:transparent; border:1px solid var(--line); border-radius:3px;
+  padding:8px 11px; cursor:pointer; white-space:nowrap; touch-action:manipulation;
+  transition:color .2s, border-color .2s, background .2s;
+}
+.am-btn:hover, .am-btn:focus-visible { color:var(--accent); border-color:var(--accent); background:var(--paper-hover); outline:none; }
+.am-btn:disabled { opacity:.4; cursor:default; color:var(--ink-soft); border-color:var(--line); background:transparent; }
+.am-btn[aria-pressed="true"], .am-btn.is-on { color:var(--paper-card); background:var(--ink); border-color:var(--ink); }
+.am-seg { display:inline-flex; border:1px solid var(--line); border-radius:3px; overflow:hidden; }
+.am-seg .am-btn { border:0; border-radius:0; border-right:1px solid var(--line); }
+.am-seg .am-btn:last-child { border-right:0; }
+.am-input { font-family:var(--mono); font-size:13px; color:var(--ink); background:var(--paper-card); border:1px solid var(--line); border-radius:3px; padding:7px 9px; }
+.am-input:focus { outline:none; border-color:var(--accent); }
+input[type=range] { accent-color:var(--accent); }
+.am-about {
+  position:absolute; top:0; right:0; bottom:0; z-index:20;
+  width:min(440px, 100%); overflow-y:auto;
+  background:var(--paper-card); border-left:1px solid var(--line);
+  box-shadow:-14px 0 30px -20px rgba(30,24,16,.45);
+  padding:20px 24px 28px;
+  transform:translateX(104%); visibility:hidden;
+  transition:transform .35s cubic-bezier(.16,1,.3,1), visibility 0s linear .35s;
+}
+.am-about.open { transform:none; visibility:visible; transition:transform .35s cubic-bezier(.16,1,.3,1); }
+.am-about h2 { font-family:var(--serif); font-style:italic; font-weight:400; font-size:26px; line-height:1.1; font-variation-settings:"opsz" 144, "SOFT" 80; letter-spacing:-.01em; margin:4px 0 14px; }
+.am-about h3 { font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); font-weight:400; margin:22px 0 8px; }
+.am-about p, .am-about li { font-size:15.5px; line-height:1.6; }
+.am-about p { margin:0 0 12px; }
+.am-about em { color:var(--accent-deep); }
+.am-about a { color:var(--accent-deep); }
+.am-about .am-close { float:right; margin:0 0 8px 12px; }
+@media (max-width:600px) {
+  .am-bar { padding:8px 10px; }
+  .am-hint { font-size:12.5px; flex:1 1 100%; order:5; }
+  .am-about { width:100%; border-left:0; padding:16px 18px 24px; }
+}
+/* am-kit v1 END */
+/* ---- this applet ---- */
+.am-about { width:min(600px, 100%); }
+.katex, .mv { text-transform:none; letter-spacing:0; }
+.mv { font-family:var(--serif); font-style:italic; }
+.katex { font-size:1.06em; }
+select.am-input { padding:6px 6px; max-width:100%; }
+.fc-group { display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap; }
+body[data-mode="calc"] .fc-game-only, body[data-mode="game"] .fc-calc-only { display:none !important; }
+#numIn { width:min(230px, 46vw); }
+#customIn { width:min(150px, 40vw); }
+a { color:var(--accent-deep); }
+
+/* calculator */
+.fc-calc { position:absolute; inset:0; display:grid; grid-template-columns:minmax(300px, 400px) 1fr; }
+@media (min-width:1400px) { .fc-calc { grid-template-columns:460px 1fr; } }
+.fc-res { overflow-y:auto; padding:16px 20px 28px; background:var(--paper-card); border-right:1px solid var(--line); min-width:0; }
+.fc-res h3 { font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); font-weight:400; margin:20px 0 6px; }
+.fc-res h3:first-child { margin-top:2px; }
+.fc-res p { margin:0 0 8px; font-size:15.5px; line-height:1.55; overflow-wrap:anywhere; }
+.fc-big { font-size:21px; }
+.fc-verdict { font-style:italic; font-size:22px; font-variation-settings:"opsz" 144, "SOFT" 80; }
+.fc-verdict.no { color:var(--accent-deep); }
+.fc-note { color:var(--ink-soft); font-size:14px !important; }
+.fc-limit { border-left:3px solid var(--accent); padding:2px 0 2px 10px; }
+.fc-err { color:var(--accent-deep); font-style:italic; }
+.fc-link { background:none; border:0; padding:0; font:inherit; color:var(--accent-deep); text-decoration:underline; cursor:pointer; }
+.fc-link:hover { color:var(--accent); }
+.fc-try { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+.fc-try .am-btn { text-transform:none; letter-spacing:0; font-size:12px; padding:5px 8px; }
+.fc-view { position:relative; display:flex; flex-direction:column; min-width:0; min-height:0; }
+.fc-tabs { display:flex; align-items:center; gap:10px 12px; flex-wrap:wrap; padding:8px 12px; border-bottom:1px solid var(--line-soft); background:var(--paper-card); }
+.fc-cap { font-size:14px; color:var(--ink-soft); line-height:1.35; flex:1 1 240px; min-width:0; }
+.fc-pane { position:relative; flex:1 1 auto; min-height:0; }
+.fc-msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:24px; font-size:17px; color:var(--ink-soft); }
+.fc-msg > div { max-width:34em; }
+@media (max-width:899px) {
+  .fc-calc { display:block; overflow-y:auto; }
+  .fc-res { border-right:0; border-bottom:1px solid var(--line); overflow:visible; }
+  .fc-view { height:78vh; min-height:360px; }
+}
+
+/* tree view */
+.tv { position:absolute; inset:0; overflow:hidden; touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none; }
+.tv.drag { cursor:grabbing; }
+.tv-pan { position:absolute; left:0; top:0; transform-origin:0 0; }
+.tv-pan svg { position:absolute; left:0; top:0; overflow:visible; pointer-events:none; }
+.tv-pan line { stroke:var(--line); stroke-width:1.4; transition:opacity .35s; }
+.tv-node {
+  position:absolute; left:0; top:0; white-space:nowrap; cursor:pointer;
+  background:var(--paper-card); border:1px solid var(--line); border-radius:16px;
+  padding:3px 9px; font-size:15px; line-height:1.25; min-width:30px; text-align:center;
+  transition:transform .7s cubic-bezier(.3,.9,.3,1), opacity .45s, border-color .2s, box-shadow .2s;
+}
+.tv-node:hover { border-color:var(--accent); }
+.tv-node.leaf { color:var(--ink-faint); border-color:var(--line-soft); padding:1px 7px; font-size:13px; }
+.tv-node.closed { border-style:dashed; border-color:var(--accent); }
+.tv-node.closed::after { content:'+'; font-family:var(--mono); font-size:10px; color:var(--accent); margin-left:5px; vertical-align:2px; }
+.tv-node.sym { border-style:dotted; cursor:default; color:var(--ink-soft); }
+.tv-node.root { border-color:var(--ink); border-width:1.5px; }
+.tv-node.pick { border-color:var(--accent); box-shadow:0 0 0 3px rgba(184,88,32,.28); }
+.tv-node.hit { background:var(--ink); color:var(--paper-card); border-color:var(--ink); }
+.tv-node.folded { border-style:double; border-width:3px; }
+.tv-node.shake { animation:fc-shake .4s; }
+@keyframes fc-shake { 25% { margin-left:-5px; } 50% { margin-left:5px; } 75% { margin-left:-3px; } }
+.tv-tools { position:absolute; right:10px; bottom:10px; display:flex; gap:6px; z-index:3; }
+.tv-tools .am-btn { background:var(--paper-card); padding:6px 9px; }
+
+/* digit test */
+.fc-digits { position:absolute; inset:0; overflow:auto; padding:14px 18px 24px; background:var(--paper-card); }
+.fc-digits p { margin:0 0 10px; font-size:15.5px; max-width:70ch; }
+.fc-digits table { border-collapse:collapse; font-size:15px; margin:8px 0 12px; }
+.fc-digits th { font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-faint); font-weight:400; text-align:left; padding:4px 14px 6px 0; border-bottom:1px solid var(--line); }
+.fc-digits td { padding:5px 14px 5px 0; border-bottom:1px solid var(--line-soft); vertical-align:middle; }
+.fc-digits tr.now td { background:var(--paper-hover); }
+.fc-digits tr.rej td { color:var(--accent-deep); }
+.fc-bits { font-family:var(--mono); font-size:15px; letter-spacing:.06em; overflow-wrap:anywhere; }
+.fc-bits b { color:var(--accent); font-weight:500; }
+.fc-bits i { color:var(--ink-faint); font-style:normal; }
+.fc-line { display:block; width:100%; max-width:760px; height:74px; margin:4px 0 6px; }
+.fc-ctl { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:0 0 10px; }
+
+/* game */
+.fc-game { position:absolute; inset:0; display:flex; flex-direction:column; }
+.fc-status { padding:9px 16px; font-size:16.5px; line-height:1.35; border-bottom:1px solid var(--line-soft); background:var(--paper-card); min-height:42px; display:flex; gap:6px 18px; flex-wrap:wrap; align-items:center; }
+.fc-status .say { flex:1 1 300px; min-width:0; }
+.fc-status .goal { color:var(--ink-soft); font-size:15px; }
+.fc-status.win .say { font-style:italic; color:var(--accent-deep); }
+.fc-shelf { display:flex; gap:6px; align-items:center; padding:8px 12px; border-top:1px solid var(--line-soft); background:var(--paper-card); overflow-x:auto; flex-shrink:0; }
+.fc-chip { flex:0 0 auto; background:var(--paper-card); border:1px solid var(--line); border-radius:16px; padding:3px 10px; font-size:15px; cursor:pointer; font-family:inherit; color:var(--ink); line-height:1.25; }
+.fc-chip:hover { border-color:var(--accent); }
+.fc-chip.pick { border-color:var(--accent); box-shadow:0 0 0 3px rgba(184,88,32,.28); }
+.fc-chip.hit { background:var(--ink); color:var(--paper-card); border-color:var(--ink); }
+.fc-nl { display:block; width:100%; height:50px; flex-shrink:0; background:var(--paper-card); border-top:1px solid var(--line-soft); }
+</style></head>
+<body data-mode="calc">
+<div class="am-app">
+  <header class="am-bar">
+    <a class="am-home" href="https://affinemess.com/#applets/fusible-calculator" target="_top">affine<span class="sep">·</span>mess</a>
+    <span class="am-seg" role="tablist" aria-label="Mode">
+      <button class="am-btn" data-mode="calc" aria-pressed="true">Calculator</button>
+      <button class="am-btn" data-mode="game" aria-pressed="false">Game</button>
+    </span>
+    <span class="fc-group fc-calc-only">
+      <input class="am-input" id="numIn" value="21/16" spellcheck="false" autocomplete="off" aria-label="A rational number, for example 21/16 or 2+2^-10">
+      <button class="am-btn" id="goBtn">Compute</button>
+      <label class="am-label" for="limSel">Limit</label>
+      <select class="am-input" id="limSel" aria-label="Bit limit for outputs">
+        <option value="10000">10,000 bits</option>
+        <option value="100000" selected>100,000 bits</option>
+        <option value="1000000">1,000,000 bits</option>
+      </select>
+    </span>
+    <span class="fc-group fc-game-only">
+      <label class="am-label" for="tgtSel">Target</label>
+      <select class="am-input" id="tgtSel" aria-label="Target number"></select>
+      <input class="am-input" id="customIn" placeholder="e.g. 13/8" spellcheck="false" autocomplete="off" aria-label="Your own target" hidden>
+      <button class="am-btn" id="hintBtn">Hint</button>
+      <button class="am-btn" id="undoBtn">Undo</button>
+      <button class="am-btn" id="resetBtn">Reset</button>
+    </span>
+    <span class="am-spacer"></span>
+    <button class="am-btn" data-am-about aria-expanded="false" aria-controls="am-about">About</button>
+  </header>
+  <div class="am-stage">
+    <div class="fc-calc fc-calc-only">
+      <section class="fc-res" id="res" aria-live="polite"></section>
+      <section class="fc-view">
+        <div class="fc-tabs">
+          <span class="am-seg" id="tabSeg">
+            <button class="am-btn" data-tab="meek" aria-pressed="true">Meek tree</button>
+            <button class="am-btn" data-tab="short" aria-pressed="false">Shortest tree</button>
+            <button class="am-btn" data-tab="digits" aria-pressed="false">Digit test</button>
+          </span>
+          <span class="fc-cap" id="cap"></span>
+        </div>
+        <div class="fc-pane am-dots" id="pane"></div>
+      </section>
+    </div>
+    <div class="fc-game fc-game-only">
+      <div class="fc-status" id="status"><span class="say" id="say"></span><span class="goal" id="goal"></span></div>
+      <div class="fc-pane am-dots" id="gpane"></div>
+      <div class="fc-shelf" id="shelf" aria-label="Numbers you have made"></div>
+      <svg class="fc-nl" id="nl" aria-hidden="true"></svg>
+    </div>
+    <aside class="am-about" id="am-about" aria-hidden="true">
+      <button class="am-btn am-close">Close</button>
+      <h2>Fusible numbers</h2>
+      <p>Start with <span class="tex" data-tex="0">0</span>. Whenever you have two numbers <span class="tex" data-tex="a">a</span> and <span class="tex" data-tex="b">b</span> with <span class="tex" data-tex="|a-b|<1">|a−b| &lt; 1</span>, you may <em>fuse</em> them:</p>
+      <p><span class="tex" data-tex="\displaystyle a\sim b=\frac{a+b+1}{2}.">a ~ b = (a+b+1)/2</span></p>
+      <p>The numbers you can reach are the <em>fusible numbers</em>. They come from a puzzle about fuses that burn for one minute: light one end of a fuse at time <span class="tex" data-tex="a">a</span> and the other at time <span class="tex" data-tex="b">b</span>, and it burns out at time <span class="tex" data-tex="a\sim b">a ~ b</span>. <a href="https://arxiv.org/abs/2003.14342" target="_blank" rel="noopener">Erickson, Nivasch and Xu</a> proved that the fusible numbers are well ordered with order type <span class="tex" data-tex="\varepsilon_0">ε0</span>, so every number has a next fusible number, and that the gaps shrink faster than anything Peano Arithmetic can prove total.</p>
+      <h3>The calculator</h3>
+      <p>Type a rational number: a fraction, a decimal, or an expression such as <code>2+2^-10</code>. All arithmetic is exact. You get:</p>
+      <ul>
+        <li>whether the number is fusible;</li>
+        <li>the next fusible number at or above it (the <em>weak successor</em>) and strictly above it (the <em>strict successor</em> <span class="tex" data-tex="s(r)">s(r)</span>);</li>
+        <li>its <em>meek tree</em>, which follows the splitting rule that Erickson, Nivasch and Xu conjectured always works. <a href="https://github.com/alonamit1729/fusible-numbers/blob/main/papers/On-Fusible-Numbers.pdf" target="_blank" rel="noopener">On Fusible Numbers</a> proves the conjecture (Theorem 1.1);</li>
+        <li>its shortest and tallest trees. Efficiency here means height: by Theorem 1.4 of <a href="https://github.com/alonamit1729/fusible-numbers/blob/main/papers/On-Fusible-Numbers.pdf" target="_blank" rel="noopener">On Fusible Numbers</a> the heights of the trees of <span class="tex" data-tex="z">z</span> are exactly the integers from <span class="tex" data-tex="h_0(z)=\max\{\nu(z),\lceil 2z\rceil\}">h0(z)</span> to <span class="tex" data-tex="h_{\max}(z)">hmax(z)</span>, where <span class="tex" data-tex="2^{\nu(z)}">2^ν</span> is the denominator of <span class="tex" data-tex="z">z</span>, and the meek tree is a tallest one. So the least efficient tree shown is the meek tree;</li>
+        <li>the <em>digit test</em>: write <span class="tex" data-tex="r=N+1-D">r = N+1−D</span> with <span class="tex" data-tex="0<D\le 1">0 &lt; D ≤ 1</span> and read the binary digits of <span class="tex" data-tex="D">D</span> while a pointer walks left from <span class="tex" data-tex="N">N</span> through smaller fusible numbers (Definition 3.1 of the paper).</li>
+      </ul>
+      <p>Click a tree node to open or close it. Drag to move the picture, scroll or pinch to zoom.</p>
+      <h3>Enormous answers</h3>
+      <p>Some answers cannot be written down. The gap after <span class="tex" data-tex="3">3</span> is <span class="tex" data-tex="2^{-d_3}">2^(−d3)</span> where <span class="tex" data-tex="d_3">d3</span> has far more digits than there are atoms. The page therefore works under limits you can see: a bit limit for outputs (the Limit menu), a work limit and a time limit of a few seconds for each question. When a limit is reached it stops and tells you what it has proved so far, for example <span class="tex" data-tex="r<s(r)<r+2^{-100000}">r &lt; s(r) &lt; r+2^(−100000)</span>. Trees open a few levels at a time for the same reason.</p>
+      <h3>The game</h3>
+      <p>You start with <span class="tex" data-tex="0">0</span>. Click two numbers, in the tree or in the row of numbers below it, to fuse them. Clicking the same number twice fuses it with itself. The tree of the new number grows out of the two trees you chose. Try to reach the target; the Target menu has some good ones, and you can type your own.</p>
+      <h3>Sources</h3>
+      <p>The algorithms are those of <a href="https://github.com/alonamit1729/fusible-numbers/blob/main/python/FusibleDigits.py" target="_blank" rel="noopener">FusibleDigits.py</a>, the companion program of <a href="https://github.com/alonamit1729/fusible-numbers/blob/main/papers/On-Fusible-Numbers.pdf" target="_blank" rel="noopener">On Fusible Numbers</a> by Alon Amit and GPT-6.3 Astra. The definitions of fusible and meek numbers are from <a href="https://arxiv.org/abs/2003.14342" target="_blank" rel="noopener">Erickson, Nivasch and Xu</a>, <i>Fusible numbers and Peano Arithmetic</i>. The page's engine is tested against an independent enumeration of all legal trees up to height 11.</p>
+    </aside>
+  </div>
+</div>
+<script>
+/* am-kit v1 BEGIN */
+(function () {
+  try { if (window.top === window) document.documentElement.classList.add('am-standalone'); }
+  catch (_) { /* cross-origin parent: we are framed */ }
+  var btn = document.querySelector('[data-am-about]');
+  var pane = document.getElementById('am-about');
+  if (!btn || !pane) return;
+  function set(open) {
+    pane.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    pane.setAttribute('aria-hidden', open ? 'false' : 'true');
+  }
+  btn.addEventListener('click', function () { set(!pane.classList.contains('open')); });
+  var close = pane.querySelector('.am-close');
+  if (close) close.addEventListener('click', function () { set(false); });
+  addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
+  if (location.hash === '#about') set(true);
+})();
+/* am-kit v1 END */
+</script>
+<script>
+/* KaTeX: the site's own copy, else the same version from cdnjs */
+(function () {
+  function renderAll() {
+    document.querySelectorAll('.tex').forEach(function (e) {
+      try { katex.render(e.getAttribute('data-tex'), e, { throwOnError: false }); } catch (_) {}
+    });
+    window.dispatchEvent(new Event('katex-ready'));
+  }
+  function load(src, fallback) {
+    var sc = document.createElement('script');
+    sc.src = src; sc.onload = renderAll;
+    if (fallback) sc.onerror = function () { load(fallback, null); };
+    document.head.appendChild(sc);
+  }
+  load('quora/katex/katex.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js');
+})();
+</script>
+<script>
+/*@@ENGINE@@*/
+</script>
+<script>
+/*@@APP@@*/
+</script>
+</body></html>
