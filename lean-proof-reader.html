@@ -1222,23 +1222,30 @@ function renderLibrary() {
   try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
 }
 document.getElementById('lib').onclick = renderLibrary;
-document.getElementById('ask').onclick = () => renderNarrate('');
+document.getElementById('ask').onclick = () => { NARR.offer = null; renderNarrate(''); };
+function caseFiles(c) { return [c.url, c.ledgerSrc && c.ledgerSrc.url].map(u => ghParse(u || '')).filter(Boolean); }
+const sameRef = (a, b) => !!a && !!b && (a === b || (/^[0-9a-f]{7,40}$/i.test(a) && /^[0-9a-f]{7,40}$/i.test(b) && (a.startsWith(b) || b.startsWith(a))));
+// A prepared report opens only for a repository-root link (one report for that repo), a folder that holds one
+// report, or the report's own file at the report's own commit. Anything else goes to Ask Claude.
 function readInput() {
-  const v = document.getElementById('src').value.trim(); const lv = v.toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, '');
-  if (!v) return;
-  const hits = Object.entries(CASES).filter(([k]) => k !== 'narrated').map(([k, c]) => {
-    const u = (c.url || '').toLowerCase().replace(/^https:\/\//, '').split('#')[0];
-    const repo = u.split('/blob/')[0], path = (u.split('/blob/')[1] || '').split('/').slice(1).join('/');
-    let sc = 0;
-    if (lv.startsWith(repo)) { sc = 1; if (path && lv.includes(path)) sc = 3; else if (path && lv.includes(path.split('/')[0] + '/') && c.repo === 'anthropics/formal-math') sc = 2; }
-    if (lv.includes(k.toLowerCase())) sc = Math.max(sc, 2);
-    return [k, sc];
-  }).filter(h => h[1] > 0).sort((a, b) => b[1] - a[1]);
-  if (hits.length > 1 && hits[0][1] === hits[1][1] && hits[0][1] < 2) renderLibrary();
-  else if (hits.length) pick(hits[0][0]);
-  else { const g = ghParse(v); NARR.url = v; NARR.code = '';
-    renderNarrate(g && g.path.endsWith('.lean') ? 'This file is not in the Library, so there is no prepared report. Claude can narrate it for you' + (IN_CLAUDE ? ': paste the file below.' : ': the applet fetches it from GitHub, then you press Narrate it in Claude.') : g ? 'This link is not in the Library, and it does not point to a single .lean file. Open the file with the theorem on GitHub and paste that link, or paste the Lean below.' : 'That does not look like a GitHub link. Paste the address of a .lean file on GitHub, or paste the Lean below.');
-    if (!IN_CLAUDE && g && g.path.endsWith('.lean')) fetchSource(); }
+  const v = document.getElementById('src').value.trim(); if (!v) return;
+  if (CASES[v] && v !== 'narrated') return pick(v);
+  const g = ghParse(v), toAsk = (note, offer) => { NARR.url = v; NARR.code = ''; NARR.root = null; NARR.offer = offer || null; renderNarrate(note); if (!IN_CLAUDE && g && g.path.endsWith('.lean')) fetchSource(); };
+  if (!g) return toAsk('That does not look like a GitHub link. Paste the address of a .lean file on GitHub, or paste the Lean below.');
+  const key = (g.owner + '/' + g.repo).toLowerCase();
+  const same = Object.entries(CASES).filter(([k, c]) => k !== 'narrated' && caseFiles(c).some(f => (f.owner + '/' + f.repo).toLowerCase() === key));
+  if (!g.path || !g.path.endsWith('.lean')) {
+    const hit = g.path ? same.filter(([, c]) => caseFiles(c).some(f => f.path.startsWith(g.path.replace(/\/$/, '') + '/'))) : same;
+    if (hit.length === 1) return pick(hit[0][0]);
+    if (hit.length > 1) return renderLibrary();
+    return toAsk(same.length ? 'This folder has no prepared report. Open the .lean file with the theorem on GitHub and paste that link, or paste the Lean below.' : 'This repository is not in the Library. Open the .lean file with the theorem on GitHub and paste that link, or paste the Lean below.');
+  }
+  const exact = same.filter(([, c]) => caseFiles(c).some(f => f.path === g.path));
+  const atRef = exact.find(([, c]) => caseFiles(c).some(f => f.path === g.path && sameRef(f.ref, g.ref)));
+  if (atRef) return pick(atRef[0]);
+  if (exact.length) { const f = caseFiles(exact[0][1]).find(f => f.path === g.path);
+    return toAsk('The Library has a prepared report for this file, but at commit `' + f.ref.slice(0, 7) + '`, and your link points to ' + (/^[0-9a-f]{7,40}$/i.test(g.ref) ? 'commit `' + g.ref.slice(0, 7) + '`' : '`' + g.ref + '`, which may have changed since') + '. Claude can narrate your version' + (IN_CLAUDE ? ' if you paste it below' : '') + ', or you can open the prepared one.', exact[0][0]); }
+  return toAsk('This file is not in the Library, so there is no prepared report. Claude can narrate it for you' + (IN_CLAUDE ? ': paste the file below.' : ': the applet fetches it from GitHub, then you press Narrate it in Claude.'));
 }
 document.getElementById('read').onclick = readInput;
 document.getElementById('src').addEventListener('keydown', e => { if (e.key === 'Enter') readInput(); });
@@ -1255,7 +1262,7 @@ document.getElementById('srclist').innerHTML = Object.values(REFS).map(r => '<li
 const IN_CLAUDE = typeof window.claude === 'object' && !!window.claude && typeof window.claude.use === 'function';
 const CLAUDE_URL = 'https://claude.ai/artifact/LBPFTegBaqzQc8cSgh8VJd';
 const HANDOFF_MAX = 6000;            // characters of the #n-… payload; longer sources go by copy and paste
-const NARR = { url:'', thm:'', code:'', tier:'default', busy:false, err:'', status:'', ctl:null, rep:null };
+const NARR = { url:'', thm:'', code:'', root:null, offer:null, tier:'default', busy:false, err:'', status:'', ctl:null, rep:null };
 let sampleFn = null, view = 'lib';
 if (IN_CLAUDE) claude.use('sample').then(s => { sampleFn = s; if (view === 'nform') renderNarrate(); }).catch(() => {});
 
@@ -1273,7 +1280,7 @@ async function unpack(h) {
     const z = unb64u(h.slice(2));
     const raw = await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
     const o = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw));
-    return o && typeof o.code === 'string' ? { url: String(o.url || ''), thm: String(o.thm || ''), code: o.code } : null;
+    return o && typeof o.code === 'string' ? { url: String(o.url || ''), thm: String(o.thm || ''), code: o.code, root: typeof o.root === 'string' && /^[\w.\/-]*$/.test(o.root) ? o.root : null } : null;
   } catch (_) { return null; }
 }
 // github.com/<o>/<r>/blob/<ref>/<path>[#Lnn]  ->  raw.githubusercontent.com/<o>/<r>/<ref>/<path>
@@ -1311,6 +1318,7 @@ function renderNarrate(note) {
     '<p class="plain">Give Claude a Lean file and it writes the kind of report the Library\'s walkthroughs have: what the theorem says, clause by clause, and a narrated, step-by-step account of how the proof goes.</p>' +
     '<p class="sub" style="max-width:70ch"><b>What this is not:</b> nothing gets built or checked. Lean is not run, so this cannot tell you whether the proof is correct. Everything Claude writes is labeled ' + tag('gloss') + '. The page itself checks two things for you: that every Lean line Claude quotes really is in the file, and that every declaration it names appears there.</p>' +
     (note ? '<p class="sub" style="color:var(--accent-deep)">' + prose(note) + '</p>' : '') +
+    (NARR.offer && CASES[NARR.offer] ? '<div class="btns" style="margin:6px 0"><button class="am-btn" id="noffer">Open the prepared report: ' + esc(CASES[NARR.offer].title) + '</button></div>' : '') +
     '<div class="nform">' +
     '<label class="am-label" for="nurl">GitHub link to a .lean file</label>' +
     '<div class="btns"><input id="nurl" class="am-input" type="text" spellcheck="false" placeholder="https://github.com/owner/repo/blob/main/Path/File.lean#L40" value="' + esc(NARR.url) + '">' + (IN_CLAUDE ? '' : '<button class="am-btn" id="nfetch">Fetch</button>') + '</div>' +
@@ -1325,12 +1333,24 @@ function renderNarrate(note) {
   const keep = () => { NARR.url = $n('nurl').value.trim(); NARR.thm = $n('nthm').value.trim(); NARR.code = $n('ncode').value; };
   ['nurl', 'nthm', 'ncode'].forEach(id => $n(id).addEventListener('input', keep));
   $n('nlib').onclick = e => { e.preventDefault(); renderLibrary(); };
+  if ($n('noffer')) $n('noffer').onclick = () => pick(NARR.offer);
   if ($n('nfetch')) $n('nfetch').onclick = () => { keep(); fetchSource(); };
   if ($n('nhand')) $n('nhand').onclick = () => { keep(); handOff(); };
   if ($n('ngo')) $n('ngo').onclick = () => { keep(); askNarrate(); };
   if ($n('nstop')) $n('nstop').onclick = () => NARR.ctl && NARR.ctl.abort();
   sheet.querySelectorAll('[data-tier]').forEach(b => b.onclick = () => { keep(); NARR.tier = b.dataset.tier; renderNarrate(); });
   try { history.replaceState(null, '', location.pathname + location.search + '#narrate'); } catch (_) {}
+}
+// The Lake project is the nearest folder above the file that holds lakefile.lean or lakefile.toml.
+async function findLakeRoot(gh) {
+  const dirs = gh.path.split('/').slice(0, -1);
+  for (let i = dirs.length; i >= 0; i--) {
+    const d = dirs.slice(0, i).join('/');
+    for (const f of ['lakefile.lean', 'lakefile.toml']) {
+      try { const r = await fetch('https://raw.githubusercontent.com/' + gh.owner + '/' + gh.repo + '/' + (gh.ref || 'HEAD') + '/' + (d ? d + '/' : '') + f, { method: 'HEAD' }); if (r.ok) return d; } catch (_) {}
+    }
+  }
+  return null;
 }
 async function fetchSource() {
   const gh = ghParse(NARR.url);
@@ -1340,13 +1360,14 @@ async function fetchSource() {
     const r = await fetch('https://raw.githubusercontent.com/' + gh.owner + '/' + gh.repo + '/' + (gh.ref || 'HEAD') + '/' + gh.path);
     if (!r.ok) throw new Error(r.status === 404 ? 'GitHub has no such file (or the repository is private).' : 'GitHub answered ' + r.status + '.');
     NARR.code = await r.text();
+    NARR.root = await findLakeRoot(gh);
   } catch (e) { NARR.err = 'Could not fetch the file: ' + (e.message || e) + ' You can paste it instead.'; }
   renderNarrate();
 }
 async function handOff() {
   if (!NARR.code.trim() && ghParse(NARR.url)) { await fetchSource(); if (!NARR.code.trim()) return; }
   if (!NARR.code.trim()) { NARR.err = 'Paste some Lean first, or give a link to a .lean file.'; return renderNarrate(); }
-  const h = await pack({ url: NARR.url, thm: NARR.thm, code: NARR.code });
+  const h = await pack({ url: NARR.url, thm: NARR.thm, code: NARR.code, root: NARR.root });
   if (h) { window.open(CLAUDE_URL + '#' + h, '_blank', 'noopener'); return; }
   try { await navigator.clipboard.writeText(NARR.code); } catch (_) {}
   window.open(CLAUDE_URL + '#narrate', '_blank', 'noopener');
@@ -1406,11 +1427,20 @@ function renderNarrReport(o) {
     ['Loose ends', loose ? loose + ' sorry' : '0 sorry', loose || extra ? 'warn' : 'ok', 'In this file only' + (extra ? '; also ' + extra + ' axiom or native-code marker' + (extra > 1 ? 's' : '') : '') + '.'],
     ['Does it check?', 'Not checked', 'pend', 'Lean was not run. See "Verify it yourself".'],
   ];
-  const cmds = gh ? ['# Needs git and elan (Lean\'s installer). Run in an empty folder.',
-    'git clone https://github.com/' + gh.owner + '/' + gh.repo + '.git ' + gh.repo + ' && cd ' + gh.repo] .concat(gh.ref ? ['git checkout -q ' + gh.ref] : [])
-    .concat(sc.imports.some(i => i === 'Mathlib' || i.startsWith('Mathlib.')) ? ['lake exe cache get          # downloads prebuilt Mathlib, if the project uses it'] : [])
-    .concat(['lake build', 'lake env lean ' + gh.path + '        # rebuilds just this file; errors mean it does not check'])
-    .concat(o.headline ? ["printf 'import " + gh.path.replace(/\.lean$/, '').split('/').join('.') + "\\n#print axioms " + String(o.headline).replace(/[^\w.'₀-₉]/g, '') + "\\n' > axioms_check.lean", 'lake env lean axioms_check.lean', '# Expect at most: propext, Classical.choice, Quot.sound'] : []).join('\n') : '';
+  let cmds = '';
+  if (gh && gh.path) {
+    const root = NARR.root, rel = root ? gh.path.slice(root.length + 1) : gh.path, mod = rel.replace(/\.lean$/, '').split('/').join('.');
+    const L = ['# Needs git and elan (Lean\'s installer). Run in an empty folder.',
+      'git clone https://github.com/' + gh.owner + '/' + gh.repo + '.git ' + gh.repo + ' && cd ' + gh.repo];
+    if (gh.ref) L.push('git checkout -q ' + gh.ref);
+    if (root) L.push('cd ' + root + '                 # the Lake project (lakefile) is in this folder');
+    else if (root === null) L.push('# Then cd into the folder that holds lakefile.lean or lakefile.toml (often the top folder, sometimes lean/).');
+    if (sc.imports.some(i => i === 'Mathlib' || i.startsWith('Mathlib.'))) L.push('lake exe cache get          # downloads prebuilt Mathlib, if the project uses it');
+    L.push('lake build', 'lake env lean ' + rel + (root === null ? '        # path from the lakefile folder; errors mean it does not check' : '        # errors here mean the file does not check'));
+    if (o.headline) L.push("printf 'import " + mod + "\\n#print axioms " + String(o.headline).replace(/[^\w.'₀-₉]/g, '') + "\\n' > axioms_check.lean", 'lake env lean axioms_check.lean', '# Expect at most: propext, Classical.choice, Quot.sound');
+    if (root === null) L.push('# (If the project lives in a subfolder, drop that folder from the module name in the import line.)');
+    cmds = L.join('\n');
+  }
   sheet.innerHTML =
     '<div class="kicker">Narrated by Claude · ' + esc(gh ? gh.owner + '/' + gh.repo : 'pasted Lean') + ' · not checked by Lean</div>' +
     '<h1>' + esc(String(o.title || 'Narrated proof')) + '</h1>' +
