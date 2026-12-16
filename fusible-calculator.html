@@ -330,9 +330,11 @@ const expo = a => bitLen(a.d) - 1;                 /* nu(a) for dyadic a: reduce
 const pow2 = e => e >= 0 ? Q(1n << BigInt(e), 1n) : Q(1n, 1n << BigInt(-e));
 const fuse = (a, b) => div(add(add(a, b), ONE), Q(2));
 const legal = (a, b) => { const d = sub(a, b); return cmp(d, ONE) < 0 && cmp(d, Q(-1)) > 0; };
-/* rounding to the grid 2^-j */
-function floorGrid(a, j) { return Q(floorQ(mul(a, pow2(j))), 1n << BigInt(j)); }
-function ceilGrid(a, j) { const f = floorGrid(a, j); return eq(f, a) ? f : add(f, pow2(-j)); }
+/* rounding to the grid 2^-j (j a Number or a BigInt).  A number already on the grid is returned as is,
+   so no power 2^j is ever built for it: j can then be arbitrarily large. */
+const onGrid = (a, j) => isPow2(a.d) && BigInt(expo(a)) <= BigInt(j);
+function floorGrid(a, j) { if (onGrid(a, j)) return a; j = Number(j); return Q(floorQ(mul(a, pow2(j))), 1n << BigInt(j)); }
+function ceilGrid(a, j) { if (onGrid(a, j)) return a; j = Number(j); return add(floorGrid(a, j), pow2(-j)); }
 /* least e with 2^e >= t, for rational t > 0 */
 function ceilLog2(t) {
   let e = bitLen(t.n) - bitLen(t.d);
@@ -395,7 +397,7 @@ function weakDyadic(r, b) {
   if (r.n <= 0n) return ZEROQ;
   const k = expo(r), n = floorQ(r);
   if (r.d === 1n || n >= BigInt(k)) return r;
-  if (k > b.maxBits) throw new LimitError('bits', { bits: k });
+  if (k > b.maxBits) throw new LimitError('input-bits', { bits: k });   /* the input is too long: this says nothing about the answer */
   const nn = Number(n);
   let a = integers(nn + 1, b);
   const rem = (n + 1n) * r.d - r.n;            /* deficit numerator on the grid 2^-k */
@@ -416,7 +418,8 @@ function isFusible(r, b) {
   return eq(weakDyadic(r, b), r);
 }
 /* Least fusible >= r, or > r if strict.  The output can be enormous: bounded by b.maxBits.
-   On overflow throws LimitError('bits') with info.bits = j, meaning: the answer y satisfies r < y < r + 2^-j. */
+   On overflow throws LimitError('bits') with info.bits = j, meaning: the answer y satisfies r < y < r + 2^-j.
+   Only this scan throws kind 'bits'.  Every other kind ('input-bits', 'integer', 'work', 'time') proves nothing about y. */
 function ceiling(r, strict, b) {
   b = b || makeBudget();
   if (r.n < 0n) return ZEROQ;
@@ -448,6 +451,7 @@ const strictSucc = (r, b) => ceiling(r, true, b);
 
 /* L(t) = 2^-e(t) for a nonzero dyadic: the weight of its last bit (can exceed 1 at integers) */
 function lastWeight(t) {
+  if (t.n === 0n) throw new Error('lastWeight(0) is not defined');
   if (t.d !== 1n) return Q(1n, t.d);
   let e = 0; let n = t.n < 0n ? -t.n : t.n; while ((n & 1n) === 0n) { n >>= 1n; e++; }
   return pow2(e);
@@ -471,10 +475,11 @@ function maxHeight(z, b) {
   try { const s = strictSucc(z, b); return { h: expo(sub(s, z)) - 1 }; }
   catch (e) { if (e instanceof LimitError && e.kind === 'bits') return { atLeast: e.info.bits }; throw e; }
 }
-/* h_0(z) = max(nu(z), ceil(2z)) */
+/* h_0(z) = max(nu(z), ceil(2z)), as a BigInt: ceil(2z) is not bounded by anything a Number holds exactly */
 function minHeight(z) {
   const c = mul(z, Q(2)); let t = floorQ(c); if (t * c.d !== c.n) t += 1n;
-  return Math.max(expo(z), Number(t));
+  const nu = BigInt(expo(z));
+  return nu > t ? nu : t;
 }
 
 /* ---------- splits ---------- */
@@ -493,19 +498,28 @@ function meekSplit(r, b) {
   return { C, A, x, m, w, n: 1 - e - expo(m) };
 }
 /* A split z = a ~ b into fusible numbers that both have trees of height <= h-1,
-   for fusible z > 0 with h >= minHeight(z) (proof of Theorem 1.4). */
+   for fusible z > 0 with h >= minHeight(z) (proof of Theorem 1.4).  h is a BigInt or a safe integer Number. */
 function shortSplit(z, h, b) {
   b = b || makeBudget();
-  if (cmp(z, Q(BigInt(h - 1), 2n)) > 0) {
+  if (typeof h === 'number' && !Number.isSafeInteger(h)) throw new RangeError('shortSplit: the height must be a BigInt or a safe integer');
+  h = BigInt(h);
+  const J = h - 1n;
+  if (cmp(z, Q(J, 2n)) > 0) {                    /* top band; when y is on the grid 2^-J both children are y */
     const y = sub(z, HALF);
-    return { a: floorGrid(y, h - 1), b: ceilGrid(y, h - 1), top: true };
+    return { a: floorGrid(y, J), b: ceilGrid(y, J), top: true };
   }
-  const bb = Object.assign({}, b, { maxBits: Math.max(h + 2, 8) });
-  bb.records = 0; bb.t0 = b.t0;
-  const s = meekSplit(z, bb);
+  /* The gap is needed to h+2 bits only.  The search runs on the caller's budget (work and clock shared),
+     and stops rather than go beyond the caller's bit limit. */
+  if (h + 2n > BigInt(b.maxBits)) throw new LimitError('input-bits', { bits: h.toString() });
+  const hn = Number(h), keep = b.maxBits;
+  let s;
+  b.maxBits = Math.max(hn + 2, 8) < keep ? Math.max(hn + 2, 8) : keep;
+  try { s = meekSplit(z, b); } finally { b.maxBits = keep; }
   let a;
-  if (s.symbolic) a = add(floorGrid(s.x, h - 1), pow2(1 - h));
-  else a = ceilGrid(s.C, h - 1);
+  if (s.symbolic) {                              /* m(x) < 2^-gapBits; the substitution below needs m(x) < 2^-h */
+    if (s.gapBits < hn) throw new LimitError('input-bits', { bits: h.toString() });
+    a = add(floorGrid(s.x, J), pow2(1 - hn));
+  } else a = ceilGrid(s.C, J);
   return { a, b: sub(sub(mul(z, Q(2)), ONE), a) };
 }
 
@@ -535,6 +549,7 @@ function trace(n, positions, b, maxSteps) {
 }
 /* positions of the set bits of the deficit n+1-r, first `count` of them (nonterminating expansion if strict) */
 function deficitBits(r, strict, count) {
+  if (!strict && r.d === 1n) return [];          /* an integer's terminating deficit is 1: no fractional digits */
   const n = floorQ(r); let num = (n + 1n) * r.d - r.n; const den = r.d; const out = [];
   const dy = isPow2(den);
   for (let j = 1; out.length < count; j++) {
@@ -570,7 +585,7 @@ function parse(src, maxBits) {
     if (e * Math.max(bitLen(base.n), bitLen(base.d)) > maxBits) throw new Error('That number is too large for this page (more than ' + maxBits + ' bits).');
     let v = Q(base.n ** BigInt(e), base.d ** BigInt(e));
     if (neg) { if (v.n === 0n) throw new Error('Division by zero.'); v = Q(v.d, v.n); }
-    return v;
+    return check(v);
   }
   function primary() {
     if (s[i] === '(') { i++; const v = expr(); if (s[i] !== ')') throw new Error('Missing ")".'); i++; return v; }
@@ -679,6 +694,7 @@ function limitText(e) {
   if (e.kind === 'time') return 'Stopped at the time limit before finishing.';
   if (e.kind === 'work') return 'Stopped at the work limit before finishing.';
   if (e.kind === 'integer') return 'The integer part is beyond this page’s limit of ' + nf(F.DEFAULTS.maxInt) + ' for this question.';
+  if (e.kind === 'input-bits') return 'This number needs more binary places than the limit of ' + nf(LIMIT) + ' bits allows, so nothing was computed.';
   return 'Stopped at the limit of ' + nf(LIMIT) + ' bits.';
 }
 
@@ -860,7 +876,7 @@ function renderRes() {
   const ap = approx(r);
   let h = '<h3>Number</h3><p class="fc-big">' + m('r=' + fmt(r).tex, 'r = ' + fmt(r).plain) + (ap ? ' <span class="fc-note">' + m(ap.tex, ap.plain) + '</span>' : '') + '</p>';
   h += '<h3>Is it fusible?</h3>';
-  if (c.fusErr) h += '<p class="fc-limit">' + limitText(c.fusErr) + '</p>';
+  if (c.fusErr) h += '<p class="fc-limit">' + limitText(c.fusErr) + '</p>' + raise(c.fusErr);
   else if (c.fus) h += '<p class="fc-verdict">Yes, it is fusible.</p>';
   else {
     h += '<p class="fc-verdict no">No.</p><p>';
@@ -887,10 +903,9 @@ function renderRes() {
     h += '<p class="fc-note">Since ' + m('r') + ' is not fusible, this is both its weak and its strict successor.' + (small(r) && small(c.weak) ? ' The distance is ' + mq(sub(c.weak, r)) + '.' : '') + '</p>';
   }
   if (c.fus && r.n > 0n) {
-    const nu = F.expo(r), c2 = F.minHeight(r);
     h += '<h3>Trees</h3>';
-    h += '<p>Most efficient (shortest) tree: height ' + m('h_0=\\max\\{\\nu(r),\\lceil 2r\\rceil\\}=' + c.h0) + '. <button class="fc-link" data-tab="short">Show it</button></p>';
-    h += '<p>Least efficient (tallest) tree: height ' + (c.hmax !== undefined ? m('h_{\\max}=' + c.hmax) : m('h_{\\max}>' + (c.strictErr && c.strictErr.info.bits ? c.strictErr.info.bits - 1 : '?'))) +
+    h += '<p>Most efficient (shortest) tree: height ' + m('h_0=\\max\\{\\nu(r),\\lceil 2r\\rceil\\}=' + fmtInt(c.h0).tex) + '. <button class="fc-link" data-tab="short">Show it</button></p>';
+    h += '<p>Least efficient (tallest) tree: height ' + (c.hmax !== undefined ? m('h_{\\max}=' + c.hmax) : c.strictErr && c.strictErr.kind === 'bits' ? m('h_{\\max}\\ge ' + c.strictErr.info.bits, 'h_max >= ' + c.strictErr.info.bits) : m('h_{\\max}') + ' not computed (' + m('h_{\\max}\\ge h_0', 'h_max >= h_0') + ')') +
       '. The meek tree is one. <button class="fc-link" data-tab="meek">Show it</button></p>';
     h += '<p class="fc-note">Trees of every height in between exist, and no others (' + paper('Theorem 1.4') + '). The gap above ' + m('r') + ' is ' + m('2^{-h_{\\max}-1}') + '.</p>';
     if (c.limit !== undefined) {
@@ -902,7 +917,7 @@ function renderRes() {
   res.innerHTML = h + tryRow();
 }
 function raise(e) {
-  return e && e.kind === 'bits' && LIMIT < 1000000 ? '<p><button class="fc-link" data-raise="1">Raise the limit to ' + nf(LIMIT * 10) + ' bits</button></p>' : '';
+  return e && (e.kind === 'bits' || e.kind === 'input-bits') && LIMIT < 1000000 ? '<p><button class="fc-link" data-raise="1">Raise the limit to ' + nf(LIMIT * 10) + ' bits</button></p>' : '';
 }
 
 /* ----- lazy trees ----- */
@@ -1000,7 +1015,7 @@ function renderTab(fresh) {
   }
   const cnt = root.count === null || root.count === undefined ? '' : ', ' + (root.count.toString().length > 15 ? 'about ' + m('10^{' + (root.count.toString().length - 1) + '}') : nf(root.count)) + (root.count === 1n ? ' fusion' : ' fusions');
   if (mode === 'meek') cap.innerHTML = 'Meek tree of ' + mq(r) + ': height ' + (c.hmax !== undefined ? m(String(c.hmax)) + ', the tallest possible' : 'beyond the limit') + cnt + '. Click a dashed node to open it.';
-  else cap.innerHTML = 'A shortest tree of ' + mq(r) + ': height ' + m(String(c.h0)) + cnt + '. Click a dashed node to open it.';
+  else cap.innerHTML = 'A shortest tree of ' + mq(r) + ': height ' + m(fmtInt(c.h0).tex, fmtInt(c.h0).plain) + cnt + '. Click a dashed node to open it.';
   if (!C.view || fresh) { pane.innerHTML = ''; C.view = new TreeView(pane); C.view.onNode = onCalcNode; }
   C.view.render(calcItems(root), { animate: !fresh });
   if (fresh) C.view.fit(false);
@@ -1069,8 +1084,8 @@ function renderDigits() {
   pane.innerHTML = h + '</div>';
 }
 function lineSvg(N, rows, shown) {
-  const W = 720, x = v => 24 + (W - 48) * (Number(v.n) / Number(v.d)) / Math.max(N, 1);
-  if (N < 1 || rows.some(w => F.bitLen(w.state.d) > 900)) return '';
+  const W = 720, x = v => 24 + (W - 48) * (Number(v.n * 1000000n / v.d) / 1e6) / Math.max(N, 1);
+  if (N < 1) return '';
   let s = '<svg class="fc-line" viewBox="0 0 ' + W + ' 74" preserveAspectRatio="xMinYMid meet"><line x1="24" y1="50" x2="' + (W - 24) + '" y2="50" stroke="#B8AB8A"/>';
   for (let i = 0; i <= N && N <= 40; i++) s += '<line x1="' + x(Q(i)) + '" y1="45" x2="' + x(Q(i)) + '" y2="55" stroke="#8A7D66"/><text x="' + x(Q(i)) + '" y="70" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#8A7D66">' + i + '</text>';
   const k = Math.min(shown, rows.length);
@@ -1150,8 +1165,11 @@ function gPick(i, path) {
 }
 function gCheckWin() {
   if (!G.target || !G.idx.has(key(G.target))) return;
-  const n = G.items.length - 1, t = G.target, lb = 2 * Number(F.floorQ(t)) + Math.floor(F.expo(t) / 3);
-  gSay('You made ' + mq(t) + ' with ' + n + (n === 1 ? ' fusion' : ' fusions') + '. ' + (n <= lb ? 'That is the fewest possible.' : 'At least ' + lb + ' are needed, by ' + paper('Theorem 1.9') + '.'), true);
+  /* two lower bounds on the number of fusions: Theorem 1.9, and the height of the shortest tree
+     (the numbers along a branch grow strictly, so a tree of height h takes at least h fusions) */
+  const n = G.items.length - 1, t = G.target, lb9 = 2 * Number(F.floorQ(t)) + Math.floor(F.expo(t) / 3), h0 = Number(F.minHeight(t)), lb = Math.max(lb9, h0);
+  gSay('You made ' + mq(t) + ' with ' + n + (n === 1 ? ' fusion' : ' fusions') + '. ' + (n <= lb ? 'That is the fewest possible.' : 'At least ' + lb + ' are needed, ' +
+    (h0 > lb9 ? 'because every tree for it has height at least ' + lb + ' (' + paper('Theorem 1.4') + ').' : 'by ' + paper('Theorem 1.9') + '.')), true);
 }
 function gSetTarget(t, quiet) {
   G.target = t; if (!G.ready) return;
@@ -1235,12 +1253,15 @@ tgtSel.addEventListener('change', () => {
 function customTarget(src) {
   let t;
   try { t = F.parse(src, 2000); } catch (e) { gSay('<span class="fc-err">' + esc(e.message === 'empty' ? 'Type a number.' : e.message) + '</span>'); return; }
+  if (F.bitLen(t.d) > 200 || cmp(t, Q(40)) > 0) { gSay('That target is out of the game’s range.'); return; }
+  let fus;
+  try { fus = F.isFusible(t, bud()); } catch (e) { gSay('Could not decide whether ' + mq(t) + ' is fusible. ' + limitText(e)); return; }
+  if (fus) { gSetTarget(t); return; }
+  const no = mq(t) + ' is not fusible, so it cannot be reached. ';
   try {
-    if (F.bitLen(t.d) > 200 || cmp(t, Q(40)) > 0) { gSay('That target is out of the game’s range.'); return; }
-    if (F.isFusible(t, bud())) { gSetTarget(t); return; }
     const y = F.weakSucc(t, bud(1500));
-    gSay(mq(t) + ' is not fusible, so it cannot be reached. The next fusible number is ' + mq(y) + '. <button class="fc-link" data-use="' + key(y) + '">Use it</button>');
-  } catch (e) { gSay(mq(t) + ' is not fusible, and the next fusible number is too close to it to write down.'); }
+    gSay(no + 'The next fusible number is ' + mq(y) + '.' + (F.bitLen(y.d) <= 200 ? ' <button class="fc-link" data-use="' + key(y) + '">Use it</button>' : ' It is out of the game’s range.'));
+  } catch (e) { gSay(no + (e instanceof F.LimitError && e.kind === 'bits' ? 'The next fusible number is too close to it to write down.' : 'The search for the next fusible number did not finish. ' + limitText(e))); }
 }
 customIn.addEventListener('keydown', e => { if (e.key === 'Enter') customTarget(customIn.value); });
 say.addEventListener('click', e => { const t = e.target.closest('[data-use]'); if (t) { customIn.value = t.getAttribute('data-use'); gSetTarget(F.parse(customIn.value)); } });

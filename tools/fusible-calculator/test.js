@@ -87,7 +87,7 @@ function minByEnum(z) { for (let k = 0; k <= KMAX; k++) { const e = F.expo(z); i
 const memoH = new Map();
 function shortHeight(z, h) {            /* builds the whole tree, checking every fusion; returns its height */
   if (z.n === 0n) return 0;
-  const kk = key(z) + '@' + h; if (memoH.has(kk)) return memoH.get(kk);
+  h = Number(h); const kk = key(z) + '@' + h; if (memoH.has(kk)) return memoH.get(kk);
   ok(F.minHeight(z) <= h, 'h0 <= h at ' + kk);
   const s = F.shortSplit(z, h, big());
   ok(eq(fuse(s.a, s.b), z) && legal(s.a, s.b), 'short split legal at ' + kk);
@@ -99,11 +99,11 @@ function shortHeight(z, h) {            /* builds the whole tree, checking every
 let nh = 0;
 for (const z of fusibles) {
   const h0 = F.minHeight(z), me = minByEnum(z);
-  if (me !== null) { ok(me === h0, 'enumerated minimum height at ' + key(z) + ': ' + me + ' vs ' + h0); nh++; }
-  ok(shortHeight(z, h0) === h0, 'shortest tree height at ' + key(z));
+  if (me !== null) { ok(BigInt(me) === h0, 'enumerated minimum height at ' + key(z) + ': ' + me + ' vs ' + h0); nh++; }
+  ok(shortHeight(z, h0) === Number(h0), 'shortest tree height at ' + key(z));
 }
 for (const t of ['3', '4', '7/2', '4-2^-30', '3+2^-40', '5', '3-2^-12', '2+2^-10']) {
-  const z = p(t); ok(F.isFusible(z, big()), t + ' fusible'); ok(shortHeight(z, F.minHeight(z)) === F.minHeight(z), 'shortest tree of ' + t);
+  const z = p(t); ok(F.isFusible(z, big()), t + ' fusible'); ok(shortHeight(z, F.minHeight(z)) === Number(F.minHeight(z)), 'shortest tree of ' + t);
 }
 console.log('minimum heights:', nh, 'against the enumeration;', memoH.size, 'shortest-tree nodes verified');
 
@@ -128,5 +128,47 @@ console.log('digit traces checked:', nt);
 /* 7. Parser */
 ok(key(p('1.3125')) === '21/16' && key(p('2+2^-10')) === '2049/1024' && key(p('(3/4+1)/2 + 1/2')) === '11/8' && key(p('-(1/2)^2')) === '-1/4' && key(p('2 − 1/8')) === '15/8', 'parser');
 for (const bad of ['', '1/0', '2^x', '3+', '(1', 'abc', '1..2']) { let e = null; try { p(bad); } catch (x) { e = x; } ok(e, 'parser rejects "' + bad + '"'); }
+
+/* 8. Regressions from the audit of 16 Dec 2026 */
+const throwsKind = (f, kind) => { try { f(); } catch (e) { return kind === undefined ? true : e instanceof F.LimitError && e.kind === kind; } return false; };
+/* exact minimum heights far beyond 2^53, and their first splits without building a huge grid */
+for (const [t, h] of [['9007199254740993', 18014398509481986n], ['9007199254740992+1/4', 18014398509481985n], ['4503599627370496', 2n ** 53n],
+  ['10^50+1/4', 2n * 10n ** 50n + 1n], ['10^400+1/4', 2n * 10n ** 400n + 1n]]) {
+  let z = p(t); ok(F.isFusible(z, big()), t + ' fusible'); ok(F.minHeight(z) === h, 'exact minimum height of ' + t);
+  for (let lvl = 0; lvl < 6; lvl++) {
+    const hz = F.minHeight(z), s = F.shortSplit(z, hz, F.makeBudget({ maxBits: 64, maxRecords: 1000 }));
+    ok(eq(fuse(s.a, s.b), z) && legal(s.a, s.b), 'huge short split legal at level ' + lvl + ' of ' + t);
+    ok(F.isFusible(s.a, big()) && F.isFusible(s.b, big()), 'huge short children fusible, ' + t);
+    ok(F.minHeight(s.a) <= hz - 1n && F.minHeight(s.b) <= hz - 1n, 'huge short children fit, ' + t);
+    z = s.b;
+  }
+}
+ok(throwsKind(() => F.shortSplit(p('5'), 2 ** 60), undefined), 'unsafe Number height refused');
+/* an input-length stop is not a proximity certificate */
+ok(throwsKind(() => F.weakSucc(p('1/1024'), F.makeBudget({ maxBits: 3 })), 'input-bits'), 'input cap has its own kind');
+ok(throwsKind(() => F.isFusible(p('1/1024'), F.makeBudget({ maxBits: 3 })), 'input-bits'), 'membership input cap');
+/* a genuine 'bits' stop does certify r < s(r) < r + 2^-j */
+let ncert = 0;
+for (let pp = 0; pp <= 150; pp++) {
+  for (const z of [Q(BigInt(pp), 64n), Q(BigInt(3 * pp + 1), 192n)]) {
+    const full = F.strictSucc(z, big());
+    for (const j of [1, 2, 3, 5, 8, 13, 21, 34]) {
+      let got = null, err = null;
+      try { got = F.ceiling(z, true, F.makeBudget({ maxBits: Math.max(j, F.isDyadic(z) ? F.expo(z) : 0) })); } catch (e) { err = e; }
+      if (err) { ok(err instanceof F.LimitError && err.kind === 'bits', 'stop kind at ' + key(z)); ok(cmp(full, z) > 0 && cmp(sub(full, z), F.pow2(-err.info.bits)) < 0, 'certificate at ' + key(z) + ' / ' + j); ncert++; }
+      else ok(eq(got, full), 'capped successor at ' + key(z));
+    }
+  }
+}
+ok(ncert > 300, 'enough certificates exercised');
+/* shortest split stays inside the caller's budget */
+ok(throwsKind(() => F.shortSplit(p('4'), 10, F.makeBudget({ maxBits: 3 })), 'input-bits'), 'shortSplit respects the bit limit');
+{ const b = F.makeBudget({ maxBits: 12 }), s = F.shortSplit(p('4'), 10, b);
+  ok(eq(fuse(s.a, s.b), p('4')) && legal(s.a, s.b) && F.isFusible(s.a) && F.isFusible(s.b) && F.minHeight(s.a) <= 9n && F.minHeight(s.b) <= 9n, 'shortSplit(4,10)');
+  ok(b.records > 0 && b.maxBits === 12, 'shortSplit charges the caller and restores the limit'); }
+ok(F.deficitBits(Q(1), false, 4).length === 0 && F.deficitBits(Q(7), false, 4).length === 0, 'integer terminating deficit');
+ok(throwsKind(() => F.parse('(3/5)^4', 12), undefined) && key(F.parse('(3/5)^4', 17)) === '81/625', 'parser cap after a power');
+ok(throwsKind(() => F.lastWeight(Q(0)), undefined), 'lastWeight(0)');
+console.log('audit regressions:', ncert, 'successor certificates');
 
 console.log('all', checks, 'checks passed');

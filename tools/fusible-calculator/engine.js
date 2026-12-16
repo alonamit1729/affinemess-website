@@ -30,9 +30,11 @@ const expo = a => bitLen(a.d) - 1;                 /* nu(a) for dyadic a: reduce
 const pow2 = e => e >= 0 ? Q(1n << BigInt(e), 1n) : Q(1n, 1n << BigInt(-e));
 const fuse = (a, b) => div(add(add(a, b), ONE), Q(2));
 const legal = (a, b) => { const d = sub(a, b); return cmp(d, ONE) < 0 && cmp(d, Q(-1)) > 0; };
-/* rounding to the grid 2^-j */
-function floorGrid(a, j) { return Q(floorQ(mul(a, pow2(j))), 1n << BigInt(j)); }
-function ceilGrid(a, j) { const f = floorGrid(a, j); return eq(f, a) ? f : add(f, pow2(-j)); }
+/* rounding to the grid 2^-j (j a Number or a BigInt).  A number already on the grid is returned as is,
+   so no power 2^j is ever built for it: j can then be arbitrarily large. */
+const onGrid = (a, j) => isPow2(a.d) && BigInt(expo(a)) <= BigInt(j);
+function floorGrid(a, j) { if (onGrid(a, j)) return a; j = Number(j); return Q(floorQ(mul(a, pow2(j))), 1n << BigInt(j)); }
+function ceilGrid(a, j) { if (onGrid(a, j)) return a; j = Number(j); return add(floorGrid(a, j), pow2(-j)); }
 /* least e with 2^e >= t, for rational t > 0 */
 function ceilLog2(t) {
   let e = bitLen(t.n) - bitLen(t.d);
@@ -95,7 +97,7 @@ function weakDyadic(r, b) {
   if (r.n <= 0n) return ZEROQ;
   const k = expo(r), n = floorQ(r);
   if (r.d === 1n || n >= BigInt(k)) return r;
-  if (k > b.maxBits) throw new LimitError('bits', { bits: k });
+  if (k > b.maxBits) throw new LimitError('input-bits', { bits: k });   /* the input is too long: this says nothing about the answer */
   const nn = Number(n);
   let a = integers(nn + 1, b);
   const rem = (n + 1n) * r.d - r.n;            /* deficit numerator on the grid 2^-k */
@@ -116,7 +118,8 @@ function isFusible(r, b) {
   return eq(weakDyadic(r, b), r);
 }
 /* Least fusible >= r, or > r if strict.  The output can be enormous: bounded by b.maxBits.
-   On overflow throws LimitError('bits') with info.bits = j, meaning: the answer y satisfies r < y < r + 2^-j. */
+   On overflow throws LimitError('bits') with info.bits = j, meaning: the answer y satisfies r < y < r + 2^-j.
+   Only this scan throws kind 'bits'.  Every other kind ('input-bits', 'integer', 'work', 'time') proves nothing about y. */
 function ceiling(r, strict, b) {
   b = b || makeBudget();
   if (r.n < 0n) return ZEROQ;
@@ -148,6 +151,7 @@ const strictSucc = (r, b) => ceiling(r, true, b);
 
 /* L(t) = 2^-e(t) for a nonzero dyadic: the weight of its last bit (can exceed 1 at integers) */
 function lastWeight(t) {
+  if (t.n === 0n) throw new Error('lastWeight(0) is not defined');
   if (t.d !== 1n) return Q(1n, t.d);
   let e = 0; let n = t.n < 0n ? -t.n : t.n; while ((n & 1n) === 0n) { n >>= 1n; e++; }
   return pow2(e);
@@ -171,10 +175,11 @@ function maxHeight(z, b) {
   try { const s = strictSucc(z, b); return { h: expo(sub(s, z)) - 1 }; }
   catch (e) { if (e instanceof LimitError && e.kind === 'bits') return { atLeast: e.info.bits }; throw e; }
 }
-/* h_0(z) = max(nu(z), ceil(2z)) */
+/* h_0(z) = max(nu(z), ceil(2z)), as a BigInt: ceil(2z) is not bounded by anything a Number holds exactly */
 function minHeight(z) {
   const c = mul(z, Q(2)); let t = floorQ(c); if (t * c.d !== c.n) t += 1n;
-  return Math.max(expo(z), Number(t));
+  const nu = BigInt(expo(z));
+  return nu > t ? nu : t;
 }
 
 /* ---------- splits ---------- */
@@ -193,19 +198,28 @@ function meekSplit(r, b) {
   return { C, A, x, m, w, n: 1 - e - expo(m) };
 }
 /* A split z = a ~ b into fusible numbers that both have trees of height <= h-1,
-   for fusible z > 0 with h >= minHeight(z) (proof of Theorem 1.4). */
+   for fusible z > 0 with h >= minHeight(z) (proof of Theorem 1.4).  h is a BigInt or a safe integer Number. */
 function shortSplit(z, h, b) {
   b = b || makeBudget();
-  if (cmp(z, Q(BigInt(h - 1), 2n)) > 0) {
+  if (typeof h === 'number' && !Number.isSafeInteger(h)) throw new RangeError('shortSplit: the height must be a BigInt or a safe integer');
+  h = BigInt(h);
+  const J = h - 1n;
+  if (cmp(z, Q(J, 2n)) > 0) {                    /* top band; when y is on the grid 2^-J both children are y */
     const y = sub(z, HALF);
-    return { a: floorGrid(y, h - 1), b: ceilGrid(y, h - 1), top: true };
+    return { a: floorGrid(y, J), b: ceilGrid(y, J), top: true };
   }
-  const bb = Object.assign({}, b, { maxBits: Math.max(h + 2, 8) });
-  bb.records = 0; bb.t0 = b.t0;
-  const s = meekSplit(z, bb);
+  /* The gap is needed to h+2 bits only.  The search runs on the caller's budget (work and clock shared),
+     and stops rather than go beyond the caller's bit limit. */
+  if (h + 2n > BigInt(b.maxBits)) throw new LimitError('input-bits', { bits: h.toString() });
+  const hn = Number(h), keep = b.maxBits;
+  let s;
+  b.maxBits = Math.max(hn + 2, 8) < keep ? Math.max(hn + 2, 8) : keep;
+  try { s = meekSplit(z, b); } finally { b.maxBits = keep; }
   let a;
-  if (s.symbolic) a = add(floorGrid(s.x, h - 1), pow2(1 - h));
-  else a = ceilGrid(s.C, h - 1);
+  if (s.symbolic) {                              /* m(x) < 2^-gapBits; the substitution below needs m(x) < 2^-h */
+    if (s.gapBits < hn) throw new LimitError('input-bits', { bits: h.toString() });
+    a = add(floorGrid(s.x, J), pow2(1 - hn));
+  } else a = ceilGrid(s.C, J);
   return { a, b: sub(sub(mul(z, Q(2)), ONE), a) };
 }
 
@@ -235,6 +249,7 @@ function trace(n, positions, b, maxSteps) {
 }
 /* positions of the set bits of the deficit n+1-r, first `count` of them (nonterminating expansion if strict) */
 function deficitBits(r, strict, count) {
+  if (!strict && r.d === 1n) return [];          /* an integer's terminating deficit is 1: no fractional digits */
   const n = floorQ(r); let num = (n + 1n) * r.d - r.n; const den = r.d; const out = [];
   const dy = isPow2(den);
   for (let j = 1; out.length < count; j++) {
@@ -270,7 +285,7 @@ function parse(src, maxBits) {
     if (e * Math.max(bitLen(base.n), bitLen(base.d)) > maxBits) throw new Error('That number is too large for this page (more than ' + maxBits + ' bits).');
     let v = Q(base.n ** BigInt(e), base.d ** BigInt(e));
     if (neg) { if (v.n === 0n) throw new Error('Division by zero.'); v = Q(v.d, v.n); }
-    return v;
+    return check(v);
   }
   function primary() {
     if (s[i] === '(') { i++; const v = expr(); if (s[i] !== ')') throw new Error('Missing ")".'); i++; return v; }
