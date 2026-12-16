@@ -4154,7 +4154,7 @@ function lll(Bin) {
 function makeExact(c) {
   const d = c.length - 1;
   const cf = c.map(fxQ);
-  const dc = c.slice(1).map((v, k) => Q.mul(v, Q.int(k + 1))), dcf = dc.map(fxQ);
+  const dc = c.slice(1).map((v, k) => Q.mul(v, Q.int(k + 1))), dcf = dc.map(fxQ), dcn = dc.map(Q.toNumber);
   const fF = x => { let y = cf[d]; for (let k = d - 1; k >= 0; k--) y = fxMul(y, x) + cf[k]; return y; };
   const fpF = x => { let y = dcf[d - 1]; for (let k = d - 2; k >= 0; k--) y = fxMul(y, x) + dcf[k]; return y; };
   const fQ = x => { let y = c[d]; for (let k = d - 1; k >= 0; k--) y = Q.add(Q.mul(y, x), c[k]); return y; };
@@ -4223,6 +4223,16 @@ function makeExact(c) {
     // point within half the widest isolating radius algebraicCycleObjects uses, and name nothing that is farther
     const Xs = pts.map(x => { const X = newton(x, cycF(n)); return X != null && Math.abs(fxToNum(X) - x) <= exRadius(x) / 2 ? X : null; });
     const tied = out => out.every((o, i) => o && o.X != null && Math.abs(fxToNum(o.X) - pts[i]) <= exRadius(pts[i]));
+    // the label and the multiplier belong to one root: a numerical candidate near a nearly tangent spot (not a root
+    // at all) can sit within exRadius of a genuine root, and Newton walks over to it; then the multiplier there
+    // differs from the candidate's own, and the candidate keeps no name (Dot, 2026-12-16)
+    const lamAt = xs => { let l = 1; for (const X of xs) l *= d ? fxToNum(fpF(X)) : 0; return l; };
+    const lamPts = pts.reduce((l, x) => l * dcn.reduceRight((y, a) => y * x + a, 0), 1);   // in doubles: tiny x keep their digits
+    const bound = out => {
+      if (!out.every(o => o && o.X != null)) return out;
+      const lx = lamAt(out.map(o => o.X));
+      return Math.abs(lx - lamPts) <= 1e-3 * (1 + Math.abs(lx)) ? out : pts.map(() => unknown(null));
+    };
     // rational?
     let q = null;
     if (Xs[0] != null) q = ratGuess(Xs[0], 120);
@@ -4237,12 +4247,12 @@ function makeExact(c) {
         const near = (v, x) => Math.abs(Q.toNumber(v) - x) < 1e-6 * (1 + Math.abs(x));
         // least period n: a fixed point near a tiny 2-cycle (-x on [-10^-12, 10^-12]) must not name it
         const distinct = orb.slice(0, n).every((v, i) => orb.slice(0, i).every(u => !qeq(u, v)));
-        if (distinct && qeq(orb[n], q) && pts.every((x, i) => near(orb[i], x))) return orb.slice(0, n).map(v => ({ deg: 1, q: v, X: fxQ(v) }));
+        if (distinct && qeq(orb[n], q) && pts.every((x, i) => near(orb[i], x))) return bound(orb.slice(0, n).map(v => ({ deg: 1, q: v, X: fxQ(v) })));
       } catch (e) { /* fall through */ }
     }
     // degree 3 and up (and anything the guesses miss): factor the least-period polynomial over Q
     const alg = () => { const r = algebraicCycleObjects(c, Xs, pts, maxDeg || 16); return r && r.every(Boolean) && tied(r) ? r : null; };
-    if (Xs[0] == null) return alg() || pts.map(() => unknown(null));
+    if (Xs[0] == null) return bound(alg() || pts.map(() => unknown(null)));
     const K = quadGuess(Xs[0]);
     if (K) {
       try {
@@ -4252,11 +4262,11 @@ function makeExact(c) {
         const distinct = es.every((u, i) => es.slice(0, i).every(v => !(qeq(u[0], v[0]) && qeq(u[1], v[1]))));
         if (distinct && qeq(e[0], Q.ZERO) && qeq(e[1], Q.ONE)) {
           // the floating-point order of pts must match
-          if (out.every((o, i) => Math.abs(fxToNum(o.X) - pts[i]) < 1e-6 * (1 + Math.abs(pts[i])))) return out;
+          if (out.every((o, i) => Math.abs(fxToNum(o.X) - pts[i]) < 1e-6 * (1 + Math.abs(pts[i])))) return bound(out);
         }
       } catch (e) { /* fall through */ }
     }
-    return alg() || Xs.map(unknown);
+    return bound(alg() || Xs.map(unknown));
   }
   function ratGuessNum(x) {   // small rationals from a double
     if (!isFinite(x)) return null;
