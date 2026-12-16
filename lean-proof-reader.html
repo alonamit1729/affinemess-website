@@ -1398,7 +1398,7 @@ async function unpack(h) {
     const z = unb64u(h.slice(2));
     const raw = await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
     const o = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw));
-    return o && typeof o.code === 'string' ? { url: String(o.url || ''), thm: String(o.thm || ''), code: o.code, root: typeof o.root === 'string' && /^[\w.\/-]*$/.test(o.root) ? o.root : null } : null;
+    return o && typeof o.code === 'string' ? { paste: !!o.paste, url: String(o.url || ''), thm: String(o.thm || ''), code: o.code, root: typeof o.root === 'string' && /^[\w.\/-]*$/.test(o.root) ? o.root : null } : null;
   } catch (_) { return null; }
 }
 // github.com/<o>/<r>/blob/<ref>/<path>[#Lnn]  ->  raw.githubusercontent.com/<o>/<r>/<ref>/<path>
@@ -1425,8 +1425,8 @@ function renderNarrate(note) {
   const gh = ghParse(NARR.url), canFetch = !IN_CLAUDE && gh && gh.path.endsWith('.lean');
   const lines = NARR.code ? NARR.code.split('\n').length : 0;
   let act;
-  if (!IN_CLAUDE) act = '<div class="btns"><button class="am-btn" id="nhand">Narrate it in Claude &#8599;</button>' + (canFetch && !NARR.code ? '' : '') + '</div>' +
-      '<p class="sub">This opens the same applet inside Claude with the Lean filled in. Claude runs there, on your own Claude account, so you need to be signed in to Claude; you approve it the first time. A very long file is too big for a link: you then copy it here and paste it there.</p>';
+  if (!IN_CLAUDE) act = '<div class="btns"><button class="am-btn" id="nhand">' + handLabel() + '</button></div>' +
+      '<p class="sub" id="nhandnote">' + handNote() + '</p>';
   else if (!sampleFn) act = '<p class="sub">Connecting to Claude…</p>';
   else act = NARR.busy
       ? '<div class="btns"><button class="am-btn" id="nstop">Stop</button><span class="sub">' + esc(NARR.status || 'Thinking…') + '</span></div>'
@@ -1448,7 +1448,8 @@ function renderNarrate(note) {
     act + (NARR.err ? '<p class="sub" style="color:var(--accent-deep)">' + esc(NARR.err) + '</p>' : '') + '</div>' +
     '<p class="sub" style="margin-top:18px">For a ready-made, more thorough report, with toolchain, axioms and checker results, see the <a href="#" id="nlib">Library</a>.</p>';
   const $n = id => document.getElementById(id);
-  const keep = () => { NARR.url = $n('nurl').value.trim(); NARR.thm = $n('nthm').value.trim(); NARR.code = $n('ncode').value; };
+  const keep = () => { NARR.url = $n('nurl').value.trim(); NARR.thm = $n('nthm').value.trim(); NARR.code = $n('ncode').value; if (!IN_CLAUDE) { clearTimeout(packTimer); packTimer = setTimeout(repack, 250); } };
+  if (!IN_CLAUDE) repack();
   ['nurl', 'nthm', 'ncode'].forEach(id => $n(id).addEventListener('input', keep));
   $n('nlib').onclick = e => { e.preventDefault(); renderLibrary(); };
   if ($n('noffer')) $n('noffer').onclick = () => pick(NARR.offer);
@@ -1482,14 +1483,31 @@ async function fetchSource() {
   } catch (e) { NARR.err = 'Could not fetch the file: ' + (e.message || e) + ' You can paste it instead.'; }
   renderNarrate();
 }
-async function handOff() {
-  if (!NARR.code.trim() && ghParse(NARR.url)) { await fetchSource(); if (!NARR.code.trim()) return; }
-  if (!NARR.code.trim()) { NARR.err = 'Paste some Lean first, or give a link to a .lean file.'; return renderNarrate(); }
-  const h = await pack({ url: NARR.url, thm: NARR.thm, code: NARR.code, root: NARR.root });
-  if (h) { window.open(CLAUDE_URL + '#' + h, '_blank', 'noopener'); return; }
-  try { await navigator.clipboard.writeText(NARR.code); } catch (_) {}
-  window.open(CLAUDE_URL + '#narrate', '_blank', 'noopener');
-  NARR.err = 'This file is too long to send in a link, so it was copied to your clipboard instead. Paste it into the Lean source box in the Claude tab that just opened.';
+// The packed link is computed whenever the inputs change, so that the click itself can open the tab and write
+// the clipboard synchronously (browsers refuse both once the click's user activation has been spent on awaits).
+let packFor = null, packTimer = 0;
+const packKey = () => JSON.stringify([NARR.url, NARR.thm, NARR.code, NARR.root]);
+async function repack() {
+  const k = packKey(); if (packFor && packFor.k === k) return;
+  const big = NARR.code.trim() ? await pack({ url: NARR.url, thm: NARR.thm, code: NARR.code, root: NARR.root }) : null;
+  const small = await pack({ url: NARR.url, thm: NARR.thm, code: '', root: NARR.root, paste: 1 });
+  packFor = { k, big, small };
+  if (view === 'nform' && !IN_CLAUDE) { const n = document.getElementById('nhandnote'), b = document.getElementById('nhand'); if (n && b) { b.innerHTML = handLabel(); n.innerHTML = handNote(); } }
+}
+const tooBig = () => !!(NARR.code.trim() && packFor && packFor.k === packKey() && !packFor.big);
+const handLabel = () => tooBig() ? 'Copy the Lean and open Claude &#8599;' : 'Narrate it in Claude &#8599;';
+const handNote = () => tooBig()
+  ? '<b>This file is too long to send in a link</b> (' + Math.round(NARR.code.length / 1000) + ' KB). The button copies the Lean to your clipboard and opens the applet inside Claude, with the link and theorem filled in; there, paste the Lean into the Lean source box (Ctrl+V or &#8984;V). To skip the paste, cut the text down to the theorem and what it uses.'
+  : 'This opens the same applet inside Claude with the Lean filled in. Claude runs there, on your own Claude account, so you need to be signed in to Claude; you approve it the first time.';
+function handOff() {
+  if (!NARR.code.trim()) { NARR.err = ghParse(NARR.url) ? 'The file has not been fetched yet: press Fetch first.' : 'Paste some Lean first, or give a link to a .lean file.'; return renderNarrate(); }
+  if (!packFor || packFor.k !== packKey()) { NARR.err = 'One moment: still preparing the link. Press the button again.'; repack().then(() => { NARR.err = ''; renderNarrate(); }); return renderNarrate(); }
+  if (packFor.big) { window.open(CLAUDE_URL + '#' + packFor.big, '_blank', 'noopener'); return; }
+  let copied = true;
+  try { const pr = navigator.clipboard.writeText(NARR.code); if (pr && pr.catch) pr.catch(() => { NARR.err = 'Your browser did not allow copying. Select the Lean source below, copy it yourself, and paste it into the Claude tab.'; renderNarrate(); }); }
+  catch (_) { copied = false; }
+  window.open(CLAUDE_URL + '#' + (packFor.small || 'narrate'), '_blank', 'noopener');
+  NARR.err = copied ? 'Copied to your clipboard. In the Claude tab that just opened, paste it into the Lean source box.' : 'Your browser did not allow copying. Select the Lean source below, copy it yourself, and paste it into the Claude tab.';
   renderNarrate();
 }
 function narrPrompt() {
@@ -1599,7 +1617,9 @@ function renderNarrReport(o) {
 let routed = false;
 function route() { const h = location.hash.slice(1);
   if (h === 'narrate') { if (view !== 'nform' && view !== 'nrep') renderNarrate(); return; }
-  if (h.startsWith('n-')) { unpack(h).then(o => { if (o) Object.assign(NARR, o); renderNarrate(o ? (IN_CLAUDE ? 'The Lean arrived from affinemess.com. Press Narrate with Claude when you are ready.' : '') : 'The link did not carry a readable Lean file. Paste it below.'); }); return; }
+  if (h.startsWith('n-')) { unpack(h).then(o => { const paste = o && o.paste; if (o) { delete o.paste; Object.assign(NARR, o); }
+    renderNarrate(!o ? 'The link did not carry a readable Lean file. Paste it below.' : paste ? '*Paste the Lean now.* The file was too long to send in a link, so affinemess.com copied it to your clipboard: click in the Lean source box below and paste (Ctrl+V or ⌘V). The link and theorem are already filled in.' : IN_CLAUDE ? 'The Lean arrived from affinemess.com. Press Narrate with Claude when you are ready.' : '');
+    if (paste) { const t = document.getElementById('ncode'); if (t) t.focus(); } }); return; }
   if (CASES[h] && h !== 'narrated') { if (!routed || h !== cur || document.getElementById('lib').getAttribute('aria-pressed') === 'true') pick(h); } else if (h !== 'about') renderLibrary(); }
 route(); routed = true; addEventListener("hashchange", route);
 
