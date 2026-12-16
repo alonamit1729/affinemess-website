@@ -204,6 +204,8 @@ ul.notes li { margin:0 0 8px; font-size:15px; max-width:75ch; }
 .ec .facts .flag { font-style:italic; color:var(--accent-deep); white-space:nowrap; }
 .ec .dots { display:flex; gap:5px; }
 .flag-i { font-style:italic; color:var(--accent-deep); }
+.linkbtn { all:unset; cursor:pointer; color:var(--accent-deep); text-decoration:underline; text-underline-offset:2px; }
+.linkbtn:hover, .linkbtn:focus-visible { color:var(--accent); }
 .tile.static, .tile.static:hover { cursor:default; border-color:var(--line); background:var(--paper-card); }
 .nform { display:grid; gap:6px; max-width:900px; margin-top:14px; }
 .nform .am-label { margin-top:10px; }
@@ -337,7 +339,7 @@ function prose(s) {
     if (part.startsWith('$')) return m(part.slice(1, -1));
     if (part.startsWith('`')) return '<code class="mono">' + esc(part.slice(1, -1)) + '</code>';
     const l = part.match(/^\[([^\]]+)\]\((https:[^)]+)\)$/);
-    if (l) return '<a href="' + esc(l[2]) + '" target="_blank" rel="noopener">' + esc(l[1]) + '</a>';
+    if (l) return '<a href="' + esc(l[2]) + '" target="_blank" rel="noopener">' + (/^`[^`]+`$/.test(l[1]) ? '<code class="mono">' + esc(l[1].slice(1, -1)) + '</code>' : esc(l[1])) + '</a>';
     return linkNames(esc(part)).replace(/\*([^*\s][^*]*)\*/g, '<em>$1</em>');
   }).join('');
 }
@@ -603,7 +605,9 @@ function render() {
     '<div class="walk"><ol id="stepl">' + c.steps.map((s, i) => '<li><button data-step="' + i + '"><span class="n">' + (i + 1) + '</span>' + prose(s.t) + '</button></li>').join('') + '</ol>' +
     '<div class="stepbody" id="stepb"></div></div>' +
     '<div class="walkbar"><button class="am-btn" id="back">Back</button><button class="am-btn" id="next">Step</button><button class="am-btn" id="say" aria-pressed="false">Narrate</button><span class="prog" id="prog"></span></div></section>'
-    : '<section class="blk" id="walk"><h2><small>Walkthrough</small>Not drafted yet</h2><p class="sub">The two worked case studies have narrated walkthroughs. For this entry the full applet would draft one from the repository\'s own guide' + (c.id === 'flt' ? ' (here PROOF-PATH.md, which already names the Lean theorem behind each step)' : '') + ' and the import graph.</p></section>') +
+    : '<section class="blk" id="walk"><h2><small>Walkthrough</small>No walkthrough for this proof yet</h2><p class="sub" style="max-width:70ch">A walkthrough is a narrated, step-by-step tour of how the proof goes, which you can read or have read aloud. Two reports in the Library come with one, prepared in advance: <button class="linkbtn" data-open="fusible">Every fusible number is meek</button> and <button class="linkbtn" data-open="schanuel">Schanuel\'s conjecture</button>.' +
+      (NOWALK[c.id] ? ' ' + NOWALK[c.id] + '</p></section>' :
+      ' For this proof, Claude can draft one now, using your own Claude account, from the file that proves the main theorem' + (c.group === 'mathlib' ? '' : '. In a project this large, that file is the last step: the walkthrough explains that step and names the results it rests on, which live in other files') + (c.id === 'flt' ? ' (the repository\'s PROOF-PATH.md is a good companion)' : '') + '. Like every walkthrough, it is Claude\'s reading and nothing checks it.</p><div class="btns" style="display:flex;gap:8px;flex-wrap:wrap"><button class="am-btn" id="draftwalk">Draft a walkthrough with Claude</button></div></section>')) +
 
     '<div class="foot">' + (c.sources.length ? 'Sources: ' : 'Repository: <a href="' + esc(c.url) + '" target="_blank" rel="noopener">' + esc(c.repo || '') + '</a>') + c.sources.map(k => '<a href="' + esc(REFS[k].u) + '" target="_blank" rel="noopener">' + esc(REFS[k].c) + '</a>').join(' · ') + '. Report assembled Dec 13, 2026.</div>';
   const cb = document.getElementById('copycmd');
@@ -613,6 +617,11 @@ function render() {
     try { navigator.clipboard.writeText(t).then(() => done(true), () => { selectCmd(); done(false); }); } catch (_) { selectCmd(); done(false); }
   };
   sheet.querySelectorAll('.tile').forEach(b => b.onclick = () => document.getElementById(b.dataset.to).scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  sheet.querySelectorAll('.linkbtn[data-open]').forEach(b => b.onclick = () => pick(b.dataset.open));
+  const dw = document.getElementById('draftwalk');
+  if (dw) dw.onclick = () => { NARR.url = walkUrl(c); NARR.thm = (VERIFY[c.id] && VERIFY[c.id].thm) || ''; NARR.code = ''; NARR.root = VERIFY[c.id] && VERIFY[c.id].sub ? VERIFY[c.id].sub : null; NARR.offer = c.id;
+    renderNarrate('Drafting a walkthrough for *' + c.title + '*, from ' + (NARR.url ? 'the file that proves its main theorem' : 'its source') + '.' + (IN_CLAUDE ? ' This page cannot download from GitHub inside Claude: open the link, copy the file and paste it below.' : ' The applet fetches it from GitHub; then press Narrate it in Claude.'));
+    if (!IN_CLAUDE && ghParse(NARR.url) && ghParse(NARR.url).path.endsWith('.lean')) fetchSource(); };
   if (!c.steps) return;
   sheet.querySelectorAll('[data-step]').forEach(b => b.onclick = () => go(+b.dataset.step));
   document.getElementById('back').onclick = () => go(step - 1);
@@ -1130,9 +1139,12 @@ CASES.fusible.group = 'mine'; CASES.fusible.card = 'Conjecture 7.1 of Erickson, 
 CASES.fusible.url = 'https://github.com/alonamit1729/fusible-numbers';
 CASES.schanuel.group = 'openai'; CASES.schanuel.card = "openai/math: 748 manuscripts. Featured: Schanuel's conjecture, with the statement written by Formal Conjectures.";
 CASES.schanuel.url = 'https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Schanuel.lean#L12';
+const MODDOC = mod => 'https://leanprover-community.github.io/mathlib4_docs/' + mod.split('.').join('/') + '.html';
+const modLink = x => /^Mathlib\./.test(x) ? '[`' + x + '`](' + MODDOC(x) + ')' : x;
+const declLink = x => { const n = x.split(' (')[0]; return '[`' + n + '`](' + DOC(n) + ')' + (x.length > n.length ? x.slice(n.length) : ''); };
 const MLB = (imports, uses, src) => [
-  { k:'Mathlib files imported', v: imports.map(x => '`' + x + '`').join(', '), src:'read' },
-  { k:'Results the proof cites', v: uses.map(x => '`' + x + '`').join(', '), note: src === 'ran' ? 'The constants Lean records in the proof term, minus notation and typeclass plumbing. Each is a Mathlib theorem or definition, checked by the kernel like the proof itself.' : 'Names that appear in the proof text. Each is a Mathlib result, checked by the kernel like the proof itself.', src },
+  { k:'Mathlib files imported', v: imports.map(modLink).join(', '), note:'Each name opens that file\'s page in the Mathlib documentation.', src:'read' },
+  { k:'Results the proof cites', v: uses.map(declLink).join(', '), note: (src === 'ran' ? 'These are the Mathlib theorems and definitions this proof uses directly, as Lean itself records them, leaving out notation and routine type-class steps.' : 'These are the Mathlib theorems the proof mentions by name.') + ' Lean checks each of them just as it checks this proof. Each name opens its entry in the Mathlib documentation, which shows the statement and links to the source.', src },
 ];
 const OWN = (lib, extra) => [{ k:'Libraries the proof imports', v:'Mathlib and the project\'s own modules' + (lib ? ' (' + lib + ')' : '') + ', nothing else.', note: extra || 'Found by listing the top-level name of every import line in the project. Other packages in the manifest, if any, are build tools such as Comparator, not proof dependencies.', src:'read' }];
 const BUILDS = {
@@ -1150,7 +1162,7 @@ const BUILDS = {
   sqrt2: MLB(['Mathlib.Analysis.Real.Sqrt', 'Mathlib.Data.Rat.Sqrt', 'Mathlib.RingTheory.Algebraic.Basic', 'Mathlib.Data.Nat.Prime.Int'], ['Nat.Prime.irrational_sqrt', 'Nat.prime_two'], 'ran'),
   cantor: MLB(['Mathlib.Logic.Function.Defs', 'Mathlib.Basic.Logic.Basic', 'and four other basic files'], ['iff_not_self', 'Iff.of_eq', 'congrArg'], 'ran'),
   fta: MLB(['Mathlib.Analysis.Complex.Liouville', 'Mathlib.Topology.Algebra.Polynomial', 'Mathlib.FieldTheory.PolynomialGaloisGroup', 'and two more'], ['Differentiable.apply_eq_of_tendsto_cocompact (Liouville)', 'Polynomial.tendsto_norm_atTop', 'Polynomial.funext'], 'read'),
-  qr: MLB(['Mathlib.NumberTheory.LegendreSymbol.Basic', 'Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.GaussSum'], ['quadraticChar_odd_prime', 'quadraticChar_neg_one', 'quadraticChar_sq_one', 'χ₄_eq_neg_one_pow', 'ZMod.card'], 'read').concat([{ k:'Where the real work is', v:'The file header says the proof rests on results about quadratic characters of finite fields (`QuadraticChar.GaussSum`), which in turn use quadratic Gauss sums (`LegendreSymbol.GaussSum`).', note:'Those are other parts of Mathlib, checked by the kernel like everything else. They matter for understanding the proof, not for trusting it.', src:'read' }]),
+  qr: MLB(['Mathlib.NumberTheory.LegendreSymbol.Basic', 'Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.GaussSum'], ['quadraticChar_odd_prime', 'quadraticChar_neg_one', 'quadraticChar_sq_one', 'ZMod.χ₄_eq_neg_one_pow', 'ZMod.card'], 'read').concat([{ k:'Where the real work is', v:'The file header says the proof rests on results about quadratic characters of finite fields ([`QuadraticChar.GaussSum`](' + MODDOC('Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.GaussSum') + ')), which in turn use quadratic Gauss sums ([`LegendreSymbol.GaussSum`](' + MODDOC('Mathlib.NumberTheory.LegendreSymbol.GaussSum') + ')).', note:'Those are other parts of Mathlib, checked by the kernel like everything else. They matter for understanding the proof, not for trusting it.', src:'read' }]),
   basel: MLB(['Mathlib.Analysis.Fourier.AddCircle', 'Mathlib.NumberTheory.BernoulliPolynomials', 'Mathlib.Analysis.PSeries', 'and two more'], ['hasSum_zeta_nat (the formula for ζ(2k))', 'bernoulli\'_two'], 'read'),
 };
 const MLV = (mod, thm, axioms) => ({ repo:'leanprover-community/mathlib4', sha:MLS, mathlib:true, target:false, mod, thm, axioms, time:'about 10–20 minutes, mostly downloading', disk:'about 6 GB', costNote:'Rough guess for a laptop with a fast connection.' });
@@ -1179,6 +1191,14 @@ const VERIFY = {
   qr: MLV('Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity', 'legendreSym.quadratic_reciprocity'),
   basel: MLV('Mathlib.NumberTheory.ZetaValues', 'hasSum_zeta_two'),
 };
+// The file whose proof a drafted walkthrough should follow (the statement files of comparator repos hold only sorry).
+const WALK = { tenproofs:'MulticolorTriangleRamsey.lean', navierstokes:'NavierStokes/ComparatorR3Theorem.lean', longgaps:'LongGapsBetweenPrimes.lean',
+  cdc:'CDCLean/Main.lean', flt:'Theorems/Thm_fermat_last_theorem.lean', isp:'isp-hilbert-spaces/Solution.lean', zeta23:'zeta23/Solution.lean',
+  eth:'eth/Solution.lean', vpvnp:'vp-vnp/Solution.lean', threesum:'3sum-apsp/ThreeSumApsp/Statements/EndStatement.lean',
+  lattices:'lattices/proof/QL/Papers/P01/PartOne.lean', flashprove:'lean/Johnson/Goal/Skeleton/SoundOfVerifyAt.lean' };
+const NOWALK = { leangym:'This entry is not a proof, so there is nothing to walk through.', minif2f:'This entry is a set of problem statements, not a proof, so there is nothing to walk through.',
+  primegaps:'Its proof is a single file of about 210,000 lines, too long for Claude to read at once, so a walkthrough cannot be drafted here.' };
+function walkUrl(c) { const w = WALK[c.id], v = VERIFY[c.id]; return w && v ? 'https://github.com/' + v.repo + '/blob/' + v.sha + '/' + w : (c.ledgerSrc && c.ledgerSrc.url) || c.url || ''; }
 const GROUPS = [
   ['mine', 'Fully worked example', 'Alon Amit\'s fusible-numbers repository, with a narrated walkthrough. Claude rebuilt and replayed every check in a sandbox while preparing it.'],
   ['openai', 'OpenAI', 'Every public Lean repository on github.com/openai as of Dec 15, 2026.'],
