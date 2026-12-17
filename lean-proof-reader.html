@@ -228,6 +228,7 @@ ul.notes li { margin:0 0 8px; font-size:15px; max-width:75ch; }
 .linkbtn { all:unset; cursor:pointer; color:var(--accent-deep); text-decoration:underline; text-underline-offset:2px; }
 .linkbtn:hover, .linkbtn:focus-visible { color:var(--accent); }
 .tile.static, .tile.static:hover { cursor:default; border-color:var(--line); background:var(--paper-card); }
+.tile .d a { color:var(--accent-deep); }
 .nform { display:grid; gap:6px; max-width:900px; margin-top:14px; }
 .nform .am-label { margin-top:10px; }
 .nform .btns { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
@@ -1346,7 +1347,7 @@ function renderLibrary() {
   sheet.querySelectorAll('[data-open]').forEach(b => b.onclick = () => pick(b.dataset.open));
   document.getElementById('lownp').onclick = e => { e.preventDefault(); NARR.offer = null; renderNarrate(''); };
   const lp = document.getElementById('lpaste');
-  if (lp) lp.addEventListener('paste', () => setTimeout(() => { const c = lp.value; if (!c.trim()) return; Object.assign(NARR, { url: '', thm: '', code: c, root: null, offer: null, note: '' }); askNarrate(); }, 0));
+  if (lp) lp.addEventListener('paste', () => setTimeout(() => { const c = lp.value; if (!c.trim()) return; Object.assign(NARR, { thm: '', offer: null, note: '' }, withSource(c)); askNarrate(); }, 0));
   scroller.scrollTop = 0;
   try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
 }
@@ -1449,7 +1450,7 @@ function renderNarrate(note) {
   const takeBox = () => {
     const v = $n('nin').value;
     if (isLink(v)) { const u = v.trim(); if (u !== NARR.url) { NARR.url = u; NARR.code = ''; NARR.root = null; NARR.fst = ''; fetchedFor = ''; } }
-    else { NARR.url = ''; NARR.code = v; NARR.root = null; NARR.fst = ''; fetchedFor = ''; }
+    else { Object.assign(NARR, withSource(v)); NARR.fst = ''; fetchedFor = ''; }
     NARR.offer = null; NARR.note = ''; keep();
     if (!IN_CLAUDE && NARR.url) { clearTimeout(fetchTimer); fetchTimer = setTimeout(autoFetch, 300); }
   };
@@ -1536,10 +1537,21 @@ function refreshHand() {
     : !packed() ? 'Preparing…'
     : 'The button copies the Lean and opens Claude in a new tab. There, paste it into the box (&#8984;V or Ctrl+V) and Claude starts narrating, on your own Claude account (sign in if asked; Claude asks you to allow it the first time).';
 }
+// The copied Lean starts with comment lines naming its source, so the Claude copy can link it and write the
+// "Verify it yourself" commands; withSource() reads them back and strips them.
+function withHeader() {
+  const g = ghParse(NARR.url); if (!g || !g.path.endsWith('.lean')) return NARR.code;
+  return '-- From ' + NARR.url.split('#')[0] + '\n' + (typeof NARR.root === 'string' ? '-- Lake project folder: ' + (NARR.root || '.') + '\n' : '') + NARR.code;
+}
+function withSource(v) {
+  const m = String(v).match(/^-- From (https:\/\/github\.com\/\S+\.lean)[ \t]*\r?\n(?:-- Lake project folder: ([\w.\/-]*)[ \t]*\r?\n)?/);
+  if (!m) return { url: '', code: v, root: null };
+  return { url: m[1], code: v.slice(m[0].length), root: m[2] === undefined ? null : m[2] === '.' ? '' : m[2] };
+}
 function handOff(e) {
   if (!NARR.code.trim() || fetching || !packed()) { e.preventDefault(); return; }
   // Always copy too: if the link's Lean does not come through, a paste in Claude is the fallback.
-  try { const pr = navigator.clipboard.writeText(NARR.code); if (pr && pr.catch) pr.catch(() => {}); } catch (_) {}
+  try { const pr = navigator.clipboard.writeText(withHeader()); if (pr && pr.catch) pr.catch(() => {}); } catch (_) {}
   const n = document.getElementById('nhandnote');
   if (n) n.innerHTML = '<b>Copied.</b> In the Claude tab that just opened, click the box and paste (&#8984;V or Ctrl+V); Claude starts by itself.';
 }
@@ -1595,7 +1607,7 @@ function renderNarrReport(o) {
     ['What it proves', esc(String(o.title || '')), 'ok', 'Claude\'s reading of `' + String(o.headline || '?') + '`.'],
     ['What it assumes', sc.imports.length ? esc(sc.imports.length + ' import' + (sc.imports.length > 1 ? 's' : '')) : 'Lean core', 'ok', 'Listed below, from the file\'s import lines.'],
     ['Loose ends', loose ? loose + ' sorry' : '0 sorry', loose || extra ? 'warn' : 'ok', 'In this file only' + (extra ? '; also ' + extra + ' axiom or native-code marker' + (extra > 1 ? 's' : '') : '') + '.'],
-    ['Does it check?', 'Not checked', 'pend', 'Lean was not run. See "Verify it yourself".'],
+    ['Does it check?', 'Not checked', 'pend', 'Lean was not run. <a href="#verify" data-jump="verify">Verify it yourself</a>, below.'],
   ];
   let cmds = '';
   if (gh && gh.path) {
@@ -1610,6 +1622,16 @@ function renderNarrReport(o) {
     if (o.headline) L.push("printf 'import " + mod + "\\n#print axioms " + String(o.headline).replace(/[^\w.'₀-₉]/g, '') + "\\n' > axioms_check.lean", 'lake env lean axioms_check.lean', '# Expect at most: propext, Classical.choice, Quot.sound');
     if (root === null) L.push('# (If the project lives in a subfolder, drop that folder from the module name in the import line.)');
     cmds = L.join('\n');
+  } else {
+    const ml = sc.imports.some(i => i === 'Mathlib' || i.startsWith('Mathlib.'));
+    const L = ['# Needs elan (Lean\'s installer). Run in an empty folder.',
+      ml ? 'lake new check math && cd check            # a fresh project with Mathlib' : 'lake new check && cd check',
+      ...(ml ? ['lake exe cache get                          # downloads prebuilt Mathlib'] : []),
+      '# Save the Lean you pasted as Narrated.lean in this folder, then:',
+      'lake env lean Narrated.lean                 # errors here mean it does not check'];
+    if (o.headline) L.push("printf '\\n#print axioms " + String(o.headline).replace(/[^\w.'₀-₉]/g, '') + "\\n' >> Narrated.lean", 'lake env lean Narrated.lean', '# Expect at most: propext, Classical.choice, Quot.sound');
+    L.push('# If it imports files of its own project, check it in that project instead.');
+    cmds = L.join('\n');
   }
   sheet.innerHTML =
     '<div class="kicker">Narrated by Claude · ' + esc(gh ? gh.owner + '/' + gh.repo : 'pasted Lean') + ' · not checked by Lean</div>' +
@@ -1617,7 +1639,7 @@ function renderNarrReport(o) {
     '<p class="sub">' + (o.headline ? '<code class="mono">' + esc(String(o.headline)) + '</code>' : '') + (fileUrl ? ' in <a href="' + esc(fileUrl) + '" target="_blank" rel="noopener">' + esc(gh.path) + '</a>' : '') + '</p>' +
     '<p class="plain">' + prose(String(o.plain || '')) + ' ' + tag('gloss') + '</p>' +
     (o.precise ? '<div class="precise">' + m(String(o.precise), true) + '</div>' : '') +
-    '<div class="tiles">' + tl.map(([q, a, st, d]) => '<div class="tile static st-' + st + '"><span class="q">' + q + '</span><span class="a"><span class="mark"></span>' + a + '</span><span class="d">' + prose(d) + '</span></div>').join('') + '</div>' +
+    '<div class="tiles">' + tl.map(([q, a, st, d]) => '<div class="tile static st-' + st + '"><span class="q">' + q + '</span><span class="a"><span class="mark"></span>' + a + '</span><span class="d">' + (/<a /.test(d) ? d : prose(d)) + '</span></div>').join('') + '</div>' +
     '<div class="who"><span><b>Lean code:</b> ' + (gh ? 'the repository\'s authors' : 'what you pasted') + '</span><span><b>Plain English:</b> Claude, just now, on your account</span><span><b>Checks:</b> none; the page only counted and compared text</span></div>' +
     '<section class="blk" id="ledger"><h2><small>What is proven</small>The statement, clause by clause</h2>' +
     '<p class="sub">The left column is Lean that Claude quoted' + (bad ? '; <b>' + bad + ' quote' + (bad > 1 ? 's were' : ' was') + ' not found in the file</b>, marked below, so Claude misquoted there' : ', and the page confirmed that every quote is in the file word for word') + '. The right column is Claude\'s reading. Nothing has checked it: use it as a guide while you read the Lean.</p>' +
@@ -1633,11 +1655,12 @@ function renderNarrReport(o) {
     '<p class="sub">Written by Claude from the Lean above' + (unk.length ? '. It names ' + unk.length + ' declaration' + (unk.length > 1 ? 's' : '') + ' that do not appear in this file (' + unk.slice(0, 4).map(w => '<code class="mono">' + esc(w) + '</code>').join(', ') + (unk.length > 4 ? ', …' : '') + '); they may come from an import, or be made up' : '. Every declaration it names appears in the file') + '. ' + tag('gloss') + '</p>' +
     '<div class="walk"><ol id="stepl">' + steps.map((s, i) => '<li><button data-step="' + i + '"><span class="n">' + (i + 1) + '</span>' + prose(s.t) + '</button></li>').join('') + '</ol><div class="stepbody" id="stepb"></div></div>' +
     '<div class="walkbar"><button class="am-btn" id="back">Back</button><button class="am-btn" id="next">Step</button><button class="am-btn" id="say" aria-pressed="false">Narrate</button><span class="prog" id="prog"></span></div></section>' +
-    (cmds ? '<section class="blk" id="verify"><h2><small>Verify it yourself</small>Run the check on your own computer</h2><p class="sub">Only Lean can say whether the proof is correct. If you have Lean installed through elan, these commands fetch the repository, build it and ask Lean which axioms the theorem rests on. Building runs the project\'s code as your user, as any build does. Time and disk depend on the project: minutes and a few hundred MB without Mathlib, more with it.</p>' +
+    (cmds ? '<section class="blk" id="verify"><h2><small>Verify it yourself</small>Run the check on your own computer</h2><p class="sub">Only Lean can say whether the proof is correct. If you have Lean installed through elan, these commands ' + (gh && gh.path ? 'fetch the repository, build it' : 'set up a project, check the file') + ' and ask Lean which axioms the theorem rests on. Building runs the project\'s code as your user, as any build does. Time and disk depend on the project: minutes and a few hundred MB without Mathlib, more with it.</p>' +
       '<div class="cmd"><pre id="cmdtext">' + esc(cmds) + '</pre><button class="am-btn" id="copycmd">Copy</button></div></section>' : '') +
     (S(o.cautions).length ? '<section class="blk" id="fidelity"><h2><small>What to check yourself</small>Claude\'s cautions</h2><ul class="notes">' + S(o.cautions).map(f => '<li>' + prose(f) + '</li>').join('') + '</ul></section>' : '') +
     '<div class="btns" style="margin-top:20px"><button class="am-btn" id="nagain">Back to the Lean</button></div>' +
     '<div class="foot">Narrated by Claude in this browser, ' + new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + '. This report is not saved.</div>';
+  sheet.querySelectorAll('[data-jump]').forEach(a => a.onclick = e => { e.preventDefault(); const t = document.getElementById(a.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   const cb = document.getElementById('copycmd');
   if (cb) cb.onclick = () => { const t = document.getElementById('cmdtext').textContent; try { navigator.clipboard.writeText(t).then(() => { cb.textContent = 'Copied'; setTimeout(() => cb.textContent = 'Copy', 1800); }, () => selectCmd()); } catch (_) { selectCmd(); } };
   document.getElementById('nagain').onclick = () => renderNarrate();
