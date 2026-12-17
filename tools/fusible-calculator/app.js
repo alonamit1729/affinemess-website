@@ -191,7 +191,7 @@ TreeView.prototype.render = function (items, opts) {
       lines += '<line x1="' + p.x + '" y1="' + p.y + '" x2="' + it.x + '" y2="' + it.y + '"/>';
     }
   }
-  svg.innerHTML = lines;
+  svg.innerHTML = (opts.svg || '') + lines;
   const T = (x, y) => 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%)';
   for (const it of items) {
     const d = document.createElement('div');
@@ -227,7 +227,7 @@ const C = { r: null, tab: 'meek', roots: {}, view: null, dmode: 'weak', dstep: I
 const res = $('res'), pane = $('pane'), cap = $('cap');
 
 function compute(src) {
-  clearInterval(C.timer); allStop(); A.key = null; A.data = null;
+  clearInterval(C.timer); allStop(); A.key = null; A.data = null; shStop(); S.progs = {}; S.key = null; S.state = 'idle';
   let r;
   try { r = F.parse(src); } catch (e) { res.innerHTML = '<h3>Number</h3><p class="fc-err">' + esc(e.message === 'empty' ? 'Type a number, for example 21/16.' : e.message) + '</p>' + tryRow(); return; }
   const c = { r, src }; C.r = r; C.c = c; C.roots = {}; C.dstep = Infinity;
@@ -383,6 +383,7 @@ function message(html) { pane.innerHTML = '<div class="fc-msg"><div>' + html + '
 function renderTab(fresh) {
   clearInterval(C.timer);
   const c = C.c; if (!c) return;
+  if (C.tab !== 'shared') shStop();
   if (C.tab === 'digits') { allStop(); cap.innerHTML = 'Definition 3.1 of ' + paper('On Fusible Numbers') + ', one binary digit at a time.'; C.view = null; renderDigits(); return; }
   const r = c.r;
   if (!c.fus) {
@@ -392,6 +393,10 @@ function renderTab(fresh) {
   }
   if (C.tab === 'all') { C.view = null; renderAll(); return; }
   allStop();
+  if (C.tab === 'shared') {
+    if (r.n === 0n) { cap.innerHTML = ''; message(m('0') + ' is where every program starts. It needs no fusion.'); return; }
+    renderShared(); return;
+  }
   const mode = C.tab;
   let root = C.roots[mode];
   if (!root) {
@@ -588,6 +593,193 @@ function allClick(t) {
   else if (a === 'more' && !A.more) { allList(A.items.length); allPaint(); }
 }
 
+/* ----- shared programs: every value once, on the number line ----- */
+/* Runs inside a Web Worker (or on the page itself when workers are unavailable).  It may only use F and post. */
+function fewHandler(F, post) {
+  return function (msg) {
+    try {
+      const b = F.makeBudget({ maxBits: msg.bits, maxMs: msg.ms, maxRecords: Infinity });
+      const r = F.fewest(F.parse(msg.key, 1e9), b);
+      post({ type: 'few', job: msg.job, exact: r.exact, lower: r.lower, prog: r.prog.map(g => [F.key(g.v), F.key(g.a), F.key(g.b)]) });
+    } catch (e) {
+      post({ type: 'error', job: msg.job, kind: e && e.kind ? e.kind : 'other', bits: e && e.info ? e.info.bits : undefined, message: String(e && e.message) });
+    }
+  };
+}
+const S = { src: 'few', progs: {}, key: null, state: 'idle', ms: 5000, job: 0, w: null, noWorker: false, kill: 0, cur: null, mark: null, els: null };
+const SH_DRAW = 250, SH_ROW = 58;
+function shStop() {
+  clearTimeout(S.kill);
+  if (S.state !== 'run') return;
+  S.job++; S.state = 'idle'; S.key = null;
+  if (S.w) { S.w.terminate(); S.w = null; }
+}
+function shDone(d) {
+  if (d.job !== S.job) return;
+  clearTimeout(S.kill); S.state = 'done';
+  if (d.type === 'few') S.progs.few = { prog: d.prog.map(g => ({ v: F.parse(g[0], 1e9), a: F.parse(g[1], 1e9), b: F.parse(g[2], 1e9) })), exact: d.exact, lower: d.lower };
+  else S.progs.few = { err: d };
+  if (C.tab === 'shared' && S.src === 'few') renderShared();
+}
+function shStart() {
+  const c = C.c; shStop();
+  S.key = key(c.r) + '|' + LIMIT + '|' + S.ms; S.state = 'run'; delete S.progs.few;
+  const job = ++S.job, msg = { job, key: key(c.r), bits: LIMIT, ms: S.ms };
+  if (!S.w && !S.noWorker) {
+    try {
+      const src = document.getElementById('fc-engine').textContent + '\n;var __h=(' + fewHandler.toString() + ')(self.Fus,function(m){postMessage(m);});onmessage=function(e){__h(e.data);};';
+      S.w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      S.w.onmessage = e => shDone(e.data);
+      S.w.onerror = () => { S.w = null; S.noWorker = true; if (S.state === 'run') shStart(); };
+    } catch (_) { S.w = null; S.noWorker = true; }
+  }
+  if (S.w) {
+    S.w.postMessage(msg);
+    S.kill = setTimeout(() => { if (S.job !== job || S.state !== 'run') return; S.w.terminate(); S.w = null; shDone({ type: 'error', job, kind: 'time' }); }, S.ms + 2500);
+  } else {
+    msg.ms = Math.min(S.ms, 1500);
+    setTimeout(() => fewHandler(F, mm => setTimeout(() => shDone(mm), 0))(msg), 40);
+  }
+}
+function shProgram() {                           /* {prog, ...} | {err} | null while the search runs */
+  const c = C.c;
+  if (S.src === 'few') {
+    if (S.key !== key(c.r) + '|' + LIMIT + '|' + S.ms || S.state === 'idle') shStart();
+    return S.progs.few || null;
+  }
+  let p = S.progs[S.src];
+  if (!p) {
+    try { p = { prog: F.collapse(c.r, S.src, bud(1500), 20000) }; } catch (e) { p = { err: e }; }
+    p.tree = countFusions(c.r, S.src);
+    S.progs[S.src] = p;
+  }
+  return p;
+}
+const toNum = q => { const sc = 1n << 40n; return Number(q.n * sc / q.d) / 2 ** 40; };
+const count = (n, one, many) => nf(n) + ' ' + (n === 1 ? one : many);
+function renderShared() {
+  const c = C.c, r = c.r, p = shProgram();
+  const seg = '<span class="am-seg">' + [['few', 'Fewest'], ['short', 'Shortest'], ['meek', 'Meek']].map(o => '<button class="am-btn" data-sh="' + o[0] + '" aria-pressed="' + (S.src === o[0]) + '">' + o[1] + '</button>').join('') + '</span>';
+  const frame = (side, pic) => { pane.innerHTML = '<div class="shp"><div class="sh-side"><div class="sh-bar">' + seg + '</div>' + side + '</div><div class="sh-pic">' + pic + '</div></div>'; };
+  const msg = t => '<div class="fc-msg"><div>' + t + '</div></div>';
+  C.view = null; S.cur = null; S.mark = null;
+  const sig = m('\\sigma(r)');
+  if (!p) {
+    cap.innerHTML = 'Looking for a program for ' + mq(r) + ' with the fewest fusions.';
+    frame('<p class="fc-note">Searching, for at most ' + ALL_MS.find(x => x[0] === S.ms)[1] + '.</p>', msg('<span class="fc-wait">Searching…</span>'));
+    return;
+  }
+  if (p.err) {
+    const e = p.err;
+    cap.innerHTML = '';
+    frame('', msg((S.src === 'meek' && e.kind === 'bits' ? 'The meek tree of ' + mq(r) + ' contains numbers too close together to write down, so its values cannot be listed.' :
+      e.kind === 'work' && S.src !== 'few' ? 'This tree has more than ' + nf(20000) + ' different values. That is too many to list.' :
+      e.kind === 'other' ? 'Something went wrong: ' + esc(e.message) : limitText(e instanceof F.LimitError ? e : new F.LimitError(e.kind, { bits: e.bits }))) +
+      (S.src !== 'short' ? ' <button class="fc-link" data-sh="short">Use the shortest tree instead</button>' : '')));
+    return;
+  }
+  const prog = p.prog, N = prog.length, fus = count(N, 'fusion', 'fusions');
+  if (S.src === 'few') {
+    cap.innerHTML = p.exact ? 'Fewest fusions for ' + mq(r) + ': ' + m('\\sigma(r)=' + N) + '. No program with sharing uses fewer.' :
+      'A program for ' + mq(r) + ' with ' + fus + '. The search stopped early, so all that is proved is ' + m(p.lower + '\\le\\sigma(r)\\le ' + N) + '.' +
+      (S.ms < 300000 ? ' <button class="fc-link" data-sh="longer">Search longer</button>' : '');
+  } else {
+    const t = p.tree, name = S.src === 'meek' ? 'The meek tree' : 'The shortest tree';
+    cap.innerHTML = name + ' of ' + mq(r) + ' with equal values merged: ' + fus +
+      (t === null || t === undefined ? '' : t === BigInt(N) ? ', the same as the tree, which repeats nothing' : ' instead of ' + (t.toString().length > 15 ? 'about ' + m('10^{' + (t.toString().length - 1) + '}') : nf(t))) + '.';
+  }
+  if (N > SH_DRAW) { frame('', msg('This program has ' + fus + '. That is too many to draw.')); return; }
+  /* v_0 = 0, then the gates in increasing order */
+  const idx = new Map([['0', 0]]); prog.forEach((g, i) => idx.set(key(g.v), i + 1));
+  const rows = [{ v: Q(0) }].concat(prog.map(g => ({ v: g.v, a: idx.get(key(g.a)), b: idx.get(key(g.b)) })));
+  S.cur = rows;
+  let list = '<ol class="sh-list"><li data-i="0">' + m('v_{0}=0') + '<small>given</small></li>';
+  for (let i = 1; i <= N; i++) list += '<li data-i="' + i + '">' + m('v_{' + i + '}=v_{' + rows[i].a + '}\\sim v_{' + rows[i].b + '}=' + fmt(rows[i].v).tex, 'v' + i + ' = v' + rows[i].a + ' ~ v' + rows[i].b + ' = ' + fmt(rows[i].v).plain) + '</li>';
+  frame(list + '</ol>', '');
+  const pic = pane.querySelector('.sh-pic');
+  const view = C.view = new TreeView(pic);
+  const pw = pic.clientWidth || 700, ph = pic.clientHeight || 420, xmax = toNum(r);
+  const XS = Math.max(170, Math.min(1400, N * SH_ROW * (pw / ph) / xmax));
+  const items = rows.map((g, i) => {
+    const f = fmt(g.v), tall = f.tex.indexOf('\\frac') >= 0;
+    return { key: String(i), parentKey: null, x: toNum(g.v) * XS, y: (N - i) * SH_ROW, w: f.w, hh: tall ? 19 : 14,
+      html: m(f.tex, f.plain) + '<span class="sh-ix">' + m('v_{' + i + '}', 'v' + i) + '</span>', cls: i === N ? 'root' : i === 0 ? 'leaf' : '',
+      title: i ? 'v' + i + ' = v' + g.a + ' ~ v' + g.b : 'v0 = 0, given' };
+  });
+  /* edges: the smaller input climbs first and enters from the left; the larger one runs right first and enters from below.
+     Every arrowhead is horizontal or vertical and points straight at the result.
+     A number fused with itself therefore sends both, and they enclose a lens. */
+  const n1 = x => x.toFixed(1);
+  /* An input too close in x for its usual route.  Where the two nodes overlap in x: a plain vertical arrow, at x = vert().
+     The left side of a result belongs to its smaller input and the underside to its larger input, always. */
+  const vert = (p, z, want) => {
+    const lo = Math.max(p.x - p.w / 2, z.x - z.w / 2) + 4, hi = Math.min(p.x + p.w / 2, z.x + z.w / 2) - 4;
+    return lo <= hi ? Math.min(hi, Math.max(lo, z.x + want)) : null;
+  };
+  let svg = '<defs><marker id="shA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="sh-head" d="M0 1L10 5L0 9z"/></marker>' +
+    '<marker id="shB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="sh-head on" d="M0 1L10 5L0 9z"/></marker></defs>';
+  const base = N * SH_ROW + 52;
+  for (const it of items) svg += '<path class="sh-drop" d="M' + n1(it.x) + ' ' + (it.y + it.hh) + 'V' + base + '"/>';
+  for (let i = 1; i <= N; i++) {
+    const z = items[i], a = items[rows[i].a], b = items[rows[i].b];
+    const nearA = z.x - z.w / 2 - a.x <= 16, nearB = z.x - (b.x + b.w / 2) <= 16, yb = z.y + z.hh + 2;
+    let xa = nearA ? vert(a, z, -z.w / 4) : null, xb = nearB ? vert(b, z, nearA ? z.w / 6 : 0) : null;
+    if (xa !== null && xb !== null && xb - xa < 10) { xa = Math.max(Math.max(a.x - a.w / 2, z.x - z.w / 2) + 4, xb - 10); xb = Math.min(Math.min(b.x + b.w / 2, z.x + z.w / 2) - 4, xa + 10); }
+    let d;
+    if (xa !== null) d = 'M' + n1(xa) + ' ' + (a.y - a.hh) + 'V' + yb;
+    else { const xs = Math.min(a.x, z.x - z.w / 2 - 12); d = 'M' + n1(xs) + ' ' + (a.y - a.hh) + 'Q' + n1(xs) + ' ' + z.y + ' ' + n1(z.x - z.w / 2 - 2) + ' ' + z.y; }
+    svg += '<path class="sh-edge" data-g="' + i + '" marker-end="url(#shA)" d="' + d + '"/>';
+    if (xb !== null) d = 'M' + n1(xb) + ' ' + (b.y - b.hh) + 'V' + yb;
+    else { const xe = Math.min(z.x + z.w / 2 - 5, Math.max(z.x, b.x + b.w / 2 + 10)); d = 'M' + n1(b.x + b.w / 2) + ' ' + b.y + 'Q' + n1(xe) + ' ' + b.y + ' ' + n1(xe) + ' ' + yb; }
+    svg += '<path class="sh-edge" data-g="' + i + '" marker-end="url(#shA)" d="' + d + '"/>';
+  }
+  /* the number line under the picture */
+  svg += '<path class="sh-axis" d="M-24 ' + base + 'H' + n1(xmax * XS + 24) + '"/>';
+  for (const it of items) svg += '<path class="sh-tick" d="M' + n1(it.x) + ' ' + (base - 5) + 'v10"/>';
+  const halves = Math.floor(xmax * 2 + 1e-9), every = Math.max(1, Math.ceil(46 / (XS / 2)));
+  for (let h = 0; h <= halves; h += every) {
+    const q = Q(BigInt(h), 2n), f = fmt(q);
+    svg += '<path class="sh-axis" d="M' + n1(h / 2 * XS) + ' ' + (base - 3) + 'v6"/>';
+    items.push({ key: 'ax' + h, parentKey: null, x: h / 2 * XS, y: base + 22, w: f.w, html: m(f.tex, f.plain), cls: 'sh-ax' });
+  }
+  view.render(items, { svg });
+  view.fit(false);
+  view.onNode = k => { if (/^\d+$/.test(k)) shMark(Number(k), true); };
+  view.onBg = () => shMark(null, true);
+  S.els = { pic, list: pane.querySelector('.sh-list') };
+  const over = e => { const t = e.target.closest('.tv-node[data-key],li[data-i]'); if (!t) return; const k = t.getAttribute('data-i') || t.getAttribute('data-key'); if (/^\d+$/.test(k)) shMark(Number(k), false, t.tagName === 'LI'); };
+  pane.querySelector('.shp').addEventListener('mouseover', over);
+  pane.querySelector('.shp').addEventListener('mouseleave', () => shMark(S.pin === undefined ? null : S.pin, false, true));
+  S.els.list.addEventListener('click', e => { const t = e.target.closest('li[data-i]'); if (t) shMark(Number(t.getAttribute('data-i')), true, true); });
+  S.pin = null;
+}
+/* highlight gate i with its two inputs, in the picture and in the listing */
+function shMark(i, pin, fromList) {
+  if (!S.cur || !S.els) return;
+  if (pin) S.pin = i;
+  const g = i === null ? null : S.cur[i], ins = g && i ? [g.a, g.b] : [];
+  S.els.pic.querySelectorAll('.tv-node').forEach(d => {
+    const k = d.getAttribute('data-key'), n = /^\d+$/.test(k) ? Number(k) : -1;
+    d.classList.toggle('hit', n === i); d.classList.toggle('pick', n !== i && ins.indexOf(n) >= 0);
+    d.classList.toggle('dim', i !== null && n >= 0 && n !== i && ins.indexOf(n) < 0);
+  });
+  S.els.pic.querySelectorAll('.sh-edge').forEach(e => {
+    const on = Number(e.getAttribute('data-g')) === i;
+    e.classList.toggle('on', on); e.classList.toggle('dim', i !== null && i > 0 && !on); e.setAttribute('marker-end', 'url(#' + (on ? 'shB' : 'shA') + ')');
+  });
+  S.els.list.querySelectorAll('li').forEach(li => {
+    const n = Number(li.getAttribute('data-i'));
+    li.classList.toggle('on', n === i); li.classList.toggle('in', n !== i && ins.indexOf(n) >= 0);
+    if (n === i && !fromList && li.scrollIntoView) li.scrollIntoView({ block: 'nearest' });
+  });
+}
+function shClick(t) {
+  const a = t.getAttribute('data-sh');
+  if (a === 'longer') { const j = ALL_MS.findIndex(x => x[0] === S.ms); S.ms = ALL_MS[Math.min(ALL_MS.length - 1, j + 1)][0]; }
+  else S.src = a;
+  renderShared();
+}
+
 /* ----- digit test ----- */
 const MAXROWS = 300;
 function renderDigits() {
@@ -775,8 +967,9 @@ $('goBtn').addEventListener('click', run);
 numIn.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
 $('limSel').addEventListener('change', e => { LIMIT = Number(e.target.value); run(); });
 document.querySelector('.fc-calc').addEventListener('click', e => {
-  const t = e.target.closest('[data-go],[data-tab],[data-raise],[data-dm],[data-ds],[data-all]'); if (!t) return;
+  const t = e.target.closest('[data-go],[data-tab],[data-raise],[data-dm],[data-ds],[data-all],[data-sh]'); if (!t) return;
   if (t.hasAttribute('data-all')) allClick(t);
+  else if (t.hasAttribute('data-sh')) shClick(t);
   else if (t.hasAttribute('data-go')) { numIn.value = t.getAttribute('data-go'); run(); }
   else if (t.hasAttribute('data-tab')) setTab(t.getAttribute('data-tab'));
   else if (t.hasAttribute('data-raise')) { LIMIT = Math.min(1000000, LIMIT * 10); $('limSel').value = String(LIMIT); run(); }

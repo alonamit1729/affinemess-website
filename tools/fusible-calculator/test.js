@@ -222,4 +222,47 @@ console.log('audit regressions:', ncert, 'successor certificates');
   console.log('all trees:', nx, 'numbers,', ntrees, 'trees compared with the enumeration');
 }
 
+/* shared programs: sigma against a brute-force enumeration of all increasing chains, and the collapsed trees */
+{
+  const MAXG = 6, sigma = new Map([['0', 0]]); let nmeek = 0;
+  let level = [[Q(0)]];
+  for (let g = 1; g <= MAXG; g++) {
+    const nxt = new Map();
+    for (const ch of level) {
+      const top = ch[ch.length - 1];
+      for (let i = 0; i < ch.length; i++) for (let j = i; j < ch.length; j++) {
+        if (!legal(ch[i], ch[j])) break;
+        const r = fuse(ch[i], ch[j]);
+        if (cmp(r, top) > 0) { const c = ch.concat([r]), k = c.map(key).join(' '); if (!nxt.has(k)) nxt.set(k, c); if (!sigma.has(key(r))) sigma.set(key(r), g); }
+      }
+    }
+    level = [...nxt.values()];
+  }
+  const valid = (prog, x) => {
+    const have = new Set(['0']); let last = Q(0);
+    for (const g of prog) {
+      if (!have.has(key(g.a)) || !have.has(key(g.b)) || !legal(g.a, g.b) || !eq(fuse(g.a, g.b), g.v) || cmp(g.v, last) <= 0) return false;
+      have.add(key(g.v)); last = g.v;
+    }
+    return have.has(key(x)) && have.size === prog.length + 1;
+  };
+  for (const [k, s] of sigma) {
+    if (k === '0') continue;
+    const x = p(k), r = F.fewest(x, big());
+    ok(r.exact && r.prog.length === s && r.lower === s && valid(r.prog, x), 'sigma(' + k + ') = ' + s);
+    ok(s >= F.sigmaLower(x), 'lower bound for sigma(' + k + ')');
+    { const c = F.collapse(x, 'short', big()); ok(valid(c, x) && c.length >= s, 'short program of ' + k); }
+    let c = null;                                  /* some meek trees have too many values to list */
+    try { c = F.collapse(x, 'meek', big(), 4000); } catch (e) { ok(e instanceof F.LimitError, 'meek program of ' + k + ' stops cleanly'); }
+    if (c) { nmeek++; ok(valid(c, x) && c.length >= s, 'meek program of ' + k); }
+  }
+  ok(F.fewest(p('3/2'), big()).prog.length === 3 && F.collapse(p('3/2'), 'short', big()).length === 3, '3/2 takes three fusions');
+  ok(nmeek > 40, 'enough meek programs listed');
+  for (let n = 1; n <= 6; n++) ok(F.fewest(Q(BigInt(n)), big()).prog.length === 2 * n, 'sigma(n) = 2n');
+  { const r = F.fewest(p('2+341/1024'), big()); ok(r.exact && r.prog.length === 10 && valid(r.prog, p('2+341/1024')), 'sigma(2389/1024) = 10'); }
+  { const r = F.fewest(p('3-2^-20'), F.makeBudget({ maxBits: 100000, maxMs: 300, maxRecords: 1e9 })); ok(!r.exact && r.lower <= r.prog.length && valid(r.prog, p('3-2^-20')), 'a stopped search still returns a valid program'); }
+  ok(throwsKind(() => F.collapse(p('4'), 'meek', F.makeBudget({ maxBits: 500 })), 'bits'), 'the meek tree of 4 cannot be listed');
+  console.log('shared programs:', sigma.size - 1, 'values compared with the brute-force sigma');
+}
+
 console.log('all', checks, 'checks passed');

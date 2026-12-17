@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fusible Numbers · affine·mess</title>
-<meta name="claude:search" content="A calculator and a game for fusible numbers, the numbers built from 0 by the fusion (a+b+1)/2 of two numbers less than 1 apart. Type a number to learn whether it is fusible, see its next fusible numbers, its meek, shortest and tallest trees, a gallery of all its trees as shapes or with labels, and the binary digit test step by step. In the game you click two numbers to fuse them and try to reach a target. Cream paper style with typeset math and tree diagrams.">
+<meta name="claude:search" content="A calculator and a game for fusible numbers, the numbers built from 0 by the fusion (a+b+1)/2 of two numbers less than 1 apart. Type a number to learn whether it is fusible, see its next fusible numbers, its meek, shortest and tallest trees, its shared computation drawn on the number line with the fewest fusions, a gallery of all its trees as shapes or with labels, and the binary digit test step by step. In the game you click two numbers to fuse them and try to reach a target. Cream paper style with typeset math and tree diagrams.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..500,0..100&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -156,6 +156,40 @@ a { color:var(--accent-deep); }
 .tv-tools { position:absolute; right:10px; bottom:10px; display:flex; gap:6px; z-index:3; }
 .tv-tools .am-btn { background:var(--paper-card); padding:6px 9px; }
 
+/* shared programs */
+.shp { position:absolute; inset:0; display:flex; }
+.sh-side { flex:0 0 clamp(210px, 30%, 290px); display:flex; flex-direction:column; min-height:0; background:var(--paper-card); border-right:1px solid var(--line-soft); }
+.sh-bar { padding:10px 12px 8px; flex-shrink:0; }
+.sh-bar .am-btn { padding:7px 9px; }
+.sh-side .fc-note { margin:4px 14px; }
+.sh-list { list-style:none; margin:0; padding:0 0 12px; overflow-y:auto; flex:1 1 auto; min-height:0; font-size:15px; }
+.sh-list li { padding:4px 14px; border-left:3px solid transparent; cursor:default; white-space:nowrap; }
+.sh-list li small { font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-faint); margin-left:10px; }
+.sh-list li.on { background:var(--ink); color:var(--paper-card); border-left-color:var(--ink); }
+.sh-list li.in { border-left-color:var(--accent); background:var(--paper-hover); }
+.sh-pic { position:relative; flex:1 1 auto; min-width:0; min-height:0; }
+.sh-pic .tv-node { cursor:default; transition:opacity .2s, border-color .2s, box-shadow .2s, background .2s; }
+.sh-pic .tv-node.dim { opacity:.45; }
+.sh-pic .tv-node.sh-ax { background:none; border:0; color:var(--ink-soft); font-size:13px; padding:0; min-width:0; }
+.sh-ix { position:absolute; right:100%; bottom:62%; margin-right:1px; font-size:10.5px; color:var(--ink-faint); pointer-events:none; }
+.tv-node.hit .sh-ix { color:var(--ink); }
+.tv-pan path { fill:none; }
+.sh-edge { stroke:var(--ink-faint); stroke-width:1.3; transition:opacity .2s; }
+.sh-edge.on { stroke:var(--accent); stroke-width:2.2; }
+.sh-edge.dim { opacity:.25; }
+.tv-pan path.sh-head { fill:var(--ink-faint); }
+.tv-pan path.sh-head.on { fill:var(--accent); }
+.sh-drop { stroke:var(--line-soft); stroke-width:1; stroke-dasharray:2 4; }
+.sh-axis { stroke:var(--ink-soft); stroke-width:1.2; }
+.sh-tick { stroke:var(--accent); stroke-width:1.6; }
+@media (max-width:520px) {
+  #tabSeg .am-btn { padding:8px 6px; letter-spacing:.02em; font-size:10px; }
+}
+@media (max-width:699px) {
+  .shp { flex-direction:column-reverse; }
+  .sh-side { flex:0 0 42%; border-right:0; border-top:1px solid var(--line-soft); }
+}
+
 /* digit test */
 .fc-all { position:absolute; inset:0; overflow:auto; padding:12px 16px 28px; }
 .fc-all p { margin:10px 0; max-width:70ch; font-size:16px; line-height:1.4; }
@@ -252,6 +286,7 @@ a { color:var(--accent-deep); }
             <button class="am-btn" data-tab="meek" aria-pressed="true">Meek tree</button>
             <button class="am-btn" data-tab="short" aria-pressed="false">Shortest tree</button>
             <button class="am-btn" data-tab="all" aria-pressed="false">All trees</button>
+            <button class="am-btn" data-tab="shared" aria-pressed="false">Shared</button>
             <button class="am-btn" data-tab="digits" aria-pressed="false">Digit test</button>
           </span>
           <span class="fc-cap" id="cap"></span>
@@ -279,6 +314,7 @@ a { color:var(--accent-deep); }
         <li>its <em>meek tree</em>, which follows the splitting rule that Erickson, Nivasch and Xu conjectured always works. <a href="https://github.com/alonamit1729/fusible-numbers/blob/main/papers/On-Fusible-Numbers.pdf" target="_blank" rel="noopener">On Fusible Numbers</a> proves the conjecture (Theorem 1.1);</li>
         <li>its shortest and tallest trees. Efficiency here means height: by Theorem 1.4 of <a href="https://github.com/alonamit1729/fusible-numbers/blob/main/papers/On-Fusible-Numbers.pdf" target="_blank" rel="noopener">On Fusible Numbers</a> the heights of the trees of <span class="tex" data-tex="z">z</span> are exactly the integers from <span class="tex" data-tex="h_0(z)=\max\{\nu(z),\lceil 2z\rceil\}">h0(z)</span> to <span class="tex" data-tex="h_{\max}(z)">hmax(z)</span>, where <span class="tex" data-tex="2^{\nu(z)}">2^ν</span> is the denominator of <span class="tex" data-tex="z">z</span>, and the meek tree is a tallest one. So the least efficient tree shown is the meek tree;</li>
         <li>all its trees (the <em>All trees</em> tab), as bare shapes or with every value written in. Two trees that differ only by swapping the two children of a node count as one. The meek tree is marked; there is exactly one, because the meek rule fixes both children at every node, although it is usually not the only tallest tree. The shortest tree marked is the one the Shortest tab shows. The number of trees grows very quickly, so the count runs in the background under a time limit that you can raise to five minutes, and the trees are drawn a page at a time;</li>
+        <li>its <em>shared programs</em> (the <em>Shared</em> tab). A tree repeats work: the tree of <span class="tex" data-tex="\tfrac32">3/2</span> with eight leaves makes <span class="tex" data-tex="\tfrac12">1/2</span> four times. If every value is made once and then reused, three fusions are enough. The picture puts each value at its true place on the number line, one row for each fusion, lowest first. Two arrows enter every value: the one from the smaller input arrives from the left and the one from the larger input from below, so a number fused with itself sends both. Point at a value or at a line of the listing to see where it comes from. <em>Fewest</em> looks for a program with the least possible number of fusions, <span class="tex" data-tex="\sigma(r)">σ(r)</span>; when the search does not finish in time it shows the best program found and the bounds it has proved. <em>Shortest</em> and <em>Meek</em> merge the equal values of those two trees. The lower bound <span class="tex" data-tex="\sigma(r)\ge\max\{\nu(r),\,2\lfloor r\rfloor+\lceil\nu(r)/3\rceil\}">σ(r) ≥ max{ν(r), 2⌊r⌋+⌈ν(r)/3⌉}</span> is from the sections on shared fusion programs of <a href="https://github.com/alonamit1729/fusible-numbers/blob/main/papers/On-Fusible-Numbers.pdf" target="_blank" rel="noopener">On Fusible Numbers</a>;</li>
         <li>the <em>digit test</em>: write <span class="tex" data-tex="r=N+1-D">r = N+1−D</span> with <span class="tex" data-tex="0<D\le 1">0 &lt; D ≤ 1</span> and read the binary digits of <span class="tex" data-tex="D">D</span> while a pointer walks left from <span class="tex" data-tex="N">N</span> through smaller fusible numbers (Definition 3.1 of the paper).</li>
       </ul>
       <p>Click a tree node to open or close it. Drag to move the picture, scroll or pinch to zoom.</p>

@@ -373,6 +373,122 @@ TreeSpace.prototype.plain = function (t, cap) {
   rec(t); out.nodes = nodes; return out;
 };
 
+/* ---------- shared programs (straight-line programs: every value is computed once and reused) ---------- */
+/* A program is a list of gates {v, a, b} with v = a ~ b, in increasing order of v.  A legal fusion exceeds both
+   inputs, so increasing order is an order in which the gates can be carried out.  0 is free: it is not a gate. */
+function progFrom(splits) {
+  return [...splits.values()].sort((p, q) => cmp(p.v, q.v));
+}
+/* The tree of x built by one split rule ('meek' or 'short'), with equal values merged. */
+function collapse(x, mode, b, cap) {
+  b = b || makeBudget(); cap = cap || 20000;
+  const splits = new Map(), stack = [x];
+  while (stack.length) {
+    const v = stack.pop(), k = key(v);
+    if (v.n === 0n || splits.has(k)) continue;
+    charge(b);
+    if (splits.size >= cap) throw new LimitError('work', { records: splits.size });
+    let a, c;
+    if (mode === 'meek') {
+      const s = meekSplit(v, b);
+      if (s.symbolic) throw new LimitError('bits', { bits: s.gapBits });
+      a = s.C; c = s.A;
+    } else { const s = shortSplit(v, minHeight(v), b); a = s.a; c = s.b; }
+    if (cmp(a, c) > 0) { const t = a; a = c; c = t; }
+    splits.set(k, { v, a, b: c });
+    stack.push(a, c);
+  }
+  return progFrom(splits);
+}
+/* sigma(x) >= max(nu, 2 floor(x) + ceil(nu/3)) for fusible x > 0 (On Fusible Numbers, shared programs) */
+function sigmaLower(x) {
+  if (x.n <= 0n) return 0;
+  const k = expo(x), n = Number(floorQ(x));
+  return Math.max(k, 2 * n + Math.ceil(k / 3));
+}
+/* A program for x with as few gates as the search can find.
+   Returns {prog, lower, exact}: sigma(x) lies between lower and prog.length, and exact means they are equal.
+   The search is complete: it tries bounds B = lower, lower+1, ...; with the largest value still needed, z, it
+   tries every split of z into two fusible numbers.  Everything already produced is larger than z, so the rest of
+   the cost depends only on the set of values still needed. */
+function fewest(x, b, opts) {
+  b = b || makeBudget(); opts = opts || {};
+  if (x.n === 0n) return { prog: [], lower: 0, exact: true };
+  let best = null, firstErr = null;
+  let lower = sigmaLower(x);
+  for (const mode of ['short', 'meek']) {            /* starting points; they get a small budget of their own */
+    const sb = makeBudget({ maxBits: b.maxBits, maxInt: b.maxInt, maxRecords: 2e6, maxMs: Math.min(700, b.maxMs / 4) });
+    try { const p = collapse(x, mode, sb, 5000); if (!best || p.length < best.length) best = p; }
+    catch (e) { if (!(e instanceof LimitError)) throw e; firstErr = firstErr || e; }
+    if (best && best.length <= lower) return { prog: best, lower: best.length, exact: true };
+  }
+  if (!best) throw firstErr;
+  /* Splits z = a ~ c (a <= c) whose parts can still be made with R more gates: a value made with R gates lies on
+     the grid 2^-R and is at most R/2, because a gate adds at most one binary place and raises the largest value
+     by at most 1/2. */
+  const splitCache = new Map();
+  const splitsOf = (z, R) => {
+    const ck = key(z) + '|' + R; let out = splitCache.get(ck); if (out) return out;
+    out = []; splitCache.set(ck, out);
+    const s = sub(mul(z, Q(2)), ONE);
+    if (!onGrid(s, R)) return out;
+    if (cmp(z, ONE) < 0) { if (onGrid(s, R)) out.push([ZEROQ, s]); return out; }
+    const step = pow2(-R), half = div(s, Q(2)), cap2 = Q(BigInt(R), 2n);
+    let alpha = add(floorGrid(sub(z, ONE), R), step);
+    const lo = ceilGrid(sub(s, cap2), R);
+    if (cmp(lo, alpha) > 0) alpha = lo;
+    for (;;) {
+      charge(b);
+      if (cmp(alpha, half) > 0) break;
+      const a = weakDyadic(alpha, b);
+      if (cmp(a, half) > 0) break;
+      if (!onGrid(a, R)) { alpha = ceilGrid(a, R); continue; }
+      const bs = sub(s, a), bf = floorFus(bs, b);
+      if (eq(bf, bs)) { out.push([a, bs]); alpha = add(a, step); }
+      else alpha = ceilGrid(sub(s, bf), R);
+    }
+    return out;
+  };
+  let memo, B, chosen;
+  /* S: the values still needed, nonzero, largest first; g: gates already used */
+  function dfs(S, g) {
+    if (!S.length) return true;
+    charge(b);
+    const z = S[0];
+    if (g + Math.max(S.length, sigmaLower(z)) > B) return false;
+    const sk = S.map(key).join(' '), seen = memo.get(sk);
+    if (seen !== undefined && seen <= g) return false;
+    const rest = S.slice(1), have = new Set(rest.map(key));
+    const cands = splitsOf(z, B - g - 1).map(p => {
+      const add = [];
+      if (p[0].n !== 0n && !have.has(key(p[0]))) add.push(p[0]);
+      if (p[1].n !== 0n && !have.has(key(p[1])) && !eq(p[0], p[1])) add.push(p[1]);
+      return { p, add };
+    }).sort((u, w) => u.add.length - w.add.length);
+    for (const c of cands) {
+      if (g + 1 + rest.length + c.add.length > B) break;
+      const S2 = c.add.length ? rest.concat(c.add).sort((u, w) => cmp(w, u)) : rest;
+      chosen.push({ v: z, a: c.p[0], b: c.p[1] });
+      if (dfs(S2, g + 1)) return true;
+      chosen.pop();
+    }
+    if (memo.size < 400000) memo.set(sk, g);
+    return false;
+  }
+  try {
+    for (B = lower; B < best.length; B++) {
+      memo = new Map(); chosen = [];
+      if (opts.onProgress) opts.onProgress(B);
+      if (dfs([x], 0)) { best = chosen.slice().sort((p, q) => cmp(p.v, q.v)); break; }
+      lower = B + 1;
+    }
+  } catch (e) {
+    if (!(e instanceof LimitError)) throw e;
+    return { prog: best, lower, exact: false, stopped: e.kind };
+  }
+  return { prog: best, lower: best.length, exact: true };
+}
+
 /* ---------- trace of Definition 3.1, for the visualization ---------- */
 /* Reads the deficit N+1-r bit by bit.  bitsOf: array of positions (1-based) of the set bits to read.
    Returns rows {pos, state, limit, move, next, scale} and the outcome. */
@@ -453,7 +569,7 @@ function parse(src, maxBits) {
 const api = { Q, add, sub, mul, div, cmp, eq, key, floorQ, bitLen, isPow2, isDyadic, expo, pow2, fuse, legal,
   floorGrid, ceilGrid, ceilLog2, LimitError, makeBudget, DEFAULTS, weakDyadic, isFusible, ceiling, weakSucc, strictSucc,
   lastWeight, isLimit, floorWithGap, maxHeight, minHeight, meekSplit, shortSplit, trace, deficitBits, parse,
-  isqrt, floorFus, allSplits, TreeSpace,
+  isqrt, floorFus, allSplits, TreeSpace, collapse, sigmaLower, fewest,
   ZEROQ, ONE, HALF };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Fus = api;
 })(typeof self !== 'undefined' ? self : this);
