@@ -229,6 +229,10 @@ ul.notes li { margin:0 0 8px; font-size:15px; max-width:75ch; }
 .linkbtn:hover, .linkbtn:focus-visible { color:var(--accent); }
 .tile.static, .tile.static:hover { cursor:default; border-color:var(--line); background:var(--paper-card); }
 .tile .d a { color:var(--accent-deep); }
+.share { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin:4px 0 10px; font-size:13.5px; }
+.share a { color:var(--ink-faint); font-family:var(--mono); font-size:12px; overflow-wrap:anywhere; }
+.share a:hover { color:var(--accent-deep); }
+.share .am-btn { padding:5px 9px; }
 .nform { display:grid; gap:6px; max-width:900px; margin-top:14px; }
 .nform .am-label { margin-top:10px; }
 .nform .btns { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
@@ -593,6 +597,8 @@ function madeHTML(c) {
   return '<details class="made"><summary>How this page was made, and who wrote what</summary><ol>' + steps.map(x => '<li>' + x + '</li>').join('') + '</ol></details>' +
     '<div class="who"><span><b>Lean code:</b> the repository\'s authors</span><span><b>Plain English:</b> Claude</span><span><b>Checks:</b> ' + (ran ? 'run by Claude here' + (rep ? ', plus published results' : '') : 'published by others') + '</span></div>';
 }
+// A report's own address on affinemess.com: the site opens the applet with #<id> (deep link #applets/<slug>/<id>).
+const shareUrl = k => 'https://affinemess.com/#applets/lean-proof-reader/' + k;
 function render() {
   const c = CASES[cur];
   const sizes = (c.sizes || []).filter(s => s[1] > 0), mx = Math.max(1, ...sizes.map(s => s[1]));
@@ -601,6 +607,7 @@ function render() {
     '<div class="kicker">' + esc(c.kicker) + '</div>' +
     '<h1>' + esc(c.title) + '</h1>' +
     '<p class="sub">' + prose(c.sub) + '</p>' +
+    (cur !== 'narrated' ? '<div class="share"><button class="am-btn" id="copylink">Copy link</button><a href="' + shareUrl(cur) + '" target="_blank" rel="noopener">' + esc(shareUrl(cur).replace('https://', '')) + '</a></div>' : '') +
     '<p class="plain">' + prose(c.plain) + ' ' + tag('gloss') + '</p>' +
     '<div class="precise">' + prose(c.precise) + '</div>' +
     '<div class="tiles">' + c.tiles.map(t =>
@@ -644,6 +651,10 @@ function render() {
     const done = ok => { cb.textContent = ok ? 'Copied' : 'Select and copy'; setTimeout(() => cb.textContent = 'Copy', 1800); };
     try { navigator.clipboard.writeText(t).then(() => done(true), () => { selectCmd(); done(false); }); } catch (_) { selectCmd(); done(false); }
   };
+  const cl = document.getElementById('copylink');
+  if (cl) cl.onclick = () => { const u = shareUrl(cur), ok = () => { cl.textContent = 'Copied'; setTimeout(() => cl.textContent = 'Copy link', 1800); },
+    no = () => { const a = cl.nextElementSibling, r = document.createRange(); r.selectNodeContents(a); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); };
+    try { navigator.clipboard.writeText(u).then(ok, no); } catch (_) { no(); } };
   sheet.querySelectorAll('.tile').forEach(b => b.onclick = () => document.getElementById(b.dataset.to).scrollIntoView({ behavior: 'smooth', block: 'start' }));
   sheet.querySelectorAll('.linkbtn[data-open]').forEach(b => b.onclick = () => pick(b.dataset.open));
   const dw = document.getElementById('draftwalk');
