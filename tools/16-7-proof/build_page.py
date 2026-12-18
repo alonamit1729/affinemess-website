@@ -505,5 +505,7 @@ if __name__ == "__main__":
         sys.exit(f"no notebook at {SRC}: clone alonamit1729/planar-distance-sets next to affinemess-website")
     nb = json.loads((SRC / "two-shapes.ipynb").read_text(encoding="utf-8"))
     body, sections = render_notebook(nb)
-    write_if_changed(ROOT / f"{SLUG}.html", page(body, sections))
+    sys.path.insert(0, str(ROOT / "tools" / "license"))
+    from stamp import stamp  # the page's license notice (tools/license/stamp.py)
+    write_if_changed(ROOT / f"{SLUG}.html", stamp(page(body, sections)))
     write_if_changed(HERE / f"{BUNDLE}.zip", bundle())

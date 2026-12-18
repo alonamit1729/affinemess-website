@@ -1,0 +1,17 @@
+name: license notice
+
+# Fails (red X on the commit, and an email to the repo owner) when an applet or lesson page lacks its license notice
+# or carries an old version of it. Fix: python3 tools/license/stamp.py (lessons: rebuild in affinemess-lessons).
+on:
+  push:
+    paths: ['*.html', 'teaching/**', 'tools/**', '.github/workflows/license-check.yml']
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 tools/license/stamp.py --check

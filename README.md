@@ -10,3 +10,8 @@ apps.affinemess.com.
 - `papers/` — papers hosted on the site
 
 See `CLAUDE.md` for how changes are made.
+
+## License
+
+Applet and lesson content: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Code: [MIT](LICENSE).
+Papers, Quora answers and third-party material are not covered. Details: [LICENSE-CONTENT.md](LICENSE-CONTENT.md).

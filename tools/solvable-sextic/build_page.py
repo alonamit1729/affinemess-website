@@ -497,5 +497,8 @@ def write_if_changed(path, text):
 
 
 if __name__ == '__main__':
-    for path, text in ((ROOT / f'{SLUG}.html', build_html()), (HERE / f'{SLUG}.ipynb', build_ipynb())):
+    import sys
+    sys.path.insert(0, str(ROOT / 'tools' / 'license'))
+    from stamp import stamp  # the page's license notice (tools/license/stamp.py)
+    for path, text in ((ROOT / f'{SLUG}.html', stamp(build_html())), (HERE / f'{SLUG}.ipynb', build_ipynb())):
         print(('wrote ' if write_if_changed(path, text) else 'unchanged ') + str(path.relative_to(ROOT)))

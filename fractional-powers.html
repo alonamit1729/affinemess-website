@@ -1,4 +1,12 @@
 <!DOCTYPE html>
+<!-- am-license v1
+  © 2026 Alon Amit · affine·mess · https://affinemess.com
+  Text, figures and mathematical content: Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+  (CC BY-NC-SA 4.0), https://creativecommons.org/licenses/by-nc-sa/4.0/
+  Code (HTML, CSS, JavaScript): MIT License, https://github.com/alonamit1729/affinemess-website/blob/main/LICENSE
+  Libraries loaded by this page keep their own licenses.
+  Credit as: Alon Amit, affinemess.com
+am-license v1 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -299,6 +307,10 @@ input[type=range] { accent-color:var(--accent); }
     <p>For $\tfrac{3}{2}$, $e$ or $\pi$, nobody can prove anything of the kind. It is not even known whether the fractional parts of $\left(\tfrac{3}{2}\right)^n$ are dense in $[0, 1]$. The picture looks perfectly random; the theorem is wide open.</p>
     <h3>Under the hood</h3>
     <p>Rational bases, and radicals of rationals such as $\sqrt[3]{3}$ or $\sqrt[3]{2}\cdot\sqrt[3]{4}$, are handled exactly: an integer power is recognised as one (fractional part $0$), and a rational base gets its exact fractional part. Other algebraic numbers, built from rationals and $\varphi$ with the four operations, roots, and the cosine, sine or tangent of a rational multiple of $\pi$, go to the site's exact algebraic-number engine, which finds the minimal polynomial $f$ of $x$ (with resultants and factoring over $\mathbb{Q}$) and an interval that singles out the root. Then $x^n$ is an integer exactly when $T^n \bmod f$ is a constant integer, and never, for $n \ge 1$, when $f$ isn't monic. So $(\sqrt{2}+\sqrt{8})^2 = 18$ shows as an exact $0$ and $\sqrt[3]{2+\sqrt{5}}+\sqrt[3]{2-\sqrt{5}}$ is recognised as $1$. This stops at degree 64 or after 2 seconds. Everything else is computed with decimal.js in ball arithmetic, where every number carries a bound on its error, and the precision is doubled until each power lies certainly between two integers. A power that can't be separated from an integer within the time limit is shown as a hollow dot marked unresolved; its tooltip says when it is proved not to be an integer. Plot positions are rounded for display; the tooltip says which values are exact. Plot by Plotly, math by KaTeX.</p>
+<!-- am-license-about v1 BEGIN -->
+<h3>License</h3>
+<p>&copy; 2026 Alon Amit. The text, figures and mathematics here are licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>: you may share and adapt them for non-commercial purposes, crediting <em>Alon Amit, affinemess.com</em>, and share your version under the same license. The code is under the <a href="https://github.com/alonamit1729/affinemess-website/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>. Libraries the page loads keep their own licenses.</p>
+<!-- am-license-about v1 END -->
   </aside>
 </div>
 </div>
