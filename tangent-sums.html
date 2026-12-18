@@ -107,6 +107,8 @@ input[type=range] { accent-color:var(--accent); }
 #readout { font-family:var(--serif); font-size:14.5px; color:var(--ink); padding:3px 9px; }
 #readout .item { display:inline-block; white-space:nowrap; margin-right:16px; }
 #readout .item:last-child { margin-right:0; }
+#readout .item.cf .katex, #readout .item.cf { color:var(--curve); }
+#readout .item.ct .katex, #readout .item.ct { color:var(--accent-deep); }
 #readout .katex { font-size:1.02em; }
 .am-about .katex { font-size:1.06em; }
 .am-about .tex-block { display:block; margin:6px 0 14px; overflow-x:auto; overflow-y:hidden; }
@@ -165,10 +167,21 @@ html.am-embed #plot { pointer-events:none; }
       <button class="am-btn" id="zout" title="Zoom out (−)">Out</button>
       <button class="am-btn" id="full" title="Show 1 to 10^8">All</button>
     </span>
-    <button class="am-btn" id="ext" title="Compute f up to 10^10 (about 45 MB of memory; a few minutes on a laptop)">Extend to 10<sup>10</sup></button>
+    <button class="am-btn" id="ext" title="Compute f up to 10^10 (about 65 MB of memory; a few minutes on a laptop)">Extend to 10<sup>10</sup></button>
     <select class="am-input" id="jump" aria-label="Jump to a landmark">
       <option value="">Jump to…</option>
     </select>
+    <span class="am-seg" role="group" aria-label="Show">
+      <button class="am-btn" id="mSum" title="The partial sums f(N)">Sums</button>
+      <button class="am-btn" id="mTan" title="The terms tan n themselves">tan n</button>
+      <button class="am-btn" id="mBoth" title="Both: f(N) on the left axis, tan n on the right">Both</button>
+    </span>
+    <span class="yctl" id="tscale"><span class="am-label">tan scale</span>
+      <span class="am-seg" role="group" aria-label="Scale for tan n">
+        <button class="am-btn" id="yLin" title="Linear scale for tan n">Lin</button>
+        <button class="am-btn" id="yLog" title="Signed logarithmic scale for tan n">Log</button>
+      </span>
+    </span>
     <span class="am-spacer"></span>
     <button class="am-btn" data-am-about aria-expanded="false" aria-controls="am-about">About</button>
   </header>
@@ -181,6 +194,7 @@ html.am-embed #plot { pointer-events:none; }
       <button class="am-btn am-close">Close</button>
       <h2>The partial sums of tan&nbsp;<i>n</i></h2>
       <p>The graph of <span class="tex" data-tex="f(N)=\tan 1+\tan 2+\cdots+\tan N">f(N) = tan 1 + tan 2 + ⋯ + tan N</span> for <span class="tex" data-tex="1\le N\le 10^8">1 ≤ N ≤ 10^8</span>, or up to <span class="tex" data-tex="10^{10}">10^10</span> after <em>Extend to 10<sup>10</sup></em> (asking for any range past <span class="tex" data-tex="10^8">10^8</span> extends automatically). Drag to pan; scroll or pinch to zoom; double-click to zoom in (shift-double-click to zoom out); shift-drag across a stretch of <span class="tex" data-tex="N">N</span> to zoom into it. You can also type the range: entries like <code>1e6</code>, <code>10^7</code> or <code>2,500,000</code> work. The vertical scale always refits to what is on screen.</p>
+      <p><em>Sums</em>, <em>tan n</em> and <em>Both</em> choose what is drawn: the partial sums, the terms <span class="tex" data-tex="\tan n">tan n</span> themselves, or the two together, with <span class="tex" data-tex="f">f</span> on the left axis and <span class="tex" data-tex="\tan n">tan n</span> on the right. When many terms share a pixel column, the column shows their smallest and largest value. Since <span class="tex" data-tex="f(n)-f(n-1)=\tan n">f(n) − f(n−1) = tan n</span>, every cliff of <span class="tex" data-tex="f">f</span> sits under a spike of <span class="tex" data-tex="\tan n">tan n</span> of the same height. A few huge terms make the rest look flat on a linear scale; <em>Log</em> switches the scale for <span class="tex" data-tex="\tan n">tan n</span> to <span class="tex" data-tex="\operatorname{sign}(y)\log_{10}(1+|y|)">sign(y) log₁₀(1+|y|)</span>, which shows every term with its sign.</p>
 
       <h3>A first heuristic</h3>
       <p>Since <span class="tex" data-tex="\pi">π</span> is irrational, <span class="tex" data-tex="n \bmod \pi">n mod π</span> is equidistributed, so the values <span class="tex" data-tex="\tan n">tan n</span> are distributed like the tangent of a uniformly random angle: a standard <em>Cauchy</em> distribution. A sum of <span class="tex" data-tex="N">N</span> independent Cauchy variables is again Cauchy, scaled by <span class="tex" data-tex="N">N</span>: no averaging out, no <span class="tex" data-tex="\sqrt N">√N</span>. Stretch the horizontal axis by <span class="tex" data-tex="\lambda">λ</span> and the typical vertical size grows by <span class="tex" data-tex="\lambda">λ</span> as well, which is why an auto-scaled window looks alike at every scale. The terms are not independent, though, and the precise picture (below) comes from their correlations.</p>
@@ -210,7 +224,7 @@ html.am-embed #plot { pointer-events:none; }
       <span class="tex tex-block" data-tex="\sum_{j=0}^{q-1}\tan\Bigl(x+\frac{j\pi}{q}\Bigr)=q\tan qx .">Σ_{j&lt;q} tan(x + jπ/q) = q tan qx.</span>
       <p>Take <span class="tex" data-tex="q=355">q = 355</span> and <span class="tex" data-tex="\varepsilon=355-113\pi\approx 3.0144\cdot10^{-5}">ε = 355 − 113π ≈ 3.0144·10^−5</span>. Over any 355 consecutive integers, <span class="tex" data-tex="n/\pi">n/π</span> runs through the residues <span class="tex" data-tex="j/355">j/355</span> up to a slow drift, so every block of 355 terms sums to</p>
       <span class="tex tex-block" data-tex="f(m+355)-f(m)\approx 355\,\tan\bigl(\varepsilon\,(m+178)\bigr),">f(m+355) − f(m) ≈ 355 tan(ε(m+178)),</span>
-      <p>with relative error about <span class="tex" data-tex="1/292">1/292</span> (292 is the partial quotient of <span class="tex" data-tex="\pi">π</span> that follows 355/113). On scales beyond 355, then, <span class="tex" data-tex="f">f</span> is a Riemann sum of a tangent with a tiny step. Summing it, and treating the terms next to each pole separately with <span class="tex" data-tex="\sum_{n\in\mathbb Z}\frac{1}{n+\theta}=\pi\cot\pi\theta">Σ 1/(n+θ) = π cot πθ</span>, gives</p>
+      <p>as long as no term of the block lies near a pole of the tangent. Freezing the drift moves each angle by at most <span class="tex" data-tex="177\varepsilon/355\approx 0.000015">177ε/355 ≈ 0.000015</span> radians. That sounds tiny, but at the cliff <span class="tex" data-tex="n=52{,}174">n = 52,174</span>, whose angle is only <span class="tex" data-tex="5.5\cdot10^{-6}">5.5·10^−6</span> from the pole, it puts the angle on the wrong side: the block sums to about <span class="tex" data-tex="-181{,}570">−181,570</span>, while the formula can give anything from <span class="tex" data-tex="-48{,}000">−48,000</span> to <span class="tex" data-tex="+378{,}000">+378,000</span> depending on where the block starts. That is why the terms next to each pole are handled separately below. On scales beyond 355, then, <span class="tex" data-tex="f">f</span> is a Riemann sum of a tangent with a tiny step. Summing it, and treating the terms next to each pole separately with <span class="tex" data-tex="\sum_{n\in\mathbb Z}\frac{1}{n+\theta}=\pi\cot\pi\theta">Σ 1/(n+θ) = π cot πθ</span>, gives</p>
       <span class="tex tex-block" data-tex="f(N)\approx C-\frac{1}{\varepsilon}\log\bigl|2\sin\varepsilon(N-N_0)\bigr| \;+\; \frac{\pi}{\varepsilon}\sum_{k:\,N_k&lt;N}\cot\pi(\theta_0+k\rho),">f(N) ≈ C − (1/ε) log|2 sin ε(N−N0)| + (π/ε) Σ_{N_k&lt;N} cot π(θ0 + kρ),</span>
       <p>where the poles are at <span class="tex" data-tex="N_k=N_0+k\pi/\varepsilon">N_k = N_0 + kπ/ε</span> with <span class="tex" data-tex="N_0\approx 52{,}109.1">N_0 ≈ 52,109.1</span> and period <span class="tex" data-tex="\pi/\varepsilon\approx 104{,}218.28">π/ε ≈ 104,218.28</span>, <span class="tex" data-tex="\theta_0\approx 0.8173">θ_0 ≈ 0.8173</span>, and <span class="tex" data-tex="\rho=G^5(1/\pi)=0.634591\ldots">ρ = G⁵(1/π) = 0.634591…</span> is the fifth iterate of the Gauss map <span class="tex" data-tex="G(x)=\{1/x\}">G(x) = {1/x}</span>. The logarithm draws the arcs that rise into each cusp; the cotangent term is the jump at each pole. Numerically the fit is very good: at all 959 poles below <span class="tex" data-tex="10^8">10^8</span> the jumps match <span class="tex" data-tex="\tfrac{\pi}{\varepsilon}\cot\pi\theta_k">(π/ε) cot πθ_k</span> to within 133 on average (a typical jump is about 485,000), the phases <span class="tex" data-tex="\theta_k">θ_k</span> advance by exactly <span class="tex" data-tex="\rho">ρ</span>, and what remains of <span class="tex" data-tex="f">f</span> is constant to within a standard deviation of 280.</p>
       <p>The jumps themselves form <span class="tex" data-tex="S_{\rho,\theta_0}">S_{ρ,θ0}</span>, a sum from the same family. So the graph on <span class="tex" data-tex="[1,10^8]">[1, 10^8]</span> is the graph of <span class="tex" data-tex="S_{\rho,\theta_0}">S_{ρ,θ0}</span> on <span class="tex" data-tex="[1,960]">[1, 960]</span>, magnified by <span class="tex" data-tex="\lambda=\pi/\varepsilon\approx10^5">λ = π/ε ≈ 10^5</span> in both directions, with logarithmic arcs attached. Zooming out by <span class="tex" data-tex="\lambda">λ</span> maps the family to itself and moves the rotation number along the Gauss map, <span class="tex" data-tex="1/\pi\mapsto G^5(1/\pi)">1/π ↦ G⁵(1/π)</span>: the partial quotients 3, 7, 15, 1, 292 have been used up, and the 292 went into the smooth arcs.</p>
@@ -233,7 +247,7 @@ html.am-embed #plot { pointer-events:none; }
       <p>If <span class="tex" data-tex="|n-(2m+1)\pi/2|=\delta">|n − (2m+1)π/2| = δ</span> then <span class="tex" data-tex="|\tan n|\approx1/\delta">|tan n| ≈ 1/δ</span>, so the question is how well <span class="tex" data-tex="\pi">π</span> can be approximated by rationals. The irrationality measure bound <span class="tex" data-tex="\mu(\pi)\le 7.103">μ(π) ≤ 7.103</span> (Zeilberger and Zudilin, 2020) gives <span class="tex" data-tex="|\tan n|&lt;n^{6.11}">|tan n| &lt; n^6.11</span> for all large <span class="tex" data-tex="n">n</span>. If, as expected, <span class="tex" data-tex="\mu(\pi)=2">μ(π) = 2</span>, then <span class="tex" data-tex="|\tan n|=O(n^{1+\epsilon})">|tan n| = O(n^(1+ε))</span>, consistent with the table above.</p>
 
       <h3>How it is computed</h3>
-      <p>Every term is computed once, in background threads, with compensated (Neumaier) summation in double precision; JavaScript's <code>Math.tan</code> reduces integer arguments modulo <span class="tex" data-tex="\pi">π</span> accurately. Up to <span class="tex" data-tex="10^8">10^8</span> the applet stores <span class="tex" data-tex="f">f</span> at every 256th <span class="tex" data-tex="N">N</span> together with the minimum and maximum of <span class="tex" data-tex="f">f</span> on each block (about 6&nbsp;MB); beyond <span class="tex" data-tex="10^8">10^8</span> it uses blocks of 4,096 (about 39&nbsp;MB up to <span class="tex" data-tex="10^{10}">10^10</span>), plus an overview level of 65,536. Windows up to 400,000 wide are recomputed term by term from the nearest checkpoint, so every plotted point is exact; wider windows are drawn from the block extremes, which still show every spike, and narrow windows past <span class="tex" data-tex="10^8">10^8</span> are refined by a background worker a moment after you stop. An independent extended-precision computation agrees to about 15 significant digits: <span class="tex" data-tex="f(10^8)=-55{,}500{,}322.5230\ldots">f(10^8) = −55,500,322.5230…</span>, <span class="tex" data-tex="f(10^9)=1{,}625{,}640{,}367.0370\ldots">f(10^9) = 1,625,640,367.0370…</span> and <span class="tex" data-tex="f(10^{10})\approx17{,}160{,}408{,}646.91">f(10^10) ≈ 17,160,408,646.91</span>. On a typical laptop <span class="tex" data-tex="10^8">10^8</span> takes a few seconds and <span class="tex" data-tex="10^{10}">10^10</span> a few minutes; anything already computed can be explored right away.</p>
+      <p>Every term is computed once, in background threads, with compensated (Neumaier) summation in double precision; JavaScript's <code>Math.tan</code> reduces integer arguments modulo <span class="tex" data-tex="\pi">π</span> accurately. Up to <span class="tex" data-tex="10^8">10^8</span> the applet stores <span class="tex" data-tex="f">f</span> at every 256th <span class="tex" data-tex="N">N</span> together with the minimum and maximum of <span class="tex" data-tex="f">f</span> on each block and of <span class="tex" data-tex="\tan n">tan n</span> (about 9&nbsp;MB); beyond <span class="tex" data-tex="10^8">10^8</span> it uses blocks of 4,096 (about 58&nbsp;MB up to <span class="tex" data-tex="10^{10}">10^10</span>), plus an overview level of 65,536. Windows up to 400,000 wide are recomputed term by term from the nearest checkpoint, so every plotted point is exact; wider windows are drawn from the block extremes, which still show every spike, and narrow windows past <span class="tex" data-tex="10^8">10^8</span> are refined by a background worker a moment after you stop. An independent extended-precision computation agrees to about 15 significant digits: <span class="tex" data-tex="f(10^8)=-55{,}500{,}322.5230\ldots">f(10^8) = −55,500,322.5230…</span>, <span class="tex" data-tex="f(10^9)=1{,}625{,}640{,}367.0370\ldots">f(10^9) = 1,625,640,367.0370…</span> and <span class="tex" data-tex="f(10^{10})\approx17{,}160{,}408{,}646.91">f(10^10) ≈ 17,160,408,646.91</span>. On a typical laptop <span class="tex" data-tex="10^8">10^8</span> takes a few seconds and <span class="tex" data-tex="10^{10}">10^10</span> a few minutes; anything already computed can be explored right away.</p>
       <p>Hover (or tap) to read off <span class="tex" data-tex="N">N</span>, <span class="tex" data-tex="f(N)">f(N)</span> and <span class="tex" data-tex="\tan N">tan N</span>. Keys: ← → pan, + − zoom. The URL keeps the current range, so a view can be shared.</p>
 
       <h3>Further reading</h3>
@@ -300,12 +314,13 @@ var MINW = 8;                // narrowest window
 var extended = false;
 
 // A layer stores f at block boundaries n0 + j*bs (st, Float64) and, per block, the min/max of
-// f(N) - st[j] over the block (Float32). Layers: F (256-blocks up to 1e8), C (4096-blocks from
+// f(N) - st[j] over the block (Float32), and the min/max of the terms tan n themselves (tmn/tmx). Layers: F (256-blocks up to 1e8), C (4096-blocks from
 // 1e8 to 1e10, allocated on extension), FP/CP (65536-blocks, an overview pyramid over F and C),
 // and T (a 256-block detail tile inside C, computed on demand).
 function mkLayer(n0, n1, bs) {
   var nb = Math.ceil((n1 - n0) / bs);
-  return { n0: n0, n1: n1, bs: bs, nb: nb, st: new Float64Array(nb + 1), mn: new Float32Array(nb), mx: new Float32Array(nb), ready: 0 };
+  return { n0: n0, n1: n1, bs: bs, nb: nb, st: new Float64Array(nb + 1), mn: new Float32Array(nb), mx: new Float32Array(nb),
+    tmn: new Float32Array(nb), tmx: new Float32Array(nb), ready: 0 };
 }
 var F = mkLayer(0, N_DEFAULT, 256), FP = mkLayer(0, N_DEFAULT, 65536), C = null, CP = null, T = null;
 var frontierN = 0;           // f(N) known for N <= frontierN
@@ -315,10 +330,11 @@ var frontierN = 0;           // f(N) known for N <= frontierN
 function computeSeg(n0, n1, bs) {
   var nb = Math.ceil((n1 - n0) / bs);
   var st = new Float64Array(nb), mn = new Float32Array(nb), mx = new Float32Array(nb);
+  var tmn = new Float32Array(nb), tmx = new Float32Array(nb);
   var s = 0, c = 0, k = n0;
   for (var j = 0; j < nb; j++) {
     st[j] = s + c;
-    var loc = 0, lo = Infinity, hi = -Infinity, e = Math.min(n1, k + bs);
+    var loc = 0, lo = Infinity, hi = -Infinity, tl = Infinity, th = -Infinity, e = Math.min(n1, k + bs);
     while (k < e) {
       k++;
       var t = Math.tan(k);
@@ -328,10 +344,12 @@ function computeSeg(n0, n1, bs) {
       loc += t;                                         // within-block, same order as evalS
       if (loc < lo) lo = loc;
       if (loc > hi) hi = loc;
+      if (t < tl) tl = t;
+      if (t > th) th = t;
     }
-    mn[j] = lo; mx[j] = hi;
+    mn[j] = lo; mx[j] = hi; tmn[j] = tl; tmx[j] = th;
   }
-  return { st: st, mn: mn, mx: mx, total: s + c };
+  return { st: st, mn: mn, mx: mx, tmn: tmn, tmx: tmx, total: s + c };
 }
 
 var SEG1 = 800000, NSEG1 = N_DEFAULT / SEG1;                     // 125 units of 800,000 below 1e8
@@ -352,7 +370,7 @@ function onSeg(m) {
     var r = pending.get(nextSeg); pending.delete(nextSeg);
     var info = segInfo(nextSeg), L = info.L, g = (info.n0 - L.n0) / L.bs, nb = r.st.length;
     for (var j = 0; j < nb; j++) L.st[g + j] = segOff + r.st[j];
-    L.mn.set(r.mn, g); L.mx.set(r.mx, g);
+    L.mn.set(r.mn, g); L.mx.set(r.mx, g); L.tmn.set(r.tmn, g); L.tmx.set(r.tmx, g);
     segOff += r.total;
     L.st[g + nb] = segOff;
     L.ready = g + nb;
@@ -372,12 +390,13 @@ function updatePyramid(L, P) {
   while (P.ready < P.nb) {
     var g = P.ready, j0 = g * r, j1 = Math.min(L.nb, j0 + r);
     if (L.ready < j1) break;
-    var s0 = L.st[j0], lo = Infinity, hi = -Infinity;
+    var s0 = L.st[j0], lo = Infinity, hi = -Infinity, tl = Infinity, th = -Infinity;
     for (var j = j0; j < j1; j++) {
       var b = L.st[j], x = b + L.mn[j], y = b + L.mx[j];
       if (x < lo) lo = x; if (y > hi) hi = y;
+      if (L.tmn[j] < tl) tl = L.tmn[j]; if (L.tmx[j] > th) th = L.tmx[j];
     }
-    P.st[g] = s0; P.mn[g] = lo - s0; P.mx[g] = hi - s0; P.st[g + 1] = L.st[j1];
+    P.st[g] = s0; P.mn[g] = lo - s0; P.mx[g] = hi - s0; P.tmn[g] = tl; P.tmx[g] = th; P.st[g + 1] = L.st[j1];
     P.ready = g + 1;
   }
 }
@@ -386,7 +405,7 @@ function startCompute() {
   var nW = Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 4) - 1));
   var src = computeSeg.toString() +
     '\nself.onmessage=function(e){var d=e.data;var r=computeSeg(d.n0,d.n1,d.bs);' +
-    'self.postMessage({seg:d.seg,tile:d.tile,n0:d.n0,n1:d.n1,st:r.st,mn:r.mn,mx:r.mx,total:r.total},[r.st.buffer,r.mn.buffer,r.mx.buffer]);};';
+    'self.postMessage({seg:d.seg,tile:d.tile,n0:d.n0,n1:d.n1,st:r.st,mn:r.mn,mx:r.mx,tmn:r.tmn,tmx:r.tmx,total:r.total},[r.st.buffer,r.mn.buffer,r.mx.buffer,r.tmn.buffer,r.tmx.buffer]);};';
   try {
     workerURL = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
     for (var i = 0; i < nW; i++) {
@@ -457,7 +476,7 @@ function pumpTile() {
       tileWorker = new Worker(workerURL);
       tileWorker.onmessage = function (e) {
         var d = e.data, k = (d.n0 - N_DEFAULT) / 4096, base = C.st[k];
-        var L = { n0: d.n0, n1: d.n1, bs: 256, nb: d.st.length, st: new Float64Array(d.st.length + 1), mn: d.mn, mx: d.mx, ready: d.st.length };
+        var L = { n0: d.n0, n1: d.n1, bs: 256, nb: d.st.length, st: new Float64Array(d.st.length + 1), mn: d.mn, mx: d.mx, tmn: d.tmn, tmx: d.tmx, ready: d.st.length };
         for (var j = 0; j < L.nb; j++) L.st[j] = base + d.st[j];
         L.st[L.nb] = base + d.total;
         T = L; tileBusy = false; pumpTile(); schedule();
@@ -512,6 +531,8 @@ function evalS(N) {
 
 /* ------------------------------------------------------------------ view */
 var view = { a: 1, b: 10 };
+var mode = 'sum';             // 'sum': f(N); 'tan': the terms tan n; 'both': f on the left axis, tan n on the right
+var tanLog = false;           // signed logarithmic scale for tan n: sign(y) log10(1 + |y|)
 var cv = document.getElementById('plot'), ctx = cv.getContext('2d');
 var stage = document.getElementById('stage');
 var inA = document.getElementById('inA'), inB = document.getElementById('inB');
@@ -521,7 +542,7 @@ function cssv(n) { return css.getPropertyValue(n).trim(); }
 var COL = {
   paper: cssv('--paper'), card: cssv('--paper-card'), ink: cssv('--ink'), soft: cssv('--ink-soft'),
   faint: cssv('--ink-faint'), accent: cssv('--accent'), line: cssv('--line'), lineSoft: cssv('--line-soft'),
-  grid: cssv('--grid'), curve: cssv('--curve') || '#35598F'
+  grid: cssv('--grid'), curve: cssv('--curve') || '#35598F', deep: cssv('--accent-deep')
 };
 var MONO = "'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace";
 
@@ -595,10 +616,11 @@ function parseN(s) {
 /* ------------------------------------------------------------------ drawing */
 var bins = null, nbins = 0;
 function ensureBins(n) {
-  if (!bins || bins.cap < n) bins = { cap: n, mn: new Float64Array(n), mx: new Float64Array(n), fi: new Float64Array(n), la: new Float64Array(n), has: new Uint8Array(n) };
+  if (!bins || bins.cap < n) bins = { cap: n, mn: new Float64Array(n), mx: new Float64Array(n), fi: new Float64Array(n), la: new Float64Array(n),
+    tmn: new Float64Array(n), tmx: new Float64Array(n), has: new Uint8Array(n) };
   nbins = n; bins.has.fill(0, 0, n);
 }
-var pts = { n: new Float64Array(0), v: new Float64Array(0), len: 0 };
+var pts = { n: new Float64Array(0), v: new Float64Array(0), t: new Float64Array(0), len: 0 };
 
 var raf = 0;
 var actSrc = null;            // the control behind the latest change (for Record mode)
@@ -617,7 +639,7 @@ function collect(p, dpr) {
   var innerW = (p.w - 2 * PAD) * dpr;
   var nb = Math.max(1, Math.round(innerW));
   var count = nHi - nLo + 1;
-  var res = { mode: 'none', lo: Infinity, hi: -Infinity, avail: avail };
+  var res = { mode: 'none', lo: Infinity, hi: -Infinity, tlo: Infinity, thi: -Infinity, avail: avail };
   if (avail < nLo) return res;
 
   if (count <= DIRECT_MAX) {
@@ -625,12 +647,15 @@ function collect(p, dpr) {
     if (count <= (p.w - 2 * PAD) / 5) {
       // sparse: individual points
       var len = avail - nLo + 1;
-      if (pts.n.length < len) { pts.n = new Float64Array(len); pts.v = new Float64Array(len); }
+      if (pts.n.length < len) { pts.n = new Float64Array(len); pts.v = new Float64Array(len); pts.t = new Float64Array(len); }
       pts.len = len;
       for (var q = 0; q < len; q++) {
-        var k = nLo + q, v = V[k - off];
-        pts.n[q] = k; pts.v[q] = v;
-        if (k >= a - 1e-9 && k <= b + 1e-9) { if (v < res.lo) res.lo = v; if (v > res.hi) res.hi = v; }
+        var k = nLo + q, v = V[k - off], tk = Math.tan(k);
+        pts.n[q] = k; pts.v[q] = v; pts.t[q] = tk;
+        if (k >= a - 1e-9 && k <= b + 1e-9) {
+          if (v < res.lo) res.lo = v; if (v > res.hi) res.hi = v;
+          if (tk < res.tlo) res.tlo = tk; if (tk > res.thi) res.thi = tk;
+        }
       }
       res.mode = 'points';
       return res;
@@ -638,12 +663,16 @@ function collect(p, dpr) {
     // dense but exact: bin every N
     ensureBins(nb); binW = innerW / nb;
     var B = bins, sc = nb / R;
+    var wantT = mode !== 'sum';
     for (var kd = nLo; kd <= avail; kd++) {
-      var vd = V[kd - off];
+      var vd = V[kd - off], td = wantT ? Math.tan(kd) : 0;
       var bi = Math.floor((kd - a) * sc);
       if (bi < 0) bi = 0; else if (bi >= nb) bi = nb - 1;
-      if (!B.has[bi]) { B.has[bi] = 1; B.mn[bi] = B.mx[bi] = B.fi[bi] = vd; }
-      else { if (vd < B.mn[bi]) B.mn[bi] = vd; if (vd > B.mx[bi]) B.mx[bi] = vd; }
+      if (!B.has[bi]) { B.has[bi] = 1; B.mn[bi] = B.mx[bi] = B.fi[bi] = vd; B.tmn[bi] = B.tmx[bi] = td; }
+      else {
+        if (vd < B.mn[bi]) B.mn[bi] = vd; if (vd > B.mx[bi]) B.mx[bi] = vd;
+        if (td < B.tmn[bi]) B.tmn[bi] = td; if (td > B.tmx[bi]) B.tmx[bi] = td;
+      }
       B.la[bi] = vd;
     }
     res.mode = 'exact';
@@ -665,14 +694,17 @@ function collect(p, dpr) {
     ensureBins(nb); binW = innerW / nb;
     var Bb = bins, scb = nb / R;
     parts.forEach(function (P) {
-      var L = P.L, bs = L.bs, st = L.st, mn = L.mn, mx = L.mx, base = L.n0 + bs / 2 + 0.5 - a;
+      var L = P.L, bs = L.bs, st = L.st, mn = L.mn, mx = L.mx, tmn = L.tmn, tmx = L.tmx, base = L.n0 + bs / 2 + 0.5 - a;
       var jb0 = Math.max(0, Math.floor((P.lo - 1 - L.n0) / bs)), jb1 = Math.min(L.ready - 1, Math.floor((P.hi - 1 - L.n0) / bs));
       for (var jb = jb0; jb <= jb1; jb++) {
         var bib = Math.floor((jb * bs + base) * scb);
         if (bib < 0) bib = 0; else if (bib >= nb) bib = nb - 1;
         var s0 = st[jb], lo = s0 + mn[jb], hi = s0 + mx[jb];
-        if (!Bb.has[bib]) { Bb.has[bib] = 1; Bb.mn[bib] = lo; Bb.mx[bib] = hi; Bb.fi[bib] = s0; }
-        else { if (lo < Bb.mn[bib]) Bb.mn[bib] = lo; if (hi > Bb.mx[bib]) Bb.mx[bib] = hi; }
+        if (!Bb.has[bib]) { Bb.has[bib] = 1; Bb.mn[bib] = lo; Bb.mx[bib] = hi; Bb.fi[bib] = s0; Bb.tmn[bib] = tmn[jb]; Bb.tmx[bib] = tmx[jb]; }
+        else {
+          if (lo < Bb.mn[bib]) Bb.mn[bib] = lo; if (hi > Bb.mx[bib]) Bb.mx[bib] = hi;
+          if (tmn[jb] < Bb.tmn[bib]) Bb.tmn[bib] = tmn[jb]; if (tmx[jb] > Bb.tmx[bib]) Bb.tmx[bib] = tmx[jb];
+        }
         Bb.la[bib] = st[jb + 1];
       }
     });
@@ -683,17 +715,53 @@ function collect(p, dpr) {
   for (var t = 0; t < nbins; t++) if (Bx.has[t]) {
     if (Bx.mn[t] < res.lo) res.lo = Bx.mn[t];
     if (Bx.mx[t] > res.hi) res.hi = Bx.mx[t];
+    if (Bx.tmn[t] < res.tlo) res.tlo = Bx.tmn[t];
+    if (Bx.tmx[t] > res.thi) res.thi = Bx.tmx[t];
   }
   return res;
 }
 
 // one "label = value" item of the hover readout, typeset with KaTeX when it is available
-function texItem(label, value, fallback) {
+function texItem(label, value, fallback, cls) {
+  var open = '<span class="item' + (cls ? ' ' + cls : '') + '">';
   if (window.katex) {
     var num = value.replace(/−/g, '-').replace(/,/g, '{,}');
-    try { return '<span class="item">' + katex.renderToString(label + ' = ' + num, { throwOnError: false }) + '</span>'; } catch (_) {}
+    try { return open + katex.renderToString(label + ' = ' + num, { throwOnError: false }) + '</span>'; } catch (_) {}
   }
-  return '<span class="item">' + fallback + ' = ' + value + '</span>';
+  return open + fallback + ' = ' + value + '</span>';
+}
+
+// signed logarithmic scale: sign(y) log10(1 + |y|)
+function symlog(v) { return v < 0 ? -Math.log10(1 - v) : Math.log10(1 + v); }
+function ident(v) { return v; }
+// A vertical axis for the values in [lo, hi] on a plot h px tall: its range in scale units (after T),
+// padded by 6%, and its ticks {u: position in scale units, s: label}.
+function makeAxis(lo, hi, log, h) {
+  if (!(hi >= lo)) { lo = -1; hi = 1; }
+  var T = log ? symlog : ident;
+  lo = T(lo); hi = T(hi);
+  var span = hi - lo;
+  if (span < 1e-9 * Math.max(1, Math.abs(hi))) { span = Math.max(log ? 0.5 : 1e-6, Math.abs(hi) * 1e-6); lo -= span / 2; hi += span / 2; }
+  var pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  var tk = [], maxT = Math.max(2, Math.floor(h / 46));
+  if (!log) {
+    var ys = niceStep((hi - lo) / maxT), yd = decFor(ys);
+    ticks(lo, hi, ys).forEach(function (t) { tk.push({ u: t, s: fmt(t, yd) }); });
+  } else {
+    var kmax = Math.ceil(Math.max(Math.abs(lo), Math.abs(hi))) + 1;
+    for (var stride = 1; stride <= 20; stride++) {
+      tk = [];
+      for (var k = -kmax; k <= kmax; k++) {
+        var c = k === 0 ? 0 : (k < 0 ? -1 : 1) * Math.pow(10, Math.abs(k) - 1);
+        if (k !== 0 && (Math.abs(k) - 1) % stride) continue;
+        var u = T(c);
+        if (Math.abs(c) === 1 && T(1) < (hi - lo) * 16 / h) continue;   // ±1 would crowd the 0 label
+        if (u >= lo && u <= hi) tk.push({ u: u, s: fmt(c, 0) });
+      }
+      if (tk.length <= maxT + 1) break;
+    }
+  }
+  return { lo: lo, hi: hi, T: T, log: log, ticks: tk };
 }
 
 function draw() {
@@ -702,30 +770,29 @@ function draw() {
   if (W < 2 || H < 2) return;
   var Wd = Math.round(W * dpr), Hd = Math.round(H * dpr);
   if (cv.width !== Wd || cv.height !== Hd) { cv.width = Wd; cv.height = Hd; }
+  var showF = mode !== 'tan', showT = mode !== 'sum';
   var p = plotRect();
-  var res = collect(p, dpr);
+  var res = collect(p, dpr), axL, axR;
+  function axes() {
+    axL = showF ? makeAxis(res.lo, res.hi, false, p.h) : makeAxis(res.tlo, res.thi, tanLog, p.h);
+    axR = mode === 'both' ? makeAxis(res.tlo, res.thi, tanLog, p.h) : null;
+  }
+  axes();
 
-  // y range
-  var lo = res.lo, hi = res.hi;
-  if (!(hi >= lo)) { lo = -1; hi = 1; }
-  var span = hi - lo;
-  if (span < 1e-9 * Math.max(1, Math.abs(hi))) { span = Math.max(1e-6, Math.abs(hi) * 1e-6); lo -= span / 2; hi += span / 2; }
-  var pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
-
-  // y ticks and adaptive left margin
+  // adaptive margins: left for the main axis, right for the tan axis in 'both'
   var fontPx = 11;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.font = fontPx + 'px ' + MONO;
-  var ys = niceStep((hi - lo) / Math.max(2, Math.floor(p.h / 46)));
-  var yt = ticks(lo, hi, ys), yd = decFor(ys);
-  var yl = yt.map(function (t) { return fmt(t, yd); });
-  var maxw = 0; yl.forEach(function (s) { maxw = Math.max(maxw, ctx.measureText(s).width); });
-  var want = Math.ceil(maxw) + 16;
-  if (Math.abs(want - M.l) > 1) { M.l = Math.max(40, want); p = plotRect(); res = collect(p, dpr); }
+  function labelW(ax) { var m = 0; ax.ticks.forEach(function (t) { m = Math.max(m, ctx.measureText(t.s).width); }); return Math.ceil(m) + 16; }
+  var wantL = Math.max(40, labelW(axL)), wantR = axR ? Math.max(40, labelW(axR)) : 14;
+  if (Math.abs(wantL - M.l) > 1 || Math.abs(wantR - M.r) > 1) { M.l = wantL; M.r = wantR; p = plotRect(); res = collect(p, dpr); axes(); }
 
   var X0 = p.x + PAD, XW = p.w - 2 * PAD;
   function X(n) { return X0 + (n - view.a) / (view.b - view.a) * XW; }
-  function Y(v) { return p.y + (hi - v) / (hi - lo) * p.h; }
+  function Ya(ax, v) { return p.y + (ax.hi - ax.T(v)) / (ax.hi - ax.lo) * p.h; }
+  var axF = showF ? axL : null, axT = mode === 'tan' ? axL : axR;
+  var lo = axF ? axF.lo : NaN, hi = axF ? axF.hi : NaN;
+  function Y(v) { return Ya(axF, v); }
 
   // background
   ctx.clearRect(0, 0, W, H);
@@ -739,24 +806,43 @@ function draw() {
   var xs = Math.max(1, niceStepUp(R / Math.max(1, Math.floor(XW / lw))));
   if (xs < 1) xs = 1;
   var xt = ticks(view.a, view.b, xs);
+  function uToY(ax, u) { return p.y + (ax.hi - u) / (ax.hi - ax.lo) * p.h; }
 
   // grid
   ctx.lineWidth = 1;
   ctx.strokeStyle = COL.lineSoft;
   ctx.beginPath();
-  yt.forEach(function (t) { var y = Math.round(Y(t)) + 0.5; ctx.moveTo(p.x, y); ctx.lineTo(p.x + p.w, y); });
+  axL.ticks.forEach(function (t) { var y = Math.round(uToY(axL, t.u)) + 0.5; ctx.moveTo(p.x, y); ctx.lineTo(p.x + p.w, y); });
   xt.forEach(function (t) { var x = Math.round(X(t)) + 0.5; ctx.moveTo(x, p.y); ctx.lineTo(x, p.y + p.h); });
   ctx.stroke();
-  if (lo < 0 && hi > 0) {
+  if (axL.lo < 0 && axL.hi > 0) {
     ctx.strokeStyle = COL.line; ctx.setLineDash([4, 4]);
-    ctx.beginPath(); var y0 = Math.round(Y(0)) + 0.5; ctx.moveTo(p.x, y0); ctx.lineTo(p.x + p.w, y0); ctx.stroke();
+    ctx.beginPath(); var y0 = Math.round(uToY(axL, 0)) + 0.5; ctx.moveTo(p.x, y0); ctx.lineTo(p.x + p.w, y0); ctx.stroke();
     ctx.setLineDash([]);
+  }
+  if (axR && axR.lo < 0 && axR.hi > 0) {
+    ctx.strokeStyle = COL.accent; ctx.globalAlpha = 0.35; ctx.setLineDash([2, 5]);
+    ctx.beginPath(); var y0r = Math.round(uToY(axR, 0)) + 0.5; ctx.moveTo(p.x, y0r); ctx.lineTo(p.x + p.w, y0r); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
   }
 
   // labels
+  ctx.textBaseline = 'middle';
+  if (res.mode !== 'none') {
+    ctx.fillStyle = COL.faint; ctx.textAlign = 'right';
+    axL.ticks.forEach(function (t) { var y = uToY(axL, t.u); if (y > p.y + 4 && y < p.y + p.h - 4) ctx.fillText(t.s, p.x - 8, y); });
+    if (axR) {
+      ctx.fillStyle = COL.deep; ctx.textAlign = 'left';
+      ctx.strokeStyle = COL.accent; ctx.lineWidth = 1; ctx.beginPath();
+      axR.ticks.forEach(function (t) {
+        var y = uToY(axR, t.u); if (!(y > p.y + 4 && y < p.y + p.h - 4)) return;
+        ctx.fillText(t.s, p.x + p.w + 8, y);
+        var yy = Math.round(y) + 0.5; ctx.moveTo(p.x + p.w - 5, yy); ctx.lineTo(p.x + p.w, yy);
+      });
+      ctx.stroke();
+    }
+  }
   ctx.fillStyle = COL.faint;
-  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-  if (res.mode !== 'none') yt.forEach(function (t, i) { var y = Y(t); if (y > p.y + 4 && y < p.y + p.h - 4) ctx.fillText(yl[i], p.x - 8, y); });
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   var xd = decFor(xs);
   xt.forEach(function (t) {
@@ -768,37 +854,86 @@ function draw() {
   // frame
   ctx.strokeStyle = COL.line; ctx.strokeRect(p.x + 0.5, p.y + 0.5, p.w - 1, p.h - 1);
 
-  // curve (device pixels)
+  // curves (device pixels)
   ctx.save();
   ctx.beginPath(); ctx.rect(p.x + 1, p.y + 1, p.w - 2, p.h - 2); ctx.clip();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.strokeStyle = COL.curve; ctx.fillStyle = COL.curve;
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  var yScale = p.h * dpr / (hi - lo), yTop = p.y * dpr;
-  function Yd(v) { var y = yTop + (hi - v) * yScale; return y < -1e6 ? -1e6 : y > 1e6 ? 1e6 : y; }
-  if (res.mode === 'points') {
-    ctx.lineWidth = 1.3 * dpr;
-    ctx.beginPath();
-    for (var q = 0; q < pts.len; q++) { var px = X(pts.n[q]) * dpr, py = Yd(pts.v[q]); if (q) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
-    ctx.globalAlpha = 0.55; ctx.stroke(); ctx.globalAlpha = 1;
-    var rr = (pts.len < 120 ? 2.6 : 1.9) * dpr;
-    ctx.beginPath();
-    for (var q2 = 0; q2 < pts.len; q2++) { var qx = X(pts.n[q2]) * dpr, qy = Yd(pts.v[q2]); ctx.moveTo(qx + rr, qy); ctx.arc(qx, qy, rr, 0, 6.2832); }
-    ctx.fill();
-  } else if (res.mode === 'exact' || res.mode === 'blocks') {
-    var B = bins, first = true;
-    var xd0 = X0 * dpr;
-    ctx.lineWidth = Math.max(1, dpr * 0.9);
-    ctx.beginPath();
-    for (var t = 0; t < nbins; t++) if (B.has[t]) {
-      var xx = xd0 + (t + 0.5) * binW;
-      if (first) { ctx.moveTo(xx, Yd(B.fi[t])); first = false; } else ctx.lineTo(xx, Yd(B.fi[t]));
-      ctx.lineTo(xx, Yd(B.mn[t])); ctx.lineTo(xx, Yd(B.mx[t])); ctx.lineTo(xx, Yd(B.la[t]));
-    }
-    ctx.stroke();
+  function YdOf(ax) {
+    var sc = p.h * dpr / (ax.hi - ax.lo), top = p.y * dpr, T = ax.T;
+    return function (v) { var y = top + (ax.hi - T(v)) * sc; return y < -1e6 ? -1e6 : y > 1e6 ? 1e6 : y; };
   }
+  var B = bins, xd0 = X0 * dpr;
+  // the terms tan n: stems and dots when sparse, one vertical bar (min to max) per pixel column otherwise
+  function drawTan(ax, color, alpha) {
+    var Yd = YdOf(ax);
+    ctx.strokeStyle = color; ctx.fillStyle = color;
+    if (res.mode === 'points') {
+      var yz = Yd(0);
+      ctx.lineWidth = 1.2 * dpr; ctx.globalAlpha = 0.55 * alpha;
+      ctx.beginPath();
+      for (var q = 0; q < pts.len; q++) { var px = X(pts.n[q]) * dpr; ctx.moveTo(px, yz); ctx.lineTo(px, Yd(pts.t[q])); }
+      ctx.stroke(); ctx.globalAlpha = alpha;
+      var rr = (pts.len < 120 ? 2.6 : 1.9) * dpr;
+      ctx.beginPath();
+      for (var q2 = 0; q2 < pts.len; q2++) { var qx = X(pts.n[q2]) * dpr, qy = Yd(pts.t[q2]); ctx.moveTo(qx + rr, qy); ctx.arc(qx, qy, rr, 0, 6.2832); }
+      ctx.fill();
+    } else if (res.mode === 'exact' || res.mode === 'blocks') {
+      ctx.lineWidth = Math.max(1, dpr * 0.9); ctx.lineCap = 'butt'; ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      for (var t = 0; t < nbins; t++) if (B.has[t]) {
+        var xx = xd0 + (t + 0.5) * binW, y1 = Yd(B.tmx[t]), y2 = Yd(B.tmn[t]);
+        if (y2 - y1 < 1) { var ym = (y1 + y2) / 2; y1 = ym - 0.5; y2 = ym + 0.5; }
+        ctx.moveTo(xx, y1); ctx.lineTo(xx, y2);
+      }
+      ctx.stroke(); ctx.lineCap = 'round';
+    }
+    ctx.globalAlpha = 1;
+  }
+  function drawF(ax) {
+    var Yd = YdOf(ax);
+    ctx.strokeStyle = COL.curve; ctx.fillStyle = COL.curve;
+    if (res.mode === 'points') {
+      ctx.lineWidth = 1.3 * dpr;
+      ctx.beginPath();
+      for (var q = 0; q < pts.len; q++) { var px = X(pts.n[q]) * dpr, py = Yd(pts.v[q]); if (q) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
+      ctx.globalAlpha = 0.55; ctx.stroke(); ctx.globalAlpha = 1;
+      var rr = (pts.len < 120 ? 2.6 : 1.9) * dpr;
+      ctx.beginPath();
+      for (var q2 = 0; q2 < pts.len; q2++) { var qx = X(pts.n[q2]) * dpr, qy = Yd(pts.v[q2]); ctx.moveTo(qx + rr, qy); ctx.arc(qx, qy, rr, 0, 6.2832); }
+      ctx.fill();
+    } else if (res.mode === 'exact' || res.mode === 'blocks') {
+      var first = true;
+      ctx.lineWidth = Math.max(1, dpr * 0.9);
+      ctx.beginPath();
+      for (var t = 0; t < nbins; t++) if (B.has[t]) {
+        var xx = xd0 + (t + 0.5) * binW;
+        if (first) { ctx.moveTo(xx, Yd(B.fi[t])); first = false; } else ctx.lineTo(xx, Yd(B.fi[t]));
+        ctx.lineTo(xx, Yd(B.mn[t])); ctx.lineTo(xx, Yd(B.mx[t])); ctx.lineTo(xx, Yd(B.la[t]));
+      }
+      ctx.stroke();
+    }
+  }
+  if (mode === 'tan') drawTan(axT, COL.curve, 1);
+  else if (mode === 'both') { drawTan(axT, COL.accent, 0.8); drawF(axF); }
+  else drawF(axF);
   ctx.restore();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  // legend for 'both'
+  if (mode === 'both' && res.mode !== 'none') {
+    ctx.font = fontPx + 'px ' + MONO; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    var l1 = 'f(N), left', l2 = 'tan n, right' + (tanLog ? ' (log)' : '');
+    var w1 = ctx.measureText(l1).width, w2 = ctx.measureText(l2).width;
+    var lx = p.x + 16, ly = p.y + p.h - 18;      // bottom left: the readout is top left, the status bottom right
+    var oneRow = w1 + w2 + 72 < p.w * 0.5, lx2 = oneRow ? lx + 20 + w1 + 16 : lx, ly2 = ly, ly1 = oneRow ? ly : ly - 20;
+    ctx.fillStyle = 'rgba(251,246,232,.9)';
+    if (oneRow) ctx.fillRect(lx - 8, ly - 11, w1 + w2 + 72, 22); else ctx.fillRect(lx - 8, ly1 - 11, Math.max(w1, w2) + 36, 42);
+    ctx.strokeStyle = COL.curve; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(lx, ly1); ctx.lineTo(lx + 14, ly1); ctx.stroke();
+    ctx.fillStyle = COL.ink; ctx.fillText(l1, lx + 20, ly1);
+    ctx.strokeStyle = COL.accent; ctx.beginPath(); ctx.moveTo(lx2 + 7, ly2 - 6); ctx.lineTo(lx2 + 7, ly2 + 6); ctx.stroke();
+    ctx.fillStyle = COL.ink; ctx.fillText(l2, lx2 + 20, ly2);
+  }
 
   // not yet computed
   if (frontierN < view.b) {
@@ -830,24 +965,27 @@ function draw() {
   // hover marker and readout
   readout.style.left = (p.x + 8) + 'px'; readout.style.top = (p.y + 8) + 'px'; readout.style.maxWidth = (p.w - 16) + 'px';
   statusEl.style.top = 'auto'; statusEl.style.bottom = (H - p.y - p.h + 8) + 'px'; statusEl.style.right = (W - p.x - p.w + 8) + 'px';
-  G = { p: p, X0: X0, XW: XW, lo: lo, hi: hi, W: W, H: H, a: view.a, b: view.b, hov: null };
+  G = { p: p, X0: X0, XW: XW, lo: lo, hi: hi, W: W, H: H, a: view.a, b: view.b, hov: null, mode: mode,
+        tan: axT ? { lo: axT.lo, hi: axT.hi, log: axT.log } : null };
   if (hover && !box && (hover.n != null || (hover.x >= p.x && hover.x <= p.x + p.w))) {
     var N = Math.round(hover.n != null ? hover.n : xToN(hover.x));
     N = Math.max(Math.max(1, Math.ceil(view.a - 1e-9)), Math.min(Math.floor(view.b + 1e-9), N));
     if (N >= 1 && N <= frontierN) {
-      var v = evalS(N), hx = X(N), hy = Y(v);
-      G.hov = { N: N, v: v, x: hx, y: hy };
+      var v = evalS(N), tn = Math.tan(N), hx = X(N);
+      var hy = axF ? Y(v) : NaN, ht = axT ? Ya(axT, tn) : NaN;
+      G.hov = { N: N, v: v, x: hx, y: axF ? hy : ht, t: tn, yt: ht };
       ctx.strokeStyle = COL.accent; ctx.globalAlpha = 0.5; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(Math.round(hx) + .5, p.y); ctx.lineTo(Math.round(hx) + .5, p.y + p.h); ctx.stroke();
       ctx.globalAlpha = 1;
-      if (hy >= p.y && hy <= p.y + p.h) {
-        ctx.fillStyle = COL.card; ctx.strokeStyle = COL.accent; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(hx, hy, 4, 0, 6.2832); ctx.fill(); ctx.stroke();
-      }
-      var tn = Math.tan(N);
+      [ht, hy].forEach(function (yy, i) {
+        if (!(yy >= p.y && yy <= p.y + p.h)) return;
+        ctx.fillStyle = COL.card; ctx.strokeStyle = i === 0 && mode === 'both' ? COL.deep : COL.accent; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(hx, yy, 4, 0, 6.2832); ctx.fill(); ctx.stroke();
+      });
+      var two = mode === 'both';
       var html = texItem('N', fmt(N, 0), '<i>N</i>') +
-        texItem('f(N)', fmt(v, Math.abs(v) < 1e7 ? 4 : 2), '<i>f</i>(<i>N</i>)') +
-        texItem('\\tan N', fmt(tn, Math.abs(tn) < 1e4 ? 4 : 1), 'tan <i>N</i>');
+        texItem('f(N)', fmt(v, Math.abs(v) < 1e7 ? 4 : 2), '<i>f</i>(<i>N</i>)', two ? 'cf' : '') +
+        texItem('\\tan N', fmt(tn, Math.abs(tn) < 1e4 ? 4 : 1), 'tan <i>N</i>', two ? 'ct' : '');
       if (html !== readout._html) { readout.innerHTML = html; readout._html = html; }
       readout.style.display = 'block';
     } else readout.style.display = 'none';
@@ -894,6 +1032,8 @@ function syncURL() {
     try {
       var sp = new URLSearchParams(location.search);
       sp.set('a', Math.round(view.a)); sp.set('b', Math.round(view.b));
+      if (mode === 'sum') sp.delete('show'); else sp.set('show', mode);
+      if (tanLog) sp.set('log', ''); else sp.delete('log');
       var q = '?' + sp.toString().replace(/=(?=&|$)/g, '');
       history.replaceState(null, '', location.pathname + q + location.hash);
     } catch (_) {}
@@ -919,6 +1059,26 @@ document.getElementById('zout').addEventListener('click', function () { act('zou
 var fullBtn = document.getElementById('full'), extBtn = document.getElementById('ext');
 fullBtn.addEventListener('click', function () { act('full'); setViewExact(1, NMAX); });
 extBtn.addEventListener('click', function () { act('ext'); extend(); });
+
+// what is shown: f(N), the terms tan n, or both; and the scale for tan n
+var modeBtns = { sum: document.getElementById('mSum'), tan: document.getElementById('mTan'), both: document.getElementById('mBoth') };
+var tscale = document.getElementById('tscale'), yLin = document.getElementById('yLin'), yLog = document.getElementById('yLog');
+function syncModeUI() {
+  Object.keys(modeBtns).forEach(function (k) { modeBtns[k].setAttribute('aria-pressed', mode === k ? 'true' : 'false'); });
+  tscale.style.display = mode === 'sum' ? 'none' : '';
+  yLin.setAttribute('aria-pressed', tanLog ? 'false' : 'true');
+  yLog.setAttribute('aria-pressed', tanLog ? 'true' : 'false');
+  cv.setAttribute('aria-label', mode === 'tan' ? 'Graph of tan n' : mode === 'both' ? 'Graph of the partial sums of tan k, with the terms tan n' : 'Graph of the partial sums of tan k');
+}
+function setMode(m, log) {
+  if (m && modeBtns[m]) mode = m;
+  if (log != null) tanLog = !!log;
+  readout._html = null; M.l = 70; M.r = 14;
+  syncModeUI(); syncURL(); schedule();
+}
+Object.keys(modeBtns).forEach(function (k) { modeBtns[k].addEventListener('click', function () { act('mode-' + k); setMode(k); }); });
+yLin.addEventListener('click', function () { act('tan-lin'); setMode(null, false); });
+yLog.addEventListener('click', function () { act('tan-log'); setMode(null, true); });
 
 var LANDMARKS = [
   ['First pole, near 11', 1, 40],
@@ -1067,15 +1227,19 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(function (
     var sp = new URLSearchParams(location.search);
     var qa = parseN(sp.get('a') || ''), qb = parseN(sp.get('b') || '');
     if (isFinite(qa) && isFinite(qb) && qa >= 1 && qb <= N_EXT && qb > qa) { a = qa; b = qb; }
+    var qm = sp.get('show'); if (qm && modeBtns[qm]) mode = qm;
+    tanLog = sp.has('log');
   } catch (_) {}
   view.a = a; view.b = b;
+  syncModeUI();
   setViewExact(a, b);
   updateProgress();
   startCompute();
 })();
 
 /* ------------------------------------------------------------------ state API (Record mode, lessons) */
-// The whole visible state: view range, hover position (as N, or null), shift-drag box (as [n0, n1]), extension.
+// The whole visible state: view range, hover position (as N, or null), shift-drag box (as [n0, n1]), extension,
+// what is shown (m: 'sum' | 'tan' | 'both') and the tan scale (log). States without m or log leave those as they are.
 function r3(x) { return Math.round(x * 1000) / 1000; }
 function getState() {
   var p = plotRect(), h = null;
@@ -1083,11 +1247,12 @@ function getState() {
     if (hover.n != null) h = hover.n;
     else if (hover.x >= p.x && hover.x <= p.x + p.w) h = Math.max(Math.ceil(view.a - 1e-9), Math.min(Math.floor(view.b + 1e-9), Math.round(xToN(hover.x))));
   }
-  return { a: r3(view.a), b: r3(view.b), h: h, box: box ? [r3(xToN(Math.min(box.x0, box.x1))), r3(xToN(Math.max(box.x0, box.x1)))] : null, ext: extended };
+  return { a: r3(view.a), b: r3(view.b), h: h, box: box ? [r3(xToN(Math.min(box.x0, box.x1))), r3(xToN(Math.max(box.x0, box.x1)))] : null, ext: extended, m: mode, log: tanLog };
 }
 function nToX(n) { var p = plotRect(); return p.x + PAD + (n - view.a) / (view.b - view.a) * (p.w - 2 * PAD); }
 function applyState(s) {
   if (s.ext && !extended) extend();
+  if ((s.m && s.m !== mode) || (s.log != null && !!s.log !== tanLog)) setMode(s.m, s.log);
   view.a = s.a; view.b = s.b;
   hover = s.h == null ? null : { n: s.h };
   box = s.box ? { x0: nToX(s.box[0]), x1: nToX(s.box[1]) } : null;
@@ -1100,8 +1265,9 @@ function geom() {
   var g = G, out = { W: g.W, H: g.H, plot: { x: g.p.x, y: g.p.y, w: g.p.w, h: g.p.h }, view: { a: g.a, b: g.b }, lo: g.lo, hi: g.hi, hover: g.hov, controls: {} };
   var cr = cv.getBoundingClientRect(); out.cv = { x: cr.left + scrollX, y: cr.top + scrollY };   // the canvas's place in the page: plot, hover and x()/y() are canvas px
   out.x = function (n) { return g.X0 + (n - g.a) / (g.b - g.a) * g.XW; };
-  out.y = function (v) { return g.p.y + (g.hi - v) / (g.hi - g.lo) * g.p.h; };
-  ['inA', 'inB', 'go', 'zin', 'zout', 'full', 'ext', 'jump'].forEach(function (id) {
+  out.y = function (v) { return g.p.y + (g.hi - v) / (g.hi - g.lo) * g.p.h; };   // f's axis (not shown in 'tan')
+  out.yt = function (v) { var t = g.tan; if (!t) return NaN; return g.p.y + (t.hi - (t.log ? symlog(v) : v)) / (t.hi - t.lo) * g.p.h; };
+  ['inA', 'inB', 'go', 'zin', 'zout', 'full', 'ext', 'jump', 'mSum', 'mTan', 'mBoth', 'yLin', 'yLog'].forEach(function (id) {
     var e = document.getElementById(id), r = e && e.getBoundingClientRect();
     if (r && r.width) out.controls[id] = { x: r.left, y: r.top, w: r.width, h: r.height };
   });
@@ -1114,7 +1280,7 @@ if (EMBED) addEventListener('message', function (e) {
   if (d.op === 'apply' && d.s) applyState(d.s);
   if (raf) { cancelAnimationFrame(raf); raf = 0; }
   draw();
-  var g = geom(); if (g) { delete g.x; delete g.y; g.X0 = G.X0; g.XW = G.XW; }
+  var g = geom(); if (g) { delete g.x; delete g.y; delete g.yt; g.X0 = G.X0; g.XW = G.XW; }
   e.source.postMessage({ am: 'applet', op: 'geom', id: d.id, geom: g, state: getState(),
     ready: frontierN >= Math.min(Math.ceil(view.b), NMAX) || doneAll }, '*');
 });
