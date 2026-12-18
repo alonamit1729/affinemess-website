@@ -1098,6 +1098,7 @@ function applyState(s) {
 function geom() {
   if (!G) return null;
   var g = G, out = { W: g.W, H: g.H, plot: { x: g.p.x, y: g.p.y, w: g.p.w, h: g.p.h }, view: { a: g.a, b: g.b }, lo: g.lo, hi: g.hi, hover: g.hov, controls: {} };
+  var cr = cv.getBoundingClientRect(); out.cv = { x: cr.left + scrollX, y: cr.top + scrollY };   // the canvas's place in the page: plot, hover and x()/y() are canvas px
   out.x = function (n) { return g.X0 + (n - g.a) / (g.b - g.a) * g.XW; };
   out.y = function (v) { return g.p.y + (g.hi - v) / (g.hi - g.lo) * g.p.h; };
   ['inA', 'inB', 'go', 'zin', 'zout', 'full', 'ext', 'jump'].forEach(function (id) {
