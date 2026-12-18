@@ -258,8 +258,25 @@ ul.notes li { margin:0 0 8px; font-size:15px; max-width:75ch; }
 .cmd pre, .nsrc, .lean { font-variant-ligatures:none; font-feature-settings:"liga" 0, "calt" 0; }
 .cmd pre { max-height:460px; overflow:auto; }
 .parts { display:flex; flex-wrap:wrap; gap:8px 22px; margin:18px 0 0; padding:10px 0; border-top:1px solid var(--line-soft); border-bottom:1px solid var(--line-soft); }
-.parts a { color:var(--ink); text-decoration:none; font-size:15px; display:inline-flex; align-items:center; gap:8px; }
-.parts a:hover { color:var(--accent-deep); }
+.parts button { color:var(--ink); background:none; border:0; padding:2px 0; cursor:pointer; font:inherit; font-size:15px; display:inline-flex; align-items:center; gap:8px; }
+.parts button:hover, .parts button:focus-visible { color:var(--accent-deep); outline:none; }
+details.fold { border-top:1px solid var(--line-soft); }
+details.fold:last-of-type { border-bottom:1px solid var(--line-soft); }
+details.fold > summary { list-style:none; cursor:pointer; display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; padding:13px 0 13px 24px; position:relative; }
+details.fold > summary::-webkit-details-marker { display:none; }
+details.fold > summary::before { content:''; position:absolute; left:4px; top:20px; border:5px solid transparent; border-left:7px solid var(--accent-deep); border-right:0; transition:transform .2s; transform-origin:30% 50%; }
+details.fold[open] > summary::before { transform:rotate(90deg); }
+details.fold .fq { font-size:19px; color:var(--ink); }
+details.fold .fv { font-size:17px; color:var(--ink-soft); font-style:italic; }
+details.fold .fv.st-warn, details.fold .fv.st-pend { color:var(--accent-deep); }
+details.fold > summary:hover .fq { color:var(--accent-deep); }
+details.fold .fb { padding:0 0 20px 24px; }
+details.fold .fb > .sub:first-child { margin-top:0; }
+.toprow { display:flex; flex-wrap:wrap; align-items:flex-start; gap:10px 14px; margin:18px 0 0; }
+.toprow .made { margin:0; flex:1 1 360px; }
+#walk .lead { max-width:70ch; }
+section.blk.folds { border-top:0; padding-top:0; margin-top:22px; }
+
 .pn { display:inline-grid; place-items:center; width:24px; height:24px; border:1px solid var(--accent); color:var(--accent-deep); border-radius:50%; font:500 12px var(--mono); flex:none; }
 .part { display:flex; gap:14px; align-items:flex-start; margin:46px 0 0; padding-top:16px; border-top:2px solid var(--ink); }
 .part .pn { width:34px; height:34px; font-size:15px; margin-top:4px; }
@@ -407,7 +424,7 @@ fusible: {
     { st:'ok', q:'What it proves', a:'Conjecture 7.1', d:'Stated with finite trees over $\\mathbb{Q}$, in a 48-line file that imports nothing but Lean core.', to:'ledger' },
     { st:'ok', q:'What it assumes', a:'Lean core only', d:'No Mathlib. Axioms: propext, Classical.choice, Quot.sound.', to:'assume' },
     { st:'ok', q:'Loose ends', a:'0 sorry', d:'No axiom declarations, no native_decide, no implemented_by.', to:'loose' },
-    { st:'ok', q:'Does it check?', a:'Accepted', d:'Built and replayed here by two independent checkers.', to:'check' },
+    { st:'ok', q:'Has Lean run?', a:'Accepted', d:'Built and replayed here by two independent checkers.', to:'check' },
   ],
   ledgerSrc: { label:'lean/Pilot/TreeSpec.lean', url: fnf('lean/Pilot/TreeSpec.lean') },
   ledger: [
@@ -474,7 +491,7 @@ schanuel: {
     { st:'ok', q:'What it proves', a:"Schanuel, as usually stated", d:'The statement was written by a third party, the Formal Conjectures project, before the proof existed.', to:'ledger' },
     { st:'warn', q:'What it assumes', a:'Mathlib + 59 packages', d:'Standard three axioms only, but a large trusted library stack, and new OpenAI results inside the proof.', to:'assume' },
     { st:'ok', q:'Loose ends', a:'0 sorry', d:'In the 880 Schanuel files. The 14 sorries in the repo are the empty challenge stubs, by design.', to:'loose' },
-    { st:'pend', q:'Does it check?', a:'Passing, one check running', d:'Reported by Andrew Sutherland. Too large to rebuild inside this sketch.', to:'check' },
+    { st:'pend', q:'Has Lean run?', a:'Passing, one check running', d:'Reported by Andrew Sutherland. Too large to rebuild inside this sketch.', to:'check' },
   ],
   ledgerSrc: { label:'lean/ComparatorChallenges/Schanuel.lean', url: oaf('lean/ComparatorChallenges/Schanuel.lean') },
   ledger: [
@@ -614,55 +631,170 @@ function madeHTML(c) {
         : 'Check. This proof is too large to rebuild in the sandbox, so Claude did not run it. The check results shown were published by others (the authors, Mathlib\'s CI, or an independent checker) and are marked ' + tag('rep') + '.',
     'Explain. The summary at the top, the "Claude\'s reading" column' + (c.steps ? ', the notes on fidelity and the walkthrough' : ' and the notes on fidelity') + ' were written by Claude (Claude Opus 5.5) from the Lean, the repository\'s own notes and the paper. No machine checks this prose; it is there to help a reader check the Lean, and is not a check itself. ' + tag('gloss'),
   ];
-  return '<details class="made"><summary>How this page was made, and who wrote what</summary><ol>' + steps.map(x => '<li>' + x + '</li>').join('') + '</ol></details>' +
-    '<div class="who"><span><b>Lean code:</b> the repository\'s authors</span><span><b>Plain English:</b> Claude</span><span><b>Checks:</b> ' + (ran ? 'run by Claude here' + (rep ? ', plus published results' : '') : 'published by others') + '</span></div>';
+  return '<details class="made"><summary>How this page was made, and who wrote what</summary>' +
+    '<div class="who" style="padding:0 14px 8px"><span><b>Lean code:</b> the repository\'s authors</span><span><b>Plain English:</b> Claude</span><span><b>Checks:</b> ' + (ran ? 'run by Claude here' + (rep ? ', plus published results' : '') : 'published by others') + '</span></div>' +
+    '<ol>' + steps.map(x => '<li>' + x + '</li>').join('') + '</ol></details>';
 }
+// Contents links and tiles are buttons, never #anchors: a hash change would route away from the report,
+// and an anchor jump inside the site's frame scrolls the site's own page as well.
+function jumpTo(id, smooth) {
+  const el = document.getElementById(id); if (!el) return;
+  if (el.tagName === 'DETAILS') el.open = true;
+  const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 10;
+  scroller.scrollTo({ top: Math.max(0, top), behavior: smooth === false ? 'auto' : 'smooth' });
+}
+sheet.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-jump]'); if (a && sheet.contains(a)) { e.preventDefault(); jumpTo(a.dataset.jump); } });
+const fold = (id, q, v, st, body, open) => '<details class="fold" id="' + id + '"' + (open ? ' open' : '') + '><summary><span class="fq">' + q + '</span>' +
+  (v ? '<span class="fv st-' + (st || 'ok') + '">' + v + (FLAG[st] ? ' <span class="flag">(' + FLAG[st] + ')</span>' : '') + '</span>' : '') + '</summary><div class="fb">' + body + '</div></details>';
+// Does the Lean say what the paper says? Claude's one-line verdict for each prepared report (details in the fold).
+const FIDV = { fusible:['Yes', 'ok'], schanuel:['Yes, for the theorem; the paper claims more', 'warn'], tenproofs:['Yes, for Erdős problem 183', 'ok'],
+  navierstokes:['Only if 286 lines of definitions match Clay\'s', 'warn'], primegaps:['Yes, as a conditional result', 'warn'], longgaps:['Yes', 'ok'],
+  cdc:['Yes, if four short definitions match', 'warn'], leangym:['Not a proof', 'pend'], minif2f:['Problem by problem', 'pend'], flt:['Yes', 'ok'],
+  isp:['Yes; the deviations are listed', 'ok'], zeta23:['Yes, given two definitions', 'warn'], eth:['Depends on the machine model', 'warn'],
+  vpvnp:['Depends on 98 lines of definitions', 'warn'], threesum:['Partly: the README lists what is not proved', 'warn'], lattices:['Not reviewed yet', 'pend'],
+  flashprove:['Only within its security model', 'warn'], primes:['Yes', 'ok'], sqrt2:['Yes', 'ok'], cantor:['Yes', 'ok'], fta:['Yes', 'ok'],
+  qr:['Yes, once the hidden hypotheses are read', 'warn'], basel:['Yes, once the $n=0$ term is read', 'warn'] };
+const PARTS = () => '<nav class="parts">' + [[1, 'What it proves'], [2, 'How the proof goes'], [3, 'Check it yourself']].map(([n, t]) => '<button type="button" data-jump="p' + n + '"><span class="pn">' + n + '</span>' + t + '</button>').join('') + '</nav>';
+const S = v => Array.isArray(v) ? v.map(String) : [];
+
+/* Claude's walkthrough for a prepared report, written on request (inside Claude), kept for this visit only. */
+const GEN = {};   // id -> { code, url, steps, busy, status, err, ctl, auto }
+const stepsOf = c => c.steps || (c.id && GEN[c.id] && GEN[c.id].steps) || null;
+function walkSrcUrl(c) { const g = ghParse(walkUrl(c)); return g && g.path.endsWith('.lean') ? 'https://raw.githubusercontent.com/' + g.owner + '/' + g.repo + '/' + (g.ref || 'HEAD') + '/' + g.path : ''; }
+function prefetchWalk(c) {
+  const g = GEN[c.id] = GEN[c.id] || {}; if (g.code || g.fetching || !walkSrcUrl(c)) return;
+  g.fetching = true;
+  fetch(walkSrcUrl(c)).then(r => r.ok ? r.text() : Promise.reject(r.status)).then(t => { g.code = t; g.url = walkUrl(c).split('#')[0]; })
+    .catch(() => { g.ferr = true; }).finally(() => { g.fetching = false; if (view === 'case' && cur === c.id) refreshWalk(c); });
+}
+const handText = (id, g) => '-- Report: ' + id + '\n-- From ' + g.url + '\n' + g.code;
+const WALKWHAT = 'A walkthrough tells the argument as a story: a few steps, in plain English, each naming the Lean it summarises.';
+function explainBox(c) {
+  if (NOWALK[c.id]) return '<p class="sub lead">' + NOWALK[c.id] + '</p>';
+  const g = GEN[c.id] || {}, again = !!g.steps;
+  const intro = again ? '' : '<p class="sub lead">' + WALKWHAT + ' Claude writes one for this proof on your own Claude account, from <a href="' + esc(walkUrl(c)) + '" target="_blank" rel="noopener">the file that proves the main theorem</a>' +
+    (c.group === 'mathlib' ? '' : '. In a project this large that file is the last step: the walkthrough explains it and names the results it rests on, which live in other files') + (c.id === 'flt' ? ' (the repository\'s PROOF-PATH.md is a good companion)' : '') + '.</p>';
+  let act;
+  if (!IN_CLAUDE) {
+    const ready = !!g.code;
+    act = '<div class="btns"><a class="am-btn primary" id="walkgo" target="_blank" rel="noopener"' + (ready ? ' href="' + CLAUDE_URL + '"' : ' aria-disabled="true"') + '>' + (again ? 'Explain it again' : 'Explain the proof with Claude') + ' &#8599;</a></div>' +
+      '<p class="sub" id="walknote">' + (g.ferr ? 'Could not download the file from GitHub just now. Reload the page to try again.' : ready ? 'Opens Claude in a new tab. Press &#8984;V (or Ctrl+V) there: Claude writes the walkthrough into this same report. Sign in to Claude if asked.' : 'Getting the file from GitHub…') + '</p>';
+  } else if (g.busy) act = '<div class="btns"><button class="am-btn" id="wstop">Stop</button><span class="sub" id="wstatus">' + esc(g.status || 'Thinking…') + '</span></div>';
+  else if (!sampleFn) act = '<p class="sub">Connecting to Claude' + (g.auto ? '; it starts by itself' : '') + '…</p>';
+  else if (g.code) act = '<div class="btns"><button class="am-btn primary" id="walkgo">' + (again ? 'Explain it again' : 'Explain the proof with Claude') + '</button>' + tierSeg() + '</div>' + TIERNOTE;
+  else act = '<p class="sub">Inside Claude this page cannot download from GitHub. Open <a href="' + esc(walkUrl(c)) + '" target="_blank" rel="noopener">the file</a>, copy all of it, and paste it here; Claude starts at once.</p><textarea id="walkpaste" class="am-input" spellcheck="false" style="width:100%;min-height:70px" placeholder="Paste the Lean file here"></textarea>';
+  return '<div class="askbox">' + intro + act + (g.err ? '<p class="sub" style="color:var(--accent-deep)">' + esc(g.err) + '</p>' : '') + '</div>';
+}
+const tierSeg = () => '<span class="am-seg">' + [['quick', 'Quick'], ['default', 'Standard'], ['complex', 'Deep']].map(([k, l]) => '<button class="am-btn' + (NARR.tier === k ? ' is-on' : '') + '" data-tier="' + k + '" aria-pressed="' + (NARR.tier === k) + '">' + l + '</button>').join('') + '</span>';
+const TIERNOTE = '<p class="sub">Runs on your own Claude usage. Quick: an outline in seconds. Standard: about a minute. Deep: the most capable model, a few minutes.</p>';
+const walkUI = steps => '<div class="walk"><ol id="stepl">' + steps.map((x, i) => '<li><button data-step="' + i + '"><span class="n">' + (i + 1) + '</span>' + prose(x.t) + '</button></li>').join('') + '</ol><div class="stepbody" id="stepb"></div></div>' +
+  '<div class="walkbar"><button class="am-btn" id="back">Back</button><button class="am-btn" id="next">Step</button><button class="am-btn" id="say" aria-pressed="false">Read aloud</button><span class="prog" id="prog"></span></div>';
+function walkHTML(c) {
+  const st = stepsOf(c), g = GEN[c.id] || {};
+  let h = '<section class="blk" id="walk">';
+  if (c.steps) h += '<p class="sub lead">Claude\'s walkthrough, prepared in advance from the proof\'s own guide, its file structure and the paper. Each step names the Lean declarations it summarises. ' + tag('gloss') + '</p>';
+  else if (st) {
+    const toks = leanTokens(g.code || ''), names = new Set(toks), lasts = new Set(toks.map(t => t.split('.').pop()));
+    const unk = [...new Set(st.flatMap(x => x.w))].filter(w => !names.has(w) && !lasts.has(String(w).split('.').pop()));
+    h += '<p class="sub lead">Claude\'s walkthrough, written just now on your Claude account from <a href="' + esc(g.url || walkUrl(c)) + '" target="_blank" rel="noopener">the file that proves the main theorem</a>, and not saved. ' +
+      (unk.length ? 'It names ' + unk.length + ' declaration' + (unk.length > 1 ? 's that do' : ' that does') + ' not appear in that file (' + unk.slice(0, 4).map(w => '<code class="mono">' + esc(w) + '</code>').join(', ') + (unk.length > 4 ? ', …' : '') + '); they may come from an import, or be made up. ' : 'Every declaration it names appears in that file. ') + tag('gloss') + '</p>';
+  }
+  if (st) h += walkUI(st);
+  if (!c.steps) h += explainBox(c);
+  return h + '</section>';
+}
+function wireWalk(c) {
+  const $w = id => document.getElementById(id), g = GEN[c.id] || {};
+  const wg = $w('walkgo');
+  if (wg && !IN_CLAUDE) wg.addEventListener('click', e => {
+    if (!g.code) { e.preventDefault(); return; }
+    try { const pr = navigator.clipboard.writeText(handText(c.id, g)); if (pr && pr.catch) pr.catch(() => {}); } catch (_) {}
+    const n = $w('walknote'); if (n) n.innerHTML = '<b>Copied.</b> In the Claude tab that just opened, press &#8984;V (or Ctrl+V); Claude starts by itself.';
+  });
+  else if (wg) wg.onclick = () => explainCase(c.id);
+  if ($w('wstop')) $w('wstop').onclick = () => g.ctl && g.ctl.abort();
+  const wp = $w('walkpaste');
+  if (wp) wp.addEventListener('paste', () => setTimeout(() => { const t = wp.value; if (!t.trim()) return; const ws = withSource(t); g.code = ws.code; g.url = ws.url || walkUrl(c).split('#')[0]; explainCase(c.id); }, 0));
+  const w = $w('walk'); if (w) w.querySelectorAll('[data-tier]').forEach(b => b.onclick = () => { NARR.tier = b.dataset.tier; refreshWalk(c); });
+  if (stepsOf(c)) { sheet.querySelectorAll('[data-step]').forEach(b => b.onclick = () => go(+b.dataset.step)); $w('back').onclick = () => go(step - 1); $w('next').onclick = () => go(step + 1); $w('say').onclick = toggleSay; go(Math.min(step, stepsOf(c).length - 1), true); }
+}
+function refreshWalk(c) { const el = document.getElementById('walk'); if (!el) return; el.outerHTML = walkHTML(c); wireWalk(c); }
+function narrErr(e) {
+  const c = e && e.code;
+  return c === 'cancelled' ? '' : c === 'not_granted' || c === 'sampling_disabled' ? 'Claude is not available for this account here.' :
+    c === 'rate_limited' ? 'Too many requests for now (or your usage limit). Try again later.' : c === 'invalid_json' ? 'Claude\'s answer did not come back in the expected form. Try again, or try another level.' :
+    c === 'prompt_too_large' ? 'This file is too long for Claude to read at once.' : c === 'session_expired' ? 'Please sign in to Claude again.' : 'Something went wrong (' + (c || 'error') + '). Try again.';
+}
+async function explainCase(id) {
+  const c = CASES[id], g = GEN[id] = GEN[id] || {};
+  if (!g.code) return refreshWalk(c);
+  if (!sampleFn) { g.auto = true; return refreshWalk(c); }
+  Object.assign(g, { auto: false, busy: true, err: '', status: 'Thinking… (the first words can take up to a minute)', ctl: new AbortController() });
+  if (view === 'case' && cur === id) refreshWalk(c);
+  const save = { code: NARR.code, url: NARR.url, thm: NARR.thm };
+  Object.assign(NARR, { code: g.code, url: g.url || '', thm: (VERIFY[id] && VERIFY[id].thm) || '' });
+  const prompt = narrPrompt(); Object.assign(NARR, save);
+  try {
+    const out = await sampleFn.json(prompt, { modelTier: NARR.tier, signal: g.ctl.signal,
+      onText: ({ text }) => { g.status = 'Writing… ' + text.length.toLocaleString('en-US') + ' characters so far'; const el = document.getElementById('wstatus'); if (el) el.textContent = g.status; } });
+    if (!out || typeof out !== 'object' || !Array.isArray(out.steps) || !out.steps.length) throw { code: 'invalid_json' };
+    g.steps = out.steps.map(x => ({ t: String(x && x.t || 'Step'), s: S(x && x.s), w: S(x && x.w), f: [] })); step = 0;
+  } catch (e) { g.err = narrErr(e); }
+  g.busy = false; if (view === 'case' && cur === id) refreshWalk(c);
+}
+// A paste inside Claude: the hand-off from affinemess.com, or any Lean. "-- Report: <id>" opens that report.
+function takePaste(t) {
+  const ws = withSource(t);
+  if (ws.report && CASES[ws.report]) {
+    const g = GEN[ws.report] = GEN[ws.report] || {}; g.code = ws.code; g.url = ws.url; g.steps = null;
+    pick(ws.report); jumpTo('p2', false); explainCase(ws.report); return;
+  }
+  NARR.url = ws.url; NARR.thm = ''; NARR.fname = ''; NARR.pinned = ''; setCode(ws.code, { root: null }); renderNarrate(''); askNarrate('top');
+}
+function installPaste() { if (IN_CLAUDE) document.addEventListener('paste', e => {
+  if (e.target && e.target.closest && e.target.closest('textarea, input')) return;
+  const t = e.clipboardData && e.clipboardData.getData('text'); if (!t || !t.trim()) return;
+  e.preventDefault(); takePaste(t);
+}); }
 // A report's own address on affinemess.com: the site opens the applet with #<id> (deep link #applets/<slug>/<id>).
 const shareUrl = k => 'https://affinemess.com/#applets/lean-proof-reader/' + k;
 function render() {
   const c = CASES[cur];
   const sizes = (c.sizes || []).filter(s => s[1] > 0), mx = Math.max(1, ...sizes.map(s => s[1]));
   const checkNote = c.checkNote === '@CHECKNOTE' ? RUN.note : c.checkNote;
+  const T = id => c.tiles.find(t => t.to === id) || { a: '', st: 'ok' }, tv = id => prose(String(fill(T(id).a)));
+  const fv = FIDV[c.id] || ['', 'ok'];
   sheet.innerHTML =
     '<div class="kicker">' + esc(c.kicker) + '</div>' +
-    '<h1>' + esc(c.title) + '</h1>' +
+    '<h1>' + prose(c.title) + '</h1>' +
     '<p class="sub">' + prose(c.sub) + '</p>' +
-    (cur !== 'narrated' ? '<div class="share"><button class="am-btn" id="copylink">Copy link</button><a href="' + shareUrl(cur) + '" target="_blank" rel="noopener">' + esc(shareUrl(cur).replace('https://', '')) + '</a></div>' : '') +
     '<p class="plain">' + prose(c.plain) + ' ' + tag('gloss') + '</p>' +
     '<div class="precise">' + prose(c.precise) + '</div>' +
     '<div class="tiles">' + c.tiles.map(t =>
-      '<button class="tile st-' + t.st + '" data-to="' + t.to + '"><span class="q">' + esc(t.q) + '</span>' +
-      '<span class="a"><span class="mark"></span>' + esc(fill(t.a)) + '</span><span class="d">' + prose(fill(t.d)) + '</span></button>').join('') + '</div>' +
-    madeHTML(c) + PARTS() + partHead(1, 'What it proves', 'The statement, what it assumes, what is unfinished, and whether Lean has run.') +
+      '<button class="tile st-' + t.st + '" data-jump="' + t.to + '"><span class="q">' + esc(t.q) + '</span>' +
+      '<span class="a"><span class="mark"></span>' + prose(String(fill(t.a))) + '</span><span class="d">' + prose(fill(t.d)) + '</span></button>').join('') + '</div>' +
+    '<div class="toprow">' + madeHTML(c) + '<button class="am-btn" id="copylink" title="' + esc(shareUrl(cur)) + '">Copy link to this report</button></div>' +
+    PARTS() + partHead(1, 'What it proves', 'The statement, then four questions about it. Click a question to open it.') +
 
     '<section class="blk" id="ledger"><h2><small>The statement</small>' + (c.fullProof ? 'The statement and its proof, line by line' : 'The statement, clause by clause') + '</h2>' +
     '<p class="sub">' + ledgerCaption(c) + '</p>' +
     '<div class="ledger"><div class="hd">Lean<span class="src">copied from the source, not written by Claude</span></div><div class="hd">Claude\'s reading<span class="src">unchecked, a guide for your own check</span></div>' +
     c.ledger.map(([l, e, k]) => '<div class="lean' + (k ? ' ' + k : '') + '">' + esc(l) + '</div><div class="en">' + prose(e) + '</div>').join('') + '</div>' + defsHTML(c) + '</section>' +
 
-    digHTML(c) +
-    '<section class="blk" id="assume"><h2><small>What is assumed</small>Toolchain, libraries and axioms</h2>' + rowsHTML(c.assume, false) + buildsHTML(c) + '</section>' +
+    '<section class="blk folds">' +
+    fold('assume', 'What it assumes:', tv('assume'), T('assume').st, '<p class="sub">Toolchain, libraries and axioms.</p>' + rowsHTML(c.assume, false) + buildsHTML(c)) +
+    fold('loose', 'Loose ends:', tv('loose').replace(/^0 sorry in proofs$/, 'none in the proofs').replace(/^0 sorry$/, 'none'), T('loose').st, '<p class="sub">Anything left unproved or taken on faith.</p>' + rowsHTML(c.loose, true)) +
+    fold('check', 'Has Lean run?', tv('check'), T('check').st, '<p class="sub">' + prose(checkNote) + '</p>' + rowsHTML(c.checks, true) +
+      (sizes.length ? '<h2 style="font-size:17px;margin:20px 0 8px"><small>Size of what was checked, Lean lines</small></h2><div class="bars">' +
+      sizes.map(([k, v], i) => '<div class="bar"><span>' + esc(k) + '</span><span class="tr"><span class="fl' + (i === 0 ? ' acc' : '') + '" style="width:' + Math.max(0.6, 100 * Math.sqrt(v / mx)) + '%"></span></span><span class="num">' + v.toLocaleString('en-US') + '</span></div>').join('') +
+      '</div><p class="sub" style="margin-top:6px">Bar lengths use a square-root scale so the statement stays visible. The orange bar is all a reader has to trust by eye.</p>' : '')) +
+    fold('fidelity', 'Does the Lean say what the paper says?', prose(fv[0]), fv[1], '<p class="sub">A checker can only confirm the Lean statement; whether it is the statement people mean is a human judgment. This is Claude\'s. ' + tag('gloss') + '</p><ul class="notes">' +
+      c.fidelity.map(f => '<li>' + prose(f) + '</li>').join('') + '</ul>' +
+      (c.others ? '<h2 style="font-size:17px;margin:18px 0 4px"><small>Other headline results in this repository</small></h2><ul class="others">' + c.others.map(o => '<li>' + prose(o) + '</li>').join('') + '</ul>' : '')) +
+    '</section>' +
 
-    '<section class="blk" id="loose"><h2><small>Loose ends</small>Anything left unproved or taken on faith</h2>' + rowsHTML(c.loose, true) + '</section>' +
-
-    '<section class="blk" id="check"><h2><small>Has Lean run?</small>What the kernel says</h2><p class="sub">' + prose(checkNote) + '</p>' + rowsHTML(c.checks, true) +
-    (sizes.length ? '<h2 style="font-size:17px;margin:20px 0 8px"><small>Size of what was checked, Lean lines</small></h2><div class="bars">' +
-    sizes.map(([k, v], i) => '<div class="bar"><span>' + esc(k) + '</span><span class="tr"><span class="fl' + (i === 0 ? ' acc' : '') + '" style="width:' + Math.max(0.6, 100 * Math.sqrt(v / mx)) + '%"></span></span><span class="num">' + v.toLocaleString('en-US') + '</span></div>').join('') +
-    '</div><p class="sub" style="margin-top:6px">Bar lengths use a square-root scale so the statement stays visible. The orange bar is all a reader has to trust by eye.</p>' : '') + '</section>' +
-
-    '<section class="blk" id="fidelity"><h2><small>The gap a checker cannot close</small>Does the Lean say what the paper says?</h2><ul class="notes">' +
-    c.fidelity.map(f => '<li>' + prose(f) + '</li>').join('') + '</ul>' +
-    (c.others ? '<h2 style="font-size:17px;margin:18px 0 4px"><small>Other headline results in this repository</small></h2><ul class="others">' + c.others.map(o => '<li>' + prose(o) + '</li>').join('') + '</ul>' : '') + '</section>' +
-    partHead(2, 'How the proof goes', 'A narrated, step-by-step tour.') +
-    (c.steps ? 
-    '<section class="blk" id="walk">' +
-    '<p class="sub">An outline, drafted by Claude from the proof\'s own guide, its file structure and the paper. Each step names the Lean declarations it summarises. ' + tag('gloss') + '</p>' +
-    '<div class="walk"><ol id="stepl">' + c.steps.map((s, i) => '<li><button data-step="' + i + '"><span class="n">' + (i + 1) + '</span>' + prose(s.t) + '</button></li>').join('') + '</ol>' +
-    '<div class="stepbody" id="stepb"></div></div>' +
-    '<div class="walkbar"><button class="am-btn" id="back">Back</button><button class="am-btn" id="next">Step</button><button class="am-btn" id="say" aria-pressed="false">Narrate</button><span class="prog" id="prog"></span></div></section>'
-    : '<section class="blk" id="walk"><h2 style="font-size:19px">No walkthrough for this proof yet</h2><p class="sub" style="max-width:70ch">A walkthrough is a narrated, step-by-step tour of how the proof goes, which you can read or have read aloud. Two reports in the Library come with one, prepared in advance: <button class="linkbtn" data-open="fusible">Every fusible number is meek</button> and <button class="linkbtn" data-open="schanuel">Schanuel\'s conjecture</button>.' +
-      (NOWALK[c.id] ? ' ' + NOWALK[c.id] + '</p></section>' :
-      ' For this proof, Claude can draft one now, using your own Claude account, from the file that proves the main theorem' + (c.group === 'mathlib' ? '' : '. In a project this large, that file is the last step: the walkthrough explains that step and names the results it rests on, which live in other files') + (c.id === 'flt' ? ' (the repository\'s PROOF-PATH.md is a good companion)' : '') + '. Like every walkthrough, it is Claude\'s reading and nothing checks it.</p><div class="btns" style="display:flex;gap:8px;flex-wrap:wrap"><button class="am-btn" id="draftwalk">Narrate it with Claude</button></div></section>')) +
+    partHead(2, 'How the proof goes', 'Claude\'s walkthrough: the argument told as a story, step by step.' + (DIG[c.id] ? ' Below it, the lemma map: which Mathlib results the proof calls.' : '')) +
+    walkHTML(c) + digHTML(c) +
 
     partHead(3, 'Check it yourself', 'Run Lean on your own computer.') + verifyHTML(c) +
     '<div class="foot">' + (c.sources.length ? 'Sources: ' : 'Repository: <a href="' + esc(c.url) + '" target="_blank" rel="noopener">' + esc(c.repo || '') + '</a>') + c.sources.map(k => '<a href="' + esc(REFS[k].u) + '" target="_blank" rel="noopener">' + esc(REFS[k].c) + '</a>').join(' · ') + '. Report assembled Dec 13, 2026.</div>';
@@ -673,30 +805,21 @@ function render() {
     try { navigator.clipboard.writeText(t).then(() => done(true), () => { selectCmd(); done(false); }); } catch (_) { selectCmd(); done(false); }
   };
   const cl = document.getElementById('copylink');
-  if (cl) cl.onclick = () => { const u = shareUrl(cur), ok = () => { cl.textContent = 'Copied'; setTimeout(() => cl.textContent = 'Copy link', 1800); },
-    no = () => { const a = cl.nextElementSibling, r = document.createRange(); r.selectNodeContents(a); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); };
+  if (cl) cl.onclick = () => { const u = shareUrl(cur), ok = () => { cl.textContent = 'Copied'; setTimeout(() => cl.textContent = 'Copy link to this report', 1800); },
+    no = () => { cl.outerHTML = '<span class="mono" style="font-size:12px;overflow-wrap:anywhere">' + esc(u) + '</span>'; };
     try { navigator.clipboard.writeText(u).then(ok, no); } catch (_) { no(); } };
-  sheet.querySelectorAll('.tile').forEach(b => b.onclick = () => document.getElementById(b.dataset.to).scrollIntoView({ behavior: 'smooth', block: 'start' }));
   sheet.querySelectorAll('.linkbtn[data-open]').forEach(b => b.onclick = () => pick(b.dataset.open));
-  const dw = document.getElementById('draftwalk');
-  if (dw) dw.onclick = () => { NARR.url = walkUrl(c); NARR.thm = (VERIFY[c.id] && VERIFY[c.id].thm) || ''; NARR.code = ''; NARR.root = VERIFY[c.id] && VERIFY[c.id].sub ? VERIFY[c.id].sub : null; NARR.offer = c.id;
-    renderNarrate('Drafting a walkthrough for *' + c.title + '*, from ' + (NARR.url ? 'the file that proves its main theorem' : 'its source') + '.' + '');
-    if (!IN_CLAUDE && ghParse(NARR.url) && ghParse(NARR.url).path.endsWith('.lean')) fetchSource(); };
-  if (!c.steps) return;
-  sheet.querySelectorAll('[data-step]').forEach(b => b.onclick = () => go(+b.dataset.step));
-  document.getElementById('back').onclick = () => go(step - 1);
-  document.getElementById('next').onclick = () => go(step + 1);
-  document.getElementById('say').onclick = toggleSay;
-  go(0, true);
+  if (!IN_CLAUDE && !c.steps && !NOWALK[c.id]) prefetchWalk(c);
+  wireWalk(c);
 }
 
 function go(i, quiet) {
-  const c = CASES[cur]; if (!c.steps) return; const n = c.steps.length;
+  const c = CASES[cur], ss = stepsOf(c); if (!ss || !document.getElementById('stepb')) return; const n = ss.length;
   step = Math.max(0, Math.min(n - 1, i));
-  const s = c.steps[step];
+  const s = ss[step];
   document.getElementById('stepb').innerHTML =
     '<h3>' + prose(s.t) + '</h3><div class="say">' + s.s.map(p => '<p>' + prose(p) + '</p>').join('') + '</div>' +
-    '<div class="where">In Lean: ' + s.w.map(w => '<code>' + esc(w) + '</code>').join(' ') + '<br>Files: ' +
+    '<div class="where">In Lean: ' + s.w.map(w => '<code>' + esc(w) + '</code>').join(' ') + (s.f.length ? '<br>Files: ' : '') +
     s.f.map(f => '<a href="' + esc(c.link(f).replace('/blob/', f.endsWith('.lean') ? '/blob/' : '/tree/')) + '" target="_blank" rel="noopener">' + esc(f.split('/').slice(-2).join('/')) + '</a>').join(' · ') + '</div>';
   sheet.querySelectorAll('[data-step]').forEach((b, j) => b.classList.toggle('cur', j === step));
   document.getElementById('back').disabled = step === 0;
@@ -710,14 +833,14 @@ function plainText(s) { return s.replace(/\$\$?([^$]+)\$\$?/g, (_, t) => t.repla
 function speak() {
   try {
     speechSynthesis.cancel();
-    const s = CASES[cur].steps[step];
+    const s = stepsOf(CASES[cur])[step];
     const u = new SpeechSynthesisUtterance(plainText(s.t + '. ' + s.s.join(' ')));
     u.rate = 0.98;
-    u.onend = () => { if (speaking && step < CASES[cur].steps.length - 1) setTimeout(() => go(step + 1), 500); else setSay(false); };
+    u.onend = () => { if (speaking && step < stepsOf(CASES[cur]).length - 1) setTimeout(() => go(step + 1), 500); else setSay(false); };
     speechSynthesis.speak(u);
   } catch (_) { setSay(false); document.getElementById('prog').textContent = 'Narration is not available in this browser'; }
 }
-function setSay(on) { speaking = on; const b = document.getElementById('say'); if (b) { b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.textContent = on ? 'Stop' : 'Narrate'; } }
+function setSay(on) { speaking = on; const b = document.getElementById('say'); if (b) { b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.textContent = on ? 'Stop' : 'Read aloud'; } }
 function toggleSay() { if (speaking) { setSay(false); try { speechSynthesis.cancel(); } catch (_) {} } else { setSay(true); speak(); } }
 
 /* any other input: show the pipeline the real applet would run (not live) */
@@ -780,7 +903,7 @@ const tiles = (p, a, l, c) => [
   Object.assign({ q:'What it proves', to:'ledger', st:'ok' }, p),
   Object.assign({ q:'What it assumes', to:'assume', st:'ok' }, a),
   Object.assign({ q:'Loose ends', to:'loose', st:'ok' }, l),
-  Object.assign({ q:'Does it check?', to:'check', st:'pend' }, c),
+  Object.assign({ q:'Has Lean run?', to:'check', st:'pend' }, c),
 ];
 Object.assign(REFS, {
   tenp: { c:'OpenAI, Ten advances in mathematics and theoretical computer science', u:'https://openai.com/index/ten-advances-in-mathematics/' },
@@ -869,7 +992,7 @@ primegaps: E({ group:'openai', repo:'openai/PrimeGaps186', sha:'61340d0b74163003
   sub:'Headline theorem `PrimeGap186.primeGapLiminf_le_186`. This is the one example here that adds axioms of its own.',
   plain: R`Infinitely often, the next prime after $p_n$ is at most $186$ larger. Unconditionally the record has long been $246$ (Polymath8b), so this would improve it. But the Lean proof assumes three facts it does not prove: two bounds on Kloosterman sums that follow from Deligne's work, and a table of numerically computed integral bounds.`,
   precise: R`$$\liminf_{n\to\infty}\,(p_{n+1}-p_n)\ \le\ 186 \qquad\text{assuming the three axioms below.}$$`,
-  tiles: tiles({ a:'Gap ≤ 186', d:'Statement imports only Mathlib.' }, { st:'warn', a:'3 extra axioms', d:'Two Deligne-type Kloosterman bounds and a numerical certificate.' }, { a:'0 sorry in proofs', d:'3 sorries, all in the challenge file.' }, { a:'Conditional result', d:'Comparator is told to permit the three extra axioms.' }),
+  tiles: tiles({ a:'Gaps $\\le 186$', d:'Statement imports only Mathlib.' }, { st:'warn', a:'3 extra axioms', d:'Two Deligne-type Kloosterman bounds and a numerical certificate.' }, { a:'0 sorry in proofs', d:'3 sorries, all in the challenge file.' }, { a:'Conditional result', d:'Comparator is told to permit the three extra axioms.' }),
   ledger: [
     ['theorem primeGapLiminf_le_186 :\n  primeGapLiminf ≤ (186 : EReal)', R`The lower limit of $p_{n+1}-p_n$ is at most $186$. It is valued in the extended reals, so "$\infty$" would have been allowed had the gaps grown without bound.`],
     ['axiom PrimeGap186.kloosterman3_bound :\n  ∀ p [Fact p.Prime] (c : ZMod p), c ≠ 0 →\n    ‖normalizedKloosterman3 p c‖ ≤ 3', R`Assumed: the normalized hyper-Kloosterman sum $\mathrm{Kl}_3(c;p)$ has absolute value at most $3$ for every prime $p$. True by Deligne, but not proved in Lean.`],
@@ -888,7 +1011,7 @@ primegaps: E({ group:'openai', repo:'openai/PrimeGaps186', sha:'61340d0b74163003
 longgaps: E({ group:'openai', repo:'openai/LongGapsBetweenPrimes', sha:'03a1190d0bc5502d9f54eeb60ad3e45e22b0df0b', date:'Sep 2026',
   file:'Challenge.lean', line:6,
   title:'Longer gaps between primes',
-  card:'Large prime gaps grow at least like log X (log log X)² …, improving Ford–Green–Konyagin–Maynard–Tao. A 15-line statement.',
+  card:'Large prime gaps grow at least like $\\log X\\,(\\log\\log X)^2\\cdots$, improving Ford–Green–Konyagin–Maynard–Tao. A 15-line statement.',
   sub:'Headline theorem `long_prime_gaps`. The whole statement fits in a 15-line file that imports only Mathlib.',
   plain: R`Let $G(X)$ be the largest gap between consecutive primes up to $X$. The theorem says $G(X)$ is at least a constant times $\log X\,(\log\log X)^2\,\log\log\log\log X\,/\,(\log\log\log X)^2$ for all large $X$. The previous record, due to Ford, Green, Konyagin, Maynard and Tao, had one fewer factor of $\log\log X/\log\log\log X$.`,
   precise: R`$$\exists\,c>0,\ X_0\ \ \forall X\ge X_0\ \ \exists n:\ \ p_{n+1}<X\ \text{ and }\ p_{n+1}-p_n\ >\ c\,\frac{\log X\,(\log\log X)^2\,\log\log\log\log X}{(\log\log\log X)^2}.$$`,
@@ -962,7 +1085,7 @@ flt: E({ group:'anthropic', repo:'anthropics/fermats-last-theorem', sha:'6e837e7
   sub:'Headline theorem `fermat_last_theorem`, matched by comparator against a 14-line, Mathlib-only challenge file.',
   plain: R`For any exponent $n\ge 3$, there are no positive whole numbers $a,b,c$ with $a^n+b^n=c^n$. Proved by Wiles and Taylor–Wiles in 1994–95; this repository checks the entire argument in Lean, from the Frey curve through modularity lifting.`,
   precise: R`$$\forall n\ge 3\ \ \forall a,b,c\in\mathbb{Z}_{>0}:\qquad a^n+b^n\ne c^n.$$`,
-  tiles: tiles({ a:"Fermat's Last Theorem", d:'Uses only ℕ, +, ≤, ≠ and ^ from the libraries.' }, { a:'Mathlib v4.33.0 + 8 packages', d:'Three standard axioms, enforced by a #guard_msgs check in the build.' }, { a:'0 sorry in proofs', d:'2 in the comparator challenge, by design.' }, { st:'ok', a:'Two kernels, comparator', d:'Reported by the authors.' }),
+  tiles: tiles({ a:"Fermat's Last Theorem", d:'Uses only $\\mathbb N$, $+$, $\\le$, $\\ne$ and powers from the libraries.' }, { a:'Mathlib v4.33.0 + 8 packages', d:'Three standard axioms, enforced by a #guard_msgs check in the build.' }, { a:'0 sorry in proofs', d:'2 in the comparator challenge, by design.' }, { st:'ok', a:'Two kernels, comparator', d:'Reported by the authors.' }),
   ledger: [
     ['theorem FLT_for_comparator (n : ℕ) (hn : 3 ≤ n)\n  (a b c : ℕ) (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) :', R`For every natural $n\ge 3$ and positive naturals $a,b,c$ …`],
     ['  a ^ n + b ^ n ≠ c ^ n', R`… $a^n+b^n\neq c^n$. Nothing else is needed: Mathlib's \`^\` on ℕ is Lean's built-in power.`],
@@ -981,12 +1104,12 @@ flt: E({ group:'anthropic', repo:'anthropics/fermats-last-theorem', sha:'6e837e7
 }),
 isp: E({ group:'anthropic', repo:FA, sha:FAS, date:'Dec 2026',
   file:'isp-hilbert-spaces/Statement.lean', line:21,
-  title:'The invariant subspace problem on ℓ² has a negative answer (claimed)',
-  card:'A bounded operator on ℓ² with no nontrivial closed invariant subspace. The statement is 38 lines of Mathlib.',
+  title:'The invariant subspace problem on $\\ell^2$ has a negative answer (claimed)',
+  card:'A bounded operator on $\\ell^2$ with no nontrivial closed invariant subspace. The statement is 38 lines of Mathlib.',
   sub:'Headline theorems `onL2` and `not_ISP` in `isp-hilbert-spaces/`. Paper and formalization by an internal Claude research model.',
   plain: R`There is a bounded linear operator $T$ on the Hilbert space $\ell^2$ whose only closed invariant subspaces are $\{0\}$ and all of $\ell^2$. So the invariant subspace problem, open for separable Hilbert space since von Neumann, has a negative answer.`,
   precise: R`$$\exists\, T\in\mathcal{B}(\ell^2):\ \ M\subseteq \ell^2 \text{ closed},\ T M\subseteq M\ \Longrightarrow\ M=\{0\}\ \text{or}\ M=\ell^2.$$`,
-  tiles: tiles({ a:'¬ ISP', d:'38-line statement, Mathlib only.' }, { a:'Mathlib v4.34.1 + 8 packages', d:'Three standard axioms permitted.' }, { a:'0 sorry in proofs', d:'3 in the challenge file.' }, { a:'CI: comparator + nanoda', d:'Run by the repository\'s CI on each change.' }),
+  tiles: tiles({ a:'$\\neg\\,$ISP', d:'38-line statement, Mathlib only.' }, { a:'Mathlib v4.34.1 + 8 packages', d:'Three standard axioms permitted.' }, { a:'0 sorry in proofs', d:'3 in the challenge file.' }, { a:'CI: comparator + nanoda', d:'Run by the repository\'s CI on each change.' }),
   ledger: [
     ['def OnL2 : Prop := ∃ T : L2 →L[ℂ] L2,\n  ∀ M : Submodule ℂ L2, IsClosed (M : Set L2) →\n  (∀ x ∈ M, T x ∈ M) → M = ⊥ ∨ M = ⊤', R`Some bounded operator on $\ell^2(\mathbb{N},\mathbb{C})$ has every closed invariant subspace trivial.`],
     ['def ISP : Prop := ∀ (H : Type) [InnerProductSpace ℂ H]\n  [CompleteSpace H] [SeparableSpace H],\n  ¬ FiniteDimensional ℂ H → ∀ T : H →L[ℂ] H,\n  ∃ M, IsClosed M ∧ M ≠ ⊥ ∧ M ≠ ⊤ ∧ ∀ x ∈ M, T x ∈ M', 'The problem as usually posed: every bounded operator on every separable infinite-dimensional complex Hilbert space has a nontrivial closed invariant subspace.'],
@@ -1001,11 +1124,11 @@ isp: E({ group:'anthropic', repo:FA, sha:FAS, date:'Dec 2026',
 zeta23: E({ group:'anthropic', repo:FA, sha:FAS, date:'2026',
   file:'zeta23/Challenge.lean', line:131,
   title:'More than two thirds of zeta zeros are simple and on the line',
-  card:'Alpöge–Furman: at least 2/3 of the nontrivial zeros of ζ are simple and on the critical line. Every analytic input proved.',
-  sub:'Formalization of Alpöge and Furman (arXiv:2608.13637), with 17 headline theorems for ζ and Dirichlet L-functions.',
+  card:'Alpöge–Furman: at least $2/3$ of the nontrivial zeros of $\\zeta$ are simple and on the critical line. Every analytic input proved.',
+  sub:'Formalization of Alpöge and Furman (arXiv:2608.13637), with 17 headline theorems for $\\zeta$ and Dirichlet L-functions.',
   plain: R`Count the nontrivial zeros $\rho$ of the Riemann zeta function with $T<\operatorname{Im}\rho\le 2T$. For large $T$, at least $2/3$ of them (less any $\varepsilon$) lie on the line $\operatorname{Re}s=\tfrac12$, and the same fraction are simple. The previous records were around $41\%$.`,
   precise: R`$$\forall\varepsilon>0\ \exists T_0\ \forall T\ge T_0:\quad \big(\tfrac23-\varepsilon\big)\,N(T,2T)\ \le\ N_0^{*}(T,2T).$$`,
-  tiles: tiles({ a:'2/3 on the critical line', d:'Counting functions defined in 337 lines of challenge files.' }, { a:'Mathlib + 8 packages', d:'No axioms declared; three standard ones permitted.' }, { a:'0 sorry in proofs', d:'23 in the challenge stubs.' }, { a:'CI: comparator + nanoda', d:'Reported by the authors.' }),
+  tiles: tiles({ a:'$2/3$ on the critical line', d:'Counting functions defined in 337 lines of challenge files.' }, { a:'Mathlib + 8 packages', d:'No axioms declared; three standard ones permitted.' }, { a:'0 sorry in proofs', d:'23 in the challenge stubs.' }, { a:'CI: comparator + nanoda', d:'Reported by the authors.' }),
   ledger: [
     ['theorem two_thirds_on_critical_line :\n  ∀ ε > 0, ∃ T₀ : ℝ, ∀ T ≥ T₀,', R`For every $\varepsilon>0$ and all large enough $T$ …`],
     ['  (2 / 3 - ε) * (Ncount T (2 * T) : ℝ)\n    ≤ N0star T (2 * T)', R`… $(2/3-\varepsilon)$ times the number of zeros in the window (with multiplicity) is at most the number of distinct zeros in the window on the critical line. Counting the right side without multiplicity makes the statement stronger, not weaker.`],
@@ -1024,7 +1147,7 @@ eth: E({ group:'anthropic', repo:FA, sha:FAS, date:'2026',
   sub:'Headline theorems `MainResults.ethIsFalse` and `MainResults.mainTheorem` in `eth/`. Paper by Claude.',
   plain: R`The Exponential Time Hypothesis says 3-SAT on $n$ variables needs time $2^{\delta n}$ for some fixed $\delta>0$. The theorem gives a single deterministic Turing machine that counts the satisfying assignments of any $k$-CNF fast enough that no such $\delta$ exists.`,
   precise: R`$$s_3 = \inf\{\delta\ge 0:\ \text{3-SAT is decided in } c\,2^{\delta n} \text{ steps}\} = 0, \quad\text{via a } 2^{O(\min\{k^2 n\log\log n/\sqrt{\log n},\ km/\sqrt{\log m}\})}\text{-step counter}.$$`,
-  tiles: tiles({ a:'¬ ETH', d:'Defined in a 182-line file that imports only Mathlib.' }, { a:'Mathlib + 8 packages', d:'Three standard axioms permitted.' }, { a:'0 sorry in proofs', d:'2 in the challenge stub.' }, { a:'CI: comparator + nanoda', d:'Reported by the authors.' }),
+  tiles: tiles({ a:'$\\neg\\,$ETH', d:'Defined in a 182-line file that imports only Mathlib.' }, { a:'Mathlib + 8 packages', d:'Three standard axioms permitted.' }, { a:'0 sorry in proofs', d:'2 in the challenge stub.' }, { a:'CI: comparator + nanoda', d:'Reported by the authors.' }),
   ledger: [
     ['import MainResults', 'Every definition comes from `MainResults.lean`, which imports Mathlib alone. Reading that one file is enough to know what is claimed.'],
     ['def ETH : Prop := 0 < s 3', R`ETH: the exponent $s_3$ for deterministic 3-SAT is positive.`],
@@ -1039,12 +1162,12 @@ eth: E({ group:'anthropic', repo:FA, sha:FAS, date:'2026',
 }),
 vpvnp: E({ group:'anthropic', repo:FA, sha:FAS, date:'2026',
   file:'vp-vnp/Challenge.lean', line:23,
-  title:'VP ≠ VNP (claimed)',
+  title:'$\\mathsf{VP} \\ne \\mathsf{VNP}$ (claimed)',
   card:"Superpolynomial circuit lower bounds for the permanent and Hamiltonian cycle polynomial: Valiant's conjecture.",
   sub:'Headline theorems `separation` and `separationClosure` in `vp-vnp/`. Paper by Claude.',
   plain: R`Over every field, computing the Hamiltonian cycle polynomial (and the permanent, away from characteristic 2) with arithmetic circuits needs more than $m^{c(\log m)^{1/3}}$ gates. Consequently the algebraic classes VP and VNP differ: Valiant's algebraic analogue of P versus NP.`,
   precise: R`$$\forall\,\text{fields } F:\qquad \mathrm{VP}_F \subsetneq \mathrm{VNP}_F, \qquad \mathrm{VNP}_F \not\subseteq \overline{\mathrm{VP}}_F.$$`,
-  tiles: tiles({ a:'VP ⊊ VNP over every field', d:'VP, VNP and circuits defined in a 98-line file.' }, { a:'Mathlib + 8 packages', d:'Three standard axioms permitted.' }, { a:'0 sorry in proofs', d:'5 in the challenge stub.' }, { a:'CI: comparator + nanoda', d:'Reported by the authors.' }),
+  tiles: tiles({ a:'$\\mathsf{VP} \\subsetneq \\mathsf{VNP}$ over every field', d:'VP, VNP and circuits defined in a 98-line file.' }, { a:'Mathlib + 8 packages', d:'Three standard axioms permitted.' }, { a:'0 sorry in proofs', d:'5 in the challenge stub.' }, { a:'CI: comparator + nanoda', d:'Reported by the authors.' }),
   ledger: [
     ['def Separation : Prop :=\n  ∀ (F : Type u) [Field F], VP F ⊂ VNP F', R`For every field $F$, VP over $F$ is a proper subset of VNP over $F$.`],
     ['def SeparationClosure : Prop :=\n  ∀ (F : Type u) [Field F], ¬ VNP F ⊆ VPBar F', 'Stronger: VNP is not even inside the closure of VP (approximating circuits).'],
@@ -1113,7 +1236,7 @@ function C(o) { return E(Object.assign({ group:'mathlib', repo:ML, sha:MLS, date
   sorryV:'0 (Mathlib forbids sorry on master)', nd:'0',
   checkNote:'Mathlib theorems are checked by Mathlib\'s CI on every commit. Where this report says "Ran here", the theorem\'s part of Mathlib was rebuilt from source in this sandbox.' }, o)); }
 Object.assign(MORE, {
-primes: C({ file:'Mathlib/Data/Nat/Prime/Infinite.lean', line:38, title:'There are infinitely many primes', defs:[['Nat.Prime','a natural number $p\\ge 2$ whose only divisors are $1$ and $p$ (defined via irreducibility)'],['Nat.minFac','the smallest prime factor; by convention minFac 1 = 1'],['Nat.factorial','$n!$, written n ! in Lean']], context:['The file is inside `namespace Nat`, so the bare word `Prime` means `Nat.Prime`. Outside that namespace, `Prime` is a different, general notion for monoids (they agree on ℕ, by a separate theorem).'], axSrc:'ran', axNote:'#print axioms, run here on a fresh build of this part of Mathlib (Lean 4.37.0, about 3,500 build jobs).',
+primes: C({ file:'Mathlib/Data/Nat/Prime/Infinite.lean', line:38, title:'There are infinitely many primes', defs:[['Nat.Prime','a natural number $p\\ge 2$ whose only divisors are $1$ and $p$ (defined via irreducibility)'],['Nat.minFac','the smallest prime factor; by convention minFac 1 = 1'],['Nat.factorial','$n!$, written n ! in Lean']], context:['The file is inside `namespace Nat`, so the bare word `Prime` means `Nat.Prime`. Outside that namespace, `Prime` is a different, general notion for monoids (they agree on $\\mathbb N$, by a separate theorem).'], axSrc:'ran', axNote:'#print axioms, run here on a fresh build of this part of Mathlib (Lean 4.37.0, about 3,500 build jobs).',
   card:"Euclid's theorem, in the form: above every n there is a prime.",
   sub:'`Nat.exists_infinite_primes`, with Euclid\'s proof via $n!+1$.',
   plain: R`For every natural number $n$ there is a prime $p\ge n$. The Lean proof is Euclid's: the smallest prime factor of $n!+1$ cannot be below $n$, since every number up to $n$ divides $n!$.`,
@@ -1133,17 +1256,17 @@ primes: C({ file:'Mathlib/Data/Nat/Prime/Infinite.lean', line:38, title:'There a
   ],
   checks: [ MLCHECK, mlRun('primes') ], fidelity: [ 'Nothing to worry about: the statement is exactly the textbook one.' ],
 }),
-sqrt2: C({ file:'Mathlib/NumberTheory/Real/Irrational.lean', line:138, title:'√2 is irrational', defs:[['Irrational','x is not the image of any rational number'],['Real.sqrt','√ on ℝ; returns 0 for negative inputs'],['Nat.Prime.irrational_sqrt','the lemma the proof cites']], axSrc:'ran', axNote:'#print axioms, run here on a fresh build of this part of Mathlib (Lean 4.37.0, about 3,500 build jobs).',
-  card:'The oldest irrationality proof, here derived from "√p is irrational for every prime p".',
+sqrt2: C({ file:'Mathlib/NumberTheory/Real/Irrational.lean', line:138, title:'$\\sqrt 2$ is irrational', defs:[['Irrational','x is not the image of any rational number'],['Real.sqrt','$\\sqrt{\\phantom{x}}$ on $\\mathbb R$; returns $0$ for negative inputs'],['Nat.Prime.irrational_sqrt','the lemma the proof cites']], axSrc:'ran', axNote:'#print axioms, run here on a fresh build of this part of Mathlib (Lean 4.37.0, about 3,500 build jobs).',
+  card:'The oldest irrationality proof, here derived from "$\\sqrt p$ is irrational for every prime $p$".',
   sub:'`irrational_sqrt_two`.',
   plain: R`The real number $\sqrt2$ is not a ratio of two integers. Mathlib proves it as a special case: $\sqrt{p}$ is irrational for every prime $p$, because $p$ is not a perfect square.`,
   precise: R`$$\sqrt2\notin\mathbb{Q}.$$`,
   fullProof:true,
-  tiles: tiles({ a:'Irrationality of √2', d:'Statement and proof: two lines, citing a general lemma.' }, { a:'Mathlib', d:'Three standard axioms.' }, { a:'0 sorry', d:'' }, { st:'ok', a:'@MLT_sqrt2', d:'@MLD_sqrt2' }),
+  tiles: tiles({ a:'Irrationality of $\\sqrt 2$', d:'Statement and proof: two lines, citing a general lemma.' }, { a:'Mathlib', d:'Three standard axioms.' }, { a:'0 sorry', d:'' }, { st:'ok', a:'@MLT_sqrt2', d:'@MLD_sqrt2' }),
   ledger: [ ['theorem irrational_sqrt_two : Irrational (√2)', R`\`Irrational x\` means $x$ is not in the image of $\mathbb{Q}\to\mathbb{R}$. Here \`√\` is \`Real.sqrt\`, which returns $0$ on negative inputs, a convention that does not matter at $2$.`], ['  simpa using Nat.prime_two.irrational_sqrt', 'The whole proof: apply the general fact "the square root of a prime is irrational" to the prime 2, and let the simplifier tidy up. That general fact is proved a few lines earlier in the same file, from "a prime is not a perfect square".', 'proof'] ],
   checks: [ MLCHECK, mlRun('sqrt2') ], fidelity: [ 'Exactly the textbook statement.' ],
 }),
-cantor: C({ file:'Mathlib/Logic/Function/Basic.lean', line:376, title:"Cantor's diagonal argument", defs:[['Function.Surjective','every element of the target is hit'],['Set','Set α is the type of subsets of α (predicates α → Prop)']], context:['`{α}` is an implicit type: the theorem holds for every type α, including the empty one.'],
+cantor: C({ file:'Mathlib/Logic/Function/Basic.lean', line:376, title:"Cantor's diagonal argument", defs:[['Function.Surjective','every element of the target is hit'],['Set','`Set α` is the type of subsets of $\\alpha$ (predicates `α → Prop`)']], context:['`{α}` is an implicit type: the theorem holds for every type α, including the empty one.'],
   card:'No map from a set onto its power set. A two-line proof.',
   sub:'`Function.cantor_surjective`.',
   plain: R`No function $f$ from a set $\alpha$ to the subsets of $\alpha$ hits every subset. The proof is the diagonal: the set $\{a : a\notin f(a)\}$ cannot be $f(a)$ for any $a$.`,
@@ -1154,7 +1277,7 @@ cantor: C({ file:'Mathlib/Logic/Function/Basic.lean', line:376, title:"Cantor's 
   ledger: [ ['theorem cantor_surjective {α} (f : α → Set α) :\n  ¬Surjective f', R`No $f:\alpha\to\operatorname{Set}\alpha$ is onto.`], ['  let ⟨a, ha⟩ := hf {a | a ∉ f a}\n  iff_not_self <| .of_eq <| congrArg (a ∈ ·) ha', R`The whole proof. If $f$ were onto, some $a$ would have $f(a)=\{x : x\notin f(x)\}$. Then $a\in f(a)\iff a\notin f(a)$, a contradiction.`, 'proof'] ],
   checks: [ MLCHECK, mlRun('cantor') ], fidelity: [ 'A nice case for a walkthrough: the Lean proof is the diagonal argument, line for line.' ],
 }),
-fta: C({ file:'Mathlib/Analysis/Complex/Polynomial/Basic.lean', line:41, title:'The fundamental theorem of algebra', defs:[['Polynomial.degree','degree with values in ℕ ∪ {⊥}; the zero polynomial has degree ⊥'],['Polynomial.IsRoot','f.eval z = 0']], context:['Inside `namespace Complex`; `ℂ[X]` is notation for polynomials with complex coefficients.'],
+fta: C({ file:'Mathlib/Analysis/Complex/Polynomial/Basic.lean', line:41, title:'The fundamental theorem of algebra', defs:[['Polynomial.degree','degree with values in $\\mathbb N \\cup \\{\\bot\\}$; the zero polynomial has degree $\\bot$'],['Polynomial.IsRoot','f.eval z = 0']], context:['Inside `namespace Complex`; `ℂ[X]` is notation for polynomials with complex coefficients.'],
   card:'Every nonconstant complex polynomial has a root, proved with Liouville\'s theorem.',
   sub:'`Complex.exists_root`.',
   plain: R`Every polynomial with complex coefficients and positive degree has a complex root. Mathlib's proof: if $f$ had no root, $1/f$ would be a bounded entire function, hence constant by Liouville's theorem, which is absurd.`,
@@ -1168,7 +1291,7 @@ fta: C({ file:'Mathlib/Analysis/Complex/Polynomial/Basic.lean', line:41, title:'
     ['  simp at hf', R`… whose degree is $-\infty$, contradicting $\deg f>0$.`, 'proof'] ],
   checks: [ MLCHECK, { k:'#print axioms', v:'Not run here; the complex-analysis imports would take hours to build in this sandbox.', src:'mock', res:'warn', r:'Skipped' } ], fidelity: [ 'Textbook statement. The degree convention is the only thing a newcomer could trip on.' ],
 }),
-qr: C({ file:'Mathlib/NumberTheory/LegendreSymbol/QuadraticReciprocity.lean', line:107, title:'Quadratic reciprocity', defs:[['legendreSym','legendreSym p a is the Legendre symbol (a/p): note the order of arguments'],['Fact','a wrapper that lets a hypothesis such as p.Prime be passed automatically']], context:['A `variable {p q : ℕ} [Fact p.Prime] [Fact q.Prime]` line earlier in the file adds the primality hypotheses. They do not appear in the theorem line, but they are part of the statement.','`p / 2` is division of natural numbers, rounding down, so for odd $p$ it equals $(p-1)/2$.'],
+qr: C({ file:'Mathlib/NumberTheory/LegendreSymbol/QuadraticReciprocity.lean', line:107, title:'Quadratic reciprocity', defs:[['legendreSym','`legendreSym p a` is the Legendre symbol $\\left(\\frac{a}{p}\\right)$: note the order of arguments'],['Fact','a wrapper that lets a hypothesis such as `p.Prime` be passed automatically']], context:['A `variable {p q : ℕ} [Fact p.Prime] [Fact q.Prime]` line earlier in the file adds the primality hypotheses. They do not appear in the theorem line, but they are part of the statement.','`p / 2` is division of natural numbers, rounding down, so for odd $p$ it equals $(p-1)/2$.'],
   card:"Gauss's law for Legendre symbols, with hypotheses hiding in a variable line.",
   sub:'`legendreSym.quadratic_reciprocity`.',
   plain: R`For distinct odd primes $p$ and $q$, $\left(\frac{q}{p}\right)\left(\frac{p}{q}\right) = (-1)^{\frac{p-1}{2}\cdot\frac{q-1}{2}}$. Whether $q$ is a square mod $p$ and whether $p$ is a square mod $q$ are linked by a sign that depends only on $p,q \bmod 4$.`,
@@ -1180,13 +1303,13 @@ qr: C({ file:'Mathlib/NumberTheory/LegendreSymbol/QuadraticReciprocity.lean', li
     ['  legendreSym q p * legendreSym p q\n    = (-1) ^ (p / 2 * (q / 2))', R`… then the product of Legendre symbols is $(-1)^{\lfloor p/2\rfloor\lfloor q/2\rfloor}$. For odd $p$, \`p / 2\` (natural-number division) is $(p-1)/2$, so this is the textbook sign. Note the argument order: \`legendreSym q p\` is $\left(\frac{p}{q}\right)$.`] ],
   checks: [ MLCHECK, { k:'#print axioms', v:'Not run here.', src:'mock', res:'warn', r:'Skipped' } ], fidelity: [ 'Two classic traps for readers: hypotheses in `variable` lines, and truncating division standing in for $(p-1)/2$.' ],
 }),
-basel: C({ file:'Mathlib/NumberTheory/ZetaValues.lean', line:453, title:'The Basel problem', defs:[['HasSum','the series converges unconditionally to the given value'],['Real.pi','π']], context:['Division by zero is $0$ in Lean, so the $n=0$ term of the sum is $0$, not undefined.'],
-  card:'1 + 1/4 + 1/9 + … = π²/6, with a division-by-zero convention in plain sight.',
+basel: C({ file:'Mathlib/NumberTheory/ZetaValues.lean', line:453, title:'The Basel problem', defs:[['HasSum','the series converges unconditionally to the given value'],['Real.pi','$\\pi$']], context:['Division by zero is $0$ in Lean, so the $n=0$ term of the sum is $0$, not undefined.'],
+  card:'$1 + \\frac14 + \\frac19 + \\cdots = \\pi^2/6$, with a division-by-zero convention in plain sight.',
   sub:'`hasSum_zeta_two`, derived from the general formula for $\\zeta(2k)$ via Bernoulli numbers.',
   plain: R`The sum of the reciprocals of the squares is $\pi^2/6$. Mathlib gets it from its formula for $\zeta(2k)$ in terms of Bernoulli numbers.`,
   precise: R`$$\sum_{n=1}^{\infty}\frac{1}{n^2}=\frac{\pi^2}{6}.$$`,
   fullProof:true,
-  tiles: tiles({ a:'ζ(2) = π²/6', d:'The sum starts at n = 0 in Lean.' }, { a:'Mathlib', d:'Three standard axioms.' }, { a:'0 sorry', d:'' }, { st:'ok', a:'Mathlib CI', d:'Not rebuilt here.' }),
+  tiles: tiles({ a:'$\\zeta(2) = \\pi^2/6$', d:'The sum starts at $n = 0$ in Lean.' }, { a:'Mathlib', d:'Three standard axioms.' }, { a:'0 sorry', d:'' }, { st:'ok', a:'Mathlib CI', d:'Not rebuilt here.' }),
   ledger: [ ['theorem hasSum_zeta_two :\n  HasSum (fun n : ℕ => (1 : ℝ) / (n : ℝ) ^ 2) (π ^ 2 / 6)', R`The series $\sum_{n\ge 0} 1/n^2$ sums to $\pi^2/6$. The sum runs over all naturals, including $n=0$, where Lean's convention $1/0=0$ makes the term vanish. So the statement is the classical one, but only once you know the convention.`],
     ['  convert hasSum_zeta_nat one_ne_zero using 1; rw [mul_one]', R`The proof: specialise Mathlib's general formula for $\zeta(2k)$, which uses the Bernoulli number $B_{2k}$, to $k=1$ …`, 'proof'],
     ["  rw [bernoulli_eq_bernoulli'_of_ne_one (by decide : 2 ≠ 1), bernoulli'_two]", R`… substitute $B_2=\tfrac16$ …`, 'proof'],
@@ -1223,7 +1346,7 @@ const BUILDS = {
   cantor: MLB(['Mathlib.Logic.Function.Defs', 'Mathlib.Basic.Logic.Basic', 'and four other basic files'], ['iff_not_self', 'Iff.of_eq', 'congrArg'], 'ran'),
   fta: MLB(['Mathlib.Analysis.Complex.Liouville', 'Mathlib.Topology.Algebra.Polynomial', 'Mathlib.FieldTheory.PolynomialGaloisGroup', 'and two more'], ['Differentiable.apply_eq_of_tendsto_cocompact (Liouville)', 'Polynomial.tendsto_norm_atTop', 'Polynomial.funext'], 'read'),
   qr: MLB(['Mathlib.NumberTheory.LegendreSymbol.Basic', 'Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.GaussSum'], ['quadraticChar_odd_prime', 'quadraticChar_neg_one', 'quadraticChar_sq_one', 'ZMod.χ₄_eq_neg_one_pow', 'ZMod.card'], 'read').concat([{ k:'Where the real work is', v:'The file header says the proof rests on results about quadratic characters of finite fields ([`QuadraticChar.GaussSum`](' + MODDOC('Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.GaussSum') + ')), which in turn use quadratic Gauss sums ([`LegendreSymbol.GaussSum`](' + MODDOC('Mathlib.NumberTheory.LegendreSymbol.GaussSum') + ')).', note:'Those are other parts of Mathlib, checked by the kernel like everything else. They matter for understanding the proof, not for trusting it.', src:'read' }]),
-  basel: MLB(['Mathlib.Analysis.Fourier.AddCircle', 'Mathlib.NumberTheory.BernoulliPolynomials', 'Mathlib.Analysis.PSeries', 'and two more'], ['hasSum_zeta_nat (the formula for ζ(2k))', 'bernoulli\'_two'], 'read'),
+  basel: MLB(['Mathlib.Analysis.Fourier.AddCircle', 'Mathlib.NumberTheory.BernoulliPolynomials', 'Mathlib.Analysis.PSeries', 'and two more'], ['hasSum_zeta_nat', 'bernoulli\'_two'], 'read'),
 };
 const MLV = (mod, thm, axioms) => ({ repo:'leanprover-community/mathlib4', sha:MLS, mathlib:true, target:false, mod, thm, axioms, time:'about 10–20 minutes, mostly downloading', disk:'about 6 GB', costNote:'Rough guess for a laptop with a fast connection.' });
 const VERIFY = {
@@ -1323,11 +1446,12 @@ function digNode(t, depth) {
 }
 function digHTML(c) {
   const d = DIG[c.id]; if (!d) return '';
-  return '<section class="blk" id="dig"><h2><small>Dig deeper</small>Where the real argument is</h2>' +
-    '<p class="sub" style="max-width:70ch">Mathlib proofs are often short because the work happens in lemmas they cite, which cite further lemmas. This is that trail, from the theorem down to the lemma where the argument you would write on a blackboard actually happens. Click a line to open it. Each name opens its entry in the Mathlib documentation, and <i>Source</i> opens the exact lines at the commit this report used.</p>' +
+  const hearts = []; (function walk(t) { if (t.role === 'heart') hearts.push(t.n); (t.kids || []).forEach(walk); })(d.t);
+  return '<section class="blk folds" style="margin-top:18px">' + fold('dig', 'Lemma map:', hearts.length ? 'the real work is in ' + hearts.map(n => '<code class="mono">' + esc(n) + '</code>').join(' and ') : '', 'ok',
+    '<p class="sub" style="max-width:70ch">Not a walkthrough: a map. Mathlib proofs are often short because the work happens in lemmas they cite, which cite further lemmas. This is that trail, from the theorem down to the lemma where the argument you would write on a blackboard actually happens. Click a line to open it. Each name opens its entry in the Mathlib documentation, and <i>Source</i> opens the exact lines at the commit this report used.</p>' +
     '<div class="card dheart"><h4>In one paragraph</h4><p>' + prose(d.heart) + ' ' + tag('gloss') + '</p></div>' +
     '<ul class="dig top">' + digNode(d.t, 0) + '</ul>' +
-    '<p class="sub" style="margin-top:8px">' + prose(d.plumbing) + ' ' + (d.src === 'ran' ? 'Which lemma uses which was read off the proofs\' compiled terms by Lean, on a fresh build of this part of Mathlib. ' + tag('ran') : 'Which lemma uses which was read from the source files. ' + tag('read')) + ' The plain-English lines are Claude\'s reading. ' + tag('gloss') + '</p></section>';
+    '<p class="sub" style="margin-top:8px">' + prose(d.plumbing) + ' ' + (d.src === 'ran' ? 'Which lemma uses which was read off the proofs\' compiled terms by Lean, on a fresh build of this part of Mathlib. ' + tag('ran') : 'Which lemma uses which was read from the source files. ' + tag('read')) + ' The plain-English lines are Claude\'s reading. ' + tag('gloss') + '</p>') + '</section>';
 }
 
 // The file whose proof a drafted walkthrough should follow (the statement files of comparator repos hold only sorry).
@@ -1367,19 +1491,19 @@ function renderLibrary() {
   setTab('lib');
   const n = Object.keys(CASES).length;
   sheet.innerHTML = '<div class="kicker">Examples · ' + n + ' reports</div><h1>Pick a proof to read</h1>' +
-    (IN_CLAUDE ? '<div class="nform" style="margin:0 0 14px"><label class="am-label" for="lpaste">Narrate any Lean file: paste it here and Claude starts</label><textarea id="lpaste" class="am-input" spellcheck="false" style="min-height:64px" placeholder="Paste Lean 4 code (came from affinemess.com? it is on your clipboard)"></textarea></div>' : '') +
+    (IN_CLAUDE ? '<div class="nform" style="margin:0 0 14px"><label class="am-label" for="lpaste">Explain any Lean file: paste it here and Claude starts</label><textarea id="lpaste" class="am-input" spellcheck="false" style="min-height:64px" placeholder="Paste Lean 4 code (came from affinemess.com? it is on your clipboard)"></textarea></div>' : '') +
     '<p class="plain">Each card opens a report on one Lean proof: what it proves, what it assumes, whether anything is left unproved, and what the checkers say. The reports were prepared in advance; nothing is run when you open one.</p>' +
     '<p class="sub" style="max-width:70ch">Each card answers four questions in a few words. <b>Proves:</b> the theorem. <b>Assumes:</b> what it builds on. <b>Gaps:</b> any step left unproved (in Lean, a <span class="mono">sorry</span>). <b>Checked:</b> whether Lean\'s checker has accepted it, and who ran it. An orange note in brackets marks something <span class="flag-i">worth a look</span>, or a check that is <span class="flag-i">not confirmed yet</span>.</p>' +
     '<div class="lgd"><h4>Labels inside a report</h4>' + ['ran', 'read', 'rep', 'gloss'].map(k => '<span>' + tag(k) + ' ' + ({ ran:'Claude ran Lean on it in a sandbox', read:'Read or counted directly in the code', rep:'Published by the authors or a third party; not reproduced', gloss:'Claude\'s plain-English reading; nothing checks it' })[k] + '</span>').join('') + '</div>' +
     GROUPS.map(([g, h, d]) => '<div class="libgrp"><h2>' + esc(h) + '</h2><p>' + prose(d) + '</p><div class="cards">' +
       Object.entries(CASES).filter(([, c]) => c.group === g).map(([k, c]) =>
-        '<button class="ec" data-open="' + k + '"><span class="t">' + esc(c.title) + '</span><span class="c">' + prose(c.card || '').replace(/<\/?a\b[^>]*>/g, '') + '</span>' + facts(c) + '<span class="r">' + esc((c.url || '').replace('https://github.com/', '').split('/blob/')[0]) + '</span></button>').join('') +
+        '<button class="ec" data-open="' + k + '"><span class="t">' + prose(c.title) + '</span><span class="c">' + prose(c.card || '').replace(/<\/?a\b[^>]*>/g, '') + '</span>' + facts(c) + '<span class="r">' + esc((c.url || '').replace('https://github.com/', '').split('/blob/')[0]) + '</span></button>').join('') +
       '</div></div>').join('') +
     '<p class="sub" style="margin-top:22px">Have a Lean proof that is not here? Open <a href="#narrate" id="lownp">Any proof</a> and give it a GitHub link, pasted Lean or a file from your computer.</p>';
   sheet.querySelectorAll('[data-open]').forEach(b => b.onclick = () => pick(b.dataset.open));
   document.getElementById('lownp').onclick = e => { e.preventDefault(); NARR.offer = null; renderNarrate(''); };
   const lp = document.getElementById('lpaste');
-  if (lp) lp.addEventListener('paste', () => setTimeout(() => { const c = lp.value; if (!c.trim()) return; const ws = withSource(c); NARR.url = ws.url; NARR.thm = ''; NARR.fname = ''; setCode(ws.code, { root: null }); renderNarrate(); askNarrate(); }, 0));
+  if (lp) lp.addEventListener('paste', () => setTimeout(() => { const c = lp.value; if (!c.trim()) return; takePaste(c); }, 0));
   scroller.scrollTop = 0;
   try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
 }
@@ -1415,7 +1539,7 @@ const CLAUDE_URL = 'https://claude.ai/artifact/LBPFTegBaqzQc8cSgh8VJd';
 const HANDOFF_MAX = 6000;            // characters of the #n-… payload; longer sources go by copy and paste
 const NARR = { url:'', thm:'', code:'', root:null, offer:null, tier:'default', busy:false, err:'', status:'', ctl:null, rep:null };
 let sampleFn = null, view = 'lib';
-if (IN_CLAUDE) claude.use('sample').then(s => { sampleFn = s; if (NARR.auto && view === 'nform') askNarrate(); else if (view === 'nform') renderNarrate(); }).catch(() => {});
+if (IN_CLAUDE) claude.use('sample').then(s => { sampleFn = s; if (NARR.auto && view === 'nform') askNarrate(); else if (view === 'nform') renderNarrate(); else if (view === 'case') { if (GEN[cur] && GEN[cur].auto) explainCase(cur); else refreshWalk(CASES[cur]); } }).catch(() => {});
 
 // claude.ai passes only a plain #name (ASCII letters, digits, hyphens) into the artifact, so the payload is
 // deflate-raw + lowercase base32 (a-z, 2-7): no '_', no '+', no '/', and immune to any case folding.
@@ -1547,7 +1671,7 @@ function renderNarrate(note) {
       ['What it proves', esc(title), r ? 'ok' : 'pend', r ? 'Claude\'s reading of `' + (d ? d.name : String(r.headline || '')) + '`.' : d ? '`' + d.name + '`, line ' + d.line + '. Plain English: ask Claude.' : 'No theorem found in this file.'],
       ['What it assumes', sc.imports.length ? esc(sc.imports.length + ' import' + (sc.imports.length > 1 ? 's' : '')) : 'Lean core', 'ok', 'From the file\'s import lines.'],
       ['Loose ends', loose ? loose + ' sorry' : '0 sorry', loose || extra ? 'warn' : 'ok', 'Counted in this file only' + (extra ? '; also ' + extra + ' axiom or native-code marker' + (extra > 1 ? 's' : '') : '') + '.'],
-      ['Has Lean run?', 'Not here', 'pend', '<a href="#p3" data-jump="p3">Check it yourself</a>, below.']];
+      ['Has Lean run?', 'Not here', 'pend', 'Run it yourself with the commands in part 3.']];
     const toks = leanTokens(code), names = new Set(toks), lasts = new Set(toks.map(t => t.split('.').pop()));
     const known = w => names.has(w) || lasts.has(String(w).split('.').pop());
     const okL = q0 => { const q = q0.replace(/\s*(?:…|\.\.\.)\s*$/, ''); return q.trim().length >= 3 && code.includes(q); };
@@ -1560,48 +1684,48 @@ function renderNarrate(note) {
 
     // the Claude action, wherever it is shown
     let act;
-    if (!IN_CLAUDE) act = '<div class="btns"><a class="am-btn primary" id="nhand" target="_blank" rel="noopener">' + (r ? 'Narrate again in Claude' : 'Explain it with Claude') + ' &#8599;</a></div><p class="sub" id="nhandnote"></p>';
+    if (!IN_CLAUDE) act = '<div class="btns"><a class="am-btn primary" id="nhand" target="_blank" rel="noopener">' + (r ? 'Explain it again' : 'Explain the proof with Claude') + ' &#8599;</a></div><p class="sub" id="nhandnote"></p>';
     else if (NARR.busy) act = '<div class="btns"><button class="am-btn" id="nstop">Stop</button><span class="sub" id="nstatus">' + esc(NARR.status || 'Thinking…') + '</span></div>';
     else if (!sampleFn) act = '<p class="sub">' + (NARR.auto ? 'Connecting to Claude; it starts by itself…' : 'Connecting to Claude…') + '</p>';
-    else act = '<div class="btns"><button class="am-btn primary" id="ngo">' + (r ? 'Narrate again' : 'Explain it with Claude') + '</button><span class="am-seg">' + [['quick', 'Quick'], ['default', 'Standard'], ['complex', 'Deep']].map(([k, l]) => '<button class="am-btn' + (NARR.tier === k ? ' is-on' : '') + '" data-tier="' + k + '" aria-pressed="' + (NARR.tier === k) + '">' + l + '</button>').join('') + '</span></div>' +
-      '<p class="sub">Runs on your own Claude usage. Quick: an outline in seconds. Standard: about a minute. Deep: the most capable model, a few minutes.</p>';
-    const ask = '<div class="askbox"><p class="sub" style="margin:0 0 8px">' + (IN_CLAUDE ? 'Claude writes the plain-English statement and the step-by-step narration, here.' : 'Claude writes the plain-English statement and the step-by-step narration. On affinemess.com that happens in the applet\'s copy inside Claude, on your own account: the button copies the Lean and opens it; paste there and it starts.') + '</p>' + act + (NARR.err ? '<p class="sub" style="color:var(--accent-deep)">' + esc(NARR.err) + '</p>' : '') + '</div>';
+    else act = '<div class="btns"><button class="am-btn primary" id="ngo">' + (r ? 'Explain it again' : 'Explain the proof with Claude') + '</button>' + tierSeg() + '</div>' + TIERNOTE;
+    const ask = '<div class="askbox">' + (r ? '' : '<p class="sub lead" style="margin:0 0 8px">' + WALKWHAT + ' Claude writes one, and puts the statement in plain English in part 1, on your own Claude account' + (IN_CLAUDE ? '.' : ': the button opens Claude in a new tab, and you press &#8984;V there.') + '</p>') + act + (NARR.err ? '<p class="sub" style="color:var(--accent-deep)">' + esc(NARR.err) + '</p>' : '') + '</div>';
 
     const want = d ? d.name : '';
     const cmds = verifyRecipe({ gh: gh && safeGh(gh) && NARR.digest ? gh : null, digest: NARR.digest, want, mathlib: sc.imports.some(i => i === 'Mathlib' || i.startsWith('Mathlib.')), code });
     const pinned = gh && /^[0-9a-f]{40}$/i.test(gh.ref);
 
     html +=
-      '<div class="kicker" style="margin-top:22px">' + esc(gh ? 'From ' + gh.owner + '/' + gh.repo + (pinned ? ' at ' + gh.ref.slice(0, 7) : '') : fname ? 'Your file ' + fname : 'Pasted Lean') + (r ? ' · explained by Claude' : '') + ' · not checked by Lean</div>' +
-      '<h1>' + esc(title) + '</h1>' +
+      '<div class="kicker" id="nrep" style="margin-top:22px">' + esc(gh ? 'From ' + gh.owner + '/' + gh.repo + (pinned ? ' at ' + gh.ref.slice(0, 7) : '') : fname ? 'Your file ' + fname : 'Pasted Lean') + (r ? ' · explained by Claude' : '') + ' · not checked by Lean</div>' +
+      '<h1>' + prose(title) + '</h1>' +
       '<p class="sub">' + (d ? '<code class="mono">' + esc(d.name) + '</code>' : '') + (fileUrl ? ' in <a href="' + esc(fileUrl + (d ? '#L' + d.line : '')) + '" target="_blank" rel="noopener">' + esc(gh.path) + '</a>' : '') + '</p>' +
       (ds.length > 1 ? '<div class="thmpick"><label class="am-label" for="nthm">Theorem</label><select id="nthm" class="am-input">' + ds.map(x => '<option value="' + esc(x.name) + '"' + (d && x.name === d.name ? ' selected' : '') + '>' + esc(x.name) + ' (line ' + x.line + ')</option>').join('') + '</select><span class="sub">' + ds.length + ' theorems in this file</span></div>' : '') +
       (r ? '<p class="plain">' + prose(String(r.plain || '')) + ' ' + tag('gloss') + '</p>' + (r.precise ? '<div class="precise">' + m(String(r.precise), true) + '</div>' : '') : '') +
-      '<div class="tiles">' + tl.map(([q, a, st, dd]) => '<div class="tile static st-' + st + '"><span class="q">' + q + '</span><span class="a"><span class="mark"></span>' + a + '</span><span class="d">' + (/<a /.test(dd) ? dd : prose(dd)) + '</span></div>').join('') + '</div>' +
-      '<div class="who"><span><b>Lean code:</b> ' + (gh ? 'said to be the repository\'s file' + (pinned ? ' at commit <code class="mono">' + gh.ref.slice(0, 7) + '</code>' : '') + '; Check it yourself confirms that byte for byte' : 'what you gave the page') + '</span><span><b>Plain English:</b> ' + (r ? 'Claude, on your account' : 'none yet') + '</span><span><b>Checks:</b> none here; the page only reads the text</span></div>' +
+      '<div class="tiles">' + tl.map(([q, a, st, dd], i) => '<button class="tile st-' + st + '" data-jump="' + ['ledger', 'assume', 'loose', 'check'][i] + '"><span class="q">' + q + '</span><span class="a"><span class="mark"></span>' + a + '</span><span class="d">' + prose(dd) + '</span></button>').join('') + '</div>' +
+      '<div class="toprow"><details class="made"><summary>Who wrote what on this page</summary><div class="who" style="padding:0 14px 12px"><span><b>Lean code:</b> ' + (gh ? 'said to be the repository\'s file' + (pinned ? ' at commit <code class="mono">' + gh.ref.slice(0, 7) + '</code>' : '') + '; Check it yourself confirms that byte for byte' : 'what you gave the page') + '</span><span><b>Plain English:</b> ' + (r ? 'Claude, on your account' : 'none yet') + '</span><span><b>Checks:</b> none here; the page only reads the text</span></div></details></div>' +
       PARTS() +
 
-      partHead(1, 'What it proves', 'The statement, what it assumes, and what is unfinished.') +
+      partHead(1, 'What it proves', 'The statement, then three questions about it. Click a question to open it.') +
       (r ? '<section class="blk" id="ledger"><h2><small>The statement</small>Clause by clause</h2>' +
         '<p class="sub">The left column is Lean that Claude quoted' + (bad ? '; <b>' + bad + ' quote' + (bad > 1 ? 's were' : ' was') + ' not found in the file</b>, marked below' : ', and the page confirmed each quote is in the file, character for character') + '. The right column is Claude\'s reading: a guide, unchecked.</p>' +
         '<div class="ledger"><div class="hd">Lean<span class="src">quoted by Claude</span></div><div class="hd">Claude\'s reading<span class="src">unchecked</span></div>' +
         ledger.map(x => '<div class="lean">' + esc(x.l) + (okL(x.l) ? '' : '\n<span class="flag-i">not found in the file</span>') + '</div><div class="en">' + prose(x.e) + '</div>').join('') + '</div></section>'
       : '<section class="blk" id="ledger"><h2><small>The statement</small>' + (d ? 'As written in Lean' : 'No theorem found') + '</h2>' +
-        (d ? '<div class="cmd"><pre>' + esc(d.stmt) + '</pre></div><p class="sub">Copied from the file, line ' + d.line + '. ' + tag('read') + '</p>' : '<p class="sub">The page found no <code class="mono">theorem</code> or <code class="mono">lemma</code> in this text.</p>') + ask + '</section>') +
-      '<section class="blk" id="assume"><h2><small>What is assumed</small>What this file builds on</h2><div class="rows">' +
+        (d ? '<div class="cmd"><pre>' + esc(d.stmt) + '</pre></div><p class="sub">Copied from the file, line ' + d.line + '. ' + tag('read') + ' Claude\'s plain-English reading appears here once you ask for the <button type="button" class="linkbtn" data-jump="p2">walkthrough in part 2</button>.</p>' : '<p class="sub">The page found no <code class="mono">theorem</code> or <code class="mono">lemma</code> in this text.</p>') + '</section>') +
+      '<section class="blk folds">' +
+      fold('assume', 'What it assumes:', sc.imports.length ? sc.imports.length + ' import' + (sc.imports.length > 1 ? 's' : '') : 'Lean core only', 'ok', '<div class="rows">' +
       '<div class="row"><div class="k">Imports</div><div class="v">' + (sc.imports.length ? sc.imports.map(i => '<code class="mono">' + esc(i) + '</code>').join(', ') : 'None: Lean core only') + ' ' + tag('read') + '</div><div></div></div>' +
-      (r && S(r.builds).length ? '<div class="row"><div class="k">Results it leans on</div><div class="v"><ul class="notes" style="margin:0">' + S(r.builds).map(b => '<li>' + prose(b) + '</li>').join('') + '</ul> ' + tag('gloss') + '</div><div></div></div>' : '') +
+      (r && S(r.builds).length ? '<div class="row"><div class="k">Results it leans on</div><div class="v"><ul class="notes" style="margin:0">' + S(r.builds).map(b => '<li>' + prose(b) + '</li>').join('') + '</ul> ' + tag('gloss') + '</div><div></div></div>' : '') + '</div>') +
+      fold('loose', 'Loose ends:', loose || extra ? [loose ? loose + ' sorry' : '', extra ? extra + ' axiom or native-code marker' + (extra > 1 ? 's' : '') : ''].filter(Boolean).join(', ') : 'none seen in this file', loose || extra ? 'warn' : 'ok', '<div class="rows">' +
       '<div class="row"><div class="k">sorry / admit</div><div class="v">' + loose + ' in this file<span class="note">Counted by the page, skipping comments and strings. Imported files are not scanned, and a macro can hide a sorry: the Lean check in part 3 is what settles it.</span> ' + tag('read') + '</div><div class="res ' + (loose ? 'warn' : 'ok') + '">' + (loose ? 'Look' : 'None seen') + '</div></div>' +
-      '<div class="row"><div class="k">axiom, native_decide, implemented_by, unsafe</div><div class="v">' + sc.axiom + ', ' + sc.nd + ', ' + sc.impl + ', ' + sc.unsafe + ' ' + tag('read') + '</div><div class="res ' + (extra ? 'warn' : 'ok') + '">' + (extra ? 'Look' : 'None seen') + '</div></div>' +
-      '<div class="row"><div class="k">Has Lean run?</div><div class="v">Not on this page. Part 3 has the commands, and says what a pass means.</div><div class="res pend">Not here</div></div>' +
-      '</div></section>' +
-      (r && S(r.cautions).length ? '<section class="blk" id="fidelity"><h2><small>Worth checking</small>Claude\'s cautions</h2><ul class="notes">' + S(r.cautions).map(f => '<li>' + prose(f) + '</li>').join('') + '</ul></section>' : '') +
+      '<div class="row"><div class="k">axiom, native_decide, implemented_by, unsafe</div><div class="v">' + sc.axiom + ', ' + sc.nd + ', ' + sc.impl + ', ' + sc.unsafe + ' ' + tag('read') + '</div><div class="res ' + (extra ? 'warn' : 'ok') + '">' + (extra ? 'Look' : 'None seen') + '</div></div></div>') +
+      fold('check', 'Has Lean run?', 'not on this page', 'pend', '<p class="sub">This page only reads the text. Lean runs on your own computer, with the commands in <button type="button" class="linkbtn" data-jump="p3">part 3</button>, which also say what a pass means.</p>') +
+      (r && S(r.cautions).length ? fold('fidelity', 'Claude\'s cautions:', S(r.cautions).length + ' thing' + (S(r.cautions).length > 1 ? 's' : '') + ' to check', 'warn', '<ul class="notes">' + S(r.cautions).map(f => '<li>' + prose(f) + '</li>').join('') + '</ul> ' + tag('gloss')) : '') +
+      '</section>' +
 
-      partHead(2, 'How the proof goes', 'A narrated, step-by-step tour.') +
+      partHead(2, 'How the proof goes', 'Claude\'s walkthrough: the argument told as a story, step by step.') +
       (steps.length ? '<section class="blk" id="walk"><p class="sub">Written by Claude from the Lean above' + (unk.length ? '. It names ' + unk.length + ' declaration' + (unk.length > 1 ? 's' : '') + ' that do not appear in this file (' + unk.slice(0, 4).map(w => '<code class="mono">' + esc(w) + '</code>').join(', ') + (unk.length > 4 ? ', …' : '') + '); they may come from an import, or be made up' : '. Every declaration it names appears in this file') + '. ' + tag('gloss') + '</p>' +
-        '<div class="walk"><ol id="stepl">' + steps.map((x, i) => '<li><button data-step="' + i + '"><span class="n">' + (i + 1) + '</span>' + prose(x.t) + '</button></li>').join('') + '</ol><div class="stepbody" id="stepb"></div></div>' +
-        '<div class="walkbar"><button class="am-btn" id="back">Back</button><button class="am-btn" id="next">Step</button><button class="am-btn" id="say" aria-pressed="false">Narrate</button><span class="prog" id="prog"></span></div>' + ask + '</section>'
-      : '<section class="blk" id="walk">' + (r ? '' : ask) + '</section>') +
+        walkUI(steps) + ask + '</section>'
+      : '<section class="blk" id="walk">' + ask + '</section>') +
 
       partHead(3, 'Check it yourself', 'Run Lean on your own computer.') +
       '<section class="blk" id="verify"><p class="sub">Only Lean can say whether the proof is correct. With Lean installed through elan, this block ' + (gh && NARR.digest && safeGh(gh) ? 'fetches the repository' + (pinned ? ' at commit <code class="mono">' + gh.ref.slice(0, 7) + '</code>' : '') + ', <b>stops unless the file there is byte for byte this Lean</b> (SHA-256 <code class="mono">' + NARR.digest.slice(0, 12) + '…</code>), builds it' : 'puts exactly this Lean into a fresh project and builds it') +
@@ -1616,7 +1740,6 @@ function renderNarrate(note) {
   try { history.replaceState(null, '', location.pathname + location.search + '#narrate'); } catch (_) {}
 }
 const partHead = (n, t, d) => '<div class="part" id="p' + n + '"><span class="pn">' + n + '</span><div><h2>' + t + '</h2><p>' + d + '</p></div></div>';
-const PARTS = () => '<nav class="parts"><a href="#p1" data-jump="p1"><span class="pn">1</span>What it proves</a><a href="#p2" data-jump="p2"><span class="pn">2</span>How the proof goes</a><a href="#p3" data-jump="p3"><span class="pn">3</span>Check it yourself</a></nav>';
 function setCode(code, extra) {
   Object.assign(NARR, { code, rep: NARR.rep, digest: '', offer: null, note: '', err: '' }, extra || {});
   const k = code; sha256(code).then(h => { if (NARR.code === k) { NARR.digest = h || ''; if (view === 'nform') renderNarrate(); repack(); } });
@@ -1632,16 +1755,17 @@ function wireNarrate(hadFocus, selS, selE) {
     clearTimeout(renderTimer); renderTimer = setTimeout(() => renderNarrate(), 400);
   };
   $n('nin').addEventListener('input', takeBox);
-  if (IN_CLAUDE) $n('nin').addEventListener('paste', () => { const was = $n('nin').value.trim(); setTimeout(() => { takeBox(); if (!was && NARR.code.trim() && !NARR.busy) { clearTimeout(renderTimer); askNarrate(); } }, 0); });
-  $n('nfile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (!f) return; f.text().then(t => { NARR.url = ''; NARR.pinned = ''; NARR.thm = ''; NARR.fname = f.name; NARR.fst = ''; setCode(t, { root: null }); renderNarrate(); if (IN_CLAUDE && sampleFn && !NARR.busy) askNarrate(); }); });
+  if (IN_CLAUDE) $n('nin').addEventListener('paste', e => { const was = $n('nin').value.trim(), t = e.clipboardData && e.clipboardData.getData('text');
+    if (!was && t && /^-- Report: /.test(t)) { e.preventDefault(); return takePaste(t); }
+    setTimeout(() => { takeBox(); if (!was && NARR.code.trim() && !NARR.busy) { clearTimeout(renderTimer); askNarrate('top'); } }, 0); });
+  $n('nfile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (!f) return; f.text().then(t => { NARR.url = ''; NARR.pinned = ''; NARR.thm = ''; NARR.fname = f.name; NARR.fst = ''; setCode(t, { root: null }); renderNarrate(); if (IN_CLAUDE && sampleFn && !NARR.busy) askNarrate('top'); }); });
   if ($n('nclear')) $n('nclear').onclick = () => { Object.assign(NARR, { url: '', pinned: '', fname: '', thm: '', code: '', digest: '', rep: null, fst: '', note: '', err: '' }); fetchedFor = ''; renderNarrate(); $n('nin').focus(); };
   if ($n('nthm')) $n('nthm').onchange = e => { NARR.thm = e.target.value; repack(); renderNarrate(); };
   if ($n('nlib')) $n('nlib').onclick = e => { e.preventDefault(); renderLibrary(); };
   if ($n('nhand')) $n('nhand').addEventListener('click', e => handOff(e));
-  if ($n('ngo')) $n('ngo').onclick = () => askNarrate();
+  if ($n('ngo')) $n('ngo').onclick = () => askNarrate('p2');
   if ($n('nstop')) $n('nstop').onclick = () => NARR.ctl && NARR.ctl.abort();
   sheet.querySelectorAll('[data-tier]').forEach(b => b.onclick = () => { NARR.tier = b.dataset.tier; renderNarrate(); });
-  sheet.querySelectorAll('[data-jump]').forEach(a => a.onclick = e => { e.preventDefault(); const t = document.getElementById(a.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   const cb = $n('copycmd');
   if (cb) cb.onclick = () => { const t = $n('cmdtext').textContent; try { navigator.clipboard.writeText(t).then(() => { cb.textContent = 'Copied'; setTimeout(() => cb.textContent = 'Copy', 1800); }, () => selectCmd()); } catch (_) { selectCmd(); } };
   if ($n('stepl')) { sheet.querySelectorAll('[data-step]').forEach(b => b.onclick = () => go(+b.dataset.step)); $n('back').onclick = () => go(step - 1); $n('next').onclick = () => go(step + 1); $n('say').onclick = toggleSay; go(Math.min(step, CASES.narrated.steps.length - 1), true); }
@@ -1699,7 +1823,7 @@ const packed = () => packFor && packFor.k === packKey();
 function libLine() {
   const li = NARR.url ? linkInfo(NARR.url) : {}, k = li.open || li.near || NARR.offer;
   if (!k || !CASES[k]) return '';
-  const a = '<a href="#' + k + '" data-open="' + k + '">' + esc(CASES[k].title) + '</a>';
+  const a = '<a href="#' + k + '" data-open="' + k + '">' + prose(CASES[k].title) + '</a>';
   return li.near ? ' The Library has a prepared report on this file, ' + a + ', made at commit <code class="mono">' + esc(li.at) + '</code>; your link may show a newer version.' : ' The Library has a prepared report on this: ' + a + '.';
 }
 function refreshHand() {
@@ -1732,9 +1856,9 @@ function withHeader() {
   return '-- From ' + u + '\n' + NARR.code;
 }
 function withSource(v) {
-  const m = String(v).match(/^-- From (https:\/\/github\.com\/\S+\.lean)[ \t]*\r?\n(?:-- Lake project folder: [^\r\n]*\r?\n)?/);
+  const m = String(v).match(/^(?:-- Report: ([a-z0-9]+)[ \t]*\r?\n)?-- From (https:\/\/github\.com\/\S+\.lean)[ \t]*\r?\n(?:-- Lake project folder: [^\r\n]*\r?\n)?/);
   if (!m) return { url: '', code: v, root: null };
-  return { url: m[1], code: v.slice(m[0].length), root: null };
+  return { url: m[2], code: v.slice(m[0].length), root: null, report: m[1] || '' };
 }
 function handOff(e) {
   if (!NARR.code.trim() || fetching || !packed()) { e.preventDefault(); return; }
@@ -1759,7 +1883,8 @@ function narrPrompt() {
     'Rules: the ledger covers the statement clause by clause in 2-8 rows, in order, and each "lean" value must be copied character for character from the source (you may shorten a long line only by cutting it, never by rewording). 3-8 steps, in proof order; a short proof gets fewer. Only name declarations that appear in the source in "w". Write like a good teacher, not like documentation: say why each step is needed. Prefer clarity to brevity everywhere: a reader who has not seen the Lean should understand each sentence on its own, so use a few more words rather than a compressed phrase, define any term a non-specialist may not know the first time it appears, and spell out what each symbol stands for. Be exact about what a hypothesis or definition constrains, as a careful mathematician would: say precisely which quantity is an integer, positive, bounded, distinct and so on (for example "corners with whole-number coordinates", not "whole-number corners"; "side lengths that are whole numbers" only if that is what the Lean says), and when a property follows from another, say which is stated and which follows. Never shorten a condition into a phrase that could mean something else. If a structure or definition used in the statement is not in the source, say so instead of guessing its fields. Use $...$ LaTeX for every mathematical expression, never Unicode math. Backticks for Lean names in prose.\n\n' +
     'SOURCE:\n' + src;
 }
-async function askNarrate() {
+async function askNarrate(from) {
+  if (from) NARR.from = from;
   if (!NARR.code.trim()) { NARR.err = 'Paste some Lean first.'; return renderNarrate(); }
   if (!NARR.digest) NARR.digest = await sha256(NARR.code) || '';
   if (!NARR.thm) { const d0 = pickDecl(declList(NARR.code)); if (d0) NARR.thm = d0.name; }
@@ -1771,12 +1896,9 @@ async function askNarrate() {
     const out = await sampleFn.json(narrPrompt(), { modelTier: NARR.tier, signal: NARR.ctl.signal,
       onText: ({ text }) => { NARR.status = 'Writing… ' + text.length.toLocaleString('en-US') + ' characters so far'; const el = document.getElementById('nstatus'); if (el) el.textContent = NARR.status; } });
     if (!out || typeof out !== 'object' || !Array.isArray(out.steps) || !out.steps.length) throw { code: 'invalid_json' };
-    NARR.busy = false; NARR.rep = out; NARR.repFor = key; renderNarrate(''); const p1 = document.getElementById('p1'); if (p1) p1.scrollIntoView({ block: 'start' }); return;
+    NARR.busy = false; NARR.rep = out; NARR.repFor = key; renderNarrate(''); jumpTo(NARR.from === 'p2' ? 'p2' : 'nrep', false); return;
   } catch (e) {
-    const c = e && e.code;
-    NARR.err = c === 'cancelled' ? '' : c === 'not_granted' || c === 'sampling_disabled' ? 'Claude is not available for this account here.' :
-      c === 'rate_limited' ? 'Too many requests for now (or your usage limit). Try again later.' : c === 'invalid_json' ? 'Claude\'s answer did not come back in the expected form. Try again, or try another level.' :
-      c === 'prompt_too_large' ? 'This file is too long. Paste just the theorem and what it uses.' : c === 'session_expired' ? 'Please sign in to Claude again.' : 'Something went wrong (' + (c || 'error') + '). Try again.';
+    NARR.err = narrErr(e);
   }
   NARR.busy = false; renderNarrate();
 }
@@ -1849,14 +1971,15 @@ function verifyRecipe({ gh, digest, want, mathlib, code }) {
 }
 let routed = false;
 function route() { const h = location.hash.slice(1);
+  if (/^p[123]$/.test(h)) return;
   if (h === 'narrate') { if (view !== 'nform') renderNarrate(); return; }
   if (h === 'narrate-paste') { renderNarrate('*Paste the Lean now.* The file was too long to send in a link, so affinemess.com copied it to your clipboard: click in the box below and paste (Ctrl+V or ⌘V). Claude starts as soon as you paste.'); const t = document.getElementById('nin'); if (t) t.focus(); return; }
   if (h.startsWith('n-')) { unpack(h).then(o => { if (o) { NARR.url = o.url; NARR.thm = o.thm; setCode(o.code, { root: null }); }
     if (!o) return renderNarrate('The link did not carry a readable Lean file. If you came from affinemess.com, the Lean is on your clipboard: paste it below.');
     if (IN_CLAUDE) { NARR.note = ''; renderNarrate(); askNarrate(); } else renderNarrate(''); }); return; }
-  if (!h && IN_CLAUDE && !routed) { renderNarrate('Came from affinemess.com? The Lean is on your clipboard: click the box below and paste it (⌘V or Ctrl+V). Claude starts as soon as you paste.'); const t = document.getElementById('nin'); if (t) t.focus(); return; }
+  if (!h && IN_CLAUDE && !routed) { renderNarrate('*Came from affinemess.com?* Press ⌘V (or Ctrl+V) now: it copied the Lean for you, and Claude starts as soon as you paste.'); const t = document.getElementById('nin'); if (t) t.focus(); return; }
   if (CASES[h] && h !== 'narrated') { if (!routed || h !== cur || view === 'lib') pick(h); } else if (h !== 'about') renderLibrary(); }
-route(); routed = true; addEventListener("hashchange", route);
+installPaste(); route(); routed = true; addEventListener("hashchange", route);
 
 /* KaTeX: render once it arrives */
 const ks = document.createElement('script');
