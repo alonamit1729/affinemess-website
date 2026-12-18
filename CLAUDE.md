@@ -55,6 +55,22 @@ then delete the branch. Don't leave branches behind.
 - Commit only the paths you meant to change: `git add <slug>.html` (and the
   applet's own folder), never `git add -A` or `git add .`.
 
+## License notice (since 2026-12-18)
+
+- Applet and lesson content is CC BY-NC-SA 4.0, code is MIT (`LICENSE`, `LICENSE-CONTENT.md`). Papers, Quora answers
+  and third-party material are not covered.
+- Every applet carries the notice: a comment after `<!DOCTYPE html>` and a License section at the end of its About
+  drawer, both written by `python3 tools/license/stamp.py` (idempotent). A new applet: add it to `PAGES` in that file
+  and run it. Builders keep the notice (stamped templates, or `stamp()` on the output). Lessons get it from the
+  lesson kit in `affinemess-lessons`. The check `license notice` flags a page without it.
+
+## Artifact copies stay in sync (since 2026-12-18)
+
+- Pages listed in `tools/artifact-sync/pairs.json` also exist as claude.ai artifacts. The site is the master copy.
+  **After pushing a change to one of them, republish its artifact in the same session** with
+  `tools/artifact-sync/sync.py` (steps in `tools/artifact-sync/README.md`), and commit `synced.json`. Never edit
+  such an artifact directly. If you can't reach the artifact tools, say so; a daily scheduled task catches up.
+
 ## Shared code: `lib/` (since 2026-12-12)
 
 - `lib/` holds the one copy of code that several applets use; applets load it with a `<script src>` instead of

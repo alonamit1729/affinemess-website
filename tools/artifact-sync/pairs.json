@@ -1,0 +1,22 @@
+{
+  "about": "Site pages that have a copy as a claude.ai artifact. See README.md. 'watch': files whose change means the artifact is stale. 'files': artifact path -> repo path to publish. 'build': command (run from the repo root) that writes the files first.",
+  "pairs": [
+    {"name": "Diophantine Analyzer", "artifact": "f2d7c124-a4e4-4107-a7a5-0f688ce78a51", "public": true,
+     "watch": ["diophantine-analyzer.html"],
+     "build": "python3 tools/diophantine-analyzer/src/build.py",
+     "files_dir": "tools/diophantine-analyzer/build"},
+    {"name": "Fusible Numbers", "artifact": "08d582b1-c42d-4db3-a213-c72ba07ea036",
+     "watch": ["fusible-calculator.html"], "files": {"index.html": "fusible-calculator.html"}},
+    {"name": "Lean proof reader", "artifact": "9b50c8aa-fa22-4377-9828-ffb72413e5a6",
+     "watch": ["lean-proof-reader.html"], "files": {"index.html": "lean-proof-reader.html"}},
+    {"name": "Brudno sextic explorer", "artifact": "5811989f-4af4-41a5-9b4c-bf460db643ba",
+     "watch": ["brudno-sextic-explorer.html"], "files": {"index.html": "brudno-sextic-explorer.html"}},
+    {"name": "Water Color Solver", "artifact": "4620355b-2c58-4830-af11-69ad07688a4e",
+     "watch": ["water-color-solver.html"], "files": {"index.html": "water-color-solver.html"}},
+    {"name": "A simple question leads to depth (lesson)", "artifact": "82e4917d-c4f9-4fdc-b168-f9d1313f67f1", "public": true,
+     "watch": ["teaching/simple-question/index.html", "teaching/simple-question/narration.mp4"],
+     "files": {"index.html": "teaching/simple-question/index.html", "narration.mp4": "teaching/simple-question/narration.mp4"}},
+    {"name": "Three times around (lesson)", "artifact": "03253926-1aa8-4e13-bd99-c74692a8e46b",
+     "watch": ["teaching/three-times-around/index.html"], "files": {"index.html": "teaching/three-times-around/index.html"}}
+  ]
+}
