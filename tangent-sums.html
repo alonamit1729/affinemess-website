@@ -1106,6 +1106,17 @@ function geom() {
   });
   return out;
 }
+// Lessons drive an embedded copy by postMessage (works across origins): {am:'applet', op:'apply'|'ping', id, s}.
+// The reply, after drawing synchronously, carries the state, the geometry (no functions) and whether the data is ready.
+if (EMBED) addEventListener('message', function (e) {
+  var d = e.data; if (!d || d.am !== 'applet' || !e.source) return;
+  if (d.op === 'apply' && d.s) applyState(d.s);
+  if (raf) { cancelAnimationFrame(raf); raf = 0; }
+  draw();
+  var g = geom(); if (g) { delete g.x; delete g.y; g.X0 = G.X0; g.XW = G.XW; }
+  e.source.postMessage({ am: 'applet', op: 'geom', id: d.id, geom: g, state: getState(),
+    ready: frontierN >= Math.min(Math.ceil(view.b), NMAX) || doneAll }, '*');
+});
 if (window.AMRecord) AMRecord.attach({ app: 'tangent-sums', appVersion: '2026-12-18', getState: getState, applyState: applyState });
 
 // test hook
