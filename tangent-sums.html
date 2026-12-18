@@ -134,13 +134,20 @@ select.am-input { padding:7px 6px; font-size:12px; max-width:170px; cursor:point
 #readout { white-space:normal; }
 .overlay .k, .overlay .v { white-space:nowrap; display:inline-block; }
 #status .v { color:var(--accent-deep); }
+/* embed mode (?embed): the plot alone, for lessons that replay a recorded take; ?embed&bar keeps the bar */
+html.am-embed .am-bar, html.am-embed #status, html.am-embed #prog, html.am-embed .am-about, html.am-embed #amrec { display:none !important; }
+html.am-embed.am-embed-bar .am-bar { display:flex !important; }
+html.am-embed .am-home, html.am-embed [data-am-about] { display:none !important; }
+html.am-embed #plot { pointer-events:none; }
 @media (max-width:600px) {
   .formula { display:none; }
   .rng .am-input { width:120px; font-size:12px; padding:7px 6px; }
   select.am-input { max-width:138px; }
   .overlay { font-size:10.5px; }
 }
-</style></head>
+</style>
+<script>(function () { var q = location.search; if (/[?&]embed(?:[=&]|$)/.test(q)) { var c = document.documentElement.classList; c.add('am-embed'); if (/[?&]bar(?:[=&]|$)/.test(q)) c.add('am-embed-bar'); } })();</script>
+</head>
 <body>
 <div class="am-app">
   <header class="am-bar">
@@ -259,6 +266,7 @@ select.am-input { padding:7px 6px; font-size:12px; max-width:170px; cursor:point
 })();
 /* am-kit v1 END */
 </script>
+<script src="lib/record.js?v=2026-12-18a"></script>
 <script>
 /* KaTeX: the site's own copy (as on the Quora pages), else the same version from cdnjs */
 (function () {
@@ -519,7 +527,8 @@ var MONO = "'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace";
 
 var M = { l: 70, r: 14, t: 12, b: 28 };   // margins in CSS px (left is adaptive)
 var PAD = 6;                                // inner horizontal padding, CSS px
-var hover = null;                           // {x} in CSS px, or null
+var hover = null;                           // {x} in CSS px, or {n} (an N, set by applyState), or null
+var G = null;                               // geometry of the last frame drawn (for lessons: geom())
 var box = null;                             // {x0,x1} while shift-dragging
 
 function plotRect() {
@@ -592,7 +601,12 @@ function ensureBins(n) {
 var pts = { n: new Float64Array(0), v: new Float64Array(0), len: 0 };
 
 var raf = 0;
-function schedule() { if (!raf) raf = requestAnimationFrame(function () { raf = 0; draw(); }); }
+var actSrc = null;            // the control behind the latest change (for Record mode)
+function act(src) { actSrc = src; }
+function schedule() {
+  if (window.AMRecord) AMRecord.changed(actSrc);
+  if (!raf) raf = requestAnimationFrame(function () { raf = 0; draw(); });
+}
 
 var binW = 1;                 // width of a bin in device pixels
 function collect(p, dpr) {
@@ -816,11 +830,13 @@ function draw() {
   // hover marker and readout
   readout.style.left = (p.x + 8) + 'px'; readout.style.top = (p.y + 8) + 'px'; readout.style.maxWidth = (p.w - 16) + 'px';
   statusEl.style.top = 'auto'; statusEl.style.bottom = (H - p.y - p.h + 8) + 'px'; statusEl.style.right = (W - p.x - p.w + 8) + 'px';
-  if (hover && !box && hover.x >= p.x && hover.x <= p.x + p.w) {
-    var N = Math.round(xToN(hover.x));
+  G = { p: p, X0: X0, XW: XW, lo: lo, hi: hi, W: W, H: H, a: view.a, b: view.b, hov: null };
+  if (hover && !box && (hover.n != null || (hover.x >= p.x && hover.x <= p.x + p.w))) {
+    var N = Math.round(hover.n != null ? hover.n : xToN(hover.x));
     N = Math.max(Math.max(1, Math.ceil(view.a - 1e-9)), Math.min(Math.floor(view.b + 1e-9), N));
     if (N >= 1 && N <= frontierN) {
       var v = evalS(N), hx = X(N), hy = Y(v);
+      G.hov = { N: N, v: v, x: hx, y: hy };
       ctx.strokeStyle = COL.accent; ctx.globalAlpha = 0.5; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(Math.round(hx) + .5, p.y); ctx.lineTo(Math.round(hx) + .5, p.y + p.h); ctx.stroke();
       ctx.globalAlpha = 1;
@@ -870,11 +886,15 @@ function syncInputs() {
   if (document.activeElement !== inB) { inB.value = fmt(Math.round(view.b), 0); inB.classList.remove('bad'); }
 }
 var urlT = 0;
+var EMBED = document.documentElement.classList.contains('am-embed');
 function syncURL() {
+  if (EMBED) return;
   clearTimeout(urlT);
   urlT = setTimeout(function () {
     try {
-      var q = '?a=' + Math.round(view.a) + '&b=' + Math.round(view.b);
+      var sp = new URLSearchParams(location.search);
+      sp.set('a', Math.round(view.a)); sp.set('b', Math.round(view.b));
+      var q = '?' + sp.toString().replace(/=(?=&|$)/g, '');
       history.replaceState(null, '', location.pathname + q + location.hash);
     } catch (_) {}
   }, 350);
@@ -888,17 +908,17 @@ function applyInputs() {
   inA.blur(); inB.blur();
   setViewExact(Math.round(A), Math.round(B));
 }
-document.getElementById('go').addEventListener('click', applyInputs);
+document.getElementById('go').addEventListener('click', function () { act('go'); applyInputs(); });
 [inA, inB].forEach(function (el) {
-  el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); applyInputs(); } });
+  el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); act('go'); applyInputs(); } });
   el.addEventListener('input', function () { el.classList.remove('bad'); });
 });
 function centerN() { return (view.a + view.b) / 2; }
-document.getElementById('zin').addEventListener('click', function () { zoomAt(centerN(), 0.25); });
-document.getElementById('zout').addEventListener('click', function () { zoomAt(centerN(), 4); });
+document.getElementById('zin').addEventListener('click', function () { act('zin'); zoomAt(centerN(), 0.25); });
+document.getElementById('zout').addEventListener('click', function () { act('zout'); zoomAt(centerN(), 4); });
 var fullBtn = document.getElementById('full'), extBtn = document.getElementById('ext');
-fullBtn.addEventListener('click', function () { setViewExact(1, NMAX); });
-extBtn.addEventListener('click', function () { extend(); });
+fullBtn.addEventListener('click', function () { act('full'); setViewExact(1, NMAX); });
+extBtn.addEventListener('click', function () { act('ext'); extend(); });
 
 var LANDMARKS = [
   ['First pole, near 11', 1, 40],
@@ -926,11 +946,11 @@ function refreshJump() {
 }
 refreshJump();
 jumpSel.addEventListener('change', function () {
-  var L = LANDMARKS[+jumpSel.value]; if (L) { hover = null; setViewExact(L[1], L[2]); }
+  var L = LANDMARKS[+jumpSel.value]; if (L) { act('jump'); hover = null; setViewExact(L[1], L[2]); }
   jumpSel.value = ''; jumpSel.blur();
 });
 Array.prototype.forEach.call(document.querySelectorAll('.am-about .jump'), function (el) {
-  el.addEventListener('click', function () { setViewExact(+el.dataset.a, +el.dataset.b); });
+  el.addEventListener('click', function () { act('about-jump'); setViewExact(+el.dataset.a, +el.dataset.b); });
 });
 
 /* ------------------------------------------------------------------ pointer interaction */
@@ -941,11 +961,11 @@ cv.addEventListener('pointerdown', function (e) {
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   var q = pos(e); ptrs.set(e.pointerId, q);
   if (ptrs.size === 1) {
-    if (e.shiftKey && e.pointerType === 'mouse') { gesture = { type: 'box' }; box = { x0: q.x, x1: q.x }; cv.classList.add('boxing'); }
-    else { gesture = { type: 'pan', x0: q.x, y0: q.y, a0: view.a, b0: view.b, moved: false, ptype: e.pointerType }; cv.classList.add('grabbing'); }
+    if (e.shiftKey && e.pointerType === 'mouse') { act('box'); gesture = { type: 'box' }; box = { x0: q.x, x1: q.x }; cv.classList.add('boxing'); }
+    else { act('pan'); gesture = { type: 'pan', x0: q.x, y0: q.y, a0: view.a, b0: view.b, moved: false, ptype: e.pointerType }; cv.classList.add('grabbing'); }
   } else if (ptrs.size === 2) {
     var v = Array.from(ptrs.values());
-    gesture = { type: 'pinch', n1: xToN(v[0].x), n2: xToN(v[1].x) };
+    act('pinch'); gesture = { type: 'pinch', n1: xToN(v[0].x), n2: xToN(v[1].x) };
     hover = null;
   }
   schedule();
@@ -953,7 +973,7 @@ cv.addEventListener('pointerdown', function (e) {
 cv.addEventListener('pointermove', function (e) {
   var q = pos(e);
   if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, q);
-  if (!gesture) { if (e.pointerType === 'mouse') { hover = { x: q.x }; schedule(); } return; }
+  if (!gesture) { if (e.pointerType === 'mouse') { act('hover'); hover = { x: q.x }; schedule(); } return; }
   var p = plotRect(), XW = p.w - 2 * PAD;
   if (gesture.type === 'pan') {
     var dxp = q.x - gesture.x0;
@@ -991,7 +1011,7 @@ function endPointer(e) {
     return;
   }
   if (gesture.type === 'pan') {
-    if (!gesture.moved && gesture.ptype !== 'mouse') hover = { x: q.x };   // tap shows the readout
+    if (!gesture.moved && gesture.ptype !== 'mouse') { act('tap'); hover = { x: q.x }; }   // tap shows the readout
     gesture = null; cv.classList.remove('grabbing'); schedule();
     return;
   }
@@ -1004,9 +1024,9 @@ function endPointer(e) {
 }
 cv.addEventListener('pointerup', endPointer);
 cv.addEventListener('pointercancel', endPointer);
-cv.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && !gesture) { hover = null; schedule(); } });
+cv.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && !gesture) { act('hover'); hover = null; schedule(); } });
 cv.addEventListener('wheel', function (e) {
-  e.preventDefault();
+  e.preventDefault(); act('wheel');
   var unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
   var dy = e.deltaY * unit, dx = e.deltaX * unit;
   var q = pos(e);
@@ -1023,13 +1043,13 @@ cv.addEventListener('wheel', function (e) {
   if (e.pointerType !== 'touch') hover = { x: q.x };
 }, { passive: false });
 cv.addEventListener('dblclick', function (e) {
-  var q = pos(e);
+  var q = pos(e); act('dblclick');
   zoomAt(Math.max(view.a, Math.min(view.b, xToN(q.x))), e.shiftKey ? 4 : 0.25);
 });
 addEventListener('keydown', function (e) {
   var t = e.target;
   if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
-  var R = view.b - view.a;
+  var R = view.b - view.a; act('key');
   if (e.key === 'ArrowLeft') { setView(view.a - R * 0.1, view.b - R * 0.1); e.preventDefault(); }
   else if (e.key === 'ArrowRight') { setView(view.a + R * 0.1, view.b + R * 0.1); e.preventDefault(); }
   else if (e.key === '+' || e.key === '=') zoomAt(centerN(), 0.5);
@@ -1054,8 +1074,43 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(function (
   startCompute();
 })();
 
+/* ------------------------------------------------------------------ state API (Record mode, lessons) */
+// The whole visible state: view range, hover position (as N, or null), shift-drag box (as [n0, n1]), extension.
+function r3(x) { return Math.round(x * 1000) / 1000; }
+function getState() {
+  var p = plotRect(), h = null;
+  if (hover && !box) {
+    if (hover.n != null) h = hover.n;
+    else if (hover.x >= p.x && hover.x <= p.x + p.w) h = Math.max(Math.ceil(view.a - 1e-9), Math.min(Math.floor(view.b + 1e-9), Math.round(xToN(hover.x))));
+  }
+  return { a: r3(view.a), b: r3(view.b), h: h, box: box ? [r3(xToN(Math.min(box.x0, box.x1))), r3(xToN(Math.max(box.x0, box.x1)))] : null, ext: extended };
+}
+function nToX(n) { var p = plotRect(); return p.x + PAD + (n - view.a) / (view.b - view.a) * (p.w - 2 * PAD); }
+function applyState(s) {
+  if (s.ext && !extended) extend();
+  view.a = s.a; view.b = s.b;
+  hover = s.h == null ? null : { n: s.h };
+  box = s.box ? { x0: nToX(s.box[0]), x1: nToX(s.box[1]) } : null;
+  syncInputs(); schedule();
+}
+// Where things are, in CSS px of this page, as of the last frame drawn: plot rectangle, N -> x, f -> y,
+// the hover point, and the bar controls (only when the bar is shown).
+function geom() {
+  if (!G) return null;
+  var g = G, out = { W: g.W, H: g.H, plot: { x: g.p.x, y: g.p.y, w: g.p.w, h: g.p.h }, view: { a: g.a, b: g.b }, lo: g.lo, hi: g.hi, hover: g.hov, controls: {} };
+  out.x = function (n) { return g.X0 + (n - g.a) / (g.b - g.a) * g.XW; };
+  out.y = function (v) { return g.p.y + (g.hi - v) / (g.hi - g.lo) * g.p.h; };
+  ['inA', 'inB', 'go', 'zin', 'zout', 'full', 'ext', 'jump'].forEach(function (id) {
+    var e = document.getElementById(id), r = e && e.getBoundingClientRect();
+    if (r && r.width) out.controls[id] = { x: r.left, y: r.top, w: r.width, h: r.height };
+  });
+  return out;
+}
+if (window.AMRecord) AMRecord.attach({ app: 'tangent-sums', appVersion: '2026-12-18', getState: getState, applyState: applyState });
+
 // test hook
-window.__tanSums = { view: view, evalS: evalS, setView: setViewExact, state: function () { return { frontierN: frontierN, doneAll: doneAll, fellBack: fellBack, workers: workers.length, tile: T ? [T.n0, T.n1] : null, status: statusEl.textContent }; } };
+window.__tanSums = { view: view, evalS: evalS, setView: setViewExact, getState: getState, applyState: applyState, geom: geom,
+  ready: function () { return frontierN >= Math.min(Math.ceil(view.b), NMAX) || doneAll; }, state: function () { return { frontierN: frontierN, doneAll: doneAll, fellBack: fellBack, workers: workers.length, tile: T ? [T.n0, T.n1] : null, status: statusEl.textContent }; } };
 })();
 </script>
 </body></html>
