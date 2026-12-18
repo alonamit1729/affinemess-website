@@ -255,6 +255,8 @@ ul.notes li { margin:0 0 8px; font-size:15px; max-width:75ch; }
 .lgd .mark, .lgd i { margin-right:6px; }
 .cmd { position:relative; margin:8px 0 6px; }
 .cmd pre { margin:0; background:#F6F0DF; border:1px solid var(--line-soft); border-radius:4px; padding:12px 84px 12px 14px; font:12.5px/1.55 var(--mono); color:var(--ink); white-space:pre; overflow-x:auto; }
+.cmd pre, .nsrc, .lean { font-variant-ligatures:none; font-feature-settings:"liga" 0, "calt" 0; }
+.cmd pre { max-height:460px; overflow:auto; }
 .cmd .am-btn { position:absolute; top:8px; right:8px; background:var(--paper-card); }
 .cost { display:flex; flex-wrap:wrap; gap:6px 22px; font-size:14px; color:var(--ink-soft); margin:6px 0 0; }
 .cost b { font-weight:500; color:var(--ink); }
@@ -1423,13 +1425,44 @@ function ghParse(u) {
   const line = (String(u).match(/#L(\d+)/) || [])[1];
   return { owner: m[1], repo: m[2].replace(/\.git$/, ''), ref: m[3] || '', path: (m[4] || '').replace(/^\//, ''), line: line ? +line : 0 };
 }
-function stripComments(src) { return src.replace(/\/-[\s\S]*?-\//g, ' ').replace(/--[^\n]*/g, ' ').replace(/"(?:[^"\\]|\\.)*"/g, '""'); }
-function scanLean(src) {
-  const s = stripComments(src), n = re => (s.match(re) || []).length;
-  return { sorry: n(/(^|[^\w.'])sorry(?![\w'])/g), admit: n(/(^|[^\w.'])admit(?![\w'])/g), axiom: n(/(^|\n)\s*(?:private\s+|protected\s+)?axiom\s/g),
-    nd: n(/native_decide/g), impl: n(/implemented_by|@\[extern/g), unsafe: n(/(^|\n)\s*(?:private\s+)?unsafe\s/g),
-    imports: (src.match(/^import\s+[^\n]+/gm) || []).map(l => l.replace(/^import\s+/, '').trim()).join(' ').split(/\s+/).filter(Boolean) };
+// A small lexical screen, NOT a Lean parser (after Dot's audit, Dec 17): one pass masks nested block comments,
+// line comments, strings (escaped and raw), «quoted» identifiers and char literals, keeping offsets. Macros and
+// custom syntax can still hide a sorry, so zero hits proves nothing; the Lean axiom check is what counts.
+function stripComments(src) {
+  let i = 0, out = '';
+  const mask = t => t.replace(/[^\r\n]/g, ' ');
+  const take = j => { out += mask(src.slice(i, j)); i = j; };
+  while (i < src.length) {
+    if (src.startsWith('--', i)) { const j = src.indexOf('\n', i); take(j < 0 ? src.length : j); }
+    else if (src.startsWith('/-', i)) {
+      let j = i + 2, depth = 1;
+      while (j < src.length && depth) { if (src.startsWith('/-', j)) { depth++; j += 2; } else if (src.startsWith('-/', j)) { depth--; j += 2; } else j++; }
+      take(j);
+    } else if (src[i] === 'r' && !/[\p{L}\p{N}\p{M}_']/u.test(src[i - 1] || '') && /^r#*"/.test(src.slice(i, i + 40))) {
+      const pre = src.slice(i).match(/^r(#*)"/), end = '"' + pre[1], j = src.indexOf(end, i + pre[0].length);
+      take(j < 0 ? src.length : j + end.length);
+    } else if (src[i] === '"' || src[i] === '«') {
+      const end = src[i] === '«' ? '»' : '"'; let j = i + 1;
+      while (j < src.length) { if (end === '"' && src[j] === '\\') { j += 2; continue; } if (src[j++] === end) break; }
+      take(Math.min(j, src.length));
+    } else if (src[i] === "'" && !/[\p{L}\p{N}\p{M}_']/u.test(src[i - 1] || '')) {
+      const ch = src.slice(i, i + 12).match(/^'(?:\\[^\r\n]+?|[^'\r\n\\])'/u);
+      if (ch) take(i + ch[0].length); else out += src[i++];
+    } else out += src[i++];
+  }
+  return out;
 }
+const leanTokens = src => stripComments(src).match(/[\p{L}\p{N}\p{M}_'][\p{L}\p{N}\p{M}_'.]*/gu) || [];
+function scanLean(src) {
+  const s = stripComments(src), toks = leanTokens(src), n = w => toks.filter(t => t === w).length;
+  return { sorry: n('sorry'), admit: n('admit') + toks.filter(t => t === 'sorryAx' || t.endsWith('.sorryAx')).length, axiom: n('axiom'),
+    nd: n('native_decide'), impl: n('implemented_by') + n('extern'), unsafe: n('unsafe'),
+    imports: (s.match(/^\s*(?:(?:public|private)\s+)?import\s+[^\r\n]+/gm) || [])
+      .flatMap(l => l.trim().replace(/^(?:(?:public|private)\s+)?import\s+/, '').trim().split(/\s+/)).filter(w => w && w !== 'all') };
+}
+const sha256 = async t => { try { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))), b => b.toString(16).padStart(2, '0')).join(''); } catch (_) { return null; } };
+// Parts of a GitHub link that are safe to put, single-quoted, into shell commands.
+const safeGh = g => !!g && [g.owner, g.repo, g.ref, ...g.path.split('/')].every(x => /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(x) && x !== '..') && g.path.endsWith('.lean');
 const norm = s => String(s).replace(/\s+/g, ' ').trim();
 
 const isLink = v => /^\s*(?:https?:\/\/)?(?:www\.)?github\.com\/\S+\s*$/.test(v);
@@ -1496,14 +1529,20 @@ function autoFetch() {
 async function fetchSource() {
   const gh = ghParse(NARR.url);
   if (!gh || !gh.path.endsWith('.lean')) { NARR.fst = 'That is not a link to a .lean file on GitHub. Open the file on GitHub and copy the address from the browser.'; return refreshHand(); }
-  const want = NARR.url; fetching = true; NARR.err = ''; NARR.fst = 'Fetching ' + gh.path.split('/').pop() + ' from GitHub…'; refreshHand();
+  NARR.pinned = ''; const want = NARR.url; fetching = true; NARR.err = ''; NARR.fst = 'Fetching ' + gh.path.split('/').pop() + ' from GitHub…'; refreshHand();
   try {
+    // Pin a branch or tag to the commit it points to now, so the file, the Lake folder and the Verify
+    // commands all refer to the same bytes even if the branch moves later.
+    if (!/^[0-9a-f]{40}$/i.test(gh.ref || '')) {
+      try { const c = await fetch('https://api.github.com/repos/' + gh.owner + '/' + gh.repo + '/commits/' + encodeURIComponent(gh.ref || 'HEAD'), { headers: { Accept: 'application/vnd.github.sha' } });
+        const sha = c.ok ? (await c.text()).trim() : ''; if (/^[0-9a-f]{40}$/.test(sha)) { gh.ref = sha; NARR.pinned = 'https://github.com/' + gh.owner + '/' + gh.repo + '/blob/' + sha + '/' + gh.path; } } catch (_) {}
+    } else NARR.pinned = NARR.url.split('#')[0];
     const r = await fetch('https://raw.githubusercontent.com/' + gh.owner + '/' + gh.repo + '/' + (gh.ref || 'HEAD') + '/' + gh.path);
     if (!r.ok) throw new Error(r.status === 404 ? 'GitHub has no such file (or the repository is private).' : 'GitHub answered ' + r.status + '.');
     const code = await r.text(), root = await findLakeRoot(gh);
     if (NARR.url !== want) return;
     NARR.code = code; NARR.root = root; fetchedFor = want;
-    NARR.fst = 'Fetched ' + gh.path.split('/').pop() + ' (' + code.split('\n').length.toLocaleString('en-US') + ' lines).';
+    NARR.fst = 'Fetched ' + gh.path.split('/').pop() + ' (' + code.split('\n').length.toLocaleString('en-US') + ' lines' + (NARR.pinned ? ', commit ' + ghParse(NARR.pinned).ref.slice(0, 7) : '') + ').';
   } catch (e) { if (NARR.url === want) NARR.fst = 'Could not fetch the file: ' + (e.message || e) + ' You can paste the Lean below instead.'; }
   finally { if (NARR.url === want) fetching = false; }
   await repack(); refreshHand();
@@ -1511,10 +1550,10 @@ async function fetchSource() {
 // The link is computed whenever the inputs change, so the click itself only follows a plain link (no pop-up
 // blocker) and writes the clipboard synchronously (browsers refuse that once a click has been spent on awaits).
 let packFor = null, packTimer = 0;
-const packKey = () => JSON.stringify([NARR.url, NARR.thm, NARR.code, NARR.root]);
+const packKey = () => JSON.stringify([NARR.url, NARR.pinned, NARR.thm, NARR.code]);
 async function repack() {
   const k = packKey(); if (packFor && packFor.k === k) return refreshHand();
-  const big = NARR.code.trim() ? await pack({ url: NARR.url, thm: NARR.thm, code: NARR.code, root: NARR.root }) : null;
+  const big = NARR.code.trim() ? await pack({ url: NARR.pinned || NARR.url, thm: NARR.thm, code: NARR.code, root: null }) : null;
   if (k === packKey()) packFor = { k, big };
   refreshHand();
 }
@@ -1548,16 +1587,17 @@ function refreshHand() {
     : !packed() ? 'Preparing…'
     : 'The button copies the Lean and opens Claude in a new tab. There, paste it into the box (&#8984;V or Ctrl+V) and Claude starts narrating, on your own Claude account (sign in if asked; Claude asks you to allow it the first time).';
 }
-// The copied Lean starts with comment lines naming its source, so the Claude copy can link it and write the
-// "Verify it yourself" commands; withSource() reads them back and strips them.
+// The copied Lean starts with a comment line naming where it came from (at a pinned commit when the site could
+// resolve one). On the Claude side that link is only a hint: Verify it yourself checks that the file there is
+// byte-for-byte the Lean Claude read (SHA-256) before it builds anything.
 function withHeader() {
-  const g = ghParse(NARR.url); if (!g || !g.path.endsWith('.lean')) return NARR.code;
-  return '-- From ' + NARR.url.split('#')[0] + '\n' + (typeof NARR.root === 'string' ? '-- Lake project folder: ' + (NARR.root || '.') + '\n' : '') + NARR.code;
+  const u = NARR.pinned || NARR.url.split('#')[0], g = ghParse(u); if (!g || !g.path.endsWith('.lean')) return NARR.code;
+  return '-- From ' + u + '\n' + NARR.code;
 }
 function withSource(v) {
-  const m = String(v).match(/^-- From (https:\/\/github\.com\/\S+\.lean)[ \t]*\r?\n(?:-- Lake project folder: ([\w.\/-]*)[ \t]*\r?\n)?/);
+  const m = String(v).match(/^-- From (https:\/\/github\.com\/\S+\.lean)[ \t]*\r?\n(?:-- Lake project folder: [^\r\n]*\r?\n)?/);
   if (!m) return { url: '', code: v, root: null };
-  return { url: m[1], code: v.slice(m[0].length), root: m[2] === undefined ? null : m[2] === '.' ? '' : m[2] };
+  return { url: m[1], code: v.slice(m[0].length), root: null };
 }
 function handOff(e) {
   if (!NARR.code.trim() || fetching || !packed()) { e.preventDefault(); return; }
@@ -1587,6 +1627,7 @@ async function askNarrate() {
   if (!sampleFn) { NARR.auto = true; return renderNarrate(); }
   NARR.auto = false;
   NARR.busy = true; NARR.err = ''; NARR.status = 'Thinking… (the first words can take up to a minute)'; NARR.ctl = new AbortController(); renderNarrate();
+  NARR.snap = { code: NARR.code, url: NARR.url, thm: NARR.thm, digest: await sha256(NARR.code) };
   try {
     const out = await sampleFn.json(narrPrompt(), { modelTier: NARR.tier, signal: NARR.ctl.signal,
       onText: ({ text }) => { NARR.status = 'Writing… ' + text.length.toLocaleString('en-US') + ' characters so far'; const el = sheet.querySelector('.btns .sub'); if (el) el.textContent = NARR.status; } });
@@ -1600,15 +1641,81 @@ async function askNarrate() {
   }
   NARR.busy = false; renderNarrate();
 }
+// "Verify it yourself" for a narrated proof. One block to paste into a terminal: it runs in a subshell
+// with set -e, so any failed step stops it without closing the terminal. Repository mode fetches the
+// (pinned) commit and refuses to build unless the file is byte-for-byte the Lean Claude read. Paste mode
+// writes that Lean into a fresh project. Both end with a Lean check of the named theorem that fails on
+// any axiom beyond propext, Classical.choice and Quot.sound (sorry shows up as the axiom sorryAx).
+// Only validated text goes into the shell, always single-quoted; the theorem name only into a quoted heredoc.
+const AXCHECK = mod => [
+  'import ' + mod, 'import Lean',
+  'open Lean Elab Command Meta in', 'run_cmd do',
+  '  let modName : Name := `' + mod,
+  '  let want : String := @WANT@',
+  '  let allowed : List Name := [``propext, ``Classical.choice, ``Quot.sound]',
+  '  let env ← getEnv',
+  '  let some modIdx := env.getModuleIdx? modName',
+  '    | throwError m!"STOP: module {modName} was not loaded"',
+  '  let parts := (want.splitOn ".").filter (· ≠ "")',
+  '  let hits := env.constants.fold (init := (#[] : Array Name)) fun acc n _ =>',
+  '    let comps := n.components.map (·.toString (escape := false))',
+  '    if env.getModuleIdxFor? n == some modIdx && !n.isInternal && comps.length ≥ parts.length',
+  '        && comps.drop (comps.length - parts.length) == parts then acc.push n else acc',
+  '  if hits.size == 0 then throwError m!"STOP: no declaration named {want} in {modName}"',
+  '  if hits.size > 1 then throwError m!"STOP: {want} is ambiguous in {modName}: {hits.toList}. Put the full name in AxiomCheck.lean."',
+  '  let n := hits[0]!',
+  '  let some (.thmInfo ti) := env.find? n',
+  '    | throwError m!"STOP: {n} is not a theorem"',
+  '  let ty ← liftTermElabM (ppExpr ti.type)',
+  '  logInfo m!"Theorem: {n}\\nStatement: {ty}"',
+  '  let axs ← collectAxioms n',
+  '  let bad := axs.filter (fun a => !allowed.contains a)',
+  '  if bad.isEmpty then',
+  '    logInfo m!"PASS: {n} uses only these axioms: {axs.toList}"',
+  '  else',
+  '    throwError m!"FAIL: {n} depends on axioms beyond propext, Classical.choice, Quot.sound: {bad.toList}"'].join('\n');
+const leanStr = t => '"' + t.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+function verifyRecipe({ gh, digest, want, mathlib, code }) {
+  const check = mod => want ? ["cat > AxiomCheck.lean <<'LPR_CHECK'", AXCHECK(mod).replace('@WANT@', leanStr(want)), 'LPR_CHECK', 'lake env lean AxiomCheck.lean'] : ['# (Claude named no theorem, so there is no axiom check.)'];
+  if (gh && digest) {
+    const q = t => "'" + t + "'";
+    return ['# Needs git, elan (Lean\'s installer) and Python 3. Paste the whole block into a terminal, in an empty folder.',
+      '(', 'set -e',
+      'git init -q ' + q(gh.repo) + ' && cd ' + q(gh.repo),
+      'git fetch -q --depth 1 ' + q('https://github.com/' + gh.owner + '/' + gh.repo + '.git') + ' ' + q(gh.ref || 'HEAD') + ' && git checkout -q FETCH_HEAD',
+      'f=' + q(gh.path),
+      '# Stop unless this file is exactly the Lean Claude narrated:',
+      'python3 -c \'import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest()!=sys.argv[2])\' "$f" ' + q(digest) + ' || { echo "STOP: $f is not the Lean Claude narrated."; exit 1; }',
+      '# The Lake project is the nearest folder above the file with a lakefile:',
+      'd=$(dirname "$f"); while ! [ -f "$d/lakefile.lean" -o -f "$d/lakefile.toml" ]; do [ "$d" = . ] && { echo "STOP: no lakefile found"; exit 1; }; d=$(dirname "$d"); done',
+      'cd "$d"; rel=${f#"$d"/}; mod=$(printf %s "${rel%.lean}" | tr / .)',
+      'case "$mod" in *[!A-Za-z0-9_.]*) echo "STOP: unusual module name $mod"; exit 1;; esac',
+      ...(mathlib ? ['lake exe cache get || true          # prebuilt Mathlib, if the project offers it'] : []),
+      'lake build "+$mod"                  # errors here mean the file does not check (or the project sets a different source folder)',
+      ...check('@MODULE@').map(l => l === 'lake env lean AxiomCheck.lean' ? 'sed -i.bak "s/@MODULE@/$mod/g" AxiomCheck.lean && ' + l : l),
+      ')'].join('\n');
+  }
+  let eof = 'LPR_SOURCE'; while (code.includes(eof)) eof += '_X';
+  return ['# Needs elan (Lean\'s installer). Paste the whole block into a terminal, in an empty folder.',
+    '# It writes the exact Lean Claude narrated into a fresh project' + (mathlib ? ' with Mathlib' : '') + ', checks it, and checks the theorem\'s axioms.',
+    '(', 'set -e',
+    'lake new check' + (mathlib ? ' math' : '') + ' && cd check',
+    ...(mathlib ? ['lake exe cache get                  # prebuilt Mathlib'] : []),
+    "mkdir -p Check && cat > Check/Narrated.lean <<'" + eof + "'", code.replace(/\n$/, ''), eof,
+    'lake build +Check.Narrated          # errors here mean the Lean does not check (or imports files of its own project)',
+    ...check('Check.Narrated'), ')'].join('\n');
+}
 function renderNarrReport(o) {
   view = 'nrep'; setSay(false);
-  const src = NARR.code, nsrc = norm(src), sc = scanLean(src), gh = ghParse(NARR.url);
-  const fileUrl = gh && gh.path ? 'https://github.com/' + gh.owner + '/' + gh.repo + '/blob/' + (gh.ref || 'HEAD') + '/' + gh.path : '';
+  const snap = NARR.snap || { code: NARR.code, url: NARR.url, thm: NARR.thm, digest: null };
+  const src = snap.code, sc = scanLean(src), gh0 = ghParse(snap.url), gh = gh0 && gh0.path ? gh0 : null;
+  const fileUrl = gh ? 'https://github.com/' + gh.owner + '/' + gh.repo + '/blob/' + (gh.ref || 'HEAD') + '/' + gh.path : '';
   const S = v => Array.isArray(v) ? v.map(String) : [];
-  const names = new Set((stripComments(src).match(/[A-Za-z_][\w'.₀-₉]*/g) || []));
-  const known = w => names.has(w) || names.has(w.split('.').pop()) || nsrc.includes(w);
+  const toks = leanTokens(src), names = new Set(toks), lasts = new Set(toks.map(t => t.split('.').pop()));
+  const known = w => names.has(w) || lasts.has(String(w).split('.').pop());
   const ledger = (Array.isArray(o.ledger) ? o.ledger : []).map(r => ({ l: String(r && r.lean || ''), e: String(r && r.en || '') })).filter(r => r.l);
-  const okL = r => nsrc.includes(norm(r.l).replace(/\s*…\s*$/, ''));
+  // Literal comparison: no whitespace folding; a trailing … (Claude cut a long line) may be dropped.
+  const okL = r => { const q = r.l.replace(/\s*(?:…|\.\.\.)\s*$/, ''); return q.trim().length >= 3 && src.includes(q); };
   const steps = o.steps.map(s => ({ t: String(s && s.t || 'Step'), s: S(s && s.s), w: S(s && s.w), f: fileUrl ? [gh.path] : [] }));
   CASES.narrated = { group: 'none', url: '', title: String(o.title || 'Narrated proof'), steps, link: () => fileUrl };
   cur = 'narrated';
@@ -1620,38 +1727,17 @@ function renderNarrReport(o) {
     ['Loose ends', loose ? loose + ' sorry' : '0 sorry', loose || extra ? 'warn' : 'ok', 'In this file only' + (extra ? '; also ' + extra + ' axiom or native-code marker' + (extra > 1 ? 's' : '') : '') + '.'],
     ['Does it check?', 'Not checked', 'pend', 'Lean was not run. <a href="#verify" data-jump="verify">Verify it yourself</a>, below.'],
   ];
-  let cmds = '';
-  if (gh && gh.path) {
-    const root = NARR.root, rel = root ? gh.path.slice(root.length + 1) : gh.path, mod = rel.replace(/\.lean$/, '').split('/').join('.');
-    const L = ['# Needs git and elan (Lean\'s installer). Run in an empty folder.',
-      'git clone https://github.com/' + gh.owner + '/' + gh.repo + '.git ' + gh.repo + ' && cd ' + gh.repo];
-    if (gh.ref) L.push('git checkout -q ' + gh.ref);
-    if (root) L.push('cd ' + root + '                 # the Lake project (lakefile) is in this folder');
-    else if (root === null) L.push('# Then cd into the folder that holds lakefile.lean or lakefile.toml (often the top folder, sometimes lean/).');
-    if (sc.imports.some(i => i === 'Mathlib' || i.startsWith('Mathlib.'))) L.push('lake exe cache get          # downloads prebuilt Mathlib, if the project uses it');
-    L.push('lake build', 'lake env lean ' + rel + (root === null ? '        # path from the lakefile folder; errors mean it does not check' : '        # errors here mean the file does not check'));
-    if (o.headline) L.push("printf 'import " + mod + "\\n#print axioms " + String(o.headline).replace(/[^\w.'₀-₉]/g, '') + "\\n' > axioms_check.lean", 'lake env lean axioms_check.lean', '# Expect at most: propext, Classical.choice, Quot.sound');
-    if (root === null) L.push('# (If the project lives in a subfolder, drop that folder from the module name in the import line.)');
-    cmds = L.join('\n');
-  } else {
-    const ml = sc.imports.some(i => i === 'Mathlib' || i.startsWith('Mathlib.'));
-    const L = ['# Needs elan (Lean\'s installer). Run in an empty folder.',
-      ml ? 'lake new check math && cd check            # a fresh project with Mathlib' : 'lake new check && cd check',
-      ...(ml ? ['lake exe cache get                          # downloads prebuilt Mathlib'] : []),
-      '# Save the Lean you pasted as Narrated.lean in this folder, then:',
-      'lake env lean Narrated.lean                 # errors here mean it does not check'];
-    if (o.headline) L.push("printf '\\n#print axioms " + String(o.headline).replace(/[^\w.'₀-₉]/g, '') + "\\n' >> Narrated.lean", 'lake env lean Narrated.lean', '# Expect at most: propext, Classical.choice, Quot.sound');
-    L.push('# If it imports files of its own project, check it in that project instead.');
-    cmds = L.join('\n');
-  }
+  const want = String(snap.thm || o.headline || '').trim();
+  const wantOk = want.length > 0 && want.length < 200 && !/[\u0000-\u001f\u007f]/.test(want);
+  const cmds = verifyRecipe({ gh: gh && safeGh(gh) ? gh : null, digest: snap.digest, want: wantOk ? want : '', mathlib: sc.imports.some(i => i === 'Mathlib' || i.startsWith('Mathlib.')), code: src });
   sheet.innerHTML =
-    '<div class="kicker">Narrated by Claude · ' + esc(gh ? gh.owner + '/' + gh.repo : 'pasted Lean') + ' · not checked by Lean</div>' +
+    '<div class="kicker">Narrated by Claude · ' + esc(gh ? 'said to come from ' + gh.owner + '/' + gh.repo : 'pasted Lean') + ' · not checked by Lean</div>' +
     '<h1>' + esc(String(o.title || 'Narrated proof')) + '</h1>' +
     '<p class="sub">' + (o.headline ? '<code class="mono">' + esc(String(o.headline)) + '</code>' : '') + (fileUrl ? ' in <a href="' + esc(fileUrl) + '" target="_blank" rel="noopener">' + esc(gh.path) + '</a>' : '') + '</p>' +
     '<p class="plain">' + prose(String(o.plain || '')) + ' ' + tag('gloss') + '</p>' +
     (o.precise ? '<div class="precise">' + m(String(o.precise), true) + '</div>' : '') +
     '<div class="tiles">' + tl.map(([q, a, st, d]) => '<div class="tile static st-' + st + '"><span class="q">' + q + '</span><span class="a"><span class="mark"></span>' + a + '</span><span class="d">' + (/<a /.test(d) ? d : prose(d)) + '</span></div>').join('') + '</div>' +
-    '<div class="who"><span><b>Lean code:</b> ' + (gh ? 'the repository\'s authors' : 'what you pasted') + '</span><span><b>Plain English:</b> Claude, just now, on your account</span><span><b>Checks:</b> none; the page only counted and compared text</span></div>' +
+    '<div class="who"><span><b>Lean code:</b> ' + (gh ? 'said to be the repository\'s file' + (/^[0-9a-f]{40}$/i.test(gh.ref) ? ' at commit <code class="mono">' + gh.ref.slice(0, 7) + '</code>' : '') + (snap.digest ? '; Verify it yourself checks that byte for byte' : '') : 'what you pasted') + '</span><span><b>Plain English:</b> Claude, just now, on your account</span><span><b>Checks:</b> none; the page only counted and compared text</span></div>' +
     '<section class="blk" id="ledger"><h2><small>What is proven</small>The statement, clause by clause</h2>' +
     '<p class="sub">The left column is Lean that Claude quoted' + (bad ? '; <b>' + bad + ' quote' + (bad > 1 ? 's were' : ' was') + ' not found in the file</b>, marked below, so Claude misquoted there' : ', and the page confirmed that every quote is in the file word for word') + '. The right column is Claude\'s reading. Nothing has checked it: use it as a guide while you read the Lean.</p>' +
     '<div class="ledger"><div class="hd">Lean<span class="src">quoted by Claude' + (bad ? '' : ', found in the file') + '</span></div><div class="hd">Claude\'s reading<span class="src">unchecked</span></div>' +
@@ -1666,7 +1752,7 @@ function renderNarrReport(o) {
     '<p class="sub">Written by Claude from the Lean above' + (unk.length ? '. It names ' + unk.length + ' declaration' + (unk.length > 1 ? 's' : '') + ' that do not appear in this file (' + unk.slice(0, 4).map(w => '<code class="mono">' + esc(w) + '</code>').join(', ') + (unk.length > 4 ? ', …' : '') + '); they may come from an import, or be made up' : '. Every declaration it names appears in the file') + '. ' + tag('gloss') + '</p>' +
     '<div class="walk"><ol id="stepl">' + steps.map((s, i) => '<li><button data-step="' + i + '"><span class="n">' + (i + 1) + '</span>' + prose(s.t) + '</button></li>').join('') + '</ol><div class="stepbody" id="stepb"></div></div>' +
     '<div class="walkbar"><button class="am-btn" id="back">Back</button><button class="am-btn" id="next">Step</button><button class="am-btn" id="say" aria-pressed="false">Narrate</button><span class="prog" id="prog"></span></div></section>' +
-    (cmds ? '<section class="blk" id="verify"><h2><small>Verify it yourself</small>Run the check on your own computer</h2><p class="sub">Only Lean can say whether the proof is correct. If you have Lean installed through elan, these commands ' + (gh && gh.path ? 'fetch the repository, build it' : 'set up a project, check the file') + ' and ask Lean which axioms the theorem rests on. Building runs the project\'s code as your user, as any build does. Time and disk depend on the project: minutes and a few hundred MB without Mathlib, more with it.</p>' +
+    (cmds ? '<section class="blk" id="verify"><h2><small>Verify it yourself</small>Run the check on your own computer</h2><p class="sub">Only Lean can say whether the proof is correct. If you have Lean installed through elan, this block ' + (gh && snap.digest && safeGh(gh) ? 'fetches the repository' + (/^[0-9a-f]{40}$/i.test(gh.ref) ? ' at commit <code class="mono">' + gh.ref.slice(0, 7) + '</code>' : '') + ', <b>stops unless the file there is byte for byte the Lean Claude read</b> (SHA-256 <code class="mono">' + snap.digest.slice(0, 12) + '…</code>), builds it' : 'puts the exact Lean Claude read into a fresh project and builds it') + ', then checks ' + (want ? '<code class="mono">' + esc(want) + '</code>' : 'the theorem') + ' and <b>fails if it uses any axiom beyond</b> <code class="mono">propext</code>, <code class="mono">Classical.choice</code> and <code class="mono">Quot.sound</code>, which is how a hidden <code class="mono">sorry</code> shows up. It checks that one theorem and what it depends on, not every line of the project. Building runs the project\'s code as your user, as any build does. Time and disk: minutes and a few hundred MB without Mathlib, more with it.</p>' +
       '<div class="cmd"><pre id="cmdtext">' + esc(cmds) + '</pre><button class="am-btn" id="copycmd">Copy</button></div></section>' : '') +
     (S(o.cautions).length ? '<section class="blk" id="fidelity"><h2><small>What to check yourself</small>Claude\'s cautions</h2><ul class="notes">' + S(o.cautions).map(f => '<li>' + prose(f) + '</li>').join('') + '</ul></section>' : '') +
     '<div class="btns" style="margin-top:20px"><button class="am-btn" id="nagain">Back to the Lean</button></div>' +
