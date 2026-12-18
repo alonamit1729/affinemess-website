@@ -675,7 +675,7 @@ function collect(p, dpr) {
       }
       B.la[bi] = vd;
     }
-    res.mode = 'exact';
+    res.mode = 'exact'; res.count = avail - nLo + 1;
   } else {
     // wide: block envelopes. Each region of the view uses the coarsest stored layer that still
     // gives two blocks per pixel column; each block goes to the column holding its midpoint.
@@ -864,7 +864,7 @@ function draw() {
     return function (v) { var y = top + (ax.hi - T(v)) * sc; return y < -1e6 ? -1e6 : y > 1e6 ? 1e6 : y; };
   }
   var B = bins, xd0 = X0 * dpr;
-  // the terms tan n: stems and dots when sparse, one vertical bar (min to max) per pixel column otherwise
+  // the terms tan n: stems and dots when sparse, one stem per pixel column (from 0 to its min and max) otherwise
   function drawTan(ax, color, alpha) {
     var Yd = YdOf(ax);
     ctx.strokeStyle = color; ctx.fillStyle = color;
@@ -882,11 +882,20 @@ function draw() {
       ctx.lineWidth = Math.max(1, dpr * 0.9); ctx.lineCap = 'butt'; ctx.globalAlpha = alpha;
       ctx.beginPath();
       for (var t = 0; t < nbins; t++) if (B.has[t]) {
-        var xx = xd0 + (t + 0.5) * binW, y1 = Yd(B.tmx[t]), y2 = Yd(B.tmn[t]);
+        // a stem plot: each column runs from 0 to the column's extreme terms, so a column with one term is its stem
+        var xx = xd0 + (t + 0.5) * binW, y1 = Yd(Math.max(0, B.tmx[t])), y2 = Yd(Math.min(0, B.tmn[t]));
         if (y2 - y1 < 1) { var ym = (y1 + y2) / 2; y1 = ym - 0.5; y2 = ym + 0.5; }
         ctx.moveTo(xx, y1); ctx.lineTo(xx, y2);
       }
       ctx.stroke(); ctx.lineCap = 'round';
+      if (res.mode === 'exact' && res.count * 2.5 <= p.w) {      // still few terms: keep the dots, smaller
+        var rd = 1.4 * dpr;
+        ctx.beginPath();
+        for (var t2 = 0; t2 < nbins; t2++) if (B.has[t2] && B.tmn[t2] === B.tmx[t2]) {
+          var dx = xd0 + (t2 + 0.5) * binW, dy = Yd(B.tmx[t2]); ctx.moveTo(dx + rd, dy); ctx.arc(dx, dy, rd, 0, 6.2832);
+        }
+        ctx.fill();
+      }
     }
     ctx.globalAlpha = 1;
   }
