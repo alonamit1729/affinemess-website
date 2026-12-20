@@ -1,8 +1,16 @@
 {
-  "about": "Site pages that have a copy as a claude.ai artifact. See README.md. 'watch': files whose change means the artifact is stale. 'files': artifact path -> repo path to publish. 'build': command (run from the repo root) that writes the files first.",
+  "about": "Site pages that have a copy as a claude.ai artifact. See README.md. 'watch': files whose change means the artifact is stale (a pattern with * may match nothing; for a pair with a build, list every file the build reads, not only the site page). 'files': artifact path -> repo path to publish. 'build': command (run from the repo root) that writes the files first.",
   "pairs": [
     {"name": "Diophantine Analyzer", "artifact": "f2d7c124-a4e4-4107-a7a5-0f688ce78a51", "public": true,
-     "watch": ["diophantine-analyzer.html"],
+     "watch": ["diophantine-analyzer.html", "lib/algebraic.js",
+               "tools/diophantine-analyzer/src/build.py", "tools/diophantine-analyzer/src/app.html",
+               "tools/diophantine-analyzer/src/engine.js", "tools/diophantine-analyzer/src/app.js",
+               "tools/diophantine-analyzer/certs/bremner/rowkey.py",
+               "tools/diophantine-analyzer/data/mordell*.json", "tools/diophantine-analyzer/data/mordell*.json.gz",
+               "tools/diophantine-analyzer/data/mordell-ext/*.json.gz",
+               "tools/diophantine-analyzer/data/bremner200*.json",
+               "tools/diophantine-analyzer/data/ec/*",
+               "tools/diophantine-analyzer/data/gg-classification.json.gz"],
      "build": "python3 tools/diophantine-analyzer/src/build.py",
      "files_dir": "tools/diophantine-analyzer/build"},
     {"name": "Fusible Numbers", "artifact": "08d582b1-c42d-4db3-a213-c72ba07ea036",
