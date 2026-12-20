@@ -1,5 +1,5 @@
 <!-- =========================================================
-  VERSION 2026-12-19b
+  VERSION 2026-12-20a
     b: Papers: new entry "Arithmetic Rigidity of Planar Sets with Few Distinct Distances" (Hexagon 2612.04304)
   PREVIOUS 2026-12-19a
     a: Applets: tiles grouped into sections with icons (Tools, Research, Games, Lessons, Demos); Solvable Sextic tile
@@ -878,7 +878,7 @@
   }
 </style>
 
-<div class="am-root" data-version="2026-12-19b">
+<div class="am-root" data-version="2026-12-20a">
   <div class="am-container">
 
     <header class="site-head">
@@ -1369,7 +1369,7 @@
             </svg></div>
             <div class="body">
             <div class="label">Number Theory</div>
-            <div class="title">Fractional Parts of <span class="tex" data-tex="x^n">x<sup style="font-size:0.6em;line-height:0;">n</sup></span></div>
+            <div class="title" data-plain="Fractional Parts of x^n">Fractional Parts of <span class="tex" data-tex="x^n">x<sup style="font-size:0.6em;line-height:0;">n</sup></span></div>
             <div class="desc">Plot the fractional parts of <span class="tex" data-tex="x^n">x<sup style="font-size:0.6em;line-height:0;">n</sup></span> as <span class="tex" data-tex="n"><i>n</i></span> grows. Equidistributed for most <span class="tex" data-tex="x"><i>x</i></span>; mysteriously clustered for Pisot numbers and the plastic ratio.</div>
             <div class="open">open <span>→</span></div>
             </div>
@@ -2072,6 +2072,13 @@
     const vCopy    = viewer.querySelector('[data-viewer="copy"]');
     const overlayMQ = window.matchMedia('(max-width: 700px), (max-height: 600px)');
     const siteTitle = document.title;
+    // Capture authored tile labels before KaTeX replaces .tex contents. KaTeX's
+    // textContent includes MathML, its TeX annotation and visual HTML. A title
+    // with non-linear fallback markup (e.g. a superscript) supplies data-plain.
+    const tileNames = new WeakMap();
+    root.querySelectorAll('.tile .title').forEach(title => {
+      tileNames.set(title, title.dataset.plain || title.textContent.trim());
+    });
     let currentKey = null;      // "<tab>/<slug>" of the open item
     let currentTab = null;
     let viewerPushed = false;   // true if WE pushed a history entry for the open viewer
@@ -2102,12 +2109,13 @@
       }
       if (currentKey === key && !viewer.hidden && !deep) return;
       if (viewer.hidden) savedY = window.pageYOffset;
-      const name = tile.dataset.name || (tile.querySelector('.title') || tile).textContent.trim();
+      const title = tile.querySelector('.title');
+      const name = tile.dataset.name || tileNames.get(title) || (title || tile).textContent.trim();
       currentKey = key;
       currentTab = tab;
       lastTile = tile;
       /* keep markup such as the superscript in "x<sup>n</sup>" (tile titles are our own HTML) */
-      const tEl = tile.dataset.name ? null : tile.querySelector('.title');
+      const tEl = tile.dataset.name ? null : title;
       if (tEl) vTitle.innerHTML = tEl.innerHTML; else vTitle.textContent = name;
       tileMath();
       vBack.textContent = '← ' + tabLabel(tab);

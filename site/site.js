@@ -410,6 +410,13 @@
     const vCopy    = viewer.querySelector('[data-viewer="copy"]');
     const overlayMQ = window.matchMedia('(max-width: 700px), (max-height: 600px)');
     const siteTitle = document.title;
+    // Capture authored tile labels before KaTeX replaces .tex contents. KaTeX's
+    // textContent includes MathML, its TeX annotation and visual HTML. A title
+    // with non-linear fallback markup (e.g. a superscript) supplies data-plain.
+    const tileNames = new WeakMap();
+    root.querySelectorAll('.tile .title').forEach(title => {
+      tileNames.set(title, title.dataset.plain || title.textContent.trim());
+    });
     let currentKey = null;      // "<tab>/<slug>" of the open item
     let currentTab = null;
     let viewerPushed = false;   // true if WE pushed a history entry for the open viewer
@@ -440,12 +447,13 @@
       }
       if (currentKey === key && !viewer.hidden && !deep) return;
       if (viewer.hidden) savedY = window.pageYOffset;
-      const name = tile.dataset.name || (tile.querySelector('.title') || tile).textContent.trim();
+      const title = tile.querySelector('.title');
+      const name = tile.dataset.name || tileNames.get(title) || (title || tile).textContent.trim();
       currentKey = key;
       currentTab = tab;
       lastTile = tile;
       /* keep markup such as the superscript in "x<sup>n</sup>" (tile titles are our own HTML) */
-      const tEl = tile.dataset.name ? null : tile.querySelector('.title');
+      const tEl = tile.dataset.name ? null : title;
       if (tEl) vTitle.innerHTML = tEl.innerHTML; else vTitle.textContent = name;
       tileMath();
       vBack.textContent = '← ' + tabLabel(tab);
