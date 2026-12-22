@@ -69,7 +69,7 @@ then delete the branch. Don't leave branches behind.
 - Pages listed in `tools/artifact-sync/pairs.json` also exist as claude.ai artifacts. The site is the master copy.
   **After pushing a change to one of them, republish its artifact in the same session** with
   `tools/artifact-sync/sync.py` (steps in `tools/artifact-sync/README.md`), and commit `synced.json`. Never edit
-  such an artifact directly. If you can't reach the artifact tools, say so; a daily scheduled task catches up.
+  such an artifact directly. If you can't reach the artifact tools, say so; a weekly scheduled task (Sunday mornings) catches up.
 
 ## Shared code: `lib/` (since 2026-12-12)
 

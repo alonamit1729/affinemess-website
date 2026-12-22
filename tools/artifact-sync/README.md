@@ -32,7 +32,7 @@ Sync its artifact in the same session, right after the push:
 4. `python3 tools/artifact-sync/sync.py record SLUG NEW_VERSION`, then commit `tools/artifact-sync/synced.json` and push.
 
 A session without Claude's artifact tools (Claude Code on a computer, say) can't do steps 2–4: it says so in its reply.
-A daily scheduled task runs the same steps as a backstop and tells Alon only when it synced something or hit a conflict.
+A weekly scheduled task (Sunday mornings, Pacific) runs the same steps as a backstop and tells Alon only when it synced something or hit a conflict.
 
 ## A new artifact copy
 
