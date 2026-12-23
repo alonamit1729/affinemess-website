@@ -1,7 +1,9 @@
 # d = 7 lower bounds (cells n = 6 … 13)
 
 The cell n = 13 is exact since December 2026: [the classification](https://github.com/alonamit1729/planar-distance-sets/tree/main/seven-distances/thirteen)
-proves that the 330 sets found here are all of them. `apply.py` (`exact13`) writes that cell's status, note and source.
+proves that the 330 sets found here are all of them. The cell n = 12 is exact too: [its classification](https://github.com/alonamit1729/planar-distance-sets/tree/main/seven-distances/twelve)
+gives 957 sets, the 954 found here and three with three-fold symmetry over Q(√6) and Q(√33) that lie in none of the point sets searched. `add12.py`
+adds those three to the list and to `summary.json` (run it after `export.py`). `apply.py` (`exact12`, `exact13`) writes the two cells' status, note and source.
 
 The lower bounds in column d = 7 of the Fixed Distances table, for n = 6 … 13, count the configurations in the
 lists `../data/catalogs/d7/n<n>.txt.gz` (format in each file's header). How they were found and checked:

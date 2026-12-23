@@ -1,8 +1,9 @@
-"""Put the d = 7 cells n = 6..13 (lower bounds; n = 13 is exact) into the table data: counts, notes and catalogs, from
+"""Put the d = 7 cells n = 6..13 (lower bounds; n = 12 and 13 are exact) into the table data: counts, notes and catalogs, from
 d7/summary.json and the full lists data/catalogs/d7/n<n>.txt.gz written by export.py.
 Used by build_data2.py (apply(cells, cats) at the end), or standalone on data/applet_data.json:
-    python3 d7/apply.py      (from tools/fixed-distances)"""
-import json, gzip, os, sys, math, itertools
+    python3 d7/apply.py [n ...]     (from tools/fixed-distances; the cells n = 6, 7 need the full catalog, so once build_html.py has
+slimmed the data name the others)"""
+import json, gzip, os, re, sys, math, itertools
 HERE=os.path.dirname(os.path.abspath(__file__)); TOP=os.path.dirname(HERE)
 sys.path.insert(0,TOP)
 NS=range(6,14); SHOW_RIGID=2000; SHOW_FAM=300
@@ -33,6 +34,9 @@ def parse(line):
         M=int(src[3:]); K=[[] if t=='o' else list(map(int,t.split('+'))) for t in toks]
         P=[(sum(math.cos(2*math.pi*k/M) for k in ks),sum(math.sin(2*math.pi*k/M) for k in ks)) for ks in K]
         return kind,src,P,[_cyc_exact(ks,M) for ks in K],K
+    if src=='cls':
+        E=[tuple(t.split(',')) for t in toks]; f=lambda e: eval(re.sub(r'√(\d+)',r'math.sqrt(\1)',e.replace('−','-').replace('·','*')),{'math':math})
+        return kind,src,[(f(x),f(y)) for x,y in E],E
     return kind,src,[tuple(map(float,t.split(','))) for t in toks],None
 def label(rec):
     kind,src=rec[0],rec[1]
@@ -44,13 +48,14 @@ def label(rec):
             vs=sorted(k[0] for k in K if k); c=any(not k for k in K)
             return f'vertices {", ".join(map(str,vs))} of a regular {M}-gon'+(' and its centre' if c else '')
         return f'sums of at most {["","one","two","three"][mx]} {M}th roots of unity'
+    if src=='cls': return 'three-fold symmetric set over Q(√33)' if any('√33' in x+y for x,y in rec[3]) else 'three-fold symmetric set over Q(√6)'
     if src=='num': return 'found by Newton’s method on a random distance pattern; certified rigid (Newton–Kantorovich)'
     if src.startswith('fam:'):
         s=src[4:]
         where='the triangular lattice' if s=='tri' else 'the square lattice' if s=='sq' else f'the sums of {s[3:]}th roots of unity'
         return f'family through a configuration in {where} (shown at a generic point)'
     return ''
-FRAME={'tri':'triangular lattice, unit spacing','sq':'square lattice, unit spacing','num':'first point at the origin, second at (1, 0)'}
+FRAME={'tri':'triangular lattice, unit spacing','sq':'square lattice, unit spacing','cls':'centre of symmetry at the origin','num':'first point at the origin, second at (1, 0)'}
 def mkitem(rec):
     import build_data as B
     kind,src,P=rec[0],rec[1],rec[2]
@@ -101,9 +106,25 @@ def exact13(c,cat):
     cat.update(complete=True,title='The 330 thirteen-point seven-distance sets',
         note=f'All configurations shown are rigid. They are also in [one text file]({URL.format(n=13)}) with exact coordinates (gzipped, format described at its top).',
         sources=[f'A. Amit and Claude (Anthropic), [Thirteen points, seven distances]({PROOF13}): proof, programs and the list of the 330 sets (December 2026)'])
-def apply(cells,cats):
+PROOF12='https://github.com/alonamit1729/planar-distance-sets/tree/main/seven-distances/twelve'
+def exact12(c,cat):
+    """(12,7) is classified (planar-distance-sets, seven-distances/twelve): the 957 sets of the list are all of them."""
+    assert c['dims']=={'0':{'lo':957,'hi':None}} and len(cat['items'])==957 and all(it['dim']==0 for it in cat['items'])
+    c.update(dims={'0':{'lo':957,'hi':957}},status='exact',marks=['‡'],finite=True)
+    c['note']=('Exactly 957 twelve-point seven-distance sets: 917 pieces of the triangular lattice (894 of them with squared distances proportional to '
+        '1, 3, 4, 7, 9, 12, 13), one piece of the square lattice, the regular 15-gon minus three vertices in 19 ways, the regular 14-gon minus two in seven, '
+        'the regular 13-gon with its centre, minus two vertices of the 13-gon, in six, four subsets of the sums of two twelfth roots of unity, and three '
+        'sets with three-fold symmetry whose squared distances involve √6 (two sets) or √33 (one). In particular every twelve-point seven-distance set is rigid. '
+        f'Proof (computer-assisted, [Amit–Claude, proof and programs]({PROOF12})): apart from the regular 14-gon minus two opposite vertices and the '
+        'regular 15-gon minus the vertices of an equilateral triangle, every such set contains seven points, not all on a line, with at most six distances '
+        '(a diameter-graph argument, and a search over convex polygons with a SAT solver for the cases it leaves open); the 4667 candidate seven-point patterns were solved, and every '
+        'seven-point set was extended by five points in exact arithmetic, the one-parameter families with the parameter kept symbolic.')
+    cat.update(complete=True,title='The 957 twelve-point seven-distance sets',
+        note=f'All configurations shown are rigid. They are also in [one text file]({URL.format(n=12)}) with exact coordinates (gzipped, format described at its top).',
+        sources=[f'A. Amit and Claude (Anthropic), [Twelve points, seven distances]({PROOF12}): proof, programs and the list of the 957 sets (December 2026)'])
+def apply(cells,cats,ns=NS):
     summ=json.load(open(os.path.join(HERE,'summary.json')))
-    for n in NS:
+    for n in ns:
         key=f'{n},7'; s=summ[str(n)]; c=cells[key]; cat=cats[key]
         assert not cat.get('remote'), 'apply() needs the full catalog (run before build_html slims it)'
         dims={'0':{'lo':s['rigid'],'hi':None}}
@@ -123,10 +144,12 @@ def apply(cells,cats):
         nf=sum(s['fam'].values())
         cat['note']=(f'Shown: {sum(1 for it in items if it["dim"]==0):,} of the {s["rigid"]:,} rigid sets'+(f' and {sum(1 for it in items if it["dim"]>0):,} of the {nf:,} families' if nf else '')+
                      f'; all of them, with exact coordinates where the set is exact, are in [the complete list]({URL.format(n=n)}) (gzipped text, format described at its top).')
-    exact13(cells['13,7'],cats['13,7'])
+    if 12 in ns: exact12(cells['12,7'],cats['12,7'])
+    if 13 in ns: exact13(cells['13,7'],cats['13,7'])
 def main():
     fn=os.path.join(TOP,'data','applet_data.json'); D=json.load(open(fn))
-    apply(D['cells'],D['cats'])
+    ns=[int(a) for a in sys.argv[1:]] or NS
+    apply(D['cells'],D['cats'],ns)
     json.dump(D,open(fn,'w'),ensure_ascii=False,separators=(',',':'))
-    for n in NS: print(n,D['cells'][f'{n},7']['dims'],len(D['cats'][f'{n},7']['items']))
+    for n in ns: print(n,D['cells'][f'{n},7']['dims'],len(D['cats'][f'{n},7']['items']))
 if __name__=='__main__': main()
