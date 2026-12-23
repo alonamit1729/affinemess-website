@@ -1,5 +1,8 @@
 # d = 7 lower bounds (cells n = 6 … 13)
 
+The cell n = 13 is exact since December 2026: [the classification](https://github.com/alonamit1729/planar-distance-sets/tree/main/seven-distances/thirteen)
+proves that the 330 sets found here are all of them. `apply.py` (`exact13`) writes that cell's status, note and source.
+
 The lower bounds in column d = 7 of the Fixed Distances table, for n = 6 … 13, count the configurations in the
 lists `../data/catalogs/d7/n<n>.txt.gz` (format in each file's header). How they were found and checked:
 
