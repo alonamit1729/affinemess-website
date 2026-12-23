@@ -33,6 +33,7 @@ compass and another regular polygon, 4 sliders / free points pinned by equalitie
     python3 galois_probe.py /tmp/jobs /tmp/galois ../recipes   # Galois probe of unanalysed polygon/equalizer sets (needs python-flint;
                                                                 #   34,086 sets took 89 min on 2 cores; resumable)
     python3 classify.py /tmp/galois ../recipes --write    # verdicts into ../verdicts.json (where null), then write_recipes.js again
+    node fold_verdicts.js                               # or, without the search results in /tmp/out: new verdicts into ../recipes/ only
     python3 apply_verdicts.py                           # verdicts for edit mode: catalog.json, catalogs/<cell>.verdicts.json
     python3 hp_verify.py ../recipes                     # replay every construction without equalities at 50 digits
 
@@ -92,7 +93,8 @@ tolerance 1e-5.
 
 `verdicts.json` lists, for every catalog card (cell, card number), what it takes to construct
 it (null: not analysed; the analysis of 2026-11-03 covers 2,298 sets, and that of 2026-11-21 every other rigid set built
-with a regular polygon or the equalizer, 34,091 more; sets built with a lattice or straightedge and compass need nothing
+with a regular polygon or the equalizer, 34,091 more, and that of 2026-12-23 the 2,273 such sets that the d = 7 cells
+had gained since: every rigid set now has a verdict or a lattice / straightedge-and-compass construction; sets built with a lattice or straightedge and compass need nothing
 more): `rc` straightedge and compass, `p<m>` a regular m-gon (`p` alone: a polygon, m not determined), `nrc` beyond
 straightedge and compass (the Galois group is not a 2-group) without a finer verdict, `?` undecided, `tri` angle trisection, `s4` a
 quartic with Galois group S4 and two real roots, `S5`/`S6`/`S7` not constructible (non-solvable
