@@ -72,13 +72,14 @@
   }
  },
  "12": {
-  "rigid": 954,
+  "rigid": 957,
   "fam": {},
   "rigid_by_source": {
    "table": 6,
    "cyc": 32,
    "tri": 915,
-   "sq": 1
+   "sq": 1,
+   "cls": 3
   }
  },
  "13": {
