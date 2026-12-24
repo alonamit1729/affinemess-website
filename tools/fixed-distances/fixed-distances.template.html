@@ -192,6 +192,9 @@ input[type=range] { accent-color:var(--accent); }
 .fd-card .strat{ font-size:11.5px; line-height:1.35; color:var(--ink-soft); white-space:pre-line; }
 .fd-card .fam{ font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent-deep); }
 .fd-card .am-btn{ align-self:flex-start; padding:5px 8px; font-size:9.5px; }
+.fd-alg{ font-size:11.5px; line-height:1.5; color:var(--ink-soft); overflow-wrap:anywhere; }
+.fd-alg[hidden]{ display:none; }
+.fd-alg .katex{ font-size:1.08em; color:var(--ink); }
 .fd-coords{ font-family:var(--mono); font-size:10.5px; line-height:1.45; color:var(--ink); background:var(--paper); border:1px solid var(--line-soft); border-radius:3px; padding:7px 8px; margin:0; white-space:pre; overflow-x:auto; cursor:copy; }
 .fd-coords .fr{ color:var(--ink-faint); white-space:normal; display:block; margin-bottom:4px; }
 .fd-coords .ok{ color:var(--accent-deep); display:block; margin-top:4px; }
@@ -276,7 +279,7 @@ input[type=range] { accent-color:var(--accent); }
       <h3>Flexing</h3>
       <p>Tinted cards are families. Hovering (or tapping, on a touch screen) makes the configuration move along its family: at each frame the tangent space of the solution set is computed from the Jacobian of the equal-distance equations, the configuration takes a small step along it and is projected back onto the constraint set by a few Newton iterations, so the equalities hold exactly throughout. One-parameter families glide back and forth along their curve, turning around before two points merge or two distance values coincide, so the motion loops; higher-dimensional families wander within the same bounds. Only one card moves at a time; tapping a moving card restarts it from its resting shape. Where branches of a family cross, the motion may switch branches.</p>
       <h3>Coordinates</h3>
-      <p>Each catalog entry has a coordinate list in a natural frame: a regular-polygon frame (circumradius 1) or a lattice frame when the configuration has one, otherwise the shortest distance is 1 with the first point at the origin. Exact expressions are given where the frame allows; clicking the list copies the decimal coordinates as JSON.</p>
+      <p>Each catalog entry has a coordinate list in a natural frame: a regular-polygon frame (circumradius 1) or a lattice frame when the configuration has one, otherwise the shortest distance is 1 with the first point at the origin. Exact expressions are given where the frame allows; clicking the list copies the decimal coordinates as JSON. The six-point seven-distance sets that were found by Newton’s method have no short closed form in general. Their cards link to an <a href="https://affinemess.com/tools/fixed-distances/d7/algebraic/note/algebraic-certificates.pdf" target="_blank" rel="noopener">exact algebraic proof</a> and give its degrees, and the polynomial appears with the coordinates.</p>
       <h3>Write-ups and code</h3>
       <p>How every cell was computed, what each computation assumes, and which files reproduce it: <a href="https://affinemess.com/tools/fixed-distances/report/table-methods.pdf" target="_blank" rel="noopener">How the table was computed</a> (PDF). The fourteen- to sixteen-point cells: the paper <a href="https://hexagonmath.org/2610.00534v3" target="_blank" rel="noopener">The largest planar seven-distance sets</a> (PDF); the <a href="https://affinemess.com/16-7-proof.html" target="_top">(16, 7) proof</a>, a notebook that walks through the proof step by step with every verification (it also <a href="https://alonamit1729.github.io/live-notebooks/16-7-proof.html" target="_blank" rel="noopener">runs live in the browser</a>). The earlier msolve computation of the ten- to sixteen-point sets, with commands and expected output: <a href="https://affinemess.com/tools/fixed-distances/g7count/reproducing.html" target="_blank" rel="noopener">walkthrough</a>. The code and every certificate and result file are in the folder <a href="https://github.com/alonamit1729/affinemess-website/tree/main/tools/fixed-distances" target="_blank" rel="noopener">tools/fixed-distances</a> of the site’s GitHub repository.</p>
       <h3>Sources</h3>
@@ -404,6 +407,31 @@ const ALG = __ALG__;
     });
     return lines.join('\n');
   }
+
+  // ---- cards with an exact algebraic proof (tools/fixed-distances/d7/algebraic): degrees on the card, polynomial with the coordinates ----
+  const ALG_NOTE='https://affinemess.com/tools/fixed-distances/d7/algebraic/note/algebraic-certificates.pdf';
+  const ALG_DIR='https://github.com/alonamit1729/affinemess-website/tree/main/tools/fixed-distances/d7/algebraic';
+  const algLine=a=>`<div class="strat"><a class="am-ref" href="${ALG_NOTE}" target="_blank" rel="noopener">Algebraic proof</a>: degree ${a.k} for the shape, ${a.l} for the coordinates</div>`;
+  function algTeX(a){
+    const m=a.poly.length-1; let t='';
+    a.poly.forEach((c,i)=>{ if(!c) return; const e=m-i, v=Math.abs(c); t+=(c<0?'-':t?'+':'')+(v===1&&e?'':v)+(e?(e>1?`X^{${e}}`:'X'):''); });
+    return t;
+  }
+  function algHTML(a){
+    const f=q=>{ const [x,y]=q.split('/'); return y?x/y:+x; }, v=(f(a.iso[0])+f(a.iso[1]))/2, M=t=>`<span data-tex="${esc(t)}">${esc(t)}</span>`, exact=a.iso[0]===a.iso[1];
+    return a.k===1 ? `Every ratio of squared distances is rational; for example ${M(`${a.t}=${a.iso[0].replace(/^(-?)(\d+)\/(\d+)$/,'$1\\tfrac{$2}{$3}')}`)}.`
+      : `The shape is defined over the field generated by ${M(`${a.t.replace(/^\((.*)\)$/,"$1")}\\approx ${v.toPrecision(6)}`)}, a root of the irreducible polynomial ${M(algTeX(a))}.`;
+  }
+  let katexP=null;
+  function loadKatex(){   // only when a reader opens such a card; until then, or without it, the TeX source stands in
+    return katexP||(katexP=new Promise((ok,no)=>{
+      const cdn='https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/';
+      const l=document.createElement('link'); l.rel='stylesheet'; l.href='quora/katex/katex.min.css'; l.onerror=()=>{ l.onerror=null; l.href=cdn+'katex.min.css'; }; document.head.append(l);
+      const add=(src,fail)=>{ const j=document.createElement('script'); j.src=src; j.onload=()=>ok(window.katex); j.onerror=fail; document.head.append(j); };
+      add('quora/katex/katex.min.js',()=>add(cdn+'katex.min.js',no));
+    }));
+  }
+  function typeset(el){ loadKatex().then(k=>el.querySelectorAll('[data-tex]').forEach(x=>{ k.render(x.dataset.tex,x,{throwOnError:false}); x.removeAttribute('data-tex'); })).catch(()=>{}); }
 
   const HOVER=matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ACTIVE=new Set();
@@ -675,6 +703,7 @@ const ALG = __ALG__;
       }
       if(it.kind==='family') o.family={ dimension:it.dim, points_decimal_is:'one member of the family', parameters:'see the label; the Construction Tool link shows the family moving, with its free parameters as sliders and free points' };
       if(it.strat) o.stratum=it.strat;
+      if(it.alg) o.algebraic_proof={ degree_shape:it.alg.k, degree_coordinates:it.alg.l, generator:it.alg.t, minimal_polynomial:it.alg.poly, isolating_interval:it.alg.iso };
       o.construction_tool=cardLink(it.n,it.d,i+1);
       return o;
     });
@@ -688,6 +717,7 @@ const ALG = __ALG__;
         points_decimal:'[x, y] in the frame described by frame, to about 10 significant digits.',
         points_exact:'null when no closed form is recorded; otherwise one [x, y] per point (null for a point without one), each coordinate a closed form as printed on the page, defined in algebraic_numbers.',
         algebraic_numbers:'Each closed form used in points_exact, as an algebraic number: minimal_polynomial (its minimal polynomial over Q, integer coefficients from the leading one down), isolating_interval (rational endpoints [a, b] enclosing exactly one real root of the polynomial, which is the number; a = b for a rational number) and decimal. Computed exactly with SymPy (tools/fixed-distances/build_exact_alg.py) and checked against the decimal coordinates.',
+        algebraic_proof:'Present when the set has an exact certificate that it exists, has exactly d distances and is rigid. generator (in TeX, points named A, B, C, ... as on the page, in the frame A = (0,0), B = (1,0)) generates the field of the ratios of squared distances, of degree degree_shape over Q; minimal_polynomial has integer coefficients from the leading one down, and isolating_interval holds exactly one real root, the generator. degree_coordinates is the degree of the field of the coordinates in that frame. The exact coordinates and the program that checks them: '+ALG_DIR,
         family:'For a family (dimension ≥ 1), points_decimal is one member; the label describes the free parameters.'
       },
       source:{ page:entryLink(c.n,c.d), data:'https://github.com/alonamit1729/affinemess-website/tree/main/tools/fixed-distances', exported:new Date().toISOString().slice(0,10) },
@@ -762,7 +792,7 @@ const ALG = __ALG__;
     function cardHTML(it,i){
           const r=it.ratios.map((v,k)=>`<span style="color:${COL[k%COL.length]}">${v}</span>`).join(' : ');
           const fx=it.kind==='family'&&it.dim>=1;
-          return `<div class="fd-card${fx?' flex dim-'+Math.min(it.dim,4):''}" data-card="${i}"><button class="fd-link" type="button" data-n="${it.n}" data-d="${it.d}" data-num="${i+1}" title="Open this card as a construction in the Construction Tool (also copies the link)" aria-label="Open this card in the Construction Tool in a new tab">${LINKSVG}</button>${svg(it).replace('<svg ','<svg class="pending" ')}<div class="lab"><span class="num">${i+1}</span>${esc(it.label)}</div>${fx?`<div class="fam"><span>${it.dim}-parameter family</span><span class="play">${HOVER?'hover to flex':'tap to flex, again to restart'}</span></div>`:''}<div class="rat">${r}</div><div class="lv" hidden></div>${it.strat?`<div class="strat">${esc(it.strat)}</div>`:''}<button class="am-btn" data-i="${i}" aria-expanded="false">Coordinates</button><pre class="fd-coords" hidden data-i="${i}" title="click to copy as JSON">${coordsHTML(it)}</pre></div>`;
+          return `<div class="fd-card${fx?' flex dim-'+Math.min(it.dim,4):''}" data-card="${i}"><button class="fd-link" type="button" data-n="${it.n}" data-d="${it.d}" data-num="${i+1}" title="Open this card as a construction in the Construction Tool (also copies the link)" aria-label="Open this card in the Construction Tool in a new tab">${LINKSVG}</button>${svg(it).replace('<svg ','<svg class="pending" ')}<div class="lab"><span class="num">${i+1}</span>${esc(it.label)}</div>${fx?`<div class="fam"><span>${it.dim}-parameter family</span><span class="play">${HOVER?'hover to flex':'tap to flex, again to restart'}</span></div>`:''}<div class="rat">${r}</div><div class="lv" hidden></div>${it.strat?`<div class="strat">${esc(it.strat)}</div>`:''}${it.alg?algLine(it.alg):''}<button class="am-btn" data-i="${i}" aria-expanded="false">Coordinates</button><pre class="fd-coords" hidden data-i="${i}" title="click to copy as JSON">${coordsHTML(it)}</pre>${it.alg?`<div class="fd-alg" hidden data-i="${i}"></div>`:''}</div>`;
     }
     function wireCards(){
     catEl.querySelectorAll('.fd-card.flex').forEach(card=>{
@@ -775,6 +805,7 @@ const ALG = __ALG__;
     });
     catEl.querySelectorAll('button[data-i]').forEach(b=>{ if(b._w) return; b._w=1; b.addEventListener('click',()=>{
       const pre=catEl.querySelector(`pre[data-i="${b.dataset.i}"]`); const show=pre.hidden; pre.hidden=!show; b.setAttribute('aria-expanded',show?'true':'false'); b.textContent=show?'Hide coordinates':'Coordinates';
+      const al=catEl.querySelector(`.fd-alg[data-i="${b.dataset.i}"]`); if(al){ al.hidden=!show; if(show&&!al._f){ al._f=1; al.innerHTML=algHTML(cat.items[+b.dataset.i].alg); typeset(al); } }
     }); });
     catEl.querySelectorAll('pre[data-i]').forEach(pre=>{ if(pre._w) return; pre._w=1; pre.addEventListener('click',()=>{
       const it=cat.items[+pre.dataset.i]; const txt=JSON.stringify(it.coords.map(c=>[+c[0],+c[1]]));
