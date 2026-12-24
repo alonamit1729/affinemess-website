@@ -17,7 +17,7 @@ import json,itertools,mpmath as mp,subprocess,re,os,time,sys
 E=list(itertools.combinations(range(6),2))
 HERE=os.path.dirname(os.path.abspath(__file__)); CAT=os.path.join(HERE,'..','..','data','catalogs','6_7.json')
 def items():
-    L=json.load(open(CAT)); return {i+1:it for i,it in enumerate(L) if 'Kantorovich' in it['label']}
+    L=json.load(open(CAT)); return {i+1:it for i,it in enumerate(L) if 'random distance pattern' in it['label']}
 def eqs(cls):
     f={};Q=[]
     for e,c in zip(E,cls):
