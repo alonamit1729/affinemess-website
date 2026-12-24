@@ -1,29 +1,40 @@
 """Check the algebraic certificates of rigid six-point seven-distance sets. Standard library only.
 
-    python3 verify.py certificates.json[l][.gz] ...        (a file holds one certificate per line, or a list)
+    python3 verify.py [--catalog 6_7.json] certificates.json[l][.gz] ...        (a file holds one certificate per line, or a list)
 
-A certificate gives an integer polynomial P of degree k, a rational interval (a, c), and polynomials X_i, U_i, W with
-integer coefficients and denominators D.  With t the root of P in (a, c) and P' the derivative, the six points are
+A certificate gives an integer polynomial P of degree k, a rational interval (a, c) (or a single rational a = c), and
+polynomials X_i, U_i, W with integer coefficients and denominators D.  With t the root of P there and P' the derivative,
+the six points are
 
-    p0 = (0,0),  p1 = (1,0),  p_i = (x_i, u_i*s),   s = sqrt(w),
+    p0 = (0,0),  p1 = (1,0),  p_i = (x_i, u_i*s),   s = +sqrt(w) or -sqrt(w),
     x_i = X_i(t)/(D P'(t)),   u_i = U_i(t)/(D P'(t)),   w = W(t)/(D P'(t)),   u_b = 1.
 
 For each certificate the script proves, in integer arithmetic only:
-  1. P is irreducible over Q: it is irreducible modulo the prime given, or its factorization degrees
-     modulo several primes rule out a proper factor, or Zassenhaus' lifting method finds none.  So K = Q(t) has degree k and P is t's minimal polynomial.
-  2. P has exactly one root t in (a, c), and w(t) > 0: the points are real.
-  3. All eight equations |p_a p_b|^2 = |p_c p_d|^2 of the distance pattern hold in K (identities modulo P).
+  1. P is irreducible over Q: it is irreducible modulo the prime given, or its factorization degrees modulo several
+     primes rule out a proper factor, or Zassenhaus' lifting method finds none.  So Q(t) has degree k.
+  2. P has exactly one root t in the interval, and w(t) > 0: the points are real.
+  3. All eight equations |p_a p_b|^2 = |p_c p_d|^2 of the distance pattern hold in Q(t) (identities modulo P).
   4. The seven squared distances are pairwise different and not zero: exactly seven distances.
-  5. The 8 x 8 Jacobian of the equations at the points is nonsingular (its determinant, up to the factor w^2, is nonzero
-     in a residue field of K).  So the set is rigid: isolated up to similarity among the sets with its pattern.
-  6. The degree of the coordinate field L = K(s): either w is not a square in K (it is not one in a residue field of odd
-     characteristic), and [L:Q] = 2k, or a square root of w in K is given, and [L:Q] = k.
-  7. The coordinates agree with the decimals on the card to 9 digits.
+  5. The 8 x 8 Jacobian of the equations at the points is nonsingular (its determinant, up to nonzero factors, is
+     nonzero in a residue field of Q(t)).  So the set is rigid: isolated up to similarity among the sets with its pattern.
+  6. t equals the named generator, a coordinate x_i, a ratio u_i, w, a squared distance, or the inverse of one.  These lie
+     in the field K of the ratios of squared distances, so K = Q(t) and [K:Q] = k.
+  7. The degree of the coordinate field L = K(s): either w is not a square in K (it is not one in a residue field of odd
+     characteristic, given by a prime and an irreducible divisor of P modulo it, both checked), and [L:Q] = 2k, or a
+     square root of w in K is given, and [L:Q] = k.
+  8. Every coordinate is within 10^-9 max(1, |d|) of the decimal d on the card, by interval arithmetic.
+With --catalog ../../data/catalogs/6_7.json it also checks that card numbers, patterns and decimals are the catalog's.
+Not checked: the Galois groups, cycle types and ideal degrees recorded in the certificates.
+
+Checks raise ValueError, so they also run under python -O.  The checks of the generator, of both residue fields and of
+denominators, the interval test of the decimals and --catalog come from an audit by Dot (a ChatGPT agent), 24 December
+2026, which found that an earlier version accepted some wrong certificates; test_verify.py keeps those.
 """
-import sys, json, gzip, itertools
+import json, gzip, itertools, argparse
+from math import isqrt, lcm
 from fractions import Fraction as Fr
 E = list(itertools.combinations(range(6), 2))
-PRIMES = [p for p in range(2, 20000) if all(p % r for r in range(2, int(p ** .5) + 1))]
+PRIMES = [p for p in range(2, 20000) if all(p % r for r in range(2, isqrt(p) + 1))]
 
 # ---- polynomials over F_p, lists from the constant term up
 def trim(a):
@@ -105,8 +116,8 @@ def irreducible_lifting(P):
         if l % p == 0: continue
         R = [x for x in range(p) if val(P, x, p) == 0]
         if len(R) == k: break
-    else: raise AssertionError('irreducibility not shown')
-    bound = 2 * abs(l) * 2 ** k * (int(norm ** .5) + 1); m = p; dP = [i * c for i, c in enumerate(P)][1:]
+    else: raise ValueError('irreducibility not shown')
+    bound = 2 * abs(l) * 2 ** k * (isqrt(norm) + 1); m = p; dP = [i * c for i, c in enumerate(P)][1:]
     while m <= bound:
         m = m * m; R = [(x - val(P, x, m) * pow(val(dP, x, m), -1, m)) % m for x in R]
     for r in range(1, k // 2 + 1):
@@ -114,7 +125,7 @@ def irreducible_lifting(P):
             f = [l % m]
             for x in S: f = [((f[i - 1] if i else 0) - x * (f[i] if i < len(f) else 0)) % m for i in range(len(f) + 1)]
             f = [c - m if 2 * c > m else c for c in f]
-            assert not divisible(P, f), 'reducible'
+            require(not divisible(P, f), 'reducible')
     return 'irreducible by lifting its roots mod %d' % p
 # ---- rational interval arithmetic
 def imul(a, b):
@@ -124,15 +135,71 @@ def ival(a, t):
     for c in reversed(a): r = imul(r, t); r = (r[0] + c, r[1] + c)
     return r
 def idiv(a, b):
-    assert b[0] > 0 or b[1] < 0; return imul(a, (1 / b[1], 1 / b[0]))
+    require(b[0] > 0 or b[1] < 0, 'interval denominator')
+    return imul(a, (1 / b[1], 1 / b[0]))
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def integers(a):
+    return isinstance(a, list) and all(type(z) is int for z in a)
+
+def rational(x):
+    require(type(x) in (str, int), 'expected exact decimal or rational')
+    return Fr(x)
+
+def residue(P, p, h=None):
+    """Validate one field independently of any Jacobian search."""
+    require(type(p) is int and p > 2 and p % 2 and
+            all(p % d for d in range(3, isqrt(p) + 1, 2)), 'odd prime required')
+    require(P[-1] % p, 'degree drop')
+    if h is None:
+        h = [c % p for c in P]
+    require(integers(h) and 2 <= len(h) <= len(P) and h[-1] % p, 'bad residue polynomial')
+    h = [c % p for c in h]
+    require(not rem(P, h, p), 'residue polynomial does not divide P')
+    require(irreducible_mod(h, p), 'reducible residue polynomial')
+    return p, h
+
+def check_generator(name, X, U, W, one, dist, P):
+    # Numerator and denominator of a rational expression in shape invariants.
+    expressions = {'w': (W, one), '16*x3-17': (zadd((16, X[3]), (-17, one)), one)}
+    for i in range(2, 6):
+        expressions['x%d' % i] = X[i], one
+        expressions['u%d' % i] = U[i], one
+    cube = zmul(zmul(one, one), one)
+    for e in E:
+        expressions['|P%d P%d|^2' % e] = dist[e], cube
+    require(isinstance(name, str), 'generator name')
+    inverse = name.startswith('1/(') and name.endswith(')')
+    key = name[3:-1] if inverse else name
+    require(key in expressions, 'unknown generator')
+    A, B = expressions[key]
+    if inverse:
+        A, B = B, A
+    require(not divisible(B, P) and divisible(zadd((1, A), (-1, [0] + B)), P),
+            'generator does not equal t')
+
+def sqrt_bounds(w):
+    # Outward rounding to a dyadic grid. A wide enclosure can only reject.
+    scale = 1 << 128
+    def floor_root(x):
+        return isqrt(x.numerator * scale**2 // x.denominator)
+    return Fr(floor_root(w[0]), scale), Fr(floor_root(w[1]) + 1, scale)
 
 def check(C):
-    P = C['poly']; k = len(P) - 1; cls = C['classes']; b = C['b']; dP = [i * c for i, c in enumerate(P)][1:]
-    assert len(cls) == 15 and len(set(cls)) == 7
-    # 1. irreducible
-    if C['inert_prime']:
-        p = C['inert_prime']; assert P[-1] % p; how = 'irreducible mod %d' % p
-        assert irreducible_mod([c % p for c in P], p)
+    P = C['poly']; cls = C['classes']; b = C['b']
+    require(integers(P) and len(P) >= 2 and P[-1], 'bad polynomial')
+    require(integers(cls) and len(cls) == 15 and len(set(cls)) == 7, 'classes')
+    require(type(b) is int and 2 <= b <= 5, 'base index')
+    require(all(type(C[key]) is int and C[key] > 0 for key in ('card', 'degree_K', 'degree_L')),
+            'card or degree')
+    k = len(P) - 1; dP = [i * c for i, c in enumerate(P)][1:]
+    tests = []
+    if C['inert_prime'] is not None:
+        tests.append(residue(P, C['inert_prime']))
+        how = 'irreducible mod %d' % C['inert_prime']
     else:
         poss = set(range(1, k)); used = []              # possible degrees of a proper factor
         for p in PRIMES[2:120]:
@@ -144,20 +211,22 @@ def check(C):
             if not poss: break
         how = irreducible_lifting(P) if poss else 'irreducible by its factor degrees mod ' + ', '.join(map(str, used))
     # 2. the root
-    a, c = map(Fr, C['interval']); val = lambda t: sum(x * t ** i for i, x in enumerate(P))
-    if a == c: assert val(a) == 0
-    else: assert a < c and val(a) * val(c) < 0
-    I = (a, c); dI = ival(dP, I); assert dI[0] > 0 or dI[1] < 0
+    require(isinstance(C['interval'], list) and len(C['interval']) == 2, 'isolator')
+    a, c = map(rational, C['interval']); val = lambda t: sum(x * t ** i for i, x in enumerate(P))
+    if a == c: require(val(a) == 0, 'singleton')
+    else: require(a < c and val(a) * val(c) < 0, 'root bracket')
+    I = (a, c); dI = ival(dP, I); require(dI[0] > 0 or dI[1] < 0, 'derivative')
     # common denominator: every coordinate is N/(M P'(t))
     raw = {('x', i): C['x'][str(i)] for i in range(2, 6)} | {('u', i): C['u'][str(i)] for i in range(2, 6)} | {'w': C['w']}
     M = 1
-    from math import lcm
-    for q in raw.values(): M = lcm(M, q[0])
+    for q in raw.values():
+        require(integers(q) and q and q[0], 'coordinate denominator or coefficients')
+        M = lcm(M, q[0])
     N = {key: [M // q[0] * z for z in q[1:]] for key, q in raw.items()}
     one = [M * z for z in dP]; X = [[0], one] + [N['x', i] for i in range(2, 6)]; U = [[0], [0]] + [N['u', i] for i in range(2, 6)]; W = N['w']
-    assert divisible(zadd((1, U[b]), (-1, one)), P)
+    require(divisible(zadd((1, U[b]), (-1, one)), P), 'base height')
     num = lambda A: idiv(ival(A, I), ival(one, I))
-    w = num(W); assert w[0] > 0
+    w = num(W); require(w[0] > 0, 'positive height')
     # 3. equations.  dist * (M P')^3 = dx^2 * (M P') + du^2 * W
     dist = {}
     for e in E:
@@ -165,12 +234,24 @@ def check(C):
         dist[e] = zadd((1, zmul(zmul(dx, dx), one)), (1, zmul(zmul(du, du), W)))
     first = {}; Q = []
     for e, z in zip(E, cls):
-        if z in first: Q.append((first[z], e)); assert divisible(zadd((1, dist[e]), (-1, dist[first[z]])), P), 'equation fails'
+        if z in first:
+            Q.append((first[z], e))
+            require(divisible(zadd((1, dist[e]), (-1, dist[first[z]])), P), 'equation fails')
         else: first[z] = e
-    assert len(Q) == 8
+    require(len(Q) == 8, 'equation count')
     # 4. seven different nonzero values
     V = [dist[e] for e in first.values()]
-    assert not any(divisible(v, P) for v in V) and not any(divisible(zadd((1, v), (-1, z)), P) for v, z in itertools.combinations(V, 2))
+    require(not any(divisible(v, P) for v in V), 'zero distance')
+    require(not any(divisible(zadd((1, v), (-1, z)), P)
+                    for v, z in itertools.combinations(V, 2)), 'merged classes')
+    check_generator(C['generator'], X, U, W, one, dist, P)
+    witness = C['w_nonsquare']
+    if witness is not None:
+        require(isinstance(witness, list) and len(witness) == 2 and witness[1] is not None,
+                'bad nonsquare witness')
+        field = residue(P, *witness)
+        tests.append(field)
+    require((witness is None) != (C['sqrt_w'] is None), 'supply exactly one square-status proof')
     # 5. Jacobian, in the residue field F_p[t]/h.  Nonzero there implies nonzero in K.
     def jac(h, p):
         R = lambda A: rem(A, h, p); J = []
@@ -191,35 +272,61 @@ def check(C):
                 if J[i][col]:
                     f = mul(J[i][col], iv, h, p); J[i] = [sub(z, mul(f, y, h, p), p) for z, y in zip(J[i], J[col])]
         return True
-    tests = ([[C['inert_prime'], [z % C['inert_prime'] for z in P]]] if C['inert_prime'] else []) + ([C['w_nonsquare']] if C['w_nonsquare'] else []) 
     more = ([p, [-r % p, 1]] for p in PRIMES[20:] if P[-1] % p for r in range(p) if sum(c * pow(r, i, p) for i, c in enumerate(P)) % p == 0)
-    ok = False
-    for p, h in itertools.chain(tests, itertools.islice(more, 100)):
-        assert P[-1] % p and p > 2 and not rem(P, h, p) and irreducible_mod(h, p)
-        if jac(h, p): ok = True; break
-    if not ok: raise AssertionError('Jacobian not shown nonsingular')
-    # 6. the coordinate field
-    if C['w_nonsquare']:
-        p, h = C['w_nonsquare']; D, *S = C['w']                                     # w times the square (D P')^2:
+    if not any(jac(h, p) for p, h in itertools.chain(tests, itertools.islice(more, 100))):
+        raise ValueError('Jacobian not shown nonsingular')
+    # 6. The nonzero product forces D and P' to be units at h.
+    if witness is not None:
+        p, h = field  # saved validated field, independent of where jac succeeded
+        D, *S = C['w']
         z = mul(rem(S, h, p), rem([D * c for c in dP], h, p), h, p)
-        assert p > 2 and z and power(z, (p ** (len(h) - 1) - 1) // 2, h, p) != [1]; L = 2 * k
+        require(z and power(z, (p ** (len(h) - 1) - 1) // 2, h, p) == [p - 1],
+                'nonsquare not proved')
+        L = 2 * k
     else:
-        D, *S = C['sqrt_w']; assert divisible(zadd((M, zmul(S, S)), (-D * D, zmul(W, dP))), P); L = k
-    assert (k, L) == (C['degree_K'], C['degree_L'])
-    # 7. the card.  s = |y_b| up to sign
-    s = float((w[0] + w[1]) / 2) ** .5; mid = lambda A: float(sum(num(A)) / 2)
-    if float(C['coords'][b][1]) < 0: s = -s
-    for i in range(6):
-        x, y = map(float, C['coords'][i]); tol = 1e-8 * max(1, abs(x), abs(y))
-        assert abs(mid(X[i]) - x) < tol and abs(mid(U[i]) * s - y) < tol, 'card'
+        root = C['sqrt_w']
+        require(integers(root) and root and root[0], 'square-root denominator or coefficients')
+        D, *S = root
+        require(divisible(zadd((M, zmul(S, S)), (-D * D, zmul(W, dP))), P), 'wrong square root')
+        L = k
+    require((k, L) == (C['degree_K'], C['degree_L']), 'field degrees')
+    # 7. Enclose every coordinate, using one reflection for the whole card.
+    coords = C['coords']
+    require(isinstance(coords, list) and len(coords) == 6 and
+            all(isinstance(row, list) and len(row) == 2 for row in coords), 'coordinates')
+    s = sqrt_bounds(w)
+    if rational(coords[b][1]) < 0:
+        s = -s[1], -s[0]
+    for i, pair in enumerate(coords):
+        for d, (lo, hi) in zip(map(rational, pair), (num(X[i]), imul(num(U[i]), s))):
+            tol = Fr(1, 10**9) * max(1, abs(d))
+            require(d - tol < lo and hi < d + tol, 'card decimals')
     return k, L, how
 
 def read(fn):
-    s = (gzip.open(fn, 'rt') if fn.endswith('.gz') else open(fn)).read()
+    with (gzip.open if fn.endswith('.gz') else open)(fn, 'rt', encoding='utf-8') as stream:
+        s = stream.read()
     if s.lstrip().startswith('['): return json.loads(s)
     return [json.loads(l) for l in s.splitlines() if l.strip()]
+
+def bind(cards, catalog):
+    seen = set()
+    for c in cards:
+        i = c['card']
+        require(type(i) is int and 1 <= i <= len(catalog) and i not in seen, 'card ID')
+        seen.add(i)
+        row = catalog[i - 1]
+        require((row['cls'], row['coords']) == (c['classes'], c['coords']), 'catalog mismatch')
+
 if __name__ == '__main__':
-    n = 0; C = [c for fn in sys.argv[1:] for c in read(fn)]
+    parser = argparse.ArgumentParser(description='Check algebraic certificates')
+    parser.add_argument('--catalog', help='trusted 6_7.json for IDs, classes and coordinates')
+    parser.add_argument('files', nargs='+')
+    args = parser.parse_args()
+    n = 0; C = [c for fn in args.files for c in read(fn)]
+    require(C, 'empty input')
+    if args.catalog:
+        bind(C, read(args.catalog))
     from multiprocessing import Pool
     with Pool() as pool:
         for c, (k, L, how) in zip(C, pool.imap(check, C)):
