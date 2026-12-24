@@ -28,7 +28,7 @@ distances, the planar $n$-point sets that determine exactly $d$ distinct distanc
 by the dimension of the family they belong to. This note records how each cell was obtained: which cells
 come from the literature and how we re-verified them, which cells we computed for the first time and by what
 method, what each computation assumes, and which files reproduce it. The classification of the sets with
-twelve to sixteen points and seven distances is proved in four companion write-ups and only
+eleven to sixteen points and seven distances is proved in five companion write-ups and only
 summarised here.
 \end{abstract}
 
@@ -250,7 +250,7 @@ $(11,5)$, $(12,5)$ and $(13,6)$ are published classifications \cite{W11,EF,Sh08,
 classified in \cite[Lemma~6]{AA}, from the same $62$ candidate patterns, and is now Theorem~28 of \cite{AC}.
 The cells $(10,5)$, $(10,6)$, $(11,6)$ and $(12,6)$ carry $\ddagger$.
 
-\section{Twelve to sixteen points with seven distances}\label{sec:top}
+\section{Eleven to sixteen points with seven distances}\label{sec:top}
 
 \begin{itemize}
 \item $(16,7)$: $g(7)=16$, and the two Erdős--Fishburn lattice pieces are the only sixteen-point sets with
@@ -268,6 +268,12 @@ The cells $(10,5)$, $(10,6)$, $(11,6)$ and $(12,6)$ carry $\ddagger$.
   regular polygons with or without centre, four subsets of the sums of two twelfth roots of unity, and three sets with three-fold symmetry
   over $\mathbf Q(\sqrt6)$ and $\mathbf Q(\sqrt{33})$, which the search inside known point sets had missed. The proof is that of $(13,7)$ with five points
   to add, and a search over convex polygons with a SAT solver for the two cases in which seven points with at most six distances need not exist.
+\item $(11,7)$: exactly $2094$ sets, all rigid \cite{AC11}: $1957$ pieces of the triangular lattice, three of the square lattice, $86$ subsets of
+  the regular $15$-gon, the regular $14$-gon and the regular $13$-gon with its centre, two regular pentagons on one circle turned by $12^\circ$ with the
+  centre, $29$ subsets of the sums of two twelfth roots of unity, nine subsets of the sums of at most three $10$th, $16$th or $18$th roots of unity, and the three sets
+  of $(12,7)$ over $\mathbf Q(\sqrt6)$ and $\mathbf Q(\sqrt{33})$ minus a point, in nine ways, which the search inside known point sets had missed. The proof is that of
+  $(13,7)$ with four points to add, and a search over convex polygons for the three cases left open; there a one-parameter family of ten-point
+  sets occurs (two regular pentagons on one circle), to which a point can be added only at isolated angles.
 \end{itemize}
 
 An earlier, independent computation of the sixteen-point sets is described in the walkthrough
@@ -395,6 +401,8 @@ computation.
   \url{https://github.com/alonamit1729/planar-distance-sets/tree/main/seven-distances/thirteen}.
 \bibitem{AC12} A. Amit and Claude (Anthropic), Twelve points, seven distances: proof and programs (December 2026),
   \url{https://github.com/alonamit1729/planar-distance-sets/tree/main/seven-distances/twelve}.
+\bibitem{AC11} A. Amit and Claude (Anthropic), Eleven points, seven distances: proof and programs (December 2026),
+  \url{https://github.com/alonamit1729/planar-distance-sets/tree/main/seven-distances/eleven}.
 \bibitem{repro} Reproducing the classification of ten- to sixteen-point sets (walkthrough),
   \url{https://affinemess.com/tools/fixed-distances/g7count/reproducing.html}.
 \bibitem{AA} A. Amit and GPT-6 Astra, The maximum cardinality of a planar seven-distance set, preprint,
