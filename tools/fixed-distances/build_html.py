@@ -9,7 +9,7 @@ os.chdir(os.path.join(HERE,'data'))            # the data and its catalogs/ live
 LIMIT=1000
 data=json.load(open('applet_data.json'))
 os.makedirs('catalogs',exist_ok=True)
-sys.path.insert(0,HERE); import check_references; check_references.check(data)      # every named method or paper must have a source
+sys.path.insert(0,HERE); import check_references; check_references.check(data)      # heuristic reference-name lint (not citation validation)
 slimmed=False
 for key,cat in data['cats'].items():
     if cat['items'] and len(cat['items'])>LIMIT:

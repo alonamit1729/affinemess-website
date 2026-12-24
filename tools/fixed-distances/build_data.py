@@ -117,7 +117,7 @@ SRC={
  'BBS':'E. Bannai, E. Bannai, D. Stanton, An upper bound for the cardinality of an s-distance subset in real Euclidean space II, Combinatorica 3 (1983); A. Blokhuis, Few-distance sets (1984)',
  'BY25':'L.-R. Bao, W.-H. Yu, Constructions of large m-distance sets on the triangular lattice, arXiv:2509.00880 (2025)',
  'Bud22':'W. T. Budianto, An observation on 7-distance sets in the Euclidean plane, M.Sc. thesis, National Central University (2022)',
- 'Bal':'K. Balaji et al., Lattice configurations determining few distances, arXiv:1911.11688',
+ 'Bal':'V. Balaji et al., Lattice configurations determining few distances, arXiv:1911.11688',
  'cert':'exact computation for this applet (Oct 2026): msolve 0.10 (Berthomieu–Eder–Safey El Din) and Singular 4 (minAssGTZ), one polynomial system per colouring type. [Write-up](https://affinemess.com/tools/fixed-distances/report/table-methods.pdf) (section 3)',
  'us':'computation for this applet (Oct 2026): exhaustive enumeration of edge-colouring types with numerical realization, cross-checked by two independent methods',
  'pat':'exact classification for this applet (Oct 2026): complete list of candidate distance patterns (a re-implementation of the Szöllősi–Östergård orderly generation, reproducing their counts at every order), every pattern zero-dimensional and solved by msolve real root isolation; configurations counted up to similarity by an exact congruence test. [Write-up](https://affinemess.com/tools/fixed-distances/report/table-methods.pdf) (section 5); [walkthrough](https://affinemess.com/tools/fixed-distances/g7count/reproducing.html) with commands and expected output',
