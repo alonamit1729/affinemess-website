@@ -1,11 +1,10 @@
-"""Put the d = 7 cells n = 6..13 (lower bounds; n = 12 and 13 are exact) into the table data: counts, notes and catalogs, from
+"""Put the d = 7 cells n = 6..13 (lower bounds; n = 11, 12 and 13 are exact) into the table data: counts, notes and catalogs, from
 d7/summary.json and the full lists data/catalogs/d7/n<n>.txt.gz written by export.py.
 Used by build_data2.py (apply(cells, cats) at the end), or standalone on data/applet_data.json:
-    python3 d7/apply.py [n ...]     (from tools/fixed-distances; the cells n = 6, 7 need the full catalog, so once build_html.py has
-slimmed the data name the others)"""
+    python3 d7/apply.py [n ...]     (from tools/fixed-distances; run build_html.py after it: it slims the big cells again)"""
 import json, gzip, os, re, sys, math, itertools
 HERE=os.path.dirname(os.path.abspath(__file__)); TOP=os.path.dirname(HERE)
-sys.path.insert(0,TOP)
+sys.path.insert(0,TOP); import datautil
 NS=range(6,14); SHOW_RIGID=2000; SHOW_FAM=300
 URL='https://affinemess.com/tools/fixed-distances/data/catalogs/d7/n{n}.txt.gz'
 S3=math.sqrt(3)
@@ -48,7 +47,9 @@ def label(rec):
             vs=sorted(k[0] for k in K if k); c=any(not k for k in K)
             return f'vertices {", ".join(map(str,vs))} of a regular {M}-gon'+(' and its centre' if c else '')
         return f'sums of at most {["","one","two","three"][mx]} {M}th roots of unity'
-    if src=='cls': return 'three-fold symmetric set over Q(√33)' if any('√33' in x+y for x,y in rec[3]) else 'three-fold symmetric set over Q(√6)'
+    if src=='cls':
+        t='three-fold symmetric set over Q(√33)' if any('√33' in x+y for x,y in rec[3]) else 'three-fold symmetric set over Q(√6)'
+        return t if len(rec[2])==12 else t.replace('three-fold','twelve-point three-fold')+', minus a point'
     if src=='num': return 'found by Newton’s method on a random distance pattern; certified rigid (Newton–Kantorovich)'
     if src.startswith('fam:'):
         s=src[4:]
@@ -122,6 +123,23 @@ def exact12(c,cat):
     cat.update(complete=True,title='The 957 twelve-point seven-distance sets',
         note=f'All configurations shown are rigid. They are also in [one text file]({URL.format(n=12)}) with exact coordinates (gzipped, format described at its top).',
         sources=[f'A. Amit and Claude (Anthropic), [Twelve points, seven distances]({PROOF12}): proof, programs and the list of the 957 sets (December 2026)'])
+PROOF11='https://github.com/alonamit1729/planar-distance-sets/tree/main/seven-distances/eleven'
+def exact11(c,cat):
+    """(11,7) is classified (planar-distance-sets, seven-distances/eleven): the 2094 sets of the list are all of them."""
+    assert c['dims']=={'0':{'lo':2094,'hi':None}} and len(cat['items'])==2094 and all(it['dim']==0 for it in cat['items'])
+    c.update(dims={'0':{'lo':2094,'hi':2094}},status='exact',marks=['‡'],finite=True)
+    c['note']=('Exactly 2,094 eleven-point seven-distance sets: 1,957 pieces of the triangular lattice (1,815 of them with squared distances proportional to '
+        '1, 3, 4, 7, 9, 12, 13), three pieces of the square lattice, the regular 15-gon minus four vertices in 56 ways, the regular 14-gon minus three in 16, '
+        'the regular 13-gon with its centre, minus three vertices of the 13-gon, in 14, two regular pentagons on one circle turned by 12° against each other, with the centre, '
+        '29 subsets of the sums of two twelfth roots of unity, nine subsets of the sums of at most three 10th, 16th or 18th roots of unity, and nine sets whose squared distances '
+        'involve √6 or √33: the three twelve-point sets of that kind, minus a point. In particular every eleven-point seven-distance set is rigid. '
+        f'Proof (computer-assisted, [Amit–Claude, proof and programs]({PROOF11})): apart from eleven sets, every such set contains seven points, not all on a line, with at most '
+        'six distances (a diameter-graph argument); the 4667 candidate seven-point patterns were solved, and every seven-point set was extended by four points in exact arithmetic, '
+        'the one-parameter families with the parameter kept symbolic. The eleven exceptions come from the cases that the argument leaves open, with nine, ten or eleven points on '
+        'diameters; these were settled by a search over convex polygons with a SAT solver and exact solutions of the patterns it left.')
+    cat.update(complete=True,title='The 2,094 eleven-point seven-distance sets',
+        note=f'All configurations shown are rigid. They are also in [one text file]({URL.format(n=11)}) with exact coordinates (gzipped, format described at its top).',
+        sources=[f'A. Amit and Claude (Anthropic), [Eleven points, seven distances]({PROOF11}): proof, programs and the list of the 2,094 sets (December 2026)'])
 def apply(cells,cats,ns=NS):
     summ=json.load(open(os.path.join(HERE,'summary.json')))
     for n in ns:
@@ -144,11 +162,13 @@ def apply(cells,cats,ns=NS):
         nf=sum(s['fam'].values())
         cat['note']=(f'Shown: {sum(1 for it in items if it["dim"]==0):,} of the {s["rigid"]:,} rigid sets'+(f' and {sum(1 for it in items if it["dim"]>0):,} of the {nf:,} families' if nf else '')+
                      f'; all of them, with exact coordinates where the set is exact, are in [the complete list]({URL.format(n=n)}) (gzipped text, format described at its top).')
+    if 11 in ns: exact11(cells['11,7'],cats['11,7'])
     if 12 in ns: exact12(cells['12,7'],cats['12,7'])
     if 13 in ns: exact13(cells['13,7'],cats['13,7'])
 def main():
-    fn=os.path.join(TOP,'data','applet_data.json'); D=json.load(open(fn))
+    fn=os.path.join(TOP,'data','applet_data.json'); D=datautil.load(fn)
     ns=[int(a) for a in sys.argv[1:]] or NS
+    for n in ns: D['cats'][f'{n},7'].pop('remote',None); D['cats'][f'{n},7'].pop('remoteCount',None)
     apply(D['cells'],D['cats'],ns)
     json.dump(D,open(fn,'w'),ensure_ascii=False,separators=(',',':'))
     for n in ns: print(n,D['cells'][f'{n},7']['dims'],len(D['cats'][f'{n},7']['items']))
