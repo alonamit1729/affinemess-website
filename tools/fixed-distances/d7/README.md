@@ -23,6 +23,8 @@ lists `../data/catalogs/d7/n<n>.txt.gz` (format in each file's header). How they
    (8 equations, 8 unknowns after fixing two points); each solution is refined to 60 digits and certified by the
    Newton–Kantorovich theorem (exact solution within 10⁻⁴⁰, nonsingular Jacobian), and the seven class values are
    certified distinct.
+   The 1,252 of these sets that the page shows also have exact algebraic certificates, in [`algebraic/`](algebraic): the
+   number field, the coordinates in it, and the equations and the Jacobian checked there in exact arithmetic.
 4. **Counting** (`aggregate.py`, then `export.py`): rigid sets are merged when they have the same sorted rows of the
    distance-rank matrix and the same squared-distance ratios (single linkage, gap 10⁻⁷); similar sets always merge,
    so the count is a lower bound for the number of similarity classes. The table's earlier catalog items are merged in.
