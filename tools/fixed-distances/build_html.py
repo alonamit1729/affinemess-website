@@ -3,12 +3,13 @@ to data/catalogs/{n}_{d}.json (in their original order, so card numbers are stab
 relative to the site root) and removed from applet_data.json, which keeps only the counts and a `remote` pointer.
 `datautil.load()` merges them back for scripts that need every item.  Idempotent: an already slim applet_data.json
 is left as it is, and its catalogs are not rewritten."""
-import json, os, re
+import json, os, re, sys
 HERE=os.path.dirname(os.path.abspath(__file__))
 os.chdir(os.path.join(HERE,'data'))            # the data and its catalogs/ live in data/
 LIMIT=1000
 data=json.load(open('applet_data.json'))
 os.makedirs('catalogs',exist_ok=True)
+sys.path.insert(0,HERE); import check_references; check_references.check(data)      # every named method or paper must have a source
 slimmed=False
 for key,cat in data['cats'].items():
     if cat['items'] and len(cat['items'])>LIMIT:

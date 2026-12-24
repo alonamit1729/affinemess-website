@@ -88,6 +88,8 @@ input[type=range] { accent-color:var(--accent); }
 .am-about p { margin:0 0 12px; }
 .am-about em { color:var(--accent-deep); }
 .am-about a { color:var(--accent-deep); }
+.am-ref { color:inherit; text-decoration:underline; text-decoration-color:var(--ink-faint); text-underline-offset:2px; }
+.am-ref:hover { color:var(--accent-deep); text-decoration-color:var(--accent); }
 .am-about .am-close { float:right; margin:0 0 8px 12px; }
 @media (max-width:600px) {
   .am-bar { padding:8px 10px; }
@@ -553,6 +555,7 @@ html.ct-view .dh-hint { display:none; }
 <script>
 const CAT = /*CATALOG*/null/*END-CATALOG*/;
 </script>
+<script src="lib/references.js?v=2026-12-24a"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -567,6 +570,9 @@ const SITE_SLUG = 'construction-tool';
 const SAVE_V = 1;
 
 const $ = s => document.querySelector(s);
+/* named theorems, methods, programs and papers become links to a source (lib/references.js) */
+const linkRefs = el => { if (window.References) References.link(el); };
+linkRefs($('#am-about'));
 const css = getComputedStyle(document.documentElement);
 const col = v => css.getPropertyValue(v).trim();
 const C = {
@@ -2678,6 +2684,7 @@ function renderViewInfo() {
   const [n, d] = V0.cell.split(',');
   h += `<div class="ct-links"><a class="am-btn" href="${siteLink('fixed-distances', 'n' + n + 'd' + d + 'c' + V0.num)}" target="_top">Open in the catalog</a></div>`;
   $('#v-info').innerHTML = h;
+  linkRefs($('#v-info'));
   renderCellNav();
 }
 $('#v-info').addEventListener('click', e => { const li = e.target.closest('li[data-k]'); if (!li) return; stopPlay(); if (!showCons) { setCons(true); $('#v-cons').setAttribute('aria-pressed', 'true'); $('#v-cons').textContent = 'Hide construction'; fit(); } showStep(+li.dataset.k); });
@@ -2886,6 +2893,7 @@ function renderCatalog() {
       [['all', 'All'], ['flex', 'Flexible'], ['rigid', 'Rigid']].map(([id, l]) => `<button class="am-btn" data-filter="${id}" aria-pressed="${dlgFilter === id}">${l}</button>`).join('') +
       `</span></div><div class="ct-grid">` + list.map(t => `<div class="ct-tile${t.num === dlgSel ? ' is-sel' : ''}" data-num="${t.num}" role="button" tabindex="0" aria-label="Card ${t.num}">${t.svg}<span class="no">${t.num}</span>${t.kind !== 'rigid' ? '<span class="fx"></span>' : ''}</div>`).join('') +
       `</div><div class="ct-legend"><i></i> flexible: you can drag it</div>` + detail;
+    linkRefs(box.querySelector('.ct-detail'));
   }).catch(() => { if (cell === dlgCell) box.innerHTML = '<p class="ct-lede">This cell could not be loaded here.</p>'; });
 }
 function openCatalogCard(cell, num) { closeDlg(); if (VIEW && VIEW.user) leaveView(); enterView(cell, num); }

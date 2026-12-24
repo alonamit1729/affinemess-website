@@ -88,6 +88,8 @@ input[type=range] { accent-color:var(--accent); }
 .am-about p { margin:0 0 12px; }
 .am-about em { color:var(--accent-deep); }
 .am-about a { color:var(--accent-deep); }
+.am-ref { color:inherit; text-decoration:underline; text-decoration-color:var(--ink-faint); text-underline-offset:2px; }
+.am-ref:hover { color:var(--accent-deep); text-decoration-color:var(--accent); }
 .am-about .am-close { float:right; margin:0 0 8px 12px; }
 @media (max-width:600px) {
   .am-bar { padding:8px 10px; }
@@ -307,6 +309,7 @@ input[type=range] { accent-color:var(--accent); }
 })();
 /* am-kit v1 END */
 </script>
+<script src="lib/references.js?v=2026-12-24a"></script>
 <script>
 /* the Construction Tool's geometry (evaluate, decodeRecipe, animAt, ...), cut from tools/construction-tool/construction-tool.template.html by build_html.py */
 const CT = (function(){ const EPS = 1e-9;            // geometric coincidence (relative to unit scale)
@@ -470,6 +473,9 @@ const ALG = {"alg":{"(1+√3)/2":{"iso":["2911/2131","2131/1560"],"poly":[2,-2,-
   function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
   // notes and sources may write a link as [phrase](url): the phrase is shown, the url hidden; a bare url is still linked
   function linky(s){ return esc(s).replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s)<>,;]+/g, (m,t,u) => t?`<a href="${u}" target="_blank" rel="noopener">${t}</a>`:`<a href="${m}" target="_blank" rel="noopener">${m.replace(/^https?:\/\//,'')}</a>`); }
+  // named theorems, methods, programs and papers become links to a source (lib/references.js)
+  function linkRefs(el){ if(window.References) References.link(el); }
+  linkRefs(document.getElementById('am-about'));
   function plain(s){ return String(s).replace(/\[([^\]]+)\]\(https?:\/\/[^\s)]+\)/g,'$1'); }
   function boundText(b){ if(b.hi!=null&&b.hi===b.lo) return String(b.lo); if(b.hi!=null) return `[${b.lo}, ${b.hi}]`; return `≥ ${b.lo}`; }
   function cellHTML(key,c){
@@ -885,7 +891,7 @@ const ALG = {"alg":{"(1+√3)/2":{"iso":["2911/2131","2131/1560"],"poly":[2,-2,-
     if(cat.remote&&!cat.items.length){   // large catalogs are stored beside the page and fetched on first use
       catEl.innerHTML=`<div class="fd-cathead"><h2>${esc(cat.title)}</h2><p>Loading ${cat.remoteCount} configurations…</p></div>`;
       fetch(cat.remote).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(items=>{ cat.items=items; open(key); })
-        .catch(err=>{ catEl.innerHTML=`<div class="fd-cathead"><h2>${esc(cat.title)}</h2><p>${linky(c.note||'')}</p><p>This catalog (${cat.remoteCount} configurations) is stored in a separate file, <a href="${cat.remote}">${cat.remote}</a>, which could not be loaded here (${esc(String(err.message||err))}). It loads on the live site, and the file is in the repository.</p></div>`; });
+        .catch(err=>{ catEl.innerHTML=`<div class="fd-cathead"><h2>${esc(cat.title)}</h2><p>${linky(c.note||'')}</p><p>This catalog (${cat.remoteCount} configurations) is stored in a separate file, <a href="${cat.remote}">${cat.remote}</a>, which could not be loaded here (${esc(String(err.message||err))}). It loads on the live site, and the file is in the repository.</p></div>`; linkRefs(catEl); });
       return;
     }
     const nLabel=c.n, dLabel=c.d;
@@ -911,7 +917,7 @@ const ALG = {"alg":{"(1+√3)/2":{"iso":["2911/2131","2131/1560"],"poly":[2,-2,-
       const fl=makeFlexer(it,svgEl); card._flexer=fl;
       // the old flexer only for cards whose construction could not be loaded (cards with one move by themselves)
       if(HOVER){ card.addEventListener('pointerenter',()=>{ if(!card._model) fl.start(); }); card.addEventListener('pointerleave',()=>{ if(!card._model) fl.stop(); }); }
-      card.addEventListener('click',e=>{ if(e.target.closest('button,pre')) return; if(HOVER||card._model) return; fl.start(); });
+      card.addEventListener('click',e=>{ if(e.target.closest('a,button,pre')) return; if(HOVER||card._model) return; fl.start(); });
     });
     catEl.querySelectorAll('button[data-i]').forEach(b=>{ if(b._w) return; b._w=1; b.addEventListener('click',()=>{
       const pre=catEl.querySelector(`pre[data-i="${b.dataset.i}"]`); const show=pre.hidden; pre.hidden=!show; b.setAttribute('aria-expanded',show?'true':'false'); b.textContent=show?'Hide coordinates':'Coordinates';
@@ -939,14 +945,14 @@ const ALG = {"alg":{"(1+√3)/2":{"iso":["2911/2131","2131/1560"],"poly":[2,-2,-
       const box=catEl.querySelector('.fd-cards'); if(!box) return;
       const from=shown, to=Math.min(order.length,from+PAGE); let hh='';
       for(let k=from;k<to;k++){ const i=order[k]; hh+=cardHTML(cat.items[i],i); }   // cards keep their catalog numbers (i+1); only the order of paging differs
-      box.insertAdjacentHTML('beforeend',hh); shown=to; wireCards(); drawFromRecipes(key,cat);
+      box.insertAdjacentHTML('beforeend',hh); shown=to; Array.from(box.children).slice(from).forEach(c=>linkRefs(c)); wireCards(); drawFromRecipes(key,cat);
       const more=catEl.querySelector('.fd-more');
       if(shown<order.length){
         more.innerHTML=`<p>Showing ${shown} of ${order.length}${order.length<cat.items.length?' matching cards':''}. </p><button class="am-btn" type="button">Show ${Math.min(PAGE,order.length-shown)} more</button>`;
         more.querySelector('button').addEventListener('click',showMore);
       } else more.innerHTML='';
     }
-    catEl.innerHTML=h; catEl.scrollTop=0;
+    catEl.innerHTML=h; catEl.querySelectorAll('.fd-cathead').forEach(e=>linkRefs(e)); catEl.scrollTop=0;
     { const pb=catEl.querySelector('.fd-plink'); if(pb) pb.addEventListener('click',async()=>{
         const ok=await copyText(entryLink(c.n,c.d)); const t=pb.querySelector('span');
         t.textContent=ok?'link copied':'copy failed'; setTimeout(()=>{ t.textContent='copy link'; },1600); }); }
