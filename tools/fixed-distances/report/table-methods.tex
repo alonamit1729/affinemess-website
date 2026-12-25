@@ -45,7 +45,7 @@ come from the literature and how we re-verified them, which cells we computed fo
 method, what each computation assumes, and which files reproduce it. The classification of the sets with
 eleven to sixteen points and seven distances is proved in five companion write-ups and only
 summarised here. For six to ten points and seven distances the table gives lower bounds, and the note says
-how they were found. With eight distances only the sets of fifteen to nineteen points are classified.
+how they were found. With eight distances only the sets of fifteen to nineteen points are classified; for fourteen points there is a lower bound.
 \end{abstract}
 
 \maketitle
@@ -63,9 +63,9 @@ $e(n,d)=2n-4-\binom n2+d$; symmetric configurations can have larger components, 
 rigid configurations with families.
 
 A cell $(n,d)$ is \emph{solid} when its list is complete and \emph{dashed} when it shows only the
-configurations we know. The dashed cells are $(6,7)$, $(7,7)$, $(8,7)$, $(9,7)$ and $(10,7)$
+configurations we know. The dashed cells are $(6,7)$, $(7,7)$, $(8,7)$, $(9,7)$, $(10,7)$ and $(14,8)$
 (Section~\ref{sec:dashed}). A question mark stands for a cell that is possible but not classified, and for which we give no numbers: these are
-the cells $(n,8)$ with $5\le n\le14$. Solid cells carry a mark that says where the proof of
+the cells $(n,8)$ with $5\le n\le13$. Solid cells carry a mark that says where the proof of
 completeness comes from:
 \begin{itemize}
 \item $\dagger$: a published classification, re-verified independently by an exact computation;
@@ -435,8 +435,8 @@ $g(6)=13$ \cite{W12}. The proofs of the top cells use the convex-polygon theorem
 
 \section{The dashed cells}\label{sec:dashed}
 
-No complete list is known for six to ten points with seven distances. For these five cells the table gives the numbers of
-configurations we know, which are lower bounds (Table~\ref{tab:dashed}). The programs and a description are in \fd{d7}, and the full lists, with exact
+No complete list is known for six to ten points with seven distances. For these five cells, and for fourteen points with eight distances (end of this section), the table gives the numbers of
+configurations we know, which are lower bounds (Table~\ref{tab:dashed} for seven distances). For seven distances the programs and a description are in \fd{d7}, and the full lists, with exact
 coordinates where the set is exact, can be downloaded from the entry of each cell. The page draws a selection.
 
 \input{dashed-table.tex}
@@ -475,6 +475,11 @@ of each group a numerical test (\ff{d7/famtest.py}) moves a distance $10^{-3}$ a
 dimension at the new point. One family is counted for each group in which this succeeds with positive dimension. The other families come from the symmetric constructions. The families of the
 dashed cells are therefore numerical, unlike those of the solid cells.
 
+\paragraph{Fourteen points with eight distances.} At least $1906$ sets are known, all rigid: $1865$ pieces of the triangular lattice, one piece of the square lattice, and $40$ pieces of the regular $14$-, $15$-, $16$- and $17$-gon,
+the first two with their centres. The extension of Section~\ref{sec:top}, from eleven points to fourteen, finds every set in which some eleven points have at most seven distances; the pieces of the regular $16$-gon and $17$-gon are added. The search
+for further sets, in which every eleven points have all eight distances, is not finished (\pd{eight-distances/ranks}). The distances are compared exactly. For the lattice pieces the rank of the Jacobian is $2n-4=24$ modulo a prime,
+which proves that they are rigid; for the pieces of regular polygons the rank is numerical, with $24$th singular value above $4$ on the unit circle (\ff{d8/check_rigid.py}).
+
 \section{What is exact and what is assumed}\label{sec:assume}
 
 \begin{itemize}
@@ -498,7 +503,7 @@ dashed cells are therefore numerical, unlike those of the solid cells.
   on SymPy, PARI and FLINT for the extension \cite{AC8}.
 \item \emph{Fifteen to seventeen points, eight distances.} These rest on the lists of eleven-point sets, the same extension program, and the search over orders of the distances, which uses exact rational arithmetic
   (FLINT) wherever it discards a case; the cases with nine or ten points on diameters also use Singular \cite{AC816}. Nobody else has checked this proof.
-\item \emph{Dashed cells.} That a set from the exact point sets has seven distances is exact. Its rigidity rests on a floating-point rank, and the families on a numerical test
+\item \emph{Dashed cells with seven distances.} That a set from the exact point sets has seven distances is exact. Its rigidity rests on a floating-point rank, and the families on a numerical test
   (Section~\ref{sec:dashed}). The counts are lower bounds only.
 \item \emph{Cited theorems.} The classifications in Section~\ref{sec:published}, and Szöllősi--Östergård's
   counts, which our re-implementation reproduces and which serve as a check, not an input.

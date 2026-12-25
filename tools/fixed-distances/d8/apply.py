@@ -1,15 +1,16 @@
 """Put the d = 8 column into the table data. Five cells are classified, in planar-distance-sets, folder eight-distances:
 (18,8), five sets, and (19,8), one set (paper/eight-distances.pdf, Theorems 12 and 1); (17,8), 27 sets, (16,8), 137 sets, and (15,8), 572 sets
-(ranks/smaller-sets.pdf, Theorems 1, 2 and 3; lattice coordinates in lattice-sets.json, made by import_sets.py). The cells n = 5..14 are possible but
+(ranks/smaller-sets.pdf, Theorems 1, 2 and 3; lattice coordinates in lattice-sets.json, made by import_sets.py). (14,8) has a lower bound, the 1906 sets of ranks/sets-14.json;
+check_rigid.py checks that they are rigid. The cells n = 5..13 are possible but
 not classified: status 'unknown', no dimensions and no catalog; the page shows a question mark. Three and four points have at most
 six distances, and twenty or more points have at least nine, so those cells stay out (impossible).
 Used by build_data2.py (apply(cells, cats) at the end), or standalone on data/applet_data.json:
     python3 d8/apply.py             (from tools/fixed-distances; then build_exact_alg.py, build_html.py)
 When a cell gets a classification or lower bounds, take its n out of UNKNOWN and add the cell here."""
-import itertools, json, math, os, sys
+import functools, itertools, json, math, os, sys
 HERE=os.path.dirname(os.path.abspath(__file__)); TOP=os.path.dirname(HERE)
 sys.path.insert(0,TOP)
-UNKNOWN=range(5,15)
+UNKNOWN=range(5,14)
 ROWS=[str(k) for k in range(3,20)]; COLS=list(range(1,9))
 S3=math.sqrt(3)
 PAPER='https://github.com/alonamit1729/planar-distance-sets/blob/main/eight-distances/paper/eight-distances.pdf'
@@ -39,14 +40,15 @@ def canon(P):
             m=min(T); out.append(tuple(sorted((a-m[0],b-m[1]) for a,b in T)))
     return min(out)
 def subsets(S,k): return {canon([p for p in S if p not in q]) for q in itertools.combinations(S,len(S)-k)}
-ROOT={1:'1',3:'√3',4:'2',7:'√7',9:'3',12:'√12',13:'√13',16:'4',19:'√19',21:'√21'}
+ROOT={1:'1',3:'√3',4:'2',7:'√7',9:'3',12:'√12',13:'√13',16:'4',19:'√19',21:'√21',25:'5'}
+@functools.cache
 def lattice_list(n):
-    """[(points, label)]: the lattice pieces with n = 15, 16 or 17 points, and how each sits in the larger sets"""
+    """[(points, label)]: the lattice pieces with n = 14, ..., 17 points, and how each sits in the larger sets"""
     L=[[tuple(p) for p in S] for S in json.load(open(os.path.join(HERE,'lattice-sets.json')))[str(n)]]
     inH,inP=subsets(H2,n),subsets(P18,n); out=[]
     up=[S for S,_ in lattice_list(n+1)] if n<17 else [S for S,_ in SETS[18]]; larger=set().union(*(subsets(S,n) for S in up))
     for S in L:
-        N=sorted({norm(p,q) for p in S for q in S if p!=q}); c=canon(S); w=lambda k: {1:'a point',2:'two points',3:'three points',4:'four points'}[k]
+        N=sorted({norm(p,q) for p in S for q in S if p!=q}); c=canon(S); w=lambda k: {1:'a point',2:'two points',3:'three points',4:'four points',5:'five points'}[k]
         where=[t for t,ok in ((f'{HEX}, minus {w(19-n)}',c in inH),(f'the lattice piece with rows of 4, 5, 4, 3, 2 points, minus {w(18-n)}',c in inP)) if ok]
         assert (c in larger) or not where; assert N==NORMS or not where
         out.append((S,('; also '.join(where) if where else 'piece of the triangular lattice with distances '+', '.join(ROOT[x] for x in N)+('' if c in larger else f', not contained in any {n+1}-point eight-distance set'))))
@@ -64,6 +66,11 @@ def polygon_item(M,ks,centre,lab):
             'exact':[list(_cyc_exact(k,M)) for k in K],'note':''}
 POLY={17:[(17,range(17),False,'regular 17-gon')],
       16:[(16,range(16),False,'regular 16-gon'),(17,range(16),False,'regular 17-gon minus a vertex'),(15,range(15),True,'regular 15-gon with its centre')],
+      14:[(14,range(13),True,'regular 14-gon with its centre, minus a vertex of the 14-gon')]
+         +[(15,[v for v in range(15) if v not in (0,k)],True,'regular 15-gon with its centre, minus '+('two neighbouring vertices' if k==1 else f'two vertices {k} steps apart')) for k in range(1,8)]
+         +[(16,[v for v in range(16) if v not in (0,k)],False,'regular 16-gon minus '+('two neighbouring vertices' if k==1 else f'two vertices {k} steps apart')) for k in range(1,9)]
+         +[(17,[v for v in range(17) if v not in (0,a,a+b)],False,f'regular 17-gon minus three vertices, {a}, {b} and {17-a-b} steps apart')
+           for a in range(1,16) for b in range(a,16) if b<=17-a-b],
       15:[(14,range(14),True,'regular 14-gon with its centre'),(15,range(14),True,'regular 15-gon with its centre, minus a vertex of the 15-gon'),(16,range(15),False,'regular 16-gon minus a vertex')]
          +[(17,[v for v in range(17) if v not in (0,k)],False,'regular 17-gon minus '+('two neighbouring vertices' if k==1 else f'two vertices {k} steps apart')) for k in range(1,9)]}
 def mkitem(S,lab,norms=NORMS):
@@ -107,10 +114,29 @@ def apply_small(cells,cats,n,count,thm):
     cells[f'{n},8']={'n':n,'d':8,'status':'exact','dims':{'0':{'lo':count,'hi':count}},'marks':['‡'],'note':SMALL[n].strip(),'finite':True,'krull':2*n-4-n*(n-1)//2+8}
     cats[f'{n},8']={'items':items,'complete':True,'title':f'The {count} { {15:"fifteen",16:"sixteen",17:"seventeen"}[n]}-point eight-distance sets','note':'All configurations shown are rigid.',
         'sources':[f'A. Amit and Claude (Anthropic), [Planar eight-distance sets with 15, 16 and 17 points]({SMALLER}) (December 2026), Theorem {thm}; [programs and data]({SMALLER_CODE})']}
+def square_item(S):
+    import build_data as B
+    P=[(float(a),float(b)) for a,b in S]; draw,gh=B.norm_draw(P,()); vals=B.dvals(P); assert len(vals)==8
+    s=lambda x: str(x).replace('-','−')
+    return {'label':'piece of the square lattice with distances 1, √2, 2, √5, √8, 3, √10, √13','kind':'rigid','dim':0,'n':len(S),'d':8,'ratios':[round(v/vals[0],4) for v in vals],'draw':draw,'ghost':gh,
+            'cls':B.classes(P),'frame':'square lattice, unit spacing','coords':[[str(a),str(b)] for a,b in S],'exact':[[s(a),s(b)] for a,b in S],'note':''}
+def items14():
+    sq=json.load(open(os.path.join(HERE,'lattice-sets.json')))['14 square']
+    return ([mkitem(S,lab,sorted({norm(p,q) for p in S for q in S if p!=q})) for S,lab in lattice_list(14)]+[square_item(S) for S in sq]+[polygon_item(*a) for a in POLY[14]])
+def apply14(cells,cats):
+    items=items14(); assert len(items)==1906
+    cells['14,8']={'n':14,'d':8,'status':'bounds','dims':{'0':{'lo':1906,'hi':None}},'marks':[],'finite':None,'krull':24-91+8,
+        'note':('At least 1,906 fourteen-point eight-distance sets; the list is not known to be complete. It has 1,865 pieces of the triangular lattice (1,425 with squared distances proportional to 1, 3, 4, 7, 9, 12, 13, 16, '
+         '363 with 19 in place of 16, 76 with 21 and one with 25), one piece of the square lattice, and 40 pieces of regular polygons: the 17-gon minus three vertices in 24 ways, the 16-gon minus two in eight, '
+         'the 15-gon with its centre, minus two vertices of the 15-gon, in seven, and the 14-gon with its centre, minus a vertex of the 14-gon. '
+         f'The list contains every such set in which some eleven points have at most seven distances: the 2,162 sets of eleven points with at most seven distances were extended by three points in exact arithmetic ([programs and data]({SMALLER_CODE})). '
+         'What is open is whether there are sets in which every eleven points have all eight distances, other than the pieces of the regular 16-gon and 17-gon.')}
+    cats['14,8']={'items':items,'complete':False,'title':'Fourteen points with eight distances','note':'All configurations shown are rigid.',
+        'sources':[f'A. Amit and Claude (Anthropic), [Planar eight-distance sets with 15, 16 and 17 points]({SMALLER}) (December 2026), for the method; [the list, programs and data]({SMALLER_CODE})']}
 def apply(cells,cats):
     for n in UNKNOWN:
         cells[f'{n},8']={'n':n,'d':8,'status':'unknown','dims':{},'marks':[],'note':f'{n} points with eight distances: not classified yet.','finite':None,'krull':2*n-4-n*(n-1)//2+8}
-    apply_small(cells,cats,15,572,3); apply_small(cells,cats,16,137,2); apply_small(cells,cats,17,27,1)
+    apply14(cells,cats); apply_small(cells,cats,15,572,3); apply_small(cells,cats,16,137,2); apply_small(cells,cats,17,27,1)
     for n,L in SETS.items():
         assert all(len(set(S))==n for S,_ in L) and len({str(profile(S)) for S,_ in L})==len(L)
         k=len(L)
