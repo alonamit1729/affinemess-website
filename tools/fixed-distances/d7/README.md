@@ -11,7 +11,7 @@ lists `../data/catalogs/d7/n<n>.txt.gz` (format in each file's header). How they
 
 1. **Exhaustive subset search in exact point sets** (`enum7.c`, driven by `run.py`; point sets in `source.py`).
    Every n-point subset (n = 6 … 13) with exactly seven distinct distances of: the triangular lattice within
-   distance 12 of a point (`tri144`) and smaller discs, the square lattice within distance √130, regular m-gons with
+   distance 12 of a point (`tri144`) and smaller discs, the square lattice within distance 10 of a point (`sq100`), regular m-gons with
    their centres (m ≤ 40), and the sums of at most two or three m-th roots of unity for many m (`sum*`, `le*`;
    `r12x2` is the 73-point set R₁₂ + R₁₂). The points are elements of Z[e^{2πi/M}] and every squared distance is
    computed exactly (`cyclo.py`), so "exactly seven distances" is exact. The search prunes as soon as an eighth
