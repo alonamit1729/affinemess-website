@@ -82,7 +82,20 @@ dimension, the dimension in parentheses.
 
 \input{cells-table.tex}
 
-\section{Candidate patterns}\label{sec:patterns}
+\section{Candidate patterns with at most six distances}\label{sec:patterns}
+
+The cells are computed in three ways, depending on $n$ and $d$.
+\begin{itemize}
+\item \emph{Four and five points, every $d$.} There are few patterns, and all of them are solved directly
+  (Section~\ref{sec:small}).
+\item \emph{Six points or more, $d\le6$.} There are too many patterns to solve them all. A complete list of candidates is built
+  first, one point at a time, and only the candidates are solved (Sections~\ref{sec:middle}, \ref{sec:ten} and~\ref{sec:published}).
+\item \emph{Six points or more, $d=7$.} We have no list of candidates with seven distances. Already at six points there are more than
+  $560\,000$ patterns with exactly seven distances. For $n\ge11$ the lists with at most six distances are enough: apart from a few sets found separately,
+  a set with seven distances contains a large subset that avoids the largest one, so has at most six
+  (Section~\ref{sec:top}). For $6\le n\le10$ we have only lower bounds (Section~\ref{sec:dashed}).
+\end{itemize}
+So one family of lists, for at most six distances, serves every solid cell with six or more points. This section describes it.
 
 Following Szöllősi and Östergård \cite{SO}, a pattern on $n$ points with at most six colours is a
 \emph{candidate} if it is \emph{complex-realisable with distinct non-zero values}: with the squared
