@@ -107,10 +107,14 @@ Points in the plane give a matrix of rank at most $2$, so all its $3\times3$ min
 \[ t\prod_{0\le a<b\le k-1}(s_a-s_b)\prod_{0\le a\le k-1}s_a=1 . \]
 The pattern is a \emph{candidate} if the minors and this equation have a common solution in complex numbers, that is, if the ideal they generate is not the unit ideal.
 
-The lists are built one point at a time. The \emph{raw} patterns on $n$ points are those with at most six colours all of whose
-$(n-1)$-point sub-patterns lie in $L_{n-1}$. The list $L_n$ consists of the raw patterns that are candidates.
-The pattern of every real $n$-point set with at most six distances lies in
-$L_n$. Our re-implementation (\ff{g7fin/gen/gen.py}: \href{https://pallini.di.uniroma1.it/}{nauty} canonical forms, Gröbner bases modulo a prime) reproduces both rows of
+For each $n\ge4$ we build a finite list $L_n$ of candidates on $n$ points that contains the pattern of every set of $n$ points in the plane
+with at most six distances. It can also contain patterns that no real set has, because the test is over the complex numbers. The lists are built one point at a time:
+\begin{itemize}
+\item \emph{Four points.} There are $25$ patterns. Only the one with all six distances equal fails the test (it is a regular tetrahedron, not a plane set), so $L_4$ has $24$.
+\item \emph{From $n-1$ to $n$ points.} If a set of $n$ points has at most six distances, so do all its subsets of $n-1$ points, and their patterns are in $L_{n-1}$. So we list
+  the patterns on $n$ points, with at most six colours, all of whose $(n-1)$-point sub-patterns are in $L_{n-1}$. These are the \emph{raw patterns}. The ones that are candidates form $L_n$.
+\end{itemize}
+Our re-implementation (\ff{g7fin/gen/gen.py}: \href{https://pallini.di.uniroma1.it/}{nauty} canonical forms, Gröbner bases modulo a prime) reproduces both rows of
 Table~9 of \cite{SO} at every level:
 
 \begin{center}
