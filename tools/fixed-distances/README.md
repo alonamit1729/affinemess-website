@@ -44,6 +44,8 @@ inside this folder after copying `data/*` here (or symlink).
 - `d7/` — the sets of column d = 7 for n = 6 … 13 (lower bounds; n = 11, 12 and 13 are proved complete in `planar-distance-sets/seven-distances/eleven`, `twelve` and `thirteen`): exhaustive subset search in exact lattice and root-of-unity point sets, a
   certified random search for six points, rigidity and family tests; the full lists are `data/catalogs/d7/n<n>.txt.gz`
   (see `d7/README.md`). `build_data2.py` calls `d7/apply.py` for the counts, notes and cards.
+- `d8/apply.py` — column d = 8: (18,8) and (19,8), classified in `planar-distance-sets/eight-distances`, and the cells n = 5 … 17,
+  which are possible but not classified (`status: "unknown"`, shown as a question mark, no entry page). `build_data2.py` calls it.
 - `data/eight4_shinohara.json` — the 15 eight-point four-distance sets assembled from Shinohara (2008), Theorem 1.2.
 - `LITERATURE.md` — what each paper establishes and how the cells cite it.
 

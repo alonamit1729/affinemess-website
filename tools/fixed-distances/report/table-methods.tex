@@ -38,14 +38,14 @@
 
 \begin{abstract}
 The applet \href{https://affinemess.com/\#applets/fixed-distances}{\emph{Planar sets with a fixed number
-of distances}} tabulates, for $n\le16$ points and $d\le7$
+of distances}} tabulates, for $n\le19$ points and $d\le8$
 distances, the planar $n$-point sets that determine exactly $d$ distinct distances, up to similarity, sorted
 by the dimension of the family they belong to. This note records how each cell was obtained: which cells
 come from the literature and how we re-verified them, which cells we computed for the first time and by what
 method, what each computation assumes, and which files reproduce it. The classification of the sets with
 eleven to sixteen points and seven distances is proved in five companion write-ups and only
 summarised here. For six to ten points and seven distances the table gives lower bounds, and the note says
-how they were found.
+how they were found. With eight distances only the sets of eighteen and nineteen points are classified.
 \end{abstract}
 
 \maketitle
@@ -64,7 +64,8 @@ rigid configurations with families.
 
 A cell $(n,d)$ is \emph{solid} when its list is complete and \emph{dashed} when it shows only the
 configurations we know. The dashed cells are $(6,7)$, $(7,7)$, $(8,7)$, $(9,7)$ and $(10,7)$
-(Section~\ref{sec:dashed}). Solid cells carry a mark that says where the proof of
+(Section~\ref{sec:dashed}). A question mark stands for a cell that is possible but not classified, and for which we give no numbers: these are
+the cells $(n,8)$ with $5\le n\le17$. Solid cells carry a mark that says where the proof of
 completeness comes from:
 \begin{itemize}
 \item $\dagger$: a published classification, re-verified independently by an exact computation;
@@ -84,7 +85,7 @@ dimension, the dimension in parentheses.
 
 \section{Candidate patterns with at most six distances}\label{sec:patterns}
 
-The cells are computed in three ways, depending on $n$ and $d$.
+The cells with $d\le7$ are computed in three ways, depending on $n$ and $d$. The two cells with $d=8$ start from cells with $d\le7$ (end of Section~\ref{sec:top}).
 \begin{itemize}
 \item \emph{Four and five points, every $d$.} There are few patterns, and all of them are solved directly
   (Section~\ref{sec:small}).
@@ -359,6 +360,14 @@ $(11,7)$ & 7 & 4667 & 60 & 4 & eleven sets\\
   that are one of the three sets of $(12,7)$ with $\sqrt6$ or $\sqrt{33}$ minus a point.
 \end{itemize}
 
+\paragraph{Eighteen and nineteen points with eight distances.} There is exactly one set of nineteen points with at most eight distances, up to similarity: the hexagon
+of side $2$ in the triangular lattice, with its $19$ lattice points. No set of twenty points has so few, so $g(8)=19$ \cite[Theorem~1]{AC8}. There are exactly five sets of eighteen points
+\cite[Theorem~12]{AC8}: the hexagon minus its centre, a corner, the midpoint of a side, or a point next to the centre, and a piece of the triangular lattice with rows of $4$, $5$,
+$4$, $3$ and $2$ points. The method is the same, one step up. At most seven points meet all pairs at the largest distance, unless the diameter graph is a $15$-cycle, which is excluded by hand. So a set of nineteen
+points contains twelve points with at most seven distances, one of the $972=957+14+1$ sets of the cells $(12,7)$, $(12,6)$ and $(12,5)$; a set of eighteen contains eleven, one of the
+$2162=2094+64+4$ sets of $(11,7)$, $(11,6)$ and $(11,5)$. Seven points are then added in exact arithmetic (\pf{eight-distances/extensions/extend.py}). A separately written program
+(\pf{eight-distances/extensions/check_numeric.py}) agrees with every run, and a direct search of the lattice finds the same five sets of eighteen points.
+
 \paragraph{The sets without a core.} For twelve and eleven points the diameter-graph argument leaves a few cases open, in which nine or
 more points are in convex position and every seven points, not all on a line, determine all seven distances. There the order of
 the distances is searched with a \href{https://en.wikipedia.org/wiki/SAT_solver}{SAT solver}, under conditions that hold for points in convex position, and the
@@ -477,6 +486,8 @@ dashed cells are therefore numerical, unlike those of the solid cells.
   (\href{https://github.com/arminbiere/cadical}{CaDiCaL}, repeated with \href{https://www.labri.fr/perso/lsimon/research/glucose/}{Glucose}).
 \item \emph{Who has checked it.} Dot, a ChatGPT agent, audited parts of the shared program for eleven to thirteen points. The certified intervals and the treatment of points that
   agree modulo the prime follow its proposal, and the searches for all three were repeated with them, with the same results (the SAT searches were not repeated). Nobody else has checked these three proofs.
+\item \emph{Eighteen and nineteen points, eight distances.} The nineteen-point result rests on the lists of twelve-point sets and the eighteen-point result on the lists of eleven-point sets, and
+  on SymPy, PARI and FLINT for the extension \cite{AC8}.
 \item \emph{Dashed cells.} That a set from the exact point sets has seven distances is exact. Its rigidity rests on a floating-point rank, and the families on a numerical test
   (Section~\ref{sec:dashed}). The counts are lower bounds only.
 \item \emph{Cited theorems.} The classifications in Section~\ref{sec:published}, and Szöllősi--Östergård's
@@ -487,7 +498,7 @@ dashed cells are therefore numerical, unlike those of the solid cells.
 
 The computations of the table are in the folder \href{\webrepo/tree/main/tools/fixed-distances}{\nolinkurl{tools/fixed-distances}} of the website's repository
 \href{\webrepo}{\nolinkurl{affinemess-website}}; names below are relative to it. The companion proofs are in the folder
-\pd{seven-distances} of the repository \href{\paperrepo}{\nolinkurl{planar-distance-sets}}, and their names start with \nolinkurl{seven-distances/}.
+\pd{seven-distances} (for eight distances, \pd{eight-distances}) of the repository \href{\paperrepo}{\nolinkurl{planar-distance-sets}}, and their names start with the name of the folder.
 The applet's data is \ff{data/applet_data.json}, assembled by \ff{build_data2.py} and put into the page by \ff{build_html.py}.
 
 \begin{center}
@@ -507,6 +518,7 @@ ten to thirteen points, at most six distances & \ff{g7fin/pat_rigid_d.py}, \ff{g
   \ff{g7count/sets10_by_d.json}, \ff{g7count/sets1113_by_d.json}, \ff{exact_cells.py}\\
 eleven to sixteen points, seven distances & \pd{seven-distances/eleven}, \pd{seven-distances/twelve}, \pd{seven-distances/thirteen},
   \pd{seven-distances/fourteen}, \pd{seven-distances/fifteen}; sixteen points: \pf{seven-distances/two-shapes.ipynb}, \pf{seven-distances/fewdist.py}\\
+eighteen and nineteen points, eight distances & \pd{eight-distances/extensions}; put into the table by \ff{d8/apply.py}\\
 published cells & \ff{reverify_published.py}, \ff{data/reverify_published.json}\\
 dashed cells & \fd{d7}: \ff{d7/enum7.c}, \ff{d7/source.py}, \ff{d7/run.py}, \ff{d7/verify.py}, \ff{d7/num6.py}, \ff{d7/aggregate.py}, \ff{d7/famtest.py};
   counts \ff{d7/summary.json}, full lists \fd{data/catalogs/d7}; algebraic proofs \fd{d7/algebraic};
@@ -534,6 +546,9 @@ computation.
   \href{\paperrepo/tree/main/seven-distances/twelve}{Twelve points, seven distances}: proof and programs (December 2026).
 \bibitem{AC11} A. Amit and Claude (Anthropic),
   \href{\paperrepo/tree/main/seven-distances/eleven}{Eleven points, seven distances}: proof and programs (December 2026).
+\bibitem{AC8} A. Amit and Claude (Anthropic),
+  \href{\paperrepo/blob/main/eight-distances/paper/eight-distances.pdf}{The largest planar eight-distance set} (December 2026);
+  \href{\paperrepo/tree/main/eight-distances}{programs and data}.
 \bibitem{alg} A. Amit and Claude (Anthropic),
   \href{https://affinemess.com/tools/fixed-distances/d7/algebraic/note/algebraic-certificates.pdf}{Algebraic proofs for the Newton--Kantorovich cards} (December 2026);
   \href{\webrepo/tree/main/tools/fixed-distances/d7/algebraic}{certificates and checker}.
