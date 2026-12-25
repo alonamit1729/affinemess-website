@@ -97,13 +97,19 @@ The cells are computed in three ways, depending on $n$ and $d$.
 \end{itemize}
 So one family of lists, for at most six distances, serves every solid cell with six or more points. This section describes it.
 
-Following Szöllősi and Östergård \cite{SO}, a pattern on $n$ points with at most six colours is a
-\emph{candidate} if it is \emph{complex-realisable with distinct non-zero values}: with the squared
-distances $s_{ij}$ written as one unknown per colour (the colour of one edge set to $1$), the ideal generated
-by the $3\times3$ minors of the Gram matrix $C_{ij}=(s_{0i}+s_{0j}-s_{ij})/2$ together with the
-\href{https://en.wikipedia.org/wiki/Rabinowitsch_trick}{Rabinowitsch equation} $t\prod_{a<b}(s_a-s_b)\prod_c s_c=1$ is proper. The list $L_n$ is built hereditarily: the
-candidates on $n$ points are the colourings of $K_n$ all of whose $(n-1)$-point sub-colourings lie in
-$L_{n-1}$ and which pass the test. The pattern of every real $n$-point set with at most six distances lies in
+We follow Szöllősi and Östergård \cite{SO}. Take a pattern on the points $p_0,\dots,p_{n-1}$ with $k\le6$ colours, numbered
+$0,\dots,k-1$, and let $c(i,j)$ be the colour of the pair $p_ip_j$. There is one unknown $s_a$ for each colour $a$: the squared distance shared by all
+pairs of colour $a$. So $|p_i-p_j|^2=s_{c(i,j)}$. The scale is fixed by $s_0=1$, which leaves the $k-1$ unknowns $s_1,\dots,s_{k-1}$. The Gram matrix of the vectors
+$p_i-p_0$ has the entries
+\[ C_{ij}=\tfrac12\bigl(s_{c(0,i)}+s_{c(0,j)}-s_{c(i,j)}\bigr),\qquad 1\le i,j\le n-1,\qquad\text{with } s_{c(i,i)}=0. \]
+Points in the plane give a matrix of rank at most $2$, so all its $3\times3$ minors vanish. The squared distances must also be non-zero and pairwise different. The
+\href{https://en.wikipedia.org/wiki/Rabinowitsch_trick}{Rabinowitsch equation}, with one more unknown $t$, says this:
+\[ t\prod_{0\le a<b\le k-1}(s_a-s_b)\prod_{0\le a\le k-1}s_a=1 . \]
+The pattern is a \emph{candidate} if the minors and this equation have a common solution in complex numbers, that is, if the ideal they generate is not the unit ideal.
+
+The lists are built one point at a time. The \emph{raw} patterns on $n$ points are those with at most six colours all of whose
+$(n-1)$-point sub-patterns lie in $L_{n-1}$. The list $L_n$ consists of the raw patterns that are candidates.
+The pattern of every real $n$-point set with at most six distances lies in
 $L_n$. Our re-implementation (\ff{g7fin/gen/gen.py}: \href{https://pallini.di.uniroma1.it/}{nauty} canonical forms, Gröbner bases modulo a prime) reproduces both rows of
 Table~9 of \cite{SO} at every level:
 
@@ -112,7 +118,7 @@ Table~9 of \cite{SO} at every level:
 \toprule
 $n$ & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13\\
 \midrule
-raw candidates & 25 & 1193 & 537\,230 & 14\,732 & 1565 & 635 & 228 & 62 & 15 & 3\\
+raw patterns & 25 & 1193 & 537\,230 & 14\,732 & 1565 & 635 & 228 & 62 & 15 & 3\\
 $|L_n|$ & 24 & 922 & 20\,229 & 4667 & 1565 & 635 & 228 & 62 & 15 & 3\\
 \bottomrule
 \end{tabular}
@@ -182,7 +188,7 @@ $5269$ arcs. The catalog cards list the arcs and the boundary strata of each fam
 
 The nine cells $(6,4)$, $(6,5)$, $(6,6)$, $(7,5)$, $(7,6)$, $(8,5)$, $(8,6)$, $(9,5)$, $(9,6)$ were
 classified from the candidate lists in the \emph{value space}. The unknowns are the $d-1$ free squared
-distances, the equations the $3\times3$ minors of the Gram matrix (rank at most $2$), and the inequation
+distances $s_1,\dots,s_{d-1}$ of Section~\ref{sec:patterns}, the equations the $3\times3$ minors of the Gram matrix (rank at most $2$), and the inequation
 ``values distinct and non-zero'' a Rabinowitsch variable. A full distance matrix determines a point set up
 to isometry, so the configurations with a given pattern, modulo similarity, are the real solutions whose
 Gram matrix is positive semidefinite of rank at most $2$ (rank $1$ means collinear).
