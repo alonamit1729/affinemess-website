@@ -621,7 +621,9 @@ def main():
         c['items'].sort(key=lambda it: it['dim'])   # stable: rigid first, then 1d, 2d, ... ; original order within a dimension
     from d7.apply import apply as apply_d7   # d = 7, n = 6..13: lower bounds from the subset searches (d7/README.md); n = 11, 12 and 13 are exact
     apply_d7(cells,cats)
-    meta={'rows':[str(k) for k in range(3,17)],'cols':list(range(1,8))}
+    from d8.apply import apply as apply_d8, ROWS, COLS   # d = 8: n = 18 and 19 are exact, n = 5..17 not classified yet
+    apply_d8(cells,cats)
+    meta={'rows':ROWS,'cols':COLS}
     add_stratification(cells,cats)
     json.dump({'cells':cells,'cats':cats,'meta':meta},open('applet_data.json','w'))
     print('cells',len(cells),'items',sum(len(c['items']) for c in cats.values()))
