@@ -1,14 +1,29 @@
 \documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
 \usepackage[margin=1.1in]{geometry}
 \usepackage{amssymb,mathtools}
-\usepackage{booktabs,longtable}
-\usepackage[hidelinks]{hyperref}
+\usepackage{array,booktabs,longtable}
+\usepackage{xcolor}
+\definecolor{linkblue}{RGB}{0,90,220}
+\usepackage[colorlinks=true,linkcolor=linkblue,citecolor=linkblue,urlcolor=linkblue,filecolor=linkblue]{hyperref}
 \usepackage{xurl}
 
 \newtheorem{theorem}{Theorem}
 \newtheorem{proposition}[theorem]{Proposition}
 \theoremstyle{remark}
 \newtheorem{remark}[theorem]{Remark}
+
+% Links. No bare URL is printed: web pages are linked from words, files and folders from their names.
+% \ff, \fd: a file, a folder of tools/fixed-distances in the website repository; \pf, \pd: of planar-distance-sets.
+\newcommand{\webrepo}{https://github.com/alonamit1729/affinemess-website}
+\newcommand{\paperrepo}{https://github.com/alonamit1729/planar-distance-sets}
+\newcommand{\ff}[1]{\href{\webrepo/blob/main/tools/fixed-distances/#1}{\nolinkurl{#1}}}
+\newcommand{\fd}[1]{\href{\webrepo/tree/main/tools/fixed-distances/#1}{\nolinkurl{#1}}}
+\newcommand{\pf}[1]{\href{\paperrepo/blob/main/#1}{\nolinkurl{#1}}}
+\newcommand{\pd}[1]{\href{\paperrepo/tree/main/#1}{\nolinkurl{#1}}}
+
+% run-in headings (amsart sets \paragraph in plain text)
+\renewcommand{\paragraph}[1]{\par\medskip\noindent\textbf{#1}\enspace}
 
 \newcommand{\Q}{\mathbb{Q}}
 \newcommand{\C}{\mathbb{C}}
@@ -17,19 +32,20 @@
 \title{Planar sets with a fixed number of distances:\\ how the table was computed}
 \author{Alon Amit}
 \author{Claude (Anthropic)}
-\date{November 2026}
+\date{December 2026}
 
 \begin{document}
 
 \begin{abstract}
-The applet \emph{Planar sets with a fixed number of distances}
-(\url{https://affinemess.com/#applets/fixed-distances}) tabulates, for $n\le16$ points and $d\le7$
+The applet \href{https://affinemess.com/\#applets/fixed-distances}{\emph{Planar sets with a fixed number
+of distances}} tabulates, for $n\le16$ points and $d\le7$
 distances, the planar $n$-point sets that determine exactly $d$ distinct distances, up to similarity, sorted
 by the dimension of the family they belong to. This note records how each cell was obtained: which cells
 come from the literature and how we re-verified them, which cells we computed for the first time and by what
 method, what each computation assumes, and which files reproduce it. The classification of the sets with
 eleven to sixteen points and seven distances is proved in five companion write-ups and only
-summarised here.
+summarised here. For six to ten points and seven distances the table gives lower bounds, and the note says
+how they were found.
 \end{abstract}
 
 \maketitle
@@ -40,23 +56,22 @@ A configuration of $n$ labelled points modulo similarity has $2n-4$ degrees of f
 pattern} is the colouring of the edges of $K_n$ in which two pairs get the same colour exactly when they are
 at the same distance; patterns are considered up to permutations of the points and of the colours. The
 configurations with a given pattern form a semi-algebraic set; a \emph{family} is a realisable pattern
-together with (a component of) this set, and its dimension is the dimension of the set modulo similarity.
-Rigid configurations are the points of dimension $0$. Requiring exactly $d$ values among the $\binom n2$
-distances imposes $\binom n2-d$ coincidences, so every component has dimension at least
+together with the part of this set that has a given positive dimension, so families are counted one per pattern
+and dimension. A configuration is \emph{rigid} when it is an isolated point of the set. Requiring exactly $d$ values among the $\binom n2$
+distances imposes $\binom n2-d$ equations, so every component of the set of complex solutions has dimension at least
 $e(n,d)=2n-4-\binom n2+d$; symmetric configurations can have larger components, which is why some cells mix
 rigid configurations with families.
 
 A cell $(n,d)$ is \emph{solid} when its list is complete and \emph{dashed} when it shows only the
-configurations we know (Section~\ref{sec:dashed}). Solid cells carry a mark that says where the proof of
+configurations we know. The dashed cells are $(6,7)$, $(7,7)$, $(8,7)$, $(9,7)$ and $(10,7)$
+(Section~\ref{sec:dashed}). Solid cells carry a mark that says where the proof of
 completeness comes from:
 \begin{itemize}
 \item $\dagger$: a published classification, re-verified independently by an exact computation;
-\item $\ddagger$: our exact computation only (we know of no published classification);
+\item $\ddagger$: our exact computation only (we know of no published classification but our own);
 \item no mark: the three-point row, which needs no proof.
 \end{itemize}
-Before November 2026 several published cells were unmarked (the published lists had been reconstructed but
-not recomputed). Section~\ref{sec:published} describes the computation that re-verified them; since then
-every solid cell with at least four points carries $\dagger$ or $\ddagger$.
+Section~\ref{sec:published} describes the re-verification of the published cells.
 
 ``Exact computation'' means: every candidate pattern was solved symbolically, so unrealisable patterns are
 proved unrealisable, rigid configurations are isolated as real algebraic numbers, and positive-dimensional
@@ -72,11 +87,11 @@ dimension, the dimension in parentheses.
 Following Szöllősi and Östergård \cite{SO}, a pattern on $n$ points with at most six colours is a
 \emph{candidate} if it is \emph{complex-realisable with distinct non-zero values}: with the squared
 distances $s_{ij}$ written as one unknown per colour (the colour of one edge set to $1$), the ideal generated
-by the $3\times3$ minors of the Gram matrix $C_{ij}=(s_{0i}+s_{0j}-s_{ij})/2$ together with the Rabinowitsch
-equation $t\prod_{a<b}(s_a-s_b)\prod_c s_c=1$ is proper. The list $L_n$ is built hereditarily: the
+by the $3\times3$ minors of the Gram matrix $C_{ij}=(s_{0i}+s_{0j}-s_{ij})/2$ together with the
+\href{https://en.wikipedia.org/wiki/Rabinowitsch_trick}{Rabinowitsch equation} $t\prod_{a<b}(s_a-s_b)\prod_c s_c=1$ is proper. The list $L_n$ is built hereditarily: the
 candidates on $n$ points are the colourings of $K_n$ all of whose $(n-1)$-point sub-colourings lie in
 $L_{n-1}$ and which pass the test. The pattern of every real $n$-point set with at most six distances lies in
-$L_n$. Our re-implementation (nauty canonical forms, Gröbner bases modulo a prime) reproduces both rows of
+$L_n$. Our re-implementation (\ff{g7fin/gen/gen.py}: \href{https://pallini.di.uniroma1.it/}{nauty} canonical forms, Gröbner bases modulo a prime) reproduces both rows of
 Table~9 of \cite{SO} at every level:
 
 \begin{center}
@@ -91,8 +106,8 @@ $|L_n|$ & 24 & 922 & 20\,229 & 4667 & 1565 & 635 & 228 & 62 & 15 & 3\\
 \end{center}
 
 For $n\le10$ the lists are \emph{certified} in \cite[Sections~2--3]{AC}: every pattern discarded along the
-way carries a polynomial identity that proves the ideal is the unit ideal, and a short checker verifies all
-$527\,338$ identities. The lists $L_7,\dots,L_{10}$ used below are identical, pattern for pattern, to the
+way carries a polynomial identity that proves the ideal is the unit ideal, and a short checker
+(\pf{seven-distances/certificates/check.py}) verifies all $527\,338$ identities. The lists $L_7,\dots,L_{10}$ used below are identical, pattern for pattern, to the
 certified ones. The lists $L_{11},L_{12},L_{13}$ come from the re-implementation only; their counts agree
 with \cite{SO}.
 
@@ -121,15 +136,15 @@ was checked for degeneracy and probed for real points by random hyperplane slice
 
 \paragraph{Counting up to similarity.} The real roots of each type were grouped into orbits of the
 colour-permuting automorphisms of the colouring (with rescaling) by interval arithmetic on the certified
-isolating boxes; the real-root counts were confirmed by Sturm sequences on msolve's rational
-parametrisations. (A first version reported $481$ rigid configurations for $(5,4)$; it compared distances
-without rescaling and counted thirteen configurations twice.)
+isolating boxes; the real-root counts were confirmed by
+\href{https://en.wikipedia.org/wiki/Sturm\%27s_theorem}{Sturm sequences} on msolve's rational
+parametrisations.
 
 \paragraph{Hygiene.} Every unrealisability verdict was re-verified with Singular (\texttt{std} $=1$ with the
 Rabinowitsch variable), and with msolve again for five or more colours. For $21$ of the $768$ types with five to seven colours the primary
 decomposition did not finish; there the certificate is the dimension of the saturated ideal, certified
 real points on random slices, and full rank of the Jacobian at such a point, certified by interval arithmetic on
-its isolating box (\texttt{certify\_stubborn.py}). Since families are counted per colouring type, this is all
+its isolating box (\ff{certify_stubborn.py}). Since families are counted per colouring type, this is all
 the count needs. Separately, the $21$ components
 on which random slices found no real point were settled one by one: twelve are empty (a generator is a
 positive-definite quadratic), nine have real points on bounded pieces that the slices missed. No family
@@ -189,13 +204,17 @@ $(9,6)$ & 578 & 10 & 698 & 1 & 145\\
 \noindent ``Families'' counts one-parameter families, plus two-parameter ones after the plus sign;
 ``maximal'' counts the rigid sets contained in no set with one more point and the same number of distances.
 The validation runs on $(5,3)$, $(5,4)$ and $(6,4)$ reproduced the counts of Section~\ref{sec:small} and of
-an earlier coordinate-based computation of $(6,4)$.
+a coordinate-based computation of $(6,4)$ (\ff{certify_nd.py}, \ff{check64.py}). The seven-point patterns were
+solved again, with Singular in place of msolve, for the classification of thirteen points in
+Section~\ref{sec:top}: all $4667$ patterns of $L_7$ give $2$, $42$, $508$ and $7161$ rigid sets with three, four, five and
+six distances, as in the table, and the patterns with a curve of solutions are exactly the $9+51$ patterns of
+the families of $(7,5)$ and $(7,6)$.
 
 \begin{remark}\label{rem:66}
 In $(6,6)$, $19$ one-dimensional primes $P$ (of $911$ non-degenerate positive-dimensional ones, one in each of
 $19$ patterns) showed no real positive-semidefinite point on $40$ random slices. Random slices certify real
 points when they find them, but a miss is not a proof, so these $19$ were settled separately
-(\texttt{cells/settle66.py}, a few minutes in all). Each pattern was decomposed again; the primes agree with the
+(\ff{cells/settle66.py}, a few minutes in all). Each pattern was decomposed again; the primes agree with the
 first run, and in every pattern the primes other than these are exactly the families counted.
 
 Let $C$ be the real points of $V(P)$, a closed subset of $\R^5$, and $K\subseteq C$ the points whose Gram
@@ -247,40 +266,85 @@ of the $68$ eleven-point sets are among the $257$.
 The row $n=10$ has since been proved independently in \cite[Corollary~7]{AC}: certified pattern list, exact
 solution by SymPy Gröbner bases over number fields, and a published notebook that runs every step. The cells
 $(11,5)$, $(12,5)$ and $(13,6)$ are published classifications \cite{W11,EF,Sh08,W12}; $(11,6)$ was first
-classified in \cite[Lemma~6]{AA}, from the same $62$ candidate patterns, and is now Theorem~28 of \cite{AC}.
+classified in \cite[Lemma~6]{AA}, from the same $62$ candidate patterns.
 The cells $(10,5)$, $(10,6)$, $(11,6)$ and $(12,6)$ carry $\ddagger$.
+
+The sets with eleven to thirteen points have also been found in two other ways: \cite[Theorem~28]{AC} extends the $257$
+ten-point sets in exact arithmetic, and the searches for eleven, twelve and thirteen points in Section~\ref{sec:top}
+also list the sets with fewer than seven distances. All the counts agree.
 
 \section{Eleven to sixteen points with seven distances}\label{sec:top}
 
+The six cells are classified by the same method. Let $X$ be a set of $n$ points with at most seven distances. Its
+\emph{diameter graph} joins the pairs at the largest distance. The points outside this graph, together with an
+independent set of it, form a set without the largest distance, so with at most six distances. This gives a \emph{core}:
+$k$ points of $X$ with at most six distances, and so with a pattern in the certified list $L_k$. Then:
+\begin{enumerate}
+\item every pattern in $L_k$ is solved exactly. Most have finitely many solutions, a few have a curve of them;
+\item to every solution $K$, points are added in all possible ways until there are $n$. A point that can be added is determined by
+  $K$ up to finitely many choices, because it is at old distances from some points of $K$ or at equal new distances from others;
+\item on a curve of solutions the parameter stays symbolic. This gives finitely many special values, which are then treated
+  like the other solutions, and shows that no set with $n$ points moves in a family.
+\end{enumerate}
+
+\begin{center}
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+cell & $k$ & $|L_k|$ & with a curve & added & sets without a core\\
+\midrule
+$(16,7)$ & 10 & 228 & 0 & 6 & none\\
+$(15,7)$ & 9 & 635 & 2 & 6 & regular $15$-gon\\
+$(14,7)$ & 8 & 1565 & 14 & 6 & regular $14$-gon, $15$-gon minus a vertex\\
+$(13,7)$ & 7 & 4667 & 60 & 6 & none\\
+$(12,7)$ & 7 & 4667 & 60 & 5 & two sets\\
+$(11,7)$ & 7 & 4667 & 60 & 4 & eleven sets\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Here ``with a curve'' counts the patterns with a curve of solutions, and ``added'' is the number of points added to a core. The seven points of a core for $n\le13$ are taken not all on a line. The results:
+
 \begin{itemize}
 \item $(16,7)$: $g(7)=16$, and the two Erdős--Fishburn lattice pieces are the only sixteen-point sets with
-  at most seven distances \cite[Theorem~1]{AC}. The proof reduces every such set to one of the $257$
-  ten-point sets above (or a regular polygon), with a new elementary proof that a $13$-cycle of diameters
-  forces a regular $13$-gon, and extends each ten-point set by six points in exact arithmetic. A
-  step-by-step notebook runs every verification \cite{ACnb}. That $g(7)=16$ was first proved in \cite{AA}.
-\item $(15,7)$: exactly sixteen sets \cite[Theorem~16]{AC}, one of which (a lattice piece $F$) is not
-  contained in any sixteen-point set.
-\item $(14,7)$: exactly $84$ sets, all rigid \cite{AC14}.
-\item $(13,7)$: exactly $330$ sets, all rigid \cite{AC13}: $321$ lattice pieces and nine subsets of regular
-  polygons with or without centre. The proof extends the seven-point sets with at most six distances by six
-  points in exact arithmetic.
+  at most seven distances \cite[Theorem~1]{AC}. The reduction to ten points uses a new elementary proof that a $13$-cycle of diameters
+  forces a regular $13$-gon. A step-by-step notebook runs every verification \cite{ACnb}. That $g(7)=16$ was first proved in \cite{AA}.
+\item $(15,7)$: exactly sixteen sets \cite[Theorem~16]{AC}: the regular $15$-gon, the fourteen sets obtained by deleting a point
+  from a sixteen-point set, and one more lattice piece $F$. The $15$-gon and $F$ are in no sixteen-point set.
+\item $(14,7)$: exactly $84$ sets, all rigid \cite[Theorem~22]{AC}, \cite{AC14}: $81$ pieces of the triangular lattice, the regular
+  $14$-gon, the regular $15$-gon minus a vertex, and the regular $13$-gon with its centre.
+\item $(13,7)$: exactly $330$ sets, all rigid \cite{AC13}: $321$ pieces of the triangular lattice and nine subsets of regular
+  polygons with or without centre.
 \item $(12,7)$: exactly $957$ sets, all rigid \cite{AC12}: $917$ pieces of the triangular lattice, one of the square lattice, $32$ subsets of
   regular polygons with or without centre, four subsets of the sums of two twelfth roots of unity, and three sets with three-fold symmetry
-  over $\mathbf Q(\sqrt6)$ and $\mathbf Q(\sqrt{33})$, which the search inside known point sets had missed. The proof is that of $(13,7)$ with five points
-  to add, and a search over convex polygons with a SAT solver for the two cases in which seven points with at most six distances need not exist.
+  whose squared distances involve $\sqrt6$ (two sets) or $\sqrt{33}$ (one).
 \item $(11,7)$: exactly $2094$ sets, all rigid \cite{AC11}: $1957$ pieces of the triangular lattice, three of the square lattice, $86$ subsets of
-  the regular $15$-gon, the regular $14$-gon and the regular $13$-gon with its centre, two regular pentagons on one circle turned by $12^\circ$ with the
-  centre, $29$ subsets of the sums of two twelfth roots of unity, nine subsets of the sums of at most three $10$th, $16$th or $18$th roots of unity, and the three sets
-  of $(12,7)$ over $\mathbf Q(\sqrt6)$ and $\mathbf Q(\sqrt{33})$ minus a point, in nine ways, which the search inside known point sets had missed. The proof is that of
-  $(13,7)$ with four points to add, and a search over convex polygons for the three cases left open; there a one-parameter family of ten-point
-  sets occurs (two regular pentagons on one circle), to which a point can be added only at isolated angles.
+  the regular $15$-gon, the regular $14$-gon and the regular $13$-gon with its centre, two regular pentagons on one circle turned by $12^\circ$ against each other, with the
+  centre, $29$ subsets of the sums of two twelfth roots of unity, nine subsets of the sums of at most three $10$th, $16$th or $18$th roots of unity, and nine sets
+  that are one of the three sets of $(12,7)$ with $\sqrt6$ or $\sqrt{33}$ minus a point.
 \end{itemize}
 
-An earlier, independent computation of the sixteen-point sets is described in the walkthrough
-\cite{repro}: the same $257$ ten-point sets, extended by six points in $100$-digit arithmetic (circle
+\paragraph{The sets without a core.} For twelve and eleven points the diameter-graph argument leaves a few cases open, in which nine or
+more points are in convex position and every seven points, not all on a line, determine all seven distances. There the order of
+the distances is searched with a \href{https://en.wikipedia.org/wiki/SAT_solver}{SAT solver}, under conditions that hold for points in convex position, and the
+patterns that remain are solved exactly. For twelve points this gives the regular $14$-gon minus two opposite vertices and the regular $15$-gon minus the
+vertices of an equilateral triangle. For eleven points it gives eleven sets. A one-parameter family of ten-point sets also occurs there, two regular pentagons on
+one circle at any angle. A point can be added to it only at isolated angles
+(\href{\paperrepo/blob/main/seven-distances/eleven/two-pentagons.pdf}{proof by hand}).
+
+\paragraph{Exact arithmetic.} For fourteen to sixteen points all comparisons are made in number fields, and where a point lies outside the field of $K$, by
+exact square tests and certified interval arithmetic. For eleven to thirteen points the search first runs modulo a $62$-bit prime. Equal
+distances stay equal modulo the prime, so a choice with too many distances there has too many. What survives is recomputed exactly. A choice that uses a
+point outside the field of $K$ is compared exactly when $K$ is rational, and is otherwise excluded only by certified intervals. The programs are in
+\pd{seven-distances/thirteen}, which the other two folders share.
+
+\paragraph{Independent checks.} The lists for eleven, twelve and thirteen points contain every set found by the search inside known point sets of
+Section~\ref{sec:dashed}, which uses none of the above: $2085$ of the $2094$, $954$ of the $957$, and all $330$. The sets it does not find are those with
+$\sqrt6$ and $\sqrt{33}$. Every set obtained by deleting a point from a twelve-point set is in the eleven-point list (or has fewer distances), and likewise for
+thirteen and twelve points. Direct searches for the lattice pieces, by their distances alone, give the same sets (for thirteen points this was done for $320$ of the $321$). For sixteen points the walkthrough
+\cite{repro} describes a second computation: the same $257$ ten-point sets, extended by six points in $100$-digit arithmetic (circle
 intersections and circumcentres as candidates, a depth-first search), give $826$ labelled sixteen-point sets
 from $185$ cores, two up to similarity; the two patterns found are then solved exactly by msolve, each with a
-unique realisation. It relied on the thirteen-cycle lemma of \cite{AA}, which \cite{AC} reproves.
+unique realisation.
 
 \section{The published cells and their re-verification}\label{sec:published}
 
@@ -299,17 +363,15 @@ $(9,4)$ & \cite{EF} & $4$ patterns of $L_9$: $4$ sets\\
 $(11,5)$ & \cite[Thm.~13]{W11} & Section~\ref{sec:ten}: $4$ sets\\
 $(12,5)$ & \cite{EF,Sh08} & Section~\ref{sec:ten}: $1$ set\\
 $(13,6)$ & \cite{W12,SO} & Section~\ref{sec:ten}: $3$ sets\\
-$(11,6)$ & \cite[Lemma~6]{AA}; \cite[Thm.~28]{AC} & Section~\ref{sec:ten}: $64$ sets\\
 \bottomrule
 \end{tabular}
 \end{center}
 
-The checks for $(6,3)$, $(7,3)$, $(7,4)$, $(8,4)$ and $(9,4)$ were added in November 2026
-(\texttt{reverify\_published.py}). Each pattern of the certified list $L_n$ of \cite{AC} with exactly $d$
-colours was solved with the routine \texttt{solve\_lengths} of \cite{AC} (a SymPy Gröbner basis of the Gram
+The checks for $(6,3)$, $(7,3)$, $(7,4)$, $(8,4)$ and $(9,4)$ are made by \ff{reverify_published.py}. Each pattern of the certified list $L_n$ of \cite{AC} with exactly $d$
+colours was solved with the routine \texttt{solve\_lengths} of \cite{AC} (in \pf{seven-distances/fewdist.py}: a SymPy \cite{sympy} Gröbner basis of the Gram
 minors with the Rabinowitsch equation, real roots in exact number fields); every pattern turned out to have
 finitely many solutions, and the real Euclidean realisations were counted up to similarity. In every one of
-the eleven cells the computed sets were then compared with the catalog: the counts agree, and the computed
+these cells except $(4,2)$, $(5,2)$ and $(5,3)$, and in $(11,6)$, the computed sets were then compared with the catalog: the counts agree, and the computed
 sets match the catalog's sets one to one (compared by the multiset of the points' sorted distance profiles,
 which separates all sets within each of these cells).
 
@@ -320,115 +382,152 @@ $g(6)=13$ \cite{W12}. The proofs of the top cells use the convex-polygon theorem
 
 \section{The dashed cells}\label{sec:dashed}
 
-The dashed cells show the configurations we know; their counts are lower bounds, each configuration checked
-numerically to have exactly the stated number of distances and the stated local dimension. The examples come
-from subsets of regular polygons (with or without centre), pieces of the triangular and square lattices,
-one-point extensions of the complete lists of smaller cells, a systematic search over configurations with a
-cyclic or dihedral symmetry (orbit structures with up to five parameters and up to two extra
-coincidences), and, for $8$--$12$ points with five distances, $9$--$13$ with six and $13$--$16$ with seven,
-an exhaustive sweep of the subsets of the twelvefold set
-$R_{12}+R_{12}=\{\zeta^a+\zeta^b:\zeta^{12}=1\}$ ($73$ points: the centre and points at angles that are
-multiples of $15^\circ$ on six circles). This set contains pieces of the triangular lattice, the $12$-gon
-with its centre, and twelvefold configurations that are neither, among them the three ten-point six-distance
-patterns that no earlier family of examples realised. Configurations are counted up to similarity by an
-exact congruence test (a vertex bijection matching all distances); the sweep contains many homometric pairs,
-non-congruent sets with the same multiset of distances.
+No complete list is known for six to ten points with seven distances. For these five cells the table gives the numbers of
+configurations we know, which are lower bounds (Table~\ref{tab:dashed}). The programs and a description are in \fd{d7}, and the full lists, with exact
+coordinates where the set is exact, can be downloaded from the entry of each cell. The page draws a selection.
 
-No dashed cell has a complete list: they are all open.
+\input{dashed-table.tex}
+
+\paragraph{Exhaustive search inside exact point sets.} We listed all $n$-point subsets with exactly seven distances, up to similarity, of
+\begin{itemize}
+\item the triangular lattice within distance $12$ of a point, which covers every piece of diameter at most $12$, and the square lattice within distance
+  $10$ of a point, which covers every piece of diameter at most $10$;
+\item the regular $m$-gon with its centre, for $5\le m\le40$;
+\item the sums of two or three $m$-th roots of unity, and of at most two or three of them, for many $m$ up to $24$. For $m=12$ and two summands this is
+  the twelvefold set $R_{12}+R_{12}=\{\zeta^a+\zeta^b:\zeta^{12}=1\}$: $73$ points, the centre and points on six circles at angles that are
+  multiples of $15^\circ$. It contains pieces of the triangular lattice, the $12$-gon with its centre, and configurations that are neither.
+\end{itemize}
+The points are elements of $\mathbf Z[e^{2\pi i/M}]$ and the squared distances are computed exactly there, so ``exactly seven distances'' is exact. The search
+(\ff{d7/enum7.c}, \ff{d7/run.py}) goes depth first and stops a branch when an eighth distance appears.
+
+\paragraph{Rigidity.} A set is counted as rigid when the Jacobian of the equal-distance equations of its pattern has rank $2n-4$ (\ff{d7/verify.py}). The set is then
+isolated up to similarity. The rank is computed in floating point: with the diameter scaled to $1$, the $(2n-4)$-th singular value is above $10^{-7}$, far above the
+rounding error. A rigid set whose Jacobian has smaller rank would not be counted.
+
+\paragraph{Six points.} In $(6,7)$ the expected dimension $e(6,7)$ is $0$, and most rigid sets lie in no convenient point set. A random search (\ff{d7/num6.py}) divides the $15$ pairs
+into seven classes at random and solves the $8$ equations in $8$ unknowns by \href{https://en.wikipedia.org/wiki/Newton\%27s_method}{Newton's method}. Each solution is refined to $60$ digits
+and certified by the \href{https://en.wikipedia.org/wiki/Kantorovich_theorem}{Newton--Kantorovich theorem}: an exact solution lies within $10^{-40}$, it is isolated, and its seven
+distances are different. This adds $61\,766$ sets. For the $1252$ of them that the page shows there is also an exact algebraic proof \cite{alg}: the number field
+generated by the ratios of the squared distances (of degree $1$ to $31$), the coordinates in it or in a quadratic extension, and the equations and the Jacobian checked there in integer arithmetic.
+
+The list is far from complete. A random sample of $1520$ patterns suggests that $(6,7)$ has about two million rigid sets (\ff{d7/est6.py}). This is an estimate, not a bound.
+
+\paragraph{Counting.} Rigid sets are merged when the ratios of their squared distances agree to $10^{-7}$ and the rows of their matrices of distance ranks agree up to
+order (\ff{d7/aggregate.py}). Similar sets are always merged, so the number of classes is a lower bound for the number of sets up to similarity. The
+lists also include sets found in other ways: one-point extensions of the complete lists of smaller cells
+(\ff{extend.py}), and configurations with a cyclic or dihedral symmetry (\ff{symfam.py}).
+
+\paragraph{Families.} The sets found that are not certified rigid are grouped by a hash of their pattern that is the same for equal patterns. For one set
+of each group a numerical test (\ff{d7/famtest.py}) moves a distance $10^{-3}$ along the solutions of the pattern, checks that the same seven classes of distances remain, and measures the
+dimension at the new point. One family is counted for each group in which this succeeds with positive dimension. The other families come from the symmetric constructions. The families of the
+dashed cells are therefore numerical, unlike those of the solid cells.
 
 \section{What is exact and what is assumed}\label{sec:assume}
 
 \begin{itemize}
 \item \emph{Gröbner bases.} msolve computes over $\Q$ by multi-modular methods with probabilistic
-  verification, like every current Gröbner engine; Singular's \texttt{std} and \texttt{minAssGTZ} work over
-  $\Q$. The pattern lists for $n\le10$ do not depend on either: they are certified by explicit identities
-  \cite{AC}.
-\item \emph{Real roots.} msolve's isolating intervals are certified. The positive-semidefiniteness test is
+  verification. Singular's \texttt{std} and \texttt{minAssGTZ} and SymPy work over $\Q$ directly; \texttt{modStd}, used for about a dozen patterns of $(6,6)$, is multi-modular.
+  We trust these programs. The pattern lists for $n\le10$ do not depend on them: every discarded pattern has an explicit identity \cite{AC}.
+\item \emph{Real roots.} We take msolve's isolating intervals as certified. In Sections~\ref{sec:middle} and~\ref{sec:ten} the positive-semidefiniteness test is
   numerical, at $60$ to $100$ digits, with eigenvalues separated from zero by a wide margin in every case.
 \item \emph{Real points on positive-dimensional components.} Found by random slices: a hit is a certified
   real point, a miss is not a proof. Every miss was then settled exactly: for five points by a
   positive-definite generator or a real point found by other means (Section~\ref{sec:small}), for $(6,6)$
   as in Remark~\ref{rem:66}; in the other cells there were no misses.
 \item \emph{Similarity.} Counted by exact congruence tests or by interval arithmetic on certified roots.
-\item \emph{Fourteen to sixteen points.} Exact arithmetic throughout; see \cite{AC,AC14}.
+\item \emph{Eleven to sixteen points, seven distances.} Exact arithmetic or certified intervals throughout. The proofs rest on the certified pattern lists and on SymPy for
+  fourteen to sixteen points \cite{AC,AC14}, and on the certified pattern lists, Singular, \href{https://pari.math.u-bordeaux.fr/}{PARI} and
+  \href{https://flintlib.org/}{FLINT} for eleven to thirteen \cite{AC11,AC12,AC13}. The cases without a core for eleven and twelve points also rest on a SAT solver
+  (\href{https://github.com/arminbiere/cadical}{CaDiCaL}, repeated with \href{https://www.labri.fr/perso/lsimon/research/glucose/}{Glucose}).
+\item \emph{Who has checked it.} Dot, a ChatGPT agent, audited parts of the shared program for eleven to thirteen points. The certified intervals and the treatment of points that
+  agree modulo the prime follow its proposal, and the searches for all three were repeated with them, with the same results (the SAT searches were not repeated). Nobody else has checked these three proofs.
+\item \emph{Dashed cells.} That a set from the exact point sets has seven distances is exact. Its rigidity rests on a floating-point rank, and the families on a numerical test
+  (Section~\ref{sec:dashed}). The counts are lower bounds only.
 \item \emph{Cited theorems.} The classifications in Section~\ref{sec:published}, and Szöllősi--Östergård's
   counts, which our re-implementation reproduces and which serve as a check, not an input.
 \end{itemize}
 
 \section{Files}\label{sec:files}
 
-Everything is in the folder \texttt{tools/fixed-distances} of the repository
-\url{https://github.com/alonamit1729/affinemess-applets}; the companion proofs are in
-\texttt{seven-distances} of \texttt{alonamit1729/planar-distance-sets}. The applet's data is \texttt{data/applet\_data.json}, assembled by
-\texttt{build\_data2.py} and injected into the page by \texttt{build\_html.py}.
+The computations of the table are in the folder \href{\webrepo/tree/main/tools/fixed-distances}{\nolinkurl{tools/fixed-distances}} of the website's repository
+\href{\webrepo}{\nolinkurl{affinemess-website}}; names below are relative to it. The companion proofs are in the folder
+\pd{seven-distances} of the repository \href{\paperrepo}{\nolinkurl{planar-distance-sets}}, and their names start with \nolinkurl{seven-distances/}.
+The applet's data is \ff{data/applet_data.json}, assembled by \ff{build_data2.py} and put into the page by \ff{build_html.py}.
 
 \begin{center}
-\begin{tabular}{@{}lp{0.62\textwidth}@{}}
+\begin{tabular}{@{}>{\raggedright}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.74\textwidth}@{}}
 \toprule
 step & scripts and results\\
 \midrule
-four and five points & \texttt{certify54.py}, \texttt{certify5d.py}, \texttt{certify\_nd.py}, \texttt{stubborn.py}, \texttt{certify\_stubborn.py};
-  \texttt{data/cert*.json}; hygiene: \texttt{reverify.py}, \texttt{dedup54.py}, \texttt{noreal.py},
-  \texttt{noreal2.py}, \texttt{hidden.py}, \texttt{hidden\_final.py}, \texttt{nodetest.py}\\
-structure & \texttt{strat.py}, \texttt{strat\_analyze.py}, \texttt{degen.py}, \texttt{degen\_analyze2.py}\\
-candidate patterns & \texttt{g7fin/gen/gen.py}, \texttt{g7fin/gen/levels/}; certified lists:
-  \texttt{seven-distances/certificates/}\\
-six to nine points & \texttt{cells/cellcert.py}, \texttt{cells/summary.py}, \texttt{cells/export\_cells.py},
-  \texttt{cells/settle66.py}\\
-ten to thirteen points & \texttt{g7fin/pat\_rigid\_d.py}, \texttt{g7count/gram\_n.py},
-  \texttt{g7count/sets10\_by\_d.json}, \texttt{g7count/sets1113\_by\_d.json}, \texttt{exact\_cells.py}\\
-published cells & \texttt{reverify\_published.py}, \texttt{data/reverify\_published.json}\\
-dashed cells & \texttt{symfam.py}, \texttt{extend.py}, \texttt{examples.py}, \texttt{lattice.py},
-  \texttt{r12/sweep.py}\\
+four and five points & \ff{certify54.py}, \ff{certify5d.py}, \ff{certify_nd.py}, \ff{stubborn.py}, \ff{certify_stubborn.py};
+  results \ff{data/cert54.json}, \ff{data/cert55.json}, \ff{data/cert56.json}, \ff{data/cert57.json}; further checks: \ff{reverify.py}, \ff{dedup54.py}, \ff{noreal.py},
+  \ff{noreal2.py}, \ff{hidden.py}, \ff{hidden_final.py}, \ff{nodetest.py}\\
+structure & \ff{strat.py}, \ff{strat_analyze.py}, \ff{degen.py}, \ff{degen_analyze2.py}\\
+candidate patterns & \ff{g7fin/gen/gen.py}, \fd{g7fin/gen/levels}; certified lists:
+  \pd{seven-distances/certificates}\\
+six to nine points & \ff{cells/cellcert.py}, \ff{cells/summary.py}, \ff{cells/export_cells.py},
+  \ff{cells/settle66.py}\\
+ten to thirteen points, at most six distances & \ff{g7fin/pat_rigid_d.py}, \ff{g7count/gram_n.py},
+  \ff{g7count/sets10_by_d.json}, \ff{g7count/sets1113_by_d.json}, \ff{exact_cells.py}\\
+eleven to sixteen points, seven distances & \pd{seven-distances/eleven}, \pd{seven-distances/twelve}, \pd{seven-distances/thirteen},
+  \pd{seven-distances/fourteen}, \pd{seven-distances/fifteen}; sixteen points: \pf{seven-distances/two-shapes.ipynb}, \pf{seven-distances/fewdist.py}\\
+published cells & \ff{reverify_published.py}, \ff{data/reverify_published.json}\\
+dashed cells & \fd{d7}: \ff{d7/enum7.c}, \ff{d7/source.py}, \ff{d7/run.py}, \ff{d7/verify.py}, \ff{d7/num6.py}, \ff{d7/aggregate.py}, \ff{d7/famtest.py};
+  counts \ff{d7/summary.json}, full lists \fd{data/catalogs/d7}; algebraic proofs \fd{d7/algebraic};
+  other constructions: \ff{symfam.py}, \ff{extend.py}, \ff{examples.py}, \ff{lattice.py}, \ff{r12/sweep.py}\\
+this note & \ff{report/table-methods.tex}, \ff{report/make_tables.py}\\
 \bottomrule
 \end{tabular}
 \end{center}
 
-\noindent Eleven reproduction-only files over 1\,MB are not in the published tree; \texttt{fetch\_data.py}
-restores them from a pinned commit and checks their SHA-256. The walkthrough \cite{repro} gives the
-commands and expected outputs for the ten- to thirteen-point computation and the earlier sixteen-point
+\noindent Eleven reproduction-only files over 1\,MB are not in the published tree; \ff{fetch_data.py}
+restores them from a pinned commit and checks their SHA-256 (list in \ff{DATA.md}). The walkthrough \cite{repro} gives the
+commands and expected outputs for the ten- to thirteen-point computation and the second sixteen-point
 computation.
 
 \begin{thebibliography}{99}
-\bibitem{AC} A. Amit and Claude (Anthropic), The largest planar seven-distance sets, Hexagon 2610.00534v3 (2026),
-  \url{https://hexagonmath.org/2610.00534v3}.
-\bibitem{ACnb} A. Amit and Claude (Anthropic), The $(16,7)$ proof: a step-by-step notebook,
-  \url{https://affinemess.com/16-7-proof.html}; runnable in the browser at
-  \url{https://alonamit1729.github.io/live-notebooks/16-7-proof.html}.
-\bibitem{AC14} A. Amit and Claude (Anthropic), Fourteen points, seven distances (November 2026),
-  \url{https://github.com/alonamit1729/planar-distance-sets/blob/main/seven-distances/fourteen/fourteen-points.pdf}.
-\bibitem{AC13} A. Amit and Claude (Anthropic), Thirteen points, seven distances: proof and programs (December 2026),
-  \url{https://github.com/alonamit1729/planar-distance-sets/tree/main/seven-distances/thirteen}.
-\bibitem{AC12} A. Amit and Claude (Anthropic), Twelve points, seven distances: proof and programs (December 2026),
-  \url{https://github.com/alonamit1729/planar-distance-sets/tree/main/seven-distances/twelve}.
-\bibitem{AC11} A. Amit and Claude (Anthropic), Eleven points, seven distances: proof and programs (December 2026),
-  \url{https://github.com/alonamit1729/planar-distance-sets/tree/main/seven-distances/eleven}.
-\bibitem{repro} Reproducing the classification of ten- to sixteen-point sets (walkthrough),
-  \url{https://affinemess.com/tools/fixed-distances/g7count/reproducing.html}.
-\bibitem{AA} A. Amit and GPT-6 Astra, The maximum cardinality of a planar seven-distance set, preprint,
+\bibitem{AC} A. Amit and Claude (Anthropic), \href{https://hexagonmath.org/2610.00534}{The largest planar seven-distance sets},
+  Hexagon 2610.00534 (2026). Theorem numbers are those of version~3.
+\bibitem{ACnb} A. Amit and Claude (Anthropic), \href{https://affinemess.com/16-7-proof.html}{The $(16,7)$ proof: a step-by-step notebook};
+  it also \href{https://alonamit1729.github.io/live-notebooks/16-7-proof.html}{runs in the browser}.
+\bibitem{AC14} A. Amit and Claude (Anthropic),
+  \href{\paperrepo/blob/main/seven-distances/fourteen/fourteen-points.pdf}{Fourteen points, seven distances} (November 2026).
+\bibitem{AC13} A. Amit and Claude (Anthropic),
+  \href{\paperrepo/tree/main/seven-distances/thirteen}{Thirteen points, seven distances}: proof and programs (December 2026).
+\bibitem{AC12} A. Amit and Claude (Anthropic),
+  \href{\paperrepo/tree/main/seven-distances/twelve}{Twelve points, seven distances}: proof and programs (December 2026).
+\bibitem{AC11} A. Amit and Claude (Anthropic),
+  \href{\paperrepo/tree/main/seven-distances/eleven}{Eleven points, seven distances}: proof and programs (December 2026).
+\bibitem{alg} A. Amit and Claude (Anthropic),
+  \href{https://affinemess.com/tools/fixed-distances/d7/algebraic/note/algebraic-certificates.pdf}{Algebraic proofs for the Newton--Kantorovich cards} (December 2026);
+  \href{\webrepo/tree/main/tools/fixed-distances/d7/algebraic}{certificates and checker}.
+\bibitem{repro} \href{https://affinemess.com/tools/fixed-distances/g7count/reproducing.html}{Reproducing the classification of ten- to sixteen-point sets}
+  (walkthrough).
+\bibitem{AA} A. Amit and GPT-6 Astra, \href{https://hexagonmath.org/2610.00534v1}{The maximum cardinality of a planar seven-distance set},
   Hexagon 2610.00534v1 (October 2026).
 \bibitem{Al} E. Altman, On a problem of P. Erdős, \emph{Amer. Math. Monthly} \textbf{70} (1963), 148--157.
 \bibitem{ES} S. J. Einhorn and I. J. Schoenberg, On Euclidean sets having only two distances between points
-  I--II, \emph{Indag. Math.} \textbf{28} (1966).
-\bibitem{EF} P. Erdős and P. Fishburn, Maximum planar sets that determine $k$ distances, \emph{Discrete
+  \href{https://doi.org/10.1016/s1385-7258(66)50054-3}{I}, \href{https://doi.org/10.1016/s1385-7258(66)50055-5}{II}, \emph{Indag. Math.} \textbf{28} (1966).
+\bibitem{EF} P. Erdős and P. Fishburn, \href{https://doi.org/10.1016/0012-365x(95)00153-n}{Maximum planar sets that determine $k$ distances}, \emph{Discrete
   Math.} \textbf{160} (1996), 115--125.
-\bibitem{Fi} P. Fishburn, Convex polygons with few intervertex distances, \emph{Comput. Geom.} \textbf{5}
+\bibitem{Fi} P. Fishburn, \href{https://doi.org/10.1016/0925-7721(94)00020-v}{Convex polygons with few intervertex distances}, \emph{Comput. Geom.} \textbf{5}
   (1995), 65--93.
-\bibitem{LW} W. Lan and X. Wei, Classification of seven-point four-distance sets in the plane, \emph{Math.
+\bibitem{LW} W. Lan and X. Wei, \href{https://doi.org/10.1134/s000143461303019x}{Classification of seven-point four-distance sets in the plane}, \emph{Math.
   Notes} \textbf{93} (2013), 510--522.
-\bibitem{msolve} J. Berthomieu, C. Eder and M. Safey El Din, msolve: a library for solving polynomial
-  systems, \emph{ISSAC} (2021).
-\bibitem{Sh04} M. Shinohara, Classification of three-distance sets in two dimensional Euclidean space,
+\bibitem{msolve} J. Berthomieu, C. Eder and M. Safey El Din, \href{https://arxiv.org/abs/2104.03572}{msolve: a library for solving polynomial
+  systems}, \emph{ISSAC} (2021).
+\bibitem{Sh04} M. Shinohara, \href{https://doi.org/10.1016/j.ejc.2003.12.009}{Classification of three-distance sets in two dimensional Euclidean space},
   \emph{European J. Combin.} \textbf{25} (2004), 1039--1058.
-\bibitem{Sh08} M. Shinohara, Uniqueness of maximum planar five-distance sets, \emph{Discrete Math.}
+\bibitem{Sh08} M. Shinohara, \href{https://doi.org/10.1016/j.disc.2007.08.028}{Uniqueness of maximum planar five-distance sets}, \emph{Discrete Math.}
   \textbf{308} (2008), 3048--3055.
-\bibitem{Singular} W. Decker, G.-M. Greuel, G. Pfister and H. Schönemann, \textsc{Singular} 4 --- a computer
-  algebra system for polynomial computations.
-\bibitem{SO} F. Szöllősi and P. R. J. Östergård, Constructions of maximum few-distance sets in Euclidean
-  spaces, \emph{Electron. J. Combin.} \textbf{27}(1) (2020), P1.23.
-\bibitem{W11} X. Wei, Classification of eleven-point five-distance sets in the plane, \emph{Ars Combin.}
-  \textbf{102} (2011), 505--515.
-\bibitem{W12} X. Wei, A proof of Erdős--Fishburn's conjecture for $g(6)=13$, \emph{Electron. J. Combin.}
+\bibitem{Singular} W. Decker, G.-M. Greuel, G. Pfister and H. Schönemann, \href{https://www.singular.uni-kl.de/}{\textsc{Singular} 4 --- a computer
+  algebra system for polynomial computations}.
+\bibitem{sympy} A. Meurer et al., \href{https://peerj.com/articles/cs-103}{SymPy: symbolic computing in Python}, \emph{PeerJ Comput. Sci.} \textbf{3} (2017), e103.
+\bibitem{SO} F. Szöllősi and P. R. J. Östergård, \href{https://doi.org/10.37236/8565}{Constructions of maximum few-distance sets in Euclidean
+  spaces}, \emph{Electron. J. Combin.} \textbf{27}(1) (2020), P1.23.
+\bibitem{W11} X. Wei, \href{https://combinatorialpress.com/ars-articles/volume-102-ars-articles/classification-of-eleven-point-five-distance-sets-in-the-plane/}{Classification of
+  eleven-point five-distance sets in the plane}, \emph{Ars Combin.} \textbf{102} (2011), 505--515.
+\bibitem{W12} X. Wei, \href{https://doi.org/10.37236/2917}{A proof of Erdős--Fishburn's conjecture for $g(6)=13$}, \emph{Electron. J. Combin.}
   \textbf{19}(4) (2012), P38.
 \end{thebibliography}
 
