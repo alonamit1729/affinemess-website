@@ -1,4 +1,4 @@
-"""Lattice coordinates of the 16- and 17-point eight-distance sets, from the classification in planar-distance-sets (a checkout next to
+"""Lattice coordinates of the 15-, 16- and 17-point eight-distance sets, from the classification in planar-distance-sets (a checkout next to
 this repository, or $PLANAR_DISTANCE_SETS), eight-distances/ranks/sets-<n>.json, which gives distance ranks and squared ratios.
 Writes lattice-sets.json {n: [[[a, b], ...], ...]}, points a + b w, w = exp(i pi/3), in the order of the source; the regular polygons,
 which are not in the lattice, are left to apply.py. Every matrix of squared distances is checked exactly.
@@ -22,7 +22,7 @@ def embed(D):
     return P if go(1) else None
 if __name__=='__main__':
     out={}
-    for n in (16,17):
+    for n in (15,16,17):
         out[n]=[]
         for r,ranks,desc in json.load(open(os.path.join(SRC,'eight-distances','ranks',f'sets-{n}.json'))):
             if 'triangular lattice' not in desc: print(n,'not in the lattice:',desc); continue
