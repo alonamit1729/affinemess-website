@@ -97,14 +97,24 @@ The cells are computed in three ways, depending on $n$ and $d$.
 \end{itemize}
 So one family of lists, for at most six distances, serves every solid cell with six or more points. This section describes it.
 
-Following Szöllősi and Östergård \cite{SO}, a pattern on $n$ points with at most six colours is a
-\emph{candidate} if it is \emph{complex-realisable with distinct non-zero values}: with the squared
-distances $s_{ij}$ written as one unknown per colour (the colour of one edge set to $1$), the ideal generated
-by the $3\times3$ minors of the Gram matrix $C_{ij}=(s_{0i}+s_{0j}-s_{ij})/2$ together with the
-\href{https://en.wikipedia.org/wiki/Rabinowitsch_trick}{Rabinowitsch equation} $t\prod_{a<b}(s_a-s_b)\prod_c s_c=1$ is proper. The list $L_n$ is built hereditarily: the
-candidates on $n$ points are the colourings of $K_n$ all of whose $(n-1)$-point sub-colourings lie in
-$L_{n-1}$ and which pass the test. The pattern of every real $n$-point set with at most six distances lies in
-$L_n$. Our re-implementation (\ff{g7fin/gen/gen.py}: \href{https://pallini.di.uniroma1.it/}{nauty} canonical forms, Gröbner bases modulo a prime) reproduces both rows of
+We follow Szöllősi and Östergård \cite{SO}. Take a pattern on the points $p_0,\dots,p_{n-1}$ with $k\le6$ colours, numbered
+$0,\dots,k-1$, and let $c(i,j)$ be the colour of the pair $p_ip_j$. There is one unknown $s_a$ for each colour $a$: the squared distance shared by all
+pairs of colour $a$. So $|p_i-p_j|^2=s_{c(i,j)}$. The scale is fixed by $s_0=1$, which leaves the $k-1$ unknowns $s_1,\dots,s_{k-1}$. The Gram matrix of the vectors
+$p_i-p_0$ has the entries
+\[ C_{ij}=\tfrac12\bigl(s_{c(0,i)}+s_{c(0,j)}-s_{c(i,j)}\bigr),\qquad 1\le i,j\le n-1,\qquad\text{with } s_{c(i,i)}=0. \]
+Points in the plane give a matrix of rank at most $2$, so all its $3\times3$ minors vanish. The squared distances must also be non-zero and pairwise different. The
+\href{https://en.wikipedia.org/wiki/Rabinowitsch_trick}{Rabinowitsch equation}, with one more unknown $t$, says this:
+\[ t\prod_{0\le a<b\le k-1}(s_a-s_b)\prod_{0\le a\le k-1}s_a=1 . \]
+The pattern is a \emph{candidate} if the minors and this equation have a common solution in complex numbers, that is, if the ideal they generate is not the unit ideal.
+
+For each $n\ge4$ we build a finite list $L_n$ of candidates on $n$ points that contains the pattern of every set of $n$ points in the plane
+with at most six distances. It can also contain patterns that no real set has, because the test is over the complex numbers. The lists are built one point at a time:
+\begin{itemize}
+\item \emph{Four points.} There are $25$ patterns. Only the one with all six distances equal fails the test (it is a regular tetrahedron, not a plane set), so $L_4$ has $24$.
+\item \emph{From $n-1$ to $n$ points.} If a set of $n$ points has at most six distances, so do all its subsets of $n-1$ points, and their patterns are in $L_{n-1}$. So we list
+  the patterns on $n$ points, with at most six colours, all of whose $(n-1)$-point sub-patterns are in $L_{n-1}$. These are the \emph{raw patterns}. The ones that are candidates form $L_n$.
+\end{itemize}
+Our re-implementation (\ff{g7fin/gen/gen.py}: \href{https://pallini.di.uniroma1.it/}{nauty} canonical forms, Gröbner bases modulo a prime) reproduces both rows of
 Table~9 of \cite{SO} at every level:
 
 \begin{center}
@@ -112,7 +122,7 @@ Table~9 of \cite{SO} at every level:
 \toprule
 $n$ & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13\\
 \midrule
-raw candidates & 25 & 1193 & 537\,230 & 14\,732 & 1565 & 635 & 228 & 62 & 15 & 3\\
+raw patterns & 25 & 1193 & 537\,230 & 14\,732 & 1565 & 635 & 228 & 62 & 15 & 3\\
 $|L_n|$ & 24 & 922 & 20\,229 & 4667 & 1565 & 635 & 228 & 62 & 15 & 3\\
 \bottomrule
 \end{tabular}
@@ -154,23 +164,36 @@ isolating boxes; the real-root counts were confirmed by
 parametrisations.
 
 \paragraph{Hygiene.} Every unrealisability verdict was re-verified with Singular (\texttt{std} $=1$ with the
-Rabinowitsch variable), and with msolve again for five or more colours. For $21$ of the $768$ types with five to seven colours the primary
+Rabinowitsch variable), and with msolve again for five or more colours.
+
+On five points there are $443+249+76=768$ types with five, six or seven colours. For $21$ of them ($20$ with five colours, one with six) the primary
 decomposition did not finish; there the certificate is the dimension of the saturated ideal, certified
 real points on random slices, and full rank of the Jacobian at such a point, certified by interval arithmetic on
 its isolating box (\ff{certify_stubborn.py}). Since families are counted per colouring type, this is all
-the count needs. Separately, the $21$ components
-on which random slices found no real point were settled one by one: twelve are empty (a generator is a
+the count needs. Separately, there were $21$ components of five-point types
+on which random slices found no real point. They were settled one by one: twelve are empty (a generator is a
 positive-definite quadratic), nine have real points on bounded pieces that the slices missed. No family
 count changed.
 
 \paragraph{Hidden rigid configurations.} A real point of a positive-dimensional type can be isolated in the
-real locus without the dimension count seeing it. For five to seven distances we checked: wherever the
+real locus without the dimension count seeing it. The curve $y^2=x^2(x-1)$ shows how: its real points are a
+branch with $x\ge 1$ and, apart from it, the single point $(0,0)$, through which the curve passes only in complex
+directions, since near it the equation reads $y^2\approx -x^2$. The same happens with distances. Ask for four
+points with $|p_1p_2|=|p_2p_3|=|p_3p_4|=1$ and $|p_1p_4|=3$. By the triangle inequality the only real solution, up
+to isometry, is four equally spaced points on a line, which is rigid; but the steps
+$p_{k+1}-p_k=(\cos\theta_k,\sin\theta_k)$ only have to satisfy the two equations $\sum\cos\theta_k=3$ and
+$\sum\sin\theta_k=0$ in three unknowns, so over $\C$ this solution lies on a curve. A computation that only
+reports ``dimension one'' would file such a rigid set under the flexible ones. (This example prescribes a ratio of
+distances, which a type does not do; it illustrates the phenomenon and is not an entry of the table.)
+
+We therefore looked for such points. For five points with five to seven distances we checked: wherever the
 Jacobian of the ten equations has full rank the real locus is a manifold; at the finitely many real
 rank-deficient points each component is smooth (after eliminating the linearly occurring variables, by
 the minors of its Jacobian) or its singular locus has no real points. For four types with five distances
 whose decomposition never finishes, the twenty candidate points were settled by a certified local test: a
 smooth surface through the point contains the curve, and the intrinsic Hessian of a further generator is
-indefinite there, so the point is a node of two real branches. None was found.
+indefinite there, so the point is a node of two real branches, as $(0,0)$ is on $y^2=x^2(x+1)$, and is not
+isolated. So for five points with five to seven distances there is no hidden rigid configuration.
 
 \paragraph{Structure of the solution sets.} For four and five points we also traced the one-parameter
 families to their ends: rigid sets with fewer distances, collisions of two points, or infinity. For $(5,4)$
@@ -182,7 +205,7 @@ $5269$ arcs. The catalog cards list the arcs and the boundary strata of each fam
 
 The nine cells $(6,4)$, $(6,5)$, $(6,6)$, $(7,5)$, $(7,6)$, $(8,5)$, $(8,6)$, $(9,5)$, $(9,6)$ were
 classified from the candidate lists in the \emph{value space}. The unknowns are the $d-1$ free squared
-distances, the equations the $3\times3$ minors of the Gram matrix (rank at most $2$), and the inequation
+distances $s_1,\dots,s_{d-1}$ of Section~\ref{sec:patterns}, the equations the $3\times3$ minors of the Gram matrix (rank at most $2$), and the inequation
 ``values distinct and non-zero'' a Rabinowitsch variable. A full distance matrix determines a point set up
 to isometry, so the configurations with a given pattern, modulo similarity, are the real solutions whose
 Gram matrix is positive semidefinite of rank at most $2$ (rank $1$ means collinear).
