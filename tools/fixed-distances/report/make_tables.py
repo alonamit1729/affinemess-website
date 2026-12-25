@@ -36,14 +36,14 @@ open(os.path.join(HERE, 'cells-table.tex'), 'w').write(HEAD + '\n'.join(rows) + 
 S = json.load(open(os.path.join(HERE, '..', 'd7', 'summary.json')))
 num = lambda v: f'{v:,}'.replace(',', '\\,') if v >= 10000 else (str(v) if v else '--')
 drows = []
-for k in sorted((k for k, c in D['cells'].items() if c['status'] == 'bounds'), key=lambda s: tuple(map(int, s.split(',')))):
+for k in sorted((k for k, c in D['cells'].items() if c['status'] == 'bounds' and c['d'] == 7), key=lambda s: tuple(map(int, s.split(',')))):
     n, d = k.split(',')
     assert d == '7', k
     s = S[n]; src = s['rigid_by_source']; dims = {a: b['lo'] for a, b in D['cells'][k]['dims'].items()}
     assert dims == {'0': s['rigid'], **s['fam']} and sum(src.values()) == s['rigid'] and set(src) <= {'tri', 'sq', 'cyc', 'num', 'table'}, k
     drows.append(f'$({n},7)$ & ' + ' & '.join(num(src.get(x, 0)) for x in ('tri', 'sq', 'cyc', 'num', 'table')) +
                  f" & {num(s['rigid'])} & {num(s['fam'].get('1', 0))} & {num(s['fam'].get('2', 0))} \\\\")
-DHEAD = (r'\begin{table}[ht]' '\n' r'\caption{The dashed cells: lower bounds. Each rigid set is counted under one source.}\label{tab:dashed}' '\n'
+DHEAD = (r'\begin{table}[ht]' '\n' r'\caption{The dashed cells with seven distances: lower bounds. Each rigid set is counted under one source.}\label{tab:dashed}' '\n'
          r'\begin{tabular}{@{}lrrrrrrrr@{}}' '\n' r'\toprule' '\n'
          r' & \multicolumn{5}{c}{rigid sets, by source} & rigid, & \multicolumn{2}{c}{families of dimension} \\' '\n' r'\cmidrule(lr){2-6}\cmidrule(l){8-9}' '\n'
          r'cell & triangular & square & roots of unity & Newton & other & total & 1 & 2 \\' '\n' r'\midrule' '\n')

@@ -45,7 +45,8 @@ inside this folder after copying `data/*` here (or symlink).
   certified random search for six points, rigidity and family tests; the full lists are `data/catalogs/d7/n<n>.txt.gz`
   (see `d7/README.md`). `build_data2.py` calls `d7/apply.py` for the counts, notes and cards.
 - `d8/apply.py` — column d = 8: (15,8) to (19,8), classified in `planar-distance-sets/eight-distances`
-  (`d8/import_sets.py` copies the 15-, 16- and 17-point lattice sets into `d8/lattice-sets.json`), and the cells n = 5 … 14,
+  (`d8/import_sets.py` copies the 14- to 17-point lattice sets into `d8/lattice-sets.json`), the lower bound (14,8)
+  (`d8/check_rigid.py` checks that its 1906 sets are rigid), and the cells n = 5 … 13,
   which are possible but not classified (`status: "unknown"`, shown as a question mark, no entry page). `build_data2.py` calls it.
 - `data/eight4_shinohara.json` — the 15 eight-point four-distance sets assembled from Shinohara (2008), Theorem 1.2.
 - `LITERATURE.md` — what each paper establishes and how the cells cite it.
