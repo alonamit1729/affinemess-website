@@ -176,13 +176,24 @@ positive-definite quadratic), nine have real points on bounded pieces that the s
 count changed.
 
 \paragraph{Hidden rigid configurations.} A real point of a positive-dimensional type can be isolated in the
-real locus without the dimension count seeing it. For five points with five to seven distances we checked: wherever the
+real locus without the dimension count seeing it. The curve $y^2=x^2(x-1)$ shows how: its real points are a
+branch with $x\ge 1$ and, apart from it, the single point $(0,0)$, through which the curve passes only in complex
+directions, since near it the equation reads $y^2\approx -x^2$. The same happens with distances. Ask for four
+points with $|p_1p_2|=|p_2p_3|=|p_3p_4|=1$ and $|p_1p_4|=3$. By the triangle inequality the only real solution, up
+to isometry, is four equally spaced points on a line, which is rigid; but the steps
+$p_{k+1}-p_k=(\cos\theta_k,\sin\theta_k)$ only have to satisfy the two equations $\sum\cos\theta_k=3$ and
+$\sum\sin\theta_k=0$ in three unknowns, so over $\C$ this solution lies on a curve. A computation that only
+reports ``dimension one'' would file such a rigid set under the flexible ones. (This example prescribes a ratio of
+distances, which a type does not do; it illustrates the phenomenon and is not an entry of the table.)
+
+We therefore looked for such points. For five points with five to seven distances we checked: wherever the
 Jacobian of the ten equations has full rank the real locus is a manifold; at the finitely many real
 rank-deficient points each component is smooth (after eliminating the linearly occurring variables, by
 the minors of its Jacobian) or its singular locus has no real points. For four types with five distances
 whose decomposition never finishes, the twenty candidate points were settled by a certified local test: a
 smooth surface through the point contains the curve, and the intrinsic Hessian of a further generator is
-indefinite there, so the point is a node of two real branches. None was found.
+indefinite there, so the point is a node of two real branches, as $(0,0)$ is on $y^2=x^2(x+1)$, and is not
+isolated. So for five points with five to seven distances there is no hidden rigid configuration.
 
 \paragraph{Structure of the solution sets.} For four and five points we also traced the one-parameter
 families to their ends: rigid sets with fewer distances, collisions of two points, or infinity. For $(5,4)$
