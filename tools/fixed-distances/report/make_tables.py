@@ -15,7 +15,7 @@ WHERE = {   # where the completeness proof comes from (section of table-methods.
  '13,6': r'\cite{W12,SO}; \S\ref{sec:published}', '11,6': r'\S\ref{sec:ten}; \cite[Thm.~28]{AC}',
  '10,5': r'\S\ref{sec:ten}; \cite[Cor.~7]{AC}', '10,6': r'\S\ref{sec:ten}; \cite[Cor.~7]{AC}', '12,6': r'\S\ref{sec:ten}; \cite[Thm.~28]{AC}',
  '11,7': r'\cite{AC11}', '12,7': r'\cite{AC12}', '13,7': r'\cite{AC13}', '14,7': r'\cite[Thm.~22]{AC}, \cite{AC14}', '15,7': r'\cite[Thm.~16]{AC}', '16,7': r'\cite[Thm.~1]{AC}',
- '18,8': r'\cite[Thm.~12]{AC8}', '19,8': r'\cite[Thm.~1]{AC8}',
+ '16,8': r'\cite[Thm.~2]{AC816}', '17,8': r'\cite[Thm.~1]{AC816}', '18,8': r'\cite[Thm.~12]{AC8}', '19,8': r'\cite[Thm.~1]{AC8}',
 }
 for k in ('6,4', '6,5', '6,6', '7,5', '7,6', '8,5', '8,6', '9,5', '9,6'): WHERE[k] = r'\S\ref{sec:middle}'
 rows = []

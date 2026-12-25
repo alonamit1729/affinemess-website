@@ -1,19 +1,22 @@
-"""Put the d = 8 column into the table data. Two cells are classified, in planar-distance-sets, folder eight-distances
-(paper/eight-distances.pdf): (18,8), five sets (Theorem 12), and (19,8), one set (Theorem 1). The cells n = 5..17 are possible but
+"""Put the d = 8 column into the table data. Four cells are classified, in planar-distance-sets, folder eight-distances:
+(18,8), five sets, and (19,8), one set (paper/eight-distances.pdf, Theorems 12 and 1); (17,8), 27 sets, and (16,8), 137 sets
+(ranks/smaller-sets.pdf, Theorems 1 and 2; lattice coordinates in lattice-sets.json, made by import_sets.py). The cells n = 5..15 are possible but
 not classified: status 'unknown', no dimensions and no catalog; the page shows a question mark. Three and four points have at most
 six distances, and twenty or more points have at least nine, so those cells stay out (impossible).
 Used by build_data2.py (apply(cells, cats) at the end), or standalone on data/applet_data.json:
     python3 d8/apply.py             (from tools/fixed-distances; then build_exact_alg.py, build_html.py)
 When a cell gets a classification or lower bounds, take its n out of UNKNOWN and add the cell here."""
-import json, math, os, sys
+import itertools, json, math, os, sys
 HERE=os.path.dirname(os.path.abspath(__file__)); TOP=os.path.dirname(HERE)
 sys.path.insert(0,TOP)
-UNKNOWN=range(5,18)
+UNKNOWN=range(5,16)
 ROWS=[str(k) for k in range(3,20)]; COLS=list(range(1,9))
 S3=math.sqrt(3)
 PAPER='https://github.com/alonamit1729/planar-distance-sets/blob/main/eight-distances/paper/eight-distances.pdf'
 CODE='https://github.com/alonamit1729/planar-distance-sets/tree/main/eight-distances'
-NORMS=[1,3,4,7,9,12,13,16]      # the squared distances of all six sets
+SMALLER='https://github.com/alonamit1729/planar-distance-sets/blob/main/eight-distances/ranks/smaller-sets.pdf'
+SMALLER_CODE='https://github.com/alonamit1729/planar-distance-sets/tree/main/eight-distances/ranks'
+NORMS=[1,3,4,7,9,12,13,16]      # the squared distances of the six sets with 18 and 19 points
 R=range(-2,3)
 # lattice points (a, b) = a + b w, w = exp(i pi/3), squared length a^2 + ab + b^2
 H2=[(a,b) for b in R for a in R if abs(a+b)<=2]
@@ -27,10 +30,43 @@ SETS={18:[([p for p in H2 if p!=q],f'{HEX}, minus {what}') for q,what in
 def norm(p,q):
     a,b=p[0]-q[0],p[1]-q[1]; return a*a+a*b+b*b
 def profile(S): return sorted(sorted(norm(p,q) for q in S) for p in S)
-def mkitem(S,lab):
+def canon(P):
+    """the set up to the symmetries and translations of the lattice"""
+    out=[]
+    for _ in range(6):
+        P=[(-b,a+b) for a,b in P]
+        for T in (P,[(b,a) for a,b in P]):
+            m=min(T); out.append(tuple(sorted((a-m[0],b-m[1]) for a,b in T)))
+    return min(out)
+def subsets(S,k): return {canon([p for p in S if p not in q]) for q in itertools.combinations(S,len(S)-k)}
+ROOT={1:'1',3:'√3',4:'2',7:'√7',9:'3',12:'√12',13:'√13',16:'4',19:'√19',21:'√21'}
+def lattice_list(n):
+    """[(points, label)]: the lattice pieces with n = 16 or 17 points, and how each sits in the larger sets"""
+    L=[[tuple(p) for p in S] for S in json.load(open(os.path.join(HERE,'lattice-sets.json')))[str(n)]]
+    inH,inP=subsets(H2,n),subsets(P18,n); out=[]
+    for S in L:
+        N=sorted({norm(p,q) for p in S for q in S if p!=q}); c=canon(S); w=lambda k: {1:'a point',2:'two points',3:'three points'}[k]
+        where=[t for t,ok in ((f'{HEX}, minus {w(19-n)}',c in inH),(f'the lattice piece with rows of 4, 5, 4, 3, 2 points, minus {w(18-n)}',c in inP)) if ok]
+        assert bool(where)==(N==NORMS)
+        out.append((S,('; also '.join(where) if where else 'piece of the triangular lattice with distances '+', '.join(ROOT[x] for x in N)+f', not contained in any {n+1}-point eight-distance set')))
+    return out
+def polygon_item(M,ks,centre,lab):
+    """vertices ks of the regular M-gon, and its centre"""
+    from d7.apply import _cyc_exact
+    import build_data as B
+    K=[[k] for k in ks]+([[]] if centre else [])
+    P=[(math.cos(2*math.pi*k[0]/M),math.sin(2*math.pi*k[0]/M)) if k else (0.0,0.0) for k in K]
+    draw,gh=B.norm_draw(P,()); vals=B.dvals(P); assert len(vals)==8
+    z=lambda x: ('%.10g'%x) if abs(x)>5e-11 else '0'
+    return {'label':lab,'kind':'rigid','dim':0,'n':len(P),'d':8,'ratios':[round(v/vals[0],4) for v in vals],'draw':draw,'ghost':gh,
+            'cls':B.classes(P),'frame':f'z = e^(2πi/{M}): unit circle, centre at the origin','coords':[[z(x),z(y)] for x,y in P],
+            'exact':[list(_cyc_exact(k,M)) for k in K],'note':''}
+POLY={17:[(17,range(17),False,'regular 17-gon')],
+      16:[(16,range(16),False,'regular 16-gon'),(17,range(16),False,'regular 17-gon minus a vertex'),(15,range(15),True,'regular 15-gon with its centre')]}
+def mkitem(S,lab,norms=NORMS):
     import build_data as B
     from d7.apply import _tri_exact
-    assert sorted({norm(p,q) for p in S for q in S if p!=q})==NORMS
+    assert sorted({norm(p,q) for p in S for q in S if p!=q})==norms
     P=[(a+b/2,b*S3/2) for a,b in S]; draw,gh=B.norm_draw(P,()); vals=B.dvals(P)
     assert len(vals)==8
     return {'label':lab,'kind':'rigid','dim':0,'n':len(S),'d':8,'ratios':[round(v/vals[0],4) for v in vals],'draw':draw,'ghost':gh,
@@ -48,9 +84,25 @@ NOTE={
      'distances are known, and each was extended by seven points in exact arithmetic; only the hexagon has nineteen points, and no set has twenty.')}
 TITLE={18:'The five eighteen-point eight-distance sets',19:'The nineteen-point eight-distance set'}
 THM={18:'Theorem 12',19:'Theorem 1'}
+METHOD=('the 2,162 sets of eleven points with at most seven distances were extended in exact arithmetic; if a set contains none of them, its largest distances form one of finitely many '
+        'graphs on the vertices of a convex polygon, and an exact search over the possible orders of the distances leaves only subsets of the regular 16-gon and 17-gon. ')
+SMALL={
+ 17:('Exactly 27 seventeen-point eight-distance sets: 26 pieces of the triangular lattice, all with squared distances proportional to 1, 3, 4, 7, 9, 12, 13, 16, and the regular 17-gon. '
+     'Each of the 26 is one of the five eighteen-point sets minus a point. '
+     f'Proof (computer-assisted, [Amit–Claude 2026, Theorem 1]({SMALLER})): '+METHOD),
+ 16:('Exactly 137 sixteen-point eight-distance sets: 134 pieces of the triangular lattice (127 with squared distances proportional to 1, 3, 4, 7, 9, 12, 13, 16, six with 19 in place of 16, '
+     'and one with 21), the regular 16-gon, the regular 17-gon minus a vertex, and the regular 15-gon with its centre. The 127 are the seventeen-point lattice pieces minus a point; '
+     f'the other seven are not contained in any seventeen-point eight-distance set. Proof (computer-assisted, [Amit–Claude 2026, Theorem 2]({SMALLER})): '+METHOD)}
+def apply_small(cells,cats,n,count,thm):
+    items=[mkitem(S,lab,sorted({norm(p,q) for p in S for q in S if p!=q})) for S,lab in lattice_list(n)]+[polygon_item(*a) for a in POLY[n]]
+    assert len(items)==count
+    cells[f'{n},8']={'n':n,'d':8,'status':'exact','dims':{'0':{'lo':count,'hi':count}},'marks':['‡'],'note':SMALL[n].strip(),'finite':True,'krull':2*n-4-n*(n-1)//2+8}
+    cats[f'{n},8']={'items':items,'complete':True,'title':f'The {count} {"sixteen" if n==16 else "seventeen"}-point eight-distance sets','note':'All configurations shown are rigid.',
+        'sources':[f'A. Amit and Claude (Anthropic), [Planar eight-distance sets with sixteen and seventeen points]({SMALLER}) (December 2026), Theorem {thm}; [programs and data]({SMALLER_CODE})']}
 def apply(cells,cats):
     for n in UNKNOWN:
         cells[f'{n},8']={'n':n,'d':8,'status':'unknown','dims':{},'marks':[],'note':f'{n} points with eight distances: not classified yet.','finite':None,'krull':2*n-4-n*(n-1)//2+8}
+    apply_small(cells,cats,16,137,2); apply_small(cells,cats,17,27,1)
     for n,L in SETS.items():
         assert all(len(set(S))==n for S,_ in L) and len({str(profile(S)) for S,_ in L})==len(L)
         k=len(L)
