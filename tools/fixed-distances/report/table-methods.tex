@@ -164,17 +164,19 @@ isolating boxes; the real-root counts were confirmed by
 parametrisations.
 
 \paragraph{Hygiene.} Every unrealisability verdict was re-verified with Singular (\texttt{std} $=1$ with the
-Rabinowitsch variable), and with msolve again for five or more colours. For $21$ of the $768$ types with five to seven colours the primary
+Rabinowitsch variable), and with msolve again for five or more colours.
+
+On five points there are $443+249+76=768$ types with five, six or seven colours. For $21$ of them ($20$ with five colours, one with six) the primary
 decomposition did not finish; there the certificate is the dimension of the saturated ideal, certified
 real points on random slices, and full rank of the Jacobian at such a point, certified by interval arithmetic on
 its isolating box (\ff{certify_stubborn.py}). Since families are counted per colouring type, this is all
-the count needs. Separately, the $21$ components
-on which random slices found no real point were settled one by one: twelve are empty (a generator is a
+the count needs. Separately, there were $21$ components of five-point types
+on which random slices found no real point. They were settled one by one: twelve are empty (a generator is a
 positive-definite quadratic), nine have real points on bounded pieces that the slices missed. No family
 count changed.
 
 \paragraph{Hidden rigid configurations.} A real point of a positive-dimensional type can be isolated in the
-real locus without the dimension count seeing it. For five to seven distances we checked: wherever the
+real locus without the dimension count seeing it. For five points with five to seven distances we checked: wherever the
 Jacobian of the ten equations has full rank the real locus is a manifold; at the finitely many real
 rank-deficient points each component is smooth (after eliminating the linearly occurring variables, by
 the minors of its Jacobian) or its singular locus has no real points. For four types with five distances
