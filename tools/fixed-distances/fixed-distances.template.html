@@ -147,7 +147,7 @@ input[type=range] { accent-color:var(--accent); }
 .fd-line[class*="dl-"]{ border-radius:2px; padding:1px 4px; }
 .fd-cell.dim-1.is-cell:hover, .fd-cell.dim-2.is-cell:hover, .fd-cell.dim-3.is-cell:hover, .fd-cell.dim-4.is-cell:hover{ filter:brightness(1.03); }
 .fd-legend .sw.d0{ background:var(--dim0); } .fd-legend .sw.d1{ background:var(--dim1); } .fd-legend .sw.d2{ background:var(--dim2); } .fd-legend .sw.d3{ background:var(--dim3); } .fd-legend .sw.d4{ background:var(--dim4); }
-.fd-card.flex{ cursor:pointer; }
+.fd-card.stops{ cursor:pointer; } .fd-card.stops .fd-meets{ cursor:auto; }
 .fd-card.flex.dim-1{ background:var(--dim1); } .fd-card.flex.dim-2{ background:var(--dim2); } .fd-card.flex.dim-3{ background:var(--dim3); } .fd-card.flex.dim-4{ background:var(--dim4); }
 .fd-card.flex .fd-coords{ background:var(--paper-card); }
 .fd-card .fam{ display:flex; justify-content:space-between; gap:6px; }
@@ -156,6 +156,8 @@ input[type=range] { accent-color:var(--accent); }
 .fd-card.playing svg .vlabels{ display:none; }
 .fd-card .fam{ flex-wrap:wrap; }
 .fd-card .fam .play{ text-align:right; }
+.fd-card .fam button.play{ font:inherit; letter-spacing:inherit; text-transform:inherit; background:none; border:0; padding:0; cursor:pointer; text-align:left; }
+.fd-card.frozen .fam .play{ color:var(--accent-deep); }
 .fd-card svg.pending{ opacity:0; }
 .fd-card svg{ transition:opacity .25s; }
 .fd-card .lv{ font-family:var(--mono); font-size:9.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-faint); }
@@ -232,6 +234,26 @@ input[type=range] { accent-color:var(--accent); }
 .fd-card .coll{ font-size:12px; line-height:1.35; color:var(--ink-soft); }
 .fd-card .coll b{ font-weight:500; color:var(--accent-deep); }
 .fd-card.online .coll .on, .fd-card.merged .coll .mg{ color:var(--accent-deep); }
+.fd-meets{ border-top:1px solid var(--line-soft); padding-top:7px; margin-top:2px; }
+.fd-meets h4{ display:flex; justify-content:space-between; align-items:baseline; gap:6px; margin:0 0 5px; font-family:var(--mono); font-weight:400; font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-faint); }
+.fd-meets h4 button{ flex:none; font:inherit; letter-spacing:.04em; text-transform:none; color:var(--accent-deep); background:none; border:0; padding:4px 0 4px 8px; margin:-4px 0; cursor:pointer; }
+.fd-sets{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; max-width:250px; }
+.fd-sets.all{ max-height:232px; overflow-y:auto; align-content:start; padding:1px; }
+.fd-sets.wait{ aspect-ratio:4/1.32; }
+.fd-set{ padding:2px 1px 3px; border:1px solid var(--line-soft); border-radius:3px; background:var(--paper-card); color:var(--ink-soft); cursor:pointer; font-family:var(--mono); font-size:9.5px; line-height:1.2; text-align:center; transition:background .2s, border-color .2s; }
+.fd-set.fam{ background:var(--dim1); }
+.fd-set:hover{ border-color:var(--accent); }
+.fd-set.lit{ background:var(--dim0); border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); color:var(--accent-deep); }
+.fd-now{ margin-top:6px; min-height:2.7em; font-size:12.5px; line-height:1.35; color:var(--ink-faint); overflow-wrap:anywhere; }
+.fd-now.on{ color:var(--ink); }
+.fd-now p{ margin:3px 0 0; font-size:12px; color:var(--ink-soft); }
+.fd-now .go{ font:inherit; color:var(--accent-deep); text-decoration:underline; text-underline-offset:2px; background:none; border:0; padding:0; cursor:pointer; text-align:left; }
+.fd-now .to{ display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
+.fd-now .to button{ font-family:var(--mono); font-size:11px; line-height:1.2; min-height:30px; padding:5px 8px; border:1px solid var(--ink); border-radius:3px; background:var(--ink); color:var(--paper-card); cursor:pointer; }
+.fd-now .to button.q{ background:transparent; color:var(--ink-soft); border-color:var(--line); }
+.fd-now .to button:hover{ background:var(--accent-deep); border-color:var(--accent-deep); color:var(--paper-card); }
+.fd-meets button:focus-visible{ outline:2px solid var(--accent-deep); outline-offset:1px; }
+@media (hover:none){ .fd-now .to button{ min-height:38px; padding:6px 11px; } }
 .fd-card .am-btn{ align-self:flex-start; padding:5px 8px; font-size:9.5px; }
 .fd-alg{ font-size:11.5px; line-height:1.5; color:var(--ink-soft); overflow-wrap:anywhere; }
 .fd-alg[hidden]{ display:none; }
@@ -297,6 +319,7 @@ input[type=range] { accent-color:var(--accent); }
   <header class="am-bar">
     <a class="am-home" href="https://affinemess.com/#applets/fixed-distances" target="_top">affine<span class="sep">·</span>mess</a>
     <button class="am-btn" id="fd-back" hidden>← Table</button>
+    <button class="am-btn" id="fd-prev" hidden></button>
     <span id="fd-where" hidden></span>
     <span class="am-hint" id="fd-hint"><b>n</b> points in the plane with exactly <b>d</b> distinct distances. Click a cell for its catalog.</span>
     <span class="am-spacer"></span>
@@ -324,7 +347,7 @@ input[type=range] { accent-color:var(--accent); }
       <p>The four-point row, and the five-point row with two to seven distances, are certified by exact computation. For each colouring type of K₅ the squared-distance equations, with the scale fixed and the inequations “all values distinct and nonzero” imposed through a Rabinowitsch variable, were handed to msolve: an empty Gröbner basis proves the type unrealizable, a zero-dimensional system yields its real solutions with certified isolating intervals, and a positive-dimensional one is decomposed into minimal primes with Singular, each prime checked for degeneracy and probed for real points by random hyperplane slices; real-isolated points of the curves were excluded by checking that every curve is smooth. For 21 of the 768 types with five to seven distances the primary decomposition did not finish; there the certificate is the dimension of the saturated ideal (a Gröbner basis computation, which shows every component has the expected dimension), certified real points on random slices, and full rank of the Jacobian at those points, certified by interval arithmetic, so they lie on smooth components of that dimension. Rigid configurations are counted up to similarity by an exact orbit computation on the certified roots (interval arithmetic), with the real-root counts cross-checked by Sturm sequences; every unrealizable verdict was re-verified independently, and the components on which random slices found no real point were settled one by one (twelve are empty, by a positive-definite generator; nine have real points on bounded pieces the slices missed). For five to seven distances a separate search looked for hidden rigid configurations — real points of a positive-dimensional type that are isolated in the real locus, invisible to the dimension count: wherever the Jacobian of the ten equations has full rank the real locus is a manifold, and at the finitely many real rank-deficient points each component was shown to be smooth (after eliminating the linearly occurring variables, by the minors of its Jacobian) or its singular locus to have no real points; none was found; for four types at d = 5 whose decomposition never finishes, the twenty candidate points were settled by a certified local test (a smooth surface through the point containing the curve, and an indefinite intrinsic Hessian, so the point is a node of two real branches by the Morse lemma). This corrected the numerical search in two places: for five points and four distances it had reported two rigid types as families, and had called the equally spaced collinear quintuple rigid when it in fact lies on a one-parameter family.</p>
       <p>The first version of the table (October 2026) was numerical: every colouring of the edges of K<sub>n</sub> with <em>d</em> colours up to symmetry was tested for realizability by random-start least squares, the dimension of the solution set was measured at each solution, and rigid solutions were clustered by congruence. Every solid cell has since been settled exactly; the numerical search survives only in the examples of the dashed cells. The fourth nine-point four-distance set, which Erdős and Fishburn count but which we could not find described anywhere accessible, was recovered by a search over mirror-symmetric configurations. In (6,6), random slices found no real configuration on 19 of the 911 curves of solutions; each of the 19 was then shown exactly to carry none, so every family count in the table rests on exact computation.</p>
       <h3>Flexing</h3>
-      <p>Tinted cards are families, and they move through their sets while they are on screen. Up to similarity, the sets of a one-parameter family lie on a curve. The motion follows that curve from the set drawn, computed step by step with Newton’s method, and on almost every card it comes back to where it started. On the way it can pass states where two or more points merge. There it stops for a moment, a ring marks the merged points, and they share a label. Such a state is not a set of <em>n</em> points, so the stretches on its two sides are different parts of the family, joined only through it. At isolated moments two of the distances may also become equal. A family with two or more parameters has many motions: the card shows one loop through merged states and one loop that stays among valid sets.</p>
+      <p>Tinted cards are families, and they move through their sets while they are on screen. Click or tap a card to stop its motion, and again to let it go on. Up to similarity, the sets of a one-parameter family lie on a curve. The motion follows that curve from the set drawn, computed step by step with Newton’s method, and on almost every card it comes back to where it started. On the way it can pass states where two or more points merge. There it stops for a moment, a ring marks the merged points, and they share a label. Such a state is not a set of <em>n</em> points, so the stretches on its two sides are different parts of the family, joined only through it. At isolated moments two of the distances may also become equal. The set then has fewer distances, so it is in the table too, and usually other families pass it as well. <em>Passes through</em> shows such sets, the rigid ones: a picture lights up when the motion gets there (the first four, where it also stops for a moment); tap one to stop at that set, and go on from there on the card of another family, or to the set’s own card, which lists the families through it. These crossings were found numerically. A family with two or more parameters has many motions: the card shows one loop through merged states and one loop that stays among valid sets.</p>
       <h3>Coordinates</h3>
       <p>Each catalog entry has a coordinate list in a natural frame: a regular-polygon frame (circumradius 1) or a lattice frame when the configuration has one, otherwise the shortest distance is 1 with the first point at the origin. Exact expressions are given where the frame allows; clicking the list copies the decimal coordinates as JSON. The six-point seven-distance sets that were found by Newton’s method have no short closed form in general. Their cards link to an <a href="https://affinemess.com/tools/fixed-distances/d7/algebraic/note/algebraic-certificates.pdf" target="_blank" rel="noopener">exact algebraic proof</a> and give its degrees, and the polynomial appears with the coordinates.</p>
       <h3>Write-ups and code</h3>
@@ -374,13 +397,16 @@ const COLL = __COLL__;
 // family cards with a motion round the family: the number of states it passes where points merge; the motions themselves are in
 // data/merge/<n>_<d>/<k>.json (cards 100k to 100k+99), by merge/paths.py, fetched when a card comes on screen
 const MERGE = __MERGE__;
+// the cards with a line "Passes through" (f, families) or "families through it" (r, rigid sets), as differences of card numbers;
+// what the lines say is in data/meet/, by meet/places.py, fetched when a card comes on screen
+const MEET = __MEET__;
   const ABOUT=__ABOUT__;
 (function(){
   const cells=DATA.cells, cats=DATA.cats, meta=DATA.meta;
   const SUP=['⁰','¹','²','³','⁴','⁵','⁶','⁷','⁸','⁹'];
   const sup=k=>String(k).split('').map(c=>SUP[+c]).join('');
   const tableEl=document.getElementById('fd-table'), catEl=document.getElementById('fd-catalog');
-  const backBtn=document.getElementById('fd-back'), whereEl=document.getElementById('fd-where'), hintEl=document.getElementById('fd-hint');
+  const backBtn=document.getElementById('fd-back'), prevBtn=document.getElementById('fd-prev'), whereEl=document.getElementById('fd-where'), hintEl=document.getElementById('fd-hint');
   function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
   // notes and sources may write a link as [phrase](url): the phrase is shown, the url hidden; a bare url is still linked
   function linky(s){
@@ -622,7 +648,7 @@ const MERGE = __MERGE__;
     const P0=pts(x0); if(!P0||P0.length!==it.n) return null;
     const key=it.n+','+it.d, flexes=kind!=='rigid'&&!REDUCED;
     let co=flexes&&anim&&COLL[key]&&COLL[key][num]||null;
-    const round=flexes&&!(co&&co.g)&&!!MERGE[key]&&MERGE[key][num]!==undefined;      // the motion round the family, often through merged states (loaded later)
+    const round=kind!=='rigid'&&!!MERGE[key]&&MERGE[key][num]!==undefined;      // the motion round the family, often through merged states (loaded later)
     const moving=flexes&&(!!anim||round), wander=moving&&!!anim&&(!round||it.dim>1);   // wander: plays the tool's loop (too)
     // the frame: fit the set, over its whole loop for a moving family, into the card (within ±0.5)
     const line=co?co.p.map(f=>P0.map((_,i)=>({x:f[2*i],y:f[2*i+1]}))):null;
@@ -658,7 +684,7 @@ const MERGE = __MERGE__;
      first two ways the motion stops for a moment where points coincide (frames g), and a ring marks the merged points.
      tourOf() returns the round as a function of the seconds since the card first moved, giving the points, whether they are
      collinear, and the merged state being passed. */
-  const GO=3, HOLD=1, LOOP=9, PAUSE=0.5, RING=0.45;
+  const GO=3, HOLD=1, LOOP=9, PAUSE=0.5, STAY=0.9, RING=0.45;
   const ease=u=>u*u*(3-2*u);
   const between=(L,f)=>{ const i=Math.min(Math.floor(f),L.length-2), e=f-i; return L[i].map((p,k)=>({x:p.x+(L[i+1][k].x-p.x)*e,y:p.y+(L[i+1][k].y-p.y)*e})); };
   /* the same through few frames: a cubic with tangents from the neighbouring frames, T the lengths up to each frame */
@@ -668,34 +694,38 @@ const MERGE = __MERGE__;
     const at=(k,c)=>p*L[i][k][c]+q*(L[i+1][k][c]-L[a][k][c])+r*L[i+1][k][c]+s*(L[b][k][c]-L[i][k][c]);
     return L[i].map((_,k)=>({x:at(k,'x'),y:at(k,'y')}));
   }
-  /* the timetable of a way (frames L, points coincide in the frames g): its legs between merged states, and at each of
-     those the groups of merged points; go: seconds without the pauses; T: lengths, if the frames are far apart */
-  function wayTo(L,g,map,go,T){
-    go=go||(g.length?Math.min(7,Math.max(GO,L.length/20)):GO);
-    const stops=[0,...g,L.length-1], legs=[], len=k=>T?T[k]:k; let t=0;
-    for(let k=0;k+1<stops.length;k++){ const dur=Math.max(g.length?0.5:0,go*(len(stops[k+1])-len(stops[k]))/len(L.length-1)); legs.push({a:stops[k],b:stops[k+1],t,dur}); t+=dur+(k<g.length?PAUSE:0); }
-    const marks=g.map((f,k)=>{ const D=map(L[f]), left=new Set(D.keys()), at=[];
+  /* the timetable of a way (frames L, points coincide in the frames g, special sets in p: [frame, number of the set]): its
+     legs between these stops, and at each merged state the groups of merged points; go: seconds without the pauses;
+     T: lengths, if the frames are far apart; timeOf: when the way is at a frame */
+  function wayTo(L,g,map,go,T,p){
+    p=p||[]; go=(go||(g.length?Math.min(7,Math.max(GO,L.length/20)):GO))*(p.length?1.6:1);
+    const N=L.length-1, len=f=>{ if(!T) return f; const i=Math.min(Math.floor(f),N-1); return T[i]+(T[i+1]-T[i])*(f-i); };
+    const stops=[{f:0},...[...g.map(f=>({f,h:PAUSE})),...p.map(([f,k])=>({f,h:STAY,k}))].sort((a,b)=>a.f-b.f),{f:N,h:0}], legs=[], least=p.length?0.35:g.length?0.5:0; let t=0;
+    for(let k=0;k+1<stops.length;k++){ const a=stops[k], b=stops[k+1], dur=Math.max(least,go*(len(b.f)-len(a.f))/len(N)); legs.push({a:a.f,b:b.f,t,dur}); t+=dur; b.t=t+b.h/2; t+=b.h; }
+    const marks=stops.filter(x=>x.h===PAUSE).map(x=>{ const D=map(L[x.f]), left=new Set(D.keys()), at=[];
       for(const i of left){ const same=[...left].filter(j=>Math.hypot(D[i][0]-D[j][0],D[i][1]-D[j][1])<2e-3); same.forEach(j=>left.delete(j)); if(same.length>1) at.push(same[0]); }
-      return {t:legs[k].t+legs[k].dur+PAUSE/2,at}; });
+      return {t:x.t,at}; }), places=stops.filter(x=>x.k!==undefined);
     const at=s=>{                                  // s: seconds along the way
       let k=legs.length-1; while(k&&s<legs[k].t) k--;
-      const q=legs[k], f=q.a+ease(Math.min(1,(s-q.t)/q.dur))*(q.b-q.a), mk=marks.find(x=>Math.abs(s-x.t)<RING);
-      return {P:T?glide(L,T,f):between(L,f),mark:mk&&{at:mk.at,s:Math.abs(s-mk.t)/RING}}; };
-    return {legs,marks,time:t,at};
+      const q=legs[k], f=q.a+ease(Math.min(1,(s-q.t)/q.dur))*(q.b-q.a), mk=marks.find(x=>Math.abs(s-x.t)<RING), pl=places.find(x=>Math.abs(s-x.t)<=STAY/2+0.05);
+      return {P:T?glide(L,T,f):between(L,f),mark:mk&&{at:mk.at,s:Math.abs(s-mk.t)/RING},place:pl&&pl.k}; };
+    const timeOf=f=>{ const q=legs.find(q=>f<=q.b)||legs[legs.length-1], y=(f-q.a)/((q.b-q.a)||1); let lo=0, hi=1; for(let i=0;i<30;i++){ const u=(lo+hi)/2; if(ease(u)<y) lo=u; else hi=u; } return q.t+q.dur*hi; };
+    return {legs,marks,time:t,at,timeOf};
   }
   /* a motion of data/merge/: numbers of two characters (merge/paths.py, enc), relative to the box c */
-  function mergeWay(q,n,map){
+  function mergeWay(q,n,map,p){
     const v=k=>{ const c=q.f.charCodeAt(k)-35; return c>57?c-1:c; }, num=k=>(v(2*k)*91+v(2*k+1))/8280*2-1, L=[];
     for(let k=0;k<q.f.length/2;k+=2*n) L.push(Array.from({length:n},(_,i)=>({x:q.c[0]+q.c[2]*num(k+2*i),y:q.c[1]+q.c[2]*num(k+2*i+1)})));
     const T=[0]; for(let i=1;i<L.length;i++) T.push(T[i-1]+Math.max(1e-9,Math.sqrt(L[i].reduce((t,p,k)=>t+(p.x-L[i-1][k].x)**2+(p.y-L[i-1][k].y)**2,0))));
-    return {...wayTo(L,q.g,map,q.t,T),back:!!q.r};
+    return {...wayTo(L,q.g,map,q.t,T,p),back:!!q.r};
   }
   function tourOf(m,loop){
     const parts=[], add=(dur,at)=>parts.push({dur,at});
     if(m.line){ const W=m.way, G=W.time; add(G,W.at); add(HOLD,()=>({P:m.line[m.line.length-1],on:true})); add(G,s=>W.at(G-s)); }
+    m.loop=loop; m.loopAt=parts.reduce((t,p)=>t+p.dur,0);
     if(loop){ add(loop.time,loop.at); if(loop.back) add(loop.time,s=>loop.at(loop.time-s)); }
     if(m.wander||(!loop&&m.anim)) add(LOOP,s=>({P:m.pts(CT.animAt(m.anim,m.x0,s/LOOP*2*Math.PI))}));
-    const len=parts.reduce((t,p)=>t+p.dur,0); m.rings=!!loop||!!(m.way&&m.way.marks.length);
+    const len=parts.reduce((t,p)=>t+p.dur,0); m.rings=!!loop||!!(m.way&&m.way.marks.length); m.len=len;
     return len?t=>{ t%=len; let k=0; while(k<parts.length-1&&t>=parts[k].dur) t-=parts[k++].dur; return parts[k].at(t); }:null;
   }
   /* rings around merged points (mark: the points and 0..1, the time from the merger), and one joint label for points that (nearly) coincide */
@@ -714,8 +744,18 @@ const MERGE = __MERGE__;
   }
   const LIVE=new Map(); let animRaf=0, lastT=0; const T0=performance.now();
   function wake(m){                              // a card came on screen: fetch its motion through merged states
-    if(m.tour||m.asked) return; m.asked=true;
-    mergeChunk(m.key,m.num).then(q=>{ m.tour=tourOf(m,q&&mergeWay(q,m.it.n,m.map)); });
+    if(!m.asked) m.asked= m.tour?Promise.resolve():Promise.all([mergeChunk(m.key,m.num),meetChunk('f',m.key,m.num)]).then(([q,e])=>{
+      const p=e&&e.e.p.slice(0,SETS).flatMap((x,k)=>x[1].map(f=>[f,k]));    // the motion stops at the sets that the card shows
+      m.tour=tourOf(m,q&&mergeWay(q,m.it.n,m.map,p)); });
+    return m.asked;
+  }
+  /* draw the card as it is m.s seconds into its motion */
+  function paint(card,m){
+    const q=m.tour(m.s); if(!q.P) return;
+    const D=m.map(q.P), el=card.querySelector('svg[role="img"]'); moveSvg(el,m.it,D);
+    if(m.rings){ markMerged(el,D,q.mark); card.classList.toggle('merged',!!q.mark); }
+    if(!!q.on!==!!m.on){ m.on=q.on; card.classList.toggle('online',!!q.on); }
+    light(card,m.held!==undefined?m.held:q.place);
   }
   const io='IntersectionObserver' in window ? new IntersectionObserver(es=>{ for(const e of es){ if(e.isIntersecting&&e.target._model){ LIVE.set(e.target,e.target._model); wake(e.target._model); } else LIVE.delete(e.target); } if(LIVE.size&&!animRaf) animRaf=requestAnimationFrame(tick); },{rootMargin:'60px'}) : null;
   function tick(now){
@@ -728,16 +768,124 @@ const MERGE = __MERGE__;
       const el=card.querySelector('svg[role="img"]');
       if(!m.tour) continue;
       if(m.line||m.round){
-        if(m.t0===undefined) m.t0=now;
-        const q=m.tour((now-m.t0)/1000); if(!q.P) continue;
-        const D=m.map(q.P); moveSvg(el,m.it,D);
-        if(m.rings){ markMerged(el,D,q.mark); card.classList.toggle('merged',!!q.mark); }
-        if(!!q.on!==!!m.on){ m.on=q.on; card.classList.toggle('online',!!q.on); }
+        const dt=Math.min(0.25,(now-(m.last===undefined?now:m.last))/1000); m.last=now; if(m.still||m.frozen) continue;
+        if(m.goal===undefined) m.s=(m.s||0)+dt;
+        else { m.s=Math.min(m.goal,m.s+dt*Math.max(4,(m.goal-m.from)/2)); m.still=m.s>=m.goal; }     // quickly on to the set that was tapped
+        paint(card,m);
         continue;
       }
+      if(m.frozen) continue;
       const P=m.pts(CT.animAt(m.anim,m.x0,t)); if(P) moveSvg(el,m.it,m.map(P));
     }
   }
+  /* ---- where families meet (data/meet/, by meet/places.py). A family card shows the rigid sets that the family passes, a rigid
+     card the families with one distance more that pass it. Tapping a set stops the motion there and offers the other families
+     of the cell; everything else is counted, not listed ---- */
+  const SETS=4, meetChunks=new Map(), meetHas={};
+  for(const t of ['f','r']) for(const k in MEET[t]){ let c=0; meetHas[t+k]=new Set(MEET[t][k].map(x=>c+=x)); }
+  const meets=(t,key,num)=>!!meetHas[t+key]&&meetHas[t+key].has(num);
+  function meetChunk(t,key,num){
+    if(!meets(t,key,num)) return Promise.resolve(null);
+    const k=t+'/'+key.replace(',','_')+'/'+Math.floor(num/(t==='f'?100:500));
+    if(!meetChunks.has(k)) meetChunks.set(k,fetch('tools/fixed-distances/data/meet/'+k+'.json').then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).catch(()=>null));
+    return meetChunks.get(k).then(j=>j&&j.c[num]?{e:j.c[num],s:j.s}:null);
+  }
+  const plural=(n,w)=>n===1?`1 ${w}`:`${n} ${w.replace(/family/,'families')}`;
+  function tiny(e,n){                            // a small picture: e.p as in data/merge/, e.c the classes of the pairs
+    const v=k=>{ const c=e.p.charCodeAt(k)-35; return c>57?c-1:c; }, num=k=>(v(2*k)*91+v(2*k+1))/8280*2-1, P=Array.from({length:n},(_,i)=>[num(2*i).toFixed(3),num(2*i+1).toFixed(3)]);
+    let k=0, h=''; for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) h+=`<line x1="${P[i][0]}" y1="${P[i][1]}" x2="${P[j][0]}" y2="${P[j][1]}" stroke="${COL[+e.c[k++]%COL.length]}"/>`;
+    return `<svg viewBox="-0.58 -0.58 1.16 1.16" aria-hidden="true"><g transform="scale(1,-1)" stroke-width="${n>7?0.012:0.02}" stroke-opacity=".85">${h}</g><g transform="scale(1,-1)" fill="var(--ink)">${P.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="0.05"/>`).join('')}</g></svg>`;
+  }
+  const setCard=(n,ref)=>{ const [d,c]=ref.split(','); return `card ${c} of ${n} points, ${plural(+d,'distance')+(d==='1'?'':'s')}`; };
+  const setName=(n,ref,e)=>e.n?e.n[0].toUpperCase()+e.n.slice(1):+ref.split(',')[0]<=3?'Set with distances '+e.r.join(' : '):(x=>x[0].toUpperCase()+x.slice(1))(setCard(n,ref));
+  function meetsHTML(it,i){
+    const fam=it.kind==='family'; if(!meets(fam?'f':'r',it.n+','+it.d,i+1)) return '';
+    return `<div class="fd-meets"><h4><span>${fam?'Passes through':'Families through it'}</span></h4><div class="fd-sets wait"></div><div class="fd-now"></div></div>`;
+  }
+  /* fill the line of a card, once, when the card comes near the screen */
+  function fillMeets(card){
+    if(card._filled) return card._filled;
+    const it=card._it, num=+card.dataset.card+1, key=it.n+','+it.d, box=card.querySelector('.fd-meets'), fam=it.kind==='family'; if(!box) return Promise.resolve();
+    return card._filled=meetChunk(fam?'f':'r',key,num).then(q=>{
+      const el=box.querySelector('.fd-sets'), now=box.querySelector('.fd-now'), head=box.querySelector('h4'); el.classList.remove('wait');
+      if(!q){ box.hidden=true; return; }
+      const pics=fam?q.e.p.map((x,k)=>`<button type="button" class="fd-set" data-set="${k}" aria-label="Stop at ${esc(setName(it.n,x[0],q.s[x[0]]))}">${tiny(q.s[x[0]],it.n)}${x[0].split(',')[0]} dist.</button>`)
+        :q.e[0].map(c=>`<button type="button" class="fd-set fam" data-fam="${c}" aria-label="Go to family card ${c} with ${it.d+1} distances">${tiny(q.s[c],it.n)}${c}</button>`);
+      let all=false; const more=pics.length-SETS;
+      const draw=()=>{ el.innerHTML=pics.slice(0,all?undefined:SETS).join(''); el.hidden=!pics.length; card._lit=undefined; const m=card._model; if(m&&m.held!==undefined) light(card,m.held); };
+      if(more>0){ const b=document.createElement('button'); b.type='button'; const say=()=>{ b.textContent=all?'fewer':`+${more} more`; b.setAttribute('aria-expanded',all); el.classList.toggle('all',all); };
+        say(); b.addEventListener('click',()=>{ all=!all; draw(); say(); }); head.append(b); }
+      card._meet=q; card._expand=()=>{ if(!all&&more>0) head.querySelector('button').click(); };
+      draw();
+      if(!fam){ head.querySelector('span').textContent=pics.length?`Families with ${it.d+1} distances`:'Families through it';
+        now.textContent=q.e[1]?`${pics.length?'and ':''}${plural(q.e[1],'family')} with ${pics.length?'more':`${it.d+2} or more`} distances`:''; now.style.minHeight=0; }
+      else sayMeets(card);
+      el.addEventListener('click',e=>{ const b=e.target.closest('.fd-set'); if(!b) return;
+        if(b.dataset.fam) goCard(`${it.n},${it.d+1}`,+b.dataset.fam,`${it.d},${num}`,card);
+        else { const k=+b.dataset.set, m=card._model; ARRIVE=null; if(m&&m.held===k) release(card); else hold(card,k); } });
+      now.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
+        if(b.dataset.rest){ b.parentNode.querySelectorAll('[hidden]').forEach(x=>{ x.hidden=false; }); b.remove(); }
+        else if(b.dataset.rigid){ const [d,c]=b.dataset.rigid.split(','); goCard(`${it.n},${d}`,+c,null,card); }
+        else if(b.dataset.to){ const ref=q.e.p[card._model.held][0]; release(card); goCard(key,+b.dataset.to,ref,card); }
+        else { ARRIVE=null; release(card); } });
+    });
+  }
+  function light(card,k){                        // the motion is at set k of the card (undefined: at none)
+    if(!card._meet||card._lit===k) return; card._lit=k;
+    card.querySelectorAll('.fd-set').forEach(b=>b.classList.toggle('lit',+b.dataset.set===k)); sayMeets(card);
+  }
+  function sayMeets(card){
+    const q=card._meet, m=card._model, it=card._it, now=card.querySelector('.fd-now'), held=m&&m.held, k=held!==undefined?held:card._lit;
+    now.classList.toggle('on',k!==undefined);
+    if(k===undefined){ now.innerHTML=(q.e.p.length?'Tap a picture to stop there.':'')+(q.e.o&&!q.e.p.length?`${q.e.o} special ${q.e.o===1?'set':'sets'} that ${q.e.o===1?'belongs':'belong'} to families with fewer distances.`:''); return; }
+    const [ref,,mates,others]=q.e.p[k], name=setName(it.n,ref,q.s[ref]);
+    if(held===undefined){ now.textContent=name; return; }
+    const to=mates.map((c,i)=>`<button type="button" data-to="${c}"${i>=SETS?' hidden':''}>${mates.length===1?'Continue on card ':''}${c}</button>`).join('')+(mates.length>SETS?`<button type="button" class="q" data-rest="1">+${mates.length-SETS} more</button>`:'');
+    now.innerHTML=`${esc(name)}<p>Rigid: <button type="button" class="go" data-rigid="${ref}">${setCard(it.n,ref)}</button></p>`
+      +(mates.length?'':`<p>No other family with ${it.d} distances passes here.</p>`)
+      +(others?`<p>${plural(others,'family')} in other cells ${others===1?'passes':'pass'} here too.</p>`:'')
+      +(mates.length>1?'<p>Continue on card</p>':'')+`<div class="to">${to}<button type="button" class="q" data-on="1">Keep moving</button></div>`;
+  }
+  /* a click on a moving card freezes it as it is, the next one lets it go on (also from a set of "Passes through") */
+  function freeze(card){
+    const m=card._model; ARRIVE=null;
+    if(m.held!==undefined) return release(card);
+    m.frozen=!m.frozen; sayMotion(card);
+  }
+  function sayMotion(card){
+    const m=card._model, off=!!m.frozen||m.held!==undefined, b=card.querySelector('button.play'); card.classList.toggle('frozen',off); if(!b) return;
+    b.textContent=(off?'stopped':'moving')+' · '+(HOVER?'click':'tap')+(off?' to go on':' to stop');
+  }
+  /* stop the motion at set k of the card; at once, or by running on to it */
+  function hold(card,k,atOnce){
+    const m=card._model; if(!m||!m.round) return;
+    wake(m).then(()=>{
+      if(!m.loop) return;
+      const s=m.s||0, now=m.len?s%m.len:0, T=card._meet.e.p[k][1].map(f=>m.loopAt+m.loop.timeOf(f)).sort((a,b)=>a-b), t=T.find(t=>t>=now-0.01);
+      m.frozen=false; m.held=k; m.from=s; m.s=s; m.goal=s-now+(t===undefined?T[0]+m.len:t); m.still=false;
+      if(atOnce||REDUCED){ m.s=m.goal; m.still=true; paint(card,m); }
+      card._lit=k; card.querySelectorAll('.fd-set').forEach(b=>b.classList.toggle('lit',+b.dataset.set===k)); sayMeets(card); sayMotion(card);
+      if(atOnce){ const el=card.querySelector('.fd-sets'), b=el.querySelector('.lit'); if(b) el.scrollTop=b.offsetTop-el.offsetTop-el.clientHeight/2; }
+    });
+  }
+  function release(card){ const m=card._model; m.held=m.goal=undefined; m.still=m.frozen=false; sayMotion(card); if(REDUCED) card._lit=undefined; else light(card,undefined); card.querySelectorAll('.fd-set').forEach(b=>b.classList.toggle('lit',+b.dataset.set===card._lit)); sayMeets(card); }
+  /* go to a card, and to a set in its motion; TRAIL: the cards left behind when that leads to another cell */
+  let ARRIVE=null, showCard=null, here=''; const TRAIL=[];
+  function goCard(key,num,ref,from,back){
+    if(from&&here!==key&&!back) TRAIL.push([here,+from.dataset.card+1]);
+    ARRIVE={key,num,ref,until:performance.now()+8000};
+    if(here===key&&showCard(num)) arrive(catEl.querySelector(`.fd-card[data-card="${num-1}"]`));
+    else { setHash('#'+'n'+key.replace(',','d')); pendingCard=num; pendingFilter=''; open(key); }
+    showTrail();
+  }
+  function showTrail(){ const t=TRAIL[TRAIL.length-1]; prevBtn.hidden=!t||catEl.hidden; if(t) prevBtn.textContent=`← ${t[0].replace(',',' points, ')} distances, card ${t[1]}`; }
+  prevBtn.addEventListener('click',()=>{ const [k,c]=TRAIL.pop(); goCard(k,c,null,null,true); });
+  function arrive(card){
+    const a=ARRIVE; if(!a||!card||+card.dataset.card!==a.num-1||here!==a.key||!card._model) return;
+    if(performance.now()>a.until){ ARRIVE=null; return; }
+    if(a.ref) fillMeets(card).then(()=>{ const k=card._meet?card._meet.e.p.findIndex(x=>x[0]===a.ref):-1; if(k<0) return; if(k>=SETS) card._expand(); hold(card,k,true); });
+  }
+  const mio='IntersectionObserver' in window ? new IntersectionObserver(es=>{ for(const e of es) if(e.isIntersecting){ mio.unobserve(e.target); fillMeets(e.target); } },{rootMargin:'300px'}) : null;
   async function drawFromRecipes(key,cat){
     const cards=[...catEl.querySelectorAll('.fd-card')].filter(c=>!c._drawn);
     cards.forEach(c=>{ c._drawn=true; });
@@ -752,8 +900,9 @@ const MERGE = __MERGE__;
         m.it=it; card._model=m;
         const tmp=document.createElement('div'); tmp.innerHTML=svg({...it,draw:m.draw}); old.replaceWith(tmp.firstChild);
         const lv=card.querySelector('.lv'); if(lv&&m.level){ lv.hidden=false; lv.className='lv l'+m.level; lv.innerHTML=`built with <b>${LEVEL[m.level]}</b>`; }
-        const play=card.querySelector('.fam .play'); if(play) play.textContent=m.moving?'moves along its family':'';
-        if(m.moving&&io) io.observe(card);
+        const play=card.querySelector('.fam .play'); if(play) play.textContent='';
+        if(m.moving&&io){ if(play) play.outerHTML='<button type="button" class="play"></button>'; card.classList.add('stops'); sayMotion(card); io.observe(card); }
+        arrive(card);
       } else old.classList.remove('pending');
     }
   }
@@ -926,7 +1075,7 @@ const MERGE = __MERGE__;
     const card=b.closest('.fd-card'); let t=card.querySelector('.fd-linkok'); if(t) t.remove();
     t=document.createElement('span'); t.className='fd-linkok'; t.textContent=ok?'Opened; link copied':'Opened in a new tab'; card.appendChild(t); setTimeout(()=>t.remove(),1500);
   });
-  let pendingCard=0, pendingFilter='';
+  let pendingCard=0, pendingFilter='', keeping=0;
   /* a card named in the address (#n<n>d<d>c<num>) is scrolled to and outlined until the reader clicks or types. It is
      re-applied after the filter bar rebuilds the list (the cell's index loads a moment after the first render and
      replaces every card, which used to wipe the outline before anyone saw it). */
@@ -977,6 +1126,7 @@ const MERGE = __MERGE__;
     else{
       h+='<div class="fd-cards"></div><div class="fd-more"></div>';
     }
+    here=key; showCard=num=>{ if(!order.includes(num-1)) return false; hlIdx=num-1; markCard(); return true; };
     const PAGE=600; let shown=0;
     const base=cat.items.map((_,i)=>i); if(base.length>PAGE) base.sort((a,b)=>(cat.items[a].kind==='family'?0:1)-(cat.items[b].kind==='family'?0:1)||a-b);   // long catalogs: families first
     let order=base;      // the cards to page through: base, filtered and sorted by the filter bar
@@ -992,7 +1142,7 @@ const MERGE = __MERGE__;
     function cardHTML(it,i){
           const r=it.ratios.map((v,k)=>`<span style="color:${COL[k%COL.length]}">${v}</span>`).join(' : ');
           const fx=it.kind==='family'&&it.dim>=1;
-          return `<div class="fd-card${fx?' flex dim-'+Math.min(it.dim,4):''}" data-card="${i}"><button class="fd-link" type="button" data-n="${it.n}" data-d="${it.d}" data-num="${i+1}" title="Open this card as a construction in the Construction Tool (also copies the link)" aria-label="Open this card in the Construction Tool in a new tab">${LINKSVG}</button>${svg(it).replace('<svg ','<svg class="pending" ')}<div class="lab"><span class="num">${i+1}</span>${esc(it.label)}</div>${fx?`<div class="fam"><span>${it.dim}-parameter family</span><span class="play">${HOVER?'hover to flex':'tap to flex, again to restart'}</span></div>`:''}${collHTML(it,i)}${mergeHTML(it,i)}<div class="rat">${r}</div><div class="lv" hidden></div>${it.strat?`<div class="strat">${esc(it.strat)}</div>`:''}${it.alg?algLine(it.alg):''}<button class="am-btn" data-i="${i}" aria-expanded="false">Coordinates</button><pre class="fd-coords" hidden data-i="${i}" title="click to copy as JSON">${coordsHTML(it)}</pre>${it.alg?`<div class="fd-alg" hidden data-i="${i}"></div>`:''}</div>`;
+          return `<div class="fd-card${fx?' flex dim-'+Math.min(it.dim,4):''}" data-card="${i}"><button class="fd-link" type="button" data-n="${it.n}" data-d="${it.d}" data-num="${i+1}" title="Open this card as a construction in the Construction Tool (also copies the link)" aria-label="Open this card in the Construction Tool in a new tab">${LINKSVG}</button>${svg(it).replace('<svg ','<svg class="pending" ')}<div class="lab"><span class="num">${i+1}</span>${esc(it.label)}</div>${fx?`<div class="fam"><span>${it.dim}-parameter family</span><span class="play">${HOVER?'hover to flex':'tap to flex, again to restart'}</span></div>`:''}${collHTML(it,i)}${mergeHTML(it,i)}<div class="rat">${r}</div><div class="lv" hidden></div>${meetsHTML(it,i)}${it.strat?`<div class="strat">${esc(it.strat)}</div>`:''}${it.alg?algLine(it.alg):''}<button class="am-btn" data-i="${i}" aria-expanded="false">Coordinates</button><pre class="fd-coords" hidden data-i="${i}" title="click to copy as JSON">${coordsHTML(it)}</pre>${it.alg?`<div class="fd-alg" hidden data-i="${i}"></div>`:''}</div>`;
     }
     function wireCards(){
     catEl.querySelectorAll('.fd-card.flex').forEach(card=>{
@@ -1001,7 +1151,9 @@ const MERGE = __MERGE__;
       const fl=makeFlexer(it,svgEl); card._flexer=fl;
       // the old flexer only for cards whose construction could not be loaded (cards with one move by themselves)
       if(HOVER){ card.addEventListener('pointerenter',()=>{ if(!card._model) fl.start(); }); card.addEventListener('pointerleave',()=>{ if(!card._model) fl.stop(); }); }
-      card.addEventListener('click',e=>{ if(e.target.closest('a,button,pre')) return; if(HOVER||card._model) return; fl.start(); });
+      card.addEventListener('click',e=>{ if(e.target.closest('a,button:not(.play),pre,.fd-meets,.fd-alg')) return;
+        if(card.classList.contains('stops')){ if(getSelection().isCollapsed) freeze(card); return; }
+        if(HOVER||card._model) return; fl.start(); });
     });
     catEl.querySelectorAll('button[data-i]').forEach(b=>{ if(b._w) return; b._w=1; b.addEventListener('click',()=>{
       const pre=catEl.querySelector(`pre[data-i="${b.dataset.i}"]`); const show=pre.hidden; pre.hidden=!show; b.setAttribute('aria-expanded',show?'true':'false'); b.textContent=show?'Hide coordinates':'Coordinates';
@@ -1014,12 +1166,23 @@ const MERGE = __MERGE__;
       else { const sel=window.getSelection(); const rg=document.createRange(); rg.selectNodeContents(pre); sel.removeAllRanges(); sel.addRange(rg); }
     }); });
     }
+    /* cards above still grow while their pictures load: hold the card in place for a moment, until the reader does something */
+    function keepInView(el){
+      clearInterval(keeping); let box=catEl; while(box.parentElement&&!/auto|scroll/.test(getComputedStyle(box).overflowY)) box=box.parentElement;
+      const top=Math.max(0,box.getBoundingClientRect().top), end=performance.now()+3000, on=['wheel','touchstart','pointerdown','keydown'];
+      const stop=()=>{ clearInterval(timer); on.forEach(e=>removeEventListener(e,stop,true)); };
+      const timer=keeping=setInterval(()=>{ if(!el.isConnected||performance.now()>end) return stop();
+        const r=el.getBoundingClientRect(), room=innerHeight-top; if(!r.height) return;
+        if(r.height>room){ if(Math.abs(r.top-top)>40) el.scrollIntoView({block:'start'}); }
+        else if(r.top<top||r.bottom>innerHeight) el.scrollIntoView({block:'center'}); },120);
+      on.forEach(e=>addEventListener(e,stop,{capture:true,passive:true}));
+    }
     function markCard(){
       if(hlIdx<0) return; const pos=order.indexOf(hlIdx); if(pos<0) return;
       while(shown<=pos) showMore();
       const el=catEl.querySelector(`.fd-card[data-card="${hlIdx}"]`); if(!el) return;
       catEl.querySelectorAll('.fd-card.hl').forEach(x=>{ if(x!==el) x.classList.remove('hl'); });
-      el.classList.add('hl'); el.scrollIntoView({block:'center'});
+      el.classList.add('hl'); el.scrollIntoView({block:'center'}); keepInView(el);
       if(hlOn) return; hlOn=true;
       const off=()=>{ hlIdx=-1; hlOn=false; catEl.querySelectorAll('.fd-card.hl').forEach(x=>x.classList.remove('hl')); removeEventListener('pointerdown',off,true); removeEventListener('keydown',off,true); };
       setTimeout(()=>{ if(hlOn){ addEventListener('pointerdown',off,true); addEventListener('keydown',off,true); } },900);
@@ -1031,6 +1194,7 @@ const MERGE = __MERGE__;
       const from=shown, to=Math.min(order.length,from+PAGE); let hh='';
       for(let k=from;k<to;k++){ const i=order[k]; hh+=cardHTML(cat.items[i],i); }   // cards keep their catalog numbers (i+1); only the order of paging differs
       box.insertAdjacentHTML('beforeend',hh); shown=to; Array.from(box.children).slice(from).forEach(c=>linkRefs(c)); wireCards(); drawFromRecipes(key,cat);
+      Array.from(box.children).slice(from).forEach(c=>{ c._it=cat.items[+c.dataset.card]; if(c.querySelector('.fd-meets')){ if(mio) mio.observe(c); else fillMeets(c); } });
       const more=catEl.querySelector('.fd-more');
       if(shown<order.length){
         more.innerHTML=`<p>Showing ${shown} of ${order.length}${order.length<cat.items.length?' matching cards':''}. </p><button class="am-btn" type="button">Show ${Math.min(PAGE,order.length-shown)} more</button>`;
@@ -1065,7 +1229,7 @@ const MERGE = __MERGE__;
     whereEl.hidden=false; whereEl.innerHTML=`n = ${esc(nLabel)}, d = ${dLabel}`;
     const hk='n'+String(nLabel).replace('–','-')+'d'+dLabel; if(location.hash!=='#'+hk&&!location.hash.startsWith('#'+hk+';f=')) setHash('#'+hk);
   }
-  function closeCat(){ ++openRequest; pendingCard=0; pendingFilter=''; catEl.hidden=true; tableEl.hidden=false; backBtn.hidden=true; whereEl.hidden=true; hintEl.hidden=false; if(location.hash&&location.hash!=='#about') setHash(''); }
+  function closeCat(){ TRAIL.length=0; ARRIVE=null; prevBtn.hidden=true; ++openRequest; pendingCard=0; pendingFilter=''; catEl.hidden=true; tableEl.hidden=false; backBtn.hidden=true; whereEl.hidden=true; hintEl.hidden=false; if(location.hash&&location.hash!=='#about') setHash(''); }
   backBtn.addEventListener('click',closeCat);
   renderTable();
   function fromHash(){ const m=/^#n([\d-]+)d(\d)(?:c(\d+))?(?:;f=([\w.+~-]*))?$/.exec(location.hash); if(m&&cells[m[1]+','+m[2]]){ pendingCard=+(m[3]||0); pendingFilter=m[4]||''; open(m[1]+','+m[2]); } else if(!location.hash||location.hash==='#about') { if(!catEl.hidden) closeCat(); } }
