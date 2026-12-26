@@ -57,7 +57,7 @@ inside this folder after copying `data/*` here (or symlink).
   Writes `data/meet/` (fetched by the page when a card comes on screen) and `data/meet.json` (put in the page), for "Passes through" on the family cards and
   "Families with d+1 distances" on the rigid ones. Needs scipy; about 2 min. Rerun it after `merge/paths.py`, and whenever cards are added or renumbered; its cache `meet/.cache.pkl` stays out of git.
 - `audit/`: plays and checks every family card (motion, near-overlaps, number of parameters); rerun after family cards change.
-- `redraw.py` with `data/redraw.json`: better sets to draw for 26 family cards whose first set had points almost overlapping, or no visible motion
+- `redraw.py` with `data/redraw.json`: better sets to draw for 27 family cards whose first set had points almost overlapping, or no visible motion, or (card 3 of (6,7)) was not quite the set where the card's motion starts
   (audit of all 2,375 family cards, December 2026). Applied at the end of `build_data2.py` and by `d7/apply.py`.
 - `collinear/paths.py` (with `loops.js`): the motion of the 45 family cards that contain a collinear set to that set, `data/collinear.json`; `build_html.py`
   puts it in the page, where it drives the card's motion (nine cards pass through states where points merge, listed as `g`), the line "Includes a collinear set" and the filter chip. Which cards: `planar-distance-sets/collinear/match.log`.
