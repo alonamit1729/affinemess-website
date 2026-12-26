@@ -199,6 +199,12 @@ DIM2_6={   # shown cards found as one-parameter symmetric families that lie on a
 def _found_among(label):
     m=re.match(r'(\d+-fold rotational symmetry|mirror symmetry): (.*?)(, with .*)?$',label)
     return (f'two-parameter family through sets with {m.group(1)} ('+re.sub(r' \(.*?\)','',m.group(2))+'); shown at a generic point' if m else label)
+REPOINT_6={   # shown family cards whose drawn point gave no animation: another point of the same family, close to the old one
+ '001231405504361':[[0.0,0.0],[2.764037043,0.0],[1.382018522,-0.6441390335],[1.382018522,0.6441390335],[2.230869427,-1.172771364],[0.5331676162,1.172771364]],
+ '001231032456651':[[0.0,0.0],[1.0,0.0],[-0.409843734,1.395234598],[1.409843734,1.395234598],[-0.6556312406,-0.7550812382],[1.655631241,-0.7550812382]],
+ '001120121344556':[[0.0,0.0],[1.981914944,0.0],[1.372069167,-1.045144656],[1.372069167,1.045144656],[0.3792786222,0.9252825118],[0.3792786222,-0.9252825118]],
+ '001123341435602':[[0.0,0.0],[1.568241645,0.0],[-0.9080666813,-1.278591709],[2.095825508,-1.836958118],[2.115220803,-0.8371462241],[1.516790584,-2.652260857]],
+ '001121032455456':[[0.0,0.0],[2.171544457,0.0],[1.585772229,1.483553763],[0.5857722285,1.483553763],[1.085772229,3.419200673],[-0.412592252,1.540723371]]}
 def exact6(c,cat):
     """(6,7) is classified (planar-distance-sets, seven-distances/six-points): 1,653,788 rigid sets, 9,093 family patterns.
     Corrects the dimension of the shown families that carry only curves, and adds cards for every family through a collinear set."""
@@ -209,6 +215,9 @@ def exact6(c,cat):
         if it['dim']==1 and k in DIM2_6:
             new=mkitem(('F2','fam',[tuple(p) for p in DIM2_6[k]],None)); assert pattern([tuple(p) for p in DIM2_6[k]])==k
             new.update(label=_found_among(it['label']),frame='shortest distance 1, first point at the origin, second on the positive x-axis'); cat['items'][i]=new
+        elif it['dim'] and k in REPOINT_6:
+            new=mkitem((f"F{it['dim']}",'fam',[tuple(p) for p in REPOINT_6[k]],None)); assert pattern([tuple(p) for p in REPOINT_6[k]])==k
+            new.update(label=it['label'],frame='shortest distance 1, first point at the origin, second on the positive x-axis'); cat['items'][i]=new
     shown={pattern([tuple(map(float,p)) for p in it['coords']]) for it in cat['items'] if it['dim']>0}
     for l in gzip.open(os.path.join(TOP,'data','catalogs','d7','n6.txt.gz'),'rt'):
         if not l.startswith('F'): continue
