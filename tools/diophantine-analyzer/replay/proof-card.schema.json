@@ -31,6 +31,8 @@
       "required": ["kind", "text", "basis"],
       "properties": {
         "kind": { "enum": ["none", "complete", "finite", "infinite", "partial", "open"] },
+        "status": { "enum": ["none", "list", "general", "fin0", "finsome", "inf", "inf0", "unk0", "unksome"], "description": "Since 1.8: what the verdict asserts. none: no solutions; list: the listed solutions are all of them; general: a description of every solution; fin0, finsome: finitely many (none found, some found); inf, inf0: infinitely many, without a description of all; unk0, unksome: nothing proven beyond the listed solutions." },
+        "status_meaning": { "type": "string" },
         "text": { "type": "string" },
         "basis": { "$ref": "#/$defs/basis" },
         "basis_meaning": { "type": "string" },

@@ -25,10 +25,22 @@ What is rechecked:
                           constraints for all large parameters (Pell: the unit's norm; norm forms: the norm identity)
   search                  an exhaustive search over the bounded variables up to min(card bound, --bound), solving
                           exactly for the remaining variable; every solution found must be on the card's list
-Exit status 1 if any check fails. The format is specified in SPEC.md and proof-card.schema.json beside this script;
-with the jsonschema package installed the card is validated against the schema first.
+  two-isogeny-descent     the descent itself; for a curve in Weierstrass form also the change of model and the torsion
+                          group (Nagell-Lutz, with the orders of the curve modulo good primes as a second bound)
+The last line says what the replay amounts to, and the exit status repeats it:
+  0  VERDICT RECHECKED IN FULL: every step the verdict rests on was recomputed here, and those steps give the verdict
+  2  CHECKS PASSED, VERDICT NOT CONFIRMED BY THEM ALONE: nothing failed, but the verdict also rests on steps that were
+     not rechecked here (a cited theorem, a step only the Analyzer rechecks, a bound smaller than the card's); each
+     such step is named
+  1  FAILED: a check failed, or the card is malformed
+The listed solutions are always substituted, whatever the card's claims say. The strings of a card are read as plain
+polynomials (integers, the card's variables, + - * / ^ and parentheses) and nothing else. The script checks the
+problem as the card states it under "Problem": compare that line with the problem you meant, since the card's
+equations are the ones after clearing denominators.
+The format is specified in SPEC.md and proof-card.schema.json beside this script; with the jsonschema package
+installed the card is validated against the schema first (without it the script says so).
 """
-import json, math, sys, itertools
+import json, math, re, sys, itertools
 from fractions import Fraction
 import sympy as sp
 
@@ -36,7 +48,15 @@ args = sys.argv[1:]
 if not args or args[0] in ('-h', '--help'): print(__doc__); sys.exit(0)
 opt = lambda k, d: int(args[args.index(k) + 1]) if k in args else d
 BOUND, WORK = opt('--bound', 200), opt('--max-work', 2_000_000)
-card = json.load(open(args[0]))
+def _no_dup(pairs):  # a JSON object with a repeated key is ambiguous: refuse it
+    d = {}
+    for k, v in pairs:
+        if k in d: sys.exit(f'The card is not valid: the key "{k}" occurs twice in one object.')
+        d[k] = v
+    return d
+try: card = json.load(open(args[0], encoding='utf8'), object_pairs_hook=_no_dup)
+except (OSError, ValueError) as e: sys.exit(f'The card could not be read as JSON: {e}')
+if not isinstance(card, dict): sys.exit('The card is not valid: a JSON object is expected.')
 # The card format: SPEC.md and proof-card.schema.json beside this script. Any 1.x card is read; cards made before
 # versioning (2026-12-06) carry no schema_version and are read as 1.0. A different major version is refused.
 ver = str(card.get('schema_version', '1.0'))
@@ -47,23 +67,63 @@ try:
     if os.path.exists(_sp) and 'schema_version' in card:
         _errs = list(jsonschema.Draft202012Validator(json.load(open(_sp))).iter_errors(card))
         if _errs: sys.exit('The card does not match proof-card.schema.json: ' + '; '.join(e.message + ' at /' + '/'.join(map(str, e.absolute_path)) for e in _errs[:5]))
-except ImportError: pass  # jsonschema is optional: without it the structure is checked only as the claims are read
+except ImportError: print('(the jsonschema package is not installed: the card is not validated against proof-card.schema.json, only read)')
+for _k in ('problem', 'verdict', 'solutions', 'claims'):
+    if _k not in card: sys.exit(f'The card is not valid: "{_k}" is missing.')
 prob = card['problem']
 names = prob['variables']
-X = sp.symbols(names)
+if not names or len(set(names)) != len(names) or not all(isinstance(n, str) and re.fullmatch(r'[A-Za-z][A-Za-z0-9_]*', n) for n in names) or 'factorial' in names:
+    sys.exit('The card is not valid: the variables must be distinct names made of letters, digits and underscores.')
+X = [sp.Symbol(n) for n in names]
 loc = {n: s for n, s in zip(names, X)}
-P = lambda s: sp.expand(sp.sympify(s.replace('^', '**'), locals=loc))
-eqs = [P(e.split('=')[0]) - P(e.split('=')[1]) for e in prob['equations']]
-dens = [P(d) for d in prob.get('denominators_nonzero', [])]
+expn = [v for v in prob.get('exponent_variables', [])]  # since 1.2: variables in exponents range over n >= 0
+_TOKEN = re.compile(r'\s*(?:(\d+)|([A-Za-z_][A-Za-z0-9_]*)|(\*\*|\^|[-+*/()]))')
+def safe(s, allowed, exponents=False):
+    """A card is data. SymPy's parser evaluates what it is given, so a string reaches it only if it is made of
+    integers, the allowed names, + - * / ^ ** and parentheses; an exponent is a plain integer up to 10000 (in a card
+    with exponent variables it may also be a name or a parenthesis, and factorial( ) is allowed)."""
+    s = str(s); toks, pos = [], 0
+    if len(s) > 200000: raise ValueError('an expression of more than 200000 characters')
+    while s[pos:].strip():
+        m = _TOKEN.match(s, pos)
+        if not m: raise ValueError(f'unexpected text {s[pos:pos + 20].strip()!r} in the expression {s[:60]!r}')
+        toks.append(m); pos = m.end()
+    for i, m in enumerate(toks):
+        num, name, op = m.groups()
+        if name and name not in allowed and not (exponents and name == 'factorial'): raise ValueError(f'unknown name {name!r} in the expression {s[:60]!r}')
+        if op in ('**', '^'):
+            nx = toks[i + 1].groups() if i + 1 < len(toks) else (None, None, None)
+            after = toks[i + 2].group(3) if i + 2 < len(toks) else None
+            plain = nx[0] is not None and int(nx[0]) <= 10000 and after not in ('**', '^')
+            if not plain and not (exponents and (nx[1] or nx[2] == '(' or nx[0] is not None)): raise ValueError(f'an exponent that is not a plain integer up to 10000 in the expression {s[:60]!r}')
+    return ' '.join(m.group(0).strip() for m in toks).replace('^', '**')
+def P(s, names_=None, locals_=None):
+    return sp.expand(sp.sympify(safe(s, names if names_ is None else names_, bool(expn) and names_ is None), locals=loc if locals_ is None else locals_))
+def _sides(e):
+    parts = str(e).split('=')
+    if len(parts) != 2: raise ValueError(f'an equation needs exactly one "=": {str(e)[:60]!r}')
+    return P(parts[0]) - P(parts[1])
+try:
+    eqs = [_sides(e) for e in prob['equations']]
+    dens = [P(d) for d in prob.get('denominators_nonzero', [])]
+except (ValueError, sp.SympifyError, SyntaxError, TypeError) as e: sys.exit(f'The card is not valid: {e}')
 cons = set(prob.get('constraints', []))
-expv = [loc[v] for v in prob.get('exponent_variables', [])]  # since 1.2: variables in exponents range over n >= 0
+expv = [loc[v] for v in expn if v in loc]
 dom = prob['domain']
-fails = 0
+if dom not in ('Z', 'Q'): sys.exit(f'The card is not valid: the domain is {dom!r}, not Z or Q.')
+fails = skips = 0
+notes = []      # why a passing replay still does not confirm the verdict by itself
+proved = set()  # what the fully replayed claims establish: 'exact' (the card's list is every solution), 'infinite'
 def report(ok, what):
-    global fails
+    global fails, skips
     tag = {True: 'PASS', False: 'FAIL', None: 'NOT REPLAYED'}[ok]
     if ok is False: fails += 1
+    if ok is None: skips += 1; notes.append(what)
     print(f'  [{tag}] {what}')
+def need(c, *keys):  # the fields a check reads: a claim without them fails instead of crashing
+    miss = [k for k in keys if k not in c]
+    if miss: report(False, f"the claim lacks the field{'s' if len(miss) > 1 else ''} {', '.join(miss)}")
+    return not miss
 
 def ok_point(vals):
     sub = dict(zip(X, vals))
@@ -78,16 +138,34 @@ def ok_point(vals):
     if 'primitive' in cons and dom == 'Z' and math.gcd(*[int(v) for v in vals]) != 1: return 'not primitive'
     return None
 
-def check_solutions(c):
-    bad = []
+def check_solutions(c=None):  # run once for every card, whether or not it carries a 'solutions' claim
+    bad, seen = [], set()
     for s in card['solutions']:
+        if len(s['values']) != len(X): bad.append((s['values'], f'{len(s["values"])} values for {len(X)} variables')); continue
         vals = [sp.Rational(Fraction(v)) for v in s['values']]
         why = ok_point(vals)
+        if not why and tuple(vals) in seen: why = 'listed twice'
+        seen.add(tuple(vals))
         if why: bad.append((s['values'], why))
     report(not bad, f"{len(card['solutions'])} solution(s) substituted exactly" + (f'; failing: {bad[:5]}' if bad else ''))
+def zero_listed():  # the zero vector, where it is admissible, has to be on the card's list
+    z = [sp.Integer(0)] * len(X)
+    return ok_point(z) is not None or tuple('0' for _ in X) in listed_set()
+def homogeneous():
+    return all(sp.Poly(e, *X).is_homogeneous and sp.Poly(e, *X).total_degree() > 0 for e in eqs)
 
 def check_congruence(c):
-    m, p = c['modulus'], c['prime']
+    if not need(c, 'modulus'): return
+    if expv: report(None, 'a congruence for an equation with exponent variables is rechecked by the Analyzer only'); return
+    m = int(c['modulus']); p = int(c.get('prime') or 0); prim, hom = bool(c.get('primitive')), bool(c.get('homogenized'))
+    if m < 2: report(False, f'{m} is not a modulus'); return
+    # what a congruence proves depends on the domain: over Q only the homogenized equation counts, and "primitive"
+    # (no solution with the residues not all divisible by p) needs a reason why solutions may be taken primitive
+    if dom == 'Q' and not hom and not homogeneous(): report(False, 'over Q a congruence on the equation as written proves nothing: the homogenized equation is needed'); return
+    if dom == 'Q' and not prim: report(False, 'over Q only primitive solutions of the homogeneous equation can be excluded'); return
+    if prim:
+        if not sp.isprime(p) or m % p: report(False, f'p = {p} is not a prime dividing the modulus {m}'); return
+        if not (hom or homogeneous() or ('primitive' in cons and dom == 'Z')): report(False, 'solutions cannot be taken primitive here: the equation is not homogeneous, was not homogenized, and gcd = 1 is not a constraint'); return
     polys, n = eqs, len(X)
     if c.get('homogenized'):
         z = sp.Symbol('z_hom'); vs = list(X) + [z]; polys = []
@@ -104,6 +182,7 @@ def check_congruence(c):
             if gi == 0: continue
             vals = {int(gi.subs(v, x)) % m for x in range(m)}; reach = {(r + w) % m for r in reach for w in vals}
         report(0 not in reach, f'no solution modulo {m}: the equation is a sum of one-variable polynomials, and adding their residue sets never reaches 0' if 0 not in reach else f'0 is reachable modulo {m}')
+        if 0 not in reach: proved.add('exact')
         return
     if m ** n > WORK: report(None, f'modulus {m} in {n} variables: {m ** n} residue tuples exceed --max-work'); return
     fs = [sp.lambdify(vs, e, 'math') for e in polys]
@@ -112,6 +191,9 @@ def check_congruence(c):
         if all(int(f(*t)) % m == 0 for f in fs):
             report(False, f'a solution modulo {m} exists: {t}'); return
     report(True, f"no {'primitive ' if c.get('primitive') else ''}solution modulo {m}" + (' after homogenizing' if c.get('homogenized') else '') + f' ({m ** n} residue tuples checked)')
+    if prim and not hom and not ('primitive' in cons and dom == 'Z'):  # a homogeneous equation: every nonzero solution is a multiple of a primitive one
+        if not zero_listed(): report(False, 'a homogeneous equation always has the zero solution, which meets the constraints here, and the card does not list it'); return
+    proved.add('exact')
 
 def divisible(f, F):
     q, r = sp.reduced(sp.expand(f), [F], *X)
@@ -122,7 +204,7 @@ def check_quadratic(c):
     F = eqs[0]; ren = c['variables']
     cx, cy = sp.symbols('x y')
     sub = {cx: loc[ren['x']], cy: loc[ren['y']]}
-    Q = lambda s: sp.expand(sp.sympify(str(s).replace('^', '**'), locals={'x': cx, 'y': cy}).subs(sub, simultaneous=True))
+    Q = lambda s: sp.expand(P(s, ('x', 'y'), {'x': cx, 'y': cy}).subs(sub, simultaneous=True))
     cert = c['certificate']
     ids = cert.get('ids') or [cert]
     for k, I in enumerate(ids, 1):
@@ -136,8 +218,8 @@ def check_quadratic(c):
             K, L, S = (Q(I['nz'][key]) for key in 'KLS')
             report(divisible(K * U + L * V - S, F), f'K*U + L*V - S is a multiple of the equation{tag}')
             xs = loc[ren['x']]
-            roots = [r for r in sp.Poly(S, xs).ground_roots()] if S.free_symbols <= {xs} else None
-            report(roots is not None and not any(sp.Integer(r) == r for r in roots), f'S = {S} has no integer root{tag}')
+            roots = [r for r in sp.Poly(S, xs).ground_roots()] if S != 0 and S.free_symbols <= {xs} else None  # S = 0 vanishes everywhere
+            report(roots is not None and not any(sp.Rational(r).q == 1 for r in roots), f'S = {S} is not zero and has no integer root{tag}')
     report(None, 'the sign of H and the residue checks (Jacobi symbols on the solutions modulo p^a): rechecked by the Analyzer only')
 
 def check_reciprocity(c):
@@ -145,7 +227,7 @@ def check_reciprocity(c):
     F = eqs[0]; ren = c['variables']; sg = c.get('signs') or {'x': 1, 'y': 1}
     cx, cy = sp.symbols('x y')
     sub = {cx: sg['x'] * loc[ren['x']], cy: sg['y'] * loc[ren['y']]}
-    Q = lambda s: sp.expand(sp.sympify(str(s).replace('^', '**'), locals={'x': cx, 'y': cy}).subs(sub, simultaneous=True))
+    Q = lambda s: sp.expand(P(s, ('x', 'y'), {'x': cx, 'y': cy}).subs(sub, simultaneous=True))
     pairs = c['certificate']['pairs']
     for k, pr in enumerate(pairs, 1):
         tag = f' (pair {k})' if len(pairs) > 1 else ''
@@ -190,6 +272,7 @@ def check_search(c):
     if dom != 'Z' or c.get('rational') or c.get('projective') or c.get('solvedFor') not in names or any(o not in names for o in c.get('bounded', [])):
         report(None, 'this search (rational, projective or over the denominator) is not replayed'); return
     B = min(int(c['bound']), BOUND); sv = loc[c['solvedFor']]; others = [loc[o] for o in c['bounded']]
+    if len(set(others)) != len(others) or sv in others: report(False, 'the search does not split the variables into bounded ones and one solved for'); return
     if len(others) + 1 != len(X) or (2 * B + 1) ** len(others) > WORK: report(None, f'search box (2*{B}+1)^{len(others)} exceeds --max-work'); return
     listed = {tuple(str(sp.Rational(Fraction(v))) for v in s['values']) for s in card['solutions']}
     found, missing = 0, []
@@ -276,11 +359,12 @@ def listed_set():
 
 def check_bounded_region(c):  # P(x, y) = 0 whose top-degree form is definite: the real curve is compact
     if dom != 'Z' or len(X) != 2 or len(eqs) != 1: report(None, 'not a single equation in two integer variables'); return
-    f = eqs[0]; x, y = X; t = sp.Symbol('t'); d = sp.Poly(f, x, y).total_degree()
+    f0 = fails; f = eqs[0]; x, y = X; t = sp.Symbol('t'); d = sp.Poly(f, x, y).total_degree()
     top = sum(m for m in sp.Add.make_args(sp.expand(f)) if sp.Poly(m, x, y).total_degree() == d)
     ft = sp.Poly(top.subs({x: t, y: 1}), t)
     report(ft.degree() == d and ft.count_roots() == 0, f'the top form {top} has no real linear factor (Sturm count of real roots of F(t, 1) = 0, F(1, 0) != 0)')
     B = [int(b) for b in c['bounds']]
+    if len(B) != 2 or min(B) < 0: report(False, 'two nonnegative bounds are needed'); return
     for i, (u, w) in enumerate([(x, y), (y, x)]):
         res = sp.Poly(sp.resultant(f, sp.diff(f, w), w), u)
         if res.is_zero: report(False, f'the resultant eliminating {w} vanishes identically'); return
@@ -296,14 +380,21 @@ def check_bounded_region(c):  # P(x, y) = 0 whose top-degree form is definite: t
             if ok_point(vals): continue
             found += 1
             if tuple(str(v) for v in vals) not in listed: missing.append((a, b))
-    report(not missing, f'every |{x}| <= {B[0]} checked, {y} solved exactly: {found} solution(s), all on the card\'s list' if not missing else f'missing from the card: {missing[:5]}')
+    exact = not missing and found == len(listed)
+    report(exact, f'every |{x}| <= {B[0]} checked, {y} solved exactly: {found} solution(s), exactly the card\'s list' if exact else f'missing from the card: {missing[:5]}' if missing else f'the card lists {len(listed)} solutions, the curve has {found}')
+    if exact and fails == f0: proved.add('exact')
 
 def check_form_split(c):  # F(x, y) = m with a rational linear factor L = a x + b y of the form F
     if dom != 'Z' or len(X) != 2 or len(eqs) != 1: report(None, 'not a single equation in two integer variables'); return
-    f = eqs[0]; x, y = X; a, b = (int(v) for v in c['factor']); m = int(c['m']); L = a * x + b * y
+    f0 = fails; f = eqs[0]; x, y = X; a, b = (int(v) for v in c['factor']); m = int(c['m']); L = a * x + b * y
+    # L(x, y) divides m at an integer solution only if m != 0 and the cofactor F / L has integer coefficients; that
+    # holds when L is primitive (Gauss's lemma), and then L = k has integer points for every k
+    if m == 0 or math.gcd(a, b) != 1: report(False, f'the argument needs m != 0 and a linear factor with coprime coefficients (m = {m}, L = {L})'); return
     F = sp.expand(f + m)
+    if not sp.Poly(F, x, y).is_homogeneous: F = sp.expand(-f + m)  # the card's equation may be m - F
     q, r = sp.div(sp.Poly(F, x, y), sp.Poly(L, x, y))
-    report(r.is_zero and all(sp.Poly(mm, x, y).total_degree() > 0 for mm in sp.Add.make_args(F)), f'the equation is F = {m} with F a form divisible by {L} (cofactor {q.as_expr()})')
+    report(r.is_zero and sp.Poly(F, x, y).is_homogeneous and sp.Poly(F, x, y).total_degree() > 0 and all(sp.Rational(k).q == 1 for k in q.coeffs()), f'the equation is F = {m} with F a form divisible by {L} (cofactor {q.as_expr()}, integer coefficients)')
+    if fails > f0: return
     g, u0, v0 = sp.gcdex(a, b)[2], sp.gcdex(a, b)[0], sp.gcdex(a, b)[1]
     t = sp.Symbol('t'); found, missing, listed = 0, [], listed_set()
     for k in sp.divisors(abs(m)):
@@ -317,7 +408,9 @@ def check_form_split(c):  # F(x, y) = m with a rational linear factor L = a x + 
                 if ok_point(vals): continue
                 found += 1
                 if tuple(str(v) for v in vals) not in listed: missing.append(tuple(vals))
-    report(not missing, f'every line {L} = k with k | {m}, solved exactly: {found} solution(s), all on the card\'s list' if not missing else f'missing from the card: {missing[:5]}')
+    exact = not missing and found == len(listed)
+    report(exact, f'every line {L} = k with k | {m}, solved exactly: {found} solution(s), exactly the card\'s list' if exact else f'missing from the card: {missing[:5]}' if missing else f'the card lists {len(listed)} solutions, the lines give {found}')
+    if exact and fails == f0: proved.add('exact')
 
 def check_descent(c):  # 2-isogeny descent: y^2 = x^3 + A x^2 + B x and y^2 = x^3 - 2A x^2 + (A^2 - 4B) x
     def side(A, B, rows, nm):
@@ -325,11 +418,13 @@ def check_descent(c):  # 2-isogeny descent: y^2 = x^3 + A x^2 + B x and y^2 = x^
         for p in sp.factorint(abs(B)):
             ds |= {d * p for d in ds} | {p}
         ds = {1} | ds; ds |= {-d for d in ds}
-        got = {int(w['d']) for w in rows}
-        report(got == ds, f'{nm}: the candidates d are exactly the {len(ds)} squarefree divisors of {B} (both signs)')
+        got = [int(w['d']) for w in rows]
+        report(set(got) == ds and len(got) == len(ds), f'{nm}: the candidates d are exactly the {len(ds)} squarefree divisors of {B} (both signs), each once')
+        if set(got) != ds or len(got) != len(ds): return 0
         n = 0
         for w in rows:
             d = int(w['d']); e4 = B // d
+            if w['in'] not in (True, False) or ('point' if w['in'] else 'obstruction') not in w: report(False, f'{nm}: d = {d}: the row has neither a point nor an obstruction'); continue
             if w['in']:
                 M, e, N = (int(t) for t in w['point'])
                 okp = N * N == d * M**4 + A * M * M * e * e + e4 * e**4 and (M, e) != (0, 0)
@@ -340,25 +435,23 @@ def check_descent(c):  # 2-isogeny descent: y^2 = x^3 + A x^2 + B x and y^2 = x^
                     okr = d < 0 and e4 < 0 and not (A > 0 and A * A - 4 * B > 0)
                     report(okr, f'{nm}: d = {d}: the quartic is negative for real M, e not both 0')
                 else:
-                    p, k = int(ob['p']), int(ob['k']); q = p**k
-                    sq = bytearray(q)
+                    p, k = int(ob['p']), int(ob['k'])
+                    if not sp.isprime(p) or k < 1 or p**k > WORK: report(False if not sp.isprime(p) or k < 1 else None, f'{nm}: d = {d}: {p}^{k} is not a prime power' if not sp.isprime(p) or k < 1 else f'{nm}: d = {d}: {p}^{k} exceeds --max-work'); continue
+                    q = p**k; sq = bytearray(q)
                     for y in range(q): sq[y * y % q] = 1
                     Q = lambda M, e: (d * M**4 + A * M * M * e * e + e4 * e**4) % q
                     bad = any(sq[Q(M, 1)] for M in range(q)) or any(sq[Q(1, e)] for e in range(0, q, p))
                     report(not bad, f'{nm}: d = {d}: no p-primitive (M, e) makes the quartic a square mod {p}^{k}')
         return n
+    f0, s0 = fails, skips
     A, B = int(c['model']['A']), int(c['model']['B']); A2, B2 = int(c['isogenous']['A']), int(c['isogenous']['B'])
     report(A2 == -2 * A and B2 == A * A - 4 * B and B != 0 and B2 != 0, f'the curves y^2 = x^3 + {A}x^2 + {B}x and y^2 = x^3 + {A2}x^2 + {B2}x are 2-isogenous and smooth')
-    n1 = side(A, B, c['image'], 'alpha'); n2 = side(A2, B2, c['image_isogenous'], "alpha'")
-    report(n1 * n2 == 2 ** (int(c['rank']) + 2), f'2^(r+2) = {n1} * {n2}, so r = {c["rank"]}')
-    if 'quartic' not in c:
-        report(None, f"the model's link to the equation (Weierstrass {c['weierstrass']}) and the torsion group {c['torsion']} are not replayed"); return
-    q = c['quartic']; a, b, cc, s = (int(q[k]) for k in 'abcs')
-    if dom not in ('Z', 'Q') or len(eqs) != 1: report(False, 'the even-quartic claim needs one equation'); return
-    X, Z = loc[q['x']], loc[q['z']]; Y = loc[q['y']] if q.get('y') else sp.Integer(1)
-    report(sp.expand(s * eqs[0] - (s * s * Z**2 - (a * X**4 + b * X**2 * Y**2 + cc * Y**4))) == 0, f'with W = {s}*{q["z"]} the equation is W^2 = {a}X^4 + {b}X^2Y^2 + {cc}Y^4')
-    report(A == b and B == a * cc, f'(X : Y : W) -> (u, v) = (aX^2/Y^2, aXW/Y^3) maps it to y^2 = x^3 + {A}x^2 + {B}x')
-    # torsion by Nagell-Lutz: integer points with y = 0 or y^2 | disc, of finite order
+    if fails > f0: return
+    n1 = side(A, B, c['image'], 'alpha'); n2 = side(A2, B2, c['image_isogenous'], "alpha'"); rank = int(c['rank'])
+    report(n1 * n2 == 2 ** (rank + 2), f'2^(r+2) = {n1} * {n2}, so r = {rank}')
+    if fails > f0: return
+    # torsion of E: y^2 = x^3 + A x^2 + B x. Nagell-Lutz: a torsion point has integer coordinates and y = 0 or y^2 | disc;
+    # a candidate is torsion when its multiples return to the point at infinity (Mazur: within 12 steps)
     disc = 16 * B * B * (A * A - 4 * B)
     def add(P1, P2):
         if P1 is None: return P2
@@ -367,21 +460,86 @@ def check_descent(c):  # 2-isogeny descent: y^2 = x^3 + A x^2 + B x and y^2 = x^
         if x1 == x2 and y1 == -y2: return None
         l = (3 * x1 * x1 + 2 * A * x1 + B) / (2 * y1) if P1 == P2 else (y2 - y1) / (x2 - x1)
         x3 = l * l - A - x1 - x2; return (x3, -(y1 + l * (x3 - x1)))
-    tors = []
-    ys = [0] + [y for y in range(1, math.isqrt(abs(disc)) + 1) if disc % (y * y) == 0]
-    for y in ys:
-        for x in sp.polys.polytools.real_roots(sp.Poly(sp.Symbol('t')**3 + A * sp.Symbol('t')**2 + B * sp.Symbol('t') - y * y)):
-            if not x.is_integer: continue
-            x = int(x)
-            for yy in {y, -y}:
-                P0 = (Fraction(x), Fraction(yy)); Pk = P0; fin = False
-                for _ in range(12):
-                    Pk = add(Pk, P0)
-                    if Pk is None: fin = True; break
-                    if Pk[0].denominator != 1: break
-                if fin and P0 not in tors: tors.append(P0)
+    def torsion():
+        tors = []; root = 1; tv = sp.Symbol('t')
+        for pp, ee in sp.factorint(abs(disc)).items(): root *= pp ** (ee // 2)
+        ys = [0] + sp.divisors(root)  # the y > 0 with y^2 | disc
+        if len(ys) > 20000: return None
+        for y in ys:
+            for x in int_roots(tv**3 + A * tv**2 + B * tv - y * y, tv):
+                for yy in {y, -y}:
+                    P0 = (Fraction(x), Fraction(yy)); Pk = P0; fin = False
+                    for _ in range(12):
+                        Pk = add(Pk, P0)
+                        if Pk is None: fin = True; break
+                        if Pk[0].denominator != 1: break
+                    if fin and P0 not in tors: tors.append(P0)
+        return sorted(tors)
+    def reduction_bound():  # for an odd prime p of good reduction the torsion group injects into E(F_p)
+        g, used = 0, []
+        for p in sp.primerange(3, 200):
+            if disc % p == 0: continue
+            g = math.gcd(g, 1 + sum(1 + legendre(x**3 + A * x * x + B * x, p) for x in range(p))); used.append(p)
+            if len(used) == 8: break
+        return g, used
+    def torsion_checked():
+        tors = torsion()
+        if tors is None: report(None, 'the torsion group: too many candidates for Nagell-Lutz to replay'); return None
+        g, used = reduction_bound(); n = len(tors) + 1
+        report(g % n == 0, f'E(Q) has exactly {n} torsion points: the affine ones are {[(int(t[0]), int(t[1])) for t in tors]} (Nagell-Lutz), and {n} divides {g}, the gcd of the orders of E modulo p = {", ".join(map(str, used))}' + (', which proves by itself that there are no others' if g == n else ''))
+        return tors if g % n == 0 else None
+    if 'quartic' not in c:
+        # the curve as the card states it: a Weierstrass equation in the two variables, carried to the model by
+        # (x, y) -> (k^2 (4x - e), k^3 (8y + 4 a1 x + 4 a3)), e a rational root of the 2-division cubic; the map is invertible over Q, so rational points correspond
+        link = None
+        if len(X) == 2 and len(eqs) == 1 and not dens and not expv:
+            for xs, ys_ in ((X[0], X[1]), (X[1], X[0])):
+                pe = sp.Poly(eqs[0], ys_, xs); co = lambda i, j: sp.Rational(pe.coeff_monomial(ys_**i * xs**j))
+                lam = co(2, 0)
+                if lam == 0 or co(0, 3) != -lam or any((i, j) not in ((2, 0), (1, 1), (1, 0), (0, 3), (0, 2), (0, 1), (0, 0)) for (i, j) in pe.monoms()): continue
+                a1, a3, a2, a4, a6 = co(1, 1) / lam, co(1, 0) / lam, -co(0, 2) / lam, -co(0, 1) / lam, -co(0, 0) / lam
+                b2, b4, b6 = a1 * a1 + 4 * a2, 2 * a4 + a1 * a3, a3 * a3 + 4 * a6
+                tv = sp.Symbol('t')
+                for e in sp.Poly(tv**3 + b2 * tv**2 + 8 * b4 * tv + 16 * b6, tv).ground_roots():
+                    A0, B0 = 3 * e + b2, 3 * e * e + 2 * b2 * e + 8 * b4
+                    if B0 == 0: continue
+                    k4 = sp.Rational(B, 1) / B0
+                    if k4 <= 0: continue
+                    k = sp.real_root(k4, 4)
+                    if not k.is_rational or A != k * k * A0: continue
+                    Xm, Ym = k * k * (4 * xs - e), k**3 * (8 * ys_ + 4 * a1 * xs + 4 * a3)
+                    W = ys_**2 + a1 * xs * ys_ + a3 * ys_ - xs**3 - a2 * xs**2 - a4 * xs - a6
+                    if sp.expand(Ym**2 - Xm**3 - A * Xm**2 - B * Xm - 64 * k**6 * W) == 0 and sp.expand(eqs[0] - lam * W) == 0: link = (xs, ys_, k, e, a1, a3, Xm, Ym)
+                    if link: break
+                if link: break
+        if not link:
+            report(None, f"the model's link to the equation (Weierstrass {c.get('weierstrass')}) and the torsion group {c.get('torsion')} are not replayed: the equation is not a Weierstrass equation in its two variables as written"); return
+        xs, ys_, k, e, a1, a3, Xm, Ym = link
+        report(True, f'(X, Y) = ({Xm}, {Ym}) carries the equation to Y^2 = X^3 + {A}X^2 + {B}X (a polynomial identity) and is invertible over Q, so the rational solutions are the affine rational points of that curve')
+        tors = torsion_checked()
+        if tors is None: return
+        if rank > 0:
+            if dom == 'Q' and not cons and fails == f0 and skips == s0: proved.add('infinite'); report(True, f'rank {rank} > 0: the group of rational points is infinite, so there are infinitely many rational solutions')
+            else: report(None, f'rank {rank} > 0: what the infinitely many rational points say about the solutions asked for is not replayed')
+            return
+        got = set()
+        for (u, v) in tors:  # rank 0: the rational points are the torsion points; pull each back
+            xv = (sp.Rational(u) / (k * k) + e) / 4; yv = (sp.Rational(v) / k**3 - 4 * a1 * xv - 4 * a3) / 8
+            vals = [xv if t is xs else yv for t in X]
+            if ok_point(vals) is None: got.add(tuple(str(t) for t in vals))
+        report(got == listed_set(), f'rank 0, so the rational points are the torsion points; pulled back, those meeting the domain and constraints are exactly the card\'s {len(got)} solution(s)' if got == listed_set() else f'rank 0: the torsion points give {sorted(got)}, the card lists {sorted(listed_set())}')
+        if fails == f0 and skips == s0: proved.add('exact')
+        return
+    q = c['quartic']; a, b, cc, s = (int(q[k]) for k in 'abcs')
+    if dom not in ('Z', 'Q') or len(eqs) != 1: report(False, 'the even-quartic claim needs one equation'); return
+    Xv, Z = loc[q['x']], loc[q['z']]; Y = loc[q['y']] if q.get('y') else sp.Integer(1)
+    report(sp.expand(s * eqs[0] - (s * s * Z**2 - (a * Xv**4 + b * Xv**2 * Y**2 + cc * Y**4))) == 0, f'with W = {s}*{q["z"]} the equation is W^2 = {a}X^4 + {b}X^2Y^2 + {cc}Y^4')
+    report(A == b and B == a * cc, f'(X : Y : W) -> (u, v) = (aX^2/Y^2, aXW/Y^3) maps it to y^2 = x^3 + {A}x^2 + {B}x')
+    tors = torsion_checked()
+    if tors is None: return
     claimed = sorted((Fraction(int(t[0])), Fraction(int(t[1]))) for t in q['torsion'])
-    report(sorted(tors) == claimed, f'the affine torsion points are exactly {[(int(t[0]), int(t[1])) for t in sorted(tors)]} (Nagell-Lutz), so E(Q) has {len(tors) + 1} points')
+    report(tors == claimed, 'the affine torsion points are the ones the card records')
+    if rank != 0: report(None, f'rank {rank} > 0: the points of the quartic are not determined by the torsion group; not replayed'); return
     # pull back: every point of E(Q) with u != 0 gives X/Y = t, t^2 = u/a, W/Y^2 = v/(a t); u = 0 needs X = 0
     pts = set()
     if a > 0 and math.isqrt(a) ** 2 == a: r = math.isqrt(a); pts |= {(1, 0, r), (1, 0, -r)}
@@ -398,10 +556,19 @@ def check_descent(c):  # 2-isogeny descent: y^2 = x^3 + A x^2 + B x and y^2 = x^
             if N.denominator == 1: pts.add((M, e, int(N)))
     claimedp = {tuple(int(t) for t in p) for p in q['points']}
     report(pts == claimedp, f'pulling back gives exactly the points (X : Y : W) = {sorted(pts)}, primitive in (X, Y)')
+    if q.get('y') or dom != 'Z' or dens: report(None, 'how the points of the quartic give the listed solutions (a third variable, or rational solutions) is not replayed'); return
+    got = set()
+    for (M, e, N) in pts:  # two variables over Z: the solutions are the points with Y = 1 and s | W
+        if e != 1 or N % s: continue
+        vals = [sp.Integer(M) if t is Xv else sp.Integer(N // s) for t in X]
+        if ok_point(vals) is None: got.add(tuple(str(t) for t in vals))
+    report(got == listed_set(), f'the points with Y = 1 and W divisible by {s} that meet the constraints are exactly the card\'s {len(got)} solution(s)' if got == listed_set() else f'the points give {sorted(got)}, the card lists {sorted(listed_set())}')
+    if fails == f0 and skips == s0: proved.add('exact')
 
 def check_runge(c):  # W = 2aY + b, Y = y^k: W^2 = Q(x); T = polynomial part of sqrt(Q); squeeze bound X0
     if dom != 'Z' or len(eqs) != 1: report(None, 'not a single integer equation'); return
-    x, y = loc[c['x']], loc[c['y']]; k, a, b, d, X0 = int(c['k']), int(c['a']), int(c['b']), int(c['d']), int(c['X0'])
+    f0 = fails; x, y = loc[c['x']], loc[c['y']]; k, a, b, d, X0 = int(c['k']), int(c['a']), int(c['b']), int(c['d']), int(c['X0'])
+    if len(X) != 2 or x is y or k < 1 or X0 < 0 or 2 * X0 + 1 > WORK: report(False if 2 * X0 + 1 <= WORK else None, 'the Runge claim needs one equation in two different variables, k >= 1 and a bound X0 >= 0 within --max-work'); return
     f = eqs[0]
     for dn in dens:  # a denominator that divides the equation: its zeros are excluded, so divide it out
         q_, r_ = sp.div(sp.Poly(f, *X), sp.Poly(dn, *X))
@@ -427,15 +594,17 @@ def check_runge(c):  # W = 2aY + b, Y = y^k: W^2 = Q(x); T = polynomial part of 
         for W in {w, -w}:
             if (W - b) % (2 * a): continue
             Yval = (W - b) // (2 * a)
-            for yv in {r for r in range(-abs(Yval) - 1, abs(Yval) + 2)} if k > 1 and abs(Yval) < 10**6 else ([Yval] if k == 1 else []):
+            r0 = int(sp.integer_nthroot(abs(Yval), k)[0])  # exact integer k-th root, whatever the size
+            for yv in {r0, -r0}:
                 if yv**k == Yval:
                     vals = [sp.Integer(xv) if s_ == x else sp.Integer(yv) for s_ in X]
                     if ok_point(vals) is None: found.add(tuple(str(v) for v in vals))
-    report(found == listed_set(), f'every x with |x| <= {X0} or Rm(x) = 0 was checked: {len(found)} solutions meeting the constraints, exactly those on the card')
+    report(found == listed_set(), f'every x with |x| <= {X0} or Rm(x) = 0 was checked: {len(found)} solutions meeting the constraints, exactly those on the card' if found == listed_set() else f'every x with |x| <= {X0} or Rm(x) = 0 was checked: the solutions are {sorted(found)[:8]}, the card lists {sorted(listed_set())[:8]}')
+    if fails == f0: proved.add('exact')
 
 def check_padic(c):  # infinite descent at p: F_t = sum c p^(t (d - dmin)) m; solutions of F_t mod p^K are all divisible by p
     if dom != 'Z': report(None, 'the descent claim needs integer equations'); return
-    p, K, T = int(c['p']), int(c['K']), int(c['T']); M = p**K
+    f0 = fails; p, K, T = int(c['p']), int(c['K']), int(c['T']); M = p**K
     if not sp.isprime(p) or K < 1 or M ** len(X) > 2_000_000: report(False, f'p = {p}, K = {K}: not a prime or too large to replay'); return
     fams = []
     for f in eqs:
@@ -454,10 +623,14 @@ def check_padic(c):  # infinite descent at p: F_t = sum c p^(t (d - dmin)) m; so
             if all(sum(cf * math.prod(pow(xi, k, M) for xi, k in zip(x, e)) for cf, e in r) % M == 0 for r in red): bad = (t, x); break
         if bad: break
     report(bad is None, f'for t = 0..{T}, every solution of F_t = 0 mod {M} has all coordinates divisible by {p}' + (f' (counterexample t = {bad[0]}, x = {bad[1]})' if bad else ''))
-    report(not card['solutions'] or all(all(int(v) == 0 for v in s['values']) for s in card['solutions']), 'so the only solution is zero, and the card lists nothing else')
+    zero = tuple('0' for _ in X); want = {zero} if ok_point([sp.Integer(0)] * len(X)) is None else set()
+    report(listed_set() == want, 'so the only solution is zero, and the card lists exactly that' if want else 'so only zero could be a solution; it does not meet the constraints, and the card lists nothing')
+    if fails == f0: proved.add('exact')
 
 def check_proof_rule(c):  # the triangle-area rule: two polynomial identities modulo the equations, |delta| = d r^2, Tunnell's counts
     C = c['certificate']
+    if c.get('rule') != 'triangle-area': report(None, f"the rule {c.get('rule')!r} is not one this script knows"); return
+    if any(len(t['e']) != len(X) for k in ('a', 'b', 'c', 'q') for t in C[k]) or any(len(t['e']) != len(X) for L in (C['pyth'], C['area']) for ts in L for t in ts): report(False, 'an exponent vector does not have one entry per variable'); return
     poly = lambda ts: sum((sp.Rational(Fraction(t['c'])) * sp.Mul(*[x**k for x, k in zip(X, t['e'])]) for t in ts), sp.Integer(0))
     a, b, cc, q = (poly(C[k]) for k in ('a', 'b', 'c', 'q'))
     delta, d, r = sp.Rational(Fraction(C['delta'])), int(C['d']), sp.Rational(Fraction(C['r']))
@@ -470,13 +643,17 @@ def check_proof_rule(c):  # the triangle-area rule: two polynomial identities mo
     A, B = tunnell_counts(d)
     report(A != 2 * B, f"Tunnell's counts for {d}: A = {A}, 2B = {2 * B}, unequal, so {d} is not congruent (Tunnell 1983 with Coates-Wiles 1977; for d = 1 also Fermat)")
     mono = sp.Poly(q, *X)
-    zs = [str(x) for x, k in zip(X, mono.monoms()[0]) if k] if len(mono.terms()) == 1 else None
-    report(zs is not None and zs == c['zero_one_of'], f'q is a monomial, so one of {", ".join(c["zero_one_of"])} is 0 on every solution')
+    zs = [str(x) for x, k in zip(X, mono.monoms()[0]) if k] if q != 0 and len(mono.terms()) == 1 else None
+    report(bool(zs) and zs == c['zero_one_of'], f'q is a nonzero monomial in {", ".join(c["zero_one_of"])}, so one of them is 0 on every solution')
+    report(None, 'the theorem (no such rationals unless q = 0) is cited, and what follows once one of these variables is 0 is rechecked only through the listed solutions')
 
 def check_product_split(c):  # C^(n-1) (f + s) = prod F_v(x_v): each factor value divides N
     if dom != 'Z' or len(eqs) != 1: report(None, 'not a single integer equation'); return
-    f = eqs[0]; N = int(c['N']); vs = [loc[v] for v in c['vars']]
+    f0 = fails; f = eqs[0]; N = int(c['N'])
+    if sorted(c['vars']) != sorted(names) or len(c['factors']) != len(names): report(False, 'the factors must be one per variable, each variable once'); return
+    vs = [loc[v] for v in c['vars']]
     Fs = [sum(int(a) * v**k for k, a in enumerate(cs)) for v, cs in zip(vs, c['factors'])]
+    if any(sp.degree(F, v) < 1 for F, v in zip(Fs, vs)): report(False, 'a factor is constant, so its variable would be free'); return
     prod = sp.expand(sp.Mul(*Fs)); lam = sp.cancel((prod - N) / f)
     report(lam.is_number and lam != 0, f'the equation is equivalent to {" * ".join("(" + str(F) + ")" for F in Fs)} = {N} (the difference is {lam} times the equation)')
     if not (lam.is_number and lam != 0): return
@@ -506,15 +683,19 @@ def check_product_split(c):  # C^(n-1) (f + s) = prod F_v(x_v): each factor valu
         key = tuple(str(t) for t in vals)
         if key not in listed: missing.append(key)
     report(not missing and kept == len(listed), f'running through the divisors of {N} gives {len(sols)} integer solutions, {kept} meeting the constraints, and they are exactly the ones on the card' if not missing and kept == len(listed) else f'mismatch: {len(missing)} missing, {kept} found vs {len(listed)} listed')
+    if fails == f0: proved.add('exact')
 
 def check_family(c):  # infinitely many solutions from an explicit family
     m = c.get('method')
+    f0, s0 = fails, skips
     if 'coordinates' in c:
+        if len(c['coordinates']) != len(X) or int(c['step']) == 0 or expv: report(False, 'a family needs one coordinate per variable and a nonzero step'); return
         sv = sp.Symbol('s'); t = int(c['t0']) + int(c['step']) * sv
         U = [sp.expand(sum(int(a) * t**k for k, a in enumerate(u))) for u in c['coordinates']]
         sub = dict(zip(X, U)); zero = all(sp.expand(e.subs(sub, simultaneous=True)) == 0 for e in eqs)
         report(zero, f'({", ".join(map(str, U))}) satisfies every equation identically in s')
         if not zero: return
+        if dens: report(all(sp.expand(d.subs(sub, simultaneous=True)) != 0 for d in dens), 'no excluded denominator vanishes identically on the family, so each is nonzero for all large s')
         report(any(sp.degree(u, sv) > 0 for u in U), 'some coordinate is nonconstant, so the family is infinite')
         lc = lambda u: sp.Poly(u, sv).LC() if u != 0 else 0
         if 'positive' in cons or 'nonneg' in cons: report(all(lc(u) > 0 or (u.is_number and u >= (1 if 'positive' in cons else 0)) for u in U), 'each coordinate has positive leading coefficient (or is a constant meeting the sign constraint), so the sign constraints hold for all large s')
@@ -529,6 +710,7 @@ def check_family(c):  # infinitely many solutions from an explicit family
                 ok = all(any((a.subs(sv, r) % p, b.subs(sv, r) % p) != (0, 0) for r in [r0]) for p in sp.primefactors(R) for r0 in range(p))
                 if ok: report(True, f'the coordinates {a} and {b} have resultant {R}, and for each of its prime factors p they are never both divisible by p, so every member is primitive'); done = True; break
             if not done: report(False, 'no pair of coordinates certifies primitivity')
+        if fails == f0 and skips == s0: proved.add('infinite')
         return
     if m in ('pell', 'divide'):
         D, u = int(c['quadratic']['D']), [int(x) for x in c['unit']] if c.get('unit') else None
@@ -544,7 +726,9 @@ def check_family(c):  # infinitely many solutions from an explicit family
         p, q = sp.symbols('p0:3'), sp.symbols('q0:3')
         mul = (p[0]*q[0] + mm*(p[1]*q[2] + p[2]*q[1]), p[0]*q[1] + p[1]*q[0] + mm*p[2]*q[2], p[0]*q[2] + p[1]*q[1] + p[2]*q[0])
         report(sp.expand(Nf(*mul) - Nf(*p) * Nf(*q)) == 0, 'the norm is multiplicative (checked as a polynomial identity)')
-        report(ok_point([sp.Integer(int(x)) for x in c['seed']]) is None, f'the seed {tuple(c["seed"])} is a solution')
+        report(len(c['seed']) == len(X) and ok_point([sp.Integer(int(x)) for x in c['seed']]) is None, f'the seed {tuple(c["seed"])} is a solution')
+        if cons or dens or len(X) != 3: report(None, 'that infinitely many of the solutions seed * unit^n meet the constraints is rechecked only by the Analyzer')
+        elif fails == f0 and skips == s0: proved.add('infinite')
         return
     if m == 'quadric':
         if len(eqs) != 1: report(None, 'not a single equation'); return
@@ -556,7 +740,12 @@ def check_family(c):  # infinitely many solutions from an explicit family
 
 def check_order_bound(c):  # bounding by size: rerun the whole case tree with SymPy
     if dom != 'Z' or len(eqs) != 1: report(None, 'not a single integer equation'); return
-    f = eqs[0]; order = [loc[v] for v in c['order']]; lo = int(c['lower']); n = len(order)
+    f0 = fails; f = eqs[0]; lo = int(c['lower']); n = len(X)
+    # "every variable >= lower" has to follow from the constraints, and the order has to name every variable once
+    floor = 1 if 'positive' in cons else 0 if 'nonneg' in cons else None
+    if floor is None or lo > floor: report(False, f'the lower bound {lo} does not follow from the constraints ({", ".join(sorted(cons)) or "none"})'); return
+    if sorted(c['order']) != sorted(names) or any(v not in names for b in c.get('blocks', []) for v in b) or len({v for b in c.get('blocks', []) for v in b}) != sum(len(b) for b in c.get('blocks', [])): report(False, 'the order must name every variable once, and the blocks must be disjoint sets of variables'); return
+    order = [loc[v] for v in c['order']]
     block = {}
     for i, b in enumerate(c.get('blocks', [])):
         for v in b: block[loc[v]] = i
@@ -601,7 +790,7 @@ def check_order_bound(c):  # bounding by size: rerun the whole case tree with Sy
             w = dict(val); w[v] = x; rec(pos + 1, w)
     rec(0, {})
     if not ok: report(False, 'a step of the bounding argument does not go through'); return
-    listed = listed_set(); found, missing = 0, []
+    listed = listed_set(); found, missing, allf = 0, [], []
     for w in sols:
         for perm in itertools.permutations(range(n)):
             vals = [None] * n
@@ -611,21 +800,121 @@ def check_order_bound(c):  # bounding by size: rerun the whole case tree with Sy
             if not ok2: continue
             vv = [sp.Integer(vals[perm[i]]) for i in range(n)]
             if ok_point(vv): continue
-            key = tuple(str(t) for t in vv)
+            key = tuple(str(t) for t in vv); allf.append(key)
             if key in listed: found += 1
             else: missing.append(key)
-    missing = sorted(set(missing))
-    report(not missing, f'{cases} cases rechecked with SymPy; every solution they give (with the block symmetries) is on the card' if not missing else f'missing from the card: {missing[:5]}')
+    missing = sorted(set(missing)); allf = set(allf)
+    exact = not missing and allf == listed
+    report(exact, f'{cases} cases rechecked with SymPy; the solutions they give (with the block symmetries) are exactly the card\'s {len(listed)}' if exact else f'missing from the card: {missing[:5]}' if missing else f'the card lists {len(listed)} solutions, the cases give {len(allf)}')
+    if fails == f0: proved.add('exact')
 
-print(f"Problem ({dom}{', ' + ', '.join(sorted(cons)) if cons else ''}): " + '; '.join(prob['equations']))
+HANDLERS = {'congruence': check_congruence, 'quadratic-certificate': check_quadratic, 'reciprocity-certificate': check_reciprocity,
+            'classification': check_classification, 'search': check_search, 'congruent-number': check_congruent,
+            'bounded-region': check_bounded_region, 'two-isogeny-descent': check_descent, 'order-bound': check_order_bound, 'product-split': check_product_split,
+            'padic-descent': check_padic, 'proof-rule': check_proof_rule, 'runge': check_runge, 'family': check_family, 'form-split': check_form_split}
+print(f"Problem ({dom}{', ' + ', '.join(sorted(cons)) if cons else ''}): " + '; '.join(str(e) + ' = 0' for e in eqs) + (f"   [nonzero: {', '.join(map(str, dens))}]" if dens else '') + (f"   [exponents >= 0: {', '.join(expn)}]" if expn else ''))
+def check_input():
+    """The equations above are what every check uses. The card also records the lines as typed; where those use the
+    same variable names and plain polynomial syntax, they are compared: clearing denominators in the typed line must
+    give the card's equation (up to a constant and the excluded factors), with the same excluded factors."""
+    lines = [str(t) for t in prob.get('input') or []]
+    if not lines: return
+    print('As typed in the Analyzer: ' + '; '.join(lines))
+    sup = {'\u2070': '0', '\u00b9': '1', '\u00b2': '2', '\u00b3': '3', '\u2074': '4', '\u2075': '5', '\u2076': '6', '\u2077': '7', '\u2078': '8', '\u2079': '9'}
+    by_len = sorted(names, key=len, reverse=True)
+    def typed(side):  # split products written without a sign (11x, xy, 2(x+1)) into the card's variables
+        side = re.sub('[' + ''.join(sup) + ']+', lambda m: '^' + ''.join(sup[ch] for ch in m.group(0)), side.replace('\u2212', '-').replace('\u00b7', '*'))
+        out, i, prev = [], 0, False
+        while i < len(side):
+            ch = side[i]
+            if ch.isspace(): i += 1; continue
+            if ch.isdigit():
+                j = i
+                while j < len(side) and side[j].isdigit(): j += 1
+                tok, operand = side[i:j], True
+            elif ch.isalpha() or ch == '_':
+                tok = next((nm for nm in by_len if side.startswith(nm, i)), None)
+                if tok is None: raise ValueError('other variable names')
+                j, operand = i + len(tok), True
+            elif side.startswith('**', i): tok, j, operand = '**', i + 2, False
+            elif ch in '+-*/^()': tok, j, operand = ch, i + 1, False
+            else: raise ValueError(f'the character {ch!r}')
+            if prev and (operand or tok == '('): out.append('*')
+            out.append(tok); prev = operand or tok == ')'; i = j
+        return sp.sympify(safe(' '.join(out), names), locals=loc)
+    def prime_factors(polys):
+        fs = set()
+        for q in polys:
+            for f, _ in sp.factor_list(sp.expand(q))[1]: fs.add(sp.Poly(f, *X).primitive()[1].as_expr() if sp.Poly(f, *X).LC() > 0 else -sp.Poly(f, *X).primitive()[1].as_expr())
+        return fs
+    try:
+        if expn or len(lines) != len(eqs): raise ValueError('exponent variables, or a different number of equations')
+        fr = []
+        for ln in lines:
+            if ln.count('=') != 1: raise ValueError('a line without exactly one "="')
+            l, r = ln.split('='); fr.append(sp.fraction(sp.together(typed(l) - typed(r))))
+    except (ValueError, sp.SympifyError, SyntaxError, TypeError, ZeroDivisionError) as e:
+        print(f'  (the typed lines were not compared with the equations above: {e}; compare them yourself)'); return
+    holes = prime_factors(dens); left = list(eqs); ok = prime_factors([d for _, d in fr]) == holes
+    for num, _ in fr:
+        hit = None
+        for e in left:
+            ratio = sp.cancel(sp.expand(num) / e) if e != 0 else sp.Integer(0)
+            if ratio != 0 and prime_factors(sp.fraction(ratio)) <= holes: hit = e; break
+        if hit is None: ok = False; break
+        left.remove(hit)
+    global input_differs
+    input_differs = not ok
+    report(True if ok else None, 'clearing denominators in the typed lines gives exactly these equations and excluded factors' if ok else 'the typed lines do not reduce to these equations and excluded factors by clearing denominators alone; the checks below are about the equations above, so compare them with the problem you mean')
+input_differs = False
+check_input()
 v = card['verdict']
 print(f"Verdict: {v['text']}  [{v.get('basis_meaning') or v.get('basis')}]")
+print(f"- the listed solutions ({len(card['solutions'])}):")
+try: check_solutions()
+except (ValueError, TypeError, ZeroDivisionError) as e: report(False, f'a listed solution could not be read: {e}')
+cited = []
 for c in card['claims']:
+    if not isinstance(c, dict) or not all(k in c for k in ('kind', 'basis', 'statement')): report(False, 'a claim without kind, basis and statement'); continue
+    if c['kind'] == 'solutions': continue  # done above, for every card
     print(f"- {c['kind']} ({c['basis']}): {c['statement']}")
-    fn = {'solutions': check_solutions, 'congruence': check_congruence, 'quadratic-certificate': check_quadratic, 'reciprocity-certificate': check_reciprocity,
-          'classification': check_classification, 'search': check_search, 'congruent-number': check_congruent,
-          'bounded-region': check_bounded_region, 'two-isogeny-descent': check_descent, 'order-bound': check_order_bound, 'product-split': check_product_split, 'padic-descent': check_padic, 'proof-rule': check_proof_rule, 'runge': check_runge, 'family': check_family, 'form-split': check_form_split}.get(c['kind'])
-    if fn: fn(c)
+    fn = HANDLERS.get(c['kind'])
+    before = len(proved)
+    if fn:
+        try: fn(c)
+        except (KeyError, IndexError, ValueError, TypeError, ZeroDivisionError, AttributeError, sp.SympifyError, sp.PolynomialError) as e: report(False, f'the claim could not be read ({type(e).__name__}: {str(e)[:120]})')
     else: report(None, c.get('replayed') or 'not replayable: ' + c['basis'])
-print('FAILED' if fails else 'All replayed checks passed.')
-sys.exit(1 if fails else 0)
+    if c['basis'] != 'verified':
+        if len(proved) > before: proved.clear()  # a claim that is cited, searched or conditional proves nothing by its replay
+        cited.append(f"{c['kind']} ({c['basis']})")
+
+# What the verdict asserts (verdict.status since 1.8; older cards: verdict.kind), and whether the replayed claims give it
+status = v.get('status') or {'none': 'none', 'complete': 'list', 'finite': 'fin', 'infinite': 'inf'}.get(v.get('kind'), 'unk')
+n = len(card['solutions']); why = []
+if v.get('basis') in ('cited', 'conditional'): why.append(f"the verdict is {v.get('basis')}: it rests on " + ('; '.join(map(str, v.get('relies_on') or [])) or 'a source') + ', which this script does not recheck')
+elif status == 'none':
+    if n: report(False, 'the verdict says there are no solutions, and the card lists some')
+    elif 'exact' not in proved: why.append('no replayed claim proves that there are no solutions')
+elif status == 'list':
+    if 'exact' not in proved: why.append("no replayed claim proves that the card's list is complete" + ('; the family that was replayed proves that there are infinitely many solutions, not that it gives all of them' if 'infinite' in proved else ''))
+elif status in ('inf', 'inf0'):
+    if 'infinite' not in proved: why.append('no replayed claim proves that there are infinitely many solutions')
+elif status == 'general': why.append('that the description gives every solution is not rechecked here' + ('; the replay does prove that there are infinitely many' if 'infinite' in proved else ''))
+elif status in ('fin', 'fin0', 'finsome'): why.append('that there are finitely many solutions is not rechecked here')
+if 'exact' in proved and 'infinite' in proved: report(False, 'one claim gives a complete finite list and another infinitely many solutions')
+claims_little = status not in ('none', 'list', 'inf', 'inf0', 'general', 'fin', 'fin0', 'finsome') and v.get('basis') not in ('cited', 'conditional')
+if input_differs: why.append('the lines as typed are not the equations that were checked (see the top)')
+if not claims_little:
+    if skips and not why: why.append(f'the verdict also rests on {skips} step(s) marked NOT REPLAYED above')
+    if cited and not why: why.append('the verdict also rests on ' + ', '.join(cited))
+    short = lambda t: t if len(t) <= 160 else t[:157] + '...'
+    if why and notes: why.append('not rechecked: ' + ' | '.join(short(t) for t in notes[:3]) + (f' | and {len(notes) - 3} more' if len(notes) > 3 else ''))
+print()
+if fails:
+    print(f'RESULT: FAILED. {fails} check(s) failed: the card does not hold together as it stands.'); sys.exit(1)
+if why:
+    print('RESULT: CHECKS PASSED, VERDICT NOT CONFIRMED BY THEM ALONE. Nothing that was rechecked failed, but ' + '; '.join(why) + '.'); sys.exit(2)
+said = {'none': 'there are no solutions', 'list': f"the card's {n} solution(s) are all the solutions", 'inf': 'there are infinitely many solutions', 'inf0': 'there are infinitely many solutions'}.get(status)
+if said: print(f'RESULT: VERDICT RECHECKED IN FULL. Every step it rests on was recomputed here: {said}' + ', for the problem as stated above.')
+else: print(f'RESULT: VERDICT RECHECKED IN FULL. It claims only that the {n} listed solution(s) are solutions, and they are; it does not say there are no others.' if n else 'RESULT: NOTHING TO RECHECK. The verdict claims no proof and lists no solution.')
+sys.exit(0)
