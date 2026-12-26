@@ -38,12 +38,16 @@ core='\n'.join(re.search(r'^const '+c+r' = .*$',ct,re.M).group(0) for c in CT_CO
 core+='\nreturn { evaluate, decodeRecipe, animAt };'
 tpl=open(os.path.join(HERE,'fixed-distances.template.html'),encoding='utf-8').read()
 assert tpl.count('/*CT-CORE*/')==1
-js=json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
 out=os.path.join(HERE,'..','..','fixed-distances.html')        # the applet, at the repository root
 # minimal polynomials and isolating intervals of the closed-form coordinates, for the page's JSON export (build_exact_alg.py)
 alg=json.dumps(json.load(open('exact_alg.json',encoding='utf-8')),ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
 assert tpl.count('__ALG__')==1 and tpl.count('__COLL__')==1 and tpl.count('__MERGE__')==1
 coll=open('collinear.json').read()                             # the paths of family cards to their collinear sets (collinear/paths.py)
 merge=open('merge.json').read()                                # which family cards move through merged states (merge/paths.py)
-open(out,'w',encoding='utf-8').write(tpl.replace('/*CT-CORE*/',core.replace('</','<\\/')).replace('__ALG__',alg).replace('__COLL__',coll).replace('__MERGE__',merge).replace('__DATA__',js))
+import about as annotations; ab=annotations.build(data)                 # the entries' annotations (about.py)
+about=json.dumps(ab,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
+for k in ab:                                                    # the page shows about.py, not these older strings
+    data['cells'][k].pop('note',None); data['cats'][k].pop('note',None); data['cats'][k].pop('sources',None)
+js=json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
+open(out,'w',encoding='utf-8').write(tpl.replace('/*CT-CORE*/',core.replace('</','<\\/')).replace('__ALG__',alg).replace('__COLL__',coll).replace('__MERGE__',merge).replace('__ABOUT__',about).replace('__DATA__',js))
 print('bytes',os.path.getsize(out))
