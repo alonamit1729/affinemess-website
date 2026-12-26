@@ -1,10 +1,15 @@
-# d = 7 lower bounds (cells n = 6 … 13)
+# d = 7 lower bounds (cells n = 6 … 13; n = 6, 11, 12 and 13 are now exact)
 
 The cell n = 13 is exact since December 2026: [the classification](https://github.com/alonamit1729/planar-distance-sets/tree/main/seven-distances/thirteen)
 proves that the 330 sets found here are all of them. The cell n = 12 is exact too: [its classification](https://github.com/alonamit1729/planar-distance-sets/tree/main/seven-distances/twelve)
 gives 957 sets, the 954 found here and three with three-fold symmetry over Q(√6) and Q(√33) that lie in none of the point sets searched. `add12.py`
 adds those three to the list and to `summary.json` (run it after `export.py`). The cell n = 11 is exact as well: [its classification](https://github.com/alonamit1729/planar-distance-sets/tree/main/seven-distances/eleven)
 gives 2094 sets, the 2085 found here and those three minus a point, in nine ways (`add11.py`). `apply.py` (`exact11`, `exact12`, `exact13`) writes the three cells' status, note and source.
+
+The cell n = 6 is exact too: [its classification](https://github.com/alonamit1729/planar-distance-sets/tree/main/seven-distances/six-points) solved all 579,529
+patterns and gives 1,653,788 rigid sets and 9,093 family patterns. Every set listed here is among them. `fix6.py` (run after `export.py`) marks three families
+of the list as curves (the numerical test below had measured them as two-dimensional) and rewrites the list's header; `apply.py` (`exact6`) writes the cell,
+corrects the shown cards and adds a card for every family through a collinear set.
 
 The lower bounds in column d = 7 of the Fixed Distances table, for n = 6 … 13, count the configurations in the
 lists `../data/catalogs/d7/n<n>.txt.gz` (format in each file's header). How they were found and checked:

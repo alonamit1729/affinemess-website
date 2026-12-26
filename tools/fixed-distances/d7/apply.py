@@ -1,4 +1,4 @@
-"""Put the d = 7 cells n = 6..13 (lower bounds; n = 11, 12 and 13 are exact) into the table data: counts, notes and catalogs, from
+"""Put the d = 7 cells n = 6..13 (lower bounds; n = 6, 11, 12 and 13 are exact) into the table data: counts, notes and catalogs, from
 d7/summary.json and the full lists data/catalogs/d7/n<n>.txt.gz written by export.py.
 Used by build_data2.py (apply(cells, cats) at the end), or standalone on data/applet_data.json:
     python3 d7/apply.py [n ...]     (from tools/fixed-distances; run build_html.py after it: it slims the big cells again)"""
@@ -186,6 +186,47 @@ def exact11(c,cat):
     cat.update(complete=True,title='The 2,094 eleven-point seven-distance sets',
         note=f'All configurations shown are rigid. They are also in [one text file]({URL.format(n=11)}) with exact coordinates (gzipped, format described at its top).',
         sources=[f'A. Amit and Claude (Anthropic), [Eleven points, seven distances]({PROOF11}): proof, programs and the list of the 2,094 sets (December 2026)'])
+PROOF6='https://github.com/alonamit1729/planar-distance-sets/tree/main/seven-distances/six-points'
+RELEASE6='https://github.com/alonamit1729/planar-distance-sets/releases/tag/g7-six-points-v1'
+FAMS6='https://github.com/alonamit1729/planar-distance-sets/blob/main/seven-distances/six-points/families6_7.txt.gz'
+COLLINEAR6=['001231034522460','001122340433526','001121032304546','001123231324560','001122340435536','001234135212460',
+            '001123241423560','001231034552460']   # families through a collinear set that are in the list n6.txt.gz but were not shown
+def exact6(c,cat):
+    """(6,7) is classified (planar-distance-sets, seven-distances/six-points): 1,653,788 rigid sets, 9,093 family patterns.
+    Corrects the dimension of the shown families that carry only curves, and adds cards for every family through a collinear set."""
+    sys.path.insert(0,HERE); from fix6 import pattern, ONLY_CURVES
+    for it in cat['items']:
+        if it['dim']==2 and pattern([tuple(map(float,p)) for p in it['coords']]) in ONLY_CURVES: it['dim']=1
+    shown={pattern([tuple(map(float,p)) for p in it['coords']]) for it in cat['items'] if it['dim']>0}
+    for l in gzip.open(os.path.join(TOP,'data','catalogs','d7','n6.txt.gz'),'rt'):
+        if not l.startswith('F'): continue
+        rec=parse(l); k=pattern(rec[2])
+        if k in COLLINEAR6 and k not in shown: cat['items'].append(mkitem(rec)); shown.add(k)
+    assert all(k in shown for k in COLLINEAR6)
+    a,b=0.8,2.9; P=[(math.cos(t),math.sin(t)) for t in (0,a,2*a,b,b+a,b+2*a)]
+    assert pattern(P)=='001234235612040'
+    it=mkitem(('F2','circle',P,None)); it['label']='two congruent isosceles triangles on one circle, one a rotation of the other'
+    it['frame']='unit circle, centre at the origin'; cat['items'].append(it)
+    R,F1,F2=1653788,8933,160
+    c.update(dims={'0':{'lo':R,'hi':R},'1':{'lo':F1,'hi':F1},'2':{'lo':F2,'hi':F2}},status='exact',marks=['‡'],finite=None)
+    c['note']=(f'Exactly {R:,} rigid six-point seven-distance sets, up to similarity, and {F1+F2:,} patterns of equal distances that carry '
+        f'continuous families: {F1:,} with one-parameter families only and {F2} with two-parameter families (for example two congruent isosceles '
+        'triangles on one circle, one a rotation of the other). No other pattern has a real configuration. No collinear set is rigid: '
+        'placed on a large circle at the same arc lengths, a collinear set keeps its pattern, so it lies on a family. '
+        f'Proof (computer-assisted, [Amit–Claude, method, programs and data]({PROOF6})): a pattern splits the 15 pairs of points into seven classes, '
+        'and all 579,529 patterns up to relabelling the points were solved exactly as equations in the squared distances (the points lie in a plane: '
+        'every 3 × 3 minor of the Gram matrix vanishes), keeping the solutions with seven distinct non-zero values and a positive semidefinite Gram matrix. '
+        'The positive-dimensional solution sets were split into components and each was tested for real configurations; the singular points of every '
+        'curve and surface were checked, and none is an isolated real configuration, so no rigid set hides on a family. '
+        'A second computation, adding one point in exact arithmetic to the five-point sets with at most four distances, agrees set for set where the two overlap.')
+    nr=sum(1 for it in cat['items'] if it['dim']==0); nf=len(cat['items'])-nr
+    alg=cat['note'][cat['note'].index(' The 1,252'):]
+    cat.update(complete=False,title='6 points, 7 distances: a selection',
+        note=(f'Shown: {nr:,} of the {R:,} rigid sets and {nf} of the {F1+F2:,} family patterns, with every family through a collinear set. '
+              f'The complete lists are in the research repository: [all {R:,} rigid sets]({RELEASE6}) (rigid6_7.txt.gz, 78 MB: pattern and squared distances), '
+              f'and [one configuration for each of the {F1+F2:,} family patterns]({FAMS6}). [The {98615:,} rigid sets and {5488:,} families found before the '
+              f'classification]({URL.format(n=6)}) have coordinates, exact where the set is exact (gzipped text, format described at its top).')+alg,
+        sources=[f'A. Amit and Claude (Anthropic), [Six points, seven distances]({PROOF6}): method, programs and the complete lists (December 2026)'])
 def apply(cells,cats,ns=NS):
     summ=json.load(open(os.path.join(HERE,'summary.json')))
     for n in ns:
@@ -208,7 +249,7 @@ def apply(cells,cats,ns=NS):
         nf=sum(s['fam'].values())
         cat['note']=(f'Shown: {sum(1 for it in items if it["dim"]==0):,} of the {s["rigid"]:,} rigid sets'+(f' and {sum(1 for it in items if it["dim"]>0):,} of the {nf:,} families' if nf else '')+
                      f'; all of them, with exact coordinates where the set is exact, are in [the complete list]({URL.format(n=n)}) (gzipped text, format described at its top).')
-    if 6 in ns: algebraic(cats['6,7'])
+    if 6 in ns: algebraic(cats['6,7']); exact6(cells['6,7'],cats['6,7'])
     if 11 in ns: exact11(cells['11,7'],cats['11,7'])
     if 12 in ns: exact12(cells['12,7'],cats['12,7'])
     if 13 in ns: exact13(cells['13,7'],cats['13,7'])
