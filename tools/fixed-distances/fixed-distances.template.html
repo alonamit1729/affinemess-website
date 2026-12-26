@@ -230,6 +230,8 @@ input[type=range] { accent-color:var(--accent); }
 .fd-card .rat{ font-family:var(--mono); font-size:11px; color:var(--ink-soft); overflow-wrap:anywhere; }
 .fd-card .rat span{ font-weight:500; }
 .fd-card .strat{ font-size:11.5px; line-height:1.35; color:var(--ink-soft); white-space:pre-line; }
+.fd-card .strat[hidden]{ display:none; }
+.fd-btns{ display:flex; flex-wrap:wrap; gap:6px; }
 .fd-card .fam{ font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent-deep); }
 .fd-card .coll{ font-size:12px; line-height:1.35; color:var(--ink-soft); }
 .fd-card .coll b{ font-weight:500; color:var(--accent-deep); }
@@ -1142,7 +1144,8 @@ const MEET = __MEET__;
     function cardHTML(it,i){
           const r=it.ratios.map((v,k)=>`<span style="color:${COL[k%COL.length]}">${v}</span>`).join(' : ');
           const fx=it.kind==='family'&&it.dim>=1;
-          return `<div class="fd-card${fx?' flex dim-'+Math.min(it.dim,4):''}" data-card="${i}"><button class="fd-link" type="button" data-n="${it.n}" data-d="${it.d}" data-num="${i+1}" title="Open this card as a construction in the Construction Tool (also copies the link)" aria-label="Open this card in the Construction Tool in a new tab">${LINKSVG}</button>${svg(it).replace('<svg ','<svg class="pending" ')}<div class="lab"><span class="num">${i+1}</span>${esc(it.label)}</div>${fx?`<div class="fam"><span>${it.dim}-parameter family</span><span class="play">${HOVER?'hover to flex':'tap to flex, again to restart'}</span></div>`:''}${collHTML(it,i)}${mergeHTML(it,i)}<div class="rat">${r}</div><div class="lv" hidden></div>${meetsHTML(it,i)}${it.strat?`<div class="strat">${esc(it.strat)}</div>`:''}${it.alg?algLine(it.alg):''}<button class="am-btn" data-i="${i}" aria-expanded="false">Coordinates</button><pre class="fd-coords" hidden data-i="${i}" title="click to copy as JSON">${coordsHTML(it)}</pre>${it.alg?`<div class="fd-alg" hidden data-i="${i}"></div>`:''}</div>`;
+          const arcs=/^(\d+ arcs?) of this family:\n([^]*)$/.exec(it.strat||'');      // a long list: behind a button
+          return `<div class="fd-card${fx?' flex dim-'+Math.min(it.dim,4):''}" data-card="${i}"><button class="fd-link" type="button" data-n="${it.n}" data-d="${it.d}" data-num="${i+1}" title="Open this card as a construction in the Construction Tool (also copies the link)" aria-label="Open this card in the Construction Tool in a new tab">${LINKSVG}</button>${svg(it).replace('<svg ','<svg class="pending" ')}<div class="lab"><span class="num">${i+1}</span>${esc(it.label)}</div>${fx?`<div class="fam"><span>${it.dim}-parameter family</span><span class="play">${HOVER?'hover to flex':'tap to flex, again to restart'}</span></div>`:''}${collHTML(it,i)}${mergeHTML(it,i)}<div class="rat">${r}</div><div class="lv" hidden></div>${meetsHTML(it,i)}${it.strat&&!arcs?`<div class="strat">${esc(it.strat)}</div>`:''}${it.alg?algLine(it.alg):''}<div class="fd-btns"><button class="am-btn" data-i="${i}" aria-expanded="false">Coordinates</button>${arcs?`<button class="am-btn" type="button" data-arcs="${esc(arcs[1])}" aria-expanded="false" title="The arcs that make up this family, from one special set or merged state to the next">${esc(arcs[1])}</button>`:''}</div>${arcs?`<div class="strat arcs" hidden>${esc(arcs[2])}</div>`:''}<pre class="fd-coords" hidden data-i="${i}" title="click to copy as JSON">${coordsHTML(it)}</pre>${it.alg?`<div class="fd-alg" hidden data-i="${i}"></div>`:''}</div>`;
     }
     function wireCards(){
     catEl.querySelectorAll('.fd-card.flex').forEach(card=>{
@@ -1151,10 +1154,12 @@ const MEET = __MEET__;
       const fl=makeFlexer(it,svgEl); card._flexer=fl;
       // the old flexer only for cards whose construction could not be loaded (cards with one move by themselves)
       if(HOVER){ card.addEventListener('pointerenter',()=>{ if(!card._model) fl.start(); }); card.addEventListener('pointerleave',()=>{ if(!card._model) fl.stop(); }); }
-      card.addEventListener('click',e=>{ if(e.target.closest('a,button:not(.play),pre,.fd-meets,.fd-alg')) return;
+      card.addEventListener('click',e=>{ if(e.target.closest('a,button:not(.play),pre,.fd-meets,.fd-alg,.arcs')) return;
         if(card.classList.contains('stops')){ if(getSelection().isCollapsed) freeze(card); return; }
         if(HOVER||card._model) return; fl.start(); });
     });
+    catEl.querySelectorAll('button[data-arcs]').forEach(b=>{ if(b._w) return; b._w=1; b.addEventListener('click',()=>{
+      const el=b.closest('.fd-card').querySelector('.arcs'); el.hidden=!el.hidden; b.setAttribute('aria-expanded',!el.hidden); b.textContent=el.hidden?b.dataset.arcs:'Hide '+b.dataset.arcs.replace(/^\d+ /,''); }); });
     catEl.querySelectorAll('button[data-i]').forEach(b=>{ if(b._w) return; b._w=1; b.addEventListener('click',()=>{
       const pre=catEl.querySelector(`pre[data-i="${b.dataset.i}"]`); const show=pre.hidden; pre.hidden=!show; b.setAttribute('aria-expanded',show?'true':'false'); b.textContent=show?'Hide coordinates':'Coordinates';
       const al=catEl.querySelector(`.fd-alg[data-i="${b.dataset.i}"]`); if(al){ al.hidden=!show; if(show&&!al._f){ al._f=1; al.innerHTML=algHTML(cat.items[+b.dataset.i].alg); typeset(al); } }
