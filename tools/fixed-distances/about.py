@@ -27,6 +27,10 @@ def code(t,rel,d,repo=CODE,base='tools/fixed-distances/'):
     """link to a file or folder on GitHub; for this repository the build stops if it is not there"""
     p=os.path.join(ROOT,base,rel); assert repo!=CODE or os.path.exists(p),('no such program',rel)
     return link(t,(repo+('tree' if (os.path.isdir(p) if repo==CODE else '.' not in rel) else 'blob')+'/main/'+base+rel).rstrip('/'),d)
+def colab(item,rel):
+    """adds an "Open in Colab" badge to the item of a program that has a notebook; rel is the notebook, in this folder"""
+    assert os.path.exists(os.path.join(HERE,rel)),('no such notebook',rel)
+    return {**item,'nb':'https://colab.research.google.com/github/alonamit1729/affinemess-website/blob/main/tools/fixed-distances/'+rel}
 def pds(t,rel,d): return code(t,rel,d,PDS,'')
 ALLCODE=code('All the programs of the table','','The folder on GitHub. Its README says how they fit together.')
 P={
@@ -69,7 +73,7 @@ A['3,2']=cell(['**The family** is the isosceles triangles. The parameter is the 
 A['3,3']=cell(['**The family** is the scalene triangles.'])
 
 def small(n,d,*items):
-    return [code('Program that solves the patterns','certify_nd.py',f'certify_nd.py, run with {n} and {d}. It lists the patterns and solves each one with msolve and Singular.'),
+    return [colab(code('Program that solves the patterns','certify_nd.py',f'certify_nd.py, run with {n} and {d}. It lists the patterns and solves each one with msolve and Singular.'),'certify_nd.ipynb'),
             code('Its results',f'data/cert{n}{d}.json','One record for each pattern (JSON).'),*items,ALLCODE]
 def four(d): return [group('Method',methods(3)),group('Code',*small(4,d))]
 

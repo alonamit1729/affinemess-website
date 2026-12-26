@@ -210,6 +210,8 @@ input[type=range] { accent-color:var(--accent); }
 .fd-group p{ margin-top:4px; }
 .fd-group p + p{ margin-top:9px; }
 .fd-group p span{ display:block; font-size:13px; line-height:1.45; }
+.fd-about a.fd-colab{ display:inline-block; margin-left:8px; padding:2px 6px; border:1px solid var(--line); border-radius:3px; font-family:var(--mono); font-size:10px; line-height:1.4; letter-spacing:.06em; white-space:nowrap; text-decoration:none; vertical-align:1px; }
+.fd-about a.fd-colab:hover, .fd-about a.fd-colab:focus-visible{ color:var(--accent); border-color:var(--accent); background:var(--paper-hover); outline:none; }
 @container (min-width:640px){ .fd-acols{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px 32px; } .fd-acols > .fd-data{ grid-column:1/-1; } .fd-data .fd-groups{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:0 32px; } .fd-data .fd-group{ margin-top:6px; } }
 @container (min-width:960px){ .fd-acols{ grid-template-columns:1.05fr 1.15fr .9fr; } .fd-acols > .fd-data{ grid-column:auto; } .fd-data .fd-groups{ display:block; } .fd-data .fd-group + .fd-group{ margin-top:12px; } }
 @container (min-width:1400px){ .fd-acols{ column-gap:52px; } }
@@ -1153,7 +1155,7 @@ const MEET = __MEET__;
       +`${L.facts?`<div class="fd-facts">${L.facts.map(x=>`<p>${rich(x)}</p>`).join('')}</div>`:''}`
       +`${moreHTML(L)}</section>`
       +(P?`<section class="fd-proof"><h3>${esc(P.heading)}</h3><p>${rich(P.lead)}</p><ol class="fd-steps">${P.steps.map(x=>`<li><div>${rich(x)}</div></li>`).join('')}</ol>${moreHTML(P)}</section>`:'')
-      +(a.data?`<section class="fd-data"><h3>${esc(a.dataHeading||'Data and code')}</h3><div class="fd-groups">${a.data.map(g=>`<div class="fd-group"><h4>${esc(g.group)}</h4>${g.items.map(i=>`<p><a href="${esc(i.u)}" target="_blank" rel="noopener">${esc(i.t)}</a><span>${rich(i.d)}</span></p>`).join('')}</div>`).join('')}</div></section>`:'')
+      +(a.data?`<section class="fd-data"><h3>${esc(a.dataHeading||'Data and code')}</h3><div class="fd-groups">${a.data.map(g=>`<div class="fd-group"><h4>${esc(g.group)}</h4>${g.items.map(i=>`<p><a href="${esc(i.u)}" target="_blank" rel="noopener">${esc(i.t)}</a>${i.nb?` <a class="fd-colab" href="${esc(i.nb)}" target="_blank" rel="noopener" title="Run this program in your browser, in a Google Colab notebook">Open in Colab</a>`:''}<span>${rich(i.d)}</span></p>`).join('')}</div>`).join('')}</div></section>`:'')
       +`</div></div>`;
   }
   let openRequest=0;

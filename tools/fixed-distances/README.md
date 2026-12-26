@@ -9,7 +9,7 @@ Source of `../../fixed-distances.html` (Planar sets with a fixed number of dista
 Everything is reproducible from this folder; the page is `fixed-distances.template.html` with
 `data/applet_data.json` injected by `build_html.py`. Since 2026-11-07 `applet_data.json` is slim (the big cells' items are only in `data/catalogs/`); scripts that need every item use `datautil.load()`.
 
-**The text at the top of each entry** (the list, the proof, data and code), the table's tooltips and the note in the JSON export come from `about.py`; edit it there and run `build_html.py`. Counts are filled in from the data, and the build stops if a breakdown does not add up or an entry has no text. The `note` and `sources` strings that `build_data*.py`, `d7/apply.py` and `d8/apply.py` leave in `applet_data.json` are no longer shown for these entries.
+**The text at the top of each entry** (the list, the proof, data and code), the table's tooltips and the note in the JSON export come from `about.py`; edit it there and run `build_html.py`. Counts are filled in from the data, and the build stops if a breakdown does not add up or an entry has no text. A program that has a Colab notebook in this folder gets an "Open in Colab" badge next to its link: wrap its item in `colab(…, 'name.ipynb')`. The `note` and `sources` strings that `build_data*.py`, `d7/apply.py` and `d8/apply.py` leave in `applet_data.json` are no longer shown for these entries.
 
 ## Rebuild
     cd tools/fixed-distances
