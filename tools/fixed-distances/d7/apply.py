@@ -191,12 +191,24 @@ RELEASE6='https://github.com/alonamit1729/planar-distance-sets/releases/tag/g7-s
 FAMS6='https://github.com/alonamit1729/planar-distance-sets/blob/main/seven-distances/six-points/families6_7.txt.gz'
 COLLINEAR6=['001231034522460','001122340433526','001121032304546','001123231324560','001122340435536','001234135212460',
             '001123241423560','001231034552460']   # families through a collinear set that are in the list n6.txt.gz but were not shown
+DIM2_6={   # shown cards found as one-parameter symmetric families that lie on a two-parameter family: a generic point of it
+ '000121200345563':[[0,0],[1.2998300732,0],[-0.6135852485,1.1458932594],[0.3817362323,1.2425118382],[1.9134153217,-1.1458932594],[0.9180938408,-1.2425118382]],
+ '001231032425526':[[0,0],[1,0],[-0.9852411448,-0.1711720961],[1.9852411448,-0.1711720961],[-0.2795935946,-1.3117376713],[1.2795935946,-1.3117376713]],
+ '001234256365004':[[0,0],[2.173374826,0],[1.3095978408,1.734506163],[0.6131217872,2.4520861982],[2.5307267528,1.4291740171],[0.952245914,0.305332146]],
+ '001121345435066':[[0,0],[1.820033771,0],[-0.04398575014,1.81950218],[1.053646416,2.382222951],[2.356063108,1.110911152],[1.415272641,1.449899791]]}
+def _found_among(label):
+    m=re.match(r'(\d+-fold rotational symmetry|mirror symmetry): (.*?)(, with .*)?$',label)
+    return (f'two-parameter family through sets with {m.group(1)} ('+re.sub(r' \(.*?\)','',m.group(2))+'); shown at a generic point' if m else label)
 def exact6(c,cat):
     """(6,7) is classified (planar-distance-sets, seven-distances/six-points): 1,653,788 rigid sets, 9,093 family patterns.
     Corrects the dimension of the shown families that carry only curves, and adds cards for every family through a collinear set."""
     sys.path.insert(0,HERE); from fix6 import pattern, ONLY_CURVES
-    for it in cat['items']:
-        if it['dim']==2 and pattern([tuple(map(float,p)) for p in it['coords']]) in ONLY_CURVES: it['dim']=1
+    for i,it in enumerate(cat['items']):
+        k=pattern([tuple(map(float,p)) for p in it['coords']]) if it['dim'] else None
+        if it['dim']==2 and k in ONLY_CURVES: it['dim']=1
+        if it['dim']==1 and k in DIM2_6:
+            new=mkitem(('F2','fam',[tuple(p) for p in DIM2_6[k]],None)); assert pattern([tuple(p) for p in DIM2_6[k]])==k
+            new.update(label=_found_among(it['label']),frame='shortest distance 1, first point at the origin, second on the positive x-axis'); cat['items'][i]=new
     shown={pattern([tuple(map(float,p)) for p in it['coords']]) for it in cat['items'] if it['dim']>0}
     for l in gzip.open(os.path.join(TOP,'data','catalogs','d7','n6.txt.gz'),'rt'):
         if not l.startswith('F'): continue
