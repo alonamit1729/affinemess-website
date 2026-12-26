@@ -38,7 +38,8 @@ WALK=link('Walkthrough of the check',SITE+'g7count/reproducing.html','The comman
 
 COMPLETE='The list is complete. Sets are counted up to similarity.'
 BOUND='The list is not known to be complete. These are lower bounds, and sets are counted up to similarity.'
-FAMILY='**A family** is a set that can move while the same pairs of points stay at equal distance. It is counted once for each pattern of equal distances, and its card shows one set of the family.'
+def family(both=''): return '**A family** is a set that can move while the same pairs of points stay at equal distance. A family is counted once for each pattern of equal distances. Its card shows the set moving, and the distances and coordinates printed there are for its starting position.'+both
+FAMILY=family()
 RIGID=lambda n,d: f'**No set moves in a family:** every {n}-point set with {d} distances is rigid.'
 def cell(facts=(),parts=None,lead=COMPLETE,more=None,proof=None,data=None,**kw):
     L={'lead':lead}
@@ -100,14 +101,14 @@ A['5,4']=cell([FAMILY,'**5 equally spaced points on a line are not rigid.** They
 HID='**Look for rigid sets hidden on families.** The dimension count cannot see a real solution that is isolated among the real ones. '
 def nodim(d): return f'**No rigid sets, by dimension.** 5 points have 6 degrees of freedom up to similarity, and {d} distances among 10 pairs impose {10-d} equations. So every family of solutions has dimension at least {d-4}.'
 def bound(txt): return ('What the cards say about fewer distances',f'Each card lists the kinds of sets with fewer distances that its family approaches. They come from adding one more equality between distances to the equations. {txt}')
-A['5,5']=cell([FAMILY+' 3 patterns have a family of each dimension and count in both rows.'],
+A['5,5']=cell([family(' 3 patterns have a family of each dimension and count in both rows.')],
  more=[('How the families fit together',ENDS+'With their ends they form a graph with 5,269 arcs between rigid sets; 1,901 more arcs end where points merge, and 105 go to infinity. The rigid sets are 468 with 4 distances, 34 with 3 and 1 with 2. Another 24 ends lie inside 1-parameter families with 4 distances. The graph is connected, with first Betti number 4,743, and every rigid set with fewer distances is the limit of some family. Each card lists the arcs through it.'),
   bound('Here this was done by exact decomposition into components, and the kind of each was read off a certified real point.')],
  proof=five(5,443,407,[nodim(5),HID+'For 384 patterns the Jacobian of the equations has full rank everywhere, so there is none. For the other 59, every real point where the rank drops was checked, and none is isolated.'],
   [('The patterns that needed another method','For 20 patterns the splitting into components did not finish. Instead, the solutions were shown to have dimension exactly 1, and a real solution was certified on a random slice. The Jacobian has full rank there, by interval arithmetic, so it lies on a real 1-parameter family. For 4 of these patterns (380, 381, 426 and 427) there were 20 candidates for hidden rigid sets. At each, a smooth surface contains the curve, and the Hessian of a further equation on that surface is indefinite. By the Morse lemma two real branches cross there, so the point is not isolated.')]),
  data=[group('Method and programs',methods(3))])
 SLICE='For some families this was done exactly. Where the computation did not finish, random slices through the boundary were used. Every kind listed there is certified, but one may be missing.'
-A['5,6']=cell([FAMILY+' 1 pattern has a family of each dimension and counts in both rows.'],more=[bound(SLICE)],
+A['5,6']=cell([family(' 1 pattern has a family of each dimension and counts in both rows.')],more=[bound(SLICE)],
  proof=five(6,249,244,[nodim(6),HID+'For 216 patterns the Jacobian of the equations has full rank everywhere, so there is none. For the other 33, every real point where the rank drops was checked, and none is isolated.'],
   [('The pattern that needed another method','For 1 pattern the splitting into components did not finish. Instead, the solutions were shown to have dimension exactly 2, and a real solution was certified on a random slice. The Jacobian has full rank there, by interval arithmetic, so it lies on a real 2-parameter family.')]),
  data=[group('Method and programs',methods(3))])
