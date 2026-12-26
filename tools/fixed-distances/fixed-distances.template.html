@@ -194,6 +194,9 @@ input[type=range] { accent-color:var(--accent); }
 .fd-card .rat span{ font-weight:500; }
 .fd-card .strat{ font-size:11.5px; line-height:1.35; color:var(--ink-soft); white-space:pre-line; }
 .fd-card .fam{ font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent-deep); }
+.fd-card .coll{ font-size:12px; line-height:1.35; color:var(--ink-soft); }
+.fd-card .coll b{ font-weight:500; color:var(--accent-deep); }
+.fd-card.online .coll{ color:var(--accent-deep); }
 .fd-card .am-btn{ align-self:flex-start; padding:5px 8px; font-size:9.5px; }
 .fd-alg{ font-size:11.5px; line-height:1.5; color:var(--ink-soft); overflow-wrap:anywhere; }
 .fd-alg[hidden]{ display:none; }
@@ -275,9 +278,9 @@ input[type=range] { accent-color:var(--accent); }
       <p>Each line of a cell is one dimension of the solution set. <code>0d: 34</code> means 34 rigid configurations; <code>1d: 27</code> means 27 one-parameter families; <code>2d: [3, 20]</code> means between 3 and 20 two-parameter families; <code>≥ 3</code> means no upper bound is known. A <em>family</em> is a realizable pattern of which pairs of points are at equal distance (an edge colouring of K<sub>n</sub> up to symmetry), and its dimension is that of its solution set modulo similarity, measured in the full configuration space. Solid cells are known exactly; dashed cells carry bounds from constructed examples, each verified numerically to be isolated or to lie on a family of the stated dimension; a dimension that is not listed simply has no known example (and is excluded where a cell is marked finite). A question mark means that the cell is possible but not classified yet. Blank cells are impossible.</p>
       <p>Marks on the solid cells say where the proof of completeness comes from. <em>†</em>: a published classification that we re-verified independently by exact computation (where the paper lists sets rather than a count — Shinohara’s six-point sets, Lan–Wei’s seven-point and Shinohara’s eight-point lists — the number shown is ours). <em>‡</em>: our exact computation only; we found nothing published, so these cells are the novel ones. The three-point row is unmarked. “Exact computation” means: every candidate distance pattern was solved symbolically, so unrealizable patterns are proved unrealizable, rigid configurations are isolated as real algebraic numbers, and each positive-dimensional component was decomposed and tested for real points. Dashed cells carry numerical bounds only.</p>
       <h3>The cards</h3>
-      <p>Each card is drawn from a construction of its set, exactly as the <a href="https://affinemess.com/#applets/construction-tool" target="_top">Construction Tool</a> shows it: segments coloured by length (shortest first), and the line under the ratios says which tools build it: a piece of a <em>lattice</em>, <em>straightedge &amp; compass</em>, a <em>regular polygon</em> that straightedge and compass cannot draw, or the <em>equalizer</em> (sliders pinned by equalities). A family is built with free points: a ring is free in the plane, a diamond slides on a line or circle, and the card moves along its family. The link button in a card’s corner opens it in the Construction Tool, where you can play the construction step by step, drag the free points, or edit it.</p>
+      <p>Each card is drawn from a construction of its set, exactly as the <a href="https://affinemess.com/#applets/construction-tool" target="_top">Construction Tool</a> shows it: segments coloured by length (shortest first), and the line under the ratios says which tools build it: a piece of a <em>lattice</em>, <em>straightedge &amp; compass</em>, a <em>regular polygon</em> that straightedge and compass cannot draw, or the <em>equalizer</em> (sliders pinned by equalities). A family is built with free points: a ring is free in the plane, a diamond slides on a line or circle, and the card moves along its family. If the family contains a set whose points all lie on a line, the card says so, and its motion first runs to the line, stops there for a second and comes back; in a few families the line lies in another branch, which the drawing’s own motion does not reach, and the card fades to it. No such set is rigid in the plane: bent into a circular arc, a collinear set keeps its pattern of equal distances. The link button in a card’s corner opens it in the Construction Tool, where you can play the construction step by step, drag the free points, or edit it.</p>
       <h3>Filters</h3>
-      <p>The bar above each catalog narrows its cards down. Click a chip once to show only those cards, again to hide them, a third time to let them be. Within a row the chips you pick are alternatives (5-gon or 7-gon); the rows combine (rigid, and built with the equalizer, and symmetric under a mirror). The numbers on the chips count the cards that the other rows let through; where the page shows only a selection of the known sets, a line above the chips says so. <b>Shape</b>: rigid, or a family with one, two or three free parameters. <b>Built with</b>: the simplest tools the construction search found. <b>Polygon</b>: the regular polygon the construction starts from. <b>Uses</b>: a start from lattice points; helper points (crossings that are not points of the set). <b>Needs</b>: what the set itself requires, from the Galois analysis of its distances (a set built with straightedge and compass needs nothing more); so “built with the equalizer” and “needs: not solvable” together are the sets for which the equalizer is unavoidable. <b>Symmetry</b>: none, a single mirror, or the rotation group C<sub>n</sub> or dihedral group D<sub>n</sub> of the set. Fewest steps first sorts by the length of the construction. The address keeps the filter, so a filtered view can be shared.</p>
+      <p>The bar above each catalog narrows its cards down. Click a chip once to show only those cards, again to hide them, a third time to let them be. Within a row the chips you pick are alternatives (5-gon or 7-gon); the rows combine (rigid, and built with the equalizer, and symmetric under a mirror). The numbers on the chips count the cards that the other rows let through; where the page shows only a selection of the known sets, a line above the chips says so. <b>Shape</b>: rigid, or a family with one, two or three free parameters. <b>Built with</b>: the simplest tools the construction search found. <b>Polygon</b>: the regular polygon the construction starts from. <b>Uses</b>: a start from lattice points; helper points (crossings that are not points of the set). <b>Includes</b>: families that contain a collinear set (shown in the cells that have one). <b>Needs</b>: what the set itself requires, from the Galois analysis of its distances (a set built with straightedge and compass needs nothing more); so “built with the equalizer” and “needs: not solvable” together are the sets for which the equalizer is unavoidable. <b>Symmetry</b>: none, a single mirror, or the rotation group C<sub>n</sub> or dihedral group D<sub>n</sub> of the set. Fewest steps first sorts by the length of the construction. The address keeps the filter, so a filtered view can be shared.</p>
       <h3>Why the dimensions</h3>
       <p>Modulo similarity, <em>n</em> points have 2<em>n</em> − 4 degrees of freedom and C(<em>n</em>,2) distances. Asking for exactly <em>d</em> values imposes C(<em>n</em>,2) − <em>d</em> coincidences, so one expects a solution set of dimension 2<em>n</em> − 4 − C(<em>n</em>,2) + <em>d</em>. No component can be smaller than that, but symmetric configurations give bigger ones, which is why some cells mix rigid configurations with families (three and four points are the only cases where that never happens).</p>
       <h3>What is known</h3>
@@ -330,6 +333,9 @@ const CT = (function(){ /*CT-CORE*/ })();
 const DATA = __DATA__;
 /* minimal polynomials and isolating intervals of the closed-form coordinates (data/exact_alg.json, from build_exact_alg.py) */
 const ALG = __ALG__;
+// family cards that contain a collinear set: positions on the line (x), a path of drawings leading to it (p), whether it
+// is one of several (m), whether it lies in another branch of the family (f); data/collinear.json, by collinear/paths.py
+const COLL = __COLL__;
 (function(){
   const cells=DATA.cells, cats=DATA.cats, meta=DATA.meta;
   const SUP=['⁰','¹','²','³','⁴','⁵','⁶','⁷','⁸','⁹'];
@@ -567,7 +573,7 @@ const ALG = __ALG__;
   const LEVEL=['','lattice','straightedge & compass','regular polygon','equalizer'];
   const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
   function diamond(p,r){ return `M${p[0]} ${p[1]-r}L${p[0]+r} ${p[1]}L${p[0]} ${p[1]+r}L${p[0]-r} ${p[1]}Z`; }
-  function recipeModel(it,item){
+  function recipeModel(it,item,num){
     const [kind,dim,level,eqs,unk,li,rec,v,anim]=item;
     let nodes; try{ nodes=CT.decodeRecipe(rec); }catch(e){ return null; }
     const U=nodes.filter(q=>q.t==='free'||q.t==='glide'), x0=U.flatMap(q=>q.t==='free'?[q.x,q.y]:[q.u]);
@@ -576,23 +582,46 @@ const ALG = __ALG__;
     const P0=pts(x0); if(!P0||P0.length!==it.n) return null;
     const moving=kind!=='rigid'&&anim&&!REDUCED;
     // the frame: fit the set, over its whole loop for a moving family, into the card (within ±0.5)
-    const all=[P0]; if(moving) for(let i=1;i<24;i++){ const P=pts(CT.animAt(anim,x0,2*Math.PI*i/24)); if(P) all.push(P); }
+    const co=moving&&COLL[it.n+','+it.d]&&COLL[it.n+','+it.d][num]||null, line=co?co.p.map(f=>P0.map((_,i)=>({x:f[2*i],y:f[2*i+1]}))):null;
+    const all=line?[P0,...line]:[P0]; if(moving) for(let i=1;i<24;i++){ const P=pts(CT.animAt(anim,x0,2*Math.PI*i/24)); if(P) all.push(P); }
     let x1=Infinity,x2=-Infinity,y1=Infinity,y2=-Infinity;
     for(const P of all) for(const q of P){ x1=Math.min(x1,q.x); x2=Math.max(x2,q.x); y1=Math.min(y1,q.y); y2=Math.max(y2,q.y); }
     const sc=1/Math.max(x2-x1,y2-y1,1e-9), cx=(x1+x2)/2, cy=(y1+y2)/2;   // the set within ±0.5, like the catalog's own drawings
     const map=P=>P.map(q=>[+((q.x-cx)*sc).toFixed(5),+((q.y-cy)*sc).toFixed(5)]);
     const mk=new Map(); if(kind!=='rigid') U.forEach(q=>{ const i=rec.m.indexOf(q.id); if(i>=0) mk.set(i,q.t); });
-    return {kind,level,anim,x0,pts,map,mk,moving,draw:map(P0)};
+    return {kind,level,anim,x0,pts,map,mk,moving,line,branch:!!(co&&co.f),draw:map(P0)};
   }
   /* move an existing card drawing to new points (the same geometry as svg()) */
   function moveSvg(el,it,D){
     const n=D.length, cx=D.reduce((t,p)=>t+p[0],0)/n, cy=D.reduce((t,p)=>t+p[1],0)/n, off=n>9?0.07:0.085, r0=n>9?0.02:0.026;
     if(!el._pairs){ el._pairs=[]; for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) el._pairs.push([i,j]); el._lines=[...el.querySelectorAll('line[data-e]')]; el._pts=[...el.querySelectorAll('[data-p]')]; }
+    // on a nearly collinear set the labels stand beside the line (outward from the centre would put them on other points)
+    let a=0,b=0,c=0; for(const p of D){ const x=p[0]-cx, y=p[1]-cy; a+=x*x; b+=x*y; c+=y*y; }
+    const h=Math.hypot(a-c,2*b), flat=Math.sqrt(Math.max(a+c-h,0)/(a+c+h)), side=Math.max(0,1-flat/0.3), th=Math.atan2(2*b,a-c)/2, nx=-Math.sin(th), ny=Math.cos(th);
     for(const L of el._lines){ const [i,j]=el._pairs[+L.dataset.e]; L.setAttribute('x1',D[i][0]); L.setAttribute('y1',D[i][1]); L.setAttribute('x2',D[j][0]); L.setAttribute('y2',D[j][1]); }
     for(const e of el._pts){ const i=+e.dataset.p, p=D[i];
       if(e.tagName==='circle'){ e.setAttribute('cx',p[0]); e.setAttribute('cy',p[1]); }
       else if(e.tagName==='path') e.setAttribute('d',diamond(p,1.9*r0));
-      else { let dx=p[0]-cx, dy=p[1]-cy, L=Math.hypot(dx,dy); if(L<1e-6){dx=0;dy=1;L=1;} e.setAttribute('x',p[0]+off*dx/L); e.setAttribute('y',-(p[1]+off*dy/L)); } }
+      else { let dx=p[0]-cx, dy=p[1]-cy, L=Math.hypot(dx,dy); if(L<1e-6){dx=0;dy=1;L=1;} dx/=L; dy/=L;
+        if(side){ dx=(1-side)*dx+side*nx; dy=(1-side)*dy+side*ny; L=Math.hypot(dx,dy)||1; dx/=L; dy/=L; }
+        e.setAttribute('x',p[0]+off*dx); e.setAttribute('y',-(p[1]+off*dy)); } }
+  }
+  /* A family card with a collinear set: first to the line, one second there, back the same way, then one loop, and again.
+     When the line lies in another branch of the family the card fades to that branch and back. t is in seconds since
+     the card first moved; returns the points, whether they are collinear, and the drawing's opacity. */
+  const GO=3, HOLD=1, LOOP=9, FADE=0.4;
+  function tour(m,t){
+    const L=m.line, B=m.branch?FADE:0, len=2*B+2*GO+HOLD+LOOP, ease=u=>u*u*(3-2*u); t%=len;
+    const loop=s=>m.pts(CT.animAt(m.anim,m.x0,s/LOOP*2*Math.PI));
+    const at=u=>{ const f=ease(u)*(L.length-1), i=Math.min(Math.floor(f),L.length-2), e=f-i; return L[i].map((p,k)=>({x:p.x+(L[i+1][k].x-p.x)*e,y:p.y+(L[i+1][k].y-p.y)*e})); };
+    const s=t-B;                                   // time since the way to the line began
+    if(s<0) return t<B/2 ? {P:loop(0),o:1-2*t/B} : {P:at(0),o:2*t/B-1};
+    if(s<GO) return {P:at(s/GO),o:1};
+    if(s<=GO+HOLD) return {P:L[L.length-1],o:1,on:true};
+    if(s<2*GO+HOLD) return {P:at((2*GO+HOLD-s)/GO),o:1};
+    const r=s-2*GO-HOLD;                            // time since the way back ended
+    if(r<B) return r<B/2 ? {P:at(0),o:1-2*r/B} : {P:loop(0),o:2*r/B-1};
+    return {P:loop(r-B),o:1};
   }
   const LIVE=new Map(); let animRaf=0, lastT=0; const T0=performance.now();
   const io='IntersectionObserver' in window ? new IntersectionObserver(es=>{ for(const e of es){ if(e.isIntersecting&&e.target._model) LIVE.set(e.target,e.target._model); else LIVE.delete(e.target); } if(LIVE.size&&!animRaf) animRaf=requestAnimationFrame(tick); },{rootMargin:'60px'}) : null;
@@ -603,7 +632,15 @@ const ALG = __ALG__;
     const t=(now-T0)/1000/9*2*Math.PI;          // one loop in 9 s, as in the tool
     for(const [card,m] of LIVE){
       if(!card.isConnected){ LIVE.delete(card); continue; }
-      const P=m.pts(CT.animAt(m.anim,m.x0,t)); if(P) moveSvg(card.querySelector('svg[role="img"]'),m.it,m.map(P));
+      const el=card.querySelector('svg[role="img"]');
+      if(m.line){
+        if(m.t0===undefined) m.t0=now;
+        const q=tour(m,(now-m.t0)/1000); if(!q.P) continue;
+        moveSvg(el,m.it,m.map(q.P)); el.style.opacity=q.o;
+        if(!!q.on!==!!m.on){ m.on=q.on; card.classList.toggle('online',!!q.on); }
+        continue;
+      }
+      const P=m.pts(CT.animAt(m.anim,m.x0,t)); if(P) moveSvg(el,m.it,m.map(P));
     }
   }
   async function drawFromRecipes(key,cat){
@@ -615,7 +652,7 @@ const ALG = __ALG__;
     for(const card of cards){
       const i=+card.dataset.card, it=cat.items[i], f=F.get(Math.floor((i+1)/1000)), item=f&&f.items[i+1];
       const old=card.querySelector('svg[role="img"]');   // the drawing (not the link button's icon)
-      const m=item&&typeof CT!=='undefined'?recipeModel(it,item):null;
+      const m=item&&typeof CT!=='undefined'?recipeModel(it,item,i+1):null;
       if(m){
         m.it=it; card._model=m;
         const tmp=document.createElement('div'); tmp.innerHTML=svg({...it,draw:m.draw},m.mk); old.replaceWith(tmp.firstChild);
@@ -637,7 +674,7 @@ const ALG = __ALG__;
         const kind=c[0], level=c[1], m=c.charCodeAt(2)-48, lat=c[3], help=c[4]==='1', v=c[5], rot=c.charCodeAt(6)-48, mir=c[7]==='1', steps=+c.substr(8,2);
         // what the set needs: a lattice or straightedge-and-compass construction settles it; otherwise the Galois verdict
         const need= kind!=='0' ? null : (level==='1'||level==='2') ? 'r' : v==='-' ? 'z' : v==='?' ? 'x' : v;
-        C.push({kind,level,m,lat,help,need,sym:(mir?'D':'C')+rot,steps}); }
+        C.push({kind,level,m,lat,help,need,sym:(mir?'D':'C')+rot,steps,line:!!(COLL[key]&&COLL[key][k+1])}); }
       return C; }).catch(()=>null));
     return indexes.get(key);
   }
@@ -653,6 +690,7 @@ const ALG = __ALG__;
       {id:'m',label:'Polygon',get:c=>c.m?String(c.m):null,vals:[...new Set(C.map(c=>c.m).filter(Boolean))].sort((a,b)=>a-b).map(m=>[String(m),m+'-gon'])},
       {id:'u',label:'Uses',pred:true,vals:[['l','lattice points',c=>c.lat!=='0'],['h','helper points',c=>c.help]],
         title:{l:'Starts from points of the triangular or square lattice',h:'Steps through points that are not points of the set'}},
+      {id:'l',label:'Includes',pred:true,vals:[['c','collinear',c=>c.line]],title:{c:'Families that contain a set whose points all lie on one line'}},
       {id:'v',label:'Needs',get:c=>c.need,vals:Object.keys(NEED).map(k=>[k,NEED[k]]),title:NEED_T},
       {id:'s',label:'Symmetry',get:c=>c.sym,vals:[...new Set(C.map(c=>c.sym))].sort((a,b)=>(+a.slice(1))-(+b.slice(1))||(a[0]<b[0]?-1:1)).map(v=>[v,symLabel(v)]),title:Object.fromEntries([...new Set(C.map(c=>c.sym))].map(v=>[v,symTitle(v)]))},
     ];
@@ -665,7 +703,7 @@ const ALG = __ALG__;
       ? `<p class="fd-fscope">The numbers below count only the ${num(C.length)} cards on this page: ${[known[0]&&part(0,'rigid sets'),known[1]&&part(1,'families')].filter(Boolean).join(' and ')}.</p>` : '';
     const st={}; rows.forEach(r=>{ st[r.id]={}; });
     let sort='n';
-    for(const t of (fstate||'').split('.')){ const m=/^([kbmuvs])(\w+)([+~])$/.exec(t); if(m&&st[m[1]]) st[m[1]][m[2]]=m[3]==='+'?1:-1; else if(t==='Os') sort='s'; }
+    for(const t of (fstate||'').split('.')){ const m=/^([kbmulvs])(\w+)([+~])$/.exec(t); if(m&&st[m[1]]) st[m[1]][m[2]]=m[3]==='+'?1:-1; else if(t==='Os') sort='s'; }
     const test=(r,c,v)=>r.pred?!!r.vals.find(x=>x[0]===v)[2](c):r.get(c)===v;
     function passRow(r,c){
       const S=st[r.id], on=Object.keys(S).filter(v=>S[v]>0), off=Object.keys(S).filter(v=>S[v]<0);
@@ -824,10 +862,14 @@ const ALG = __ALG__;
     const PAGE=600; let shown=0;
     const base=cat.items.map((_,i)=>i); if(base.length>PAGE) base.sort((a,b)=>(cat.items[a].kind==='family'?0:1)-(cat.items[b].kind==='family'?0:1)||a-b);   // long catalogs: families first
     let order=base;      // the cards to page through: base, filtered and sorted by the filter bar
+    function collHTML(it,i){
+      const q=COLL[key]&&COLL[key][i+1]; if(!q) return '';
+      return `<div class="coll"><b>${q.m?'Includes collinear sets':'Includes a collinear set'}</b>: ${q.m?'for example, ':''}points at ${q.x.join(', ')} on a line${q.f?', in another branch of the family':''}.</div>`;
+    }
     function cardHTML(it,i){
           const r=it.ratios.map((v,k)=>`<span style="color:${COL[k%COL.length]}">${v}</span>`).join(' : ');
           const fx=it.kind==='family'&&it.dim>=1;
-          return `<div class="fd-card${fx?' flex dim-'+Math.min(it.dim,4):''}" data-card="${i}"><button class="fd-link" type="button" data-n="${it.n}" data-d="${it.d}" data-num="${i+1}" title="Open this card as a construction in the Construction Tool (also copies the link)" aria-label="Open this card in the Construction Tool in a new tab">${LINKSVG}</button>${svg(it).replace('<svg ','<svg class="pending" ')}<div class="lab"><span class="num">${i+1}</span>${esc(it.label)}</div>${fx?`<div class="fam"><span>${it.dim}-parameter family</span><span class="play">${HOVER?'hover to flex':'tap to flex, again to restart'}</span></div>`:''}<div class="rat">${r}</div><div class="lv" hidden></div>${it.strat?`<div class="strat">${esc(it.strat)}</div>`:''}${it.alg?algLine(it.alg):''}<button class="am-btn" data-i="${i}" aria-expanded="false">Coordinates</button><pre class="fd-coords" hidden data-i="${i}" title="click to copy as JSON">${coordsHTML(it)}</pre>${it.alg?`<div class="fd-alg" hidden data-i="${i}"></div>`:''}</div>`;
+          return `<div class="fd-card${fx?' flex dim-'+Math.min(it.dim,4):''}" data-card="${i}"><button class="fd-link" type="button" data-n="${it.n}" data-d="${it.d}" data-num="${i+1}" title="Open this card as a construction in the Construction Tool (also copies the link)" aria-label="Open this card in the Construction Tool in a new tab">${LINKSVG}</button>${svg(it).replace('<svg ','<svg class="pending" ')}<div class="lab"><span class="num">${i+1}</span>${esc(it.label)}</div>${fx?`<div class="fam"><span>${it.dim}-parameter family</span><span class="play">${HOVER?'hover to flex':'tap to flex, again to restart'}</span></div>`:''}${collHTML(it,i)}<div class="rat">${r}</div><div class="lv" hidden></div>${it.strat?`<div class="strat">${esc(it.strat)}</div>`:''}${it.alg?algLine(it.alg):''}<button class="am-btn" data-i="${i}" aria-expanded="false">Coordinates</button><pre class="fd-coords" hidden data-i="${i}" title="click to copy as JSON">${coordsHTML(it)}</pre>${it.alg?`<div class="fd-alg" hidden data-i="${i}"></div>`:''}</div>`;
     }
     function wireCards(){
     catEl.querySelectorAll('.fd-card.flex').forEach(card=>{
