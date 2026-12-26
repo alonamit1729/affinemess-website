@@ -278,7 +278,7 @@ input[type=range] { accent-color:var(--accent); }
       <p>Each line of a cell is one dimension of the solution set. <code>0d: 34</code> means 34 rigid configurations; <code>1d: 27</code> means 27 one-parameter families; <code>2d: [3, 20]</code> means between 3 and 20 two-parameter families; <code>≥ 3</code> means no upper bound is known. A <em>family</em> is a realizable pattern of which pairs of points are at equal distance (an edge colouring of K<sub>n</sub> up to symmetry), and its dimension is that of its solution set modulo similarity, measured in the full configuration space. Solid cells are known exactly; dashed cells carry bounds from constructed examples, each verified numerically to be isolated or to lie on a family of the stated dimension; a dimension that is not listed simply has no known example (and is excluded where a cell is marked finite). A question mark means that the cell is possible but not classified yet. Blank cells are impossible.</p>
       <p>Marks on the solid cells say where the proof of completeness comes from. <em>†</em>: a published classification that we re-verified independently by exact computation (where the paper lists sets rather than a count — Shinohara’s six-point sets, Lan–Wei’s seven-point and Shinohara’s eight-point lists — the number shown is ours). <em>‡</em>: our exact computation only; we found nothing published, so these cells are the novel ones. The three-point row is unmarked. “Exact computation” means: every candidate distance pattern was solved symbolically, so unrealizable patterns are proved unrealizable, rigid configurations are isolated as real algebraic numbers, and each positive-dimensional component was decomposed and tested for real points. Dashed cells carry numerical bounds only.</p>
       <h3>The cards</h3>
-      <p>Each card is drawn from a construction of its set, exactly as the <a href="https://affinemess.com/#applets/construction-tool" target="_top">Construction Tool</a> shows it: segments coloured by length (shortest first), and the line under the ratios says which tools build it: a piece of a <em>lattice</em>, <em>straightedge &amp; compass</em>, a <em>regular polygon</em> that straightedge and compass cannot draw, or the <em>equalizer</em> (sliders pinned by equalities). A family is built with free points: a ring is free in the plane, a diamond slides on a line or circle, and the card moves along its family. If the family contains a set whose points all lie on a line, the card says so, and its motion first runs to the line, stops there for a second and comes back. On nine cards every way from the drawing to the line passes through states where points merge (<a href="https://github.com/alonamit1729/planar-distance-sets/blob/main/collinear/branches.pdf" target="_blank" rel="noopener">proof</a>). Such a state is not a valid set, since it has fewer points, so the families of valid sets on its two sides are separate; the card pauses there and rings the merged points. No such set is rigid in the plane: bent into a circular arc, a collinear set keeps its pattern of equal distances. The link button in a card’s corner opens it in the Construction Tool, where you can play the construction step by step, drag the free points, or edit it.</p>
+      <p>Each card is drawn from a construction of its set, exactly as the <a href="https://affinemess.com/#applets/construction-tool" target="_top">Construction Tool</a> shows it: segments coloured by length (shortest first), and the line under the ratios says which tools build it: a piece of a <em>lattice</em>, <em>straightedge &amp; compass</em>, a <em>regular polygon</em> that straightedge and compass cannot draw, or the <em>equalizer</em> (sliders pinned by equalities). The cards draw every point alike; the Construction Tool also marks which points of a family are free or slide on a line or circle. If the family contains a set whose points all lie on a line, the card says so, and its motion first runs to the line, stops there for a second and comes back. On nine cards every way from the drawing to the line passes through states where points merge (<a href="https://github.com/alonamit1729/planar-distance-sets/blob/main/collinear/branches.pdf" target="_blank" rel="noopener">proof</a>). Such a state is not a valid set, since it has fewer points, so the families of valid sets on its two sides are separate; the card pauses there and rings the merged points. No such set is rigid in the plane: bent into a circular arc, a collinear set keeps its pattern of equal distances. The link button in a card’s corner opens it in the Construction Tool, where you can play the construction step by step, drag the free points, or edit it.</p>
       <h3>Filters</h3>
       <p>The bar above each catalog narrows its cards down. Click a chip once to show only those cards, again to hide them, a third time to let them be. Within a row the chips you pick are alternatives (5-gon or 7-gon); the rows combine (rigid, and built with the equalizer, and symmetric under a mirror). The numbers on the chips count the cards that the other rows let through; where the page shows only a selection of the known sets, a line above the chips says so. <b>Shape</b>: rigid, or a family with one, two or three free parameters. <b>Built with</b>: the simplest tools the construction search found. <b>Polygon</b>: the regular polygon the construction starts from. <b>Uses</b>: a start from lattice points; helper points (crossings that are not points of the set). <b>Includes</b>: families that contain a collinear set (shown in the cells that have one). <b>Needs</b>: what the set itself requires, from the Galois analysis of its distances (a set built with straightedge and compass needs nothing more); so “built with the equalizer” and “needs: not solvable” together are the sets for which the equalizer is unavoidable. <b>Symmetry</b>: none, a single mirror, or the rotation group C<sub>n</sub> or dihedral group D<sub>n</sub> of the set. Fewest steps first sorts by the length of the construction. The address keeps the filter, so a filtered view can be shared.</p>
       <h3>Why the dimensions</h3>
@@ -403,8 +403,7 @@ const MERGE = __MERGE__;
     });
   }
   const COL=['var(--c0)','var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)','var(--c6)','var(--c7)'];   // as in the Construction Tool
-  // mk: optional Map point index -> 'free' | 'glide', the family's free points (ring) and sliders (diamond), as in the tool
-  function svg(it,mk){
+  function svg(it){
     const P=it.draw, n=P.length; let s=`<svg viewBox="-0.68 -0.68 1.36 1.36" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(it.label)}"><g transform="scale(1,-1)">`;
     const segs=[]; let k=0;                                  // [i, j, class, edge index]
     for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){ segs.push([i,j,it.cls[k],k]); k++; }
@@ -418,10 +417,7 @@ const MERGE = __MERGE__;
       for(const sg of segs) if(sg[2]===shortest) s+=line(sg,'var(--ink)',1.4*w,0.9);
     }
     const r0=n>9?0.02:0.026;
-    P.forEach((p,i)=>{ const m=mk&&mk.get(i);
-      if(m==='glide') s+=`<path data-p="${i}" data-m="g" d="${diamond(p,1.9*r0)}" fill="var(--paper-card)" stroke="var(--c1)" stroke-width="${0.55*r0}"/>`;
-      else if(m==='free') s+=`<circle data-p="${i}" cx="${p[0]}" cy="${p[1]}" r="${1.45*r0}" fill="var(--paper-card)" stroke="var(--c1)" stroke-width="${0.6*r0}"/>`;
-      else s+=`<circle data-p="${i}" cx="${p[0]}" cy="${p[1]}" r="${r0}" fill="var(--ink)"/>`; });
+    P.forEach((p,i)=>{ s+=`<circle data-p="${i}" cx="${p[0]}" cy="${p[1]}" r="${r0}" fill="var(--ink)"/>`; });
     // vertex labels, pushed outward from the centroid (hidden while the configuration flexes)
     const cx=P.reduce((t,p)=>t+p[0],0)/n, cy=P.reduce((t,p)=>t+p[1],0)/n, fs=n>9?0.075:0.095, off=n>9?0.07:0.085;
     s+='<g class="vlabels">';
@@ -565,8 +561,8 @@ const MERGE = __MERGE__;
     return fl;
   }
   /* ---- cards drawn from their constructions (tools/construction-tool/recipes/, the Construction Tool's view of
-     the card): the same frame, colours and points; a family's free points are rings (free) or diamonds (on a line or
-     circle), and the family moves along the loop the tool plays (only cards on screen; not with reduced motion) ---- */
+     the card): the same frame and colours, every point a plain dot (the tool also marks a family's free points); a
+     family moves (only cards on screen; not with reduced motion) ---- */
   const REC='tools/construction-tool/recipes/', recChunks=new Map();
   const mergeChunks=new Map();
   function mergeChunk(key,num){
@@ -581,7 +577,6 @@ const MERGE = __MERGE__;
   }
   const LEVEL=['','lattice','straightedge & compass','regular polygon','equalizer'];
   const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function diamond(p,r){ return `M${p[0]} ${p[1]-r}L${p[0]+r} ${p[1]}L${p[0]} ${p[1]+r}L${p[0]-r} ${p[1]}Z`; }
   function recipeModel(it,item,num){
     const [kind,dim,level,eqs,unk,li,rec,v,anim]=item;
     let nodes; try{ nodes=CT.decodeRecipe(rec); }catch(e){ return null; }
@@ -604,14 +599,13 @@ const MERGE = __MERGE__;
       x1=Math.min(x1,mx-w); x2=Math.max(x2,mx+w); y1=Math.min(y1,my-w); y2=Math.max(y2,my+w); }
     const sc=1/Math.max(x2-x1,y2-y1,1e-9), cx=(x1+x2)/2, cy=(y1+y2)/2;   // the set within ±0.5, like the catalog's own drawings
     const map=P=>P.map(q=>[+((q.x-cx)*sc).toFixed(5),+((q.y-cy)*sc).toFixed(5)]);
-    const mk=new Map(); if(kind!=='rigid') U.forEach(q=>{ const i=rec.m.indexOf(q.id); if(i>=0) mk.set(i,q.t); });
-    const m={kind,level,anim,x0,pts,map,mk,moving,wander,key,num,merges,line,way:line&&wayTo(line,co.g||[],map),draw:map(P0)};
+    const m={kind,level,anim,x0,pts,map,moving,wander,key,num,merges,line,way:line&&wayTo(line,co.g||[],map),draw:map(P0)};
     if(moving&&!merges) m.tour=tourOf(m,null);
     return m;
   }
   /* move an existing card drawing to new points (the same geometry as svg()) */
   function moveSvg(el,it,D){
-    const n=D.length, cx=D.reduce((t,p)=>t+p[0],0)/n, cy=D.reduce((t,p)=>t+p[1],0)/n, off=n>9?0.07:0.085, r0=n>9?0.02:0.026;
+    const n=D.length, cx=D.reduce((t,p)=>t+p[0],0)/n, cy=D.reduce((t,p)=>t+p[1],0)/n, off=n>9?0.07:0.085;
     if(!el._pairs){ el._pairs=[]; for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) el._pairs.push([i,j]); el._lines=[...el.querySelectorAll('line[data-e]')]; el._pts=[...el.querySelectorAll('[data-p]')]; }
     // on a nearly collinear set the labels stand beside the line (outward from the centre would put them on other points)
     let a=0,b=0,c=0; for(const p of D){ const x=p[0]-cx, y=p[1]-cy; a+=x*x; b+=x*y; c+=y*y; }
@@ -619,7 +613,6 @@ const MERGE = __MERGE__;
     for(const L of el._lines){ const [i,j]=el._pairs[+L.dataset.e]; L.setAttribute('x1',D[i][0]); L.setAttribute('y1',D[i][1]); L.setAttribute('x2',D[j][0]); L.setAttribute('y2',D[j][1]); }
     for(const e of el._pts){ const i=+e.dataset.p, p=D[i];
       if(e.tagName==='circle'){ e.setAttribute('cx',p[0]); e.setAttribute('cy',p[1]); }
-      else if(e.tagName==='path') e.setAttribute('d',diamond(p,1.9*r0));
       else { let dx=p[0]-cx, dy=p[1]-cy, L=Math.hypot(dx,dy); if(L<1e-6){dx=0;dy=1;L=1;} dx/=L; dy/=L;
         if(side){ dx=(1-side)*dx+side*nx; dy=(1-side)*dy+side*ny; L=Math.hypot(dx,dy)||1; dx/=L; dy/=L; }
         e.setAttribute('x',p[0]+off*dx); e.setAttribute('y',-(p[1]+off*dy)); } }
@@ -721,7 +714,7 @@ const MERGE = __MERGE__;
       const m=item&&typeof CT!=='undefined'?recipeModel(it,item,i+1):null;
       if(m){
         m.it=it; card._model=m;
-        const tmp=document.createElement('div'); tmp.innerHTML=svg({...it,draw:m.draw},m.mk); old.replaceWith(tmp.firstChild);
+        const tmp=document.createElement('div'); tmp.innerHTML=svg({...it,draw:m.draw}); old.replaceWith(tmp.firstChild);
         const lv=card.querySelector('.lv'); if(lv&&m.level){ lv.hidden=false; lv.className='lv l'+m.level; lv.innerHTML=`built with <b>${LEVEL[m.level]}</b>`; }
         const play=card.querySelector('.fam .play'); if(play) play.textContent=m.moving?'moves along its family':'';
         if(m.moving&&io) io.observe(card);
