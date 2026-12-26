@@ -1,4 +1,4 @@
-"""Motions of the family cards through states where points merge: writes ../data/merge/<n>_<d>/<k>.json (cards 100k to
+"""Motions of the family cards round their curves and through states where points merge: writes ../data/merge/<n>_<d>/<k>.json (cards 100k to
 100k+99) and ../data/merge.json, the number of mergers of each card, which build_html.py puts in the page.
 
 The sets of a family, up to similarity, satisfy "equal distances stay equal": A d^2 = 0, with d^2 the squared distances.
@@ -9,7 +9,8 @@ inside it: the sets for which some ratios of two distances, as many as needed, k
 meets a merger, a linear relation between squared distances that holds for the drawing and for a set with merged points).
 The merged states are located by interpolation along the curve (distance below 1e-6, set to 0). A path is used only if
 between any two mergers there is a set of n different points with exactly d distances. If the curve cannot be followed all
-the way round, the motion goes as far as the middle of the last such stretch and back.
+the way round, the motion goes as far as the middle of the last such stretch and back. A one-parameter family whose curve
+closes up without a merger goes once round it too (its count in merge.json is 0).
 
     python3 merge/paths.py             # every family card, about 5 min on 4 cores; needs node and numpy
     python3 merge/paths.py 5,4 6,7     # only these cells
@@ -109,7 +110,7 @@ def curve(f,P0):
     for h in (0.02,0.013,0.031):
         for s in (1,-1):
             p,st=trace(f,P0,s,h); G=mergers(f,p); ok=good(f,p,G,st=='closed')
-            if st=='closed' and all(ok): return (p,G,0) if G else None
+            if st=='closed' and all(ok): return p,G,0
             m=0                                                             # the valid stretches from the drawing on
             while m<len(ok) and ok[m]: m+=1
             if st=='closed' or m<2: continue
@@ -181,7 +182,7 @@ def frames(f,P0,p,G,back):
     return K,g[:-1],len(bad)
 def job(kv):
     k,v=kv; f=Fam(v['n'],v['cls']); P0=np.array(v['P']); P=f.fix(P0); out=curve(f,P) if v['dim']==1 else slices(f,P,v['dim'])
-    if not out: return k,None,'no motion through a merger'
+    if not out: return k,None,'no motion'
     p,G,back=out; L=length(p); K,g,bad=frames(f,P0,p,G,back)
     c=middle(P0); w=0.55*width(P0,f.I,f.J); hw=max(w,max(np.abs(q-c).max() for q in K)*1.001)
     s=''.join(enc(x) for q in K for x in ((q-c)/hw).ravel()); c=[round(float(x),5) for x in c]+[round(float(hw),5)]
@@ -209,4 +210,4 @@ if __name__=='__main__':
         for q,x in ch.items(): os.makedirs(d,exist_ok=True); json.dump(x,open(os.path.join(d,f'{q}.json'),'w'),separators=(',',':')); old.discard(f'{q}.json')
         for o in old: os.remove(os.path.join(d,o))
     M=dict(sorted(M.items(),key=lambda x:list(map(int,x[0].split(','))))); json.dump(M,open(F,'w'),separators=(',',':'))
-    print(len(R),'families,',sum(e is not None for e in R.values()),'with a motion through a merger')
+    print(len(R),'families,',sum(e is not None for e in R.values()),'with a motion')

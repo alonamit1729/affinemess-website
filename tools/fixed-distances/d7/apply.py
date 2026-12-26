@@ -270,7 +270,7 @@ def apply(cells,cats,ns=NS):
         nf=sum(s['fam'].values())
         cat['note']=(f'Shown: {sum(1 for it in items if it["dim"]==0):,} of the {s["rigid"]:,} rigid sets'+(f' and {sum(1 for it in items if it["dim"]>0):,} of the {nf:,} families' if nf else '')+
                      f'; all of them, with exact coordinates where the set is exact, are in [the complete list]({URL.format(n=n)}) (gzipped text, format described at its top).')
-    if 6 in ns: algebraic(cats['6,7']); exact6(cells['6,7'],cats['6,7'])
+    if 6 in ns: algebraic(cats['6,7']); exact6(cells['6,7'],cats['6,7']); import redraw; redraw.apply(cats,['6,7'])
     if 11 in ns: exact11(cells['11,7'],cats['11,7'])
     if 12 in ns: exact12(cells['12,7'],cats['12,7'])
     if 13 in ns: exact13(cells['13,7'],cats['13,7'])
