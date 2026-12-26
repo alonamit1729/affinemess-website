@@ -1000,7 +1000,7 @@ const MEET = {"f":{"3,2":[1],"4,3":[1,1,1,1,1,1,1,1,1],"5,4":[469,1,1,1,1,1,1,1,
   }
   function sayMotion(card){
     const m=card._model, off=!!m.frozen||m.held!==undefined, b=card.querySelector('button.play'); card.classList.toggle('frozen',off); if(!b) return;
-    b.textContent=(off?'stopped':'moving')+' · '+(HOVER?'click':'tap')+(off?' to go on':' to stop');
+    b.textContent=(HOVER?'click':'tap')+(off?' to go on':' to stop');
   }
   /* stop the motion at set k of the card; at once, or by running on to it */
   function hold(card,k,atOnce){
@@ -1221,7 +1221,7 @@ const MEET = {"f":{"3,2":[1],"4,3":[1,1,1,1,1,1,1,1,1],"5,4":[469,1,1,1,1,1,1,1,
     const card=b.closest('.fd-card'); let t=card.querySelector('.fd-linkok'); if(t) t.remove();
     t=document.createElement('span'); t.className='fd-linkok'; t.textContent=ok?'Opened; link copied':'Opened in a new tab'; card.appendChild(t); setTimeout(()=>t.remove(),1500);
   });
-  let pendingCard=0, pendingFilter='', keeping=0;
+  let pendingCard=0, pendingFilter='', keeping=()=>{};
   /* a card named in the address (#n<n>d<d>c<num>) is scrolled to and outlined until the reader clicks or types. It is
      re-applied after the filter bar rebuilds the list (the cell's index loads a moment after the first render and
      replaces every card, which used to wipe the outline before anyone saw it). */
@@ -1312,16 +1312,23 @@ const MEET = {"f":{"3,2":[1],"4,3":[1,1,1,1,1,1,1,1,1],"5,4":[469,1,1,1,1,1,1,1,
       else { const sel=window.getSelection(); const rg=document.createRange(); rg.selectNodeContents(pre); sel.removeAllRanges(); sel.addRange(rg); }
     }); });
     }
-    /* cards above still grow while their pictures load: hold the card in place for a moment, until the reader does something */
+    /* scroll a card to the middle and hold it there. The cards above it still grow while the page loads (their constructions
+       and pictures arrive later) and would push it off the screen; a ResizeObserver runs before the browser paints, so the
+       reader sees no jump. Ends when the reader does something, or when the highlight goes */
     function keepInView(el){
-      clearInterval(keeping); let box=catEl; while(box.parentElement&&!/auto|scroll/.test(getComputedStyle(box).overflowY)) box=box.parentElement;
-      const top=Math.max(0,box.getBoundingClientRect().top), end=performance.now()+3000, on=['wheel','touchstart','pointerdown','keydown'];
-      const stop=()=>{ clearInterval(timer); on.forEach(e=>removeEventListener(e,stop,true)); };
-      const timer=keeping=setInterval(()=>{ if(!el.isConnected||performance.now()>end) return stop();
-        const r=el.getBoundingClientRect(), room=innerHeight-top; if(!r.height) return;
-        if(r.height>room){ if(Math.abs(r.top-top)>40) el.scrollIntoView({block:'start'}); }
-        else if(r.top<top||r.bottom>innerHeight) el.scrollIntoView({block:'center'}); },120);
-      on.forEach(e=>addEventListener(e,stop,{capture:true,passive:true}));
+      keeping(); let box=catEl; while(box.parentElement&&!/auto|scroll/.test(getComputedStyle(box).overflowY)) box=box.parentElement;
+      const page=!box.parentElement; if(page) box=document.scrollingElement;
+      const at=()=>el.getBoundingClientRect().top-(page?0:box.getBoundingClientRect().top), room=()=>box.clientHeight;
+      let top;
+      const settle=()=>{
+        if(!el.isConnected) return stop();
+        const h=el.offsetHeight; if(!h) return;
+        if(top===undefined||top<0||top+h>room()) top=Math.max(0,(room()-h)/2);
+        const off=at()-top; if(Math.abs(off)>=1) box.scrollTop+=off;
+      };
+      const ro=new ResizeObserver(settle), on=['wheel','touchstart','pointerdown','keydown'];
+      const stop=keeping=()=>{ keeping=()=>{}; ro.disconnect(); on.forEach(e=>removeEventListener(e,stop,true)); };
+      [box,el,...catEl.children].forEach(x=>ro.observe(x)); on.forEach(e=>addEventListener(e,stop,{capture:true,passive:true}));
     }
     function markCard(){
       if(hlIdx<0) return; const pos=order.indexOf(hlIdx); if(pos<0) return;
@@ -1330,7 +1337,7 @@ const MEET = {"f":{"3,2":[1],"4,3":[1,1,1,1,1,1,1,1,1],"5,4":[469,1,1,1,1,1,1,1,
       catEl.querySelectorAll('.fd-card.hl').forEach(x=>{ if(x!==el) x.classList.remove('hl'); });
       el.classList.add('hl'); el.scrollIntoView({block:'center'}); keepInView(el);
       if(hlOn) return; hlOn=true;
-      const off=()=>{ hlIdx=-1; hlOn=false; catEl.querySelectorAll('.fd-card.hl').forEach(x=>x.classList.remove('hl')); removeEventListener('pointerdown',off,true); removeEventListener('keydown',off,true); };
+      const off=()=>{ keeping(); hlIdx=-1; hlOn=false; catEl.querySelectorAll('.fd-card.hl').forEach(x=>x.classList.remove('hl')); removeEventListener('pointerdown',off,true); removeEventListener('keydown',off,true); };
       setTimeout(()=>{ if(hlOn){ addEventListener('pointerdown',off,true); addEventListener('keydown',off,true); } },900);
       setTimeout(()=>{ if(hlOn) off(); },20000);
     }
