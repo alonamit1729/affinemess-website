@@ -98,15 +98,17 @@ def mergers(f,path):
 def valid(f,path,a,b):
     """is there a set of n points with exactly d distances between samples a and b?"""
     S=np.sort(np.sqrt(np.array([f.d2(q)[f.rep] for q in path[a:b+1]])),1); return np.min(np.diff(S,axis=1,prepend=0),1).max()>2e-3
-def good(f,p,G):
-    c=[0]+[i for i,_ in G]+[len(p)-1]; return [valid(f,p,a,b) for a,b in zip(c,c[1:])]
+def good(f,p,G,closed):
+    c=[0]+[i for i,_ in G]+[len(p)-1]; ok=[valid(f,p,a,b) for a,b in zip(c,c[1:])]
+    if closed: ok[0]=ok[-1]=ok[0] or ok[-1]                                 # one stretch, on both sides of the drawing
+    return ok
 def length(p): return float(sum(np.linalg.norm(a-b) for a,b in zip(p,p[1:])))
 def curve(f,P0):
     """one-parameter family: (path, mergers, there and back?)"""
     part=None
     for h in (0.02,0.013,0.031):
         for s in (1,-1):
-            p,st=trace(f,P0,s,h); G=mergers(f,p); ok=good(f,p,G)
+            p,st=trace(f,P0,s,h); G=mergers(f,p); ok=good(f,p,G,st=='closed')
             if st=='closed' and all(ok): return (p,G,0) if G else None
             m=0                                                             # the valid stretches from the drawing on
             while m<len(ok) and ok[m]: m+=1
@@ -120,7 +122,7 @@ def slices(f,P0,dim):
     rg=random.Random(1); D=f.d2(P0); got=[]; t=time.time(); k=len(f.rep); R=[f.rep.index(r) for r in f.rep]
     def attempt(rows,limit):
         f.A=np.vstack([f.A0,rows]) if len(rows) else f.A0; p,st=trace(f,P0,1,Lmax=12,tmax=3); G=mergers(f,p) if st=='closed' else []
-        if G and all(good(f,p,G)): got.append((abs(length(p)-5)+max(0,len(G)-4),len(got),p,G,0))
+        if G and all(good(f,p,G,True)): got.append((abs(length(p)-5)+max(0,len(G)-4),len(got),p,G,0))
         return len(got)>=limit
     pairs=list(itertools.combinations(R,2)); ch=list(itertools.combinations(pairs,dim-1)) if dim<4 else [tuple(rg.sample(pairs,dim-1)) for _ in range(40)]; rg.shuffle(ch)
     for c in ch[:30]:
