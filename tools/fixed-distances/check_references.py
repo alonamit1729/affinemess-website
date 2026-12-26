@@ -122,6 +122,7 @@ def html_text(path):
 def texts(data):
     for key,c in data['cells'].items():
         yield f'cell {key}', c.get('note') or ''
+    import about; yield from about.texts(about.build(data))
     for key,cat in data['cats'].items():
         yield f'entry {key}', cat.get('note') or ''
         for s in cat['sources']:
