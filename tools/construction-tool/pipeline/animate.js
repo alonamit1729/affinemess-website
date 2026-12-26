@@ -5,7 +5,8 @@
    The unknowns are the recipe's free points (x, y) and sliders (u), in node order.
    - No equalities: every unknown swings on its own, x_j(t) = x_j + a_j sin(w_j t + p_j).    anim = {a, w, p}
    - With equalities: `dim` unknowns swing like that, the others follow by Newton's method; the loop is stored as
-     K keyframes of all unknowns (linear in between is close enough at this density).            anim = {k: [[..], ..]}
+     keyframes of all unknowns, linear in between: K of them, or up to K*SUB if equal distances would otherwise
+     differ by more than DRIFT of the largest distance between two keyframes.                    anim = {k: [[..], ..]}
    Along the whole loop the set must stay a set of n points with exactly d distances, the same pairs equal as at the
    start (the choice between two crossings can flip on the way and give another pattern), no distance shrinking below
    a third of the shortest one; the amplitude is halved until it does (no animation if even a tiny swing fails). */
@@ -13,7 +14,7 @@ const fs = require('fs'), path = require('path');
 const core = require('./core.js');
 const { evaluate, distClasses, decodeRecipe } = core;
 
-const K = 40, SUB = 6;
+const K = 40, SUB = 6, DRIFT = 0.01;
 const W = [1, 2, 1, 3, 2, 1, 3, 2];
 const P = [0, 1.3, 2.1, 0.7, 3.4, 4.2, 5.0, 2.8];
 
@@ -50,6 +51,17 @@ function samePattern(P, Q) {
   const a = D(P), b = D(Q);
   for (let i = 0; i < a.length; i++) for (let j = 0; j < i; j++) if (Math.abs(a[i] - a[j]) < 1e-6 * a[i] && Math.abs(b[i] - b[j]) > 1e-6 * b[i]) return false;
   return true;
+}
+/* how far equal distances of P come apart (relative to the largest one) while the keyframes are played */
+function drift(nodes, rec, U, P, frames) {
+  const D = S => { const r = []; for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) r.push(Math.hypot(S[i].x - S[j].x, S[i].y - S[j].y)); return r; };
+  const a = D(P), N = frames.length; let worst = 0;
+  for (let i = 0; i < N; i++) for (const e of [0.25, 0.5, 0.75]) {
+    const g = frames[(i + 1) % N], S = pointsAt(nodes, rec, U, frames[i].map((v, j) => v + e * (g[j] - v))); if (!S) return Infinity;
+    const b = D(S), m = Math.max(...b);
+    for (let p = 0; p < a.length; p++) for (let q = 0; q < p; q++) if (Math.abs(a[p] - a[q]) < 1e-6 * a[p]) worst = Math.max(worst, Math.abs(b[p] - b[q]) / m);
+  }
+  return worst;
 }
 function eqs(rec, V) {
   const out = [];
@@ -127,13 +139,13 @@ function animate(res, job, d) {
     for (let i = 0; i <= K * SUB && good; i++) {
       const t = 2 * Math.PI * i / (K * SUB), x = at(t, prev);
       if (!x || !ok(x)) { good = false; break; }
-      if (i % SUB === 0 && i < K * SUB) frames.push(x.map(v => +v.toFixed(7)));
+      if (i < K * SUB) frames.push(x.map(v => +v.toFixed(7)));
       prev = x;
     }
     if (!good) continue;
     if (hasEq && Math.max(...prev.map((v, j) => Math.abs(v - x0[j]))) > 1e-6) continue;   // the loop must close
     if (!hasEq) return { a, w: a.map((_, j) => W[j % 8]), p: a.map((_, j) => P[j % 8]) };
-    return { k: frames };
+    for (const s of [SUB, 3, 2, 1]) { const k = frames.filter((_, i) => i % s === 0); if (drift(nodes, rec, U, P0, k) <= DRIFT) return { k }; }
   }
   return null;
 }
