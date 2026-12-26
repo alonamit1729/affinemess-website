@@ -1,15 +1,22 @@
-"""Exact classification of n-point d-distance sets (generalisation of certify5d.py; usage: python3 certify_nd.py n d).
+"""Run it in the browser, nothing to install:
+https://colab.research.google.com/github/alonamit1729/affinemess-website/blob/main/tools/fixed-distances/certify_nd.ipynb
+To run it locally: pip install sympy passagemath-msolve passagemath-singular, put msolve and Singular on the PATH
+(pip puts them in site-packages/sage_wheels/bin), then e.g. python3 certify_nd.py 4 2. Writes cert42.json.
+
+Exact classification of n-point d-distance sets (generalisation of certify5d.py; usage: python3 certify_nd.py n d).
 Per colouring type: Singular minAssGTZ of the squared-distance equations (scale fixed by s0 = 1);
 each minimal prime: dimension, degeneracy test (does an inequation polynomial vanish on it), and for
 non-degenerate primes a real-point test by random hyperplane slices (dim hyperplanes -> zero-dim -> msolve
 real roots with the inequations). Zero-dimensional primes: real roots directly.  Usage: python3 certify5d.py d"""
-import itertools, subprocess, json, re, sys, math, time, random
-from os import getpid
+import itertools, subprocess, json, re, sys, math, time, random, shutil
+from os import getpid, makedirs
 PID=str(getpid())
 from fractions import Fraction
 import sympy as sp
-MS='/usr/local/lib/python3.13/dist-packages/sage_wheels/bin/msolve'
-SG='/usr/local/lib/python3.13/dist-packages/sage_wheels/bin/Singular'
+WHEELS='/usr/local/lib/python3.13/dist-packages/sage_wheels/bin'
+def tool(name): return shutil.which(name,path=WHEELS) or shutil.which(name) or sys.exit(f'{name} not found: put it on the PATH')
+MS=tool('msolve'); SG=tool('Singular')
+makedirs('tmp',exist_ok=True)
 n=int(sys.argv[1]); d=int(sys.argv[2])
 E=list(itertools.combinations(range(n),2)); m=len(E)
 def partitions(items,k):
