@@ -1,14 +1,21 @@
-"""Layer 1: exact classification of 5-point 4-distance sets, type by type.
+"""Run it in the browser, nothing to install:
+https://colab.research.google.com/github/alonamit1729/affinemess-website/blob/main/tools/fixed-distances/certify54.ipynb
+To run it locally: pip install sympy passagemath-msolve passagemath-singular, put msolve and Singular on the PATH
+(pip puts them in site-packages/sage_wheels/bin), then python3 certify54.py. With numbers after it (python3 certify54.py 0 1 2)
+it solves only those types and writes cert54_part.json.
+
+Layer 1: exact classification of 5-point 4-distance sets, type by type.
 For each of the 371 colouring types of K5 with 4 colours (up to S5):
   variables x1 ; x2,y2 ; x3,y3 ; x4,y4 ; s1,s2,s3 (squared distance values; s0 = 1 fixes the scale) ; t (Rabinowitsch)
   equations: |Pi-Pj|^2 - s_{class} = 0 (10) ; t * prod(s_i - s_j) * s1*s2*s3 - 1 = 0  (distinct, nonzero values)
   msolve decides: no complex solution / zero-dimensional (then isolates the real solutions) / positive-dimensional.
   Positive-dimensional types are decomposed with Singular (minAssGTZ over Q); each minimal prime is handled by dimension.
 Output: cert54.json"""
-import itertools, subprocess, json, re, sys, os, math, time
+import itertools, subprocess, json, re, sys, os, math, time, shutil
 from fractions import Fraction
-MS='/usr/local/lib/python3.13/dist-packages/sage_wheels/bin/msolve'
-SG='/usr/local/lib/python3.13/dist-packages/sage_wheels/bin/Singular'
+WHEELS='/usr/local/lib/python3.13/dist-packages/sage_wheels/bin'
+def tool(name): return shutil.which(name,path=WHEELS) or shutil.which(name) or sys.exit(f'{name} not found: put it on the PATH')
+MS=tool('msolve'); SG=tool('Singular')
 n=5; d=4
 E=list(itertools.combinations(range(n),2)); m=len(E)
 # ---- types (same enumeration as strata.py) ----

@@ -106,7 +106,7 @@ A['5,3']=cell(['**On the cards:** the sets are grouped by the figure of Shinohar
  data=[group('Papers',P['S04']),group('The check',methods(3)),group('Code',*small(5,3),)],**PAPERS)
 def fivecode(d):
     r=lambda t,*names: t+', '.join(f'[{x}]({CODE}blob/main/tools/fixed-distances/{x})' for x in names)
-    if d==4: items=[code('Program that solves the patterns','certify54.py','certify54.py. It lists the 371 patterns and solves each one with msolve and Singular.'),
+    if d==4: items=[colab(code('Program that solves the patterns','certify54.py','certify54.py. It lists the 371 patterns and solves each one with msolve and Singular.'),'certify54.ipynb'),
         code('Its results','data/cert54.json','One record for each pattern (JSON).'),
         code('Count up to similarity','dedup54.py','dedup54.py groups the solutions by interval arithmetic and counts the real roots again by Sturm sequences.'),
         code('Search for hidden rigid sets','isolated54.py','isolated54.py. It checks the singular points of the curves.')]

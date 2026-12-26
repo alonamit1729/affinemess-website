@@ -1,7 +1,7 @@
 # fixed-distances: build pipeline
 
 **Try it in the browser:** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/alonamit1729/affinemess-website/blob/main/tools/fixed-distances/certify_nd.ipynb)
-runs [`certify_nd.py`](certify_nd.py) for a chosen number of points and distances, and draws the sets it finds ([notebook](certify_nd.ipynb)).
+runs [`certify_nd.py`](certify_nd.py) for a chosen number of points and distances, and draws the sets it finds ([notebook](certify_nd.ipynb)). [`certify54.ipynb`](certify54.ipynb) does the same for [`certify54.py`](certify54.py), all 371 patterns of five points with four distances.
 
 The write-up of how every cell was computed is `report/table-methods.pdf` (LaTeX source `report/table-methods.tex`; `report/make_tables.py` regenerates its two tables of cells from `data/applet_data.json` and `d7/summary.json`; file names in it link to GitHub through the macros `\ff`, `\fd`, `\pf`, `\pd`). The walkthrough of the msolve computation of rows 10–16 is `g7count/reproducing.html`, rendered from `g7count/REPRODUCING.md` by `g7count/build_reproducing.py` (pandoc).
 
