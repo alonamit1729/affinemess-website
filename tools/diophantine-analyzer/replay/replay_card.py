@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Replay a Diophantine Analyzer proof card (https://affinemess.com/diophantine-analyzer.html).
+Run it in the browser, nothing to install:
+https://colab.research.google.com/github/alonamit1729/affinemess-website/blob/main/tools/diophantine-analyzer/replay/replay_card.ipynb
 
     python3 replay_card.py card.json [--bound 200] [--max-work 2000000]
 

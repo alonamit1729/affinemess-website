@@ -2,7 +2,7 @@
 
 A proof card is a JSON file that the [Diophantine Analyzer](https://affinemess.com/diophantine-analyzer.html) downloads for
 one verdict. It records the problem as it was analyzed, the solutions found, and each claim the verdict rests on, with
-what that claim rests on in turn. [`replay_card.py`](replay_card.py) (Python 3, SymPy) rechecks the claims without the
+what that claim rests on in turn. [`replay_card.py`](replay_card.py) (Python 3, SymPy; [notebook for Google Colab](replay_card.ipynb)) rechecks the claims without the
 page. [`proof-card.schema.json`](proof-card.schema.json) (JSON Schema 2020-12) is the formal schema; this page explains it.
 The format is our own, not a standard.
 
