@@ -6,7 +6,8 @@
    - No equalities: every unknown swings on its own, x_j(t) = x_j + a_j sin(w_j t + p_j).    anim = {a, w, p}
    - With equalities: `dim` unknowns swing like that, the others follow by Newton's method; the loop is stored as
      K keyframes of all unknowns (linear in between is close enough at this density).            anim = {k: [[..], ..]}
-   Along the whole loop the set must stay a set of n points with exactly d distances, none of them shrinking below
+   Along the whole loop the set must stay a set of n points with exactly d distances, the same pairs equal as at the
+   start (the choice between two crossings can flip on the way and give another pattern), no distance shrinking below
    a third of the shortest one; the amplitude is halved until it does (no animation if even a tiny swing fails). */
 const fs = require('fs'), path = require('path');
 const core = require('./core.js');
@@ -42,6 +43,13 @@ function shape(P0) {
   P0.forEach(p => { c.x += p.x / P0.length; c.y += p.y / P0.length; });
   for (let i = 0; i < P0.length; i++) { R = Math.max(R, Math.hypot(P0[i].x - c.x, P0[i].y - c.y)); for (let j = i + 1; j < P0.length; j++) mn = Math.min(mn, Math.hypot(P0[i].x - P0[j].x, P0[i].y - P0[j].y)); }
   return { mn, R };
+}
+/* are the pairs that are equal in the set Q the same as in P? (relative tolerance 1e-6) */
+function samePattern(P, Q) {
+  const D = S => { const r = []; for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) r.push(Math.hypot(S[i].x - S[j].x, S[i].y - S[j].y)); return r; };
+  const a = D(P), b = D(Q);
+  for (let i = 0; i < a.length; i++) for (let j = 0; j < i; j++) if (Math.abs(a[i] - a[j]) < 1e-6 * a[i] && Math.abs(b[i] - b[j]) > 1e-6 * b[i]) return false;
+  return true;
 }
 function eqs(rec, V) {
   const out = [];
@@ -99,7 +107,7 @@ function animate(res, job, d) {
   const s0 = shape(P0);
   const ok = x => {
     const P1 = pointsAt(nodes, rec, U, x); if (!P1) return false;
-    const dc = distClasses(P1); if (dc.cls.length !== d || dc.cls[0].d < 1e-9) return false;
+    const dc = distClasses(P1); if (dc.cls.length !== d || dc.cls[0].d < 1e-9 || !samePattern(P0, P1)) return false;
     const s = shape(P1); return s.mn > s0.mn / 3 && s.R < s0.R * 2.2;
   };
   const hasEq = (rec.q || []).length > 0;
