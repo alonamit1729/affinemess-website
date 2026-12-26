@@ -7,18 +7,23 @@ fewer than d distances and is itself on a card of the table, a rigid one or a me
 of the curve on a polynomial through them), identify() looks them up: the same numbers of points and distances, the same ratios of all pairs to
 within 1e-3 and the same pattern of equal distances, or for a family the same pattern. States where points merge are not
 special sets, and crossings found next to one (two points closer than 3% of the diameter, and no card fits) are part of it.
-All this is numerical. Families with more parameters are left out.
+A family can have further loops, apart from the one that the card plays: loops.py finds those with a rigid special set. It also
+finds, for all families, larger ones included, which rigid sets they pass. For the five-point families with 4 and 5 distances the
+result is the same as in the exact arc lists (`strat` in applet_data.json). All this is numerical.
 
-    python3 meet/places.py             # about 2 min on 4 cores; needs node, numpy, scipy; run it after merge/paths.py
+    python3 meet/places.py             # about 4 min on 4 cores; needs node, gcc, numpy, scipy; run it after merge/paths.py
     python3 meet/places.py 6,7         # trace only these cells again, the others come from the cache meet/.cache.pkl
 
-Rerun it whenever merge/paths.py is rerun for a cell with one-parameter families, or cards are added or renumbered.
-Families, data/meet/f/<n>_<d>/<k>.json (cards 100k to 100k+99): c: {card: {p: [[set, [frames], [cards of the same cell],
-number of families in other cells], ...], o: number of further special sets, on families with fewer distances}}, the rigid
-sets p in order of their distances; a frame is a position (with fraction) in the motion of data/merge/; s: the drawings of
-the sets, by "d,card": p: points (2 characters a number, merge/paths.py enc), c: classes of the pairs, r: ratios, n: name.
-Rigid cards, data/meet/r/<n>_<d>/<k>.json (cards 500k to 500k+499): c: {card: [cards of families with one distance more,
-number of families with still more]}, s: drawings of those families. data/meet.json: which cards have an entry."""
+Rerun it whenever merge/paths.py is rerun, or cards are added or renumbered.
+Families, data/meet/f/<n>_<d>/<k>.json (cards 100k to 100k+99): c: {card: {p: [[set, [frames], [one-parameter cards of the same
+cell], number of families in other cells, loop, [larger families of the same cell]], ...], o: number of further special sets, on
+families with fewer distances, l: [motions of the other loops, as in data/merge/]}}, the rigid sets p loop by loop, in order of
+their distances, the last two entries only if needed (loop 0: the one in data/merge/); a frame is a position (with fraction) in
+the motion of the loop; s: the drawings of the sets, by "d,card": p: points (2 characters a number, merge/paths.py enc), c:
+classes of the pairs, r: ratios, n: name. Rigid cards, data/meet/r/<n>_<d>/<k>.json (cards 500k to 500k+499): c: {card: [cards of
+the families with one distance more, number of families with still more]}, s: drawings of those families, d: parameters if not 1.
+data/meet.json: which cards have an entry, and top: {n: d}, up to which number of distances the table has all families of n points
+(it shows only a part of the 7-distance families; they are left out of the numbers, not of the lists)."""
 import os; os.environ.setdefault('OPENBLAS_NUM_THREADS','1')
 import sys, json, pickle, shutil, subprocess, collections
 from multiprocessing import Pool
@@ -27,6 +32,7 @@ from scipy.spatial import cKDTree
 HERE=os.path.dirname(os.path.abspath(__file__)); FD=os.path.dirname(HERE); sys.path[:0]=[FD,os.path.join(FD,'merge')]
 import datautil
 from paths import Fam, curve, rot, enc, dec
+import loops
 # ---- the special sets on a curve
 def near(X,i,j):
     """the curve at sample i as a polynomial through up to 9 samples, by the way u gone from sample i to its neighbour j (Newton's
@@ -115,11 +121,16 @@ class Cards:
                 if same(n,list(v),cls): return d,-num,0.
         return None
 _cards=None
-def identify(kv): return kv[0],[(s,P,_cards.find(P,int(kv[0].split(',')[1]))) for s,P in kv[1]]
+_known={}
+def round_trip(x):
+    """a family: the special sets on the loop of its card and on its other loops (with their motions), and all rigid sets it passes"""
+    k,cls,dim,E,P0=x; n,d,_=map(int,k.split(',')); main=[(s,P,_cards.find(P,d)) for s,P in E]
+    more,hits,bad=loops.find(k,cls,dim,main,_known[n,d])
+    return k,main,[(ev,loops.motion(k,cls,np.array(P0),path)) for ev,path in more],hits,bad
 # ---- where in the card's motion
+def decode(e,n): f=e['f']; return np.array([dec(f[i:i+2]) for i in range(0,len(f),2)]).reshape(-1,n,2)
 def motion(k):
-    n,d,c=k.split(','); e=json.load(open(os.path.join(FD,'data','merge',f'{n}_{d}',f'{int(c)//100}.json')))[c]; f=e['f']
-    return np.array([dec(f[i:i+2]) for i in range(0,len(f),2)]).reshape(-1,int(n),2)
+    n,d,c=k.split(','); e=json.load(open(os.path.join(FD,'data','merge',f'{n}_{d}',f'{int(c)//100}.json')))[c]; return decode(e,int(n))
 STEP=40
 def dense(L):
     """the motion as the page draws it (glide() in the template), STEP sets from frame to frame; complex, centred, of size 1"""
@@ -133,15 +144,15 @@ def passes(X,P):
     """the frames in which the motion shows the set P (turned, the points in the same order)"""
     r=np.sqrt(np.maximum(0,2-2*abs((X.conj()@unit(P))))); w=[i for i in range(len(r)) if r[i]<0.02 and r[i]==r[max(0,i-STEP//4):i+STEP//4+1].min()]
     return [(i/STEP,float(r[i])) for i in w]
-def frames_of(kv):
-    k,W=kv; X=dense(motion(k)); out={}
+def frames_of(L,W):
+    X=dense(L); out={}
     for key,Ps in W.items():
         F=[]
         for P in Ps:
             for t,r in passes(X,P):
                 if not any(abs(t-u)<0.3 for u,_ in F): F.append((t,r))
         m=min([r for _,r in F],default=0); out[key]=sorted(x for x in F if x[1]<=max(4e-3,3*m))      # the others only come close
-    return k,out
+    return out
 def picture(it,name=False):
     e=dict(p=''.join(enc(x) for q in it['draw'] for x in q),c=''.join(map(str,it['cls'])))
     if name: e['r']=it['ratios']; e.update({'n':it['label']} if len(it['label'])<38 and 'distances 1' not in it['label'] else {})
@@ -150,6 +161,7 @@ def dump(x,*fn): fn=os.path.join(FD,'data',*fn); os.makedirs(os.path.dirname(fn)
 def main(cells):
     global _cards
     C=datautil.load(os.path.join(FD,'data','applet_data.json'))['cats']; cache=os.path.join(HERE,'.cache.pkl')
+    dims={f'{c},{i+1}':it['dim'] for c in C for i,it in enumerate(C[c]['items']) if it.get('dim')}
     J={f'{c},{i+1}':dict(cls=it['cls'],n=it['n']) for c in C for i,it in enumerate(C[c]['items']) if it.get('dim')==1}
     E=pickle.load(open(cache,'rb')) if cells and os.path.exists(cache) else {}
     todo=[k for k in J if k not in E or k.rsplit(',',1)[0] in cells]; E={k:E[k] for k in J if k in E}
@@ -160,43 +172,53 @@ def main(cells):
             E[k]=e
             if i%200==199: print(i+1,'of',len(todo),'traced',flush=True)
     pickle.dump(E,open(cache,'wb'))
-    _cards=Cards(C)
-    with Pool() as pool: I=dict(pool.imap_unordered(identify,[(k,e) for k,e in E.items() if e],chunksize=8))
-    lost=[]; near=0; H=collections.defaultdict(set); W={}; other={}; worst=0
-    for k,ev in I.items():
-        d=int(k.split(',')[1]); w=collections.defaultdict(list)
-        for s,P,hit in ev:
-            if hit is None:
-                q=shape(P)
-                if q.min()<0.03*q.max(): near+=1
-                else: lost.append((k,round(s,1),float(q.min())))
-                continue
-            assert hit[0]<d,(k,hit); worst=max(worst,hit[2])
-            if hit[1]>0: w[hit[0],hit[1]].append(P); H[int(k.split(',')[0]),hit[0],hit[1]].add(k)
-            else:
-                z=np.sort(shape(P)); L=other.setdefault(k,[])
-                if not any(len(x)==len(z) and np.abs(x-z).max()<2e-3 for x in L): L.append(z)
-        W[k]=dict(w)
-    with Pool() as pool: T=dict(pool.imap_unordered(frames_of,list(W.items()),chunksize=8))
-    num=lambda k:int(k.rsplit(',',1)[1]); cell=lambda k:k.rsplit(',',1)[0]
-    shutil.rmtree(os.path.join(FD,'data','meet'),ignore_errors=True); F={}; R={}; has={'f':{},'r':{}}; bad=[]
-    for k in sorted(W,key=lambda k:list(map(int,k.split(',')))):
-        n,d,c=map(int,k.split(',')); p=[]
-        for q in sorted(W[k]):
-            fr=T[k][q]; bad+=[(k,q,round(t,2),round(r,4)) for t,r in fr if r>4e-3]
-            if not fr: bad.append((k,q,'not in the motion')); continue
-            mates=H[n,*q]-{k}; mine=sorted(num(x) for x in mates if cell(x)==cell(k)); p.append([f'{q[0]},{q[1]}',[round(t,2) for t,_ in fr],mine,len(mates)-len(mine)])
-        o=len(other.get(k,[]))
-        if not p and not o: continue
-        ch=F.setdefault((f'{n}_{d}',c//100),dict(c={},s={})); ch['c'][c]=dict(p=p,o=o); has['f'].setdefault(cell(k),[]).append(c)
+    _cards=Cards(C); loops.lib()
+    for k in dims:
+        n,d,_=map(int,k.split(','))
+        if (n,d) not in _known: _known[n,d]=loops.cards(C,n,d)
+    P0=json.loads(subprocess.run(['node',os.path.join(FD,'collinear','loops.js'),json.dumps([list(map(int,k.split(','))) for k in J])],check=True,capture_output=True,text=True).stdout)
+    with Pool() as pool: R=pool.map(round_trip,[(k,C[k.rsplit(',',1)[0]]['items'][int(k.split(',')[2])-1]['cls'],m,E.get(k) or [],P0[k][0] if k in J else None) for k,m in dims.items()],chunksize=4)
+    num=lambda k:int(k.rsplit(',',1)[1]); cell=lambda k:k.rsplit(',',1)[0]; dist=lambda k:int(k.split(',')[1])
+    top={}                                                                  # up to this number of distances every family is in the table
+    for c,x in C.items():
+        n,d=map(int,c.split(','))
+        if n<=10 and x.get('complete'): top[n]=max(top.get(n,0),d)
+    H=collections.defaultdict(set); bad=[]; lost=[]; F={}; Q={}; has={'f':{},'r':{}}; extra=0
+    for k,main,more,hits,trouble in R:
+        for h in hits: H[int(k.split(',')[0]),*h].add(k)
+        bad+=[(k,x) for x in trouble]
+        for ev in [main]+[ev for ev,_ in more]: lost+=[(k,round(s,1)) for s,P,h in ev if h is None and shape(P).min()>=0.03*shape(P).max()]
+    for k,main,more,hits,_ in R:
+        if k not in J: continue
+        n,d,c=map(int,k.split(',')); p=[]; done=set(); o=[]; motions=[]
+        for j,(ev,mo) in enumerate([(main,motion(k))]+more):
+            w=collections.defaultdict(list)
+            for s,P,h in ev:
+                if h and h[1]>0: w[h[:2]].append(P)
+                elif h:
+                    z=np.sort(shape(P))
+                    if not any(len(x)==len(z) and np.abs(x-z).max()<2e-3 for x in o): o.append(z)
+            new=sorted(set(w)-done) or sorted(w); done|=set(w)              # a set on two loops is shown with the first
+            T=frames_of(mo if j==0 else decode(mo,n),{q:w[q] for q in new})
+            for q in new:
+                bad+=[(k,j,q,round(t,2),round(r,4)) for t,r in T[q] if r>8e-3]
+                if not T[q]: bad.append((k,j,q,'not in the motion')); continue
+                mates=H[n,*q]-{k}; mine=[sorted(num(x) for x in mates if cell(x)==cell(k) and (dims[x]==1)==one) for one in (True,False)]
+                x=[f'{q[0]},{q[1]}',[round(t,2) for t,_ in T[q]],mine[0],sum(cell(x)!=cell(k) and dist(x)<=top[n] for x in mates)]
+                p.append(x+([j,mine[1]] if mine[1] else [j] if j else []))
+            if j: motions.append(mo); extra+=1
+        ch=F.setdefault((f'{n}_{d}',c//100),dict(c={},s={})); ch['c'][c]=dict(p=p,o=len(o),**({'l':motions} if motions else {})); has['f'].setdefault(cell(k),[]).append(c)
         for x in p: ch['s'][x[0]]=picture(C[f'{n},{x[0].split(",")[0]}']['items'][int(x[0].split(',')[1])-1],True)
     for (n,d,c),ks in sorted(H.items()):
-        nxt=sorted(num(k) for k in ks if cell(k)==f'{n},{d+1}'); ch=R.setdefault((f'{n}_{d}',c//500),dict(c={},s={})); ch['c'][c]=[nxt,len(ks)-len(nxt)]; has['r'].setdefault(f'{n},{d}',[]).append(c)
-        for x in nxt: ch['s'][x]=picture(C[f'{n},{d+1}']['items'][x-1])
-    for t,Q in (('f',F),('r',R)):
-        for (c,k),x in Q.items(): dump(x,'meet',t,c,f'{k}.json')
-    dump({t:{c:[v[0]]+[b-a for a,b in zip(v,v[1:])] for c,v in x.items()} for t,x in has.items()},'meet.json')      # differences of the card numbers
-    np_=[len(x['p']) for q in F.values() for x in q['c'].values()]
-    print(len(E),'families,',len(np_),'with special sets; rigid ones per family: median',np.median(np_),'most',max(np_),', none',sum(x==0 for x in np_)); print(len(H),'rigid cards met; worst match %.1e'%worst)
-    print('next to a merger:',near,'; no card found:',len(lost),lost[:20]); print('not where expected in the motion:',len(bad),bad[:20])
+        nxt=sorted(num(k) for k in ks if dist(k)==d+1); far=sum(d+1<dist(k)<=top[n] for k in ks)
+        if not nxt and (not far or d+1>top[n]): continue
+        ch=Q.setdefault((f'{n}_{d}',c//500),dict(c={},s={})); ch['c'][c]=[nxt,far]; has['r'].setdefault(f'{n},{d}',[]).append(c)
+        for x in nxt: ch['s'][x]=picture(C[f'{n},{d+1}']['items'][x-1]); ch['s'][x].update({} if dims[f'{n},{d+1},{x}']==1 else {'d':dims[f'{n},{d+1},{x}']})
+    shutil.rmtree(os.path.join(FD,'data','meet'),ignore_errors=True)
+    for t,X in (('f',F),('r',Q)):
+        for (c,k),x in X.items(): dump(x,'meet',t,c,f'{k}.json')
+    dump({**{t:{c:[v[0]]+[b-a for a,b in zip(v,v[1:])] for c,v in x.items()} for t,x in has.items()},'top':top},'meet.json')      # differences of the card numbers
+    print(len(R),'families,',len(J),'with one parameter,',extra,'further loops;',len(H),'rigid cards met')
+    print('no card found:',len(lost),lost[:9]); print('to look at:',len(bad),bad[:20])
+loops.M=sys.modules[__name__]
 if __name__=='__main__': main(sys.argv[1:])

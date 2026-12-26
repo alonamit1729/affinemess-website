@@ -55,7 +55,7 @@ inside this folder after copying `data/*` here (or symlink).
   their curve, whether or not they meet a merger (count 0); larger ones along a closed curve inside the family. Rerun it (`merge/paths.py 6,7`) when a cell's family cards or their recipes change.
 - `meet/places.py`: where the one-parameter families meet: the special sets (two distances become equal) on each family's curve, looked up among the cards.
   Writes `data/meet/` (fetched by the page when a card comes on screen) and `data/meet.json` (put in the page), for "Passes through" on the family cards and
-  "Families with d+1 distances" on the rigid ones. Needs scipy; about 2 min. Rerun it after `merge/paths.py`, and whenever cards are added or renumbered; its cache `meet/.cache.pkl` stays out of git.
+  "Adjacent families" on the rigid ones. `meet/loops.py` (with `label.c`) finds the other loops of these families and the rigid sets that every family passes. Needs scipy and gcc; about 4 min. Rerun it after `merge/paths.py`, and whenever cards are added or renumbered; its cache `meet/.cache.pkl` stays out of git.
 - `audit/`: plays and checks every family card (motion, near-overlaps, number of parameters); rerun after family cards change.
 - `redraw.py` with `data/redraw.json`: better sets to draw for 27 family cards whose first set had points almost overlapping, or no visible motion, or (card 3 of (6,7)) was not quite the set where the card's motion starts
   (audit of all 2,375 family cards, December 2026). Applied at the end of `build_data2.py` and by `d7/apply.py`.
