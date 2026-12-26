@@ -129,11 +129,17 @@ $|L_n|$ & 24 & 922 & 20\,229 & 4667 & 1565 & 635 & 228 & 62 & 15 & 3\\
 \end{tabular}
 \end{center}
 
-For $n\le10$ the lists are \emph{certified} in \cite[Sections~2--3]{AC}: every pattern discarded along the
-way carries a polynomial identity that proves the ideal is the unit ideal, and a short checker
-(\pf{seven-distances/certificates/check.py}) verifies all $527\,338$ identities. The lists $L_7,\dots,L_{10}$ used below are identical, pattern for pattern, to the
-certified ones. The lists $L_{11},L_{12},L_{13}$ come from the re-implementation only; their counts agree
-with \cite{SO}.
+A raw pattern that is not a candidate is \emph{discarded}: it is left out of $L_n$, because no plane set has it. The
+number discarded is the difference of the two rows: $1$, $271$, $517\,001$ and $10\,065$ for $n=4,5,6,7$, and none from
+$n=8$ on, where every raw pattern is a candidate. Together that is $527\,338$.
+
+For $n\le10$ the lists are \emph{certified} in \cite[Sections~2--3]{AC}. Each discarded pattern has its own certificate, a
+polynomial identity that writes a product of factors $s_a$ and $s_a-s_b$ as a combination of the $3\times3$ minors. For a
+plane set the minors are zero and the product is not, so no plane set has the pattern. A short checker
+(\pf{seven-distances/certificates/check.py}) verifies all $527\,338$ identities. The lists $L_8,L_9,L_{10}$ need no
+certificates of their own, since nothing is discarded there. The lists $L_7,\dots,L_{10}$ used below are identical,
+pattern for pattern, to the certified ones. The lists $L_{11},L_{12},L_{13}$ come from the re-implementation only; their
+counts agree with \cite{SO}.
 
 \section{Four and five points}\label{sec:small}
 
