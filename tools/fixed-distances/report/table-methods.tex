@@ -380,8 +380,10 @@ There are exactly $1906$ sets of fourteen points \cite[Theorem~4]{AC816}: $1865$
 the first two with their centres. The extension from eleven points finds all of them except the $32$ pieces of the regular $16$-gon and $17$-gon, in which every eleven points have all eight distances. For sets of this second kind the diameter graph has $7$ to $14$ points.
 The same search over the orders of the distances leaves patterns for each number of points up to $12$. Many of these patterns have curves of solutions, most of them not rational. They are solved with msolve, and
 the other points are added at the finitely many places of a curve where this is possible (\pf{eight-distances/ranks/curves.py}). Every set found is a piece of a regular polygon that is in the list, and all $32$ are found. The extension and the search are exact; the points are added numerically,
-with a tolerance that can only let in too many sets, and the sets found are then identified exactly. We also checked that all $1906$ sets are rigid (\ff{d8/check_rigid.py}): for the lattice pieces the rank of the Jacobian is $2n-4=24$ modulo a prime,
-which is a proof, and for the pieces of regular polygons the rank is numerical, with $24$th singular value above $4$ on the unit circle.
+with a tolerance that can only let in too many sets, and the sets found are then identified exactly.
+
+All sets with $14$ to $19$ points and eight distances are rigid, and no two sets of a cell are similar. This is proved in exact arithmetic (\ff{d8/check_rigid.py} and, for $14$ to $17$ points,
+\cite[Proposition~13]{AC816}): the rank of the Jacobian is $2n-4$ modulo a prime, where the roots of unity of a regular $M$-gon become elements of order $M$ in a prime field. The approach was proposed by ChatGPT for $n=14$.
 
 \paragraph{The sets without a core.} For twelve and eleven points the diameter-graph argument leaves a few cases open, in which nine or
 more points are in convex position and every seven points, not all on a line, determine all seven distances. There the order of

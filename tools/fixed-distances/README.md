@@ -48,7 +48,7 @@ inside this folder after copying `data/*` here (or symlink).
   (see `d7/README.md`). `build_data2.py` calls `d7/apply.py` for the counts, notes and cards.
 - `d8/apply.py` — column d = 8: (14,8) to (19,8), classified in `planar-distance-sets/eight-distances`
   (`d8/import_sets.py` copies the 14- to 17-point lattice sets into `d8/lattice-sets.json`;
-  `d8/check_rigid.py` checks that the 1906 sets of (14,8) are rigid), and the cells n = 5 … 13,
+  `d8/check_rigid.py` proves in exact arithmetic that all sets of (14,8) to (19,8) are rigid and no two of a cell similar), and the cells n = 5 … 13,
   which are possible but not classified (`status: "unknown"`, shown as a question mark, no entry page). `build_data2.py` calls it.
 - `merge/paths.py`: the motions of the family cards through states where points merge, `data/merge/<n>_<d>/<k>.json` (fetched by the page
   when a card comes on screen) and the counts `data/merge.json` (put in the page). One-parameter families are followed all the way round
