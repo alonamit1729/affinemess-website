@@ -170,12 +170,44 @@ input[type=range] { accent-color:var(--accent); }
 .fd-hright{ display:inline-flex; align-items:baseline; gap:14px; white-space:nowrap; }
 .fd-plink{ font-family:var(--mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-faint); background:none; border:0; padding:0; cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
 .fd-plink svg{ width:12px; height:12px; }
-@media (max-width:640px){ .fd-cathead .fd-hright{ grid-column:1/3; } }
+@media (max-width:640px){ .fd-cathead .fd-hright{ grid-column:1/3; flex-wrap:wrap; gap:6px 14px; } }
 .fd-plink:hover, .fd-plink:focus-visible{ color:var(--accent); outline:none; }
 .fd-plink[disabled]{ cursor:progress; color:var(--ink-faint); }
 .fd-dls{ display:inline-flex; align-items:baseline; gap:10px; }
 .fd-cathead p{ grid-column:1/3; margin:0; font-size:14.5px; color:var(--ink-soft); max-width:78ch; }
 .fd-cathead p.src{ font-size:12.5px; color:var(--ink-faint); }
+/* the annotation of an entry (data/about.json): the list, the proof, data and code; one, two or three columns by its own width */
+.fd-about{ max-width:1100px; margin:0 auto 18px; container-type:inline-size; font-size:14.5px; line-height:1.5; color:var(--ink-soft); }
+.fd-acols{ display:grid; grid-template-columns:minmax(0,1fr); gap:22px 0; }
+.fd-acols > section{ min-width:0; border-top:1px solid var(--ink); padding-top:9px; }
+.fd-about .katex{ white-space:nowrap; }
+.fd-about h3{ margin:0 0 3px; font-family:var(--serif); font-weight:500; font-size:17px; line-height:1.25; color:var(--ink); }
+.fd-about p{ margin:0; max-width:70ch; }
+.fd-about b{ font-weight:500; color:var(--ink); }
+.fd-about a{ color:var(--accent-deep); text-underline-offset:2px; }
+.fd-about a:hover{ color:var(--accent); }
+.fd-counts{ margin:10px 0 0; display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:14px; }
+.fd-counts > div{ display:grid; grid-column:1/-1; grid-template-columns:subgrid; align-items:baseline; padding:7px 0; border-top:1px solid var(--line-soft); }
+.fd-counts > div:last-child{ border-bottom:1px solid var(--line-soft); }
+.fd-counts dt{ font-size:23px; line-height:1.15; color:var(--ink); text-align:right; font-variant-numeric:lining-nums tabular-nums; white-space:nowrap; }
+.fd-counts dd{ margin:0; line-height:1.35; color:var(--ink); }
+.fd-counts dd span{ display:block; font-size:13px; color:var(--ink-soft); }
+.fd-facts{ margin-top:10px; display:grid; gap:7px; }
+.fd-steps{ margin:10px 0 0; padding:0; list-style:none; counter-reset:s; display:grid; gap:9px; max-width:70ch; }
+.fd-steps li{ counter-increment:s; display:grid; grid-template-columns:20px minmax(0,1fr); }
+.fd-steps li::before{ content:counter(s); font-family:var(--mono); font-size:11.5px; line-height:22px; color:var(--accent-deep); }
+.fd-about details{ margin-top:10px; }
+.fd-about summary{ cursor:pointer; color:var(--accent-deep); }
+.fd-about details p{ margin-top:5px; }
+.fd-group{ margin-top:12px; }
+.fd-group:first-of-type{ margin-top:6px; }
+.fd-group h4{ margin:0; font-family:var(--mono); font-weight:400; font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-faint); }
+.fd-group p{ margin-top:4px; }
+.fd-group p + p{ margin-top:9px; }
+.fd-group p span{ display:block; font-size:13px; line-height:1.45; }
+@container (min-width:640px){ .fd-acols{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px 32px; } .fd-acols > .fd-data{ grid-column:1/-1; } .fd-data .fd-groups{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:0 32px; } .fd-data .fd-group{ margin-top:6px; } }
+@container (min-width:960px){ .fd-acols{ grid-template-columns:1.05fr 1.15fr .9fr; } .fd-acols > .fd-data{ grid-column:auto; } .fd-data .fd-groups{ display:block; } .fd-data .fd-group + .fd-group{ margin-top:12px; } }
+@container (min-width:1400px){ .fd-acols{ column-gap:52px; } }
 .fd-cards{ max-width:1100px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fill, minmax(190px,1fr)); gap:12px; align-items:start; }
 .fd-card{ position:relative; background:var(--paper-card); border:1px solid var(--line-soft); border-radius:3px; padding:9px 9px 8px; display:flex; flex-direction:column; gap:5px; min-width:0; }
 .fd-link{ position:absolute; top:6px; right:6px; width:24px; height:24px; padding:3px; border:0; border-radius:3px; background:var(--paper-card); color:var(--ink-soft); cursor:pointer; opacity:.35; transition:opacity .15s; }
@@ -255,7 +287,7 @@ input[type=range] { accent-color:var(--accent); }
 }
 @media (prefers-reduced-motion: reduce){ .am-about{ transition:none; } }
 /* wide frame (CLAUDE.md "Applet layout"): above 1400px a catalog uses the frame's full width, more cards per row */
-@media (min-width:1400px){ .fd-cathead, .fd-cards, .fd-filter, .fd-more{ max-width:none; } }
+@media (min-width:1400px){ .fd-cathead, .fd-about, .fd-cards, .fd-filter, .fd-more{ max-width:none; } }
 </style></head>
 <body>
 <div class="am-app">
@@ -339,6 +371,7 @@ const COLL = __COLL__;
 // family cards whose motion passes states where points merge: the number of mergers; the motions themselves are in
 // data/merge/<n>_<d>/<k>.json (cards 100k to 100k+99), by merge/paths.py, fetched when a card comes on screen
 const MERGE = __MERGE__;
+  const ABOUT=__ABOUT__;
 (function(){
   const cells=DATA.cells, cats=DATA.cats, meta=DATA.meta;
   const SUP=['⁰','¹','²','³','⁴','⁵','⁶','⁷','⁸','⁹'];
@@ -898,6 +931,18 @@ const MERGE = __MERGE__;
   function setHash(h){ /* best effort: some previewers (sandboxed srcdoc or blob frames, notably on iOS) forbid history edits */
     try{ history.replaceState(null,'',h||(location.pathname+location.search)); }catch(_){}
   }
+  // the annotation of an entry, from data/about.json; text may use **bold**, [phrase](url) and $TeX$
+  const rich=s=>linky(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\$([^$]+)\$/g,(_,x)=>`<span data-tex="${x}">${x.replace(/\\times/g,'×')}</span>`);
+  function aboutHTML(a){
+    const L=a.list,P=a.proof;
+    return `<div class="fd-about"><div class="fd-acols"><section class="fd-list"><h3>The list</h3><p>${rich(L.lead)}</p>`
+      +`<dl class="fd-counts">${L.counts.map(r=>`<div><dt>${esc(r.n)}</dt><dd>${rich(r.what)}${r.shown?`<span>${esc(r.shown)}</span>`:''}</dd></div>`).join('')}</dl>`
+      +`${L.facts?`<div class="fd-facts">${L.facts.map(x=>`<p>${rich(x)}</p>`).join('')}</div>`:''}`
+      +`${(L.more||[]).map(m=>`<details><summary>${esc(m.title)}</summary><p>${rich(m.text)}</p></details>`).join('')}</section>`
+      +(P?`<section class="fd-proof"><h3>${esc(P.heading)}</h3><p>${rich(P.lead)}</p><ol class="fd-steps">${P.steps.map(x=>`<li><div>${rich(x)}</div></li>`).join('')}</ol></section>`:'')
+      +(a.data?`<section class="fd-data"><h3>${esc(a.dataHeading||'Data and code')}</h3><div class="fd-groups">${a.data.map(g=>`<div class="fd-group"><h4>${esc(g.group)}</h4>${g.items.map(i=>`<p><a href="${esc(i.u)}" target="_blank" rel="noopener">${esc(i.t)}</a><span>${rich(i.d)}</span></p>`).join('')}</div>`).join('')}</div></section>`:'')
+      +`</div></div>`;
+  }
   let openRequest=0;
   function open(key){
     const c=cells[key], cat=cats[key]; if(!c||!cat) return;
@@ -914,7 +959,7 @@ const MERGE = __MERGE__;
     const nLabel=c.n, dLabel=c.d;
     let st= cat.complete?'<span class="st complete">complete list</span>':c.status==='exact'?'<span class="st complete">classified · a selection shown</span>':'<span class="st">known configurations · lower bounds</span>';
     // title, then the notes, then the filter bar (filled once the cell's index loads), then the cards
-    let h=`<div class="fd-cathead"><h2>${esc(cat.title)}</h2><span class="fd-hright">${st}<button class="fd-plink" type="button" title="Copy a permanent link to this entry">${LINKSVG}<span>copy link</span></button>${cat.items.length?`<span class="fd-dls"><button class="fd-plink" type="button" data-dl="json" title="Download every configuration of this entry as JSON: distance patterns, exact coordinates (minimal polynomial and isolating interval) where known, decimal coordinates, family dimensions">${DLSVG}<span>json</span></button><button class="fd-plink" type="button" data-dl="csv" title="Download the decimal coordinates of every configuration as CSV (config_id, point_index, x, y), for plotting">${DLSVG}<span>csv</span></button></span>`:''}</span></div><div class="fd-cathead"><p>${linky(c.note||'')} ${linky(cat.note||'')}</p>${cat.sources.map(s=>`<p class="src">${linky(s)}</p>`).join('')}</div>${cat.items.length?'<div class="fd-filter" hidden></div>':''}`;
+    let h=`<div class="fd-cathead"><h2>${esc(ABOUT[key]?ABOUT[key].title:cat.title)}</h2><span class="fd-hright">${st}<button class="fd-plink" type="button" title="Copy a permanent link to this entry">${LINKSVG}<span>copy link</span></button>${cat.items.length?`<span class="fd-dls"><button class="fd-plink" type="button" data-dl="json" title="Download every configuration of this entry as JSON: distance patterns, exact coordinates (minimal polynomial and isolating interval) where known, decimal coordinates, family dimensions">${DLSVG}<span>json</span></button><button class="fd-plink" type="button" data-dl="csv" title="Download the decimal coordinates of every configuration as CSV (config_id, point_index, x, y), for plotting">${DLSVG}<span>csv</span></button></span>`:''}</span></div>${ABOUT[key]?aboutHTML(ABOUT[key]):`<div class="fd-cathead"><p>${linky(c.note||'')} ${linky(cat.note||'')}</p>${cat.sources.map(s=>`<p class="src">${linky(s)}</p>`).join('')}</div>`}${cat.items.length?'<div class="fd-filter" hidden></div>':''}`;
     if(!cat.items.length){ h+=`<div class="fd-empty">No configuration is known in this range.</div>`; }
     else{
       h+='<div class="fd-cards"></div><div class="fd-more"></div>';
@@ -979,7 +1024,7 @@ const MERGE = __MERGE__;
         more.querySelector('button').addEventListener('click',showMore);
       } else more.innerHTML='';
     }
-    catEl.innerHTML=h; catEl.querySelectorAll('.fd-cathead').forEach(e=>linkRefs(e)); catEl.scrollTop=0;
+    catEl.innerHTML=h; catEl.querySelectorAll('.fd-cathead, .fd-about').forEach(e=>linkRefs(e)); if(catEl.querySelector('.fd-about [data-tex]')) typeset(catEl.querySelector('.fd-about')); catEl.scrollTop=0;
     { const pb=catEl.querySelector('.fd-plink'); if(pb) pb.addEventListener('click',async()=>{
         const ok=await copyText(entryLink(c.n,c.d)); const t=pb.querySelector('span');
         t.textContent=ok?'link copied':'copy failed'; setTimeout(()=>{ t.textContent='copy link'; },1600); }); }

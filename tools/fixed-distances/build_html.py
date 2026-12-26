@@ -45,5 +45,6 @@ alg=json.dumps(json.load(open('exact_alg.json',encoding='utf-8')),ensure_ascii=F
 assert tpl.count('__ALG__')==1 and tpl.count('__COLL__')==1 and tpl.count('__MERGE__')==1
 coll=open('collinear.json').read()                             # the paths of family cards to their collinear sets (collinear/paths.py)
 merge=open('merge.json').read()                                # which family cards move through merged states (merge/paths.py)
-open(out,'w',encoding='utf-8').write(tpl.replace('/*CT-CORE*/',core.replace('</','<\\/')).replace('__ALG__',alg).replace('__COLL__',coll).replace('__MERGE__',merge).replace('__DATA__',js))
+about=json.dumps(json.load(open('about.json',encoding='utf-8')),ensure_ascii=False,separators=(',',':')).replace('</','<\\/')   # the entries' annotations
+open(out,'w',encoding='utf-8').write(tpl.replace('/*CT-CORE*/',core.replace('</','<\\/')).replace('__ALG__',alg).replace('__COLL__',coll).replace('__MERGE__',merge).replace('__ABOUT__',about).replace('__DATA__',js))
 print('bytes',os.path.getsize(out))
