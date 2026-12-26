@@ -464,9 +464,17 @@ sets the searches found are among its sets, and the page's cards for that cell c
 The points are elements of $\mathbf Z[e^{2\pi i/M}]$ and the squared distances are computed exactly there, so ``exactly seven distances'' is exact. The search
 (\ff{d7/enum7.c}, \ff{d7/run.py}) goes depth first and stops a branch when an eighth distance appears.
 
-\paragraph{Rigidity.} A set is counted as rigid when the Jacobian of the equal-distance equations of its pattern has rank $2n-4$ (\ff{d7/verify.py}). The set is then
-isolated up to similarity. The rank is computed in floating point: with the diameter scaled to $1$, the $(2n-4)$-th singular value is above $10^{-7}$, far above the
-rounding error. A rigid set whose Jacobian has smaller rank would not be counted.
+\paragraph{Rigidity.} A set is counted as rigid when it is isolated up to similarity. The first test is the rank of the Jacobian of the equal-distance equations of its pattern: rank $2n-4$ proves that the
+set is isolated, and more precisely that it is infinitesimally rigid. This is now proved in exact arithmetic (\ff{d7/exact_rigidity.py}) for every rigid set of the lists with $7$ to $16$ points, except $31$ sets with $7$ points that we come to below. We use the coordinates $u=x+iy$, $v=x-iy$, in which a squared
+distance is $(u_i-u_j)(v_i-v_j)$. For the sets made of $M$-th roots of unity, which include the lattice pieces, we send $e^{2\pi i/M}$ to an element of exact order $M$ modulo a prime $p\equiv1\pmod M$. The equalities between distances are
+decided before this step, in $\mathbf Z[e^{2\pi i/M}]$. The rank modulo $p$ can only be smaller than the true rank, so rank $2n-4$ modulo $p$ is a proof. This idea is from a proof by ChatGPT for the sets with $14$ points and $8$ distances.
+The other sets, $67$ with $9$ points, two with $10$, nine with $11$ and three with $12$, came from other constructions; their squared-distance ratios lie in number fields of degree at most $4$, and the equations and the rank are checked in the field itself (\ff{d7/exact-forms.json}).
+
+\paragraph{Isolated but not infinitesimally rigid.} Write the equations of a pattern, with two of the points fixed, as $F(x+h)=Jh+q(h)$, with $J$ linear and $q$ quadratic. Suppose that $J$ has a non-zero kernel, but that $q(h)$ is in the image of $J$
+for no real $h\ne0$ in the kernel. Then $x$ is still isolated: otherwise there would be an analytic curve $x+h_kt^k+h_{k+1}t^{k+1}+\dots$ of solutions with $h_k\neq0$, whose terms of degree $k$ and $2k$ give $Jh_k=0$ and $Jh_{2k}+q(h_k)=0$.
+Among the subsets found by the search above, the program \ff{d7/nonrigid.py} finds exactly $31$ such sets, up to similarity, all with $7$ points: nine pieces of the triangular lattice, six of the square lattice, and $16$ sets of sums of $10$th, $12$th, $14$th, $16$th and $18$th
+roots of unity. The condition is checked exactly, in $\Q(e^{2\pi i/M})$. These sets are counted as rigid. For $30$ of them the kernel has dimension $1$; for the remaining one, six equally spaced points on a line and a point off it, it has dimension $2$.
+Every other subset whose Jacobian has rank below $2n-4$ moves along its pattern in a numerical test. (For eight equally spaced points on a line the test finds no small step, but these bend into a circular arc.)
 
 \paragraph{Six points.} In $(6,7)$ the expected dimension $e(6,7)$ is $0$, and most rigid sets lie in no convenient point set. A random search (\ff{d7/num6.py}) divides the $15$ pairs
 into seven classes at random and solves the $8$ equations in $8$ unknowns by \href{https://en.wikipedia.org/wiki/Newton\%27s_method}{Newton's method}. Each solution is refined to $60$ digits
@@ -480,7 +488,7 @@ order (\ff{d7/aggregate.py}). Similar sets are always merged, so the number of c
 lists also include sets found in other ways: one-point extensions of the complete lists of smaller cells
 (\ff{extend.py}), and configurations with a cyclic or dihedral symmetry (\ff{symfam.py}).
 
-\paragraph{Families.} The sets found that are not certified rigid are grouped by a hash of their pattern that is the same for equal patterns. For one set
+\paragraph{Families.} The sets found that are not rigid are grouped by a hash of their pattern that is the same for equal patterns. For one set
 of each group a numerical test (\ff{d7/famtest.py}) moves a distance $10^{-3}$ along the solutions of the pattern, checks that the same seven classes of distances remain, and measures the
 dimension at the new point. One family is counted for each group in which this succeeds with positive dimension. The other families come from the symmetric constructions. The families of the
 dashed cells are therefore numerical, unlike those of the solid cells.
@@ -523,7 +531,7 @@ their cards say so.
   points on curves and surfaces slice near each candidate: a real point found there is certified, so they can only err by calling a point isolated. They did so once, for a collinear set on a surface,
   which bends into a circular arc on the same surface and so is not isolated \cite{AC6}.
   Nobody else has checked this computation.
-\item \emph{Dashed cells.} That a set from the exact point sets has seven distances is exact. Its rigidity rests on a floating-point rank, and the families on a numerical test
+\item \emph{Dashed cells.} That a set from the exact point sets has seven distances, and that it is isolated, is exact. The families rest on a numerical test
   (Section~\ref{sec:dashed}). The counts are lower bounds only.
 \item \emph{Cited theorems.} The classifications in Section~\ref{sec:published}, and Szöllősi--Östergård's
   counts, which our re-implementation reproduces and which serve as a check, not an input.
@@ -556,7 +564,7 @@ eleven to sixteen points, seven distances & \pd{seven-distances/eleven}, \pd{sev
 six points, seven distances & \pd{seven-distances/six-points}; put into the table by \ff{d7/apply.py} and \ff{d7/fix6.py}\\
 fourteen to nineteen points, eight distances & \pd{eight-distances/extensions}, \pd{eight-distances/ranks}; put into the table by \ff{d8/apply.py}\\
 published cells & \ff{reverify_published.py}, \ff{data/reverify_published.json}\\
-dashed cells & \fd{d7}: \ff{d7/enum7.c}, \ff{d7/source.py}, \ff{d7/run.py}, \ff{d7/verify.py}, \ff{d7/num6.py}, \ff{d7/aggregate.py}, \ff{d7/famtest.py};
+dashed cells & \fd{d7}: \ff{d7/enum7.c}, \ff{d7/source.py}, \ff{d7/run.py}, \ff{d7/verify.py}, \ff{d7/exact_rigidity.py}, \ff{d7/nonrigid.py}, \ff{d7/num6.py}, \ff{d7/aggregate.py}, \ff{d7/famtest.py};
   counts \ff{d7/summary.json}, full lists \fd{data/catalogs/d7}; algebraic proofs \fd{d7/algebraic};
   other constructions: \ff{symfam.py}, \ff{extend.py}, \ff{examples.py}, \ff{lattice.py}, \ff{r12/sweep.py}\\
 this note & \ff{report/table-methods.tex}, \ff{report/make_tables.py}\\

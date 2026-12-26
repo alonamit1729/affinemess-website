@@ -243,21 +243,22 @@ A['6,7']=cell(['**A pattern** says which pairs of points are at equal distance. 
    group('Proof and programs',link('Method and programs',PDS+'tree/main/seven-distances/six-points','A. Amit and Claude (Anthropic), Six points, seven distances, December 2026.'),
      link('Exact proofs for 1,252 of the cards',SITE+'d7/algebraic/note/algebraic-certificates.pdf','These sets were found by Newton’s method. The note (PDF) proves that each exists, has 7 distances and is rigid. [Certificates and a program that checks them](https://github.com/alonamit1729/affinemess-website/tree/main/tools/fixed-distances/d7/algebraic).'))])
 D7=CODE+'blob/main/tools/fixed-distances/d7/'
-def dashed(n,rigid,fams):
-    return cell(['**Families** are counted once for each pattern of equal distances.'],lead=BOUND,
+def dashed(n,rigid,fams,second=0):
+    return cell(['**Families** are counted once for each pattern of equal distances.']+([f'**Almost flexible:** {second} of the rigid sets have a first-order motion: moving the points a little in a certain direction keeps equal distances equal to first order. The second-order terms rule the motion out, so these sets are isolated too. [Show their cards](https://affinemess.com/#applets/fixed-distances/n{n}d7;f=ro+), or tap the filter “isolated, not infinitesimally rigid” below.'] if second else []),lead=BOUND,
      proof=('How they were found','By an exhaustive search inside several exact point sets.',[
        f'**Where we looked.** All the {n}-point subsets of these sets: pieces of the triangular lattice (diameter up to 12) and of the square lattice, regular polygons with their centres (up to 40 sides), and sums of at most 2 or 3 $m$-th roots of unity for many $m$. One of these is the set of all 73 sums of two 12th roots of unity.',
        '**Exactly 7 distances.** Distances in these point sets are compared in exact arithmetic.',
-       f'**Rigid.** A set counts as rigid when the Jacobian of its equal-distance equations has rank $2n-4={2*n-4}$, which proves that it is isolated up to similarity.',
+       f'**Rigid.** A set counts as rigid when it is isolated up to similarity. '+(f'For all but {second} of the sets, the' if second else 'The')+f' Jacobian of the equal-distance equations has rank $2n-4={2*n-4}$, which proves this. '+('For those, the rank is smaller, and the second-order terms of the equations prove it. ' if second else '')+'Both the distances and the rank are computed exactly: a root of unity is replaced by a residue modulo a prime, which can only lower the rank'+(', and 67 sets that came from other constructions are treated in their own number fields' if n==9 else ', and two sets that came from other constructions are treated in their own number field' if n==10 else '')+'. The idea is from a proof by ChatGPT for 14 points and 8 distances.',
+       '**Not rigid.** The other sets that the search found move in a family; this was checked numerically, set by set.',
        '**No set is counted twice.** Two sets count as the same when their distance ratios and the rows of their matrices of distance ranks agree. This can only lower the count.',
        '**Families.** Their dimensions were measured numerically at a generic point.']),
      data=[group('The complete list of what is known',link(f'All {rigid:,} rigid sets and {fams:,} families',SITE+f'data/catalogs/d7/n{n}.txt.gz',f'Exact coordinates where the set is exact. Gzipped text, {size(f"data/catalogs/d7/n{n}.txt.gz")}.')),
        group('Method',methods(8,'describes this search')),
        group('Code',code('The search','d7/enum7.c','enum7.c, in C. [run.py](RUN) runs it on the point sets that [source.py](SRC) makes.'.replace('RUN',D7+'run.py').replace('SRC',D7+'source.py')),
-         code('Rigid or not','d7/verify.py','verify.py. It recomputes the distances exactly and finds the rank of the Jacobian.'),
+         code('Proof that they are rigid','d7/exact_rigidity.py',f'exact_rigidity.py. It proves in exact arithmetic that every rigid set of the list is isolated. [nonrigid.py]({D7}nonrigid.py) examines the sets whose Jacobian has smaller rank.'),
          code('Count and families','d7/aggregate.py',f'aggregate.py merges the lists and counts, and [famtest.py]({D7}famtest.py) measures the families.'),
          code('The folder of this search','d7','Its README explains the steps.'))],_check=(rigid,fams))
-A['7,7']=dashed(7,28194,561); A['8,7']=dashed(8,12696,90); A['9,7']=dashed(9,6527,21); A['10,7']=dashed(10,3807,2)
+A['7,7']=dashed(7,28225,561,31); A['8,7']=dashed(8,12696,90); A['9,7']=dashed(9,6527,21); A['10,7']=dashed(10,3807,2)
 LAT='with squared distances proportional to '
 def textfile(n,m): return group('The list',link(f'All {m:,} sets',SITE+f'data/catalogs/d7/n{n}.txt.gz',f'With exact coordinates. Gzipped text, {size(f"data/catalogs/d7/n{n}.txt.gz")}.'))
 def repo(n,Name,name): return group('Proof and programs',link('Proof and programs',PDS+f'tree/main/seven-distances/{name}',f'A. Amit and Claude (Anthropic), {Name} points, seven distances, December 2026.'),methods(6,'compares this proof with those for the other sizes'))

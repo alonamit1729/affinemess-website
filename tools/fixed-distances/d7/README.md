@@ -21,9 +21,18 @@ lists `../data/catalogs/d7/n<n>.txt.gz` (format in each file's header). How they
    `r12x2` is the 73-point set R₁₂ + R₁₂). The points are elements of Z[e^{2πi/M}] and every squared distance is
    computed exactly (`cyclo.py`), so "exactly seven distances" is exact. The search prunes as soon as an eighth
    distance appears, and prints one subset per similarity invariant.
-2. **Verification** (`verify.py`): recomputes the seven exact distance classes, and certifies rigidity: the Jacobian
-   of the equal-distance equations of the set's pattern has rank 2n − 4 (its (2n − 4)-th singular value, coordinates
-   scaled to diameter 1, is above 10⁻⁷), so the set is isolated up to similarity.
+2. **Verification** (`verify.py`): recomputes the seven exact distance classes, and sorts the sets by the floating-point rank of the
+   Jacobian of the equal-distance equations of the set's pattern: rank 2n − 4 means that the set is isolated up to similarity.
+   **`exact_rigidity.py` proves it in exact arithmetic**, for every rigid set with 7 to 16 points (Python standard library, about a
+   minute): modulo a prime for the sets made of roots of unity, and in their number fields for the 81 sets that came from other constructions. `exact-forms.json`
+   holds the exact form of the sets that the lists give as decimals or closed forms. The idea, exact rank with roots of unity sent to
+   residues, comes from a proof by ChatGPT for eight distances and 14 points.
+   **Isolated, not infinitesimally rigid**: `nonrigid.py` (with `jrank.c`) goes through all the subsets of smaller rank. 31 of them, all with 7 points,
+   are isolated because of the second-order terms (proof in the docstring of `exact_rigidity.py`). `add7.py` puts them in the list as
+   lines of kind S; they count as rigid. All the others move in a numerical test, except 8 points equally spaced on a line, where it
+   finds no small step; they bend into a circular arc.
+   The search keeps one subset per similarity invariant (`enum7.c`). Repeating it on all 86 point sets with a finer invariant, which also
+   compares the neighbours' rows, gave the same numbers (26 December 2026).
 3. **Six points, numerically** (`num6.py`): Newton's method on random partitions of the 15 pairs into 7 classes
    (8 equations, 8 unknowns after fixing two points); each solution is refined to 60 digits and certified by the
    Newton–Kantorovich theorem (exact solution within 10⁻⁴⁰, nonsingular Jacobian), and the seven class values are
@@ -41,4 +50,5 @@ lists `../data/catalogs/d7/n<n>.txt.gz` (format in each file's header). How they
 
 Reproduce: `gcc -O2 -o enum7 enum7.c -lm`; for each source `python3 run.py NAME 6 13 && python3 verify.py
 out/NAME_6_13.txt` (the sources used are listed in `summary.json`); `python3 num6.py SEED SECONDS`;
-then `python3 aggregate.py && python3 export.py`. Scratch output (`out/`, `verified/`, `agg/`) is not committed.
+then `python3 aggregate.py && python3 export.py`, `gcc -O2 -shared -fPIC -o jrank.so jrank.c && python3 nonrigid.py && python3 add7.py`,
+and `python3 exact_rigidity.py` to check. Scratch output (`out/`, `verified/`, `agg/`) is not committed.

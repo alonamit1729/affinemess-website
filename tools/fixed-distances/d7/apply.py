@@ -64,14 +64,16 @@ FRAME={'tri':'triangular lattice, unit spacing','sq':'square lattice, unit spaci
 def mkitem(rec):
     import build_data as B
     kind,src,P=rec[0],rec[1],rec[2]
-    dim=0 if kind=='R' else int(kind[1:])
+    dim=0 if kind in 'RS' else int(kind[1:])
     draw,gh=B.norm_draw(P,()); vals=B.dvals(P); m=vals[0]
     assert len(vals)==7,(src,P)
     fr=FRAME.get(src) or (f'z = e^(2πi/{src[3:]}): unit circle, centre at the origin' if src.startswith('cyc') else 'generic point of the family, shortest distance about 1')
-    return {'label':label(rec),'kind':'rigid' if dim==0 else 'family','dim':dim,'n':len(P),'d':7,
+    it={'label':label(rec),'kind':'rigid' if dim==0 else 'family','dim':dim,'n':len(P),'d':7,
             'ratios':[round(v/m,4) for v in vals],'draw':draw,'ghost':gh,'cls':B.classes(P),'frame':fr,
             'coords':[[('%.10g'%x) if abs(x)>5e-11 else '0',('%.10g'%y) if abs(y)>5e-11 else '0'] for x,y in P],
             'exact':[list(e) for e in rec[3]] if rec[3] else None,'note':''}
+    if kind=='S': it['second']=1          # isolated, not infinitesimally rigid (add7.py): the card says so, and the filter finds it
+    return it
 def _generator(name,b):
     """the certificate's generator (d7/algebraic) in LaTeX, with the card's point letters"""
     L='ABCDEF'
@@ -128,8 +130,8 @@ def note_for(n,s):
        f'sums of at most two or three m-th roots of unity for many m (all {n}-point subsets with seven distances of the '
        f'twelvefold set R₁₂ + R₁₂, the 73 sums of two twelfth roots of unity, are included)')
     if num: t+=f'; {num:,} more were found by Newton’s method on random distance patterns, each certified by the Newton–Kantorovich theorem (an exact configuration lies within 10⁻⁴⁰ of the computed one)'+('; those shown here also have exact algebraic proofs' if n==6 else '')
-    t+=('. Distances in the exact point sets are compared in exact arithmetic. A set counts as rigid when the Jacobian of its '
-        f'equal-distance equations has rank 2n − 4 = {2*n-4}, which proves that it is isolated up to similarity. Two sets are '
+    t+=('. Distances in the exact point sets are compared in exact arithmetic. A set counts as rigid when it is isolated up to similarity. The Jacobian of the '
+        f'equal-distance equations has rank 2n − 4 = {2*n-4}, which proves this'+(f' (for {s["second_order"]} sets the rank is smaller, and the second-order terms prove it)' if s.get('second_order') else '')+'. Two sets are '
         'treated as the same when their distance ratios and the rows of their matrices of distance ranks agree, which can only '
         'lower the count. ')
     if F: t+='Families are counted one per pattern of equal pairs, with the dimension measured numerically at a generic point. '
@@ -264,6 +266,7 @@ def apply(cells,cats,ns=NS):
         kR=len(newR) if len(newR)+nold_r<=SHOW_RIGID*5//4 else max(0,SHOW_RIGID-nold_r)
         for l in pick(newF,max(0,SHOW_FAM-nold_f))+pick(newR,kR):
             items.append(mkitem(parse(l)))
+        items+=[mkitem(parse(l)) for l in lines if l.startswith('S ')]                # isolated, not infinitesimally rigid (add7.py): all of them, last
         cat['d7old']=len(old)
         c['dims']=dims; c['note']=note_for(n,s); c['status']='bounds'
         cat['items']=items
