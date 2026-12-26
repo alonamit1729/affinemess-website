@@ -1,7 +1,7 @@
 """Put the d = 8 column into the table data. Six cells are classified, in planar-distance-sets, folder eight-distances:
 (18,8), five sets, and (19,8), one set (paper/eight-distances.pdf, Theorems 12 and 1); (17,8), 27 sets, (16,8), 137 sets, (15,8), 572 sets, and (14,8), 1906 sets
-(ranks/smaller-sets.pdf, Theorems 1 to 4; lattice coordinates in lattice-sets.json, made by import_sets.py). check_rigid.py checks that the
-1906 sets of (14,8) are rigid. The cells n = 5..13 are possible but
+(ranks/smaller-sets.pdf, Theorems 1 to 4; lattice coordinates in lattice-sets.json, made by import_sets.py). check_rigid.py proves that
+all these sets are rigid and no two of a cell similar. The cells n = 5..13 are possible but
 not classified: status 'unknown', no dimensions and no catalog; the page shows a question mark. Three and four points have at most
 six distances, and twenty or more points have at least nine, so those cells stay out (impossible).
 Used by build_data2.py (apply(cells, cats) at the end), or standalone on data/applet_data.json:
