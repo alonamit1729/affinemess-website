@@ -4,3 +4,5 @@ agg/
 enum7
 logs_*.txt
 batch*.sh
+jrank.so
+nonrigid.jsonl

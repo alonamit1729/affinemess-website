@@ -16,7 +16,7 @@ def refine(coords, cls):
             if i >= 2: J[r, 2*(i-2):2*(i-2)+2] += 2*d
             if j >= 2: J[r, 2*(j-2):2*(j-2)+2] -= 2*d
             if c != c01: J[r, 2*(n-2)+free.index(c)] -= 1
-        step = np.linalg.lstsq(J, F, rcond=None)[0]
+        step = np.linalg.lstsq(J, F, rcond=1e-9)[0]     # the cutoff: a set that is not infinitesimally rigid must not drift along the kernel
         v = v - step
         if np.max(np.abs(step)) < 1e-15: break
     P = np.vstack([[0, 0], [1, 0], v[:2*(n-2)].reshape(-1, 2)])
