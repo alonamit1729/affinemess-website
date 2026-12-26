@@ -196,7 +196,7 @@ input[type=range] { accent-color:var(--accent); }
 .fd-card .fam{ font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent-deep); }
 .fd-card .coll{ font-size:12px; line-height:1.35; color:var(--ink-soft); }
 .fd-card .coll b{ font-weight:500; color:var(--accent-deep); }
-.fd-card.online .coll{ color:var(--accent-deep); }
+.fd-card.online .coll .on, .fd-card.merged .coll .mg{ color:var(--accent-deep); }
 .fd-card .am-btn{ align-self:flex-start; padding:5px 8px; font-size:9.5px; }
 .fd-alg{ font-size:11.5px; line-height:1.5; color:var(--ink-soft); overflow-wrap:anywhere; }
 .fd-alg[hidden]{ display:none; }
@@ -278,7 +278,7 @@ input[type=range] { accent-color:var(--accent); }
       <p>Each line of a cell is one dimension of the solution set. <code>0d: 34</code> means 34 rigid configurations; <code>1d: 27</code> means 27 one-parameter families; <code>2d: [3, 20]</code> means between 3 and 20 two-parameter families; <code>≥ 3</code> means no upper bound is known. A <em>family</em> is a realizable pattern of which pairs of points are at equal distance (an edge colouring of K<sub>n</sub> up to symmetry), and its dimension is that of its solution set modulo similarity, measured in the full configuration space. Solid cells are known exactly; dashed cells carry bounds from constructed examples, each verified numerically to be isolated or to lie on a family of the stated dimension; a dimension that is not listed simply has no known example (and is excluded where a cell is marked finite). A question mark means that the cell is possible but not classified yet. Blank cells are impossible.</p>
       <p>Marks on the solid cells say where the proof of completeness comes from. <em>†</em>: a published classification that we re-verified independently by exact computation (where the paper lists sets rather than a count — Shinohara’s six-point sets, Lan–Wei’s seven-point and Shinohara’s eight-point lists — the number shown is ours). <em>‡</em>: our exact computation only; we found nothing published, so these cells are the novel ones. The three-point row is unmarked. “Exact computation” means: every candidate distance pattern was solved symbolically, so unrealizable patterns are proved unrealizable, rigid configurations are isolated as real algebraic numbers, and each positive-dimensional component was decomposed and tested for real points. Dashed cells carry numerical bounds only.</p>
       <h3>The cards</h3>
-      <p>Each card is drawn from a construction of its set, exactly as the <a href="https://affinemess.com/#applets/construction-tool" target="_top">Construction Tool</a> shows it: segments coloured by length (shortest first), and the line under the ratios says which tools build it: a piece of a <em>lattice</em>, <em>straightedge &amp; compass</em>, a <em>regular polygon</em> that straightedge and compass cannot draw, or the <em>equalizer</em> (sliders pinned by equalities). A family is built with free points: a ring is free in the plane, a diamond slides on a line or circle, and the card moves along its family. If the family contains a set whose points all lie on a line, the card says so, and its motion first runs to the line, stops there for a second and comes back; in a few families the line lies in another branch, which the drawing’s own motion does not reach, and the card fades to it. No such set is rigid in the plane: bent into a circular arc, a collinear set keeps its pattern of equal distances. The link button in a card’s corner opens it in the Construction Tool, where you can play the construction step by step, drag the free points, or edit it.</p>
+      <p>Each card is drawn from a construction of its set, exactly as the <a href="https://affinemess.com/#applets/construction-tool" target="_top">Construction Tool</a> shows it: segments coloured by length (shortest first), and the line under the ratios says which tools build it: a piece of a <em>lattice</em>, <em>straightedge &amp; compass</em>, a <em>regular polygon</em> that straightedge and compass cannot draw, or the <em>equalizer</em> (sliders pinned by equalities). A family is built with free points: a ring is free in the plane, a diamond slides on a line or circle, and the card moves along its family. If the family contains a set whose points all lie on a line, the card says so, and its motion first runs to the line, stops there for a second and comes back. On nine cards every way from the drawing to the line passes through states where points merge (<a href="https://github.com/alonamit1729/planar-distance-sets/blob/main/collinear/branches.pdf" target="_blank" rel="noopener">proof</a>). Such a state is not a valid set, since it has fewer points, so the families of valid sets on its two sides are separate; the card pauses there and rings the merged points. No such set is rigid in the plane: bent into a circular arc, a collinear set keeps its pattern of equal distances. The link button in a card’s corner opens it in the Construction Tool, where you can play the construction step by step, drag the free points, or edit it.</p>
       <h3>Filters</h3>
       <p>The bar above each catalog narrows its cards down. Click a chip once to show only those cards, again to hide them, a third time to let them be. Within a row the chips you pick are alternatives (5-gon or 7-gon); the rows combine (rigid, and built with the equalizer, and symmetric under a mirror). The numbers on the chips count the cards that the other rows let through; where the page shows only a selection of the known sets, a line above the chips says so. <b>Shape</b>: rigid, or a family with one, two or three free parameters. <b>Built with</b>: the simplest tools the construction search found. <b>Polygon</b>: the regular polygon the construction starts from. <b>Uses</b>: a start from lattice points; helper points (crossings that are not points of the set). <b>Includes</b>: families that contain a collinear set (shown in the cells that have one). <b>Needs</b>: what the set itself requires, from the Galois analysis of its distances (a set built with straightedge and compass needs nothing more); so “built with the equalizer” and “needs: not solvable” together are the sets for which the equalizer is unavoidable. <b>Symmetry</b>: none, a single mirror, or the rotation group C<sub>n</sub> or dihedral group D<sub>n</sub> of the set. Fewest steps first sorts by the length of the construction. The address keeps the filter, so a filtered view can be shared.</p>
       <h3>Why the dimensions</h3>
@@ -334,7 +334,7 @@ const DATA = __DATA__;
 /* minimal polynomials and isolating intervals of the closed-form coordinates (data/exact_alg.json, from build_exact_alg.py) */
 const ALG = __ALG__;
 // family cards that contain a collinear set: positions on the line (x), a path of drawings leading to it (p), whether it
-// is one of several (m), whether it lies in another branch of the family (f); data/collinear.json, by collinear/paths.py
+// is one of several (m), the frames where points coincide (g); data/collinear.json, by collinear/paths.py
 const COLL = __COLL__;
 (function(){
   const cells=DATA.cells, cats=DATA.cats, meta=DATA.meta;
@@ -589,7 +589,7 @@ const COLL = __COLL__;
     const sc=1/Math.max(x2-x1,y2-y1,1e-9), cx=(x1+x2)/2, cy=(y1+y2)/2;   // the set within ±0.5, like the catalog's own drawings
     const map=P=>P.map(q=>[+((q.x-cx)*sc).toFixed(5),+((q.y-cy)*sc).toFixed(5)]);
     const mk=new Map(); if(kind!=='rigid') U.forEach(q=>{ const i=rec.m.indexOf(q.id); if(i>=0) mk.set(i,q.t); });
-    return {kind,level,anim,x0,pts,map,mk,moving,line,branch:!!(co&&co.f),draw:map(P0)};
+    return {kind,level,anim,x0,pts,map,mk,moving,line,way:line&&wayTo(line,co.g||[],map),draw:map(P0)};
   }
   /* move an existing card drawing to new points (the same geometry as svg()) */
   function moveSvg(el,it,D){
@@ -607,21 +607,45 @@ const COLL = __COLL__;
         e.setAttribute('x',p[0]+off*dx); e.setAttribute('y',-(p[1]+off*dy)); } }
   }
   /* A family card with a collinear set: first to the line, one second there, back the same way, then one loop, and again.
-     When the line lies in another branch of the family the card fades to that branch and back. t is in seconds since
-     the card first moved; returns the points, whether they are collinear, and the drawing's opacity. */
-  const GO=3, HOLD=1, LOOP=9, FADE=0.4;
+     On some cards the way passes states where points coincide (frames g): there the motion stops for a moment, and a ring
+     marks the merged points. t is in seconds since the card first moved; returns the points, whether they are
+     collinear, and the merged state being passed. */
+  const GO=3, HOLD=1, LOOP=9, PAUSE=0.5, RING=0.45;
+  const ease=u=>u*u*(3-2*u);
+  /* the timetable of the way to the line: its legs between merged states, and at each of those the groups of merged points */
+  function wayTo(L,g,map){
+    const stops=[0,...g,L.length-1], go=g.length?Math.min(7,Math.max(GO,L.length/20)):GO, legs=[]; let t=0;
+    for(let k=0;k+1<stops.length;k++){ const dur=Math.max(g.length?0.5:0,go*(stops[k+1]-stops[k])/(L.length-1)); legs.push({a:stops[k],b:stops[k+1],t,dur}); t+=dur+(k<g.length?PAUSE:0); }
+    const marks=g.map((f,k)=>{ const D=map(L[f]), left=new Set(D.keys()), at=[];
+      for(const i of left){ const same=[...left].filter(j=>Math.hypot(D[i][0]-D[j][0],D[i][1]-D[j][1])<2e-3); same.forEach(j=>left.delete(j)); if(same.length>1) at.push(same[0]); }
+      return {t:legs[k].t+legs[k].dur+PAUSE/2,at}; });
+    return {legs,marks,time:t};
+  }
   function tour(m,t){
-    const L=m.line, B=m.branch?FADE:0, len=2*B+2*GO+HOLD+LOOP, ease=u=>u*u*(3-2*u); t%=len;
-    const loop=s=>m.pts(CT.animAt(m.anim,m.x0,s/LOOP*2*Math.PI));
-    const at=u=>{ const f=ease(u)*(L.length-1), i=Math.min(Math.floor(f),L.length-2), e=f-i; return L[i].map((p,k)=>({x:p.x+(L[i+1][k].x-p.x)*e,y:p.y+(L[i+1][k].y-p.y)*e})); };
-    const s=t-B;                                   // time since the way to the line began
-    if(s<0) return t<B/2 ? {P:loop(0),o:1-2*t/B} : {P:at(0),o:2*t/B-1};
-    if(s<GO) return {P:at(s/GO),o:1};
-    if(s<=GO+HOLD) return {P:L[L.length-1],o:1,on:true};
-    if(s<2*GO+HOLD) return {P:at((2*GO+HOLD-s)/GO),o:1};
-    const r=s-2*GO-HOLD;                            // time since the way back ended
-    if(r<B) return r<B/2 ? {P:at(0),o:1-2*r/B} : {P:loop(0),o:2*r/B-1};
-    return {P:loop(r-B),o:1};
+    const L=m.line, W=m.way, G=W.time, len=2*G+HOLD+LOOP; t%=len;
+    const at=s=>{                                  // s: time along the way to the line
+      let k=W.legs.length-1; while(k&&s<W.legs[k].t) k--;
+      const q=W.legs[k], f=q.a+ease(Math.min(1,(s-q.t)/q.dur))*(q.b-q.a), i=Math.min(Math.floor(f),L.length-2), e=f-i;
+      const mk=W.marks.find(x=>Math.abs(s-x.t)<RING);
+      return {P:L[i].map((p,k)=>({x:p.x+(L[i+1][k].x-p.x)*e,y:p.y+(L[i+1][k].y-p.y)*e})),mark:mk&&{at:mk.at,s:Math.abs(s-mk.t)/RING}}; };
+    if(t<G) return at(t);
+    if(t<=G+HOLD) return {P:L[L.length-1],on:true};
+    if(t<2*G+HOLD) return at(2*G+HOLD-t);
+    return {P:m.pts(CT.animAt(m.anim,m.x0,(t-2*G-HOLD)/LOOP*2*Math.PI))};
+  }
+  /* rings around merged points (mark: the points and 0..1, the time from the merger), and one joint label for points that (nearly) coincide */
+  function markMerged(el,D,mark){
+    if(!el._rings){ el._rings=[]; el._labels=[...el.querySelectorAll('text[data-p]')]; }
+    const at=mark?mark.at:[];
+    while(el._rings.length<at.length){ const c=document.createElementNS('http://www.w3.org/2000/svg','circle'); c.setAttribute('class','ring'); c.setAttribute('fill','none'); c.setAttribute('stroke','var(--accent)'); c.setAttribute('stroke-width',0.016); el.firstChild.appendChild(c); el._rings.push(c); }
+    el._rings.forEach((c,k)=>{ if(k>=at.length){ c.setAttribute('opacity',0); return; }
+      const p=D[at[k]]; c.setAttribute('cx',p[0]); c.setAttribute('cy',p[1]); c.setAttribute('r',0.055+0.05*mark.s); c.setAttribute('opacity',(1-mark.s*mark.s).toFixed(3)); });
+    const left=new Set(D.keys());
+    for(const i of left){ const same=[...left].filter(j=>Math.hypot(D[i][0]-D[j][0],D[i][1]-D[j][1])<0.045); same.forEach(j=>{ left.delete(j); el._labels[j].textContent=''; });
+      el._labels[i].textContent=same.map(j=>'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[j]).join('');
+      if(same.length>1){                          // room for the ring between the points and their joint label
+        const far=Math.max(...same.map(j=>Math.hypot(D[i][0]-D[j][0],D[i][1]-D[j][1]))), k=1+0.9*(1-far/0.045), x=el._labels[i];
+        x.setAttribute('x',D[i][0]+k*(x.getAttribute('x')-D[i][0])); x.setAttribute('y',-D[i][1]+k*(+x.getAttribute('y')+D[i][1])); } }
   }
   const LIVE=new Map(); let animRaf=0, lastT=0; const T0=performance.now();
   const io='IntersectionObserver' in window ? new IntersectionObserver(es=>{ for(const e of es){ if(e.isIntersecting&&e.target._model) LIVE.set(e.target,e.target._model); else LIVE.delete(e.target); } if(LIVE.size&&!animRaf) animRaf=requestAnimationFrame(tick); },{rootMargin:'60px'}) : null;
@@ -636,7 +660,8 @@ const COLL = __COLL__;
       if(m.line){
         if(m.t0===undefined) m.t0=now;
         const q=tour(m,(now-m.t0)/1000); if(!q.P) continue;
-        moveSvg(el,m.it,m.map(q.P)); el.style.opacity=q.o;
+        const D=m.map(q.P); moveSvg(el,m.it,D);
+        if(m.way.marks.length){ markMerged(el,D,q.mark); card.classList.toggle('merged',!!q.mark); }
         if(!!q.on!==!!m.on){ m.on=q.on; card.classList.toggle('online',!!q.on); }
         continue;
       }
@@ -865,7 +890,8 @@ const COLL = __COLL__;
     let order=base;      // the cards to page through: base, filtered and sorted by the filter bar
     function collHTML(it,i){
       const q=COLL[key]&&COLL[key][i+1]; if(!q) return '';
-      return `<div class="coll"><b>${q.m?'Includes collinear sets':'Includes a collinear set'}</b>: ${q.m?'for example, ':''}points at ${q.x.join(', ')} on a line${q.f?', in another branch of the family':''}.</div>`;
+      const k=q.g?q.g.length:0, merge=k?` <span class="mg">On the way there from the drawing, points merge${k>1?' '+['','','twice','three times','four times','five times','six times','seven times','eight times'][k]:''} (ringed). ${k>1?'At those moments':'At that moment'} the set is not valid, so ${k>1?'the stretches between them':'the two sides'} are separate families of valid sets.</span>`:'';
+      return `<div class="coll"><span class="on"><b>${q.m?'Includes collinear sets':'Includes a collinear set'}</b>: ${q.m?'for example, ':''}points at ${q.x.join(', ')} on a line.</span>${merge}</div>`;
     }
     function cardHTML(it,i){
           const r=it.ratios.map((v,k)=>`<span style="color:${COL[k%COL.length]}">${v}</span>`).join(' : ');

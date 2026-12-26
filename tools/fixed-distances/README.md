@@ -48,8 +48,8 @@ inside this folder after copying `data/*` here (or symlink).
   (`d8/import_sets.py` copies the 14- to 17-point lattice sets into `d8/lattice-sets.json`), the lower bound (14,8)
   (`d8/check_rigid.py` checks that its 1906 sets are rigid), and the cells n = 5 … 13,
   which are possible but not classified (`status: "unknown"`, shown as a question mark, no entry page). `build_data2.py` calls it.
-- `collinear/paths.py` (with `loops.js`): the motion of the 36 family cards that contain a collinear set to that set, `data/collinear.json`; `build_html.py`
-  puts it in the page, where it drives the card's motion, the line "Includes a collinear set" and the filter chip. Which cards: `planar-distance-sets/collinear/match.log`.
+- `collinear/paths.py` (with `loops.js`): the motion of the 45 family cards that contain a collinear set to that set, `data/collinear.json`; `build_html.py`
+  puts it in the page, where it drives the card's motion (nine cards pass through states where points merge, listed as `g`), the line "Includes a collinear set" and the filter chip. Which cards: `planar-distance-sets/collinear/match.log`.
 - `data/eight4_shinohara.json` — the 15 eight-point four-distance sets assembled from Shinohara (2008), Theorem 1.2.
 - `LITERATURE.md` — what each paper establishes and how the cells cite it.
 

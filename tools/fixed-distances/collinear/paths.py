@@ -3,16 +3,16 @@
 Every collinear set bends into a circular arc with the same distance pattern, so it belongs to a family
 (planar-distance-sets/collinear). For each card whose family contains one, this finds a motion from the drawing of the
 card (its Construction Tool recipe) to the line: every frame satisfies the family's equations to 1e-9 (1-parameter
-families are followed along their curve, larger ones are steered towards the line). Where the card's own motion cannot
-get there (two points would merge on the way, or no path was found), the line is treated as another branch: then the frames are the circular arc that
-straightens ("f": 1) and the page fades to it.
+families are followed along their curve, larger ones are steered towards the line). Nine cards cannot get there without
+points merging (planar-distance-sets/collinear/branches.pdf): through() gives them a continuous path that passes through
+the merged states, and "g" lists the frames where points coincide. There the page pauses and rings the merged points.
 
     python3 collinear/paths.py        # about 20 s; needs node, numpy and ../planar-distance-sets next to this repository,
                                       # where `python3 collinear/lines.py 8` has been run (needs z3-solver)
 
 Rerun it when a cell with n <= d+1 gains or renumbers family cards (after planar-distance-sets/collinear/match.py).
 Output: {"n,d": {card: {x: positions on the line, p: frames [x0,y0,x1,y1,...] in the recipe's coordinates,
-m: 1 if the family has other collinear sets too, f: 1 for another branch}}}"""
+m: 1 if the family has other collinear sets too, g: indices of the frames where points coincide}}}"""
 import json, sys, os, math, itertools, pickle, re, subprocess, tempfile
 from multiprocessing import Pool
 import numpy as np
@@ -144,8 +144,6 @@ def run(key):
         md=min(math.sqrt(c.d2(p).min()) for p in best); msg.append(f'  OK path min distance {md:.3f}')
     else: msg.append('  *** NO PATH')
     return key,best,'\n'.join(msg)
-def arc(x,ang):
-    t=(x-x.min())/(x.max()-x.min())*ang; return norm(np.stack([np.cos(t),np.sin(t)],1))
 def relax(c,p,dim):
     if dim==1: return p
     p=resample(p,60)
@@ -164,14 +162,62 @@ def box(P): P=np.asarray(P).reshape(-1,2); return (P.min(0)+P.max(0))/2
 def rot(A,B):  # rotate A (centred, no reflection) onto B
     a=A-A.mean(0); b=B-B.mean(0); z=((a[:,0]-1j*a[:,1])*(b[:,0]+1j*b[:,1])).sum(); z/=abs(z)
     w=(a[:,0]+1j*a[:,1])*z; return np.stack([w.real,w.imag],1)
+def on_circle(x,th): return np.exp(2j*math.pi*th*np.asarray(x,float))
+def through(k,c,P0,T,step=0.03):
+    """A path from the drawing P0 to the line through states where points merge: labelled frames (not yet scaled or
+    turned) and the indices of the merged ones. On eight cards the points at positions x_i on the line lie on a circle at
+    angles 2 pi t x_i, for the drawing too, and t goes down to 0 (the arc straightens); points i, j merge when t(x_i-x_j) is an
+    integer. In (6,7) card 2303 this holds for five of the points, and the sixth, A, is anywhere on their mirror line.
+    (6,7) card 28 goes from its mirror-symmetric sets to the centrally symmetric ones through A=D, B=C (branches.pdf, section 3)."""
+    z=P0[:,0]+1j*P0[:,1]
+    if k==(6,7,28):
+        m=(z[0]+z[1])/2; w=(z-m)/(z[0]-m)                          # A=1, B=-1, as in the note
+        if w[2].imag<0: w=w.conj()
+        h0=w[2].imag; e0=np.angle(w[4]+1); e1=math.copysign(math.pi,e0); legs=[]
+        def mirror(s):                                              # C=(c,h), h^2=(3c-1)(c+1), c<=-1; |E-B|=2
+            h=(1-s)*h0; C=(-1-2*math.sqrt(1+0.75*h*h))/3+1j*h; E=-1+2*np.exp(1j*(e0+s*(e1-e0))); return np.array([1,-1,C,-C.conjugate(),E,-E.conjugate()])
+        def turn(s): C=-1/3+2/3*np.exp(1j*math.pi*(1-s)); return np.array([1,-1,C,-C,-3,3])
+        assert np.abs(mirror(0)-w).max()<1e-6
+        legs=[mirror,turn]; t=T[0]
+    else:
+        free=[0] if k==(6,7,2303) else []; use=[i for i in range(c.n) if i not in free]; fit=None
+        q=P0[use]; sol=np.linalg.lstsq(np.c_[2*q,np.ones(len(q))],(q**2).sum(1),rcond=None)[0]
+        w=(z-complex(sol[0],sol[1]))/math.sqrt(sol[2]+sol[0]**2+sol[1]**2); assert np.abs(np.abs(w[use])-1).max()<1e-6
+        for t in T:
+            x=t[0]-t[0].min(); u=np.gcd.reduce((x[use]-x[use][0]).astype(int)); i,j=min(itertools.permutations(use,2),key=lambda p:(x[p[0]]<=x[p[1]],x[p[0]]-x[p[1]]))
+            for v in (w,w.conj()):
+                D=int(x[i]-x[j]); a=np.angle(v[i]/v[j])/2/math.pi
+                for r in range(D):
+                    th=((a+r)/D)%(1/u); g=on_circle(x,th); turnby=v[use[0]]/g[use[0]]
+                    if np.abs(g[use]*turnby-v[use]).max()<1e-6 and (fit is None or th<fit[0]): fit=(th,x,v/turnby,t)
+        th,x,v,t=fit; D=sorted({int(abs(x[i]-x[j])) for i in use for j in use if i<j})
+        cross=sorted({j/d for d in D for j in range(1,d+1) if 0<j/d<th-1e-9},reverse=True)
+        a0=(v[free[0]]/on_circle(x[free[0]],th)).real if free else 1
+        ends=[th]+cross+[2e-3/max(D)]
+        def leg(a,b,first):
+            def f(s):
+                y=a+s*(b-a); g=on_circle(x,y)
+                if free and first: g[free[0]]*=a0+s*(1-a0)
+                return g
+            return f
+        legs=[leg(a,b,i==0) for i,(a,b) in enumerate(zip(ends,ends[1:]))]
+    fr=[]; merged=[]
+    xy=lambda w:norm(np.stack([w.real,w.imag],1))
+    for f in legs:
+        d=[xy(f(s)) for s in np.linspace(0,1,1500)]
+        for i in range(1,len(d)): d[i]=rot(d[i],d[i-1])
+        L=np.concatenate([[0],np.cumsum([np.linalg.norm(a-b) for a,b in zip(d,d[1:])])]); K=max(5,math.ceil(L[-1]/step))
+        fr+=[xy(f(s)) for s in np.interp(np.linspace(0,L[-1],K+1),L,np.linspace(0,1,1500))][1 if fr else 0:]; merged.append(len(fr)-1)
+    for i,q in enumerate(fr):                                        # the pattern holds all along; points coincide only where announced
+        assert abs(c.A@c.d2(q)).max()<1e-9,(k,i)
+        assert (c.d2(q).min()<1e-18)==(i in merged[:-1]),(k,i,c.d2(q).min())
+    if np.linalg.norm(rot(fr[0],norm(P0))-norm(P0))>1e-5: fr=[q*[1,-1] for q in fr]
+    fr[0]=norm(P0)
+    return fr,merged[:-1],t
 def frames(k):
     _,best,_=run(k)
-    it=ITEMS[k]; c=Card(k,it['cls']); T=targets(c); loop=np.array(P0s[','.join(map(str,k))],float); P0=loop[0]; p=best; fade=p is None
-    if fade:
-        t=min(T,key=lambda t:(t[1],t[0].tolist())); fr=[arc(t[0],a) for a in np.linspace(2.7,0.05,30)]
-        q=fr[0]; j,kk=int(np.argmin(t[0])),int(np.argmax(t[0])); th=-math.atan2(*(q[kk]-q[j])[::-1]); R=np.array([[math.cos(th),-math.sin(th)],[math.sin(th),math.cos(th)]])
-        fr=[x@R.T for x in fr]
-        if fr[0][:,1].mean()<fr[0][[j,kk],1].mean(): fr=[x*[1,-1] for x in fr]
+    it=ITEMS[k]; c=Card(k,it['cls']); T=targets(c); loop=np.array(P0s[','.join(map(str,k))],float); P0=loop[0]; p=best; g=[]
+    if p is None: fr,g,t=through(k,c,P0,T)
     else:
         fr=resample(relax(c,p,it['dim']),36)
         d=np.sqrt(c.d2(fr[-1])); nr=lambda t:(lambda y:np.abs(y[c.I]-y[c.J])/np.sqrt((y**2).sum()))(t-t.mean())
@@ -183,20 +229,19 @@ def frames(k):
     x=t[0]; L=np.stack([x-x.mean(),0*x],1); L=rot(L,fr[-1])
     L2=rot(L*[1,1],fr[-1]); L=norm(L2); assert np.linalg.norm(L-norm(fr[-1]))<0.06,(k,np.linalg.norm(L-norm(fr[-1])))
     fr.append(L)
-    D0=max(diam(P0),0) if not fade else max(np.ptp(loop.reshape(-1,2),axis=0)); C0=box(P0); C1=box(loop)
+    D0=diam(P0); C0=box(P0); C1=box(loop)
     F=[]
     for i,q in enumerate(fr):
-        e=i/(len(fr)-1); q=q*D0/diam(q); F.append(q-box(q)+((1-e)*C0+e*C1 if not fade else C1))
-    if not fade:
-        off=np.abs(F[0]-P0).max(); assert off<1e-6,(k,off)
+        e=i/(len(fr)-1); q=q*D0/diam(q); F.append(q-box(q)+((1-e)*C0+e*C1))
+    off=np.abs(F[0]-P0).max(); assert off<1e-6,(k,off)
     step=max(np.abs(a-b).max() for a,b in zip(F,F[1:]))/D0
-    mind=min(min(math.dist(a,b) for a,b in itertools.combinations(q.tolist(),2)) for q in F)/D0
+    mind=min(min(math.dist(a,b) for a,b in itertools.combinations(q.tolist(),2)) for i,q in enumerate(F) if i not in g)/D0
     X=sorted(int(v) for v in x); rx=sorted(X[-1]-v for v in X); X=min(X,rx)
     many=len(CARDS[k])>1 or max(CARDS[k])>0
     e={'x':X,'p':[[round(float(v)/1,4) for v in q.flatten()] for q in F]}
     if many: e['m']=1
-    if fade: e['f']=1
-    return k,e,' '.join(map(str,(k,'line',X,'many' if many else '','other branch' if fade else '','max step %.3f'%step,'min dist %.3f'%mind,'D0 %.2f'%D0)))
+    if g: e['g']=g
+    return k,e,' '.join(map(str,(k,'line',X,'many' if many else '',f'points merge {len(g)} time(s), frames {g} of {len(F)}' if g else '','max step %.3f'%step,'min dist %.3f'%mind,'D0 %.2f'%D0)))
 if __name__=='__main__':
     out={}
     with Pool(4) as pool:
