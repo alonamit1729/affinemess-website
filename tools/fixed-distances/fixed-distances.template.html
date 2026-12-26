@@ -101,6 +101,7 @@ input[type=range] { accent-color:var(--accent); }
 /* ---- this applet ---- */
 :root{
   --c0:#B85820; --c1:#35598F; --c2:#5E7D3A; --c3:#8C4A7A; --c4:#2F7F7A; --c5:#B8962E; --c6:#5C6B7A; --c7:#B65A80;   /* the Construction Tool's length colours */
+  --eq0:#E6007E; --eq1:#1F3BFF; --eq2:#00A651;   /* distances that become equal where a motion pauses: none of the above */
   --series-1:#35598F; --series-2:#B85820; --series-3:#3C7A4A; --series-4:#7A4D8A; --series-5:#8A6A1E; --series-6:#A33B3B; --series-7:#2F7F86;
   --dim0:#F3DCCB; --dim1:#DCE3EC; --dim2:#DCE8DB; --dim3:#E6DDE8; --dim4:#D9E6E6;
 }
@@ -358,7 +359,7 @@ input[type=range] { accent-color:var(--accent); }
       <p>The four-point row, and the five-point row with two to seven distances, are certified by exact computation. For each colouring type of K₅ the squared-distance equations, with the scale fixed and the inequations “all values distinct and nonzero” imposed through a Rabinowitsch variable, were handed to msolve: an empty Gröbner basis proves the type unrealizable, a zero-dimensional system yields its real solutions with certified isolating intervals, and a positive-dimensional one is decomposed into minimal primes with Singular, each prime checked for degeneracy and probed for real points by random hyperplane slices; real-isolated points of the curves were excluded by checking that every curve is smooth. For 21 of the 768 types with five to seven distances the primary decomposition did not finish; there the certificate is the dimension of the saturated ideal (a Gröbner basis computation, which shows every component has the expected dimension), certified real points on random slices, and full rank of the Jacobian at those points, certified by interval arithmetic, so they lie on smooth components of that dimension. Rigid configurations are counted up to similarity by an exact orbit computation on the certified roots (interval arithmetic), with the real-root counts cross-checked by Sturm sequences; every unrealizable verdict was re-verified independently, and the components on which random slices found no real point were settled one by one (twelve are empty, by a positive-definite generator; nine have real points on bounded pieces the slices missed). For five to seven distances a separate search looked for hidden rigid configurations — real points of a positive-dimensional type that are isolated in the real locus, invisible to the dimension count: wherever the Jacobian of the ten equations has full rank the real locus is a manifold, and at the finitely many real rank-deficient points each component was shown to be smooth (after eliminating the linearly occurring variables, by the minors of its Jacobian) or its singular locus to have no real points; none was found; for four types at d = 5 whose decomposition never finishes, the twenty candidate points were settled by a certified local test (a smooth surface through the point containing the curve, and an indefinite intrinsic Hessian, so the point is a node of two real branches by the Morse lemma). This corrected the numerical search in two places: for five points and four distances it had reported two rigid types as families, and had called the equally spaced collinear quintuple rigid when it in fact lies on a one-parameter family.</p>
       <p>The first version of the table (October 2026) was numerical: every colouring of the edges of K<sub>n</sub> with <em>d</em> colours up to symmetry was tested for realizability by random-start least squares, the dimension of the solution set was measured at each solution, and rigid solutions were clustered by congruence. Every solid cell has since been settled exactly; the numerical search survives only in the examples of the dashed cells. The fourth nine-point four-distance set, which Erdős and Fishburn count but which we could not find described anywhere accessible, was recovered by a search over mirror-symmetric configurations. In (6,6), random slices found no real configuration on 19 of the 911 curves of solutions; each of the 19 was then shown exactly to carry none, so every family count in the table rests on exact computation.</p>
       <h3>Flexing</h3>
-      <p>Tinted cards are families, and they move through their sets while they are on screen. Click or tap a card to stop its motion, and again to let it go on. Up to similarity, the sets of a one-parameter family lie on a curve. The motion follows that curve from the set drawn, computed step by step with Newton’s method, and on almost every card it comes back to where it started. On the way it can pass states where two or more points merge. There it stops for a moment, a ring marks the merged points, and they share a label. Such a state is not a set of <em>n</em> points, so the stretches on its two sides are different parts of the family, joined only through it. At isolated moments two of the distances may also become equal. The set then has fewer distances, so it is in the table too, and usually other families pass it as well. <em>Passes through</em> shows such sets, the rigid ones: a picture lights up when the motion gets there (the first four, where it also stops for a moment); tap one to stop at that set, and go on from there on the card of another family, or to the set’s own card, where <em>Adjacent families</em> lists the families through it with one more distance. A family can also consist of several separate loops. The sets on the other loops have their own row, and a tap on one takes the motion there. All this was found numerically; for five points with 4 or 5 distances it agrees with an exact computation. A family with two or more parameters has many motions: the card shows one loop through merged states and one loop that stays among valid sets.</p>
+      <p>Tinted cards are families, and they move through their sets while they are on screen. Click or tap a card to stop its motion, and again to let it go on. Up to similarity, the sets of a one-parameter family lie on a curve. The motion follows that curve from the set drawn, computed step by step with Newton’s method, and on almost every card it comes back to where it started. On the way it can pass states where two or more points merge. There it stops for a moment, a ring marks the merged points, and they share a label. Wherever the motion stops, the distances that have become equal to one another are drawn over the others in a bold new colour, one colour for each group of equal distances. A merged state is not a set of <em>n</em> points, so the stretches on its two sides are different parts of the family, joined only through it. At isolated moments two of the distances may also become equal. The set then has fewer distances, so it is in the table too, and usually other families pass it as well. <em>Passes through</em> shows such sets, the rigid ones: a picture lights up when the motion gets there (the first four, where it also stops for a moment); tap one to stop at that set, and go on from there on the card of another family, or to the set’s own card, where <em>Adjacent families</em> lists the families through it with one more distance. A family can also consist of several separate loops. The sets on the other loops have their own row, and a tap on one takes the motion there. All this was found numerically; for five points with 4 or 5 distances it agrees with an exact computation. A family with two or more parameters has many motions: the card shows one loop through merged states and one loop that stays among valid sets.</p>
       <h3>Coordinates</h3>
       <p>Each catalog entry has a coordinate list in a natural frame: a regular-polygon frame (circumradius 1) or a lattice frame when the configuration has one, otherwise the shortest distance is 1 with the first point at the origin. Exact expressions are given where the frame allows; clicking the list copies the decimal coordinates as JSON. The six-point seven-distance sets that were found by Newton’s method have no short closed form in general. Their cards link to an <a href="https://affinemess.com/tools/fixed-distances/d7/algebraic/note/algebraic-certificates.pdf" target="_blank" rel="noopener">exact algebraic proof</a> and give its degrees, and the polynomial appears with the coordinates.</p>
       <h3>Write-ups and code</h3>
@@ -694,8 +695,8 @@ const MEET = __MEET__;
      second there, and back; around the family through the states where points merge (data/merge/); the tool's loop. On the
      first two ways the motion stops for a moment where points coincide (frames g), and a ring marks the merged points.
      tourOf() returns the round as a function of the seconds since the card first moved, giving the points, whether they are
-     collinear, and the merged state being passed. */
-  const GO=3, HOLD=1, LOOP=9, PAUSE=0.5, STAY=0.9, RING=0.45;
+     collinear, the merged state being passed, and the stop (merged state or special set) where distances become equal. */
+  const GO=3, HOLD=1, LOOP=9, PAUSE=0.9, STAY=1.4, RING=0.45, FADE=0.2;
   const ease=u=>u*u*(3-2*u);
   const between=(L,f)=>{ const i=Math.min(Math.floor(f),L.length-2), e=f-i; return L[i].map((p,k)=>({x:p.x+(L[i+1][k].x-p.x)*e,y:p.y+(L[i+1][k].y-p.y)*e})); };
   /* the same through few frames: a cubic with tangents from the neighbouring frames, T the lengths up to each frame */
@@ -715,11 +716,12 @@ const MEET = __MEET__;
     for(let k=0;k+1<stops.length;k++){ const a=stops[k], b=stops[k+1], dur=Math.max(least,go*(len(b.f)-len(a.f))/len(N)); legs.push({a:a.f,b:b.f,t,dur}); t+=dur; b.t=t+b.h/2; t+=b.h; }
     const marks=stops.filter(x=>x.h===PAUSE).map(x=>{ const D=map(L[x.f]), left=new Set(D.keys()), at=[];
       for(const i of left){ const same=[...left].filter(j=>Math.hypot(D[i][0]-D[j][0],D[i][1]-D[j][1])<2e-3); same.forEach(j=>left.delete(j)); if(same.length>1) at.push(same[0]); }
-      return {t:x.t,at}; }), places=stops.filter(x=>x.k!==undefined);
+      return {t:x.t,at}; }), places=stops.filter(x=>x.k!==undefined), pt=f=>T?glide(L,T,f):between(L,f), rests=stops.filter(x=>x.h);
     const at=s=>{                                  // s: seconds along the way
       let k=legs.length-1; while(k&&s<legs[k].t) k--;
-      const q=legs[k], f=q.a+ease(Math.min(1,(s-q.t)/q.dur))*(q.b-q.a), mk=marks.find(x=>Math.abs(s-x.t)<RING), pl=places.find(x=>Math.abs(s-x.t)<=STAY/2+0.05);
-      return {P:T?glide(L,T,f):between(L,f),mark:mk&&{at:mk.at,s:Math.abs(s-mk.t)/RING},place:pl&&pl.k}; };
+      const q=legs[k], f=q.a+ease(Math.min(1,(s-q.t)/q.dur))*(q.b-q.a), mk=marks.find(x=>Math.abs(s-x.t)<RING), pl=places.find(x=>Math.abs(s-x.t)<=STAY/2+0.05), re=rests.find(x=>Math.abs(s-x.t)<x.h/2+FADE);
+      if(re&&!re.P) re.P=pt(re.f);
+      return {P:pt(f),mark:mk&&{at:mk.at,s:Math.abs(s-mk.t)/RING},place:pl&&pl.k,rest:re&&{x:re,a:Math.min(1,(re.h/2+FADE-Math.abs(s-re.t))/FADE)}}; };
     const timeOf=f=>{ const q=legs.find(q=>f<=q.b)||legs[legs.length-1], y=(f-q.a)/((q.b-q.a)||1); let lo=0, hi=1; for(let i=0;i<30;i++){ const u=(lo+hi)/2; if(ease(u)<y) lo=u; else hi=u; } return q.t+q.dur*hi; };
     return {legs,marks,time:t,at,timeOf};
   }
@@ -753,10 +755,41 @@ const MEET = __MEET__;
         const far=Math.max(...same.map(j=>Math.hypot(D[i][0]-D[j][0],D[i][1]-D[j][1]))), k=1+0.9*(1-far/0.045), x=el._labels[i];
         x.setAttribute('x',D[i][0]+k*(x.getAttribute('x')-D[i][0])); x.setAttribute('y',-D[i][1]+k*(+x.getAttribute('y')+D[i][1])); } }
   }
+  /* the classes of distances that are equal at a stop x of the motion, in groups of two or more. A special set is compared with
+     its picture, whose distances are known to be different; at a merged state equal means within the rounding of the frames
+     (over all cards, distances there differ by less than 0.00055 of the diameter or by more than 0.0011) */
+  function classLengths(P,cls){
+    const S=[], N=[]; let k=0, w=0;
+    for(let i=0;i<P.length;i++) for(let j=i+1;j<P.length;j++){ const c=+cls[k++], l=Math.hypot(P[i][0]-P[j][0],P[i][1]-P[j][1]); S[c]=(S[c]||0)+l; N[c]=(N[c]||0)+1; w=Math.max(w,l); }
+    return S.map((l,c)=>[l/N[c]/w,c]).filter(x=>x[0]>2e-3).sort((a,b)=>a[0]-b[0]);       // [length / diameter, class], without the pairs that merged
+  }
+  function equalAt(m,x){
+    const A=classLengths(m.map(x.P),m.it.cls), G=[];
+    if(x.k!==undefined){
+      const e=m.pics[m.sets[x.k][0]], B=classLengths(unpack(e,m.it.n),e.c), near=l=>B.reduce((b,y,i)=>Math.abs(y[0]-l)<Math.abs(B[b][0]-l)?i:b,0);
+      for(const [l,c] of A){ const i=near(l); (G[i]=G[i]||[]).push(c); }
+    } else A.forEach(([l,c],i)=>{ if(i&&l-A[i-1][0]<8e-4) G[G.length-1].push(c); else G.push([c]); });
+    return G.filter(g=>g&&g.length>1);
+  }
+  /* draw the distances that have become equal over the others: bold, one new colour for each group; rest: the stop and the opacity */
+  function markEqual(el,m,D,rest){
+    if(!rest){ if(el._eq){ el._eq.remove(); el._eq=null; } return; }
+    if(!el._eq||el._eq._x!==rest.x){
+      if(el._eq) el._eq.remove();
+      const x=rest.x, g=el._eq=document.createElementNS('http://www.w3.org/2000/svg','g'), of=new Map(); g._x=x; g._L=[];
+      (x.same=x.same||equalAt(m,x)).forEach((cs,i)=>cs.forEach(c=>of.set(c,i)));
+      g.setAttribute('class','equal'); g.setAttribute('stroke-width',D.length>7?0.018:0.026); g.setAttribute('stroke-linecap','round');
+      el._pairs.forEach(([i,j],k)=>{ const c=of.get(m.it.cls[k]); if(c===undefined) return;
+        const l=document.createElementNS('http://www.w3.org/2000/svg','line'); l.setAttribute('stroke',`var(--eq${c%3})`); g.appendChild(l); g._L.push([l,i,j]); });
+      el.firstChild.insertBefore(g,el.querySelector('circle[data-p]'));
+    }
+    el._eq.setAttribute('opacity',rest.a.toFixed(3));
+    for(const [l,i,j] of el._eq._L){ l.setAttribute('x1',D[i][0]); l.setAttribute('y1',D[i][1]); l.setAttribute('x2',D[j][0]); l.setAttribute('y2',D[j][1]); }
+  }
   const LIVE=new Map(); let animRaf=0, lastT=0; const T0=performance.now();
   function wake(m){                              // a card came on screen: fetch its motion through merged states
     if(!m.asked) m.asked= m.tour?Promise.resolve():Promise.all([mergeChunk(m.key,m.num),meetChunk('f',m.key,m.num)]).then(([q,e])=>{
-      m.motions=[q,...(e&&e.e.l||[])]; m.sets=e?e.e.p:[]; onLoop(m,0); });
+      m.motions=[q,...(e&&e.e.l||[])]; m.sets=e?e.e.p:[]; m.pics=e?e.s:{}; onLoop(m,0); });
     return m.asked;
   }
   /* let the card follow loop j of its family (0: the one through the set drawn); the motion stops at the first sets that the card shows */
@@ -770,6 +803,7 @@ const MEET = __MEET__;
     const D=m.map(q.P), el=card.querySelector('svg[role="img"]'); moveSvg(el,m.it,D);
     if(m.rings){ markMerged(el,D,q.mark); card.classList.toggle('merged',!!q.mark); }
     if(!!q.on!==!!m.on){ m.on=q.on; card.classList.toggle('online',!!q.on); }
+    markEqual(el,m,D,m.held===undefined||q.place===m.held?q.rest:null);        // not at the stops it runs past on the way to a set that was tapped
     light(card,m.held!==undefined?m.held:q.place);
   }
   const io='IntersectionObserver' in window ? new IntersectionObserver(es=>{ for(const e of es){ if(e.isIntersecting&&e.target._model){ LIVE.set(e.target,e.target._model); wake(e.target._model); } else LIVE.delete(e.target); } if(LIVE.size&&!animRaf) animRaf=requestAnimationFrame(tick); },{rootMargin:'60px'}) : null;
@@ -806,8 +840,11 @@ const MEET = __MEET__;
     return meetChunks.get(k).then(j=>j&&j.c[num]?{e:j.c[num],s:j.s}:null);
   }
   const plural=(n,w)=>n===1?`1 ${w}`:`${n} ${w.replace(/family/,'families')}`;
-  function tiny(e,n){                            // a small picture: e.p as in data/merge/, e.c the classes of the pairs
-    const v=k=>{ const c=e.p.charCodeAt(k)-35; return c>57?c-1:c; }, num=k=>(v(2*k)*91+v(2*k+1))/8280*2-1, P=Array.from({length:n},(_,i)=>[num(2*i).toFixed(3),num(2*i+1).toFixed(3)]);
+  function unpack(e,n){                          // the points of a small picture: e.p as in data/merge/
+    const v=k=>{ const c=e.p.charCodeAt(k)-35; return c>57?c-1:c; }, num=k=>(v(2*k)*91+v(2*k+1))/8280*2-1; return Array.from({length:n},(_,i)=>[num(2*i),num(2*i+1)]);
+  }
+  function tiny(e,n){                            // a small picture; e.c the classes of the pairs
+    const P=unpack(e,n).map(p=>p.map(x=>x.toFixed(3)));
     let k=0, h=''; for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) h+=`<line x1="${P[i][0]}" y1="${P[i][1]}" x2="${P[j][0]}" y2="${P[j][1]}" stroke="${COL[+e.c[k++]%COL.length]}"/>`;
     return `<svg viewBox="-0.58 -0.58 1.16 1.16" aria-hidden="true"><g transform="scale(1,-1)" stroke-width="${n>7?0.012:0.02}" stroke-opacity=".85">${h}</g><g transform="scale(1,-1)" fill="var(--ink)">${P.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="0.05"/>`).join('')}</g></svg>`;
   }
