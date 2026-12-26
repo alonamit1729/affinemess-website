@@ -85,7 +85,7 @@ fam44=[
  ('Equilateral path C–A–B–D: three equal consecutive edges',None),
  ('Two isosceles triangles: ABC with apex A, ABD with apex D',None),
  ('Kite: A and D on the perpendicular bisector of BC',[(0,0.9),(-.5,0),(.5,0),(0,-0.6)]),
- ('Parallelogram',[(0,0),(1,0),(1.3,0.7),(0.3,0.7)]),
+ ('Parallelogram or isosceles trapezoid',[(0,0),(1,0),(1.3,0.7),(0.3,0.7)]),
 ]
 fam45=[('One pair of equal adjacent edges, AB = AC',None),('One pair of equal opposite edges, AD = BC',None)]
 fam46=[('Generic quadruple',[(0,0),(1,0),(1.5,0.9),(0.2,0.7)])]
