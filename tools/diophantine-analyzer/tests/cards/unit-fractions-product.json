@@ -1,0 +1,154 @@
+{
+ "schema_version": "1.8",
+ "schema": "https://affinemess.com/tools/diophantine-analyzer/replay/proof-card.schema.json",
+ "format": "Diophantine Analyzer proof card",
+ "created": "2026-12-26T23:37:30.263Z",
+ "page": "https://affinemess.com/diophantine-analyzer.html",
+ "replay": "python3 replay_card.py card.json   (script: https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py; needs Python 3 and SymPy)",
+ "bases": {
+  "verified": "computed on the Analyzer page; the replay script rechecks what it can independently",
+  "cited": "proved in a cited source or by an outside computation; not rechecked",
+  "searched": "searched up to a bound; not a proof",
+  "conditional": "follows from a named conjecture (the Birch–Swinnerton-Dyer conjecture); not proven"
+ },
+ "problem": {
+  "input": [
+   "1/x+1/y=1/6"
+  ],
+  "domain": "Z",
+  "constraints": [
+   "positive"
+  ],
+  "variables": [
+   "x",
+   "y"
+  ],
+  "equations": [
+   "x*y - 6*x - 6*y = 0"
+  ],
+  "denominators_nonzero": [
+   "x",
+   "y"
+  ]
+ },
+ "verdict": {
+  "kind": "complete",
+  "status": "list",
+  "status_meaning": "Settled: complete list of solutions, proven",
+  "text": "Complete: 9 solutions in positive integers (5 up to order).",
+  "basis": "verified",
+  "basis_meaning": "proven by the Analyzer",
+  "relies_on": [],
+  "argument": "Rewrite it as (x - 6)(y - 6) = 36. Then a product of two linear factors equals 36, so each factor divides 36; this gives every integer solution, and the constraints are applied to that list. (Lagrange; Alpern's solver.)"
+ },
+ "solutions": [
+  {
+   "values": [
+    "7",
+    "42"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "9",
+    "18"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "15",
+    "10"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "8",
+    "24"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "12",
+    "12"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "24",
+    "8"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "10",
+    "15"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "18",
+    "9"
+   ],
+   "sources": [
+    "complete"
+   ]
+  },
+  {
+   "values": [
+    "42",
+    "7"
+   ],
+   "sources": [
+    "complete"
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "basis": "verified",
+   "kind": "solutions",
+   "statement": "Each of the 9 listed solutions satisfies the equations, the constraints and the denominators."
+  },
+  {
+   "basis": "verified",
+   "kind": "product-split",
+   "statement": "Rewrite it as (x - 6)(y - 6) = 36. Then a product of two linear factors equals 36, so each factor divides 36; this gives every integer solution, and the constraints are applied to that list. (Lagrange; Alpern's solver.)",
+   "vars": [
+    "x",
+    "y"
+   ],
+   "factors": [
+    [
+     "-6",
+     "1"
+    ],
+    [
+     "-6",
+     "1"
+    ]
+   ],
+   "N": "36"
+  }
+ ]
+}

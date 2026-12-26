@@ -449,6 +449,33 @@ from the length-12 ledger. 209 NO (40 "NO mod m": all 40 proved here by the cong
 them out of the table; 169 others: 43 proved here, 126 left partial), 120 YES (118 with solutions found, 2 parametric
 families). No contradiction: no solution found for a NO class, no "none" for a YES class.
 
+**Replay audit (2026-12-26).** ChatGPT audited `replay_card.py` for Alon with 25 forged cards that all ended "All
+replayed checks passed". The script checked pieces and never asked whether they give the verdict. Since then:
+
+- Three results, in the last line and the exit status: 0 `VERDICT RECHECKED IN FULL`, 2 `CHECKS PASSED, VERDICT NOT
+  CONFIRMED BY THEM ALONE` (reasons named), 1 `FAILED`. A handler adds `'exact'` (the card's list is every solution) or
+  `'infinite'` to `proved` only when all its own checks passed with nothing skipped and the claim's basis is `verified`;
+  the summary compares `proved` with what the verdict asserts. A new claim kind must say which of the two it proves, or
+  its cards end with status 2.
+- What the verdict asserts comes from `verdict.status` (schema 1.8: the grade `v.g` of the status label, `cardStatus`
+  in app.js); older cards are read by `kind`, so an old family card (kind `complete`) ends with status 2.
+- The listed solutions are substituted for every card (arity, duplicates), not only when a `solutions` claim is present.
+- Card strings pass `safe()` before SymPy (whose parser evaluates its input): integers, the allowed names, operators,
+  parentheses, integer exponents up to 10000. A card could run Python before this.
+- Bugs fixed: Runge dropped y when |y^k| >= 10^6; descent counted duplicate rows and accepted a composite "prime";
+  family ignored excluded denominators and the number of coordinates; an affine congruence was accepted over Q, and
+  "primitive" without a reason; order-bound trusted `lower`; form-split accepted m = 0 and a non-primitive factor;
+  product-split accepted constant or repeated factors; padic-descent did not require the zero solution to be listed;
+  S = 0 and q = 0 passed.
+- Cubic descent (no `quartic`): when the equation is a Weierstrass equation as written, the change of model is checked
+  as a polynomial identity and the torsion group by Nagell-Lutz plus the gcd of #E(F_p) over eight good primes; rank 0
+  then compares the pulled-back torsion points with the card's list. Other cubics still say NOT REPLAYED.
+- `problem.input` is compared with the equations when the typed lines use the card's variable names; a mismatch gives
+  status 2, not 1, because the Analyzer may rewrite an input in ways the script does not model (renamed variables are
+  not compared at all).
+- Not taken from the audit's patch: a verifier that refuses most card kinds, a notebook with the script embedded, links
+  pinned to a commit. `tests/cards-forged/` keeps its 25 cards; `tests/replay_test.py` requires status 1 or 2 for each.
+
 Follow-ups from Dot (2026-12-06, `tests/ui_regress.py`, two new regime-10 cases):
 - `liftFree` with Primitive: the general solution and the verdict now list the finite exceptions (other coordinates all 0,
   free variable ±1) next to the infinite family, and each family tuple with gcd g > 1 says "z coprime to g" (e.g. (2,2,z)
