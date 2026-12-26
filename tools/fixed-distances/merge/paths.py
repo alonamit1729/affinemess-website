@@ -10,8 +10,8 @@ meets a merger, a linear relation between squared distances that holds for the d
 The merged states are located by interpolation along the curve (distance below 1e-6, set to 0). A path is used only if
 between any two mergers there is a set of n different points with exactly d distances. If the curve cannot be followed all
 the way round, the motion goes as far as the middle of the last such stretch and back. A one-parameter family whose curve
-closes up without a merger goes once round it too (its count in merge.json is 0). Two kinds of curves that trace() cannot follow
-are done by special(): (6,7) cards 231 and 265, with a cusp, and card 2305, by a formula (planar-distance-sets/loops/loops.pdf).
+closes up without a merger goes once round it too (its count in merge.json is 0). Curves that trace() cannot follow
+are done by special(): (6,7) cards 231 and 265, with a cusp, and card 2305, by a formula; and by touching(): (5,5) card 393 and (6,6) card 44470 (planar-distance-sets/loops/loops.pdf).
 
     python3 merge/paths.py             # every family card, about 5 min on 4 cores; needs node and numpy
     python3 merge/paths.py 5,4 6,7     # only these cells
@@ -133,6 +133,20 @@ def trapezoid(f,P0):
     if np.linalg.norm(rot(X(t),P0)-P0)>1e-5: return None
     T=X(math.pi/2); T[:4]=T[:4].mean(0); T[4:]=T[4:].mean(0); end=math.pi/2 if t<math.pi/2 else 3*math.pi/2
     return [X(x) for x in np.linspace(t,end,400)[:-1]]+[T if end<2 else -T]+[X(x) for x in np.linspace(end,t+math.pi,400)[1:]],T if end<2 else -T
+def touching(f,P0):
+    """the patterns of (5,5) card 393 and (6,6) card 44470. Their curve touches, at a state where the points sit in two places, a curve
+    of sets with merged points, and trace() can leave along that one. Formulas, t from 0 to 2 pi; the size is chosen so that nothing
+    goes to infinity. The path, and its states with merged points"""
+    s,c=math.sin,math.cos; x=lambda t:2*c(2*t)-1; y=lambda t:2*s(2*t)
+    F=[(5,5,lambda t:s(t/2)*np.array([[-1,0],[1,0],[x(t),y(t)],[0,0],[0,-4*s(t)]])+c(t/2)*np.array([[0,0]]*3+[[0,1]]*2)),
+       (6,6,lambda t:c(t/2)*np.array([[-1,0],[1,0],[-x(t),y(t)],[x(t),y(t)],[0,4*s(t)],[0,0]])-s(t/2)*np.array([[0,0]]*4+[[0,1]]*2))]
+    for n,d,X in F:
+        if f.n!=n or len(f.rep)!=d or f.res(norm(X(1.)))>1e-12: continue
+        off=lambda t:np.linalg.norm(rot(norm(X(t)),P0)-P0); t=min(np.linspace(0,2*math.pi,2001),key=off); w=2e-3
+        for _ in range(50): t=min((t-w,t-w/3,t,t+w/3,t+w),key=off); w/=1.7
+        if off(t)>1e-5: continue
+        z=turn(norm(X(t)),P0); p=[spin(norm(X(u)),z) for u in np.linspace(t,t+2*math.pi,1500)]; G=mergers(f,p)
+        if len(G)==6 and all(good(f,p,G,True)): return p,G,0
 def special(f,P0):
     """the two kinds of curves that trace() cannot follow round"""
     for way in (trapezoid,cusp):
@@ -143,7 +157,8 @@ def special(f,P0):
 def length(p): return float(sum(np.linalg.norm(a-b) for a,b in zip(p,p[1:])))
 def curve(f,P0):
     """one-parameter family: (path, mergers, there and back?)"""
-    part=None
+    part=touching(f,P0)
+    if part: return part
     for h in (0.02,0.013,0.031):
         for s in (1,-1):
             p,st=trace(f,P0,s,h); G=mergers(f,p); ok=good(f,p,G,st=='closed')
