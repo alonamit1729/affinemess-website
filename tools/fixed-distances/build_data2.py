@@ -623,6 +623,7 @@ def main():
     apply_d7(cells,cats)
     from d8.apply import apply as apply_d8, ROWS, COLS   # d = 8: n = 15..19 are exact, n = 14 a lower bound, n = 5..13 not classified yet
     apply_d8(cells,cats)
+    import redraw; redraw.apply(cats)   # better sets for some family cards (data/redraw.json)
     meta={'rows':ROWS,'cols':COLS}
     add_stratification(cells,cats)
     json.dump({'cells':cells,'cats':cats,'meta':meta},open('applet_data.json','w'))

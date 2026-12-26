@@ -336,7 +336,7 @@ const ALG = __ALG__;
 // family cards that contain a collinear set: positions on the line (x), a path of drawings leading to it (p), whether it
 // is one of several (m), the frames where points coincide (g); data/collinear.json, by collinear/paths.py
 const COLL = __COLL__;
-// family cards whose motion passes states where points merge: the number of mergers; the motions themselves are in
+// family cards with a motion round the family: the number of states it passes where points merge; the motions themselves are in
 // data/merge/<n>_<d>/<k>.json (cards 100k to 100k+99), by merge/paths.py, fetched when a card comes on screen
 const MERGE = __MERGE__;
 (function(){
@@ -586,21 +586,21 @@ const MERGE = __MERGE__;
     const P0=pts(x0); if(!P0||P0.length!==it.n) return null;
     const key=it.n+','+it.d, flexes=kind!=='rigid'&&!REDUCED;
     let co=flexes&&anim&&COLL[key]&&COLL[key][num]||null;
-    const merges=flexes&&!(co&&co.g)&&MERGE[key]&&MERGE[key][num]||0;      // the motion through merged states (loaded later)
-    const moving=flexes&&(!!anim||merges>0), wander=moving&&!!anim&&(!merges||it.dim>1);   // wander: plays the tool's loop (too)
+    const round=flexes&&!(co&&co.g)&&!!MERGE[key]&&MERGE[key][num]!==undefined;      // the motion round the family, often through merged states (loaded later)
+    const moving=flexes&&(!!anim||round), wander=moving&&!!anim&&(!round||it.dim>1);   // wander: plays the tool's loop (too)
     // the frame: fit the set, over its whole loop for a moving family, into the card (within ±0.5)
     const line=co?co.p.map(f=>P0.map((_,i)=>({x:f[2*i],y:f[2*i+1]}))):null;
     const all=line?[P0,...line]:[P0]; if(wander) for(let i=1;i<24;i++){ const P=pts(CT.animAt(anim,x0,2*Math.PI*i/24)); if(P) all.push(P); }
     let x1=Infinity,x2=-Infinity,y1=Infinity,y2=-Infinity;
     for(const P of all) for(const q of P){ x1=Math.min(x1,q.x); x2=Math.max(x2,q.x); y1=Math.min(y1,q.y); y2=Math.max(y2,q.y); }
-    if(merges){                                 // its frames are all as wide as the drawing: leave room for it to turn
+    if(round){                                  // its frames are all as wide as the drawing: leave room for it to turn
       let w=0; for(const a of P0) for(const b of P0) w=Math.max(w,Math.hypot(a.x-b.x,a.y-b.y));
       const X=P0.map(q=>q.x), Y=P0.map(q=>q.y), mx=(Math.min(...X)+Math.max(...X))/2, my=(Math.min(...Y)+Math.max(...Y))/2; w*=0.53;
       x1=Math.min(x1,mx-w); x2=Math.max(x2,mx+w); y1=Math.min(y1,my-w); y2=Math.max(y2,my+w); }
     const sc=1/Math.max(x2-x1,y2-y1,1e-9), cx=(x1+x2)/2, cy=(y1+y2)/2;   // the set within ±0.5, like the catalog's own drawings
     const map=P=>P.map(q=>[+((q.x-cx)*sc).toFixed(5),+((q.y-cy)*sc).toFixed(5)]);
-    const m={kind,level,anim,x0,pts,map,moving,wander,key,num,merges,line,way:line&&wayTo(line,co.g||[],map),draw:map(P0)};
-    if(moving&&!merges) m.tour=tourOf(m,null);
+    const m={kind,level,anim,x0,pts,map,moving,wander,key,num,round,line,way:line&&wayTo(line,co.g||[],map),draw:map(P0)};
+    if(moving&&!round) m.tour=tourOf(m,null);
     return m;
   }
   /* move an existing card drawing to new points (the same geometry as svg()) */
@@ -691,7 +691,7 @@ const MERGE = __MERGE__;
       if(!card.isConnected){ LIVE.delete(card); continue; }
       const el=card.querySelector('svg[role="img"]');
       if(!m.tour) continue;
-      if(m.line||m.merges){
+      if(m.line||m.round){
         if(m.t0===undefined) m.t0=now;
         const q=m.tour((now-m.t0)/1000); if(!q.P) continue;
         const D=m.map(q.P); moveSvg(el,m.it,D);

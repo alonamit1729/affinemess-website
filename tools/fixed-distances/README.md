@@ -50,7 +50,10 @@ inside this folder after copying `data/*` here (or symlink).
   which are possible but not classified (`status: "unknown"`, shown as a question mark, no entry page). `build_data2.py` calls it.
 - `merge/paths.py`: the motions of the family cards through states where points merge, `data/merge/<n>_<d>/<k>.json` (fetched by the page
   when a card comes on screen) and the counts `data/merge.json` (put in the page). One-parameter families are followed all the way round
-  their curve; larger ones along a closed curve inside the family. Rerun it (`merge/paths.py 6,7`) when a cell's family cards or their recipes change.
+  their curve, whether or not they meet a merger (count 0); larger ones along a closed curve inside the family. Rerun it (`merge/paths.py 6,7`) when a cell's family cards or their recipes change.
+- `audit/`: plays and checks every family card (motion, near-overlaps, number of parameters); rerun after family cards change.
+- `redraw.py` with `data/redraw.json`: better sets to draw for 26 family cards whose first set had points almost overlapping, or no visible motion
+  (audit of all 2,375 family cards, December 2026). Applied at the end of `build_data2.py` and by `d7/apply.py`.
 - `collinear/paths.py` (with `loops.js`): the motion of the 45 family cards that contain a collinear set to that set, `data/collinear.json`; `build_html.py`
   puts it in the page, where it drives the card's motion (nine cards pass through states where points merge, listed as `g`), the line "Includes a collinear set" and the filter chip. Which cards: `planar-distance-sets/collinear/match.log`.
 - `data/eight4_shinohara.json` — the 15 eight-point four-distance sets assembled from Shinohara (2008), Theorem 1.2.
