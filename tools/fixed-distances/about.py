@@ -21,6 +21,14 @@ def size(rel):
     b=os.path.getsize(os.path.join(HERE,rel)); return f'{b/1e6:.1f} MB' if b>=95000 else f'{b/1000:.0f} KB'
 def methods(sec,what='describes the computation and names the programs'):
     return link('How the table was computed',SITE+'report/table-methods.pdf',f'Section {sec} {what} (PDF).')
+# Every entry links the programs behind it directly, and not only through the PDF: one item per program, with a line on what it does.
+CODE='https://github.com/alonamit1729/affinemess-website/'
+def code(t,rel,d,repo=CODE,base='tools/fixed-distances/'):
+    """link to a file or folder on GitHub; for this repository the build stops if it is not there"""
+    p=os.path.join(ROOT,base,rel); assert repo!=CODE or os.path.exists(p),('no such program',rel)
+    return link(t,(repo+('tree' if (os.path.isdir(p) if repo==CODE else '.' not in rel) else 'blob')+'/main/'+base+rel).rstrip('/'),d)
+def pds(t,rel,d): return code(t,rel,d,PDS,'')
+ALLCODE=code('All the programs of the table','','The folder on GitHub. Its README says how they fit together.')
 P={
  'ES':link('On Euclidean sets having only two distances between points I–II','https://doi.org/10.1016/s1385-7258(66)50054-3','S. J. Einhorn and I. J. Schoenberg, Indag. Math. 28, 1966.'),
  'S04':link('Classification of three-distance sets in two dimensional Euclidean space','https://doi.org/10.1016/j.ejc.2003.12.009','M. Shinohara, European J. Combin. 25, 2004.'),
@@ -60,34 +68,50 @@ A['3,1']=cell(['**The set** is the equilateral triangle.'])
 A['3,2']=cell(['**The family** is the isosceles triangles. The parameter is the apex angle.'])
 A['3,3']=cell(['**The family** is the scalene triangles.'])
 
+def small(n,d,*items):
+    return [code('Program that solves the patterns','certify_nd.py',f'certify_nd.py, run with {n} and {d}. It lists the patterns and solves each one with msolve and Singular.'),
+            code('Its results',f'data/cert{n}{d}.json','One record for each pattern (JSON).'),*items,ALLCODE]
+def four(d): return [group('Method',methods(3)),group('Code',*small(4,d))]
+
 # ---- four points
 A['4,2']=cell(parts=[(1,'square'),(1,'rhombus made of two equilateral triangles'),(1,'equilateral triangle with its centre'),(1,'regular pentagon minus a vertex'),
    (1,'kite: an equilateral triangle and a point at 30° on the circle about a vertex'),(1,'dart: the same with the point at 150°')],
  proof=('The proof','Published, and checked again here.',['**Published.** Einhorn and Schoenberg (1966).',
    '**Checked by computer.** Up to relabelling the points, the 6 pairs of points can be split into 2 classes of equal distance in 5 ways. Solved exactly, they give these 6 sets.']),
- data=[group('Papers',P['ES']),group('The check',methods(3))],**PAPERS)
-four=group('Method and programs',methods(3))
+ data=[group('Papers',P['ES']),group('The check',methods(3)),group('Code',*small(4,2))],**PAPERS)
 A['4,3']=cell([FAMILY,'**Where families meet:** at the 6 sets of 4 points with 2 distances.'],
  proof=('The proof','Computer-assisted.',['**List the patterns.** The 6 pairs of points are split into 3 classes of equal distance. Up to relabelling the points there are 9 patterns, and all can be realized.',
    '**Solve each one exactly.** Each of the 9 gives one family with 1 parameter.',
-   '**No rigid sets.** 4 points have 4 degrees of freedom up to similarity, and 3 distances among 6 pairs impose 3 equations. So every solution lies in a family of dimension at least 1.']),data=[four])
+   '**No rigid sets.** 4 points have 4 degrees of freedom up to similarity, and 3 distances among 6 pairs impose 3 equations. So every solution lies in a family of dimension at least 1.']),data=four(3))
 A['4,4']=cell([FAMILY],proof=('The proof','Computer-assisted.',['**List the patterns.** The 6 pairs of points are split into 4 classes of equal distance. Up to relabelling the points there are 7 patterns.',
-   '**Solve each one exactly.** All 7 can be realized, and each gives a family of dimension exactly 2.']),data=[four])
+   '**Solve each one exactly.** All 7 can be realized, and each gives a family of dimension exactly 2.']),data=four(4))
 A['4,5']=cell(['**The families.** Exactly two of the 6 distances are equal. The two equal segments either share an endpoint or have none in common.'],
- proof=('The proof','Computer-assisted.',['**Solve both patterns exactly.** Each gives a family of dimension exactly 3.']),data=[four])
+ proof=('The proof','Computer-assisted.',['**Solve both patterns exactly.** Each gives a family of dimension exactly 3.']),data=four(5))
 A['4,6']=cell(['**The family** is all the sets of 4 points with no two distances equal.'])
 
 # ---- five points
 A['5,2']=cell(['**The set** is the regular pentagon.'],
  proof=('The proof','Published, and checked again here.',['**Published.** Einhorn and Schoenberg (1966).',
    '**Checked by computer.** All 17 ways to split the 10 pairs of points into 2 classes, up to relabelling, were solved exactly. Only the pentagon comes out.']),
- data=[group('Papers',P['ES']),group('The check',methods(3))],**PAPERS)
+ data=[group('Papers',P['ES']),group('The check',methods(3)),group('Code',*small(5,2))],**PAPERS)
 A['5,3']=cell(['**On the cards:** the sets are grouped by the figure of Shinohara’s paper (figures 501 to 534) that they come from.'],
  more=[('A correction to the published table','Each of the 34 sets was matched to a figure by its two distance ratios $(α,β)$. All 34 correspond. For figure 524 the table in the paper gives $β=2\\sin 4π/9$, while the construction in its text gives $2\\sin 7π/18$, which is the value here.')],
  proof=('The proof','Published, and checked again here.',['**Published.** Shinohara (2004), Theorem 1.',
    '**Checked by exact computation.** All 124 ways to split the 10 pairs of points into 3 classes, up to relabelling, were solved exactly. They give 34 sets up to similarity.',
    '**Checked numerically, twice.** Adding a point to the families of 4 points, and running through all the splittings, give the same 34.']),
- data=[group('Papers',P['S04']),group('The check',methods(3))],**PAPERS)
+ data=[group('Papers',P['S04']),group('The check',methods(3)),group('Code',*small(5,3),)],**PAPERS)
+def fivecode(d):
+    r=lambda t,*names: t+', '.join(f'[{x}]({CODE}blob/main/tools/fixed-distances/{x})' for x in names)
+    if d==4: items=[code('Program that solves the patterns','certify54.py','certify54.py. It lists the 371 patterns and solves each one with msolve and Singular.'),
+        code('Its results','data/cert54.json','One record for each pattern (JSON).'),
+        code('Count up to similarity','dedup54.py','dedup54.py groups the solutions by interval arithmetic and counts the real roots again by Sturm sequences.'),
+        code('Search for hidden rigid sets','isolated54.py','isolated54.py. It checks the singular points of the curves.')]
+    else: items=[code('Program that solves the patterns','certify5d.py',f'certify5d.py, run with {d}. It lists the patterns and solves each one with msolve and Singular.'),
+        code('Its results',f'data/cert5{d}.json','One record for each pattern (JSON).'),
+        code('Search for hidden rigid sets','hidden.py','hidden.py finds the points where the rank drops, and '+r('','hidden_final.py')+' checks them.')]
+    if d in (5,6): items.append(code('The patterns that needed another method' if d==5 else 'The pattern that needed another method','certify_stubborn.py','certify_stubborn.py certifies the rank of the Jacobian.'+(' '+r('','nodetest.py')+' checks the 20 candidates.' if d==5 else '')))
+    if d in (4,5): items.append(code('How the families fit together','strat.py','strat.py cuts each curve into its stretches, and '+r('','strat_analyze.py')+' builds the graph.'))
+    return [group('Method',methods(3)),group('Code',*items,ALLCODE)]
 def five(d,pats,real,extra,more=None):
     s=[f'**List the patterns.** Up to relabelling the points, the 10 pairs of points can be split into {d} classes of equal distance in {pats} ways.',
        '**Solve each one exactly.** Where a pattern has finitely many solutions, msolve isolates the real ones. Where it has infinitely many, Singular’s minimal primes split them into components, and each component was tested for real sets of points. '+(f'All {pats} patterns can be realized.' if real==pats else f'{real} patterns can be realized.')]+extra
@@ -97,7 +121,7 @@ A['5,4']=cell([FAMILY,'**5 equally spaced points on a line are not rigid.** They
    '**On the cards:** rigid sets come first, then the families. “Distance classes of sizes 4·3·2·1” means that one distance occurs 4 times, another 3 times, and so on.' ],
  more=[('How the families fit together',ENDS+'The stretches form a graph on 35 rigid sets: the 34 sets with 3 distances and the regular pentagon. 108 stretches join rigid sets, 77 more end where points merge, and 12 go to infinity. The graph is connected, with first Betti number 74, and every rigid set with fewer distances is the limit of some family. The cards show it from both sides: a family card shows the rigid sets it passes, and a rigid card its adjacent families. The 468 rigid sets with 4 distances are isolated.')],
  proof=five(4,371,237,['**Count up to similarity.** Solutions that differ by a relabelling and a rescaling are grouped, using interval arithmetic on certified boxes. Sturm sequences confirm the numbers of real solutions.']),
- data=[group('Method and programs',methods(3))])
+ data=fivecode(4))
 HID='**Look for rigid sets hidden on families.** The dimension count cannot see a real solution that is isolated among the real ones. '
 def nodim(d): return f'**No rigid sets, by dimension.** 5 points have 6 degrees of freedom up to similarity, and {d} distances among 10 pairs impose {10-d} equations. So every family of solutions has dimension at least {d-4}.'
 def bound(txt): return ('What the cards say about fewer distances',f'Each card lists the kinds of sets with fewer distances that its family approaches. They come from adding one more equality between distances to the equations. {txt}')
@@ -106,20 +130,28 @@ A['5,5']=cell([family(' 3 patterns have a family of each dimension and count in 
   bound('Here this was done by exact decomposition into components, and the kind of each was read off a certified real point.')],
  proof=five(5,443,407,[nodim(5),HID+'For 384 patterns the Jacobian of the equations has full rank everywhere, so there is none. For the other 59, every real point where the rank drops was checked, and none is isolated.'],
   [('The patterns that needed another method','For 20 patterns the splitting into components did not finish. Instead, the solutions were shown to have dimension exactly 1, and a real solution was certified on a random slice. The Jacobian has full rank there, by interval arithmetic, so it lies on a real 1-parameter family. For 4 of these patterns (380, 381, 426 and 427) there were 20 candidates for hidden rigid sets. At each, a smooth surface contains the curve, and the Hessian of a further equation on that surface is indefinite. By the Morse lemma two real branches cross there, so the point is not isolated.')]),
- data=[group('Method and programs',methods(3))])
+ data=fivecode(5))
 SLICE='For some families this was done exactly. Where the computation did not finish, random slices through the boundary were used. Every kind listed there is certified, but one may be missing.'
 A['5,6']=cell([family(' 1 pattern has a family of each dimension and counts in both rows.')],more=[bound(SLICE)],
  proof=five(6,249,244,[nodim(6),HID+'For 216 patterns the Jacobian of the equations has full rank everywhere, so there is none. For the other 33, every real point where the rank drops was checked, and none is isolated.'],
   [('The pattern that needed another method','For 1 pattern the splitting into components did not finish. Instead, the solutions were shown to have dimension exactly 2, and a real solution was certified on a random slice. The Jacobian has full rank there, by interval arithmetic, so it lies on a real 2-parameter family.')]),
- data=[group('Method and programs',methods(3))])
+ data=fivecode(6))
 A['5,7']=cell([FAMILY],more=[bound(SLICE)],
  proof=five(7,76,76,[nodim(7),HID+'For 70 patterns the Jacobian of the equations has full rank everywhere, so there is none. For the other 6, every real point where the rank drops was checked, and none is isolated.']),
- data=[group('Method and programs',methods(3))])
+ data=fivecode(7))
 
 # ---- published cells, checked again
-def checked(papers,published,check,sec=7,extra=()):
+CHECK7=[code('Program that solves the patterns','reverify_published.py','reverify_published.py. It solves each pattern exactly with SymPy and compares the sets with the list here.'),
+        code('Its results','data/reverify_published.json','The counts for each entry it checks (JSON).'),
+        pds('The exact solver it uses','seven-distances/fewdist.py','fewdist.py, from the paper on 7 distances.'),
+        pds('The lists of patterns','seven-distances/certificates','With a certificate for every pattern that was left out, and the program that checks them.')]
+GRAM=[code('Program that lists the patterns','g7fin/gen/gen.py','gen.py. It adds one point at a time.'),
+      code('The lists of patterns','g7fin/gen/levels','One file for each number of points, from 7 to 13.'),
+      code('Program that solves them','g7count/gram_n.py','gram_n.py, run with the number of points. It uses msolve.')]
+def solved(n): return code('The sets it finds','g7count/sets10_by_d.json' if n==10 else 'g7count/sets1113_by_d.json','Coordinates, by number of distances (JSON).' if n==10 else 'Coordinates for 11, 12 and 13 points, by number of distances (JSON).')
+def checked(papers,published,check,sec=7,extra=(),n=None):
     return dict(proof=('The proof','Published, and checked again here.',['**Published.** '+published,'**Checked by computer.** '+check]),
-                data=[group('Papers',*[P[p] for p in papers]),group('The check',methods(sec),*extra)],**PAPERS)
+                data=[group('Papers',*[P[p] for p in papers]),group('The check',methods(sec),*extra),group('Code',*(GRAM+[solved(n)] if n else CHECK7),ALLCODE)],**PAPERS)
 def cand(n,d,k,m): return f'Only {k} patterns with {d} distances are possible for {n} points. Solved exactly, they give these {m} sets.'
 A['6,3']=cell(parts=[(1,'regular hexagon'),(1,'regular heptagon minus a vertex'),(1,'regular hexagon with its centre, minus a vertex'),(1,'regular pentagon with its centre'),(1,'triangle of side 2 in the triangular lattice'),(4,'sets built from vertices of the regular 12-gon')],
  facts=['**Maximal sets:** 6 of the 9 are contained in no larger set with 3 distances. The other three are the first three above.'],
@@ -137,13 +169,20 @@ A['9,4']=cell(['**No larger set has 4 distances:** $g(4)=9$.','**The concentric 
  parts=[(1,'regular nonagon'),(2,'pieces of the triangular lattice'),(1,'three equilateral triangles with a common centre and parallel sides')],
  **checked(['EF'],'Erdős and Fishburn (1996), Theorem 1.',cand(9,4,4,4)))
 A['11,5']=cell(['**The lattice pieces** are all subsets of the unique set of 12 points with 5 distances.'],parts=[(3,'pieces of the triangular lattice'),(1,'regular 11-gon')],
- **checked(['W11','SO'],'Wei (2011), Theorem 13.','Of the 62 patterns with at most 6 distances that are possible for 11 points, 4 have exactly 5 distances. msolve finds exactly these 4 sets. A search in the lattice finds the same three pieces.',5,(WALK,)))
+ **checked(['W11','SO'],'Wei (2011), Theorem 13.','Of the 62 patterns with at most 6 distances that are possible for 11 points, 4 have exactly 5 distances. msolve finds exactly these 4 sets. A search in the lattice finds the same three pieces.',5,(WALK,),n=11))
 A['12,5']=cell(['**The set** is a piece of the triangular lattice.','**No larger set has 5 distances:** $g(5)=12$.'],
- **checked(['EF','S08','SO'],'Erdős and Fishburn (1996) proved $g(5)=12$, and Shinohara (2008) proved that the set is unique.','Of the 15 patterns with at most 6 distances that are possible for 12 points, 1 has exactly 5 distances. msolve finds exactly this set.',5,(WALK,)))
+ **checked(['EF','S08','SO'],'Erdős and Fishburn (1996) proved $g(5)=12$, and Shinohara (2008) proved that the set is unique.','Of the 15 patterns with at most 6 distances that are possible for 12 points, 1 has exactly 5 distances. msolve finds exactly this set.',5,(WALK,),n=12))
 A['13,6']=cell(['**No larger set has 6 distances:** $g(6)=13$.'],
- **checked(['W12','SO'],'Wei (2012), confirmed by Szöllősi and Östergård (2020).','Only 3 patterns with at most 6 distances are possible for 13 points. msolve finds exactly these 3 sets.',5,(WALK,)))
+ **checked(['W12','SO'],'Wei (2012), confirmed by Szöllősi and Östergård (2020).','Only 3 patterns with at most 6 distances are possible for 13 points. msolve finds exactly these 3 sets.',5,(WALK,),n=13))
 
 # ---- six to nine points, four to six distances
+def midcode(n,d):
+    res=f'cells/cert_{n}_{d}.json'; big=(n,d) in ((6,6),(7,6))   # over 1 MB, so not in the published tree (DATA.md)
+    items=[code('Program that lists the patterns','g7fin/gen/gen.py','gen.py. It adds one point at a time.'),
+           code('Program that solves them','cells/cellcert.py',f'cellcert.py, run with {n} and {d}. It uses msolve and Singular, sorts out the families and looks for hidden rigid sets.')]
+    if not big: items.append(code('Its results',res,'One record for each pattern (JSON).'))
+    if (n,d)==(6,6): items.append(code('The 19 curves with no real set','cells/settle66.py','settle66.py. It proves that there is none.'))
+    return items+[code('Count up to similarity','cells/summary.py','summary.py. It decides which solutions are the same set.')]
 def middle(n,d,pats,none,maximal,rigid,fams,extra=(),more=None):
     facts=[FAMILY,f'**Maximal sets:** {maximal:,} of the rigid sets are contained in no {n+1}-point set with {d} distances. The others are subsets of the sets in the entry for {n+1} points.']
     if rigid>600: facts.append(f'**On the cards:** families come first. The rigid sets are numbered 1 to {rigid:,}, and the '+(f'families {rigid+1:,} to {rigid+fams:,}.' if fams>1 else f'family is number {rigid+1:,}.'))
@@ -155,7 +194,7 @@ def middle(n,d,pats,none,maximal,rigid,fams,extra=(),more=None):
        '**Count up to similarity.** An exact congruence test decides which solutions are the same set.']
     s[3:3]=extra
     return cell(facts,proof=('The proof',f'Computer-assisted, in {len(s)} steps.',s)+((more,) if more else ()),
-      data=[group('Method and programs',methods(4)),group('The listing method',P['SO'])])
+      data=[group('Method',methods(4),P['SO']),group('Code',*midcode(n,d),ALLCODE)])
 A['6,4']=middle(6,4,104,5,68,149,4)
 A['6,5']=middle(6,5,1509,116,2084,3062,39)
 A['6,6']=middle(6,6,18609,1351,33304,44242,757,['**Settle the curves with no real set in sight.** On 19 of the 911 curves and surfaces of solutions, random slices found no real set of points. Exact computation shows that there is none.'],
@@ -170,7 +209,10 @@ A['9,6']=middle(9,6,578,10,145,698,1)
 # ---- ten to twelve points, five and six distances
 TEN=['**List the patterns.** Every 10-point set with at most 6 distances has one of 228 candidate patterns. This is the count of Szöllősi and Östergård, found again by an independent program.']
 def ten(x): return ('The proof','Computer-assisted, with certificates.',TEN+[x,'**Published.** Corollary 7 of the paper on 7 distances. No other published classification is known to us.'])
-TENDATA=[group('Papers',seven('Corollary 7'),P['SO']),group('Proof and programs',NOTEBOOK,methods(5),WALK)]
+FEWDIST=pds('Programs of the proof','seven-distances/fewdist.py','fewdist.py. The exact mathematics of the paper and its notebook, in Python with SymPy.')
+CERTS=pds('The lists of patterns','seven-distances/certificates','With a certificate for every pattern that was left out, and the program that checks them.')
+TENDATA=[group('Papers',seven('Corollary 7'),P['SO']),group('Proof',NOTEBOOK,methods(5)),group('Code',FEWDIST,CERTS),
+         group('Code of a second computation',GRAM[2],solved(10),WALK,ALLCODE)]
 A['10,5']=cell([RIGID(10,5)],parts=[(15,'pieces of the triangular lattice'),(1,'regular nonagon with its centre'),(1,'regular decagon'),(1,'regular 11-gon minus a vertex'),(1,'regular pentagon with the inner pentagon of its pentagram')],
  proof=ten('**Solve each one exactly.** 19 of them have 5 distances, and each gives one set. All are rigid.'),data=TENDATA,**PAPERS)
 A['10,6']=cell([RIGID(10,6),'**The set $R_{12}+R_{12}$** is the 73 sums of two 12th roots of unity.'],
@@ -178,10 +220,10 @@ A['10,6']=cell([RIGID(10,6),'**The set $R_{12}+R_{12}$** is the 73 sums of two 1
  proof=ten('**Solve each one exactly.** 209 of them have 6 distances. All are rigid, and 29 give more than one set, which makes 238 in all.'),data=TENDATA,**PAPERS)
 A['11,6']=cell([RIGID(11,6)],parts=[(49,'pieces of the triangular lattice'),(6,'regular 13-gon minus two vertices'),(6,'regular 12-gon with its centre, minus two vertices'),(1,'regular 12-gon minus a vertex'),(1,'regular 11-gon with its centre, minus a vertex'),(1,'regular decagon with its centre')],
  proof=('The proof','Computer-assisted.',['**List the patterns.** Every 11-point set with at most 6 distances has one of 62 candidate patterns, and 58 of them have 6 distances.','**Solve each one exactly.** All are rigid, and they give these 64 sets.','**Published.** Theorem 28 of the paper on 7 distances. The first classification is Lemma 6 of the paper of Amit and Astra.']),
- data=[group('Papers',seven('Theorem 28'),P['AA'],P['SO']),group('Programs',methods(5),WALK)],**PAPERS)
+ data=[group('Papers',seven('Theorem 28'),P['AA'],P['SO']),group('Method',methods(5),WALK),group('Code',*GRAM,solved(11),ALLCODE)],**PAPERS)
 A['12,6']=cell([RIGID(12,6)],parts=[(10,'pieces of the triangular lattice'),(1,'regular 12-gon'),(1,'regular 13-gon minus a vertex'),(1,'regular 12-gon with its centre, minus a vertex'),(1,'regular 11-gon with its centre')],
  proof=('The proof','Computer-assisted.',['**List the patterns.** Every 12-point set with at most 6 distances has one of 15 candidate patterns, the count of Szöllősi and Östergård. 14 of them have 6 distances.','**Solve each one exactly.** Each has one real solution, and all are rigid. No published classification is known to us.']),
- data=[group('Papers',P['SO'],P['AA']),group('Programs',methods(5),WALK)],**PAPERS)
+ data=[group('Papers',P['SO'],P['AA']),group('Method',methods(5),WALK),group('Code',*GRAM,solved(12),ALLCODE)],**PAPERS)
 
 # ---- seven distances
 A['6,7']=cell(['**A pattern** says which pairs of points are at equal distance. A family is a set that can move while it keeps its pattern.',
@@ -200,6 +242,7 @@ A['6,7']=cell(['**A pattern** says which pairs of points are at equal distance. 
    group('Coordinates',link('98,615 rigid sets and 5,488 families with coordinates',SITE+'data/catalogs/d7/n6.txt.gz',f'A part of the complete lists. Exact coordinates where they are known. Gzipped text, {size("data/catalogs/d7/n6.txt.gz")}.')),
    group('Proof and programs',link('Method and programs',PDS+'tree/main/seven-distances/six-points','A. Amit and Claude (Anthropic), Six points, seven distances, December 2026.'),
      link('Exact proofs for 1,252 of the cards',SITE+'d7/algebraic/note/algebraic-certificates.pdf','These sets were found by Newton’s method. The note (PDF) proves that each exists, has 7 distances and is rigid. [Certificates and a program that checks them](https://github.com/alonamit1729/affinemess-website/tree/main/tools/fixed-distances/d7/algebraic).'))])
+D7=CODE+'blob/main/tools/fixed-distances/d7/'
 def dashed(n,rigid,fams):
     return cell(['**Families** are counted once for each pattern of equal distances.'],lead=BOUND,
      proof=('How they were found','By an exhaustive search inside several exact point sets.',[
@@ -209,7 +252,11 @@ def dashed(n,rigid,fams):
        '**No set is counted twice.** Two sets count as the same when their distance ratios and the rows of their matrices of distance ranks agree. This can only lower the count.',
        '**Families.** Their dimensions were measured numerically at a generic point.']),
      data=[group('The complete list of what is known',link(f'All {rigid:,} rigid sets and {fams:,} families',SITE+f'data/catalogs/d7/n{n}.txt.gz',f'Exact coordinates where the set is exact. Gzipped text, {size(f"data/catalogs/d7/n{n}.txt.gz")}.')),
-       group('Method and programs',methods(8,'describes this search and names the programs'))],_check=(rigid,fams))
+       group('Method',methods(8,'describes this search')),
+       group('Code',code('The search','d7/enum7.c','enum7.c, in C. [run.py](RUN) runs it on the point sets that [source.py](SRC) makes.'.replace('RUN',D7+'run.py').replace('SRC',D7+'source.py')),
+         code('Rigid or not','d7/verify.py','verify.py. It recomputes the distances exactly and finds the rank of the Jacobian.'),
+         code('Count and families','d7/aggregate.py',f'aggregate.py merges the lists and counts, and [famtest.py]({D7}famtest.py) measures the families.'),
+         code('The folder of this search','d7','Its README explains the steps.'))],_check=(rigid,fams))
 A['7,7']=dashed(7,28194,561); A['8,7']=dashed(8,12696,90); A['9,7']=dashed(9,6527,21); A['10,7']=dashed(10,3807,2)
 LAT='with squared distances proportional to '
 def textfile(n,m): return group('The list',link(f'All {m:,} sets',SITE+f'data/catalogs/d7/n{n}.txt.gz',f'With exact coordinates. Gzipped text, {size(f"data/catalogs/d7/n{n}.txt.gz")}.'))
@@ -234,18 +281,22 @@ A['14,7']=cell([RIGID(14,7),'**The lattice pieces** are all the 14-point sets wi
  parts=[(81,'pieces of the triangular lattice'),(1,'regular 14-gon'),(1,'regular 15-gon minus a vertex'),(1,'regular 13-gon with its centre')],
  proof=('The proof','Computer-assisted, in 3 steps.',['**Find a core.** Every such set, other than the regular 14-gon and the regular 15-gon minus a vertex, contains 8 points with at most 6 distances. This is an argument about the graph of the largest distances.',
    '**Solve the core.** The 8 points have one of 1,565 candidate patterns, and each was solved exactly. 1,551 have finitely many solutions and 14 have 1-parameter families.',extend('Six','8')]),
- data=[group('Papers',seven('Theorem 22'),P['EF']),group('Programs',methods(6))],**PAPERS)
+ data=[group('Papers',seven('Theorem 22'),P['EF']),group('Method',methods(6)),
+   group('Code',pds('Program that finds the sets','seven-distances/fourteen/fourteen.py','fourteen.py. It solves the 8-point patterns and extends each solution to 14 points.'),
+     pds('Its results','seven-distances/fourteen','The folder has the solutions, the sets and a README with the proof.'),FEWDIST,CERTS)],**PAPERS)
 A['15,7']=cell([RIGID(15,7),'**The lattice pieces** are all the 15-point sets with squared distances proportional to 1, 3, 4, 7, 9, 12, 13.','**In no larger set:** the regular 15-gon and one of the lattice pieces lie in no 16-point set with 7 distances.'],
  parts=[(14,'16-point sets minus a point'),(1,'further piece of the triangular lattice'),(1,'regular 15-gon')],
  proof=('The proof','Computer-assisted, in 3 steps.',['**Find a core.** Every such set other than the regular 15-gon contains 9 points with at most 6 distances. This is an argument about the graph of the largest distances.',
    '**Solve the core.** The 9 points have one of 635 candidate patterns, and each was solved exactly. 633 have finitely many solutions and two have 1-parameter families.',extend('Six','9')]),
- data=[group('Papers',seven('Theorem 16'),P['EF']),group('Programs',methods(6))],**PAPERS)
+ data=[group('Papers',seven('Theorem 16'),P['EF']),group('Method',methods(6)),
+   group('Code',pds('Program that finds the sets','seven-distances/fifteen/fifteen.py','fifteen.py. It solves the 9-point patterns and extends each solution to 15 points.'),
+     pds('Its results','seven-distances/fifteen','The folder has the solutions and the sets.'),FEWDIST,CERTS)],**PAPERS)
 A['16,7']=cell(['**The sets** are the two pieces of the triangular lattice found by Erdős and Fishburn.','**No larger set has 7 distances:** $g(7)=16$.'],
  proof=('The proof','Computer-assisted and self-contained, in 4 steps.',['**List the patterns.** 10-point sets with at most 6 distances have 228 distance patterns. Every pattern discarded on the way is certified impossible by a polynomial identity.',
    '**Solve them.** The sets with these patterns are determined exactly.',
    '**Find a core.** Every 16-point set with 7 distances contains such a 10-point set. This is an argument about the graph of the largest distances. It uses an elementary proof that 13 points with at most 7 distances, whose largest distances form a 13-cycle, are a regular 13-gon.',
    '**Extend.** An exhaustive search in exact arithmetic finds exactly the two sets.']),
- data=[group('Papers',seven('Theorem 1'),P['EF'],dict(P['AA'],d=P['AA']['d']+' An earlier proof.'),P['SO']),group('Proof and programs',NOTEBOOK)],**PAPERS)
+ data=[group('Papers',seven('Theorem 1'),P['EF'],dict(P['AA'],d=P['AA']['d']+' An earlier proof.'),P['SO']),group('Proof',NOTEBOOK),group('Code',FEWDIST,CERTS,pds('Everything for this proof','seven-distances','The folder on GitHub. Its README says how to run it.'))],**PAPERS)
 
 # ---- eight distances
 def ranks(thm): return [group('Papers',link('Planar eight-distance sets with 15, 16 and 17 points',SMALLER,f'A. Amit and Claude (Anthropic), December 2026{thm} (PDF).')),
