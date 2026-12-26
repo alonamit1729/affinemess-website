@@ -299,15 +299,15 @@ A['16,7']=cell(['**The sets** are the two pieces of the triangular lattice found
  data=[group('Papers',seven('Theorem 1'),P['EF'],dict(P['AA'],d=P['AA']['d']+' An earlier proof.'),P['SO']),group('Proof',NOTEBOOK),group('Code',FEWDIST,CERTS,pds('Everything for this proof','seven-distances','The folder on GitHub. Its README says how to run it.'))],**PAPERS)
 
 # ---- eight distances
-def ranks(thm): return [group('Papers',link('Planar eight-distance sets with 15, 16 and 17 points',SMALLER,f'A. Amit and Claude (Anthropic), December 2026{thm} (PDF).')),
+def ranks(thm): return [group('Papers',link('Planar eight-distance sets with 14 to 17 points',SMALLER,f'A. Amit and Claude (Anthropic), December 2026{thm} (PDF).')),
     group('Data and programs',link('The list, programs and data',PDS+'tree/main/eight-distances/ranks','On GitHub.'))]
 BASE='**Extend smaller sets.** The 2,162 sets of 11 points with at most 7 distances are known. Points were added to each of them in every possible way, in exact arithmetic.'
 USUAL='squared distances proportional to 1, 3, 4, 7, 9, 12, 13, 16'
-A['14,8']=cell(['**The usual lattice distances:** 1,425 of the pieces of the triangular lattice have '+USUAL+'. In place of 16, 363 have 19, 76 have 21 and one has 25.','**All the sets shown are rigid.**'],lead=BOUND,
- parts=[(1865,'pieces of the triangular lattice'),(1,'piece of the square lattice'),(24,'regular 17-gon minus three vertices'),(8,'regular 16-gon minus two vertices'),(7,'regular 15-gon with its centre, minus two vertices'),(1,'regular 14-gon with its centre, minus a vertex')],
- proof=('How they were found','By extending smaller sets.',[BASE,'**What this covers.** The list contains every 14-point set with 8 distances in which some 11 points have at most 7 distances.',
-   '**What is open.** Are there sets in which every 11 points have all 8 distances, other than the pieces of the regular 16-gon and 17-gon?']),data=ranks(', for the method'),**PAPERS)
 LARGE='**Look at what is left.** If a set contains none of these, its largest distances form one of finitely many graphs on the vertices of a convex polygon. An exact search over the possible orders of the distances '
+A['14,8']=cell(['**The usual lattice distances:** 1,425 of the pieces of the triangular lattice have '+USUAL+'. In place of 16, 363 have 19, 76 have 21 and one has 25.',RIGID(14,8)],
+ parts=[(1865,'pieces of the triangular lattice'),(1,'piece of the square lattice'),(24,'regular 17-gon minus three vertices'),(8,'regular 16-gon minus two vertices'),(7,'regular 15-gon with its centre, minus two vertices'),(1,'regular 14-gon with its centre, minus a vertex')],
+ proof=('The proof','Computer-assisted, in 3 steps.',[BASE,LARGE+'covers these graphs. With 11 or more points on the largest distances, almost all that is left is subsets of the regular 16-gon and 17-gon.',
+   '**Settle the smaller graphs.** With 7 to 10 points on the largest distances, and in a few cases with 11 or 12, the patterns that remain were solved and extended to 14 points. This gives only pieces of regular polygons. The solving uses msolve, whose results are computed modulo primes and are not certified.']),data=ranks(', Theorem 4'),**PAPERS)
 A['15,8']=cell(['**The usual lattice distances:** 487 of the pieces of the triangular lattice have '+USUAL+'. In place of 16, 63 have 19 and 11 have 21.','**Larger sets:** all but four of the 561 lattice pieces are 16-point sets minus a point.',RIGID(15,8)],
  parts=[(561,'pieces of the triangular lattice'),(8,'regular 17-gon minus two vertices'),(1,'regular 16-gon minus a vertex'),(1,'regular 15-gon with its centre, minus a vertex'),(1,'regular 14-gon with its centre')],
  proof=('The proof','Computer-assisted, in 3 steps.',[BASE,LARGE+'covers these graphs. With 11 or more points on the largest distances, it leaves only subsets of the regular 16-gon and 17-gon.',

@@ -1,7 +1,7 @@
-"""Put the d = 8 column into the table data. Five cells are classified, in planar-distance-sets, folder eight-distances:
-(18,8), five sets, and (19,8), one set (paper/eight-distances.pdf, Theorems 12 and 1); (17,8), 27 sets, (16,8), 137 sets, and (15,8), 572 sets
-(ranks/smaller-sets.pdf, Theorems 1, 2 and 3; lattice coordinates in lattice-sets.json, made by import_sets.py). (14,8) has a lower bound, the 1906 sets of ranks/sets-14.json;
-check_rigid.py checks that they are rigid. The cells n = 5..13 are possible but
+"""Put the d = 8 column into the table data. Six cells are classified, in planar-distance-sets, folder eight-distances:
+(18,8), five sets, and (19,8), one set (paper/eight-distances.pdf, Theorems 12 and 1); (17,8), 27 sets, (16,8), 137 sets, (15,8), 572 sets, and (14,8), 1906 sets
+(ranks/smaller-sets.pdf, Theorems 1 to 4; lattice coordinates in lattice-sets.json, made by import_sets.py). check_rigid.py checks that the
+1906 sets of (14,8) are rigid. The cells n = 5..13 are possible but
 not classified: status 'unknown', no dimensions and no catalog; the page shows a question mark. Three and four points have at most
 six distances, and twenty or more points have at least nine, so those cells stay out (impossible).
 Used by build_data2.py (apply(cells, cats) at the end), or standalone on data/applet_data.json:
@@ -113,7 +113,7 @@ def apply_small(cells,cats,n,count,thm):
     assert len(items)==count
     cells[f'{n},8']={'n':n,'d':8,'status':'exact','dims':{'0':{'lo':count,'hi':count}},'marks':['‡'],'note':SMALL[n].strip(),'finite':True,'krull':2*n-4-n*(n-1)//2+8}
     cats[f'{n},8']={'items':items,'complete':True,'title':f'The {count} { {15:"fifteen",16:"sixteen",17:"seventeen"}[n]}-point eight-distance sets','note':'All configurations shown are rigid.',
-        'sources':[f'A. Amit and Claude (Anthropic), [Planar eight-distance sets with 15, 16 and 17 points]({SMALLER}) (December 2026), Theorem {thm}; [programs and data]({SMALLER_CODE})']}
+        'sources':[f'A. Amit and Claude (Anthropic), [Planar eight-distance sets with 14 to 17 points]({SMALLER}) (December 2026), Theorem {thm}; [programs and data]({SMALLER_CODE})']}
 def square_item(S):
     import build_data as B
     P=[(float(a),float(b)) for a,b in S]; draw,gh=B.norm_draw(P,()); vals=B.dvals(P); assert len(vals)==8
@@ -125,14 +125,14 @@ def items14():
     return ([mkitem(S,lab,sorted({norm(p,q) for p in S for q in S if p!=q})) for S,lab in lattice_list(14)]+[square_item(S) for S in sq]+[polygon_item(*a) for a in POLY[14]])
 def apply14(cells,cats):
     items=items14(); assert len(items)==1906
-    cells['14,8']={'n':14,'d':8,'status':'bounds','dims':{'0':{'lo':1906,'hi':None}},'marks':[],'finite':None,'krull':24-91+8,
-        'note':('At least 1,906 fourteen-point eight-distance sets; the list is not known to be complete. It has 1,865 pieces of the triangular lattice (1,425 with squared distances proportional to 1, 3, 4, 7, 9, 12, 13, 16, '
+    cells['14,8']={'n':14,'d':8,'status':'exact','dims':{'0':{'lo':1906,'hi':1906}},'marks':['‡'],'finite':True,'krull':24-91+8,
+        'note':('Exactly 1,906 fourteen-point eight-distance sets: 1,865 pieces of the triangular lattice (1,425 with squared distances proportional to 1, 3, 4, 7, 9, 12, 13, 16, '
          '363 with 19 in place of 16, 76 with 21 and one with 25), one piece of the square lattice, and 40 pieces of regular polygons: the 17-gon minus three vertices in 24 ways, the 16-gon minus two in eight, '
          'the 15-gon with its centre, minus two vertices of the 15-gon, in seven, and the 14-gon with its centre, minus a vertex of the 14-gon. '
-         f'The list contains every such set in which some eleven points have at most seven distances: the 2,162 sets of eleven points with at most seven distances were extended by three points in exact arithmetic ([programs and data]({SMALLER_CODE})). '
-         'What is open is whether there are sets in which every eleven points have all eight distances, other than the pieces of the regular 16-gon and 17-gon.')}
-    cats['14,8']={'items':items,'complete':False,'title':'Fourteen points with eight distances','note':'All configurations shown are rigid.',
-        'sources':[f'A. Amit and Claude (Anthropic), [Planar eight-distance sets with 15, 16 and 17 points]({SMALLER}) (December 2026), for the method; [the list, programs and data]({SMALLER_CODE})']}
+         f'Proof (computer-assisted, [Amit–Claude 2026, Theorem 4]({SMALLER})): the 2,162 sets of eleven points with at most seven distances were extended by three points in exact arithmetic; if a set contains none of them, '
+         'its largest distances form one of finitely many graphs on seven or more vertices of a convex polygon, and the possible orders of the distances were searched exactly, solved with msolve and extended to fourteen points.')}
+    cats['14,8']={'items':items,'complete':True,'title':'The 1906 fourteen-point eight-distance sets','note':'All configurations shown are rigid.',
+        'sources':[f'A. Amit and Claude (Anthropic), [Planar eight-distance sets with 14 to 17 points]({SMALLER}) (December 2026), Theorem 4; [programs and data]({SMALLER_CODE})']}
 def apply(cells,cats):
     for n in UNKNOWN:
         cells[f'{n},8']={'n':n,'d':8,'status':'unknown','dims':{},'marks':[],'note':f'{n} points with eight distances: not classified yet.','finite':None,'krull':2*n-4-n*(n-1)//2+8}
