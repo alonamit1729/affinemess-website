@@ -289,7 +289,7 @@ input[type=range] { accent-color:var(--accent); }
       <p>The four-point row, and the five-point row with two to seven distances, are certified by exact computation. For each colouring type of K₅ the squared-distance equations, with the scale fixed and the inequations “all values distinct and nonzero” imposed through a Rabinowitsch variable, were handed to msolve: an empty Gröbner basis proves the type unrealizable, a zero-dimensional system yields its real solutions with certified isolating intervals, and a positive-dimensional one is decomposed into minimal primes with Singular, each prime checked for degeneracy and probed for real points by random hyperplane slices; real-isolated points of the curves were excluded by checking that every curve is smooth. For 21 of the 768 types with five to seven distances the primary decomposition did not finish; there the certificate is the dimension of the saturated ideal (a Gröbner basis computation, which shows every component has the expected dimension), certified real points on random slices, and full rank of the Jacobian at those points, certified by interval arithmetic, so they lie on smooth components of that dimension. Rigid configurations are counted up to similarity by an exact orbit computation on the certified roots (interval arithmetic), with the real-root counts cross-checked by Sturm sequences; every unrealizable verdict was re-verified independently, and the components on which random slices found no real point were settled one by one (twelve are empty, by a positive-definite generator; nine have real points on bounded pieces the slices missed). For five to seven distances a separate search looked for hidden rigid configurations — real points of a positive-dimensional type that are isolated in the real locus, invisible to the dimension count: wherever the Jacobian of the ten equations has full rank the real locus is a manifold, and at the finitely many real rank-deficient points each component was shown to be smooth (after eliminating the linearly occurring variables, by the minors of its Jacobian) or its singular locus to have no real points; none was found; for four types at d = 5 whose decomposition never finishes, the twenty candidate points were settled by a certified local test (a smooth surface through the point containing the curve, and an indefinite intrinsic Hessian, so the point is a node of two real branches by the Morse lemma). This corrected the numerical search in two places: for five points and four distances it had reported two rigid types as families, and had called the equally spaced collinear quintuple rigid when it in fact lies on a one-parameter family.</p>
       <p>The first version of the table (October 2026) was numerical: every colouring of the edges of K<sub>n</sub> with <em>d</em> colours up to symmetry was tested for realizability by random-start least squares, the dimension of the solution set was measured at each solution, and rigid solutions were clustered by congruence. Every solid cell has since been settled exactly; the numerical search survives only in the examples of the dashed cells. The fourth nine-point four-distance set, which Erdős and Fishburn count but which we could not find described anywhere accessible, was recovered by a search over mirror-symmetric configurations. In (6,6), random slices found no real configuration on 19 of the 911 curves of solutions; each of the 19 was then shown exactly to carry none, so every family count in the table rests on exact computation.</p>
       <h3>Flexing</h3>
-      <p>Tinted cards are families. Hovering (or tapping, on a touch screen) makes the configuration move along its family: at each frame the tangent space of the solution set is computed from the Jacobian of the equal-distance equations, the configuration takes a small step along it and is projected back onto the constraint set by a few Newton iterations, so the equalities hold exactly throughout. One-parameter families glide back and forth along their curve, turning around before two points merge or two distance values coincide, so the motion loops; higher-dimensional families wander within the same bounds. Only one card moves at a time; tapping a moving card restarts it from its resting shape. Where branches of a family cross, the motion may switch branches.</p>
+      <p>Tinted cards are families, and they move through their sets while they are on screen. Up to similarity, the sets of a one-parameter family lie on a curve. The motion follows that curve from the set drawn, computed step by step with Newton’s method, and on almost every card it comes back to where it started. On the way it can pass states where two or more points merge. There it stops for a moment, a ring marks the merged points, and they share a label. Such a state is not a set of <em>n</em> points, so the stretches on its two sides are different parts of the family, joined only through it. At isolated moments two of the distances may also become equal. A family with two or more parameters has many motions: the card shows one loop through merged states and one loop that stays among valid sets.</p>
       <h3>Coordinates</h3>
       <p>Each catalog entry has a coordinate list in a natural frame: a regular-polygon frame (circumradius 1) or a lattice frame when the configuration has one, otherwise the shortest distance is 1 with the first point at the origin. Exact expressions are given where the frame allows; clicking the list copies the decimal coordinates as JSON. The six-point seven-distance sets that were found by Newton’s method have no short closed form in general. Their cards link to an <a href="https://affinemess.com/tools/fixed-distances/d7/algebraic/note/algebraic-certificates.pdf" target="_blank" rel="noopener">exact algebraic proof</a> and give its degrees, and the polynomial appears with the coordinates.</p>
       <h3>Write-ups and code</h3>
@@ -336,6 +336,9 @@ const ALG = __ALG__;
 // family cards that contain a collinear set: positions on the line (x), a path of drawings leading to it (p), whether it
 // is one of several (m), the frames where points coincide (g); data/collinear.json, by collinear/paths.py
 const COLL = __COLL__;
+// family cards whose motion passes states where points merge: the number of mergers; the motions themselves are in
+// data/merge/<n>_<d>/<k>.json (cards 100k to 100k+99), by merge/paths.py, fetched when a card comes on screen
+const MERGE = __MERGE__;
 (function(){
   const cells=DATA.cells, cats=DATA.cats, meta=DATA.meta;
   const SUP=['⁰','¹','²','³','⁴','⁵','⁶','⁷','⁸','⁹'];
@@ -565,6 +568,12 @@ const COLL = __COLL__;
      the card): the same frame, colours and points; a family's free points are rings (free) or diamonds (on a line or
      circle), and the family moves along the loop the tool plays (only cards on screen; not with reduced motion) ---- */
   const REC='tools/construction-tool/recipes/', recChunks=new Map();
+  const mergeChunks=new Map();
+  function mergeChunk(key,num){
+    const k=key.replace(',','_')+'/'+Math.floor(num/100);
+    if(!mergeChunks.has(k)) mergeChunks.set(k,fetch('tools/fixed-distances/data/merge/'+k+'.json').then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).catch(()=>null));
+    return mergeChunks.get(k).then(j=>j&&j[num]||null);
+  }
   function recChunk(key,num){
     const k=key.replace(',','_')+'/'+Math.floor(num/1000);
     if(!recChunks.has(k)) recChunks.set(k,fetch(REC+k+'.json').then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).catch(()=>null));
@@ -580,16 +589,25 @@ const COLL = __COLL__;
     const pts=x=>{ const ov=new Map(); let k=0; for(const q of U){ if(q.t==='free'){ ov.set(q.id,{x:x[k],y:x[k+1]}); k+=2; } else { ov.set(q.id,{u:x[k]}); k+=1; } }
       const V=CT.evaluate(nodes,ov), P=rec.m.map(id=>V.get(id)); return P.every(q=>q&&q.x!==undefined&&isFinite(q.x)&&isFinite(q.y))?P:null; };
     const P0=pts(x0); if(!P0||P0.length!==it.n) return null;
-    const moving=kind!=='rigid'&&anim&&!REDUCED;
+    const key=it.n+','+it.d, flexes=kind!=='rigid'&&!REDUCED;
+    let co=flexes&&anim&&COLL[key]&&COLL[key][num]||null;
+    const merges=flexes&&!(co&&co.g)&&MERGE[key]&&MERGE[key][num]||0;      // the motion through merged states (loaded later)
+    const moving=flexes&&(!!anim||merges>0), wander=moving&&!!anim&&(!merges||it.dim>1);   // wander: plays the tool's loop (too)
     // the frame: fit the set, over its whole loop for a moving family, into the card (within ±0.5)
-    const co=moving&&COLL[it.n+','+it.d]&&COLL[it.n+','+it.d][num]||null, line=co?co.p.map(f=>P0.map((_,i)=>({x:f[2*i],y:f[2*i+1]}))):null;
-    const all=line?[P0,...line]:[P0]; if(moving) for(let i=1;i<24;i++){ const P=pts(CT.animAt(anim,x0,2*Math.PI*i/24)); if(P) all.push(P); }
+    const line=co?co.p.map(f=>P0.map((_,i)=>({x:f[2*i],y:f[2*i+1]}))):null;
+    const all=line?[P0,...line]:[P0]; if(wander) for(let i=1;i<24;i++){ const P=pts(CT.animAt(anim,x0,2*Math.PI*i/24)); if(P) all.push(P); }
     let x1=Infinity,x2=-Infinity,y1=Infinity,y2=-Infinity;
     for(const P of all) for(const q of P){ x1=Math.min(x1,q.x); x2=Math.max(x2,q.x); y1=Math.min(y1,q.y); y2=Math.max(y2,q.y); }
+    if(merges){                                 // its frames are all as wide as the drawing: leave room for it to turn
+      let w=0; for(const a of P0) for(const b of P0) w=Math.max(w,Math.hypot(a.x-b.x,a.y-b.y));
+      const X=P0.map(q=>q.x), Y=P0.map(q=>q.y), mx=(Math.min(...X)+Math.max(...X))/2, my=(Math.min(...Y)+Math.max(...Y))/2; w*=0.53;
+      x1=Math.min(x1,mx-w); x2=Math.max(x2,mx+w); y1=Math.min(y1,my-w); y2=Math.max(y2,my+w); }
     const sc=1/Math.max(x2-x1,y2-y1,1e-9), cx=(x1+x2)/2, cy=(y1+y2)/2;   // the set within ±0.5, like the catalog's own drawings
     const map=P=>P.map(q=>[+((q.x-cx)*sc).toFixed(5),+((q.y-cy)*sc).toFixed(5)]);
     const mk=new Map(); if(kind!=='rigid') U.forEach(q=>{ const i=rec.m.indexOf(q.id); if(i>=0) mk.set(i,q.t); });
-    return {kind,level,anim,x0,pts,map,mk,moving,line,way:line&&wayTo(line,co.g||[],map),draw:map(P0)};
+    const m={kind,level,anim,x0,pts,map,mk,moving,wander,key,num,merges,line,way:line&&wayTo(line,co.g||[],map),draw:map(P0)};
+    if(moving&&!merges) m.tour=tourOf(m,null);
+    return m;
   }
   /* move an existing card drawing to new points (the same geometry as svg()) */
   function moveSvg(el,it,D){
@@ -606,32 +624,50 @@ const COLL = __COLL__;
         if(side){ dx=(1-side)*dx+side*nx; dy=(1-side)*dy+side*ny; L=Math.hypot(dx,dy)||1; dx/=L; dy/=L; }
         e.setAttribute('x',p[0]+off*dx); e.setAttribute('y',-(p[1]+off*dy)); } }
   }
-  /* A family card with a collinear set: first to the line, one second there, back the same way, then one loop, and again.
-     On some cards the way passes states where points coincide (frames g): there the motion stops for a moment, and a ring
-     marks the merged points. t is in seconds since the card first moved; returns the points, whether they are
+  /* The motion of a card is a round of up to three parts: to its collinear set, if it has one (data/collinear.json), one
+     second there, and back; around the family through the states where points merge (data/merge/); the tool's loop. On the
+     first two ways the motion stops for a moment where points coincide (frames g), and a ring marks the merged points.
+     tourOf() returns the round as a function of the seconds since the card first moved, giving the points, whether they are
      collinear, and the merged state being passed. */
   const GO=3, HOLD=1, LOOP=9, PAUSE=0.5, RING=0.45;
   const ease=u=>u*u*(3-2*u);
-  /* the timetable of the way to the line: its legs between merged states, and at each of those the groups of merged points */
-  function wayTo(L,g,map){
-    const stops=[0,...g,L.length-1], go=g.length?Math.min(7,Math.max(GO,L.length/20)):GO, legs=[]; let t=0;
-    for(let k=0;k+1<stops.length;k++){ const dur=Math.max(g.length?0.5:0,go*(stops[k+1]-stops[k])/(L.length-1)); legs.push({a:stops[k],b:stops[k+1],t,dur}); t+=dur+(k<g.length?PAUSE:0); }
+  const between=(L,f)=>{ const i=Math.min(Math.floor(f),L.length-2), e=f-i; return L[i].map((p,k)=>({x:p.x+(L[i+1][k].x-p.x)*e,y:p.y+(L[i+1][k].y-p.y)*e})); };
+  /* the same through few frames: a cubic with tangents from the neighbouring frames, T the lengths up to each frame */
+  function glide(L,T,f){
+    const N=L.length, i=Math.min(Math.floor(f),N-2), e=f-i, a=Math.max(0,i-1), b=Math.min(N-1,i+2), h=T[i+1]-T[i], e2=e*e, e3=e2*e;
+    const p=2*e3-3*e2+1, q=(e3-2*e2+e)*h/(T[i+1]-T[a]), r=3*e2-2*e3, s=(e3-e2)*h/(T[b]-T[i]);
+    const at=(k,c)=>p*L[i][k][c]+q*(L[i+1][k][c]-L[a][k][c])+r*L[i+1][k][c]+s*(L[b][k][c]-L[i][k][c]);
+    return L[i].map((_,k)=>({x:at(k,'x'),y:at(k,'y')}));
+  }
+  /* the timetable of a way (frames L, points coincide in the frames g): its legs between merged states, and at each of
+     those the groups of merged points; go: seconds without the pauses; T: lengths, if the frames are far apart */
+  function wayTo(L,g,map,go,T){
+    go=go||(g.length?Math.min(7,Math.max(GO,L.length/20)):GO);
+    const stops=[0,...g,L.length-1], legs=[], len=k=>T?T[k]:k; let t=0;
+    for(let k=0;k+1<stops.length;k++){ const dur=Math.max(g.length?0.5:0,go*(len(stops[k+1])-len(stops[k]))/len(L.length-1)); legs.push({a:stops[k],b:stops[k+1],t,dur}); t+=dur+(k<g.length?PAUSE:0); }
     const marks=g.map((f,k)=>{ const D=map(L[f]), left=new Set(D.keys()), at=[];
       for(const i of left){ const same=[...left].filter(j=>Math.hypot(D[i][0]-D[j][0],D[i][1]-D[j][1])<2e-3); same.forEach(j=>left.delete(j)); if(same.length>1) at.push(same[0]); }
       return {t:legs[k].t+legs[k].dur+PAUSE/2,at}; });
-    return {legs,marks,time:t};
+    const at=s=>{                                  // s: seconds along the way
+      let k=legs.length-1; while(k&&s<legs[k].t) k--;
+      const q=legs[k], f=q.a+ease(Math.min(1,(s-q.t)/q.dur))*(q.b-q.a), mk=marks.find(x=>Math.abs(s-x.t)<RING);
+      return {P:T?glide(L,T,f):between(L,f),mark:mk&&{at:mk.at,s:Math.abs(s-mk.t)/RING}}; };
+    return {legs,marks,time:t,at};
   }
-  function tour(m,t){
-    const L=m.line, W=m.way, G=W.time, len=2*G+HOLD+LOOP; t%=len;
-    const at=s=>{                                  // s: time along the way to the line
-      let k=W.legs.length-1; while(k&&s<W.legs[k].t) k--;
-      const q=W.legs[k], f=q.a+ease(Math.min(1,(s-q.t)/q.dur))*(q.b-q.a), i=Math.min(Math.floor(f),L.length-2), e=f-i;
-      const mk=W.marks.find(x=>Math.abs(s-x.t)<RING);
-      return {P:L[i].map((p,k)=>({x:p.x+(L[i+1][k].x-p.x)*e,y:p.y+(L[i+1][k].y-p.y)*e})),mark:mk&&{at:mk.at,s:Math.abs(s-mk.t)/RING}}; };
-    if(t<G) return at(t);
-    if(t<=G+HOLD) return {P:L[L.length-1],on:true};
-    if(t<2*G+HOLD) return at(2*G+HOLD-t);
-    return {P:m.pts(CT.animAt(m.anim,m.x0,(t-2*G-HOLD)/LOOP*2*Math.PI))};
+  /* a motion of data/merge/: numbers of two characters (merge/paths.py, enc), relative to the box c */
+  function mergeWay(q,n,map){
+    const v=k=>{ const c=q.f.charCodeAt(k)-35; return c>57?c-1:c; }, num=k=>(v(2*k)*91+v(2*k+1))/8280*2-1, L=[];
+    for(let k=0;k<q.f.length/2;k+=2*n) L.push(Array.from({length:n},(_,i)=>({x:q.c[0]+q.c[2]*num(k+2*i),y:q.c[1]+q.c[2]*num(k+2*i+1)})));
+    const T=[0]; for(let i=1;i<L.length;i++) T.push(T[i-1]+Math.max(1e-9,Math.sqrt(L[i].reduce((t,p,k)=>t+(p.x-L[i-1][k].x)**2+(p.y-L[i-1][k].y)**2,0))));
+    return {...wayTo(L,q.g,map,q.t,T),back:!!q.r};
+  }
+  function tourOf(m,loop){
+    const parts=[], add=(dur,at)=>parts.push({dur,at});
+    if(m.line){ const W=m.way, G=W.time; add(G,W.at); add(HOLD,()=>({P:m.line[m.line.length-1],on:true})); add(G,s=>W.at(G-s)); }
+    if(loop){ add(loop.time,loop.at); if(loop.back) add(loop.time,s=>loop.at(loop.time-s)); }
+    if(m.wander||(!loop&&m.anim)) add(LOOP,s=>({P:m.pts(CT.animAt(m.anim,m.x0,s/LOOP*2*Math.PI))}));
+    const len=parts.reduce((t,p)=>t+p.dur,0); m.rings=!!loop||!!(m.way&&m.way.marks.length);
+    return len?t=>{ t%=len; let k=0; while(k<parts.length-1&&t>=parts[k].dur) t-=parts[k++].dur; return parts[k].at(t); }:null;
   }
   /* rings around merged points (mark: the points and 0..1, the time from the merger), and one joint label for points that (nearly) coincide */
   function markMerged(el,D,mark){
@@ -648,7 +684,11 @@ const COLL = __COLL__;
         x.setAttribute('x',D[i][0]+k*(x.getAttribute('x')-D[i][0])); x.setAttribute('y',-D[i][1]+k*(+x.getAttribute('y')+D[i][1])); } }
   }
   const LIVE=new Map(); let animRaf=0, lastT=0; const T0=performance.now();
-  const io='IntersectionObserver' in window ? new IntersectionObserver(es=>{ for(const e of es){ if(e.isIntersecting&&e.target._model) LIVE.set(e.target,e.target._model); else LIVE.delete(e.target); } if(LIVE.size&&!animRaf) animRaf=requestAnimationFrame(tick); },{rootMargin:'60px'}) : null;
+  function wake(m){                              // a card came on screen: fetch its motion through merged states
+    if(m.tour||m.asked) return; m.asked=true;
+    mergeChunk(m.key,m.num).then(q=>{ m.tour=tourOf(m,q&&mergeWay(q,m.it.n,m.map)); });
+  }
+  const io='IntersectionObserver' in window ? new IntersectionObserver(es=>{ for(const e of es){ if(e.isIntersecting&&e.target._model){ LIVE.set(e.target,e.target._model); wake(e.target._model); } else LIVE.delete(e.target); } if(LIVE.size&&!animRaf) animRaf=requestAnimationFrame(tick); },{rootMargin:'60px'}) : null;
   function tick(now){
     animRaf=0; if(!LIVE.size) return;
     animRaf=requestAnimationFrame(tick);
@@ -657,11 +697,12 @@ const COLL = __COLL__;
     for(const [card,m] of LIVE){
       if(!card.isConnected){ LIVE.delete(card); continue; }
       const el=card.querySelector('svg[role="img"]');
-      if(m.line){
+      if(!m.tour) continue;
+      if(m.line||m.merges){
         if(m.t0===undefined) m.t0=now;
-        const q=tour(m,(now-m.t0)/1000); if(!q.P) continue;
+        const q=m.tour((now-m.t0)/1000); if(!q.P) continue;
         const D=m.map(q.P); moveSvg(el,m.it,D);
-        if(m.way.marks.length){ markMerged(el,D,q.mark); card.classList.toggle('merged',!!q.mark); }
+        if(m.rings){ markMerged(el,D,q.mark); card.classList.toggle('merged',!!q.mark); }
         if(!!q.on!==!!m.on){ m.on=q.on; card.classList.toggle('online',!!q.on); }
         continue;
       }
@@ -893,10 +934,14 @@ const COLL = __COLL__;
       const k=q.g?q.g.length:0, merge=k?` <span class="mg">On the way there from the drawing, points merge${k>1?' '+['','','twice','three times','four times','five times','six times','seven times','eight times'][k]:''} (ringed). ${k>1?'At those moments':'At that moment'} the set is not valid, so ${k>1?'the stretches between them':'the two sides'} are separate families of valid sets.</span>`:'';
       return `<div class="coll"><span class="on"><b>${q.m?'Includes collinear sets':'Includes a collinear set'}</b>: ${q.m?'for example, ':''}points at ${q.x.join(', ')} on a line.</span>${merge}</div>`;
     }
+    function mergeHTML(it,i){
+      const k=!REDUCED&&!(COLL[key]&&COLL[key][i+1]&&COLL[key][i+1].g)&&MERGE[key]&&MERGE[key][i+1]; if(!k) return '';
+      return `<div class="coll"><span class="mg">Points merge ${k===1?'once':k===2?'twice':k+' times'} along the way (ringed); at ${k>1?'those moments':'that moment'} the set is not valid.</span></div>`;
+    }
     function cardHTML(it,i){
           const r=it.ratios.map((v,k)=>`<span style="color:${COL[k%COL.length]}">${v}</span>`).join(' : ');
           const fx=it.kind==='family'&&it.dim>=1;
-          return `<div class="fd-card${fx?' flex dim-'+Math.min(it.dim,4):''}" data-card="${i}"><button class="fd-link" type="button" data-n="${it.n}" data-d="${it.d}" data-num="${i+1}" title="Open this card as a construction in the Construction Tool (also copies the link)" aria-label="Open this card in the Construction Tool in a new tab">${LINKSVG}</button>${svg(it).replace('<svg ','<svg class="pending" ')}<div class="lab"><span class="num">${i+1}</span>${esc(it.label)}</div>${fx?`<div class="fam"><span>${it.dim}-parameter family</span><span class="play">${HOVER?'hover to flex':'tap to flex, again to restart'}</span></div>`:''}${collHTML(it,i)}<div class="rat">${r}</div><div class="lv" hidden></div>${it.strat?`<div class="strat">${esc(it.strat)}</div>`:''}${it.alg?algLine(it.alg):''}<button class="am-btn" data-i="${i}" aria-expanded="false">Coordinates</button><pre class="fd-coords" hidden data-i="${i}" title="click to copy as JSON">${coordsHTML(it)}</pre>${it.alg?`<div class="fd-alg" hidden data-i="${i}"></div>`:''}</div>`;
+          return `<div class="fd-card${fx?' flex dim-'+Math.min(it.dim,4):''}" data-card="${i}"><button class="fd-link" type="button" data-n="${it.n}" data-d="${it.d}" data-num="${i+1}" title="Open this card as a construction in the Construction Tool (also copies the link)" aria-label="Open this card in the Construction Tool in a new tab">${LINKSVG}</button>${svg(it).replace('<svg ','<svg class="pending" ')}<div class="lab"><span class="num">${i+1}</span>${esc(it.label)}</div>${fx?`<div class="fam"><span>${it.dim}-parameter family</span><span class="play">${HOVER?'hover to flex':'tap to flex, again to restart'}</span></div>`:''}${collHTML(it,i)}${mergeHTML(it,i)}<div class="rat">${r}</div><div class="lv" hidden></div>${it.strat?`<div class="strat">${esc(it.strat)}</div>`:''}${it.alg?algLine(it.alg):''}<button class="am-btn" data-i="${i}" aria-expanded="false">Coordinates</button><pre class="fd-coords" hidden data-i="${i}" title="click to copy as JSON">${coordsHTML(it)}</pre>${it.alg?`<div class="fd-alg" hidden data-i="${i}"></div>`:''}</div>`;
     }
     function wireCards(){
     catEl.querySelectorAll('.fd-card.flex').forEach(card=>{
