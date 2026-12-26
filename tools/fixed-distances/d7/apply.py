@@ -208,7 +208,7 @@ REPOINT_6={   # shown family cards whose drawn point gave no animation: another 
  '001123341435602':[[0.0,0.0],[1.568241645,0.0],[-0.9080666813,-1.278591709],[2.095825508,-1.836958118],[2.115220803,-0.8371462241],[1.516790584,-2.652260857]],
  '001121032455456':[[0.0,0.0],[2.171544457,0.0],[1.585772229,1.483553763],[0.5857722285,1.483553763],[1.085772229,3.419200673],[-0.412592252,1.540723371]]}
 def exact6(c,cat):
-    """(6,7) is classified (planar-distance-sets, seven-distances/six-points): 1,653,788 rigid sets, 9,093 family patterns.
+    """(6,7) is classified (planar-distance-sets, seven-distances/six-points): 1,653,764 rigid sets, 9,093 family patterns.
     Corrects the dimension of the shown families that carry only curves, and adds cards for every family through a collinear set."""
     sys.path.insert(0,HERE); from fix6 import pattern, ONLY_CURVES
     for i,it in enumerate(cat['items']):
@@ -230,7 +230,7 @@ def exact6(c,cat):
     assert pattern(P)=='001234235612040'
     it=mkitem(('F2','circle',P,None)); it['label']='two congruent isosceles triangles on one circle, one a rotation of the other'
     it['frame']='unit circle, centre at the origin'; cat['items'].append(it)
-    R,F1,F2=1653788,8933,160
+    R,F1,F2=1653764,8933,160
     c.update(dims={'0':{'lo':R,'hi':R},'1':{'lo':F1,'hi':F1},'2':{'lo':F2,'hi':F2}},status='exact',marks=['‡'],finite=None)
     c['note']=(f'Exactly {R:,} rigid six-point seven-distance sets, up to similarity, and {F1+F2:,} patterns of equal distances that carry '
         f'continuous families: {F1:,} with one-parameter families only and {F2} with two-parameter families (for example two congruent isosceles '

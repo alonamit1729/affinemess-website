@@ -25,11 +25,18 @@ def pattern(P,tol=1e-6):
     return canon(c)
 HEAD=('# Planar 6-point sets with exactly 7 distinct distances: the configurations with explicit coordinates that the affinemess.com\n'
       '# Fixed Distances table listed before the cell (6,7) was classified. The complete lists are in planar-distance-sets,\n'
-      '# seven-distances/six-points: all 1,653,788 rigid sets (rigid6_7.txt.gz, release g7-six-points-v1) and one configuration\n'
+      '# seven-distances/six-points: all 1,653,764 rigid sets (rigid6_7.txt.gz, release g7-six-points-v1) and one configuration\n'
       '# for each of the 9,093 patterns with a family (families6_7.txt.gz). Every set below is among them. One configuration per line:')
 def main():
     L=gzip.open(FN,'rt').read().splitlines()
-    if L[0]==HEAD.splitlines()[0]: print('already done'); return
+    H=HEAD.splitlines()
+    if L[0]==H[0]:   # done before: only refresh the header
+        if L[:len(H)]!=H:
+            L=H+L[len(H):]
+            with open(FN,'wb') as f, gzip.GzipFile(fileobj=f,mode='wb',compresslevel=9,mtime=0) as g: g.write(('\n'.join(L)+'\n').encode())
+            print('header refreshed')
+        else: print('already done')
+        return
     k=next(i for i,l in enumerate(L) if l.startswith('#   KIND SOURCE'))
     L=HEAD.splitlines()+L[k:]; fixed=0
     for i,l in enumerate(L):

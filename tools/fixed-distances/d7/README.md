@@ -7,7 +7,7 @@ adds those three to the list and to `summary.json` (run it after `export.py`). T
 gives 2094 sets, the 2085 found here and those three minus a point, in nine ways (`add11.py`). `apply.py` (`exact11`, `exact12`, `exact13`) writes the three cells' status, note and source.
 
 The cell n = 6 is exact too: [its classification](https://github.com/alonamit1729/planar-distance-sets/tree/main/seven-distances/six-points) solved all 579,529
-patterns and gives 1,653,788 rigid sets and 9,093 family patterns. Every set listed here is among them. `fix6.py` (run after `export.py`) marks three families
+patterns and gives 1,653,764 rigid sets and 9,093 family patterns. Every set listed here is among them. `fix6.py` (run after `export.py`) marks three families
 of the list as curves (the numerical test below had measured them as two-dimensional) and rewrites the list's header; `apply.py` (`exact6`) writes the cell,
 corrects the shown cards and adds a card for every family through a collinear set.
 

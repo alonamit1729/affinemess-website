@@ -499,7 +499,7 @@ of each group a numerical test (\ff{d7/famtest.py}) moves a distance $10^{-3}$ a
 dimension at the new point. One family is counted for each group in which this succeeds with positive dimension. The other families come from the symmetric constructions. The families of the
 dashed cells are therefore numerical, unlike those of the solid cells.
 
-\paragraph{Six points: the complete list.} The cell $(6,7)$ is classified \cite{AC6}: there are exactly $1\,653\,788$ rigid sets up to similarity, and $9093$
+\paragraph{Six points: the complete list.} The cell $(6,7)$ is classified \cite{AC6}: there are exactly $1\,653\,764$ rigid sets up to similarity, and $9093$
 patterns carry families, $8933$ with curves only and $160$ with two-parameter families; no collinear set is rigid. All $579\,529$ patterns were solved exactly. The unknowns
 are the squared distances of six classes, the seventh scaled to $1$, and the equations are the $3\times3$ minors of the $5\times5$ Gram matrix (the points lie in a
 plane); a solution is a configuration when the Gram matrix is positive semidefinite and the seven values are distinct and non-zero. msolve isolates the real solutions of
@@ -536,7 +536,8 @@ their cards say so.
 \item \emph{Six points, seven distances.} msolve for the zero-dimensional systems and the components, Singular for factoring and saturation. The tests for isolated real
   points on curves and surfaces slice near each candidate: a real point found there is certified, so they can only err by calling a point isolated. They did so once, for a collinear set on a surface,
   which bends into a circular arc on the same surface and so is not isolated \cite{AC6}.
-  Nobody else has checked this computation.
+  ChatGPT (OpenAI) is auditing the list. It found that an earlier version counted as rigid 24 sets that lie on families: their distances,
+  stored in increasing order, had been assigned to the classes in every way that fits in the plane. The list now keeps each value on its class.
 \item \emph{Dashed cells.} That a set from the exact point sets has seven distances, and that it is isolated, is exact. The families rest on a numerical test
   (Section~\ref{sec:dashed}). The counts are lower bounds only.
 \item \emph{Cited theorems.} The classifications in Section~\ref{sec:published}, and Szöllősi--Östergård's
