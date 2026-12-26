@@ -108,9 +108,9 @@ class Cards:
             v=np.zeros(len(q),int); v[o]=np.concatenate([[0],np.cumsum(np.diff(z)>tol)]); d=int(v.max())+1
             if d>=most: continue                                             # P is not quite exact: compare with a wider tolerance
             if (n,d) in s.rigid:
-                T,N=s.rigid[n,d]; r,i=T.query(z,k=min(4,len(N))); r,i=np.atleast_1d(r),np.atleast_1d(i)
-                for x,y in zip(r,i):
-                    if x<1e-3 and same(n,list(v),s.C[f'{n},{d}']['items'][N[y]-1]['cls']): return d,N[y],float(x)
+                T,N=s.rigid[n,d]                                         # up to 8 different cards have the same distances, equally often
+                for x,y in sorted((np.linalg.norm(T.data[y]-z),y) for y in T.query_ball_point(z,1e-3)):
+                    if same(n,list(v),s.C[f'{n},{d}']['items'][N[y]-1]['cls']): return d,N[y],float(x)
             for num,cls in s.fam.get((n,d,pattern(n,list(v))[0]),[]):
                 if same(n,list(v),cls): return d,-num,0.
         return None
