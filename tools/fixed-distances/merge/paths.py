@@ -10,7 +10,8 @@ meets a merger, a linear relation between squared distances that holds for the d
 The merged states are located by interpolation along the curve (distance below 1e-6, set to 0). A path is used only if
 between any two mergers there is a set of n different points with exactly d distances. If the curve cannot be followed all
 the way round, the motion goes as far as the middle of the last such stretch and back. A one-parameter family whose curve
-closes up without a merger goes once round it too (its count in merge.json is 0).
+closes up without a merger goes once round it too (its count in merge.json is 0). Two kinds of curves that trace() cannot follow
+are done by special(): (6,7) cards 231 and 265, with a cusp, and card 2305, by a formula (planar-distance-sets/loops/loops.pdf).
 
     python3 merge/paths.py             # every family card, about 5 min on 4 cores; needs node and numpy
     python3 merge/paths.py 5,4 6,7     # only these cells
@@ -103,6 +104,42 @@ def good(f,p,G,closed):
     c=[0]+[i for i,_ in G]+[len(p)-1]; ok=[valid(f,p,a,b) for a,b in zip(c,c[1:])]
     if closed: ok[0]=ok[-1]=ok[0] or ok[-1]                                 # one stretch, on both sides of the drawing
     return ok
+def cusp(f,P0):
+    """the closed path of a curve with a cusp at a state T where the points sit in three places, the corners of an equilateral
+    triangle: trace() gets stuck there from both sides, with the same direction towards T. The path through T, and T"""
+    E=[trace(f,P0,s,0.01) for s in (1,-1)]
+    if any(st!='stuck' for _,st in E): return None
+    A=[]
+    for p,_ in E:
+        q=p[-1]; z=q[:,0]+1j*q[:,1]; lab=[int(np.argmax(abs(z-x)<1e-3)) for x in z]; L=sorted(set(lab))
+        if len(L)!=3: return None
+        u=(z[L[2]]-z[L[0]])/(z[L[1]]-z[L[0]]); w=np.exp(1j*np.pi/3*np.sign(u.imag))
+        if abs(u-w)>1e-2: return None
+        T=np.array([(0,1,w)[L.index(x)] for x in lab]); A.append((lab,w,norm(np.stack([T.real,T.imag],1))))
+    if A[0][0]!=A[1][0] or A[0][1]!=A[1][1]: return None
+    T=A[0][2]; far=lambda p:[q for q in p if np.linalg.norm(rot(q,T)-T)>2e-3]; a,b=far(E[0][0]),far(E[1][0])
+    # T + r u + r^1.5 c: the direction towards T, extrapolated from two samples on each side, must be the same
+    def ray(p):
+        D=[rot(q,T)-T for q in p]; r=[np.linalg.norm(x) for x in D]; i=len(p)-1; j=max(k for k in range(i) if r[k]>3*r[i])
+        x,y=D[i]/r[i],D[j]/r[j]; return x-(y-x)*r[i]**.5/(r[j]**.5-r[i]**.5)
+    if np.linalg.norm(ray(a)-ray(b))>0.05: return None
+    z=turn(T,a[-1]); T=spin(T,z); z=turn(b[-1],T); return a+[T]+[spin(q,z) for q in b[::-1]],T      # one turned onto the other
+def trapezoid(f,P0):
+    """the pattern of (6,7) card 2305: points 0, 1, -1, 2 on a line and (1.5,h), (-1.5,h). The equations have rank one too low all
+    along this curve, so trace() cannot follow it. h = tan t goes round through infinity, the state T. The path, and T"""
+    X=lambda t:norm(np.array([[0,0],[1,0],[-1,0],[2,0],[1.5,0],[-1.5,0]])*math.cos(t)+np.array([[0,0]]*4+[[0,1]]*2)*math.sin(t))
+    if f.n!=6 or len(f.rep)!=7 or f.res(X(1.))>1e-12: return None
+    a,b=P0[1]-P0[0],P0[4]-P0[0]; t=math.atan((a[0]*b[1]-a[1]*b[0])/(a@a))%math.pi
+    if np.linalg.norm(rot(X(t),P0)-P0)>1e-5: return None
+    T=X(math.pi/2); T[:4]=T[:4].mean(0); T[4:]=T[4:].mean(0); end=math.pi/2 if t<math.pi/2 else 3*math.pi/2
+    return [X(x) for x in np.linspace(t,end,400)[:-1]]+[T if end<2 else -T]+[X(x) for x in np.linspace(end,t+math.pi,400)[1:]],T if end<2 else -T
+def special(f,P0):
+    """the two kinds of curves that trace() cannot follow round"""
+    for way in (trapezoid,cusp):
+        r=way(f,P0)
+        if r:
+            p,T=r; i=min(range(len(p)),key=lambda i:np.linalg.norm(p[i]-T)); G=sorted([g for g in mergers(f,p) if abs(g[0]-i)>3]+[(i,p[i])],key=lambda g:g[0])
+            if all(good(f,p,G,True)): return p,G,0
 def length(p): return float(sum(np.linalg.norm(a-b) for a,b in zip(p,p[1:])))
 def curve(f,P0):
     """one-parameter family: (path, mergers, there and back?)"""
@@ -117,7 +154,7 @@ def curve(f,P0):
             m=min(m,5); a=G[m-2][0]; b=G[m-1][0] if m<=len(G) else len(p)-1
             D=[f.d2(q).min() for q in p[a:b+1]]; e=a+int(np.argmax(D))      # end where the points are farthest apart
             if e-a>4 and (part is None or m>len(part[1])+1): part=(p[:e+1],G[:m-1],1)
-    return part
+    return special(f,P0) or part
 def slices(f,P0,dim):
     """family with more parameters: a closed curve in it through 1 to 4 mergers, not too long"""
     rg=random.Random(1); D=f.d2(P0); got=[]; t=time.time(); k=len(f.rep); R=[f.rep.index(r) for r in f.rep]
@@ -160,6 +197,7 @@ def frames(f,P0,p,G,back):
     """the path in the card's own frame: evenly spaced sets on every stretch between mergers, dense enough for spline()"""
     p=[q for q in p]; cuts=[]
     for i,q in reversed(G):                                                 # put the merged states in, in place of samples next to them
+        if q is p[i]: cuts=[i]+cuts; continue                               # already there: special()
         q=rot(q,p[i]); near=[j for j in range(max(1,i-3),min(len(p)-1,i+4)) if np.linalg.norm(rot(p[j],q)-q)<2e-3]
         t=(p[min(i+1,len(p)-1)]-p[i-1]).ravel(); c=[((rot(p[j],q)-q).ravel()@t,j) for j in range(max(0,i-3),min(len(p),i+4)) if j not in near]
         lo=max(j for s,j in c if s<0); hi=min(j for s,j in c if s>0); assert lo<hi; p[lo+1:hi]=[q]; cuts=[lo+1]+[x-(hi-lo-2) for x in cuts]
