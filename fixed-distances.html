@@ -235,6 +235,9 @@ input[type=range] { accent-color:var(--accent); }
 .fd-set.big{ background:var(--dim2); }
 .fd-meets.near .fd-now{ min-height:0; }
 .fd-btns{ display:flex; flex-wrap:wrap; gap:6px; }
+.fd-card .opens::before{ content:''; display:inline-block; width:0; height:0; margin-right:6px; vertical-align:.08em; border:3.5px solid transparent; border-left:5px solid currentColor; border-right:0; }
+.fd-card .opens[aria-expanded="true"]::before{ border:3.5px solid transparent; border-top:5px solid currentColor; border-bottom:0; margin-right:4px; }
+.fd-view.still{ overflow-anchor:none; }
 .fd-card .fam{ font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent-deep); }
 .fd-card .coll{ font-size:12px; line-height:1.35; color:var(--ink-soft); }
 .fd-card .coll b{ font-weight:500; color:var(--accent-deep); }
@@ -251,6 +254,7 @@ input[type=range] { accent-color:var(--accent); }
 .fd-set.lit{ background:var(--dim0); border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); color:var(--accent-deep); }
 .fd-now{ margin-top:6px; min-height:2.7em; font-size:12.5px; line-height:1.35; color:var(--ink-faint); overflow-wrap:anywhere; }
 .fd-now.on{ color:var(--ink); }
+.fd-now .two{ height:2.7em; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
 .fd-now p{ margin:3px 0 0; font-size:12px; color:var(--ink-soft); }
 .fd-now .go{ font:inherit; color:var(--accent-deep); text-decoration:underline; text-underline-offset:2px; background:none; border:0; padding:0; cursor:pointer; text-align:left; }
 .fd-now .to{ display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
@@ -957,12 +961,26 @@ const MEET = {"f":{"3,2":[1],"4,3":[1,1,1,1,1,1,1,1,1],"5,4":[469,1,1,1,1,1,1,1,
     const fam=it.kind==='family'; if(!meets(fam?'f':'r',it.n+','+it.d,i+1)) return '';
     return fam?`<div class="fd-meets"><h4><span>Passes through</span></h4><div class="fd-sets wait"></div><div class="fd-now"></div></div>`:'<div class="fd-meets near" hidden></div>';
   }
+  /* a click on a card may change that card and move the ones below it, never the view: the card's upper edge stays where it is.
+     When a card closes at the end of the page, room is left below until the reader scrolls back */
+  const view=catEl.closest('.fd-view'); let room=0, still=0;
+  const setRoom=r=>{ room=r; const c=catEl.querySelector('.fd-cards'); if(c) c.style.marginBottom=r?r+'px':''; };
+  function steady(card,top){
+    if(!card.isConnected) return; let d=card.getBoundingClientRect().top-top; if(Math.abs(d)<1) return;
+    view.scrollTop+=d; d=card.getBoundingClientRect().top-top; if(d>=1){ setRoom(room+Math.ceil(d)); view.scrollTop+=d; }
+  }
+  catEl.addEventListener('click',e=>{
+    const card=e.target.closest('.fd-card'); if(!card||e.target.closest('[data-fam],[data-to],[data-rigid],a,.fd-link')) return;
+    const top=card.getBoundingClientRect().top; clearTimeout(still); view.classList.add('still'); still=setTimeout(()=>view.classList.remove('still'),600);
+    const done=()=>steady(card,top); setTimeout(done,0); requestAnimationFrame(done);
+  },true);
+  view.addEventListener('scroll',()=>{ if(room) setRoom(Math.min(room,Math.max(0,Math.ceil(view.scrollTop+view.clientHeight-(view.scrollHeight-room))))); },{passive:true});
   const TOP=n=>MEET.top[n]||0;                   // up to this number of distances the table has all families of n points
   /* a strip of pictures under a heading: the first few, and a button for the rest */
   function strip(head,el,pics,redraw){
     let all=false; const more=pics.length-SETS;
     const draw=()=>{ el.innerHTML=pics.slice(0,all?undefined:SETS).join(''); el.hidden=!pics.length; redraw(); };
-    if(more>0){ const b=document.createElement('button'); b.type='button'; const say=()=>{ b.textContent=all?'fewer':`+${more} more`; b.setAttribute('aria-expanded',all); el.classList.toggle('all',all); };
+    if(more>0){ const b=document.createElement('button'); b.type='button'; b.className='opens'; const say=()=>{ b.textContent=all?'fewer':`+${more} more`; b.setAttribute('aria-expanded',all); el.classList.toggle('all',all); };
       say(); b.addEventListener('click',()=>{ all=!all; draw(); say(); }); head.append(b); }
     draw(); return ()=>{ if(!all&&more>0) head.querySelector('button').click(); };
   }
@@ -999,9 +1017,9 @@ const MEET = {"f":{"3,2":[1],"4,3":[1,1,1,1,1,1,1,1,1],"5,4":[469,1,1,1,1,1,1,1,
     const big=next.filter(c=>q.s[c].d>1).length;
     box.innerHTML=`<div class="fd-sets">${next.map(c=>`<button type="button" class="fd-set fam${q.s[c].d>1?' big':''}" data-fam="${c}" aria-label="Go to family card ${c} with ${d} distances">${tiny(q.s[c],it.n)}${c}</button>`).join('')}</div>`
       +`<div class="fd-now">${d>top?`${plural(n,'family')} of ${d}-distance sets ${n===1?'passes':'pass'} through this set, among those shown in the table.`:`${plural(n,'family')} of ${d}-distance sets ${n===1?'passes':'pass'} through this set.`}${big?` ${big===n?(n===1?'It has':'They have'):big+(big===1?' has':' have')} more than one parameter.`:''}${far?` So ${far===1?'does':'do'} ${plural(far,'family')} with ${span} distances.`:''}</div>`;
-    const b=document.createElement('button'); b.type='button'; b.className='am-btn'; b.textContent=`Adjacent families (${n})`; b.setAttribute('aria-expanded','false');
+    const b=document.createElement('button'); b.type='button'; b.className='am-btn opens'; b.textContent=`Adjacent families (${n})`; b.setAttribute('aria-expanded','false');
     b.addEventListener('click',()=>{ box.hidden=!box.hidden; b.setAttribute('aria-expanded',!box.hidden); });
-    card.querySelector('.fd-btns').prepend(b);
+    const row=card.querySelector('.fd-btns'); row.prepend(b); row.after(box);                    // a button stays above what it opens
     box.addEventListener('click',e=>{ const x=e.target.closest('.fd-set'); if(x) goCard(`${it.n},${d}`,+x.dataset.fam,`${it.d},${num}`,card); });
   }
   function light(card,k){                        // the motion is at set k of the card (undefined: at none)
@@ -1011,10 +1029,10 @@ const MEET = {"f":{"3,2":[1],"4,3":[1,1,1,1,1,1,1,1,1],"5,4":[469,1,1,1,1,1,1,1,
   function sayMeets(card){
     const q=card._meet, m=card._model, it=card._it, now=card.querySelector('.fd-now'), held=m&&m.held, k=held!==undefined?held:card._lit;
     now.classList.toggle('on',k!==undefined);
-    if(k===undefined){ if(m&&m.cur>0){ now.innerHTML='Moving on another loop of this family.<p><button type="button" class="go" data-home="1">Back to the first loop</button></p>'; return; }
-      now.innerHTML=(q.e.p.length?'Tap a picture to stop there.':'')+(q.e.o&&!q.e.p.length?`${q.e.o} special ${q.e.o===1?'set':'sets'} that ${q.e.o===1?'belongs':'belong'} to families with fewer distances.`:''); return; }
+    if(held===undefined){                       // one or two lines, always as high: the cards below must not move with the motion
+      const other=m&&m.cur>0, say=k!==undefined?esc(setName(it.n,q.e.p[k][0],q.s[q.e.p[k][0]])):other?'Moving on another loop of this family.':(q.e.p.length?'Tap a picture to stop there.':'')+(q.e.o&&!q.e.p.length?`${q.e.o} special ${q.e.o===1?'set':'sets'} that ${q.e.o===1?'belongs':'belong'} to families with fewer distances.`:'');
+      now.innerHTML=`<div class="two">${say}</div>`+(other?'<p><button type="button" class="go" data-home="1">Back to the first loop</button></p>':''); return; }
     const [ref,,mates,others,,big=[]]=q.e.p[k], name=setName(it.n,ref,q.s[ref]);
-    if(held===undefined){ now.textContent=name; return; }
     const to=mates.map((c,i)=>`<button type="button" data-to="${c}"${i>=SETS?' hidden':''}>${mates.length===1?'Continue on card ':''}${c}</button>`).join('')+(mates.length>SETS?`<button type="button" class="q" data-rest="1">+${mates.length-SETS} more</button>`:'');
     now.innerHTML=`${esc(name)}<p>Rigid: <button type="button" class="go" data-rigid="${ref}">${setCard(it.n,ref)}</button></p>`
       +(mates.length||big.length?'':`<p>No other family ${it.d>TOP(it.n)?'shown here ':''}with ${it.d} distances passes this set.</p>`)
@@ -1320,7 +1338,7 @@ const MEET = {"f":{"3,2":[1],"4,3":[1,1,1,1,1,1,1,1,1],"5,4":[469,1,1,1,1,1,1,1,
           const r=it.ratios.map((v,k)=>`<span style="color:${COL[k%COL.length]}">${v}</span>`).join(' : ');
           const fx=it.kind==='family'&&it.dim>=1;
           const strat=it.strat&&!/\barcs?\b/.test(it.strat)?it.strat:'';         // the arc lists: now the pictures (meetsHTML)
-          return `<div class="fd-card${fx?' flex dim-'+Math.min(it.dim,4):''}" data-card="${i}"><button class="fd-link" type="button" data-n="${it.n}" data-d="${it.d}" data-num="${i+1}" title="Open this card as a construction in the Construction Tool (also copies the link)" aria-label="Open this card in the Construction Tool in a new tab">${LINKSVG}</button>${svg(it).replace('<svg ','<svg class="pending" ')}<div class="lab"><span class="num">${i+1}</span>${esc(it.label)}</div>${fx?`<div class="fam"><span>${it.dim}-parameter family</span><span class="play">${HOVER?'hover to flex':'tap to flex, again to restart'}</span></div>`:''}${collHTML(it,i)}${mergeHTML(it,i)}<div class="rat">${r}</div><div class="lv" hidden></div>${meetsHTML(it,i)}${strat?`<div class="strat">${esc(strat)}</div>`:''}${it.alg?algLine(it.alg):''}<div class="fd-btns"><button class="am-btn" data-i="${i}" aria-expanded="false">Coordinates</button></div><pre class="fd-coords" hidden data-i="${i}" title="click to copy as JSON">${coordsHTML(it)}</pre>${it.alg?`<div class="fd-alg" hidden data-i="${i}"></div>`:''}</div>`;
+          return `<div class="fd-card${fx?' flex dim-'+Math.min(it.dim,4):''}" data-card="${i}"><button class="fd-link" type="button" data-n="${it.n}" data-d="${it.d}" data-num="${i+1}" title="Open this card as a construction in the Construction Tool (also copies the link)" aria-label="Open this card in the Construction Tool in a new tab">${LINKSVG}</button>${svg(it).replace('<svg ','<svg class="pending" ')}<div class="lab"><span class="num">${i+1}</span>${esc(it.label)}</div>${fx?`<div class="fam"><span>${it.dim}-parameter family</span><span class="play">${HOVER?'hover to flex':'tap to flex, again to restart'}</span></div>`:''}${collHTML(it,i)}${mergeHTML(it,i)}<div class="rat">${r}</div><div class="lv" hidden></div>${meetsHTML(it,i)}${strat?`<div class="strat">${esc(strat)}</div>`:''}${it.alg?algLine(it.alg):''}<div class="fd-btns"><button class="am-btn opens" data-i="${i}" aria-expanded="false">Coordinates</button></div><pre class="fd-coords" hidden data-i="${i}" title="click to copy as JSON">${coordsHTML(it)}</pre>${it.alg?`<div class="fd-alg" hidden data-i="${i}"></div>`:''}</div>`;
     }
     function wireCards(){
     catEl.querySelectorAll('.fd-card.flex').forEach(card=>{
@@ -1334,7 +1352,7 @@ const MEET = {"f":{"3,2":[1],"4,3":[1,1,1,1,1,1,1,1,1],"5,4":[469,1,1,1,1,1,1,1,
         if(HOVER||card._model) return; fl.start(); });
     });
     catEl.querySelectorAll('button[data-i]').forEach(b=>{ if(b._w) return; b._w=1; b.addEventListener('click',()=>{
-      const pre=catEl.querySelector(`pre[data-i="${b.dataset.i}"]`); const show=pre.hidden; pre.hidden=!show; b.setAttribute('aria-expanded',show?'true':'false'); b.textContent=show?'Hide coordinates':'Coordinates';
+      const pre=catEl.querySelector(`pre[data-i="${b.dataset.i}"]`); const show=pre.hidden; pre.hidden=!show; b.setAttribute('aria-expanded',show?'true':'false');
       const al=catEl.querySelector(`.fd-alg[data-i="${b.dataset.i}"]`); if(al){ al.hidden=!show; if(show&&!al._f){ al._f=1; al.innerHTML=algHTML(cat.items[+b.dataset.i].alg); typeset(al); } }
     }); });
     catEl.querySelectorAll('pre[data-i]').forEach(pre=>{ if(pre._w) return; pre._w=1; pre.addEventListener('click',()=>{
@@ -1397,7 +1415,7 @@ const MEET = {"f":{"3,2":[1],"4,3":[1,1,1,1,1,1,1,1,1],"5,4":[469,1,1,1,1,1,1,1,
         catch(err){ t.textContent='failed'; setTimeout(()=>{ t.textContent=fmt; },1600); }
         b.disabled=false; },30);
     }));
-    stopAll(); shown=0;
+    stopAll(); shown=0; setRoom(0);
     const fstate=pendingFilter; pendingFilter='';
     if(fstate){ pendingCard=0; catEl.querySelector('.fd-cards')&&(catEl.querySelector('.fd-cards').dataset.wait='1'); } else showMore();
     // the filter bar, once the cell's index has loaded (tools/construction-tool/recipes/<n>_<d>/index.json)
@@ -1414,7 +1432,7 @@ const MEET = {"f":{"3,2":[1],"4,3":[1,1,1,1,1,1,1,1,1],"5,4":[469,1,1,1,1,1,1,1,
     whereEl.hidden=false; whereEl.innerHTML=`n = ${esc(nLabel)}, d = ${dLabel}`;
     const hk='n'+String(nLabel).replace('–','-')+'d'+dLabel; if(location.hash!=='#'+hk&&!location.hash.startsWith('#'+hk+';f=')) setHash('#'+hk);
   }
-  function closeCat(){ TRAIL.length=0; ARRIVE=null; prevBtn.hidden=true; ++openRequest; pendingCard=0; pendingFilter=''; catEl.hidden=true; tableEl.hidden=false; backBtn.hidden=true; whereEl.hidden=true; hintEl.hidden=false; if(location.hash&&location.hash!=='#about') setHash(''); }
+  function closeCat(){ setRoom(0); TRAIL.length=0; ARRIVE=null; prevBtn.hidden=true; ++openRequest; pendingCard=0; pendingFilter=''; catEl.hidden=true; tableEl.hidden=false; backBtn.hidden=true; whereEl.hidden=true; hintEl.hidden=false; if(location.hash&&location.hash!=='#about') setHash(''); }
   backBtn.addEventListener('click',closeCat);
   renderTable();
   function fromHash(){ const m=/^#n([\d-]+)d(\d)(?:c(\d+))?(?:;f=([\w.+~-]*))?$/.exec(location.hash); if(m&&cells[m[1]+','+m[2]]){ pendingCard=+(m[3]||0); pendingFilter=m[4]||''; open(m[1]+','+m[2]); } else if(!location.hash||location.hash==='#about') { if(!catEl.hidden) closeCat(); } }
