@@ -415,7 +415,7 @@ html.ct-view .dh-hint { display:none; }
     <nav class="dh-tools" aria-label="Construction tools">
       <button class="am-btn dh-tool" data-tool="mark" aria-label="Select (V or Esc)" data-tip="Select" data-key="V or Esc" data-desc="Click a point to mark or unmark it. Drag free points and sliders; drag empty space to pan."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5v15.2l3.9-3.8 2.6 6 2.4-1-2.6-5.9h5.4z"/></svg></button>
       <button class="am-btn dh-tool" data-tool="free" aria-label="Free point or slider (F)" data-tip="Free point or slider" data-key="F" data-desc="On a line or circle: a slider that moves along it. Anywhere else: a point that moves freely."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5l7 7-7 7-7-7z"/></svg></button>
-      <button class="am-btn dh-tool" data-tool="eq" aria-label="Equal (=)" data-tip="Equal" data-key="=" data-desc="Click a segment of your set, then the segment it should equal."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h14M5 14.8h14" stroke-width="2.2"/></svg></button>
+      <button class="am-btn dh-tool" data-tool="eq" aria-label="Equal (=)" data-tip="Equal" data-key="=" data-desc="Pick a distance, then the one it should equal. Click a distance itself, or its two endpoints."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h14M5 14.8h14" stroke-width="2.2"/></svg></button>
       <span class="dh-sep"></span>
       <button class="am-btn dh-tool" data-tool="line" aria-label="Line (L)" data-tip="Line" data-key="L" data-desc="Through two points."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19.5L21 4.5"/><circle class="f" cx="7.8" cy="15.5" r="2"/><circle class="f" cx="16.2" cy="8.5" r="2"/></svg></button>
       <button class="am-btn dh-tool" data-tool="par" aria-label="Parallel line (I)" data-tip="Parallel line" data-key="I" data-desc="Pick a line or a segment of your set, and a point: the line through the point parallel to it."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14L14 3M10 21L21 10"/><circle class="f" cx="15.5" cy="15.5" r="2"/></svg></button>
@@ -494,7 +494,7 @@ html.ct-view .dh-hint { display:none; }
       <p>The <b>Distances</b> button turns the analysis on or off: the side panel with the number of points and distinct distances, the coloured and counted segments, and the catalog lookup. It is on for catalog cards and off otherwise, since the tool is useful for any construction, not only for sets with few distances.</p>
       <h3>Building your own</h3>
       <ul>
-        <li>You start with two points, a unit apart. Build with the tools on the left; every intersection of two lines or circles becomes a small hollow dot you can use.</li>
+        <li>You start with two points, a unit apart. Build with the tools on the left; every intersection of two lines or circles becomes a small hollow dot you can use. With the distances shown, each distance counts too: move the pointer near a place where it crosses a line, a circle or another distance, and the point is offered.</li>
         <li><b>Mark</b> the points that belong to your set: hold the mouse on a point for a moment, with any tool, or Shift-click it (free points are marked when you drop them). With <b>Select</b> (Esc) a plain click marks too. Do the same again to unmark. The panel on the right counts them, <em>n</em>, and the distinct distances between them, <em>d</em>, and colours each segment by its length. Lengths are in units of the starting segment. Hover a length in the panel to bring out its segments, or hover a segment to find its length; click a length to keep it highlighted.</li>
         <li>When you like what you see, press <b>Keep</b>. Similar sets (same shape at any size, rotation or reflection) count once, so the collection only grows when you find something genuinely new. The small link button in a card's corner copies a link that opens Distance Hunt with that set on the canvas, to share or to come back to.</li>
         <li>The two <b>Lattice</b> buttons, triangular (G) and square (Q), reveal the lattice built on the two starting points (one at a time). Lattice points work like any other point, and since similar sets count as the same, every lattice piece can be found on these two.</li>
@@ -505,7 +505,7 @@ html.ct-view .dh-hint { display:none; }
         <li><b>Circle</b>: a centre, then a point on the circle. <b>Compass</b>: two points for the radius, then the centre.</li>
         <li><b>Polygon</b>: a regular polygon with the chosen number of sides on a segment, together with its centre. It sits to the left of the segment as you pick it; pick the ends the other way round for the other side.</li>
         <li><b>Free point</b>: click on a line or circle for a <em>slider</em>, a point that moves only along it, drawn as a diamond; click anywhere else for a point that moves freely in the plane, drawn as a ring. They are not exact until equalities pin them down (then they fill in); see below.</li>
-        <li><b>Equal</b>: click a segment of your set, then another; the tool moves the free points and sliders so that the two have the same length, and marks equal segments with matching ticks.</li>
+        <li><b>Equal</b>: pick a distance of your set, then another: click the segment itself or, when shorter ones cover it, its two endpoints. The tool moves the free points and sliders so that the two have the same length, and marks equal segments with matching ticks.</li>
         <li>The <b>Show</b> buttons: <b>Construction</b> (H) hides the lines, circles, polygons and unmarked points, leaving the set and its coloured distances; picking a drawing tool brings them back. <b>All distances</b> (E) colours every segment between marked points (for sets of up to 24 points); <b>Shortest distances</b> (M) draws only the segments of the shortest length, which makes the structure of a big set, a piece of lattice say, easy to see. The corner readout shows coordinates, in units of the starting segment, of the pointer or of the point under it.</li>
       </ul>
       <p>With sliders and equalities (below), every set in the catalog of the <a href="https://affinemess.com/#applets/fixed-distances" target="_top">n points, d distances</a> explorer can be built; each catalog card shows one way.</p>
@@ -618,6 +618,7 @@ function parRef() {
   return d < EPS ? null : { k: 'l', px: a.x, py: a.y, dx: dx / d, dy: dy / d, a, b };
 }
 let eqPick = null;          // first segment picked with the Equal tool: [idA, idB]
+let eqPt = null;            // ... or its first endpoint: a distance can be picked by its two endpoints
 let alts = [];              // other solutions of the last solve along a slider: {x, d, tx, ty}
 let anim = null;            // running solve animation
 let storageOK = true;
@@ -676,7 +677,9 @@ function curveVal(n, P, val) {
   if (n.t === 'line') {
     const a = P(n.a), b = P(n.b); if (!a || !b) return null;
     const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy); if (L < EPS) return null;
-    return { k: 'l', px: a.x, py: a.y, dx: dx / L, dy: dy / L };
+    const v = { k: 'l', px: a.x, py: a.y, dx: dx / L, dy: dy / L };
+    if (n.seg) v.len = L;      // a distance used for an intersection: drawn and picked as a segment, computed as its line
+    return v;
   }
   if (n.t === 'bis') {
     const a = P(n.a), b = P(n.b); if (!a || !b) return null;
@@ -842,10 +845,51 @@ function recompute() {
     m.forEach((q, k) => {
       if (pts.some(p => near(p, q))) return;
       if (cand.some(c => near(c, q))) return;
+      if (!onSeg(V.get(curves[i].id), q) || !onSeg(V.get(curves[j].id), q)) return;
       cand.push({ x: q.x, y: q.y, c1: curves[i].id, c2: curves[j].id, k });
     });
   }
   analyse();
+}
+const onSeg = (v, q) => { if (!v.len) return true; const u = (q.x - v.px) * v.dx + (q.y - v.py) * v.dy; return u > -1e-9 && u < v.len + 1e-9; };
+/* With the distances shown, each one counts as a line for intersections: the points within r pixels where a distance
+   meets a line, a circle or another distance. They are offered near the pointer only (a big set has hundreds). A side
+   that is a distance is given as its pair of points; materialize() turns it into a line node flagged seg. */
+function distCross(sx, sy, r) {
+  const st = status;
+  if (VIEW || !showCons || !edgesOn() || !st || !st.dc || st.coincide || (!minEdges && st.n > 24)) return [];
+  if (tool === 'eq' || tool === 'free' || tool === 'erase') return [];
+  const w = toW(sx, sy), segs = [], curves = [], out = [], keys = new Set();
+  for (const p of st.dc.pairs) {
+    if (minEdges && p.c !== 0) continue;
+    const a = st.P[p.i], b = st.P[p.j];
+    if (segDist(w, a, b) * view.s < r) segs.push({ ref: [st.ids[p.i], st.ids[p.j]], v: { k: 'l', px: a.x, py: a.y, dx: (b.x - a.x) / p.d, dy: (b.y - a.y) / p.d, len: p.d } });
+  }
+  if (!segs.length) return out;
+  for (const n of S.nodes) {
+    if (!CURVE.has(n.t)) continue;
+    const v = V.get(n.id); if (v && curveDist(v, w) * view.s < r) curves.push({ ref: n.id, v });
+  }
+  const pts = pointList();
+  const add = (A, B) => {
+    if (A.v.k === 'l' && Math.abs(A.v.dx * B.v.dy - A.v.dy * B.v.dx) < 1e-9) return;    // the same line, or parallel
+    meet(A.v, B.v).forEach((q, k) => {
+      if (Math.hypot(q.x - w.x, q.y - w.y) * view.s >= r || !onSeg(A.v, q) || !onSeg(B.v, q)) return;
+      const key = Math.round(q.x * 1e7) + ',' + Math.round(q.y * 1e7);
+      if (keys.has(key) || pts.some(p => near(p, q, 1e-8)) || cand.some(c => near(c, q, 1e-8))) return;
+      keys.add(key); out.push({ x: q.x, y: q.y, c1: A.ref, c2: B.ref, k });
+    });
+  };
+  for (const c of curves) for (const s of segs) add(c, s);
+  for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) add(segs[i], segs[j]);
+  const d = q => Math.hypot(q.x - w.x, q.y - w.y);
+  return out.sort((p, q) => d(p) - d(q)).slice(0, 12);      // the nearest few: a dense set has dozens
+}
+/* distance (in the plane) from a point to a line, circle, or segment */
+function curveDist(v, w) {
+  if (v.k === 'c') return Math.abs(Math.hypot(w.x - v.cx, w.y - v.cy) - v.r);
+  if (v.len) return segDist(w, { x: v.px, y: v.py }, { x: v.px + v.len * v.dx, y: v.py + v.len * v.dy });
+  return Math.abs((w.x - v.px) * v.dy - (w.y - v.py) * v.dx);
 }
 const near = (p, q, e = 1e-9) => Math.abs(p.x - q.x) < e * Math.max(1, Math.abs(p.x)) && Math.abs(p.y - q.y) < e * Math.max(1, Math.abs(p.y));
 function pointList() {
@@ -864,7 +908,16 @@ function materialize(pk) {
   const q = { x: pk.x, y: pk.y };
   const ex = pointAt(q); if (ex) return ex.id;
   let id;
-  if (pk.kind === 'cand') id = addNode({ t: 'x', c1: pk.c1, c2: pk.c2, k: pk.k });
+  if (pk.kind === 'cand') {
+    let { c1, c2, k } = pk;
+    if (Array.isArray(c1) || Array.isArray(c2)) {       // a distance takes part: record it as a construction step
+      const line = c => { if (!Array.isArray(c)) return c; const ex = sameCurve('line', c[0], c[1]); return ex ? ex.id : addNode({ t: 'line', a: c[0], b: c[1], seg: 1 }); };
+      c1 = line(c1); c2 = line(c2);
+      const val = evaluate(S.nodes), m = meet(val.get(c1), val.get(c2)), far = p => Math.hypot(p.x - q.x, p.y - q.y);
+      k = m.length > 1 && far(m[1]) < far(m[0]) ? 1 : 0;
+    }
+    id = addNode({ t: 'x', c1, c2, k });
+  }
   else if (pk.kind === 'lat') id = addNode({ t: 'lat', kind: pk.lk, a: pk.a, b: pk.b, i: pk.i, j: pk.j });
   recompute();
   return id;
@@ -1300,7 +1353,7 @@ function banner(html, done, ms, isHint) {
 }
 function eqHint() {
   if (tool !== 'eq' || eqHintOff) { $('#banner').hidden = true; return; }
-  banner(eqPick ? 'Now click the segment it should equal' : 'Equal: click a segment of your set, then the segment it should equal', false, 0, true);
+  banner(eqPt !== null ? 'Now click the other endpoint' : eqPick ? 'Now the distance it should equal: click it, or its two endpoints' : 'Equal: click a distance, or its two endpoints', false, 0, true);
 }
 function renderEqs() {
   const box = $('#s-eqs');
@@ -1341,6 +1394,14 @@ function segPick(sx, sy, throughPoint, reach = 6, only = null) {
     }
   }
   return best(C);
+}
+/* Equal tool: a point of the set under the pointer (an endpoint), else the distance under it */
+function eqHit(sx, sy) {
+  let pt, bd = 9;
+  for (const id of S.marked) { const v = V.get(id); if (!v || v.x === undefined) continue; const [x, y] = toS(v.x, v.y), d = Math.hypot(x - sx, y - sy); if (d < bd) { bd = d; pt = id; } }
+  if (pt !== undefined) return { pt };
+  const p = segPick(sx, sy, false, 7);
+  return p ? { sg: [status.ids[p.i], status.ids[p.j]] } : null;
 }
 function segAt(sx, sy) {
   const p = segPick(sx, sy, true, 7);
@@ -1402,7 +1463,7 @@ function curveAt(sx, sy) {
   for (const n of S.nodes) {
     if (!CURVE.has(n.t)) continue;
     const v = V.get(n.id); if (!v) continue;
-    const d = v.k === 'l' ? Math.abs((w.x - v.px) * v.dy - (w.y - v.py) * v.dx) * view.s : Math.abs(Math.hypot(w.x - v.cx, w.y - v.cy) - v.r) * view.s;
+    const d = curveDist(v, w) * view.s;
     if (d < bd) { bd = d; best = n; }
   }
   return best;
@@ -1426,7 +1487,7 @@ function pickAlt(a) {
 let undoStack = [], redoStack = [];
 const snapshot = () => JSON.stringify({ nodes: S.nodes, marked: S.marked, next: S.next, cons: S.cons });
 function pushUndo() { undoStack.push(snapshot()); if (undoStack.length > 300) undoStack.shift(); redoStack = []; updateUndo(); }
-function restore(js) { const o = JSON.parse(js); S.nodes = o.nodes; S.marked = o.marked; S.next = o.next; S.cons = o.cons || []; picks = []; eqPick = null; alts = []; recompute(); renderEqs(); draw(); persist(); }
+function restore(js) { const o = JSON.parse(js); S.nodes = o.nodes; S.marked = o.marked; S.next = o.next; S.cons = o.cons || []; picks = []; eqPick = null; eqPt = null; alts = []; recompute(); renderEqs(); draw(); persist(); }
 function undo() { if (!undoStack.length) return; redoStack.push(snapshot()); restore(undoStack.pop()); updateUndo(); }
 function redo() { if (!redoStack.length) return; undoStack.push(snapshot()); restore(redoStack.pop()); updateUndo(); }
 function updateUndo() { $('#b-undo').disabled = !undoStack.length; $('#b-redo').disabled = !redoStack.length; }
@@ -1492,6 +1553,11 @@ function pickAt(sx, sy, wantCurves) {
     if (d < bd) { bd = d; best = { kind: 'cand', ...c }; }
   }
   if (best) return best;
+  for (const c of distCross(sx, sy, R_PICK)) {
+    const [px, py] = toS(c.x, c.y), d = Math.hypot(px - sx, py - sy);
+    if (d < bd) { bd = d; best = { kind: 'cand', ...c }; }
+  }
+  if (best) return best;
   const w = toW(sx, sy);
   for (const L of activeLattices()) {
     if (latSpacingPx(L) < 7) continue;
@@ -1507,8 +1573,7 @@ function pickAt(sx, sy, wantCurves) {
   for (const n of S.nodes) {
     const v = V.get(n.id); if (!v) continue;
     let d = Infinity;
-    if (v.k === 'l') d = Math.abs((w.x - v.px) * v.dy - (w.y - v.py) * v.dx) * view.s;
-    else if (v.k === 'c') d = Math.abs(Math.hypot(w.x - v.cx, w.y - v.cy) - v.r) * view.s;
+    if (v.k) d = curveDist(v, w) * view.s;
     else if (v.poly) { const P = v.poly.verts; for (let k = 0; k < P.length; k++) d = Math.min(d, segDist(w, P[k], P[(k + 1) % P.length]) * view.s); }
     else if (v.L) { /* lattice objects are erased through their base points */ }
     if (d < bd) { bd = d; best = { kind: 'obj', id: n.id }; }
@@ -1525,7 +1590,7 @@ function segDist(p, a, b) {
 const TOOLS = {
   mark: { need: 1, hint: () => '<b>Select</b>: click a point to mark or unmark it (with any other tool, hold the mouse on it or Shift-click). Drag free points; drag empty space to pan.' },
   free: { need: 0, hint: () => '<b>Free point</b>: click on a line or circle to put a slider on it, or anywhere else for a point that moves freely. Then use <b>Equal</b> to say which distances should coincide.' },
-  eq: { need: 0, hint: () => '<b>Equal</b>: click a segment of your set, then the segment it should equal. Free points and sliders move to make them equal; each equality uses up one unknown.' },
+  eq: { need: 0, hint: () => '<b>Equal</b>: click a distance, or its two endpoints; then the distance it should equal. Free points and sliders move to make them equal; each equality uses up one unknown.' },
   line: { need: 2, hint: k => ['<b>Line</b>: pick the first point.', '<b>Line</b>: pick the second point.'][k] },
   bis: { need: 2, hint: k => ['<b>Bisector</b>: pick the first point.', '<b>Bisector</b>: pick the second point.'][k] },
   circ: { need: 2, hint: k => ['<b>Circle</b>: pick the centre.', '<b>Circle</b>: pick a point on the circle.'][k] },
@@ -1538,7 +1603,7 @@ const TOOLS = {
 function setCons(on) { showCons = on; document.documentElement.classList.toggle('ct-cons', on); $('#b-cons').setAttribute('aria-pressed', on); hover = null; draw(); }
 function setTool(t) {
   if (t !== 'mark' && t !== 'eq' && !showCons) setCons(true);   // building needs the construction in view
-  tool = t; picks = []; eqPick = null; parLine = null; parPt = null;
+  tool = t; picks = []; eqPick = null; eqPt = null; parLine = null; parPt = null;
   eqHint();
   document.querySelectorAll('.dh-tool').forEach(b => b.classList.toggle('is-on', b.dataset.tool === t));
   updateHint(); draw();
@@ -1566,13 +1631,19 @@ function clickTool(sx, sy) {
     commit(); return;
   }
   if (tool === 'eq') {
-    if (alts.length) { const a = altAt(sx, sy); if (a) { pickAlt(a); return; } }
-    const sg = segAt(sx, sy);
-    if (!sg) { if (eqPick) { eqPick = null; eqHint(); draw(); } return; }
+    const hit = eqHit(sx, sy);
+    if (alts.length && !(hit && hit.pt !== undefined)) { const a = altAt(sx, sy); if (a) { pickAlt(a); return; } }
+    if (!hit) { if (eqPt !== null) eqPt = null; else eqPick = null; eqHint(); draw(); return; }
+    let sg = hit.sg;
+    if (hit.pt !== undefined) {
+      if (eqPt === null || eqPt === hit.pt) { eqPt = eqPt === null ? hit.pt : null; eqHint(); draw(); return; }
+      sg = [eqPt, hit.pt];
+    }
+    eqPt = null;
     if (!eqPick) { eqPick = sg; eqHint(); draw(); return; }
     const first = eqPick; eqPick = null;
     if (segKey(first) === segKey(sg)) { eqHint(); draw(); return; }
-    addEquality(first, sg); draw(); return;
+    eqHint(); addEquality(first, sg); draw(); return;
   }
   if (tool === 'par' || tool === 'perp') {
     const isLine = pk && pk.kind === 'obj' && V.get(pk.id) && V.get(pk.id).k === 'l';
@@ -1609,7 +1680,7 @@ function clickTool(sx, sy) {
   if (picks.length < need) { if (S.nodes.length !== JSON.parse(before).nodes.length) { undoStack.push(before); redoStack = []; updateUndo(); } updateHint(); draw(); return; }
   undoStack.push(before); redoStack = []; updateUndo();
   const [a, b, c] = picks;
-  if (tool === 'line' || tool === 'bis') { if (!sameCurve(tool, a, b)) addNode({ t: tool, a, b }); }
+  if (tool === 'line' || tool === 'bis') { const ex = sameCurve(tool, a, b); if (!ex) addNode({ t: tool, a, b }); else delete ex.seg; }
   else if (tool === 'circ') { if (!sameCurve('circ', a, b)) addNode({ t: 'circ', c: a, p: b }); }
   else if (tool === 'comp') { if (!sameCurve('comp', a, b, c)) addNode({ t: 'comp', p: a, q: b, c }); }
   else if (tool === 'poly') {
@@ -1681,6 +1752,7 @@ function draw() {
       ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
     }
   }
+  ARCS.clear();
   // preview of the tool in progress
   drawPreview();
   // distance segments between marked points
@@ -1693,16 +1765,49 @@ function draw() {
       if (minEdges && p.c !== 0) continue;   // shortest distances only (a highlighted class still shows)
       ctx.strokeStyle = clsColor(p.c); ctx.globalAlpha = hk === null ? 0.85 : 0.14; ctx.lineWidth = 2.1; seg(p);
     }
-    if (hk !== null) for (const p of st.dc.pairs) {
-      if (p.c !== hk) continue;
-      ctx.strokeStyle = C.paper; ctx.globalAlpha = 1; ctx.lineWidth = 6; seg(p);
-      ctx.strokeStyle = clsColor(p.c); ctx.lineWidth = 3.4; seg(p);
+    if (hk !== null) {
+      // a highlighted distance that runs through other points of the set bows around them, so each one can be told apart
+      const hl = st.dc.pairs.filter(p => p.c === hk), bows = bowsOf(hl.map(p => [st.ids[p.i], st.ids[p.j]]));
+      ctx.globalAlpha = 1;
+      hl.forEach((p, k) => {
+        const a = st.P[p.i], b = st.P[p.j]; noteArc(st.ids[p.i], st.ids[p.j], bows[k]);
+        ctx.strokeStyle = C.paper; ctx.lineWidth = 6; arcPath(a, b, bows[k]); ctx.stroke();
+        ctx.strokeStyle = clsColor(p.c); ctx.lineWidth = 3.4; arcPath(a, b, bows[k]); ctx.stroke();
+      });
     }
     ctx.globalAlpha = 1;
   }
   // candidates
   ctx.strokeStyle = C.faint; ctx.lineWidth = 1;
   if (showCons) for (const c of cand) { const [x, y] = toS(c.x, c.y); ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.stroke(); }
+  // where the distances meet things, near the pointer
+  if (mouse && !(drag && drag.moved)) {
+    const [mx, my] = toS(mouse.x, mouse.y);
+    for (const c of distCross(mx, my, 60)) {
+      const [x, y] = toS(c.x, c.y), far = Math.hypot(x - mx, y - my) / 60;
+      ctx.globalAlpha = Math.min(1, 1.6 * (1 - far));
+      ctx.fillStyle = C.paper; ctx.strokeStyle = C.soft; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 7); ctx.fill(); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  // Equal tool: the distance under the pointer (or between the two endpoints) and the one already picked
+  if (tool === 'eq' && !VIEW) {
+    const hit = mouse && !(drag && drag.moved) ? eqHit(...toS(mouse.x, mouse.y)) : null;
+    if (eqPick) hiPair(eqPick[0], eqPick[1], 4.5);
+    if (eqPt !== null) {
+      if (hit && hit.pt !== undefined && hit.pt !== eqPt) hiPair(eqPt, hit.pt, 3);
+      else if (mouse) {
+        const [x1, y1] = toS(V.get(eqPt).x, V.get(eqPt).y), [x2, y2] = toS(mouse.x, mouse.y);
+        ctx.strokeStyle = C.accent; ctx.globalAlpha = 0.6; ctx.lineWidth = 1; ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      }
+    } else if (hit && hit.sg) hiPair(hit.sg[0], hit.sg[1], 3);
+    for (const [id, w] of [[eqPt, 2], [hit && hit.pt !== undefined ? hit.pt : null, 1.5]]) {
+      if (id === null) continue;
+      const [x, y] = toS(V.get(id).x, V.get(id).y); ctx.strokeStyle = C.accent; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.stroke();
+    }
+  }
   // equalities: congruence ticks on the constrained segments
   if (S.cons.length && !(VIEW && !showCons)) {
     const placed = [];   // tick centres already drawn, so crossing segments don't stack their ticks
@@ -1711,19 +1816,26 @@ function draw() {
         const a = V.get(sg[0]), b = V.get(sg[1]); if (!a || !b || a.x === undefined || b.x === undefined) continue;
         const [x1, y1] = toS(a.x, a.y), [x2, y2] = toS(b.x, b.y);
         const L = Math.hypot(x2 - x1, y2 - y1); if (L < 1) continue;
-        const ux = (x2 - x1) / L, uy = (y2 - y1) / L;
-        let mx = (x1 + x2) / 2, my = (y1 + y2) / 2, bestD = -1;
+        const hot = eqHover === gi, arc = ARCS.get(segKey(sg));
+        const bow = arc ? (arc.ia === sg[0] ? arc.bow : -arc.bow) : hot ? bowOf(sg[0], sg[1]) : 0;      // arcs only while highlighted; straight at rest
+        let ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+        const nx = uy, ny = -ux, cx = (x1 + x2) / 2 + 2 * bow * nx, cy = (y1 + y2) / 2 + 2 * bow * ny;
+        let mx = (x1 + x2) / 2 + bow * nx, my = (y1 + y2) / 2 + bow * ny, bestD = -1, at = 0.5;
         for (const f of [0.5, 0.38, 0.62, 0.28, 0.72, 0.2, 0.8]) {
-          const qx = x1 + f * (x2 - x1), qy = y1 + f * (y2 - y1);
-          const dmin = placed.reduce((m, [px, py]) => Math.min(m, Math.hypot(px - qx, py - qy)), Infinity);
-          if (dmin > 30) { mx = qx; my = qy; bestD = dmin; break; }
-          if (dmin > bestD) { bestD = dmin; mx = qx; my = qy; }
+          const o = 4 * bow * f * (1 - f), qx = x1 + f * (x2 - x1) + o * nx, qy = y1 + f * (y2 - y1) + o * ny;
+          let dmin = placed.reduce((m, [px, py]) => Math.min(m, Math.hypot(px - qx, py - qy)), Infinity);
+          if (!bow) for (const id of S.marked) { const q = V.get(id); if (q && q.x !== undefined) { const [px, py] = toS(q.x, q.y); dmin = Math.min(dmin, 2.5 * Math.hypot(px - qx, py - qy)); } }   // not on top of a point
+          if (dmin > 30) { mx = qx; my = qy; at = f; break; }
+          if (dmin > bestD) { bestD = dmin; mx = qx; my = qy; at = f; }
         }
         placed.push([mx, my]);
-        const hot = eqHover === gi;
+        if (bow) { const s = 4 * bow * (1 - 2 * at) / L, h = Math.hypot(1, s); ux = (ux + s * nx) / h; uy = (uy + s * ny) / h; }   // across the arc
         const d0 = status && status.dc && !status.coincide ? status.dc.cls[0].d : 0;
         const drawn = edgesOn() && (!minEdges || Math.abs(Math.hypot(a.x - b.x, a.y - b.y) - d0) < 1e-6 * d0);
-        if (!drawn || hot) { ctx.strokeStyle = hot ? C.accent : C.faint; ctx.lineWidth = hot ? 3 : 1; ctx.setLineDash(hot ? [] : [4, 3]); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]); }
+        if (!drawn || hot) {
+          ctx.strokeStyle = hot ? C.accent : C.faint; ctx.lineWidth = hot ? 3 : 1; ctx.setLineDash(hot ? [] : [4, 3]);
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(cx, cy, x2, y2); ctx.stroke(); ctx.setLineDash([]);
+        }
         ctx.strokeStyle = hot ? C.accent : C.deep; ctx.lineWidth = 1.8;
         for (let k = 0; k <= gi; k++) {
           const o = (k - gi / 2) * 4;
@@ -1731,13 +1843,6 @@ function draw() {
         }
       }
     });
-  }
-  // Equal tool: the segment under the pointer and the one already picked
-  if (tool === 'eq') {
-    const hs = mouse ? segAt(...toS(mouse.x, mouse.y)) : null;
-    for (const [sg, w] of [[eqPick, 4.5], [hs, 3]]) {
-      if (sg) hiSeg(V.get(sg[0]), V.get(sg[1]), w);
-    }
   }
   // Parallel / Perpendicular: the segment under the pointer and the one picked
   if ((tool === 'par' || tool === 'perp') && mouse) {
@@ -1792,7 +1897,7 @@ function draw() {
     ctx.beginPath(); ctx.arc(x, y, 11, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * p); ctx.stroke();
   }
   // hover ring
-  if (hover && hover.kind !== 'obj') {
+  if (hover && hover.kind !== 'obj' && tool !== 'eq') {
     const [x, y] = toS(hover.x, hover.y);
     ctx.strokeStyle = tool === 'erase' ? C.deep : C.accent; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.stroke();
@@ -1808,6 +1913,51 @@ function updateCoord() {
   el.hidden = false;
   el.innerHTML = `${what}x ${f(q.x)}   y ${f(q.y)}`;
 }
+/* A distance with a marked point inside it lies under shorter ones, so while it is highlighted (pointed at or picked) it is
+   drawn as a shallow arc, and straight at rest; bowOf gives the height of the arc in pixels (0: nothing in between, draw it straight). */
+function bowOf(ia, ib) {
+  const a = V.get(ia), b = V.get(ib);
+  if (!a || !b || a.x === undefined || b.x === undefined || (status && status.coincide)) return 0;
+  const L = Math.hypot(a.x - b.x, a.y - b.y);
+  for (const id of S.marked) {
+    if (id === ia || id === ib) continue;
+    const q = V.get(id); if (!q || q.x === undefined) continue;
+    const u = ((q.x - a.x) * (b.x - a.x) + (q.y - a.y) * (b.y - a.y)) / (L * L);
+    if (u > 1e-6 && u < 1 - 1e-6 && segDist(q, a, b) * view.s < 1.5) return Math.max(10, Math.min(24, 0.08 * L * view.s));
+  }
+  return 0;
+}
+/* arcs for several distances at once: those that overlap on one line go to different sides, then further out */
+function bowsOf(pairs) {
+  const placed = [];
+  return pairs.map(([ia, ib]) => {
+    const h = bowOf(ia, ib); if (!h) return 0;
+    const a = V.get(ia), b = V.get(ib), L = Math.hypot(b.x - a.x, b.y - a.y);
+    let ux = (b.x - a.x) / L, uy = (b.y - a.y) / L; const flip = ux < -1e-9 || (Math.abs(ux) <= 1e-9 && uy < 0) ? -1 : 1; ux *= flip; uy *= flip;
+    const off = a.x * uy - a.y * ux, s = a.x * ux + a.y * uy, e = b.x * ux + b.y * uy, lo = Math.min(s, e), hi = Math.max(s, e);
+    const hit = placed.filter(q => Math.abs(q.ux * uy - q.uy * ux) < 1e-6 && Math.abs(q.off - off) * view.s < 1.5 && q.lo < hi - 1e-6 && lo < q.hi - 1e-6).map(q => q.slot);
+    let slot = 0; while (hit.includes(slot)) slot++;
+    placed.push({ ux, uy, off, lo, hi, slot });
+    return h * (1 + 0.7 * (slot >> 1)) * (slot % 2 ? -1 : 1) * flip;
+  });
+}
+function arcPath(a, b, bow) {
+  const [x1, y1] = toS(a.x, a.y), [x2, y2] = toS(b.x, b.y);
+  ctx.beginPath(); ctx.moveTo(x1, y1);
+  if (!bow) { ctx.lineTo(x2, y2); return; }
+  const L = Math.hypot(x2 - x1, y2 - y1);
+  ctx.quadraticCurveTo((x1 + x2) / 2 + 2 * bow * (y2 - y1) / L, (y1 + y2) / 2 - 2 * bow * (x2 - x1) / L, x2, y2);
+}
+/* the arcs on screen in this drawing, so that an equality's ticks sit on the arc and not on the line it left */
+const ARCS = new Map();
+const noteArc = (ia, ib, bow) => { if (bow) ARCS.set(segKey([ia, ib]), { ia, bow }); };
+/* highlight the distance between two points of the set */
+function hiPair(ia, ib, w) {
+  const a = V.get(ia), b = V.get(ib), bow = bowOf(ia, ib);
+  if (!bow) { hiSeg(a, b, w); return; }
+  noteArc(ia, ib, bow);
+  for (const [c, lw] of [[C.paper, w + 3.5], [C.deep, w]]) { ctx.strokeStyle = c; ctx.lineWidth = lw; arcPath(a, b, bow); ctx.stroke(); }
+}
 /* a highlighted segment (hover or picked): dark ochre on a paper halo, visible over any length colour */
 function hiSeg(a, b, w) {
   if (!a || !b) return;
@@ -1818,6 +1968,7 @@ function hiSeg(a, b, w) {
   ctx.lineCap = 'butt';
 }
 function drawLine(v) {
+  if (v.len) { const [x1, y1] = toS(v.px, v.py), [x2, y2] = toS(v.px + v.len * v.dx, v.py + v.len * v.dy); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); return; }
   const R = (Math.max(W, H) / view.s) * 2 + Math.hypot(v.px - view.cx, v.py - view.cy);
   const [x1, y1] = toS(v.px - R * v.dx, v.py - R * v.dy), [x2, y2] = toS(v.px + R * v.dx, v.py + R * v.dy);
   ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
@@ -2027,7 +2178,7 @@ function loadCard(id) {
   pushUndo();
   S.nodes = JSON.parse(JSON.stringify(c.recipe.nodes)); S.marked = c.recipe.marked.slice();
   S.cons = JSON.parse(JSON.stringify(c.recipe.cons || []));
-  S.next = Math.max(...S.nodes.map(n => n.id)) + 1; picks = []; eqPick = null; alts = [];
+  S.next = Math.max(...S.nodes.map(n => n.id)) + 1; picks = []; eqPick = null; eqPt = null; alts = [];
   recompute(); renderEqs(); fit(); persist();
 }
 $('#coll').addEventListener('click', e => {
@@ -2161,7 +2312,7 @@ async function readCardHash(h) {
     pushUndo();
     S.nodes = JSON.parse(JSON.stringify(o.r.nodes)); S.marked = o.r.marked.slice();
     S.cons = Array.isArray(o.r.cons) ? JSON.parse(JSON.stringify(o.r.cons)) : [];
-    S.next = Math.max(...S.nodes.map(n => n.id)) + 1; picks = []; eqPick = null; alts = [];
+    S.next = Math.max(...S.nodes.map(n => n.id)) + 1; picks = []; eqPick = null; eqPt = null; alts = [];
     recompute(); renderEqs(); fit(); persist();
     const st = status;
     const what = st && st.cat ? `no. ${st.cat.num}, ${catName(st.cat)}` : (st ? `a set with n = ${st.n}, d = ${st.d}` : 'a set');
@@ -2234,7 +2385,7 @@ cv.addEventListener('pointermove', e => {
   if (ek !== hlHover && !legendHover) { hlHover = ek; applyLegendHL(); draw(); }
   const n = h && h.kind === 'pt' ? byId.get(h.id) : null;
   cv.classList.toggle('is-grab', !!(n && (n.t === 'free' || n.t === 'glide') && (tool === 'mark' || tool === 'free' || tool === 'eq')));
-  if (changed || picks.length || tool === 'eq' || tool === 'par' || tool === 'perp') draw();
+  if (changed || picks.length || edgesOn() || tool === 'eq' || tool === 'par' || tool === 'perp') draw();
 });
 cv.addEventListener('pointerup', e => {
   if (!drag) return;
@@ -2276,7 +2427,7 @@ document.querySelectorAll('.dh-tool').forEach(b => {
 $('#i-m').addEventListener('change', () => { $('#i-m').value = polyM(); if (tool !== 'poly') setTool('poly'); });
 $('#b-undo').addEventListener('click', undo);
 $('#b-redo').addEventListener('click', redo);
-$('#b-new').addEventListener('click', () => { pushUndo(); const t = S.tri, q = S.sq; S = freshState(); S.tri = t; S.sq = q; picks = []; eqPick = null; alts = []; recompute(); renderEqs(); fit(); persist(); });
+$('#b-new').addEventListener('click', () => { pushUndo(); const t = S.tri, q = S.sq; S = freshState(); S.tri = t; S.sq = q; picks = []; eqPick = null; eqPt = null; alts = []; recompute(); renderEqs(); fit(); persist(); });
 function toggleLat(k) {
   const o = k === 'tri' ? 'sq' : 'tri';
   S[k] = !S[k]; if (S[k]) S[o] = false;
@@ -2339,6 +2490,7 @@ addEventListener('keydown', e => {
     const i = cur ? alts.findIndex(a => Math.hypot(a.tx - cur.x, a.ty - cur.y) < 1e-9) : -1;
     pickAlt(alts[(i + 1) % alts.length]); return;
   }
+  if (k === 'escape' && eqPt !== null) { eqPt = null; eqHint(); draw(); return; }
   if (k === 'escape' && eqPick) { eqPick = null; eqHint(); draw(); return; }
   if (k === 'escape' && (parLine !== null || parPt !== null)) { parLine = null; parPt = null; updateHint(); draw(); return; }
   if (k === 'escape') { pop.classList.remove('open'); if (picks.length) { picks = []; updateHint(); draw(); } else setTool('mark'); return; }
@@ -2410,7 +2562,7 @@ function enterPlay() {
   VIEW.k = VIEW.steps.length;
   VIEW.names = pointNames();
   VIEW.pert = null;
-  picks = []; eqPick = null;
+  picks = []; eqPick = null; eqPt = null;
   VIS = null; HOT = null; VOV = null;
   setCons(false); $('#v-cons').setAttribute('aria-pressed', 'false');
   recompute(); renderEqs(); resize(); fitView(); renderViewInfo(); updatePlayer(); syncMode();
@@ -2445,7 +2597,7 @@ function setupCard(cell, num, it, labels) {
   VIEW.k = VIEW.steps.length;
   VIEW.names = pointNames();
   VIEW.pert = perturbation();
-  picks = []; eqPick = null; alts = []; undoStack = []; redoStack = []; updateUndo();
+  picks = []; eqPick = null; eqPt = null; alts = []; undoStack = []; redoStack = []; updateUndo();
   VIS = null; HOT = null; VOV = null;
   setCons(false); $('#v-cons').setAttribute('aria-pressed', 'false');
   recompute(); renderEqs(); fitView(); renderViewInfo(); updatePlayer();
@@ -2504,7 +2656,7 @@ const nm = id => VIEW.names.get(id) || '·';
 function curveText(id) {
   const n = byId.get(id); if (!n) return '';
   switch (n.t) {
-    case 'line': return 'line ' + nm(n.a) + nm(n.b);
+    case 'line': return (n.seg ? 'segment ' : 'line ') + nm(n.a) + nm(n.b);
     case 'bis': return 'bisector of ' + nm(n.a) + nm(n.b);
     case 'circ': return 'circle about ' + nm(n.c) + ' through ' + nm(n.p);
     case 'comp': return 'compass ' + nm(n.p) + nm(n.q) + ' about ' + nm(n.c);
@@ -2805,7 +2957,7 @@ function loadDoc(o, name) {
   S.nodes = o.nodes; S.marked = (o.marked || []).slice(); S.cons = (o.equalities || []).map(g => g.map(sg => sg.slice()));
   S.next = Math.max(...S.nodes.map(n => n.id)) + 1;
   S.tri = o.lattice === 'tri'; S.sq = o.lattice === 'sq';
-  picks = []; eqPick = null; alts = [];
+  picks = []; eqPick = null; eqPt = null; alts = [];
   try { reindex(); settle(); recompute(); if (!status) throw new Error('x'); }
   catch (e) { restore(undoStack.pop()); updateUndo(); throw new Error('The construction in this file could not be evaluated.'); }
   $('#b-tri').setAttribute('aria-pressed', S.tri); $('#b-sq').setAttribute('aria-pressed', S.sq);
