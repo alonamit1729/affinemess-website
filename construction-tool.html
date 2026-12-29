@@ -317,6 +317,17 @@ html.ct-view .ct-edit-only, html.ct-view .dh-tools { display:none !important; }
 .ct-steps li.is-cur { background:var(--paper-hover); box-shadow:0 0 0 1px var(--accent); color:var(--accent-deep); }
 .ct-links { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
 .ct-links .am-btn { text-decoration:none; padding:6px 9px; }
+.ct-region {
+  position:absolute; left:50%; bottom:38px; transform:translateX(-50%); z-index:4; display:flex; align-items:center; gap:8px; padding:6px 8px;
+  background:var(--paper-card); border:1px solid var(--line); border-radius:4px; box-shadow:0 8px 22px -16px rgba(30,24,16,.55); white-space:nowrap;
+}
+.ct-region[hidden] { display:none; }
+.ct-region .dh-ib { padding:4px 7px; }
+@media (max-width:700px) { .ct-region { width:max-content; max-width:calc(100% - 12px); flex-wrap:wrap; justify-content:center; } }
+.ct-region .rg-n { font-family:var(--serif); font-size:16px; min-width:132px; text-align:center; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+.ct-region .rg-n.is-new { color:var(--accent-deep); }
+.ct-region .rg-n b { font-weight:500; }
+.dh-dist.is-many { max-height:117px; overflow:hidden auto; padding:3px 5px; margin:8px 0 10px -5px; }
 html.ct-view #dh-canvas { cursor:default; }
 html.ct-view #s-facts { display:none; }
 html.ct-view:not(.ct-cons) #s-eqs { display:none; }
@@ -428,6 +439,7 @@ html.ct-view .dh-hint { display:none; }
       <button class="am-btn dh-tool" data-tool="comp" aria-label="Compass (K)" data-tip="Compass" data-key="K" data-desc="Pick two points for the radius, then the centre."><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="1.6"/><path d="M11.2 6L6 19.5M12.8 6L18 19.5"/><path d="M4 16.5a9.5 9.5 0 0 0 16 0" stroke-dasharray="2.2 2"/></svg></button>
       <button class="am-btn dh-tool" data-tool="poly" aria-label="Regular polygon (P)" data-tip="Regular polygon" data-key="P" data-desc="Pick the two ends of a side; the polygon goes on the left, with its centre. Number of sides below (keys 3–9)."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l8.4 6.1-3.2 9.9H6.8L3.6 9.3z"/></svg></button>
       <input class="am-input dh-sides" id="i-m" type="number" min="3" max="36" value="5" aria-label="Number of sides" title="Number of sides of the regular polygon">
+      <button class="am-btn dh-tool" data-tool="region" aria-label="Lattice points in a region (R)" data-tip="Lattice points in a region" data-key="R" data-desc="Mark all the lattice points inside a circle, a polygon, or a region that your lines and circles enclose."><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-dasharray="3 2.2"/><circle class="f" cx="9.5" cy="8" r="1.5"/><circle class="f" cx="14.5" cy="8" r="1.5"/><circle class="f" cx="7" cy="12.3" r="1.5"/><circle class="f" cx="12" cy="12.3" r="1.5"/><circle class="f" cx="17" cy="12.3" r="1.5"/><circle class="f" cx="9.5" cy="16.6" r="1.5"/><circle class="f" cx="14.5" cy="16.6" r="1.5"/></svg></button>
       <span class="dh-sep"></span>
       <button class="am-btn dh-tool" data-tool="erase" aria-label="Erase (X)" data-tip="Erase" data-key="X" data-desc="Click a point, line, circle or polygon. A point of your set that others are built from is only unmarked at first; click it again to erase it with everything built on it."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 20.5L3.5 15 13.5 5l7 7-8.5 8.5z"/><path d="M8.5 10L14.5 16M9 20.5h11"/></svg></button>
     </nav>
@@ -451,6 +463,23 @@ html.ct-view .dh-hint { display:none; }
         <span class="ct-stepno" id="v-stepno"></span>
       </div>
       <div class="ct-caption ct-view-only" id="v-caption" hidden></div>
+      <div class="ct-region ct-edit-only" id="region" hidden>
+        <span class="am-seg" role="group" aria-label="Region">
+          <button class="am-btn dh-ib" data-shape="circ" aria-label="Circle" data-tip="Circle" data-key="" data-desc="Pick its centre, then its size."><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle class="f" cx="12" cy="12" r="1.8"/></svg></button>
+          <button class="am-btn dh-ib" data-shape="poly" aria-label="Corners" data-tip="Corners" data-key="" data-desc="A square, a triangle or any other polygon: click its corners."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5L7 5.5 18.5 7.5 17 18.5z"/><circle class="f" cx="5" cy="18.5" r="2"/><circle class="f" cx="7" cy="5.5" r="2"/><circle class="f" cx="18.5" cy="7.5" r="2"/><circle class="f" cx="17" cy="18.5" r="2"/></svg></button>
+          <button class="am-btn dh-ib" data-shape="fill" aria-label="Fill" data-tip="Fill" data-key="" data-desc="Click inside a region that your lines, circles and polygons enclose."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3.5l8 8-6.6 6.6a1.8 1.8 0 0 1-2.6 0L4.4 13.2a1.8 1.8 0 0 1 0-2.6l6.1-6.1M4 12h14"/><path class="f" d="M20.3 14.5c1.1 1.7 1.7 2.7 1.7 3.6a1.7 1.7 0 0 1-3.4 0c0-.9.6-1.9 1.7-3.6z"/></svg></button>
+        </span>
+        <span class="am-seg" role="group" aria-label="What to do with the points">
+          <button class="am-btn dh-ib" data-op="new" aria-label="New set" data-tip="New set" data-key="" data-desc="The points in the region become your set, in place of the marked points."><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="12" cy="12" r="6.5"/></svg></button>
+          <button class="am-btn dh-ib" data-op="add" aria-label="Add" data-tip="Add" data-key="" data-desc="Add the points in the region to your set."><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/><path d="M12 9v6M9 12h6"/></svg></button>
+          <button class="am-btn dh-ib" data-op="cut" aria-label="Take out" data-tip="Take out" data-key="" data-desc="Take the points in the region out of your set."><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6"/><path d="M15 6a6 6 0 0 1 0 12" stroke-dasharray="2.2 2"/><path d="M6.5 12h5"/></svg></button>
+        </span>
+        <span class="am-seg" role="group" aria-label="Size of the last circle">
+          <button class="am-btn dh-ib" id="rg-less" aria-label="One ring less" data-tip="One ring less" data-key="[" data-desc="Shrink the last circle to the next ring of lattice points."><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h7"/></svg></button>
+          <button class="am-btn dh-ib" id="rg-more" aria-label="One ring more" data-tip="One ring more" data-key="]" data-desc="Grow the last circle to the next ring of lattice points."><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h7M12 8.5v7"/></svg></button>
+        </span>
+        <span class="rg-n" id="rg-n"></span>
+      </div>
       <div class="dh-hint" id="hint"></div>
       <div class="dh-banner" id="banner" hidden></div>
       <div class="dh-toast" id="toast"></div>
@@ -510,6 +539,7 @@ html.ct-view .dh-hint { display:none; }
         <li><b>Free point</b>: click on a line or circle for a <em>slider</em>, a point that moves only along it, drawn as a diamond; click anywhere else for a point that moves freely in the plane, drawn as a ring. They are not exact until equalities pin them down (then they fill in); see below.</li>
         <li><b>Equal</b>: pick a distance of your set, then another: click the segment itself or, when shorter ones cover it, its two endpoints. The tool moves the free points and sliders so that the two have the same length, and marks equal segments with matching ticks.</li>
         <li>The <b>Show</b> buttons: <b>Construction</b> (H) hides the lines, circles, polygons and unmarked points, leaving the set and its coloured distances; picking a drawing tool brings them back. <b>All distances</b> (E) colours every segment between marked points (for sets of up to 24 points); <b>Shortest distances</b> (M) draws only the segments of the shortest length, which makes the structure of a big set, a piece of lattice say, easy to see. The corner readout shows coordinates, in units of the starting segment, of the pointer or of the point under it.</li>
+        <li><b>Lattice points in a region</b> (R) marks many lattice points at once: those inside or on the edge of a <em>circle</em> (pick the centre, which can also be the middle of a lattice cell or edge, then the size), of a <em>polygon</em> (click its corners; four make a square), or of a region that your lines, circles and polygons enclose (<em>fill</em>: click inside it). They become your set, are added to it, or are taken out of it, as you choose; the bar at the bottom shows <em>n</em> and <em>d</em> before you click. After a circle, [ and ] shrink and grow it by one ring of points. Up to 500 points.</li>
         <li><b>Erase</b> removes a line, circle, polygon or point together with everything built on it, which lights up before you click. A marked point that others are built from is only unmarked by the first click: it leaves your set and stays as a helper point. Click it again to erase it and all that depends on it.</li>
       </ul>
       <p>With sliders and equalities (below), every set in the catalog of the <a href="https://affinemess.com/#applets/fixed-distances" target="_top">n points, d distances</a> explorer can be built; each catalog card shows one way.</p>
@@ -526,7 +556,7 @@ html.ct-view .dh-hint { display:none; }
       <p>No account needed. <b>Save as…</b> (Ctrl+S) writes your construction to a plain .json file, where you choose (in Safari and Firefox it goes to your downloads). <b>Open…</b> (Ctrl+O) brings up <b>Mine</b> (a file from any folder, or drop one on the page), <b>Examples</b> and the <b>Catalog</b> of every n-points, d-distances card. Opening is undoable. Your current construction is also kept in this browser between visits, but browsers can clear that (Safari after about seven days away), so a saved file is the real copy.</p>
       <p>The collection of kept sets, which belongs to the Distances panel, is kept in this browser as well; its <b>Save &amp; share</b> menu, shown with the panel, downloads it as a file or makes a link.</p>
       <h3>Keys</h3>
-      <p class="kb">hold or Shift-click mark · Esc / V select · F free point or slider · = equal · N next solution · L line · I parallel · T perpendicular · B bisector · C circle · K compass · P polygon · X erase · G / Q lattices · D distances panel · E / M edges · H construction · Ctrl+S save · Ctrl+O open · Enter keep · Esc cancel · Ctrl+Z undo · 0 fit · drag empty space to pan, wheel to zoom</p>
+      <p class="kb">hold or Shift-click mark · Esc / V select · F free point or slider · = equal · N next solution · L line · I parallel · T perpendicular · B bisector · C circle · K compass · P polygon · R region · X erase · G / Q lattices · D distances panel · E / M edges · H construction · Ctrl+S save · Ctrl+O open · Enter keep · Esc cancel · Ctrl+Z undo · 0 fit · drag empty space to pan, wheel to zoom</p>
 <!-- am-license-about v1 BEGIN -->
 <h3>License</h3>
 <p>&copy; 2026 Alon Amit. The text, figures and mathematics here are licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>: you may share and adapt them for non-commercial purposes, crediting <em>Alon Amit, affinemess.com</em>, and share your version under the same license. The code is under the <a href="https://github.com/alonamit1729/affinemess-website/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>. Libraries the page loads keep their own licenses.</p>
@@ -868,7 +898,7 @@ const onSeg = (v, q) => { if (!v.len) return true; const u = (q.x - v.px) * v.dx
 function distCross(sx, sy, r) {
   const st = status;
   if (VIEW || !showCons || !edgesOn() || !st || !st.dc || st.coincide || (!minEdges && st.n > 24)) return [];
-  if (tool === 'eq' || tool === 'free' || tool === 'erase') return [];
+  if (tool === 'eq' || tool === 'free' || tool === 'erase' || tool === 'region') return [];
   const w = toW(sx, sy), segs = [], curves = [], out = [], keys = new Set();
   for (const p of st.dc.pairs) {
     if (minEdges && p.c !== 0) continue;
@@ -1099,7 +1129,40 @@ function flexCone(K, W, sys) {
   }
   return out;
 }
+/* A quick proof that a big set is rigid (first order), without the big matrix. A few points around the middle are rigid by the rank
+   test. Hold them still: every distance equal to one between two held points is then fixed as well, and a point at fixed distances
+   from two held points, not in line with it, is held too. If that reaches every point, the set is rigid. (Every piece of a lattice
+   that hangs together passes.) false: this argument does not settle it. */
+function rigidByGrowth(P, dc) {
+  const n = P.length, cl = new Int32Array(n * n); for (const p of dc.pairs) cl[p.i * n + p.j] = cl[p.j * n + p.i] = p.c;
+  const c = { x: P.reduce((s, p) => s + p.x, 0) / n, y: P.reduce((s, p) => s + p.y, 0) / n };
+  const by = q => P.map((p, i) => [Math.hypot(p.x - q.x, p.y - q.y), i]).sort((a, b) => a[0] - b[0]).map(a => a[1]), mid = by(c);
+  let seed = null;
+  for (let t = 0; t < 4 && !seed; t++) for (const k of [7, 9, 12]) {
+    const ids = by(P[mid[t]]).slice(0, k), Q = ids.map(i => P[i]), sys = flexSystem(Q, distClasses(Q));
+    if (kernelOf(sys.J(sys.x0), sys.cols.length).rank === sys.cols.length) { seed = ids; break; }
+  }
+  if (!seed) return false;
+  const held = new Uint8Array(n), known = new Uint8Array(dc.cls.length), dir = new Array(n).fill(null), todo = seed.slice(); let count = 0;
+  seed.forEach(i => { held[i] = 1; });
+  const feed = (y, x) => {
+    if (held[y]) return;
+    const dx = P[y].x - P[x].x, dy = P[y].y - P[x].y, h = Math.hypot(dx, dy), d = [dx / h, dy / h];
+    if (!dir[y]) dir[y] = d; else if (Math.abs(d[0] * dir[y][1] - d[1] * dir[y][0]) > 1e-6) { held[y] = 1; todo.push(y); }
+  };
+  while (todo.length) {
+    const x = todo.pop(); count++;
+    for (let y = 0; y < n; y++) {
+      if (y === x) continue; const k = cl[x * n + y];
+      if (known[k]) feed(y, x);
+      else if (held[y]) { known[k] = 1; for (const p of dc.cls[k].pairs) { if (held[p.i]) feed(p.j, p.i); else if (held[p.j]) feed(p.i, p.j); } }
+    }
+  }
+  return count === n;
+}
 function flexVerdict(P, dc) {
+  if (P.length > 16 && rigidByGrowth(P, dc)) return { k: 0, how: 'first' };
+  if (P.length > 60) return { k: 0, how: 'big' };         // the tests below would take too long
   const sys = flexSystem(P, dc), m = sys.cols.length, J = sys.J(sys.x0), K = kernelOf(J, m), k = m - K.rank;
   if (!k) return { k: 0, how: 'first' };
   if (K.rank === J.length && K.piv > 1e-6) return { k, how: 'indep', dirs: K.basis, sys };
@@ -1134,6 +1197,10 @@ function canon(P) {
     const ux = P[j].x - P[i].x, uy = P[j].y - P[i].y, L2 = ux * ux + uy * uy;
     if (Math.sqrt(L2) > dmin * (1 + 1e-7)) continue;
     for (const refl of [false, true]) {
+      if (best && n > 24) {          // a big set: most pairs already lose on the first point
+        let m = null; for (const q of P) { const zx = q.x - P[i].x, zy = q.y - P[i].y, im = (zy * ux - zx * uy) / L2, p = [(zx * ux + zy * uy) / L2, refl ? -im : im]; if (!m || cmpc(p, m) < 0) m = p; }
+        if (cmpc(m, best[0]) > 0) continue;
+      }
       const w = P.map(q => {
         const zx = q.x - P[i].x, zy = q.y - P[i].y;
         const re = (zx * ux + zy * uy) / L2, im = (zy * ux - zx * uy) / L2;
@@ -1244,8 +1311,9 @@ function analyse() {
     if (!st.coincide && P.length >= 3) {
       if (pv < 2) {
         st.fv = verdictOf(P, st.dc);
-        st.flex = st.fv.how === 'open' ? -1 : st.fv.k;     // 0 rigid, k > 0 flexible, -1 undecided
-        st.canon = canon(P);
+        st.flex = st.fv.how === 'open' || st.fv.how === 'big' ? -1 : st.fv.k;     // 0 rigid, k > 0 flexible, -1 undecided
+        // the canonical form of a big set takes a while: only when there is something to compare it with (keep() makes it otherwise)
+        st.canon = P.length <= 24 || cellInfo(st.n, st.d) || cards.some(c => c.n === st.n && c.d === st.d) ? canon(P) : null;
         // the big cells are fetched only for sets that may be rigid
         const big = isRemote(st.n + ',' + st.d) && catLoad.get(st.n + ',' + st.d) !== 'ok';
         st.cat = big && st.flex > 0 ? null : catalogMatch(st.n, st.d, st.canon);
@@ -1662,7 +1730,7 @@ function pushUndo() { undoStack.push(snapshot()); if (undoStack.length > 300) un
 function restore(js) { const o = JSON.parse(js); S.nodes = o.nodes; S.marked = o.marked; S.next = o.next; S.cons = o.cons || []; picks = []; eqPick = null; eqPt = null; alts = []; recompute(); renderEqs(); draw(); persist(); }
 function undo() { if (!undoStack.length) return; redoStack.push(snapshot()); restore(undoStack.pop()); updateUndo(); }
 function redo() { if (!redoStack.length) return; undoStack.push(snapshot()); restore(redoStack.pop()); updateUndo(); }
-function updateUndo() { $('#b-undo').disabled = !undoStack.length; $('#b-redo').disabled = !redoStack.length; }
+function updateUndo() { $('#b-undo').disabled = !undoStack.length; $('#b-redo').disabled = !redoStack.length; rgAuto(); rgUI(); }
 
 /* ---------------- view ---------------- */
 const cv = $('#dh-canvas'), ctx = cv.getContext('2d');
@@ -1770,13 +1838,15 @@ const TOOLS = {
   poly: { need: 2, hint: k => ['<b>Polygon</b>: pick the first end of a side.', '<b>Polygon</b>: pick the second end; the polygon goes on the left.'][k] },
   par: { need: 0, hint: () => parLine === null ? '<b>Parallel</b>: pick a line or a segment of your set' + (parPt === null ? ', and a point, in either order.' : ' to be parallel to.') : '<b>Parallel</b>: now pick the point it goes through.' },
   perp: { need: 0, hint: () => parLine === null ? '<b>Perpendicular</b>: pick a line or a segment of your set' + (parPt === null ? ', and a point, in either order.' : ' to be perpendicular to.') : '<b>Perpendicular</b>: now pick the point it goes through.' },
+  region: { need: 0, hint: () => rgHint() },
   erase: { need: 1, hint: () => '<b>Erase</b>: click a point, line, circle or polygon; what would go lights up. A marked point others are built from is unmarked first.' },
 };
 function setCons(on) { showCons = on; document.documentElement.classList.toggle('ct-cons', on); $('#b-cons').setAttribute('aria-pressed', on); hover = null; draw(); }
 function setTool(t) {
   endMotion();
   if (t !== 'mark' && t !== 'eq' && !showCons) setCons(true);   // building needs the construction in view
-  tool = t; picks = []; eqPick = null; eqPt = null; parLine = null; parPt = null; alts = [];
+  tool = t; picks = []; eqPick = null; eqPt = null; parLine = null; parPt = null; alts = []; rgClear();
+  if (t === 'region' && !rgLattice()) { toggleLat('tri'); toast('Here is the triangular lattice. For the square one, press Q.', 3500); }
   eqHint();
   document.querySelectorAll('.dh-tool').forEach(b => b.classList.toggle('is-on', b.dataset.tool === t));
   updateHint(); draw();
@@ -1784,11 +1854,13 @@ function setTool(t) {
 function updateHint() {
   const T = TOOLS[tool];
   $('#hint').innerHTML = T.hint(picks.length);
+  rgUI();
 }
 const polyM = () => Math.max(3, Math.min(36, parseInt($('#i-m').value, 10) || 5));
 
 function clickTool(sx, sy) {
   if (VIEW) return;               // a card on view: drag its free points, nothing else
+  if (tool === 'region') { rgClick(sx, sy); return; }
   const pk = pickAt(sx, sy, tool === 'erase' || tool === 'par' || tool === 'perp');
   if (alts.length) {              // rings on show: a click on one chooses it, any other click puts them away
     const onPt = tool === 'eq' ? (eqHit(sx, sy) || {}).pt !== undefined : pk && pk.kind === 'pt', a = onPt ? null : altAt(sx, sy);
@@ -1914,6 +1986,296 @@ function eraseNode(id) {
   alts = []; settle();
 }
 function commit() { alts = []; recompute(); renderEqs(); updateHint(); draw(); persist(); }
+
+/* ---------------- lattice points in a region ----------------
+   The Region tool marks every point of the lattice on show that lies inside or on the edge of a region, given in one of three ways:
+     circ   a centre (any point, a lattice cell's centre or an edge's midpoint) and a size; the radius goes to the nearest lattice shell
+     poly   corners, one after the other
+     fill   a click in a region that the drawn lines, circles and polygons enclose
+   The points then make up the set, are added to it, or are taken out (RG.op). Each one is saved as an ordinary lattice point. */
+const RG = { shape: 'circ', op: 'new', c: null, pts: [], last: null, cell: null, now: null, autoMin: false };
+const RG_MAX = 500;
+const rgLattice = () => { const A = activeLattices(); return A.find(L => L.id === undefined) || A[0] || null; };
+const rgOn = () => tool === 'region' && !VIEW;
+/* the lattice points in a box that pass a test; null when the box holds far too many to look at */
+function rgScan(L, [x0, y0, x1, y1], test) {
+  const K = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => latCoords(L, x, y)), out = [];
+  const lo = c => Math.ceil(Math.min(...K.map(k => k[c])) - 1e-6), hi = c => Math.floor(Math.max(...K.map(k => k[c])) + 1e-6);
+  const i0 = lo(0), i1 = hi(0), j0 = lo(1), j1 = hi(1);
+  if (!((i1 - i0 + 1) * (j1 - j0 + 1) < 40000)) return null;
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const q = { x: L.ax + i * L.v[0] + j * L.v[2], y: L.ay + i * L.v[1] + j * L.v[3], i, j };
+    if (test(q)) out.push(q);
+  }
+  return out;
+}
+/* a disc */
+function rgDisc(c, r) {
+  return { kind: 'circ', c, r, box: [c.x - r, c.y - r, c.x + r, c.y + r], test: q => Math.hypot(q.x - c.x, q.y - c.y) <= r * (1 + 1e-9) + 1e-9,
+    path: () => { const [x, y] = toS(c.x, c.y); ctx.beginPath(); ctx.arc(x, y, r * view.s, 0, 7); } };
+}
+/* the distances from c to lattice points, up to r and a little beyond, in order */
+function rgShells(L, c, r) {
+  const R = r + 2 * Math.hypot(L.v[0], L.v[1]), Q = rgScan(L, rgDisc(c, R).box, () => true); if (!Q) return null;
+  const D = Q.map(q => Math.hypot(q.x - c.x, q.y - c.y)).filter(d => d > 1e-6 && d <= R).sort((a, b) => a - b);
+  return D.filter((d, k) => !k || d - D[k - 1] > 1e-9 * d);
+}
+/* where a circle can be centred: any point on show, and the centres and edge midpoints of the lattice cells */
+const RG_SPOTS = { tri: [[1 / 3, 1 / 3], [2 / 3, 2 / 3], [0.5, 0], [0, 0.5], [0.5, 0.5]], sq: [[0.5, 0.5], [0.5, 0], [0, 0.5]] };
+function rgSpots(L, sx, sy, r) {
+  if (!L || latSpacingPx(L) < 36) return [];
+  const w = toW(sx, sy), [s, t] = latCoords(L, w.x, w.y), k = Math.min(3, Math.ceil(r / latSpacingPx(L)) + 1), out = [];
+  for (let i = Math.floor(s) - k; i <= Math.floor(s) + k; i++) for (let j = Math.floor(t) - k; j <= Math.floor(t) + k; j++) for (const [a, b] of RG_SPOTS[L.lk]) {
+    const x = L.ax + (i + a) * L.v[0] + (j + b) * L.v[2], y = L.ay + (i + a) * L.v[1] + (j + b) * L.v[3], [px, py] = toS(x, y), d = Math.hypot(px - sx, py - sy);
+    if (d < r) out.push({ x, y, d });
+  }
+  return out.sort((p, q) => p.d - q.d);
+}
+function rgPick(sx, sy, spots) {
+  const p = pickAt(sx, sy, false); if (p) return { x: p.x, y: p.y };
+  const q = spots ? rgSpots(rgLattice(), sx, sy, R_PICK)[0] : null;
+  return q ? { x: q.x, y: q.y } : null;
+}
+/* inside a polygon, or within tol of its edge */
+function inPoly(P, q, tol) {
+  let c = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+    if (tol > 0 && segDist(q, P[i], P[j]) <= tol) return true;
+    if ((P[i].y > q.y) !== (P[j].y > q.y) && q.x < (P[j].x - P[i].x) * (q.y - P[i].y) / (P[j].y - P[i].y) + P[i].x) c = !c;
+  }
+  return c;
+}
+const boxOf = P => [Math.min(...P.map(p => p.x)), Math.min(...P.map(p => p.y)), Math.max(...P.map(p => p.x)), Math.max(...P.map(p => p.y))];
+const pathOf = P => { P.forEach((q, k) => { const [x, y] = toS(q.x, q.y); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); };
+function rgPoly(P) { return { kind: 'poly', P, box: boxOf(P), test: q => inPoly(P, q, 1e-7), path: () => { ctx.beginPath(); pathOf(P); } }; }
+/* The region around w that the drawn lines, circles and polygons enclose: { open: true } when it runs off to infinity, null when
+   nothing is drawn. It lies on w's side of every line and circle. Those sides alone settle it when w is inside every circle and
+   polygon that matters (the region is then convex); otherwise there can be several such pieces (the three corners around the
+   circle inscribed in a triangle), and a flood fill on a grid tells which one w is in. */
+function rgCell(w) {
+  const lines = [], rounds = [], polys = [];
+  for (const n of S.nodes) {
+    const v = V.get(n.id); if (!v) continue;
+    if (v.k === 'l' && !v.len) lines.push({ v, s: Math.sign((w.x - v.px) * v.dy - (w.y - v.py) * v.dx) || 1 });
+    else if (v.k === 'c') rounds.push({ v, in: Math.hypot(w.x - v.cx, w.y - v.cy) < v.r });
+    else if (v.poly) polys.push({ P: v.poly.verts, in: inPoly(v.poly.verts, w, 0) });
+  }
+  if (!lines.length && !rounds.length && !polys.length) return null;
+  const sig = lines.map(l => l.s).join() + '|' + rounds.map(c => +c.in).join() + '|' + polys.map(p => +p.in).join();
+  if (RG.cell && RG.cell.V === V && RG.cell.sig === sig && (RG.cell.open || RG.cell.test(w))) return RG.cell;
+  const done = o => (RG.cell = Object.assign(o, { V, sig, kind: 'fill' }));
+  // a box around every crossing, circle and polygon: a region that reaches its border goes on for ever
+  const K = [];
+  lines.forEach((a, i) => { for (let j = 0; j < i; j++) K.push(...meet(a.v, lines[j].v)); });
+  for (const { v } of rounds) K.push({ x: v.cx - v.r, y: v.cy - v.r }, { x: v.cx + v.r, y: v.cy + v.r });
+  for (const p of polys) K.push(...p.P);
+  if (!K.length) return done({ open: true });
+  let B = boxOf(K); const m = 0.05 * Math.max(B[2] - B[0], B[3] - B[1], 1e-6); B = [B[0] - m, B[1] - m, B[2] + m, B[3] + m];
+  if (w.x < B[0] || w.x > B[2] || w.y < B[1] || w.y > B[3]) return done({ open: true });
+  let P = [{ x: B[0], y: B[1] }, { x: B[2], y: B[1] }, { x: B[2], y: B[3] }, { x: B[0], y: B[3] }];
+  const cut = f => { const out = []; P.forEach((p, i) => { const q = P[(i + 1) % P.length], a = f(p), b = f(q); if (a >= 0) out.push(p); if ((a > 0 && b < 0) || (a < 0 && b > 0)) out.push({ x: p.x + (q.x - p.x) * a / (a - b), y: p.y + (q.y - p.y) * a / (a - b) }); }); P = out; };
+  for (const { v, s } of lines) cut(q => s * ((q.x - v.px) * v.dy - (q.y - v.py) * v.dx));
+  for (const p of polys) if (p.in) p.P.forEach((a, i) => { const b = p.P[(i + 1) % p.P.length], f = q => (b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x), s = Math.sign(f(w)) || 1; cut(q => s * f(q)); });
+  if (P.length < 3) return done({ open: true });
+  let box = boxOf(P);
+  const held = rounds.some(c => c.in) || polys.some(p => p.in), e = 0.1 * m;
+  const edge = [Math.abs(box[0] - B[0]) < e, Math.abs(box[1] - B[1]) < e, Math.abs(box[2] - B[2]) < e, Math.abs(box[3] - B[3]) < e];
+  for (const { v, in: i } of rounds) if (i) box = [Math.max(box[0], v.cx - v.r), Math.max(box[1], v.cy - v.r), Math.min(box[2], v.cx + v.r), Math.min(box[3], v.cy + v.r)];
+  const apart = b => b[0] > box[2] || b[2] < box[0] || b[1] > box[3] || b[3] < box[1];
+  const outR = rounds.filter(({ v, in: i }) => !i && !apart([v.cx - v.r, v.cy - v.r, v.cx + v.r, v.cy + v.r])), outP = polys.filter(p => !p.in && !apart(boxOf(p.P)));
+  const size = Math.max(box[2] - box[0], box[3] - box[1]), tol = 1e-7 * Math.max(1, size);
+  const side = (q, t) => lines.every(({ v, s }) => s * ((q.x - v.px) * v.dy - (q.y - v.py) * v.dx) >= -t) &&
+    rounds.every(({ v, in: i }) => { const d = Math.hypot(q.x - v.cx, q.y - v.cy); return i ? d <= v.r + t : d >= v.r - t; }) &&
+    polys.every(p => p.in ? inPoly(p.P, q, t) : !inPoly(p.P, q, 0) || inEdge(p.P, q, t));
+  const inEdge = (R, q, t) => t > 0 && R.some((a, i) => segDist(q, a, R[(i + 1) % R.length]) <= t);
+  const clip = () => {
+    ctx.beginPath(); pathOf(P); ctx.clip();
+    for (const { v, in: i } of rounds) if (i) { const [x, y] = toS(v.cx, v.cy); ctx.beginPath(); ctx.arc(x, y, v.r * view.s, 0, 7); ctx.clip(); }
+    for (const { v } of outR) { const [x, y] = toS(v.cx, v.cy); ctx.beginPath(); ctx.rect(-9, -9, W + 18, H + 18); ctx.moveTo(x + v.r * view.s, y); ctx.arc(x, y, v.r * view.s, 0, 7); ctx.clip('evenodd'); }
+    for (const p of outP) { ctx.beginPath(); ctx.rect(-9, -9, W + 18, H + 18); pathOf(p.P); ctx.clip('evenodd'); }
+  };
+  if (!outR.length && !outP.length) return done(!held && edge.some(Boolean) ? { open: true } : { box, clip, test: q => side(q, tol) });
+  // the pieces on a grid: G[k] is the number of the piece that cell k is in (0: another side of something)
+  const h = size / 300, nx = Math.max(1, Math.ceil((box[2] - box[0]) / h)), ny = Math.max(1, Math.ceil((box[3] - box[1]) / h)), G = new Int32Array(nx * ny).fill(-1), sizes = [0];
+  const at = q => [Math.min(nx - 1, Math.max(0, Math.floor((q.x - box[0]) / h))), Math.min(ny - 1, Math.max(0, Math.floor((q.y - box[1]) / h)))];
+  for (let k = 0; k < G.length; k++) if (!side({ x: box[0] + (k % nx + 0.5) * h, y: box[1] + (Math.floor(k / nx) + 0.5) * h }, 0)) G[k] = 0;
+  for (let k = 0; k < G.length; k++) {
+    if (G[k] >= 0) continue;
+    const Q = [k], c = sizes.length; G[k] = c;
+    for (let t = 0; t < Q.length; t++) { const i = Q[t] % nx, j = Math.floor(Q[t] / nx); for (let a = Math.max(0, i - 1); a <= Math.min(nx - 1, i + 1); a++) for (let b = Math.max(0, j - 1); b <= Math.min(ny - 1, j + 1); b++) if (G[b * nx + a] < 0) { G[b * nx + a] = c; Q.push(b * nx + a); } }
+    sizes.push(Q.length);
+  }
+  // the piece a point belongs to: the nearest one that is more than a speck (next to where a line touches a circle, the grid is too coarse)
+  const piece = (q, min) => {
+    const [i, j] = at(q); let best = 0, bd = Infinity;
+    for (let r = 0; r <= 60 && bd > r - 1; r++) for (let a = i - r; a <= i + r; a++) for (let b = j - r; b <= j + r; b += Math.abs(a - i) === r ? 1 : Math.max(1, 2 * r)) {
+      if (a < 0 || b < 0 || a >= nx || b >= ny) continue; const c = G[b * nx + a]; if (c < 1 || sizes[c] < min) continue;
+      const d = Math.hypot(a - i, b - j); if (d < bd) { bd = d; best = c; }
+    }
+    return best;
+  };
+  const me = piece(w, 1), speck = Math.min(30, sizes[me]);
+  if (!me) return done({ box, clip, test: q => side(q, tol) });       // a sliver, thinner than the grid
+  if (!held) {
+    let open = false;
+    for (let i = 0; i < nx; i++) open = open || (edge[1] && G[i] === me) || (edge[3] && G[(ny - 1) * nx + i] === me);
+    for (let j = 0; j < ny; j++) open = open || (edge[0] && G[j * nx] === me) || (edge[2] && G[j * nx + nx - 1] === me);
+    if (open) return done({ open: true });
+  }
+  const mask = document.createElement('canvas'); mask.width = nx; mask.height = ny;
+  const mx = mask.getContext('2d'); mx.fillStyle = C.accent;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (G[j * nx + i] === me) mx.fillRect(i - 2, ny - 1 - j - 2, 5, 5);
+  return done({ box, clip, mask, h, nx, ny, test: q => side(q, tol) && piece(q, speck) === me });
+}
+/* the region that a click at w would take, and what the set would become */
+function rgNow() {
+  const L = rgLattice(); if (!mouse || !L || !rgOn()) return null;
+  const [sx, sy] = toS(mouse.x, mouse.y); let g = null;
+  if (RG.shape === 'circ' && RG.c) {
+    const p = rgPick(sx, sy, false), r = p ? Math.hypot(p.x - RG.c.x, p.y - RG.c.y) : Math.hypot(mouse.x - RG.c.x, mouse.y - RG.c.y);
+    const D = r > 1e-6 ? p ? [r] : rgShells(L, RG.c, r) || [r] : null;
+    if (D && D.length) g = rgDisc(RG.c, D.reduce((a, b) => Math.abs(b - r) < Math.abs(a - r) ? b : a));
+  } else if (RG.shape === 'poly' && RG.pts.length >= 2) {
+    const p = rgPick(sx, sy, false) || mouse, P = RG.pts.slice(); if (!RG.pts.some(q => near(p, q, 1e-7))) P.push({ x: p.x, y: p.y });
+    if (P.length >= 3) g = rgPoly(P);
+  } else if (RG.shape === 'fill') g = rgCell(mouse);
+  return g ? g.open ? g : rgOutcome(g, L) : null;
+}
+function rgOutcome(g, L) {
+  g.L = L; g.ins = rgScan(L, g.box, g.test); g.n = g.d = null;
+  g.many = !g.ins || g.ins.length > RG_MAX; if (g.many) return g;
+  const cur = S.marked.map(id => ({ id, v: V.get(id) })).filter(o => o.v && o.v.x !== undefined).map(({ id, v }) => {
+    const [s, t] = latCoords(L, v.x, v.y), i = Math.round(s), j = Math.round(t); return { id, x: v.x, y: v.y, ij: Math.abs(s - i) + Math.abs(t - j) < 1e-7 ? [i, j] : null };
+  });
+  const key = ij => ij[0] + ',' + ij[1], inside = new Set(g.ins.map(q => q.i + ',' + q.j)), had = new Set(cur.filter(o => o.ij).map(o => key(o.ij)));
+  g.keep = RG.op === 'new' ? [] : cur.filter(o => RG.op === 'add' || !g.test(o));
+  g.go = RG.op === 'add' ? [] : cur.filter(o => RG.op === 'cut' ? g.test(o) : !(o.ij && inside.has(key(o.ij))));
+  g.add = RG.op === 'cut' ? [] : RG.op === 'new' ? g.ins : g.ins.filter(q => !had.has(q.i + ',' + q.j));
+  const all = g.keep.map(o => ({ x: o.x, y: o.y, ij: o.ij })).concat(g.add.map(q => ({ x: q.x, y: q.y, ij: [q.i, q.j] })));
+  g.n = all.length; g.many = g.n > RG_MAX; if (g.many) return g;
+  if (all.every(o => o.ij)) {          // on the lattice, squared distances are integers: an exact count
+    const D = new Set(), c = L.lk === 'tri' ? 1 : 0;
+    for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) { const a = all[i].ij[0] - all[j].ij[0], b = all[i].ij[1] - all[j].ij[1]; D.add(a * a + c * a * b + b * b); }
+    g.d = D.size;
+  } else g.d = all.length > 1 ? distClasses(all).cls.length : 0;
+  return g;
+}
+/* lattice points that were in the set, are not any more, and carry nothing: they go (the lattice still offers them) */
+function dropIdle(ids) {
+  const used = new Set(S.marked); for (const n of S.nodes) deps(n).forEach(d => used.add(d));
+  for (const g of S.cons) for (const sg of g) sg.forEach(id => used.add(id));
+  const was = new Set(ids); S.nodes = S.nodes.filter(n => !(n.t === 'lat' && was.has(n.id) && !used.has(n.id)));
+}
+function rgApply(g, before) {
+  if (!g || g.open || g.many) return false;
+  if (!g.add.length && !(RG.op === 'cut' ? g.go.length : RG.op === 'add')) { toast(RG.op === 'cut' ? 'No point of your set is in there.' : 'No lattice points in there.'); return false; }
+  if (!before) { before = snapshot(); pushUndo(); }
+  const old = S.marked, L = g.L, at = new Map();
+  for (const p of pointList()) { const [s, t] = latCoords(L, p.x, p.y), i = Math.round(s), j = Math.round(t); if (Math.abs(s - i) + Math.abs(t - j) < 1e-7 && !at.has(i + ',' + j)) at.set(i + ',' + j, p.id); }
+  S.marked = g.keep.map(o => o.id);
+  for (const q of g.add) { const id = at.get(q.i + ',' + q.j); S.marked.push(id !== undefined ? id : addNode({ t: 'lat', kind: L.lk, a: L.a, b: L.b, i: q.i, j: q.j })); }
+  dropIdle(old);
+  RG.last = g.kind === 'circ' ? { c: g.c, r: g.r, op: RG.op, before, after: snapshot() } : null;
+  commit();
+  // every distance of a big set can't be drawn: show the shortest ones, and go back when the set is small again
+  if (S.marked.length > 24 && showEdges && !minEdges) { setEdges(false, true); RG.autoMin = true; }
+  rgAuto();
+  return true;
+}
+function rgAuto() { if (RG.autoMin && S.marked.length <= 24) setEdges(true, false); }
+/* the same circle, one shell larger or smaller */
+function rgStep(dir) {
+  const l = RG.last, L = rgLattice(); if (!l || !L || !rgOn() || snapshot() !== l.after) return;
+  const D = rgShells(L, l.c, l.r); if (!D) return;
+  const r = dir > 0 ? D.find(d => d > l.r * (1 + 1e-9)) : D.filter(d => d < l.r * (1 - 1e-9)).pop(); if (!r) return;
+  const op = RG.op, now = snapshot(), o = JSON.parse(l.before), put = q => { S.nodes = q.nodes; S.marked = q.marked; S.next = q.next; S.cons = q.cons; reindex(); V = evaluate(S.nodes); };
+  put(o); RG.op = l.op;
+  const g = rgOutcome(rgDisc(l.c, r), L);
+  if (g.many) { put(JSON.parse(now)); recompute(); toast(`That would be more than ${RG_MAX} points.`); }
+  else { put(JSON.parse(now)); pushUndo(); put(o); if (!rgApply(g, l.before)) restore(undoStack.pop()); }
+  RG.op = op; rgUI(); draw();
+}
+function rgClick(sx, sy) {
+  if (!rgLattice()) { toast('Turn on a lattice first: triangular (G) or square (Q).'); return; }
+  mouse = toW(sx, sy);
+  if (RG.shape === 'circ' && !RG.c) { RG.c = rgPick(sx, sy, true); if (!RG.c) toast('Pick a point for the centre: a lattice point, or the middle of a cell or of an edge.', 3000); }
+  else if (RG.shape === 'poly') {
+    const p = rgPick(sx, sy, false), k = p ? RG.pts.findIndex(q => near(p, q, 1e-7)) : -1;
+    if (!p) toast('Pick a point for the corner.');
+    else if (k < 0) RG.pts.push(p);
+    else if (RG.pts.length >= 3 && (k === 0 || k === RG.pts.length - 1)) rgClose();
+  } else {
+    const g = rgNow();
+    if (!g) { if (RG.shape === 'fill') toast('Nothing to fill yet: draw lines or circles around a region first.', 3000); }
+    else if (g.open) toast('This region is not closed: it runs off to infinity.', 3000);
+    else if (g.many) toast(`Too many points: ${RG_MAX} at most.`);
+    else if (rgApply(g)) RG.c = null;
+  }
+  updateHint(); draw();
+}
+function rgClose() {
+  const L = rgLattice(); if (RG.pts.length < 3 || !L) return;
+  const g = rgOutcome(rgPoly(RG.pts), L);
+  if (g.many) toast(`Too many points: ${RG_MAX} at most.`); else if (rgApply(g)) RG.pts = [];
+  updateHint(); draw();
+}
+function rgClear() { RG.c = null; RG.pts = []; RG.cell = null; }
+function rgHint() {
+  if (RG.shape === 'circ') return RG.c ? '<b>Region</b>: move out to the size you want and click. The circle goes from one ring of lattice points to the next.' : '<b>Region</b>: click the centre of the circle: a point, or the middle of a lattice cell or edge.';
+  if (RG.shape === 'fill') return '<b>Region</b>: click inside a region that your lines, circles or polygons enclose.';
+  return '<b>Region</b>: ' + (RG.pts.length < 3 ? `click the corners, one after the other${RG.pts.length ? '' : ' (four for a square)'}.` : 'click the next corner, or the first one again (or Enter) to finish.');
+}
+function rgUI() {
+  const on = rgOn(); $('#region').hidden = !on; if (!on) return;
+  document.querySelectorAll('#region [data-shape]').forEach(b => b.setAttribute('aria-pressed', b.dataset.shape === RG.shape));
+  document.querySelectorAll('#region [data-op]').forEach(b => b.setAttribute('aria-pressed', b.dataset.op === RG.op));
+  const live = !!RG.last && RG.last.after === snapshot();
+  $('#rg-less').disabled = $('#rg-more').disabled = !live;
+  rgCount();
+}
+/* the readout: what the set would become, or what it is */
+function rgCount() {
+  const g = RG.now, el = $('#rg-n'), st = status; let h;
+  if (!rgLattice()) h = 'no lattice on show';
+  else if (g && g.open) h = 'not closed';
+  else if (g && g.many) h = `over ${RG_MAX} points`;
+  else if (g) h = `<i>n</i> = <b>${g.n}</b> · <i>d</i> = <b>${g.d}</b>`;
+  else h = `<i>n</i> = ${st.n} · <i>d</i> = ${st.coincide ? '–' : st.d}`;
+  if (el.innerHTML !== h) el.innerHTML = h;
+  el.classList.toggle('is-new', !!g);
+}
+function rgDraw() {
+  const g = RG.now = mouse && !(drag && drag.moved) ? rgNow() : null, L = rgLattice();
+  rgCount();
+  if (g && !g.open) {
+    ctx.save(); ctx.fillStyle = C.accent; ctx.strokeStyle = C.accent; ctx.lineWidth = 1.4; ctx.globalAlpha = 0.13;
+    if (g.path) { g.path(); ctx.fill(); ctx.globalAlpha = 0.8; ctx.setLineDash([5, 4]); ctx.stroke(); }
+    else {
+      g.clip();
+      if (g.mask) { const [x, y] = toS(g.box[0], g.box[1] + g.ny * g.h); ctx.drawImage(g.mask, x, y, g.nx * g.h * view.s, g.ny * g.h * view.s); }
+      else ctx.fillRect(0, 0, W, H);
+    }
+    ctx.restore();
+    if (!g.many) {
+      for (const o of g.go) { const [x, y] = toS(o.x, o.y); ctx.fillStyle = C.paper; ctx.strokeStyle = C.faint; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); ctx.stroke(); }
+      for (const q of g.add) { const [x, y] = toS(q.x, q.y); ctx.fillStyle = C.accent; ctx.strokeStyle = C.paper; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, 4.6, 0, 7); ctx.fill(); ctx.stroke(); }
+    }
+  }
+  const ring = (q, r) => { const [x, y] = toS(q.x, q.y); ctx.strokeStyle = C.accent; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); };
+  if (RG.shape === 'circ' && RG.c) { ring(RG.c, 8); const [x, y] = toS(RG.c.x, RG.c.y); ctx.fillStyle = C.accent; ctx.beginPath(); ctx.arc(x, y, 2, 0, 7); ctx.fill(); }
+  if (RG.shape === 'poly' && RG.pts.length) {
+    if (RG.pts.length === 1 && mouse) { const [x1, y1] = toS(RG.pts[0].x, RG.pts[0].y), [x2, y2] = toS(mouse.x, mouse.y); ctx.strokeStyle = C.accent; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]); }
+    RG.pts.forEach((q, k) => ring(q, k ? 6 : 9));
+  }
+  if (!mouse || (drag && drag.moved) || RG.shape === 'fill' || !L) return;
+  const [mx, my] = toS(mouse.x, mouse.y);
+  if (RG.shape === 'circ' && !RG.c) {
+    ctx.strokeStyle = C.soft; ctx.lineWidth = 1.1;
+    for (const q of rgSpots(L, mx, my, 70)) { const [x, y] = toS(q.x, q.y); ctx.globalAlpha = Math.min(1, 1.5 * (1 - q.d / 70)); ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x + 3, y); ctx.moveTo(x, y - 3); ctx.lineTo(x, y + 3); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
+  const p = rgPick(mx, my, RG.shape === 'circ' && !RG.c); if (p) ring(p, 8);
+}
 
 /* ---------------- drawing ---------------- */
 function draw() {
@@ -2095,6 +2457,7 @@ function draw() {
     if (picked) { ctx.strokeStyle = C.accent; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.stroke(); }
   }
   if (VIEW) drawViewMarks();
+  if (rgOn()) rgDraw();
   // long-press progress ring
   if (hold) {
     const p = Math.min(1, (performance.now() - hold.t0) / HOLD_MS), [x, y] = toS(hold.pk.x, hold.pk.y);
@@ -2262,8 +2625,8 @@ function renderStatus() {
     const val = r => { const s = fmtLen(r), m = /^(\d+)\.\d+$/.exec(s); return m ? `<span class="v" style="min-width:${m[1].length + 6}ch">${s}</span>` : s; };
     const moves = st.flex > 0 ? k => k !== st.fv.sys.cls : () => false;   // lengths that change while the set moves: room for their decimals
     const chip = (c, k) => `<span data-c="${k}" title="hover to highlight, click to pin"><i style="background:${clsColor(k)}"></i>${moves(k) ? `<span class="v" style="min-width:${String(Math.floor(c.d)).length + 6}ch">${fmtLen(c.d)}</span>` : val(c.d)}<small>×${c.pairs.length}</small></span>`;
-    dist.innerHTML = st.dc.cls.length > 12 ? chip(st.dc.cls[0], 0) + `<span><small>and ${st.dc.cls.length - 1} longer lengths</small></span>` :
-      st.dc.cls.map(chip).join('');
+    dist.innerHTML = st.dc.cls.map(chip).join('');
+    dist.classList.toggle('is-many', st.dc.cls.length > 12);       // a big set: the list scrolls
   } else dist.innerHTML = '';
   $('#s-unit').hidden = !(st.dc && !st.coincide);
   applyLegendHL();
@@ -2277,6 +2640,7 @@ function renderStatus() {
     canKeep = true;
     f.push(st.flex === 0 ? 'Rigid' + (st.fv.how === 'second' ? ' (by the second-order test)' : '') + (st.prov === 1 ? ', with snapped points.' : ', and constructed exactly.') :
       st.flex > 0 ? `<em>Flexible</em>: part of a ${st.flex}-parameter family. Your construction pins these points, but the set itself can move with its equal distances staying equal.${st.fv.how === 'traced' ? ' (Found by following the motion numerically.)' : ''}<span class="dh-flexrow"><button class="am-btn" id="b-flex" title="Move the set through its family: every distance changes, but the equal ones stay equal">Show how it moves</button></span>` :
+      st.fv.how === 'big' ? 'Rigid or flexible: <em>not tested</em>, the set is too big.' :
       `Rigid or flexible: <em>undecided</em>. ${st.fv.k} direction${st.fv.k > 1 ? 's are' : ' is'} still open after the first- and second-order tests, but no motion was found.`);
     if (st.flex < 0 && st.catState === 'loading') f.push(`Looking it up in the (${st.n},${st.d}) catalog…`);
     if (st.flex === 0) {
@@ -2391,6 +2755,7 @@ function keep() {
   const st = status;
   if (!st || st.n < 3 || st.prov === 2 || st.coincide) return;
   if (st.dup) { flashCard(st.dup.id); toast('Already in your collection.'); return; }
+  if (!st.canon) st.canon = canon(st.P);
   const card = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     n: st.n, d: st.d, at: new Date().toISOString().slice(0, 10),
@@ -2427,9 +2792,9 @@ function thumb(c) {
   } else if (dc) {
     // bigger sets: the shortest distance in ink on top of faint coloured hairlines (those only up to 24 points)
     if (P.length <= 24) for (const p of dc.pairs.slice().reverse()) if (p.c !== 0) svg += ln(p, clsColor(p.c), 0.45, 0.3);
-    for (const p of dc.cls[0].pairs) svg += ln(p, C.ink, 1.3, 0.9);
+    for (const p of dc.cls[0].pairs) svg += ln(p, C.ink, P.length > 24 ? Math.min(1.3, 0.12 * s) : 1.3, 0.9);
   }
-  for (const [x, y] of P) svg += `<circle cx="${X(x).toFixed(1)}" cy="${Y(y).toFixed(1)}" r="2.4" fill="${C.ink}"/>`;
+  for (const [x, y] of P) svg += `<circle cx="${X(x).toFixed(1)}" cy="${Y(y).toFixed(1)}" r="${P.length > 24 ? Math.min(2.4, 0.36 * s).toFixed(1) : 2.4}" fill="${C.ink}"/>`;
   return svg + '</svg>';
 }
 function renderCollection() {
@@ -2664,18 +3029,18 @@ cv.addEventListener('pointermove', e => {
     }
   }
   if (motion) return;
-  const h = pickAt(sx, sy, tool === 'erase' || tool === 'par' || tool === 'perp');
+  const h = tool === 'region' ? null : pickAt(sx, sy, tool === 'erase' || tool === 'par' || tool === 'perp');
   const changed = JSON.stringify(h) !== JSON.stringify(hover);
   hover = h;
   let ek = null;
-  if (!h && tool !== 'eq' && tool !== 'par' && tool !== 'perp' && edgesOn() && status && status.dc && !status.coincide && (minEdges || status.n <= 24)) {
+  if (!h && tool !== 'region' && tool !== 'eq' && tool !== 'par' && tool !== 'perp' && edgesOn() && status && status.dc && !status.coincide && (minEdges || status.n <= 24)) {
     const pp = segPick(sx, sy, false, 5, minEdges ? 0 : null);
     if (pp) ek = pp.c;
   }
   if (ek !== hlHover && !legendHover) { hlHover = ek; applyLegendHL(); draw(); }
   const n = h && h.kind === 'pt' ? byId.get(h.id) : null;
   cv.classList.toggle('is-grab', !!(n && (n.t === 'free' || n.t === 'glide') && (tool === 'mark' || tool === 'free' || tool === 'eq')));
-  if (changed || picks.length || edgesOn() || tool === 'eq' || tool === 'par' || tool === 'perp') draw();
+  if (changed || picks.length || edgesOn() || tool === 'eq' || tool === 'par' || tool === 'perp' || tool === 'region') draw();
 });
 cv.addEventListener('pointerup', e => {
   if (!drag) return;
@@ -2723,14 +3088,15 @@ function toggleLat(k) {
   const o = k === 'tri' ? 'sq' : 'tri';
   S[k] = !S[k]; if (S[k]) S[o] = false;
   $('#b-tri').setAttribute('aria-pressed', S.tri); $('#b-sq').setAttribute('aria-pressed', S.sq);
-  recompute(); draw(); persist();
+  if (tool === 'region') rgClear();
+  recompute(); updateHint(); draw(); persist();
 }
 $('#b-tri').addEventListener('click', () => toggleLat('tri'));
 $('#b-sq').addEventListener('click', () => toggleLat('sq'));
 $('#b-cons').addEventListener('click', () => { if (showCons && tool !== 'mark') setTool('mark'); setCons(!showCons); });
 /* All distances / Shortest distances: at most one of the two */
 function setEdges(all, min) {
-  showEdges = all || min; minEdges = min && !all;
+  showEdges = all || min; minEdges = min && !all; RG.autoMin = false;
   if (all && status && status.n > 24) toast('Every segment is drawn for sets of up to 24 points. For this one, try Shortest distances (M).');
   $('#b-edges').setAttribute('aria-pressed', showEdges && !minEdges); $('#b-min').setAttribute('aria-pressed', minEdges);
   draw();
@@ -2741,16 +3107,20 @@ $('#b-min').addEventListener('click', () => setEdges(false, !minEdges));
 document.querySelectorAll('.dh-ib').forEach(b => {
   b.addEventListener('mouseenter', () => {
     const t = $('#tipbar'), r = b.getBoundingClientRect();
-    t.innerHTML = `<b>${b.dataset.tip}</b><kbd>${b.dataset.key}</kbd><br>${b.dataset.desc}`;
+    t.innerHTML = `<b>${b.dataset.tip}</b>${b.dataset.key ? `<kbd>${b.dataset.key}</kbd>` : ''}<br>${b.dataset.desc}`;
     t.hidden = false;
-    t.style.top = (r.bottom + 6) + 'px';
+    t.style.top = (r.bottom + 6 + t.offsetHeight > innerHeight ? r.top - 6 - t.offsetHeight : r.bottom + 6) + 'px';
     t.style.left = Math.max(6, Math.min(innerWidth - t.offsetWidth - 6, r.left + r.width / 2 - t.offsetWidth / 2)) + 'px';
   });
   b.addEventListener('mouseleave', () => { $('#tipbar').hidden = true; });
   b.addEventListener('click', () => { $('#tipbar').hidden = true; });
 });
+document.querySelectorAll('#region [data-shape]').forEach(b => b.addEventListener('click', () => { RG.shape = b.dataset.shape; rgClear(); updateHint(); draw(); }));
+document.querySelectorAll('#region [data-op]').forEach(b => b.addEventListener('click', () => { RG.op = b.dataset.op; updateHint(); draw(); }));
+$('#rg-less').addEventListener('click', () => rgStep(-1));
+$('#rg-more').addEventListener('click', () => rgStep(1));
 $('#b-keep').addEventListener('click', keep);
-$('#b-unmark').addEventListener('click', () => { pushUndo(); S.marked = []; commit(); });
+$('#b-unmark').addEventListener('click', () => { pushUndo(); const old = S.marked; S.marked = []; dropIdle(old); commit(); });
 $('#b-fit').addEventListener('click', fit);
 $('#b-zin').addEventListener('click', () => zoom(1.4));
 $('#b-zout').addEventListener('click', () => zoom(1 / 1.4));
@@ -2767,7 +3137,7 @@ $('#b-link').addEventListener('click', async () => {
   let ok = false; try { await navigator.clipboard.writeText(url); ok = true; } catch (e) {}
   $('#p-link').hidden = !ok;
 });
-const KEYS = { v: 'mark', f: 'free', l: 'line', i: 'par', t: 'perp', b: 'bis', c: 'circ', k: 'comp', p: 'poly', x: 'erase', '=': 'eq' };
+const KEYS = { v: 'mark', f: 'free', l: 'line', i: 'par', t: 'perp', b: 'bis', c: 'circ', k: 'comp', p: 'poly', x: 'erase', '=': 'eq', r: 'region' };
 addEventListener('keydown', e => {
   if (e.target.closest('input, textarea, select, a[href]')) return;
   const k = e.key.toLowerCase();
@@ -2778,6 +3148,12 @@ addEventListener('keydown', e => {
   if (KEYS[k]) { setTool(KEYS[k]); return; }
   if (k === 'n' && !anim && sols.length) {
     alts = sols; pickAlt(alts[(alts.findIndex(solHere) + 1) % alts.length], true); return;
+  }
+  if (rgOn()) {
+    if (k === 'escape' && (RG.c || RG.pts.length)) { rgClear(); updateHint(); draw(); return; }
+    if (k === 'backspace' && RG.pts.length) { e.preventDefault(); RG.pts.pop(); updateHint(); draw(); return; }
+    if (k === 'enter' && RG.pts.length) { rgClose(); return; }
+    if (k === '[' || k === ']') { rgStep(k === ']' ? 1 : -1); return; }
   }
   if (k === 'escape' && motion) { stopMotion(); return; }
   if (k === 'escape' && eqPt !== null) { eqPt = null; eqHint(); draw(); return; }
@@ -2959,7 +3335,7 @@ function curveText(id) {
 function stepText(st) {
   const b = id => '<b>' + esc(nm(id)) + '</b>';
   switch (st.kind) {
-    case 'lat': return (VIEW.lattice ? 'the set’s points on the ' : 'points on the ') + (S.tri ? 'triangular' : 'square') + ' lattice' + (st.ids.length ? ': ' + st.ids.map(b).join('') : '');
+    case 'lat': return (VIEW.lattice ? 'the set’s points on the ' : 'points on the ') + (S.tri ? 'triangular' : 'square') + ' lattice' + (st.ids.length > 26 ? ` (${st.ids.length} points)` : st.ids.length ? ': ' + st.ids.map(b).join('') : '');
     case 'poly': return 'regular ' + st.node.m + '-gon on ' + nm(st.node.a) + nm(st.node.b) + ', with its centre';
     case 'x': {
       const n = st.node;
@@ -3090,8 +3466,9 @@ function fitView() {
 function drawViewMarks() {
   if (!showCons || !VIEW.names) return;
   ctx.font = '500 11px ' + css.getPropertyValue('--mono'); ctx.textBaseline = 'bottom';
+  const used = S.marked.length > 26 ? new Set(S.nodes.flatMap(deps)) : null;      // a big set: letters only where the construction refers to them
   for (const p of pointList()) {
-    const name = VIEW.names.get(p.id); if (!name) continue;
+    const name = VIEW.names.get(p.id); if (!name || (used && ((p.n.t === 'lat' && !used.has(p.id)) || /^P\d/.test(name)))) continue;
     const [x, y] = toS(p.x, p.y), hot = HOT && HOT.has(p.id);
     ctx.fillStyle = hot ? C.deep : (name === name.toUpperCase() ? C.ink : C.faint);
     ctx.fillText(name, x + 7, y - 4);

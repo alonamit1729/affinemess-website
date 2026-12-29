@@ -76,6 +76,14 @@ families animated. Of the 30,677 equalizer sets, the Galois analysis says 2,928 
 compass (the search did not find a construction; the card says so), 34 need a regular polygon, and the rest need
 more: trisection, an S4 quartic, a cube root, a non-solvable equation, or simply more than straightedge and compass.
 
+## Lattice points in a region (tool R, 2026-12-29)
+
+One block in the template (`RG`, `rg...`): a circle about a point, a cell centre or an edge midpoint, whose radius moves from one
+lattice shell to the next; a polygon given by its corners; or a region enclosed by the drawn lines, circles and polygons (`rgCell`:
+w's side of every curve, and a flood fill on a grid when that leaves several pieces). The points are saved as ordinary `lat` nodes,
+not as a region. At most 500 points. For big sets: `rigidByGrowth` proves first-order rigidity without the big matrix (sets over 16
+points; above 60 there is no other test), and `canon` runs only when something needs it (over 24 points).
+
 ## Fingerprints and verdicts
 
 `catalog.json` holds a similarity fingerprint of every rigid set in the fixed-distances
