@@ -116,7 +116,14 @@ input[type=range] { accent-color:var(--accent); }
 .dh-tool svg .f { fill:currentColor; stroke:none; }
 .dh-tool.is-on { color:var(--paper-card); background:var(--ink); border-color:var(--ink); }
 .dh-sep { width:28px; border-top:1px solid var(--line-soft); margin:5px 0; }
-.dh-sides { width:40px; padding:3px 2px; font-size:12px; text-align:center; }
+/* the polygon tool and its number of sides: one control in two parts */
+.dh-poly { flex:0 1 auto; min-height:52px; display:flex; flex-direction:column; width:40px; border:1px solid var(--line); border-radius:3px; overflow:hidden; transition:border-color .2s; }
+.dh-poly .dh-tool { flex:0 1 36px; min-height:0; width:100%; border:0; border-radius:0; }
+.dh-poly .dh-sides { flex:0 0 auto; width:100%; padding:2px 2px 3px; border:0; border-top:1px solid var(--line-soft); border-radius:0; font-size:12px; text-align:center; }
+.dh-poly:hover, .dh-poly:focus-within { border-color:var(--accent); }
+.dh-poly:has(.is-on) { border-color:var(--ink); }
+.dh-poly .dh-sides:not(:hover):not(:focus)::-webkit-inner-spin-button { display:none; }   /* keeps the number centred */
+.dh-poly .dh-sides:focus { background:var(--paper-hover); }
 .dh-tip {
   position:absolute; z-index:30; left:64px; pointer-events:none; width:250px;
   background:var(--ink); color:var(--paper-card); border-radius:3px; padding:8px 11px;
@@ -408,12 +415,10 @@ html.ct-view .dh-hint { display:none; }
       <button class="am-btn" id="b-redo" title="Redo (Ctrl+Shift+Z)">Redo</button>
     </span>
     <button class="am-btn ct-edit-only" id="b-new" title="Start over from two points">New</button>
-    <span class="am-label ct-edit-only">Lattice</span>
     <span class="am-seg ct-edit-only">
       <button class="am-btn dh-ib" id="b-tri" aria-pressed="false" aria-label="Triangular lattice (G)" data-tip="Triangular lattice" data-key="G" data-desc="Reveal the triangular lattice built on the two starting points."><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="8.5" cy="6" r="1.9"/><circle class="f" cx="15.5" cy="6" r="1.9"/><circle class="f" cx="5" cy="12" r="1.9"/><circle class="f" cx="12" cy="12" r="1.9"/><circle class="f" cx="19" cy="12" r="1.9"/><circle class="f" cx="8.5" cy="18" r="1.9"/><circle class="f" cx="15.5" cy="18" r="1.9"/></svg></button>
       <button class="am-btn dh-ib" id="b-sq" aria-pressed="false" aria-label="Square lattice (Q)" data-tip="Square lattice" data-key="Q" data-desc="Reveal the square lattice built on the two starting points."><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="5" cy="5" r="1.8"/><circle class="f" cx="12" cy="5" r="1.8"/><circle class="f" cx="19" cy="5" r="1.8"/><circle class="f" cx="5" cy="12" r="1.8"/><circle class="f" cx="12" cy="12" r="1.8"/><circle class="f" cx="19" cy="12" r="1.8"/><circle class="f" cx="5" cy="19" r="1.8"/><circle class="f" cx="12" cy="19" r="1.8"/><circle class="f" cx="19" cy="19" r="1.8"/></svg></button>
     </span>
-    <span class="am-label">Show</span>
     <span class="am-seg">
       <button class="am-btn dh-ib" id="b-cons" aria-pressed="true" aria-label="Construction (H)" data-tip="Construction" data-key="H" data-desc="Show or hide the lines, circles, polygons and unmarked points."><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="13" r="7"/><path d="M3 20.5L21.5 3"/><circle class="f" cx="10" cy="13" r="1.6"/></svg></button>
     </span>
@@ -437,8 +442,10 @@ html.ct-view .dh-hint { display:none; }
       <button class="am-btn dh-tool" data-tool="bis" aria-label="Perpendicular bisector (B)" data-tip="Perpendicular bisector" data-key="B" data-desc="Of two points."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15.5h16"/><path d="M12 3.5v17" stroke-dasharray="2.4 2"/><circle class="f" cx="4.5" cy="15.5" r="2"/><circle class="f" cx="19.5" cy="15.5" r="2"/></svg></button>
       <button class="am-btn dh-tool" data-tool="circ" aria-label="Circle (C)" data-tip="Circle" data-key="C" data-desc="Pick the centre, then a point on the circle."><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle class="f" cx="12" cy="12" r="1.8"/><circle class="f" cx="19.9" cy="12" r="2"/></svg></button>
       <button class="am-btn dh-tool" data-tool="comp" aria-label="Compass (K)" data-tip="Compass" data-key="K" data-desc="Pick two points for the radius, then the centre."><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="1.6"/><path d="M11.2 6L6 19.5M12.8 6L18 19.5"/><path d="M4 16.5a9.5 9.5 0 0 0 16 0" stroke-dasharray="2.2 2"/></svg></button>
+      <div class="dh-poly" role="group" aria-label="Regular polygon">
       <button class="am-btn dh-tool" data-tool="poly" aria-label="Regular polygon (P)" data-tip="Regular polygon" data-key="P" data-desc="Pick the two ends of a side; the polygon goes on the left, with its centre. Number of sides below (keys 3–9)."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l8.4 6.1-3.2 9.9H6.8L3.6 9.3z"/></svg></button>
       <input class="am-input dh-sides" id="i-m" type="number" min="3" max="36" value="5" aria-label="Number of sides" title="Number of sides of the regular polygon">
+      </div>
       <button class="am-btn dh-tool" data-tool="region" aria-label="Lattice points in a region (R)" data-tip="Lattice points in a region" data-key="R" data-desc="Mark all the lattice points inside a circle, a polygon, or a region that your lines and circles enclose."><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-dasharray="3 2.2"/><circle class="f" cx="9.5" cy="8" r="1.5"/><circle class="f" cx="14.5" cy="8" r="1.5"/><circle class="f" cx="7" cy="12.3" r="1.5"/><circle class="f" cx="12" cy="12.3" r="1.5"/><circle class="f" cx="17" cy="12.3" r="1.5"/><circle class="f" cx="9.5" cy="16.6" r="1.5"/><circle class="f" cx="14.5" cy="16.6" r="1.5"/></svg></button>
       <span class="dh-sep"></span>
       <button class="am-btn dh-tool" data-tool="erase" aria-label="Erase (X)" data-tip="Erase" data-key="X" data-desc="Click a point, line, circle or polygon. A point of your set that others are built from is only unmarked at first; click it again to erase it with everything built on it."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 20.5L3.5 15 13.5 5l7 7-8.5 8.5z"/><path d="M8.5 10L14.5 16M9 20.5h11"/></svg></button>
@@ -529,16 +536,16 @@ html.ct-view .dh-hint { display:none; }
         <li>You start with two points, a unit apart. Build with the tools on the left; every intersection of two lines or circles becomes a small hollow dot you can use. With the distances shown, each distance counts too: move the pointer near a place where it crosses a line, a circle or another distance, and the point is offered.</li>
         <li><b>Mark</b> the points that belong to your set: hold the mouse on a point for a moment, with any tool, or Shift-click it (free points are marked when you drop them). With <b>Select</b> (Esc) a plain click marks too. Do the same again to unmark. The panel on the right counts them, <em>n</em>, and the distinct distances between them, <em>d</em>, and colours each segment by its length. Lengths are in units of the starting segment. Hover a length in the panel to bring out its segments, or hover a segment to find its length; click a length to keep it highlighted.</li>
         <li>When you like what you see, press <b>Keep</b>. Similar sets (same shape at any size, rotation or reflection) count once, so the collection only grows when you find something genuinely new. The small link button in a card's corner copies a link that opens Distance Hunt with that set on the canvas, to share or to come back to.</li>
-        <li>The two <b>Lattice</b> buttons, triangular (G) and square (Q), reveal the lattice built on the two starting points (one at a time). Lattice points work like any other point, and since similar sets count as the same, every lattice piece can be found on these two.</li>
+        <li>The two lattice buttons in the top bar, <b>Triangular lattice</b> (G) and <b>Square lattice</b> (Q), reveal the lattice built on the two starting points (one at a time). Lattice points work like any other point, and since similar sets count as the same, every lattice piece can be found on these two.</li>
       </ul>
       <h3>The tools</h3>
       <ul>
         <li><b>Line</b> through two points; <b>Parallel</b> and <b>Perpendicular</b>: pick a line (or a segment between two marked points) and a point; <b>Bisector</b>, the perpendicular bisector of two points. Hover a tool to see what it does.</li>
         <li><b>Circle</b>: a centre, then a point on the circle. <b>Compass</b>: two points for the radius, then the centre.</li>
-        <li><b>Polygon</b>: a regular polygon with the chosen number of sides on a segment, together with its centre. It sits to the left of the segment as you pick it; pick the ends the other way round for the other side.</li>
+        <li><b>Polygon</b>: a regular polygon on a segment, together with its centre. The number under the tool is the number of sides. It sits to the left of the segment as you pick it; pick the ends the other way round for the other side.</li>
         <li><b>Free point</b>: click on a line or circle for a <em>slider</em>, a point that moves only along it, drawn as a diamond; click anywhere else for a point that moves freely in the plane, drawn as a ring. They are not exact until equalities pin them down (then they fill in); see below.</li>
         <li><b>Equal</b>: pick a distance of your set, then another: click the segment itself or, when shorter ones cover it, its two endpoints. The tool moves the free points and sliders so that the two have the same length, and marks equal segments with matching ticks.</li>
-        <li>The <b>Show</b> buttons: <b>Construction</b> (H) hides the lines, circles, polygons and unmarked points, leaving the set and its coloured distances; picking a drawing tool brings them back. <b>All distances</b> (E) colours every segment between marked points (for sets of up to 24 points); <b>Shortest distances</b> (M) draws only the segments of the shortest length, which makes the structure of a big set, a piece of lattice say, easy to see. The corner readout shows coordinates, in units of the starting segment, of the pointer or of the point under it.</li>
+        <li>What is drawn is up to you, with the icons in the top bar: <b>Construction</b> (H) hides the lines, circles, polygons and unmarked points, leaving the set and its coloured distances; picking a drawing tool brings them back. <b>All distances</b> (E) colours every segment between marked points (for sets of up to 24 points); <b>Shortest distances</b> (M) draws only the segments of the shortest length, which makes the structure of a big set, a piece of lattice say, easy to see. The corner readout shows coordinates, in units of the starting segment, of the pointer or of the point under it.</li>
         <li><b>Lattice points in a region</b> (R) marks many lattice points at once: those inside or on the edge of a <em>circle</em> (pick the centre, which can also be the middle of a lattice cell or edge, then the size), of a <em>polygon</em> (click its corners; four make a square), or of a region that your lines, circles and polygons enclose (<em>fill</em>: click inside it). They become your set, are added to it, or are taken out of it, as you choose; the bar at the bottom shows <em>n</em> and <em>d</em> before you click. After a circle, [ and ] shrink and grow it by one ring of points. Up to 500 points.</li>
         <li><b>Erase</b> removes a line, circle, polygon or point together with everything built on it, which lights up before you click. A marked point that others are built from is only unmarked by the first click: it leaves your set and stays as a helper point. Click it again to erase it and all that depends on it.</li>
       </ul>
