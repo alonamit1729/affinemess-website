@@ -268,7 +268,8 @@ html.ct-view .ct-player.ct-view-only { display:flex !important; }
 html.ct-view .ct-cardnav.ct-view-only { display:inline-flex !important; }
 html.ct-view .ct-view-only[hidden] { display:none !important; }
 html.ct-user .ct-cardnav.ct-view-only { display:none !important; }
-html.ct-noan .dh-side, html.ct-noan #b-edges, html.ct-noan #b-min, html.ct-noan .dh-menu { display:none !important; }
+html.ct-noan .dh-side { display:none !important; }
+html.ct-noan .ct-an-only { visibility:hidden; }   /* keeps its place, so the bar never re-wraps when Distances is toggled */
 html.ct-noan .dh-main .am-about { top:0; }
 html.ct-view .ct-edit-only, html.ct-view .dh-tools { display:none !important; }
 .ct-cardnav { align-items:center; gap:8px; }
@@ -401,25 +402,13 @@ html.ct-view .dh-hint { display:none; }
     <span class="am-label">Show</span>
     <span class="am-seg">
       <button class="am-btn dh-ib" id="b-cons" aria-pressed="true" aria-label="Construction (H)" data-tip="Construction" data-key="H" data-desc="Show or hide the lines, circles, polygons and unmarked points."><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="13" r="7"/><path d="M3 20.5L21.5 3"/><circle class="f" cx="10" cy="13" r="1.6"/></svg></button>
+    </span>
+    <button class="am-btn" id="b-an" aria-pressed="false" title="Distances: colour and count the distinct distances of the marked points (D)">Distances</button>
+    <span class="am-seg ct-an-only">
       <button class="am-btn dh-ib" id="b-edges" aria-pressed="true" aria-label="All distances (E)" data-tip="All distances" data-key="E" data-desc="Every segment between marked points, coloured by its length (sets of up to 24 points)."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5H19V19H5ZM5 5L19 19M19 5L5 19" stroke-width="1.3"/><circle class="f" cx="5" cy="5" r="2.1"/><circle class="f" cx="19" cy="5" r="2.1"/><circle class="f" cx="19" cy="19" r="2.1"/><circle class="f" cx="5" cy="19" r="2.1"/></svg></button>
       <button class="am-btn dh-ib" id="b-min" aria-pressed="false" aria-label="Shortest distances (M)" data-tip="Shortest distances" data-key="M" data-desc="Only the segments of the shortest distance in the set: the clearest view of a big set."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5H19V19H5Z" stroke-width="1.3"/><circle class="f" cx="5" cy="5" r="2.1"/><circle class="f" cx="19" cy="5" r="2.1"/><circle class="f" cx="19" cy="19" r="2.1"/><circle class="f" cx="5" cy="19" r="2.1"/></svg></button>
     </span>
-    <button class="am-btn" id="b-an" aria-pressed="false" title="Distances: colour and count the distinct distances of the marked points (D)">Distances</button>
     <span class="am-spacer"></span>
-    <span class="dh-menu ct-edit-only">
-      <button class="am-btn" id="b-save" aria-expanded="false">Save &amp; share</button>
-      <div class="dh-pop" id="pop-save">
-        <p>Your collection is kept in this browser. Browsers may clear it (Safari does after about a week away), so back it up now and then.</p>
-        <div class="row">
-          <button class="am-btn" id="b-export">Download file</button>
-          <button class="am-btn" id="b-import">Load file</button>
-          <input type="file" id="f-import" accept=".json,application/json" hidden>
-        </div>
-        <div class="row"><button class="am-btn" id="b-link">Make a collection link</button></div>
-        <textarea class="am-input" id="t-link" readonly hidden></textarea>
-        <p id="p-link" hidden>Copied. Opening the link in any browser adds these cards to the collection there.</p>
-      </div>
-    </span>
     <button class="am-btn" data-am-about aria-expanded="false" aria-controls="am-about">About</button>
   </header>
   <div class="am-stage dh-main">
@@ -473,6 +462,20 @@ html.ct-view .dh-hint { display:none; }
         <div class="dh-actions ct-edit-only">
           <button class="am-btn is-primary" id="b-keep" title="Add to the collection (Enter)">Keep</button>
           <button class="am-btn" id="b-unmark" title="Unmark every point">Clear marks</button>
+          <span class="dh-menu">
+            <button class="am-btn" id="b-save" aria-expanded="false">Save &amp; share</button>
+            <div class="dh-pop" id="pop-save">
+              <p>Your collection is kept in this browser. Browsers may clear it (Safari does after about a week away), so back it up now and then.</p>
+              <div class="row">
+                <button class="am-btn" id="b-export">Download file</button>
+                <button class="am-btn" id="b-import">Load file</button>
+                <input type="file" id="f-import" accept=".json,application/json" hidden>
+              </div>
+              <div class="row"><button class="am-btn" id="b-link">Make a collection link</button></div>
+              <textarea class="am-input" id="t-link" readonly hidden></textarea>
+              <p id="p-link" hidden>Copied. Opening the link in any browser adds these cards to the collection there.</p>
+            </div>
+          </span>
         </div>
       </section>
       <section class="dh-coll ct-edit-only" id="coll"></section>
@@ -2373,11 +2376,20 @@ function parseViewHash(h) { const m = /^#n(\d+)d(\d+)c(\d+)$/.exec(h || ''); ret
 
 /* ---- the distance analysis is optional; modes: Play (VIEW) and Edit ---- */
 function setAnalysis(on, remember) {
+  const r0 = cv.getBoundingClientRect();
   ANALYSIS = !!on;
   document.documentElement.classList.toggle('ct-noan', !ANALYSIS);
   $('#b-an').setAttribute('aria-pressed', ANALYSIS);
   if (remember) { try { localStorage.setItem('ct-analysis', ANALYSIS ? '1' : '0'); } catch (e) {} }
-  if (typeof resize === 'function' && status) { resize(); draw(); }
+  if (!status) return;
+  /* the side panel takes its width from the canvas: move the view's centre along with the canvas's, so that the drawing
+     stays where it was on the screen */
+  const r1 = cv.getBoundingClientRect();
+  if (r0.width && r1.width) {
+    view.cx += (r1.left + r1.width / 2 - r0.left - r0.width / 2) / view.s;
+    view.cy -= (r1.top + r1.height / 2 - r0.top - r0.height / 2) / view.s;
+  }
+  resize();
 }
 $('#b-an').addEventListener('click', () => setAnalysis(!ANALYSIS, true));
 function syncMode() {
