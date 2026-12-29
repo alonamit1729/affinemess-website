@@ -36,6 +36,11 @@ compass and another regular polygon, 4 sliders / free points pinned by equalitie
     node fold_verdicts.js                               # or, without the search results in /tmp/out: new verdicts into ../recipes/ only
     python3 apply_verdicts.py                           # verdicts for edit mode: catalog.json, catalogs/<cell>.verdicts.json
     python3 hp_verify.py ../recipes                     # replay every construction without equalities at 50 digits
+    node check_flex.js                                  # the page's rigid / flexible verdict (flexVerdict) on every card (6 s)
+
+`check_flex.js` on 2026-12-29: all 2,375 families come out flexible with the catalog's dimension (743 with independent
+equations, 1,632 by following a motion), and 75,025 of the 75,026 rigid sets rigid (75 of them by the second-order test);
+(7,7) no. 2314 stays undecided, and the page calls it rigid because the catalog does.
 
 The search compares in doubles; `construct.js` rejects a construction whose equal distances differ by more than 1e-12
 (relative) or whose different ones differ by less than 1e-7, and `hp_verify.py` replays every construction without

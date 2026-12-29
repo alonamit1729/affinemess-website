@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path');
 const TPL = path.join(__dirname, '..', 'construction-tool.template.html');
 
-const FUNCS = ['deps', 'latVec', 'polyGeom', 'curveVal', 'meet', 'evaluate', 'distClasses', 'rank', 'canon', 'cmpList', 'flexDim', 'decodeRecipe'];
+const FUNCS = ['deps', 'latVec', 'polyGeom', 'curveVal', 'meet', 'evaluate', 'distClasses', 'rank', 'canon', 'cmpList', 'flexDim', 'gauss', 'unitVec', 'kernelOf', 'flexSystem', 'ontoFamily', 'flexStep', 'flexAlong', 'flexCone', 'flexVerdict', 'decodeRecipe'];
 const CONSTS = ['EPS', 'DTOL', 'PT', 'CURVE', 'isPt', 'CT', 'cmpc', 'sameCanon'];
 
 function cutFunction(src, name) {

@@ -195,6 +195,8 @@ input[type=range] { accent-color:var(--accent); }
 .dh-dist span.v { display:inline-block; padding:0; margin:0; }
 .dh-facts { font-size:14px; color:var(--ink-soft); line-height:1.4; margin:4px 0 10px; }
 .dh-facts em { color:var(--accent-deep); }
+.dh-flexrow { display:block; margin-top:8px; }
+.dh-flexrow .am-btn { padding:6px 9px; min-width:172px; text-align:center; }
 .dh-actions { display:flex; flex-wrap:wrap; gap:6px; }
 .dh-actions .am-btn { padding:6px 9px; }
 .dh-actions .am-btn.is-primary { color:var(--paper-card); background:var(--accent); border-color:var(--accent); }
@@ -515,6 +517,8 @@ html.ct-view .dh-hint { display:none; }
       <p>Some sets cannot be constructed at all. For 75 of the 468 rigid five-point four-distance sets, the distances solve equations whose Galois groups (S₅, S₆, S₇) are not solvable, so no straightedge, compass, angle divider or regular polygon will ever reach them.</p>
       <p>For those, say what you want and let the tool solve it. Put a <b>slider</b> on a line or circle, build the rest of the set from it (circles and intersections follow the slider as it moves), then use <b>Equal</b> to ask for two segments to have the same length. A slider has one unknown and an equality is one equation, so the slider is pinned: the game finds every position along its line or circle where the two lengths agree, moves there, and shows them all as blue rings, each with the number of distances there. Positions where points of your set would land on top of each other are left out. Click a ring to choose it, or press N to step through them. The rings go away once you choose or carry on building; to switch later, press N or turn on <b>Distances</b> and click <em>solutions</em> under the equalities in the panel. A free point has two unknowns and needs two equalities; several sliders and free points can be solved together. Until everything is pinned, dragging keeps the equalities you asked for. The panel counts equations and unknowns, and lists the equalities (hover one to see its segments, × to remove it).</p>
       <p>One slider and one equality are enough for all but three of the catalog's sets that ordinary construction cannot reach; the remaining three ((5,4) nos. 461, 463 and 466) need three sliders solved together. Pinned points are exact to machine precision rather than by construction, and their cards say <em>snapped</em>.</p>
+      <p><b>Pinned</b> and <b>flexible</b> are different things. Pinned is about your construction: its equalities leave the sliders and free points no freedom. Flexible is about the set itself: all its points can move together, with every pair of equal distances staying equal, and the result is not just the same shape turned or resized. A pinned construction can well give a flexible set. The panel then says how many parameters the family has, and <b>Show how it moves</b> plays the motion on the canvas; press it again, or click the canvas, to go back.</p>
+      <p>The verdict comes from the equations that keep the equal distances equal. If they are independent, the directions they leave open are real motions, by the implicit function theorem; if they leave none, the set is rigid. When they are dependent, a second-order test can still show that the set is rigid, and otherwise the tool looks for a motion by following one numerically, and says so. If all of this fails, it says <em>undecided</em>. The ranks are computed in floating point.</p>
       <h3>The catalog</h3>
       <p>Every set is compared with the 75,026 rigid sets catalogued in the explorer (the cells with more than a thousand sets are fetched when a rigid set first appears there; (6,6) alone holds 44,242 sets, about 8 MB). A matching card shows the catalog's number and name (the numbers are the explorer's card numbers in that cell), and each (<em>n</em>, <em>d</em>) heading shows how many of that cell's rigid sets you have found; "+" marks cells whose list is not known to be complete.</p>
       <p>The panel also says what it takes to build a catalog set. Of the 75,026 rigid sets in the catalog, 41,329 need only straightedge and compass, and 4,844 need a regular polygon that these cannot draw, such as the 7-, 9-, 11-, 13-, 14-, 18- or 36-gon (the Polygon tool supplies it). Another 6,016 need angle trisection, and 3,597 lead to quartics with Galois group S₄ that straightedge and compass cannot solve. For 11,013 none of these tools is enough: their distances solve equations with Galois group S₅, S₆ or S₇, or need the real root of a cubic with one real root. The other 8,227 are beyond straightedge and compass, but which further tool would do is not decided. The verdicts come from the minimal polynomials of the squared distance ratios, computed to 1,300 digits, and their Galois groups. A catalog number opens that card, with its construction, in a new tab. Sets that can still flex are kept too, marked <em>flexible</em>; they belong to families rather than to the list of rigid sets.</p>
@@ -839,6 +843,7 @@ function decodeRecipe(r) {
 }
 function reindex() { byId = new Map(S.nodes.map(n => [n.id, n])); }
 function recompute() {
+  endMotion();
   reindex();
   V = evaluate(S.nodes, VOV || undefined);
   // candidate intersections
@@ -992,6 +997,131 @@ function rank(rows, m) {
   }
   return rk;
 }
+/* ---- rigid or flexible? The set {x : equal distances stay equal}, near P, modulo similarity ----
+   Two points are held still (gauge), which removes the similarities: the equations are differences of squared distances,
+   so they scale. J: their Jacobian; k = dim ker J.
+     k = 0                      rigid (P is an isolated solution)
+     rows of J independent      flexible: by the implicit function theorem the solutions form a k-parameter family
+     otherwise the first-order test cannot tell:
+       second-order test        a motion starts (after reparametrizing) as t v + ..., v in ker J, and needs w.F''(v,v) = 0 for
+                                every w in coker J; if no v passes, P is isolated: rigid
+       else follow a motion     Newton back onto the equations after a real step along some v: flexible, found numerically
+       else                     undecided
+   Returns { k, how: 'first' | 'indep' | 'second' | 'traced' | 'open', dirs } (dirs: starting directions of motions). */
+function flexSystem(P, dc) {
+  const n = P.length, sc = dc.cls[dc.cls.length - 1].d;
+  // hold a pair of the most frequent distance still, at its busiest point: that length then stays constant, and so does the scale
+  let big = 0; dc.cls.forEach((c, i) => { if (c.pairs.length > dc.cls[big].pairs.length) big = i; });
+  const deg = new Array(n).fill(0); for (const p of dc.cls[big].pairs) { deg[p.i]++; deg[p.j]++; }
+  let g = dc.cls[big].pairs[0]; for (const p of dc.cls[big].pairs) if (Math.max(deg[p.i], deg[p.j]) > Math.max(deg[g.i], deg[g.j])) g = p;
+  const cols = []; for (let i = 0; i < n; i++) if (i !== g.i && i !== g.j) cols.push(2 * i, 2 * i + 1);
+  const eqs = []; for (const c of dc.cls) for (let k = 1; k < c.pairs.length; k++) eqs.push([c.pairs[k], c.pairs[0]]);
+  const x0 = []; for (const p of P) x0.push(p.x / sc, p.y / sc);
+  const F = x => eqs.map(([p, q]) => (x[2 * p.i] - x[2 * p.j]) ** 2 + (x[2 * p.i + 1] - x[2 * p.j + 1]) ** 2 - (x[2 * q.i] - x[2 * q.j]) ** 2 - (x[2 * q.i + 1] - x[2 * q.j + 1]) ** 2);
+  const at = new Int32Array(2 * n).fill(-1); cols.forEach((c, k) => { at[c] = k; });
+  const J = x => eqs.map(pr => {
+    const r = new Array(cols.length).fill(0);
+    pr.forEach((p, s) => { for (const o of [0, 1]) { const a = 2 * p.i + o, b = 2 * p.j + o, d = (s ? -2 : 2) * (x[a] - x[b]); if (at[a] >= 0) r[at[a]] += d; if (at[b] >= 0) r[at[b]] -= d; } });
+    return r;
+  });
+  return { n, sc, cls: big, cols, eqs, x0, F, J };
+}
+/* kernel of a matrix with m columns, by elimination with full pivoting: { rank, piv (smallest pivot, relative), basis } */
+function kernelOf(rows, m) {
+  const A = rows.map(r => r.slice()), pr = [], perm = Array.from({ length: m }, (_, i) => i); let rk = 0, piv = 1, top = 0;
+  for (; rk < Math.min(A.length, m); rk++) {
+    let b = 0, bi = rk, bj = rk;
+    for (let i = rk; i < A.length; i++) for (let j = rk; j < m; j++) { const v = Math.abs(A[i][perm[j]]); if (v > b) { b = v; bi = i; bj = j; } }
+    if (!rk) top = b;
+    if (b <= 1e-8 * (top || 1)) break;
+    piv = b / top; [A[rk], A[bi]] = [A[bi], A[rk]]; [perm[rk], perm[bj]] = [perm[bj], perm[rk]];
+    const R = A[rk], c = perm[rk], d = R[c]; for (let j = 0; j < m; j++) R[j] /= d;
+    for (let i = 0; i < A.length; i++) { const f = A[i][c]; if (i !== rk && f) for (let j = 0; j < m; j++) A[i][j] -= f * R[j]; }
+  }
+  const basis = [];
+  for (let j = rk; j < m; j++) {
+    const v = new Array(m).fill(0); v[perm[j]] = 1; for (let i = 0; i < rk; i++) v[perm[i]] = -A[i][perm[j]];
+    basis.push(unitVec(v));
+  }
+  return { rank: rk, piv, basis };
+}
+function unitVec(v) { const h = Math.hypot(...v) || 1; return v.map(a => a / h); }
+/* Newton back onto the equations from x, moving as little as possible; null if it does not get there */
+function ontoFamily(sys, x) {
+  const m = sys.cols.length; x = x.slice();
+  for (let it = 0; it < 12; it++) {
+    const f = sys.F(x), e = Math.max(0, ...f.map(Math.abs)); if (e < 2e-14) return x;
+    if (!(e < 1)) return null;
+    if (it === 11) return e < 1e-12 ? x : null;
+    const J = sys.J(x), A = [], b = new Array(m).fill(0); let tr = 0;
+    for (let i = 0; i < m; i++) A.push(new Array(m).fill(0));
+    J.forEach((r, q) => { for (let i = 0; i < m; i++) if (r[i]) { b[i] -= r[i] * f[q]; for (let j = 0; j < m; j++) A[i][j] += r[i] * r[j]; } });
+    for (let i = 0; i < m; i++) tr += A[i][i];
+    for (let i = 0; i < m; i++) A[i][i] += 1e-11 * tr;
+    const d = gauss(A, b); if (!d) return null;
+    sys.cols.forEach((c, k) => { x[c] += d[k]; });
+  }
+  return null;
+}
+/* one step of length h along v from x, back on the family; null if there is no solution there */
+function flexStep(sys, x, v, h) {
+  const y = x.slice(); sys.cols.forEach((c, k) => { y[c] += h * v[k]; });
+  const z = ontoFamily(sys, y); if (!z) return null;
+  let go = 0; sys.cols.forEach((c, k) => { go += (z[c] - x[c]) * v[k]; });
+  return go > 0.5 * h ? z : null;
+}
+/* the direction to go on in at x, having come along v: v's part in the kernel there */
+function flexAlong(sys, x, v) {
+  const B = [];
+  for (const b of kernelOf(sys.J(x), v.length).basis) {      // orthonormalize
+    let w = b.slice(); for (let t = 0; t < 2; t++) for (const u of B) { const d = w.reduce((s, a, i) => s + a * u[i], 0); w = w.map((a, i) => a - d * u[i]); }
+    B.push(unitVec(w));
+  }
+  const w = new Array(v.length).fill(0); for (const u of B) { const d = v.reduce((s, a, i) => s + a * u[i], 0); u.forEach((a, i) => { w[i] += d * a; }); }
+  return Math.hypot(...w) > 0.3 ? unitVec(w) : null;
+}
+/* directions in the kernel that pass the second-order test, by Gauss-Newton from random ones (k > 1) */
+function flexCone(K, W, sys) {
+  const k = K.length, out = []; let r = 1;
+  const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647 - 0.5; };
+  const full = K.map(b => { const y = new Array(2 * sys.n).fill(0); sys.cols.forEach((c, i) => { y[c] = b[i]; }); return y; });
+  const q = K.map((_, i) => sys.F(full[i])), B = W.map(() => K.map(() => new Array(k)));   // B[w][i][j]: the forms on the kernel
+  for (let i = 0; i < k; i++) for (let j = 0; j <= i; j++) { const f = i === j ? q[i] : sys.F(full[i].map((a, c) => a + full[j][c])).map((a, e) => (a - q[i][e] - q[j][e]) / 2); W.forEach((w, z) => { B[z][i][j] = B[z][j][i] = w.reduce((s, a, e) => s + a * f[e], 0); }); }
+  for (let t = 0; t < 16; t++) {
+    let a = unitVec(K.map(rnd)), ok = false;
+    for (let it = 0; it < 40; it++) {
+      const Ba = B.map(M => M.map(row => row.reduce((s, b, i) => s + b * a[i], 0))), f = Ba.map(y => y.reduce((s, b, i) => s + b * a[i], 0));
+      if (Math.hypot(...f) < 1e-10) { ok = true; break; }
+      const A = K.map((_, i) => K.map((_, j) => 4 * Ba.reduce((s, y) => s + y[i] * y[j], 0) + (i === j ? 1e-9 : 0))), d = gauss(A, K.map((_, i) => -2 * Ba.reduce((s, y, e) => s + y[i] * f[e], 0)));
+      if (!d) break; const h = Math.hypot(...d); a = unitVec(a.map((b, i) => b + d[i] * Math.min(1, 0.5 / (h || 1))));
+    }
+    if (ok) out.push(unitVec(K[0].map((_, j) => K.reduce((s, b, i) => s + a[i] * b[j], 0))));
+  }
+  return out;
+}
+function flexVerdict(P, dc) {
+  const sys = flexSystem(P, dc), m = sys.cols.length, J = sys.J(sys.x0), K = kernelOf(J, m), k = m - K.rank;
+  if (!k) return { k: 0, how: 'first' };
+  if (K.rank === J.length && K.piv > 1e-6) return { k, how: 'indep', dirs: K.basis, sys };
+  // second order: q_e(v) = F_e''(v, v) / 2, against every dependency w among the rows
+  const W = kernelOf(m ? J[0].map((_, j) => J.map(r => r[j])) : [], J.length).basis;
+  const Q = v => { const y = new Array(2 * sys.n).fill(0); sys.cols.forEach((c, i) => { y[c] = v[i]; }); const q = sys.F(y); return Math.hypot(...W.map(w => w.reduce((s, a, i) => s + a * q[i], 0))); };
+  if (k === 1 && Q(K.basis[0]) > 1e-5) return { k: 0, how: 'second' };
+  if (k === 2) {
+    let lo = Infinity, hi = 0;
+    for (let i = 0; i < 720; i++) { const t = Math.PI * i / 720, q = Q(unitVec(K.basis[0].map((a, j) => a * Math.cos(t) + K.basis[1][j] * Math.sin(t)))); lo = Math.min(lo, q); hi = Math.max(hi, q); }
+    if (lo > 1e-4 && lo > 0.05 * hi) return { k: 0, how: 'second' };
+  }
+  // follow a motion, a visible step away
+  const tries = k > 1 ? K.basis.concat(flexCone(K.basis, W, sys)) : K.basis;
+  const dirs = []; let dim = 0;
+  for (let i = 0; i < tries.length && !(i >= k && dirs.length); i++) for (const s of [1, -1]) {
+    const v = tries[i].map(a => a * s); let x = sys.x0, w = v;
+    for (let j = 0; j < 8 && x; j++) { if (j) w = flexAlong(sys, x, w); x = w && flexStep(sys, x, w, 0.005); }
+    if (x) { dirs.push(v); dim = Math.max(dim, m - kernelOf(sys.J(x), m).rank); break; }
+  }
+  return dirs.length ? { k: dim || 1, how: 'traced', dirs, sys } : { k, how: 'open' };
+}
 /* canonical form under similarity incl. reflection (same algorithm as tools/construction-tool/canon.py) */
 const CT = 1e-7;
 const cmpc = (a, b) => Math.abs(a[0] - b[0]) > CT ? (a[0] < b[0] ? -1 : 1) : Math.abs(a[1] - b[1]) > CT ? (a[1] < b[1] ? -1 : 1) : 0;
@@ -1083,7 +1213,7 @@ function catalogMatch(n, d, cf) {
 /* cards remember their catalog entry by key; re-match them after loading a cell or a newer catalog */
 function rematchCards() {
   for (const c of cards) {
-    if (c.flex) { c.ck = null; continue; }
+    if (c.flex > 0) { c.ck = null; continue; }
     const cell = c.n + ',' + c.d;
     if (ensureCell(cell) !== 'ok') continue;
     const m = catalogMatch(c.n, c.d, c.canon); c.ck = m ? m.key : null;
@@ -1096,6 +1226,12 @@ function markedPoints() {
   for (const id of S.marked) { if (VIS && !VIS.has(id)) continue; const v = V.get(id); if (v && v.x !== undefined) { P.push({ x: v.x, y: v.y }); ids.push(id); } }
   return { P, ids };
 }
+let fvKey = '', fvLast = null;
+function verdictOf(P, dc) {
+  const key = P.map(p => p.x + ',' + p.y).join(' ');
+  if (key !== fvKey) { fvLast = flexVerdict(P, dc); fvKey = key; }
+  return fvLast;
+}
 function analyse() {
   const { P, ids } = markedPoints();
   const prov = provenance();
@@ -1106,14 +1242,15 @@ function analyse() {
     st.coincide = coincident(st.dc);
     st.d = st.dc.cls.length;
     if (!st.coincide && P.length >= 3) {
-      st.flex = flexDim(P, st.dc);
       if (pv < 2) {
+        st.fv = verdictOf(P, st.dc);
+        st.flex = st.fv.how === 'open' ? -1 : st.fv.k;     // 0 rigid, k > 0 flexible, -1 undecided
         st.canon = canon(P);
-        // the big cells are fetched only for sets that pass the rigidity test
+        // the big cells are fetched only for sets that may be rigid
         const big = isRemote(st.n + ',' + st.d) && catLoad.get(st.n + ',' + st.d) !== 'ok';
-        st.cat = big && st.flex !== 0 ? null : catalogMatch(st.n, st.d, st.canon);
-        st.catState = big && st.flex !== 0 ? 'ok' : ensureCell(st.n + ',' + st.d);
-        if (st.cat) st.flex = 0;   // the catalog's sets are rigid (a few are singular points, where the first-order test is blind)
+        st.cat = big && st.flex > 0 ? null : catalogMatch(st.n, st.d, st.canon);
+        st.catState = big && st.flex > 0 ? 'ok' : ensureCell(st.n + ',' + st.d);
+        if (st.cat) st.flex = 0;   // the catalog's sets are rigid (one is a singular point that the tests here leave open)
         st.dup = cards.find(c => c.n === st.n && c.d === st.d && sameCanon(c.canon, st.canon)) || null;
       }
     }
@@ -1398,7 +1535,7 @@ function renderEqs() {
   box.hidden = false;
   const len = g => { const a = V.get(g[0][0]), b = V.get(g[0][1]); return a && b && a.x !== undefined && b.x !== undefined ? Math.hypot(a.x - b.x, a.y - b.y).toFixed(5) : '?'; };
   box.innerHTML = S.cons.map((g, i) => `<div class="row" data-g="${i}" title="hover to see the segments${sols.length ? ' and the solutions' : ''}"><span class="tk">${'|'.repeat(i + 1)}</span><span>${g.length} segments · length ${len(g)}</span><button data-rm="${i}" title="Remove this equality">×</button></div>`).join('')
-    + `<div class="sum">${eqCount()} equation${eqCount() > 1 ? 's' : ''} · ${L.length} unknown${L.length !== 1 ? 's' : ''}${what ? ' (' + what + ')' : ''} · <b>${k === 0 ? 'pinned' : k + ' free direction' + (k > 1 ? 's' : '') + ' left'}</b>${sols.length ? ` · <button data-sols title="Show the solutions on the canvas, then click one (or press N for the next)">${sols.length === 1 ? '1 other solution' : sols.length + ' solutions'}</button>` : ''}</div>`;
+    + `<div class="sum">${eqCount()} equation${eqCount() > 1 ? 's' : ''} · ${L.length} unknown${L.length !== 1 ? 's' : ''}${what ? ' (' + what + ')' : ''} · <b title="${k === 0 ? 'With the other points held where they are, the equalities leave no freedom. The set as a whole may still be flexible: see above.' : ''}">${k === 0 ? 'pinned' : k + ' free direction' + (k > 1 ? 's' : '') + ' left'}</b>${sols.length ? ` · <button data-sols title="Show the solutions on the canvas, then click one (or press N for the next)">${sols.length === 1 ? '1 other solution' : sols.length + ' solutions'}</button>` : ''}</div>`;
 }
 let eqHover = null;
 $('#s-eqs').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { removeGroup(+b.dataset.rm); return; }
@@ -1637,6 +1774,7 @@ const TOOLS = {
 };
 function setCons(on) { showCons = on; document.documentElement.classList.toggle('ct-cons', on); $('#b-cons').setAttribute('aria-pressed', on); hover = null; draw(); }
 function setTool(t) {
+  endMotion();
   if (t !== 'mark' && t !== 'eq' && !showCons) setCons(true);   // building needs the construction in view
   tool = t; picks = []; eqPick = null; eqPt = null; parLine = null; parPt = null; alts = [];
   eqHint();
@@ -1800,6 +1938,7 @@ function draw() {
       ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();
     }
   }
+  if (motion) { drawMotion(); return; }
   // curves and polygons
   ctx.lineWidth = 1;
   if (showCons) for (const n of S.nodes) {
@@ -2121,7 +2260,8 @@ function renderStatus() {
     /* A decimal length is trimmed of trailing zeros, so while a family flexes it changes width (1.1596 / 1.15457) and the
        chips re-wrap, making the panel below jump. Reserve the full width (digits + 5 decimals; the font is monospaced). */
     const val = r => { const s = fmtLen(r), m = /^(\d+)\.\d+$/.exec(s); return m ? `<span class="v" style="min-width:${m[1].length + 6}ch">${s}</span>` : s; };
-    const chip = (c, k) => `<span data-c="${k}" title="hover to highlight, click to pin"><i style="background:${clsColor(k)}"></i>${val(c.d)}<small>×${c.pairs.length}</small></span>`;
+    const moves = st.flex > 0 ? k => k !== st.fv.sys.cls : () => false;   // lengths that change while the set moves: room for their decimals
+    const chip = (c, k) => `<span data-c="${k}" title="hover to highlight, click to pin"><i style="background:${clsColor(k)}"></i>${moves(k) ? `<span class="v" style="min-width:${String(Math.floor(c.d)).length + 6}ch">${fmtLen(c.d)}</span>` : val(c.d)}<small>×${c.pairs.length}</small></span>`;
     dist.innerHTML = st.dc.cls.length > 12 ? chip(st.dc.cls[0], 0) + `<span><small>and ${st.dc.cls.length - 1} longer lengths</small></span>` :
       st.dc.cls.map(chip).join('');
   } else dist.innerHTML = '';
@@ -2135,8 +2275,10 @@ function renderStatus() {
     f.push(freeFamilyText(st));
   } else {
     canKeep = true;
-    f.push(st.flex === 0 ? 'Rigid' + (st.prov === 1 ? ', with snapped points.' : ', and constructed exactly.') :
-      `Probably flexible: the first-order test leaves ${st.flex} free direction${st.flex > 1 ? 's' : ''}, so it most likely belongs to a family.`);
+    f.push(st.flex === 0 ? 'Rigid' + (st.fv.how === 'second' ? ' (by the second-order test)' : '') + (st.prov === 1 ? ', with snapped points.' : ', and constructed exactly.') :
+      st.flex > 0 ? `<em>Flexible</em>: part of a ${st.flex}-parameter family. Your construction pins these points, but the set itself can move with its equal distances staying equal.${st.fv.how === 'traced' ? ' (Found by following the motion numerically.)' : ''}<span class="dh-flexrow"><button class="am-btn" id="b-flex" title="Move the set through its family: every distance changes, but the equal ones stay equal">Show how it moves</button></span>` :
+      `Rigid or flexible: <em>undecided</em>. ${st.fv.k} direction${st.fv.k > 1 ? 's are' : ' is'} still open after the first- and second-order tests, but no motion was found.`);
+    if (st.flex < 0 && st.catState === 'loading') f.push(`Looking it up in the (${st.n},${st.d}) catalog…`);
     if (st.flex === 0) {
       const ci = cellInfo(st.n, st.d);
       if (st.cat) f.push(`Catalog (${st.n},${st.d}) ${catLink(st.cat)}: <em>${esc(catName(st.cat))}</em>. ${verdictLong(st.cat.v)}`);
@@ -2152,6 +2294,85 @@ function renderStatus() {
   $('#b-keep').disabled = !canKeep;
   $('#b-unmark').disabled = !S.marked.length;
 }
+/* ---------------- how a flexible set moves ----------------
+   The set's own points move through its family (the construction, which pins them, is hidden meanwhile) and come back.
+   Each direction is followed both ways from the set, as far as the points stay apart and on the canvas; with more than
+   one parameter the directions take turns. Nothing in the construction changes. */
+let motion = null;
+const MOTION_PERIOD = 6;   // seconds per direction, there and back both ways
+function motionPath(sys, v0) {
+  const n = sys.n, near2 = x => { let m = Infinity; for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) m = Math.min(m, Math.hypot(x[2 * i] - x[2 * j], x[2 * i + 1] - x[2 * j + 1])); return m; };
+  const min0 = near2(sys.x0), onScreen = x => { for (let i = 0; i < n; i++) { const [a, b] = toS(x[2 * i] * sys.sc, x[2 * i + 1] * sys.sc); if (a < 16 || b < 16 || a > W - 16 || b > H - 16) return false; } return true; };
+  const inView = onScreen(sys.x0);
+  const side = s => {
+    const out = []; let x = sys.x0, v = v0.map(a => a * s);
+    for (let i = 0; i < 160; i++) {
+      if (i) v = flexAlong(sys, x, v);
+      x = v && flexStep(sys, x, v, 0.008); if (!x) break;
+      let far = 0; for (let p = 0; p < n; p++) far = Math.max(far, Math.hypot(x[2 * p] - sys.x0[2 * p], x[2 * p + 1] - sys.x0[2 * p + 1]));
+      if (far > 0.4 || near2(x) < 0.4 * min0 || (inView && far > 0.05 && !onScreen(x))) break;
+      out.push(x);
+    }
+    return out;
+  };
+  const back = side(-1), fwd = side(1);
+  return { X: back.reverse().concat([sys.x0], fwd), home: back.length, end: back.length + fwd.length };
+}
+function startMotion() {
+  const st = status; if (!st || !(st.flex > 0) || !st.fv.sys) return;
+  cancelHold(); hover = null;
+  const m = motion = { sys: st.fv.sys, dirs: st.fv.dirs, paths: [], at: 0, x: st.fv.sys.x0, t0: performance.now(), turn: -1, stop: null, raf: 0 };
+  $('#b-flex').textContent = 'Stop';
+  const tick = now => {
+    if (motion !== m) return;
+    if (m.stop) {
+      const u = Math.min(1, (now - m.stop.t0) / 350), p = m.path;
+      m.at = m.stop.at + (p.home - m.stop.at) * u * (2 - u);
+      if (u >= 1) { endMotion(); draw(); return; }
+    } else {
+      const t = Math.max(0, now - m.t0) / 1000 / MOTION_PERIOD, turn = Math.floor(t);
+      if (turn !== m.turn) { m.turn = turn; const i = turn % m.dirs.length; m.path = m.paths[i] || (m.paths[i] = motionPath(m.sys, m.dirs[i])); }
+      const s = Math.sin(2 * Math.PI * (t - turn)), p = m.path;
+      m.at = p.home + s * (s > 0 ? p.end - p.home : p.home);
+    }
+    const X = m.path.X, i = Math.min(X.length - 1, Math.floor(m.at)), j = Math.min(X.length - 1, i + 1), e = m.at - i;
+    m.x = X[i].map((a, k) => a + (X[j][k] - a) * e);
+    motionLengths(); draw();
+    m.raf = requestAnimationFrame(tick);
+  };
+  tick(m.t0);
+}
+/* back to the set, smoothly / at once */
+function stopMotion() { if (motion && !motion.stop) motion.stop = { t0: performance.now(), at: motion.at }; }
+function endMotion() {
+  if (!motion) return;
+  cancelAnimationFrame(motion.raf); motion.x = motion.sys.x0; motionLengths(true); motion = null;
+  const b = $('#b-flex'); if (b) b.textContent = 'Show how it moves';
+}
+function motionLengths(rest) {
+  const { sys, x } = motion, cls = status.dc.cls;
+  document.querySelectorAll('#s-dist span[data-c]').forEach(el => {
+    const k = +el.dataset.c, v = el.querySelector('.v'), c = cls[k]; if (!v || !c || k === sys.cls) return;
+    const { i, j } = c.pairs[0];
+    v.textContent = rest ? fmtLen(c.d) : (sys.sc * Math.hypot(x[2 * i] - x[2 * j], x[2 * i + 1] - x[2 * j + 1])).toFixed(5);
+  });
+}
+function drawMotion() {
+  const { sys, x } = motion, st = status, at = i => toS(x[2 * i] * sys.sc, x[2 * i + 1] * sys.sc), hk = hlClass();
+  if (minEdges || st.n <= 24) for (const p of st.dc.pairs.slice().reverse()) {
+    if (minEdges && p.c !== 0 && p.c !== hk) continue;
+    const [x1, y1] = at(p.i), [x2, y2] = at(p.j);
+    ctx.strokeStyle = clsColor(p.c); ctx.globalAlpha = hk === null || p.c === hk ? 0.85 : 0.14; ctx.lineWidth = p.c === hk ? 3.4 : 2.1;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  st.P.forEach((p, i) => {
+    const [hx, hy] = toS(p.x, p.y), [px, py] = at(i);
+    ctx.strokeStyle = C.faint; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(hx, hy, 5, 0, 7); ctx.stroke();     // where it was
+    ctx.fillStyle = C.ink; ctx.strokeStyle = C.paper; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(px, py, 5, 0, 7); ctx.fill(); ctx.stroke();
+  });
+}
+$('#s-facts').addEventListener('click', e => { if (e.target.closest('#b-flex')) { if (motion) stopMotion(); else startMotion(); } });
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* ---------------- collection ---------------- */
@@ -2187,6 +2408,7 @@ function keep() {
 function catLabel(c) {
   if (c.ck) { const e = CATK.get(c.ck); return e ? `${catLink(e)}: ${esc(catName(e))}` : 'no. ' + c.ck.split('#')[1]; }
   if (c.flex > 0) return 'flexible: part of a family';
+  if (c.flex < 0) return 'rigid or flexible: undecided';
   const ci = cellInfo(c.n, c.d);
   if (ci && isRemote(c.n + ',' + c.d) && catLoad.get(c.n + ',' + c.d) !== 'ok') return 'rigid';
   return ci && !ci.complete ? 'rigid, not in the catalog' : (ci ? 'rigid' : 'rigid, beyond the catalog');
@@ -2225,7 +2447,7 @@ function renderCollection() {
     html += `<div class="dh-group"><h4><span>n = ${n} · d = ${d}</span><small>${prog}</small></h4><div class="dh-cards">`;
     for (const c of list) {
       const ce = c.ck ? CATK.get(c.ck) : null, vs = ce ? verdictShort(ce.v) : '';
-      const tag = (c.snapped ? '<span class="tag snap">snapped</span>' : (!c.ck && !c.flex && ci && !ci.complete ? '<span class="tag new">new?</span>' : '<span class="tag">' + (c.flex ? 'flexible' : 'constructed') + '</span>'))
+      const tag = (c.snapped ? '<span class="tag snap">snapped</span>' : (!c.ck && !c.flex && ci && !ci.complete ? '<span class="tag new">new?</span>' : '<span class="tag">' + (c.flex > 0 ? 'flexible' : 'constructed') + '</span>'))
         + (vs ? `<span class="tag hard">${esc(vs)}</span>` : '');
       html += `<div class="dh-card" data-card="${c.id}" role="button" tabindex="0" title="Load into the canvas">${thumb(c)}<div class="nm">${catLabel(c)}</div>${tag}<button class="del" data-del="${c.id}" title="Remove from the collection">×</button><button class="lnk" data-lnk="${c.id}" title="Copy a link to this card" aria-label="Copy a link to this card">${LINK_ICON}</button></div>`;
     }
@@ -2297,7 +2519,7 @@ function mergeCards(list) {
     if (cards.some(x => x.n === c.n && x.d === c.d && sameCanon(x.canon, c.canon))) continue;
     // re-check against the catalog (the catalog may have grown since the card was made)
     delete c.cat; c.ck = null;
-    if (!c.flex && CAT) { const m = catalogMatch(c.n, c.d, c.canon); c.ck = m ? m.key : null; }
+    if (!(c.flex > 0) && CAT) { const m = catalogMatch(c.n, c.d, c.canon); c.ck = m ? m.key : null; }
     if (!c.id) c.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     cards.push(c); added++;
   }
@@ -2413,6 +2635,7 @@ cv.addEventListener('pointerdown', e => {
   if (e.button !== 0 && e.button !== 1) return;
   cv.setPointerCapture(e.pointerId);
   const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+  if (motion) { drag = { mode: 'pan', sx, sy, cx: view.cx, cy: view.cy, moved: false, button: e.button }; return; }
   const pk = pickAt(sx, sy, false);
   const n = pk && pk.kind === 'pt' ? byId.get(pk.id) : null;
   if (e.button === 0 && n && (n.t === 'free' || n.t === 'glide') && (tool === 'mark' || tool === 'free' || tool === 'eq')) { ROOTMEM.clear(); DRAGT = dragTarget(); drag = { mode: 'pt', id: n.id, sx, sy, moved: false }; }
@@ -2440,6 +2663,7 @@ cv.addEventListener('pointermove', e => {
       dragUnknown(drag.id, mouse); draw(); return;
     }
   }
+  if (motion) return;
   const h = pickAt(sx, sy, tool === 'erase' || tool === 'par' || tool === 'perp');
   const changed = JSON.stringify(h) !== JSON.stringify(hover);
   hover = h;
@@ -2458,6 +2682,7 @@ cv.addEventListener('pointerup', e => {
   const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
   const d = drag; drag = null; cv.classList.remove('is-pan'); cancelHold();
   if (d.longFired) return;
+  if (motion) { if (!d.moved) stopMotion(); return; }
   if (!d.moved) {
     if (d.button === 1) return;
     if (e.shiftKey && tool !== 'erase') { const pk = pickAt(sx, sy, false); if (pk) toggleMark(pk); return; }
@@ -2554,6 +2779,7 @@ addEventListener('keydown', e => {
   if (k === 'n' && !anim && sols.length) {
     alts = sols; pickAlt(alts[(alts.findIndex(solHere) + 1) % alts.length], true); return;
   }
+  if (k === 'escape' && motion) { stopMotion(); return; }
   if (k === 'escape' && eqPt !== null) { eqPt = null; eqHint(); draw(); return; }
   if (k === 'escape' && eqPick) { eqPick = null; eqHint(); draw(); return; }
   if (k === 'escape' && (parLine !== null || parPt !== null)) { parLine = null; parPt = null; updateHint(); draw(); return; }
@@ -2594,6 +2820,7 @@ function parseViewHash(h) { const m = /^#n(\d+)d(\d+)c(\d+)$/.exec(h || ''); ret
 function setAnalysis(on, remember) {
   const r0 = cv.getBoundingClientRect();
   ANALYSIS = !!on;
+  endMotion();
   document.documentElement.classList.toggle('ct-noan', !ANALYSIS);
   $('#b-an').setAttribute('aria-pressed', ANALYSIS);
   if (remember) { try { localStorage.setItem('ct-analysis', ANALYSIS ? '1' : '0'); } catch (e) {} }
