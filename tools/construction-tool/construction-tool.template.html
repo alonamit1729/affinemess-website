@@ -172,6 +172,7 @@ input[type=range] { accent-color:var(--accent); }
 .dh-eqs .row button:hover { color:var(--accent-deep); }
 .dh-eqs .row:hover { color:var(--ink); }
 .dh-eqs .sum { color:var(--ink-faint); margin-top:4px; }
+.dh-eqs .sum button { border:0; background:none; cursor:pointer; padding:0; font:inherit; color:var(--accent-deep); text-decoration:underline; text-underline-offset:2px; }
 .dh-eqs .sum b { color:var(--ink); font-weight:500; }
 
 .dh-side {
@@ -512,7 +513,7 @@ html.ct-view .dh-hint { display:none; }
       <p>With sliders and equalities (below), every set in the catalog of the <a href="https://affinemess.com/#applets/fixed-distances" target="_top">n points, d distances</a> explorer can be built; each catalog card shows one way.</p>
       <h3>Sliders and equalities</h3>
       <p>Some sets cannot be constructed at all. For 75 of the 468 rigid five-point four-distance sets, the distances solve equations whose Galois groups (S₅, S₆, S₇) are not solvable, so no straightedge, compass, angle divider or regular polygon will ever reach them.</p>
-      <p>For those, say what you want and let the tool solve it. Put a <b>slider</b> on a line or circle, build the rest of the set from it (circles and intersections follow the slider as it moves), then use <b>Equal</b> to ask for two segments to have the same length. A slider has one unknown and an equality is one equation, so the slider is pinned: the game finds every position along its line or circle where the two lengths agree, moves there, and shows the others as blue rings you can click. A free point has two unknowns and needs two equalities; several sliders and free points can be solved together. Until everything is pinned, dragging keeps the equalities you asked for. The panel counts equations and unknowns, and lists the equalities (hover one to see its segments, × to remove it).</p>
+      <p>For those, say what you want and let the tool solve it. Put a <b>slider</b> on a line or circle, build the rest of the set from it (circles and intersections follow the slider as it moves), then use <b>Equal</b> to ask for two segments to have the same length. A slider has one unknown and an equality is one equation, so the slider is pinned: the game finds every position along its line or circle where the two lengths agree, moves there, and shows them all as blue rings, each with the number of distances there. Click a ring to choose it, or press N to step through them. The rings go away once you choose or carry on building; to switch later, press N or turn on <b>Distances</b> and click <em>solutions</em> under the equalities in the panel. A free point has two unknowns and needs two equalities; several sliders and free points can be solved together. Until everything is pinned, dragging keeps the equalities you asked for. The panel counts equations and unknowns, and lists the equalities (hover one to see its segments, × to remove it).</p>
       <p>One slider and one equality are enough for all but three of the catalog's sets that ordinary construction cannot reach; the remaining three ((5,4) nos. 461, 463 and 466) need three sliders solved together. Pinned points are exact to machine precision rather than by construction, and their cards say <em>snapped</em>.</p>
       <h3>The catalog</h3>
       <p>Every set is compared with the 75,026 rigid sets catalogued in the explorer (the cells with more than a thousand sets are fetched when a rigid set first appears there; (6,6) alone holds 44,242 sets, about 8 MB). A matching card shows the catalog's number and name (the numbers are the explorer's card numbers in that cell), and each (<em>n</em>, <em>d</em>) heading shows how many of that cell's rigid sets you have found; "+" marks cells whose list is not known to be complete.</p>
@@ -620,7 +621,10 @@ function parRef() {
 }
 let eqPick = null;          // first segment picked with the Equal tool: [idA, idB]
 let eqPt = null;            // ... or its first endpoint: a distance can be picked by its two endpoints
-let alts = [];              // other solutions of the last solve along a slider: {x, d, tx, ty}
+let alts = [];              // the solutions along the slider now shown as rings: {x, d, tx, ty}; emptied once one is chosen or building goes on
+let sols = [];              // all of them for the construction as it is now (renderEqs keeps it current), whether shown or not
+let solPeek = false;        // the pointer is on the equalities in the panel: show the rings meanwhile
+let scanSpan = null;        // {n, lo, hi}: the stretch of a line last scanned, so that choosing a solution doesn't change the list
 let anim = null;            // running solve animation
 let storageOK = true;
 /* view mode (a catalog card): VIEW holds the card; VIS the node ids shown so far (null: all); HOT the current step's; VOV overrides for sliders/free points while a construction plays */
@@ -1242,7 +1246,10 @@ function scanSlider(L) {
   const N = 1400;
   let lo, hi;
   if (c.k === 'c') { lo = n.u - Math.PI; hi = n.u + Math.PI; }
-  else { const span = Math.max(W, H) / view.s * 1.5; lo = n.u - span; hi = n.u + span; }
+  else {
+    if (!scanSpan || scanSpan.n !== n || n.u < scanSpan.lo || n.u > scanSpan.hi) { const span = Math.max(W, H, 600) / view.s * 1.5; scanSpan = { n, lo: n.u - span, hi: n.u + span }; }
+    ({ lo, hi } = scanSpan);
+  }
   const g = t => { const F = Fx(L, [t * L[0].sc]); return F && F.length ? F : null; };
   // the first equation that actually depends on the slider
   let eqi = 0;
@@ -1277,6 +1284,17 @@ function scanSlider(L) {
     return { x: [t * L[0].sc], d: dc ? dc.cls.length : 0, tx: q.x, ty: q.y };
   });
 }
+/* the solutions along the slider for the construction as it stands, if one slider is all the equalities depend on */
+function currentSols() {
+  if (VIEW || anim || !S.cons.length) return [];
+  const L = varLayout(consUnknowns());
+  if (L.length !== 1 || L[0].f !== 'u') return [];
+  const F = Fx(L, getX(L));
+  if (!F || !F.every(v => Math.abs(v) < 1e-9)) return [];
+  const all = scanSlider(L);
+  return all.length > 1 ? all : [];
+}
+const solHere = a => { const U = consUnknowns(), c = U.length === 1 ? V.get(U[0].id) : null; return !!c && Math.hypot(c.x - a.tx, c.y - a.ty) < 1e-7; };
 /* solve after the equalities changed: animate to the nearest solution */
 function solveCons(quiet) {
   const U = consUnknowns(), L = varLayout(U);
@@ -1290,10 +1308,10 @@ function solveCons(quiet) {
   }
   let target = null;
   if (L.length === 1 && L[0].f === 'u') {
-    const sols = scanSlider(L);
-    if (sols.length) {
-      sols.sort((a, b) => Math.abs(a.x[0] - x0[0]) - Math.abs(b.x[0] - x0[0]));
-      target = sols[0].x; alts = sols.length > 1 ? sols : [];
+    scanSpan = null;
+    const found = scanSlider(L);
+    if (found.length) {
+      target = found.reduce((a, b) => Math.abs(b.x[0] - x0[0]) < Math.abs(a.x[0] - x0[0]) ? b : a).x; alts = found.length > 1 ? found : [];
     }
   }
   if (!target) { const r = project(L, x0, L.map((_, k) => k)); if (r) target = r.x; }
@@ -1358,19 +1376,23 @@ function eqHint() {
 }
 function renderEqs() {
   const box = $('#s-eqs');
-  if (!S.cons.length) { box.hidden = true; box.innerHTML = ''; return; }
+  sols = currentSols();
+  if (alts.length && !anim) alts = sols;
+  if (!S.cons.length) {
+    solPeek = false; box.hidden = true; box.innerHTML = ''; return; }
   const U = consUnknowns(), L = varLayout(U), k = L.length ? freedom(L, getX(L)) : 0;
   const nU = U.filter(u => u.k === 'free').length, nG = U.length - nU;
   const what = [nU ? `${nU} free point${nU > 1 ? 's' : ''}` : '', nG ? `${nG} slider${nG > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ');
   box.hidden = false;
   const len = g => { const a = V.get(g[0][0]), b = V.get(g[0][1]); return a && b && a.x !== undefined && b.x !== undefined ? Math.hypot(a.x - b.x, a.y - b.y).toFixed(5) : '?'; };
-  box.innerHTML = S.cons.map((g, i) => `<div class="row" data-g="${i}" title="hover to see the segments"><span class="tk">${'|'.repeat(i + 1)}</span><span>${g.length} segments · length ${len(g)}</span><button data-rm="${i}" title="Remove this equality">×</button></div>`).join('')
-    + `<div class="sum">${eqCount()} equation${eqCount() > 1 ? 's' : ''} · ${L.length} unknown${L.length !== 1 ? 's' : ''}${what ? ' (' + what + ')' : ''} · <b>${k === 0 ? 'pinned' : k + ' free direction' + (k > 1 ? 's' : '') + ' left'}</b></div>`;
+  box.innerHTML = S.cons.map((g, i) => `<div class="row" data-g="${i}" title="hover to see the segments${sols.length ? ' and the solutions' : ''}"><span class="tk">${'|'.repeat(i + 1)}</span><span>${g.length} segments · length ${len(g)}</span><button data-rm="${i}" title="Remove this equality">×</button></div>`).join('')
+    + `<div class="sum">${eqCount()} equation${eqCount() > 1 ? 's' : ''} · ${L.length} unknown${L.length !== 1 ? 's' : ''}${what ? ' (' + what + ')' : ''} · <b>${k === 0 ? 'pinned' : k + ' free direction' + (k > 1 ? 's' : '') + ' left'}</b>${sols.length ? ` · <button data-sols title="Show the solutions on the canvas, then click one (or press N for the next)">${sols.length} solutions</button>` : ''}</div>`;
 }
 let eqHover = null;
-$('#s-eqs').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) removeGroup(+b.dataset.rm); });
-$('#s-eqs').addEventListener('mouseover', e => { const r = e.target.closest('[data-g]'); eqHover = r ? +r.dataset.g : null; draw(); });
-$('#s-eqs').addEventListener('mouseout', () => { eqHover = null; draw(); });
+$('#s-eqs').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { removeGroup(+b.dataset.rm); return; }
+  if (sols.length && e.target.closest('[data-g], [data-sols]')) { alts = sols; draw(); } });
+$('#s-eqs').addEventListener('mouseover', e => { const r = e.target.closest('[data-g]'); eqHover = r ? +r.dataset.g : null; solPeek = !!e.target.closest('[data-g], [data-sols]'); draw(); });
+$('#s-eqs').addEventListener('mouseout', () => { eqHover = null; solPeek = false; draw(); });
 /* the segment (between marked points) under the pointer */
 /* the pair (segment between marked points) under the pointer. Collinear segments overlap (a
    length-2 lattice segment covers two unit edges), so among equally close segments the shortest
@@ -1475,13 +1497,13 @@ function altAt(sx, sy) {
   for (const a of alts) { const [x, y] = toS(a.tx, a.ty), d = Math.hypot(x - sx, y - sy); if (d < bd) { bd = d; best = a; } }
   return best;
 }
-function pickAlt(a) {
+/* go to a solution; the rings go away with the choice, unless N is stepping through them */
+function pickAlt(a, stepping) {
   const U = consUnknowns(), L = varLayout(U);
   if (L.length !== 1) return;
   pushUndo();
-  const keepAlts = alts;
-  animateTo(L, getX(L), a.x, true);
-  setTimeout(() => { alts = keepAlts; draw(); reportSolve(settle()); }, 700);
+  if (!stepping) alts = [];
+  animateTo(L, getX(L), a.x);
 }
 
 /* ---------------- undo ---------------- */
@@ -1604,7 +1626,7 @@ const TOOLS = {
 function setCons(on) { showCons = on; document.documentElement.classList.toggle('ct-cons', on); $('#b-cons').setAttribute('aria-pressed', on); hover = null; draw(); }
 function setTool(t) {
   if (t !== 'mark' && t !== 'eq' && !showCons) setCons(true);   // building needs the construction in view
-  tool = t; picks = []; eqPick = null; eqPt = null; parLine = null; parPt = null;
+  tool = t; picks = []; eqPick = null; eqPt = null; parLine = null; parPt = null; alts = [];
   eqHint();
   document.querySelectorAll('.dh-tool').forEach(b => b.classList.toggle('is-on', b.dataset.tool === t));
   updateHint(); draw();
@@ -1618,6 +1640,11 @@ const polyM = () => Math.max(3, Math.min(36, parseInt($('#i-m').value, 10) || 5)
 function clickTool(sx, sy) {
   if (VIEW) return;               // a card on view: drag its free points, nothing else
   const pk = pickAt(sx, sy, tool === 'erase' || tool === 'par' || tool === 'perp');
+  if (alts.length) {              // rings on show: a click on one chooses it, any other click puts them away
+    const onPt = tool === 'eq' ? (eqHit(sx, sy) || {}).pt !== undefined : pk && pk.kind === 'pt', a = onPt ? null : altAt(sx, sy);
+    if (a) { pickAlt(a); return; }
+    alts = []; draw();
+  }
   if (tool === 'mark') { toggleMark(pk); return; }
   if (tool === 'free') {
     pushUndo();
@@ -1633,7 +1660,6 @@ function clickTool(sx, sy) {
   }
   if (tool === 'eq') {
     const hit = eqHit(sx, sy);
-    if (alts.length && !(hit && hit.pt !== undefined)) { const a = altAt(sx, sy); if (a) { pickAlt(a); return; } }
     if (!hit) { if (eqPt !== null) eqPt = null; else eqPick = null; eqHint(); draw(); return; }
     let sg = hit.sg;
     if (hit.pt !== undefined) {
@@ -1737,7 +1763,7 @@ function eraseNode(id) {
   S.cons = S.cons.map(g => g.filter(sg => !kill.has(sg[0]) && !kill.has(sg[1]))).filter(g => g.length >= 2);
   alts = []; settle();
 }
-function commit() { recompute(); renderEqs(); updateHint(); draw(); persist(); }
+function commit() { alts = []; recompute(); renderEqs(); updateHint(); draw(); persist(); }
 
 /* ---------------- drawing ---------------- */
 function draw() {
@@ -1876,13 +1902,13 @@ function draw() {
     if (parLine === null && !hover) { const hs = segAt(...toS(mouse.x, mouse.y)); if (hs) hiSeg(V.get(hs[0]), V.get(hs[1]), 3); }
     if (Array.isArray(parLine)) hiSeg(V.get(parLine[0]), V.get(parLine[1]), 4.5);
   }
-  // other solutions along the slider
-  if (alts.length) {
+  // the solutions along the slider, while there is a choice to make
+  const rings = alts.length ? alts : solPeek ? sols : [];
+  if (rings.length) {
     ctx.font = '500 10.5px ' + css.getPropertyValue('--mono');
-    const U = consUnknowns(), cur = U.length === 1 ? V.get(U[0].id) : null;
-    for (const a of alts) {
+    for (const a of rings) {
       const [x, y] = toS(a.tx, a.ty);
-      const here = cur && Math.hypot(cur.x - a.tx, cur.y - a.ty) < 1e-9;
+      const here = solHere(a);
       ctx.strokeStyle = C.cls[1]; ctx.lineWidth = here ? 2.4 : 1.4; ctx.globalAlpha = here ? 1 : 0.8;
       ctx.beginPath(); ctx.arc(x, y, here ? 12 : 9, 0, 7); ctx.stroke();
       ctx.fillStyle = C.cls[1]; ctx.fillText('d=' + a.d, x + 13, y - 10); ctx.globalAlpha = 1;
@@ -2513,10 +2539,8 @@ addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); redo(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (KEYS[k]) { setTool(KEYS[k]); return; }
-  if (k === 'n' && alts.length > 1) {
-    const U = consUnknowns(), cur = U.length === 1 ? V.get(U[0].id) : null;
-    const i = cur ? alts.findIndex(a => Math.hypot(a.tx - cur.x, a.ty - cur.y) < 1e-9) : -1;
-    pickAlt(alts[(i + 1) % alts.length]); return;
+  if (k === 'n' && !anim && sols.length) {
+    alts = sols; pickAlt(alts[(alts.findIndex(solHere) + 1) % alts.length], true); return;
   }
   if (k === 'escape' && eqPt !== null) { eqPt = null; eqHint(); draw(); return; }
   if (k === 'escape' && eqPick) { eqPick = null; eqHint(); draw(); return; }
@@ -3119,9 +3143,9 @@ if (!Array.isArray(S.cons)) S.cons = [];
 try { setAnalysis(localStorage.getItem('ct-analysis') === '1'); } catch (e) { setAnalysis(false); }
 rematchCards();
 recompute(); renderEqs(); renderCollection(); updateUndo(); setTool('mark');
-resize(); fit();
+resize(); fit(); scanSpan = null; renderEqs();   // the solutions listed depend on the size of the view
 readLinkHash();
 { const vh = parseViewHash(location.hash); if (vh) enterView(vh.cell, vh.num); }
-window.DH = { get S() { return S; }, get status() { return status; }, get cards() { return cards; }, get alts() { return alts; }, V: () => V, keep, recompute, addEquality, solveCons, consUnknowns, freedom: () => { const L = varLayout(consUnknowns()); return L.length ? freedom(L, getX(L)) : 0; }, loadCard, makeLink, importText, canon, setTool, clickWorld: (x, y) => { const [sx, sy] = toS(x, y); clickTool(sx, sy); }, view };
+window.DH = { get S() { return S; }, get status() { return status; }, get cards() { return cards; }, get alts() { return alts; }, get sols() { return sols; }, V: () => V, keep, recompute, addEquality, solveCons, consUnknowns, freedom: () => { const L = varLayout(consUnknowns()); return L.length ? freedom(L, getX(L)) : 0; }, loadCard, makeLink, importText, canon, setTool, clickWorld: (x, y) => { const [sx, sy] = toS(x, y); clickTool(sx, sy); }, view };
 </script>
 </body></html>
