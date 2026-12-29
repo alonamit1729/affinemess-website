@@ -426,7 +426,7 @@ html.ct-view .dh-hint { display:none; }
       <button class="am-btn dh-tool" data-tool="poly" aria-label="Regular polygon (P)" data-tip="Regular polygon" data-key="P" data-desc="Pick the two ends of a side; the polygon goes on the left, with its centre. Number of sides below (keys 3–9)."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l8.4 6.1-3.2 9.9H6.8L3.6 9.3z"/></svg></button>
       <input class="am-input dh-sides" id="i-m" type="number" min="3" max="36" value="5" aria-label="Number of sides" title="Number of sides of the regular polygon">
       <span class="dh-sep"></span>
-      <button class="am-btn dh-tool" data-tool="erase" aria-label="Erase (X)" data-tip="Erase" data-key="X" data-desc="Click a point, line, circle or polygon; everything built on it goes too."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 20.5L3.5 15 13.5 5l7 7-8.5 8.5z"/><path d="M8.5 10L14.5 16M9 20.5h11"/></svg></button>
+      <button class="am-btn dh-tool" data-tool="erase" aria-label="Erase (X)" data-tip="Erase" data-key="X" data-desc="Click a point, line, circle or polygon. A point of your set that others are built from is only unmarked at first; click it again to erase it with everything built on it."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 20.5L3.5 15 13.5 5l7 7-8.5 8.5z"/><path d="M8.5 10L14.5 16M9 20.5h11"/></svg></button>
     </nav>
     <div class="dh-tip" id="tip" hidden></div>
     <div class="dh-tip dh-tip-bar" id="tipbar" hidden></div>
@@ -507,6 +507,7 @@ html.ct-view .dh-hint { display:none; }
         <li><b>Free point</b>: click on a line or circle for a <em>slider</em>, a point that moves only along it, drawn as a diamond; click anywhere else for a point that moves freely in the plane, drawn as a ring. They are not exact until equalities pin them down (then they fill in); see below.</li>
         <li><b>Equal</b>: pick a distance of your set, then another: click the segment itself or, when shorter ones cover it, its two endpoints. The tool moves the free points and sliders so that the two have the same length, and marks equal segments with matching ticks.</li>
         <li>The <b>Show</b> buttons: <b>Construction</b> (H) hides the lines, circles, polygons and unmarked points, leaving the set and its coloured distances; picking a drawing tool brings them back. <b>All distances</b> (E) colours every segment between marked points (for sets of up to 24 points); <b>Shortest distances</b> (M) draws only the segments of the shortest length, which makes the structure of a big set, a piece of lattice say, easy to see. The corner readout shows coordinates, in units of the starting segment, of the pointer or of the point under it.</li>
+        <li><b>Erase</b> removes a line, circle, polygon or point together with everything built on it, which lights up before you click. A marked point that others are built from is only unmarked by the first click: it leaves your set and stays as a helper point. Click it again to erase it and all that depends on it.</li>
       </ul>
       <p>With sliders and equalities (below), every set in the catalog of the <a href="https://affinemess.com/#applets/fixed-distances" target="_top">n points, d distances</a> explorer can be built; each catalog card shows one way.</p>
       <h3>Sliders and equalities</h3>
@@ -1598,7 +1599,7 @@ const TOOLS = {
   poly: { need: 2, hint: k => ['<b>Polygon</b>: pick the first end of a side.', '<b>Polygon</b>: pick the second end; the polygon goes on the left.'][k] },
   par: { need: 0, hint: () => parLine === null ? '<b>Parallel</b>: pick a line or a segment of your set' + (parPt === null ? ', and a point, in either order.' : ' to be parallel to.') : '<b>Parallel</b>: now pick the point it goes through.' },
   perp: { need: 0, hint: () => parLine === null ? '<b>Perpendicular</b>: pick a line or a segment of your set' + (parPt === null ? ', and a point, in either order.' : ' to be perpendicular to.') : '<b>Perpendicular</b>: now pick the point it goes through.' },
-  erase: { need: 1, hint: () => '<b>Erase</b>: click a point, line, circle or polygon; everything built on it goes too.' },
+  erase: { need: 1, hint: () => '<b>Erase</b>: click a point, line, circle or polygon; what would go lights up. A marked point others are built from is unmarked first.' },
 };
 function setCons(on) { showCons = on; document.documentElement.classList.toggle('ct-cons', on); $('#b-cons').setAttribute('aria-pressed', on); hover = null; draw(); }
 function setTool(t) {
@@ -1667,8 +1668,20 @@ function clickTool(sx, sy) {
     if (!pk) return;
     let id = pk.kind === 'pt' || pk.kind === 'obj' ? pk.id : null;
     if (id === null) return;
-    if (byId.get(id).t === 'base') { toast('The two starting points stay.'); return; }
-    pushUndo(); eraseNode(id); commit(); return;
+    // a marked point that something is built from (or a starting point): the first click only takes it out of the set
+    const base = byId.get(id).t === 'base';
+    if (S.marked.includes(id) && (base || killSet(id).size > 1)) {
+      pushUndo(); S.marked = S.marked.filter(m => m !== id); lastUnmark = { id, t: performance.now() }; commit();
+      if (base) toast('Kept as a helper point: the two starting points always stay.', 4000);
+      else {
+        const pts = [...killSet(id)].some(k => k !== id && V.get(k) && V.get(k).x !== undefined);
+        toast(`Kept as a helper point, because other ${pts ? 'points' : 'things'} are built from it. Click again to erase them all.`, 5000);
+      }
+      return;
+    }
+    if (lastUnmark && lastUnmark.id === id && performance.now() - lastUnmark.t < 400) return;   // a double click only unmarks
+    if (base) { toast('The two starting points stay.'); return; }
+    pushUndo(); eraseNode(id); hover = null; commit(); return;
   }
   // construction tools: collect points
   if (!pk || pk.kind === 'obj') return;
@@ -1703,10 +1716,22 @@ function toggleMark(pk) {
   if (i >= 0) S.marked.splice(i, 1); else S.marked.push(id);
   commit();
 }
-function eraseNode(id) {
+let lastUnmark = null;         // the point the eraser has just unmarked, and when
+/* a node and everything built on it */
+function killSet(id) {
   const kill = new Set([id]);
   let grew = true;
   while (grew) { grew = false; for (const n of S.nodes) if (!kill.has(n.id) && deps(n).some(d => kill.has(d))) { kill.add(n.id); grew = true; } }
+  return kill;
+}
+/* what a click of the eraser would remove at the pointer; null when it would remove nothing */
+function doomed() {
+  if (tool !== 'erase' || VIEW || !hover || (hover.kind !== 'pt' && hover.kind !== 'obj') || !byId.has(hover.id) || byId.get(hover.id).t === 'base') return null;
+  const kill = killSet(hover.id);
+  return S.marked.includes(hover.id) && kill.size > 1 ? null : kill;
+}
+function eraseNode(id) {
+  const kill = killSet(id);
   S.nodes = S.nodes.filter(n => !kill.has(n.id));
   S.marked = S.marked.filter(m => !kill.has(m));
   S.cons = S.cons.map(g => g.filter(sg => !kill.has(sg[0]) && !kill.has(sg[1]))).filter(g => g.length >= 2);
@@ -1720,6 +1745,7 @@ function draw() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = C.paper; ctx.fillRect(0, 0, W, H);
   const w0 = toW(0, 0), w1 = toW(W, H);
+  const doom = doomed();
   // lattices
   for (const L of activeLattices()) {
     if (VIEW && !showCons && !VIEW.lattice) continue;
@@ -1728,7 +1754,7 @@ function draw() {
     const smin = Math.floor(Math.min(...corners.map(c => c[0]))) - 1, smax = Math.ceil(Math.max(...corners.map(c => c[0]))) + 1;
     const tmin = Math.floor(Math.min(...corners.map(c => c[1]))) - 1, tmax = Math.ceil(Math.max(...corners.map(c => c[1]))) + 1;
     if ((smax - smin) * (tmax - tmin) > 60000) continue;
-    ctx.fillStyle = L.id === undefined ? C.line : C.faint;
+    ctx.fillStyle = L.id === undefined ? C.line : doom && doom.has(L.id) ? C.deep : C.faint;
     const r = Math.min(2.2, Math.max(1.2, sp / 22));
     for (let i = smin; i <= smax; i++) for (let j = tmin; j <= tmax; j++) {
       const [px, py] = toS(L.ax + i * L.v[0] + j * L.v[2], L.ay + i * L.v[1] + j * L.v[3]);
@@ -1742,8 +1768,9 @@ function draw() {
     if (VIS && !VIS.has(n.id)) continue;
     const v = V.get(n.id); if (!v) continue;
     const hot = (hover && hover.kind === 'obj' && hover.id === n.id) || (HOT && HOT.has(n.id));
-    ctx.strokeStyle = hot ? C.accent : C.line;
-    ctx.lineWidth = hot ? 2 : 1;
+    const gone = doom && doom.has(n.id);
+    ctx.strokeStyle = gone ? C.deep : hot ? C.accent : C.line;
+    ctx.lineWidth = gone || hot ? 2 : 1;
     if (v.k === 'l') drawLine(v);
     else if (v.k === 'c') { const [cx, cy] = toS(v.cx, v.cy); ctx.beginPath(); ctx.arc(cx, cy, v.r * view.s, 0, 2 * Math.PI); ctx.stroke(); }
     else if (v.poly) {
@@ -1887,6 +1914,7 @@ function draw() {
     } else {
       ctx.fillStyle = C.soft; ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill();
     }
+    if (doom && doom.has(p.id)) { ctx.strokeStyle = C.deep; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.stroke(); }
     if (picked) { ctx.strokeStyle = C.accent; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.stroke(); }
   }
   if (VIEW) drawViewMarks();
