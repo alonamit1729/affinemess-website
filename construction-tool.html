@@ -210,6 +210,20 @@ input[type=range] { accent-color:var(--accent); }
 .dh-actions .am-btn.is-primary:hover { background:var(--accent-deep); border-color:var(--accent-deep); color:var(--paper-card); }
 .dh-actions .am-btn.is-primary:disabled { background:transparent; color:var(--ink-soft); border-color:var(--line); }
 
+.ext { flex:0 1 auto; min-height:128px; overflow-y:auto; padding:10px 16px 12px; border-bottom:1px solid var(--line); background:var(--paper-card); }
+.ext[hidden] { display:none; }
+.ext-head { display:flex; justify-content:space-between; align-items:center; }
+.ext-head button { border:0; background:none; cursor:pointer; padding:0 2px; font-family:var(--mono); font-size:14px; color:var(--ink-faint); }
+.ext-head button:hover { color:var(--accent-deep); }
+.ext .dh-facts { margin:4px 0 8px; }
+.ext .dh-facts b { font-weight:500; color:var(--ink); }
+.ext-seg { margin-bottom:6px; }
+.ext .am-btn { padding:6px 9px; }
+.ext-row { display:flex; gap:8px; align-items:center; }
+.ext-row .ext-no:disabled { opacity:1; min-width:66px; }
+.ext .am-btn.is-primary { color:var(--paper-card); background:var(--accent); border-color:var(--accent); }
+.ext .am-btn.is-primary:hover { background:var(--accent-deep); border-color:var(--accent-deep); }
+.ext-note { margin-top:7px; font-family:var(--mono); font-size:10.5px; color:var(--ink-soft); }
 .dh-coll { flex:1 1 auto; min-height:0; overflow-y:auto; padding:10px 12px 18px; }
 .dh-coll-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin:2px 4px 8px; }
 .dh-store { font-family:var(--mono); font-size:9.5px; color:var(--ink-faint); text-align:right; }
@@ -500,6 +514,7 @@ html.ct-view .dh-hint { display:none; }
         <div class="dh-eqs" id="s-eqs" hidden></div>
         <div class="dh-actions ct-edit-only">
           <button class="am-btn is-primary" id="b-keep" title="Add to the collection (Enter)">Keep</button>
+          <button class="am-btn" id="b-ext" aria-pressed="false" title="Can more points join the set without a new distance? If not, how many new distances does one more point need? (A)">Extend</button>
           <button class="am-btn" id="b-unmark" title="Unmark every point">Clear marks</button>
           <span class="dh-menu">
             <button class="am-btn" id="b-save" aria-expanded="false">Save &amp; share</button>
@@ -516,6 +531,10 @@ html.ct-view .dh-hint { display:none; }
             </div>
           </span>
         </div>
+      </section>
+      <section class="ext ct-edit-only" id="ext" hidden>
+        <div class="ext-head"><span class="am-label">Extend the set</span><button id="ext-x" title="Close" aria-label="Close">×</button></div>
+        <div id="ext-body"></div>
       </section>
       <section class="dh-coll ct-edit-only" id="coll"></section>
       <section class="ct-info ct-view-only" id="v-info"></section>
@@ -556,6 +575,9 @@ html.ct-view .dh-hint { display:none; }
       <p>One slider and one equality are enough for all but three of the catalog's sets that ordinary construction cannot reach; the remaining three ((5,4) nos. 461, 463 and 466) need three sliders solved together. Pinned points are exact to machine precision rather than by construction, and their cards say <em>snapped</em>.</p>
       <p><b>Pinned</b> and <b>flexible</b> are different things. Pinned is about your construction: its equalities leave the sliders and free points no freedom. Flexible is about the set itself: all its points can move together, with every pair of equal distances staying equal, and the result is not just the same shape turned or resized. A pinned construction can well give a flexible set. The panel then says how many parameters the family has, and <b>Show how it moves</b> plays the motion on the canvas; press it again, or click the canvas, to go back.</p>
       <p>The verdict comes from the equations that keep the equal distances equal. If they are independent, the directions they leave open are real motions, by the implicit function theorem; if they leave none, the set is rigid. When they are dependent, a second-order test can still show that the set is rigid, and otherwise the tool looks for a motion by following one numerically, and says so. If all of this fails, it says <em>undecided</em>. The ranks are computed in floating point.</p>
+      <h3>Extending a set</h3>
+      <p><b>Extend</b> (A), in the Distances panel, asks whether another point can join your set without a new distance. If so, it says how many can join <em>together</em>, and goes through the ways to add 1, 2, 3 or more. If not, it finds the smallest number of new distances that one more point needs, and the places that achieve it. The places are rings on the canvas, and the one in the foreground shows the distances it would bring: old ones in their colours, new ones dotted. Click a ring, or press <b>Add</b>, and the point joins the set together with the lines and circles that construct it.</p>
+      <p>The whole plane is covered, not just the points drawn. If a point adds no distance, it lies on a circle around each point of the set, with one of the radii you already have, so it is among the finitely many points where such circles around two chosen points meet. If it adds at most <em>k</em> new distances, take any <em>k</em> + 2 points of the set: at least two conditions fall on them, each an old radius about a point or an equal distance from two points, and the place is where those circles and bisectors meet (when the bisectors coincide, that line is searched against the whole set). Several points fit together exactly when each fits alone and the distances between them are old too. The distances themselves are compared numerically, not algebraically.</p>
       <h3>The catalog</h3>
       <p>Every set is compared with the 75,026 rigid sets catalogued in the explorer (the cells with more than a thousand sets are fetched when a rigid set first appears there; (6,6) alone holds 44,242 sets, about 8 MB). A matching card shows the catalog's number and name (the numbers are the explorer's card numbers in that cell), and each (<em>n</em>, <em>d</em>) heading shows how many of that cell's rigid sets you have found; "+" marks cells whose list is not known to be complete.</p>
       <p>The panel also says what it takes to build a catalog set. Of the 75,026 rigid sets in the catalog, 41,329 need only straightedge and compass, and 4,844 need a regular polygon that these cannot draw, such as the 7-, 9-, 11-, 13-, 14-, 18- or 36-gon (the Polygon tool supplies it). Another 6,016 need angle trisection, and 3,597 lead to quartics with Galois group S₄ that straightedge and compass cannot solve. For 11,013 none of these tools is enough: their distances solve equations with Galois group S₅, S₆ or S₇, or need the real root of a cubic with one real root. The other 8,227 are beyond straightedge and compass, but which further tool would do is not decided. The verdicts come from the minimal polynomials of the squared distance ratios, computed to 1,300 digits, and their Galois groups. A catalog number opens that card, with its construction, in a new tab. Sets that can still flex are kept too, marked <em>flexible</em>; they belong to families rather than to the list of rigid sets.</p>
@@ -563,7 +585,7 @@ html.ct-view .dh-hint { display:none; }
       <p>No account needed. <b>Save as…</b> (Ctrl+S) writes your construction to a plain .json file, where you choose (in Safari and Firefox it goes to your downloads). <b>Open…</b> (Ctrl+O) brings up <b>Mine</b> (a file from any folder, or drop one on the page), <b>Examples</b> and the <b>Catalog</b> of every n-points, d-distances card. Opening is undoable. Your current construction is also kept in this browser between visits, but browsers can clear that (Safari after about seven days away), so a saved file is the real copy.</p>
       <p>The collection of kept sets, which belongs to the Distances panel, is kept in this browser as well; its <b>Save &amp; share</b> menu, shown with the panel, downloads it as a file or makes a link.</p>
       <h3>Keys</h3>
-      <p class="kb">hold or Shift-click mark · Esc / V select · F free point or slider · = equal · N next solution · L line · I parallel · T perpendicular · B bisector · C circle · K compass · P polygon · R region · X erase · G / Q lattices · D distances panel · E / M edges · H construction · Ctrl+S save · Ctrl+O open · Enter keep · Esc cancel · Ctrl+Z undo · 0 fit · drag empty space to pan, wheel to zoom</p>
+      <p class="kb">hold or Shift-click mark · Esc / V select · F free point or slider · = equal · N next solution · L line · I parallel · T perpendicular · B bisector · C circle · K compass · P polygon · R region · X erase · G / Q lattices · D distances panel · A extend · E / M edges · H construction · Ctrl+S save · Ctrl+O open · Enter keep · Esc cancel · Ctrl+Z undo · 0 fit · drag empty space to pan, wheel to zoom</p>
 <!-- am-license-about v1 BEGIN -->
 <h3>License</h3>
 <p>&copy; 2026 Alon Amit. The text, figures and mathematics here are licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>: you may share and adapt them for non-commercial purposes, crediting <em>Alon Amit, affinemess.com</em>, and share your version under the same license. The code is under the <a href="https://github.com/alonamit1729/affinemess-website/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>. Libraries the page loads keep their own licenses.</p>
@@ -1334,6 +1356,7 @@ function analyse() {
   const key = st.dc ? st.n + ':' + st.dc.cls.map(c => c.pairs.length).join(',') : '';
   if (key !== hlKey) { hlKey = key; hlPin = null; hlHover = null; }
   renderStatus();
+  extRefresh();
 }
 
 /* ---------------- equalities ----------------
@@ -1874,6 +1897,7 @@ function clickTool(sx, sy) {
     if (a) { pickAlt(a); return; }
     alts = []; draw();
   }
+  { const i = extAt(sx, sy); if (i !== null) { EXT.hov = null; extAdd([EXT.res.pts[i]]); return; } }
   if (tool === 'mark') { toggleMark(pk); return; }
   if (tool === 'free') {
     pushUndo();
@@ -2434,6 +2458,7 @@ function draw() {
       ctx.fillStyle = C.cls[1]; ctx.fillText('d=' + a.d, x + 13, y - 10); ctx.globalAlpha = 1;
     }
   }
+  drawExtend();
   // points
   const marked = new Set(S.marked);
   for (const p of pointList()) {
@@ -2745,6 +2770,313 @@ function drawMotion() {
 }
 $('#s-facts').addEventListener('click', e => { if (e.target.closest('#b-flex')) { if (motion) stopMotion(); else startMotion(); } });
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---- extend BEGIN (pipeline/check_extend.js runs the search below on the catalog) ---- */
+/* ---------------- can the set be extended? ----------------
+   Which points can join the set P (distances D) while adding as few new distances as possible, and how many can join
+   together. The search is complete, up to the comparison of distances (to 9 digits):
+   - A point x that adds at most K new distances splits P into points at old distances and at most K groups, each at one
+     new distance. Take any K + 2 points Q of P: at least two conditions fall on Q alone, each "x is on a circle about q
+     with an old radius" or "x is on the bisector of q, q'". So x is where two such curves meet, a finite list, or
+     all these conditions are the same line, an axis of symmetry of part of Q; such a line is examined with the curves of all of P.
+     K = 0: the circles about two points are enough.
+   - A whole line is never best: on the axis of a mirror pair p, p' the two points at the largest distance D of P from
+     both do better, and they are not both in P (they would be more than D apart).
+   - At most n - 2 new distances are ever needed: the equilateral triangle outside an edge of the convex hull.
+   - Several points join with no new distance exactly when each of them can and their mutual distances are old too:
+     cliques in the graph of the single places.
+   A generator, so that the page can run it in slices; it returns { k, pts, ways, max }, or { k: null, lo, hi }
+   when out of time. ways[s - 1].list holds the groups of s places (indices into pts), .shapes one group for each shape. */
+const EXT_LOOSE = 1e-6, EXT_CAP = 2000;
+function extIndex(D, v, tol) {       // the class of length v among the sorted lengths D, or -1
+  let lo = 0, hi = D.length - 1;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (D[m] < v) lo = m + 1; else hi = m; }
+  if (Math.abs(D[lo] - v) <= tol * v) return lo;
+  return lo > 0 && Math.abs(D[lo - 1] - v) <= tol * v ? lo - 1 : -1;
+}
+/* how many new distances q adds to P (stops at lim + 1); Infinity if q is a point of P */
+function extCount(q, P, D, tol, lim, sep) {
+  const nu = [];
+  for (const p of P) {
+    const v = Math.hypot(q.x - p.x, q.y - p.y); if (v < sep) return Infinity;
+    if (extIndex(D, v, tol) >= 0 || nu.some(w => Math.abs(w - v) <= tol * v)) continue;
+    nu.push(v); if (nu.length > lim) return nu.length;
+  }
+  return nu.length;
+}
+/* Gauss-Newton: q moved onto its own pattern of old and equal new distances */
+function extPolish(q, P, D) {
+  let x = q.x, y = q.y; const g = [], at = P.map(p => {
+    const v = Math.hypot(x - p.x, y - p.y), c = extIndex(D, v, EXT_LOOSE); if (c >= 0) return c;
+    let i = g.findIndex(w => Math.abs(w - v) <= EXT_LOOSE * v); if (i < 0) i = g.push(v) - 1; return -1 - i;
+  });
+  for (let it = 0; it < 4; it++) {
+    const m = g.map(() => [0, 0, 0, 0]), rows = P.map((p, i) => { const v = Math.hypot(x - p.x, y - p.y), r = [(x - p.x) / v, (y - p.y) / v, v]; if (at[i] < 0) { const s = m[-1 - at[i]]; s[0] += r[0]; s[1] += r[1]; s[2] += v; s[3]++; } return r; });
+    let a = 0, b = 0, c = 0, e = 0, f = 0;
+    rows.forEach((r, i) => {
+      let [u, w, t] = r; if (at[i] < 0) { const s = m[-1 - at[i]]; u -= s[0] / s[3]; w -= s[1] / s[3]; t -= s[2] / s[3]; } else t -= D[at[i]];
+      a += u * u; b += u * w; c += w * w; e -= u * t; f -= w * t;
+    });
+    const det = a * c - b * b, tr = a + c; if (!(tr > 1e-12)) break;
+    let dx, dy;
+    if (det > 1e-12 * tr * tr) { dx = (c * e - b * f) / det; dy = (a * f - b * e) / det; }
+    else { dx = e / tr; dy = f / tr; }              // one direction only (points on one line): the shortest step
+    x += dx; y += dy; if (Math.hypot(dx, dy) < 1e-16) break;
+  }
+  return { x, y };
+}
+function extBis(a, b) { const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy); return { k: 'l', px: (a.x + b.x) / 2, py: (a.y + b.y) / 2, dx: -dy / L, dy: dx / L }; }
+function* extendGen(P, dc, inexact, budget = 6000) {
+  const n = P.length, D = dc.cls.map(c => c.pairs.reduce((s, p) => s + p.d, 0) / c.pairs.length), big = D[D.length - 1], sep = Math.max(1e-9, 1e-5 * big);
+  let used = 0, t = performance.now(), ops = 0;
+  const late = () => { const u = performance.now(); used += u - t; t = u; return used > budget; };
+  let spread = 0; for (const c of dc.cls) for (const p of c.pairs) spread = Math.max(spread, Math.abs(p.d / c.pairs[0].d - 1));
+  /* A set with many distances has accidental near misses at 1e-9, so an exact construction is held to 1e-11. A set with
+     free or snapped points (inexact) may itself be good to 1e-9 only, so there the panel's own tolerance decides. */
+  const tol = inexact ? DTOL : Math.min(DTOL, Math.max(1e-11, 30 * spread));
+  let best = Math.max(0, n - 2), hits = [];
+  const seen = new Set(), G = 1e7 / big, R = 2 ** 25;
+  const cells = new Map(), cell = 1e-6 * big;    // the places found, by position, so that each is listed once
+  const add = q => {
+    const i = Math.round(q.x / cell), j = Math.round(q.y / cell);
+    for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const h = cells.get((i + a) + ',' + (j + b)); if (h && Math.hypot(h.x - q.x, h.y - q.y) < 1e-7 * big) return; }
+    cells.set(i + ',' + j, q); hits.push(q);
+  };
+  const lower = c => { if (c < best) { best = c; hits = []; cells.clear(); } };
+  const test = q => {
+    const ix = Math.round((q.x - P[0].x) * G), iy = Math.round((q.y - P[0].y) * G);
+    if (Math.abs(ix) < R && Math.abs(iy) < R) { const key = (ix + R) * 2 * R + iy + R; if (seen.has(key)) return; seen.add(key); }
+    if (extCount(q, P, D, EXT_LOOSE, best, sep) > best) return;
+    let r = extPolish(q, P, D), c = extCount(r, P, D, tol, best, sep);
+    const c0 = extCount(q, P, D, tol, best, sep); if (c0 < c) { r = { x: q.x, y: q.y }; c = c0; }
+    if (c > best) return;
+    lower(c); add(r);
+  };
+  const circles = I => I.flatMap(i => D.map(r => ({ k: 'c', cx: P[i].x, cy: P[i].y, r, i })));
+  const done = [];
+  const axis = function* (L) {             // a line that is the bisector of two pairs or more
+    if (done.some(M => extSameLine(M, L, big))) return;
+    done.push(L);
+    for (const C of circles(P.map((_, i) => i))) meet(L, C).forEach(test);
+    yield;
+    for (let i = 0; i < n; i++) { for (let j = i + 1; j < n; j++) meet(L, extBis(P[i], P[j])).forEach(test); yield; }
+  };
+  const F = circles([0]), B = [];           // the curves of Q, which gains one point per round
+  let K = 0;
+  for (; ; K++) {
+    const m = K + 1;                         // the new point of Q
+    let f0 = F.length, b0 = B.length;
+    F.push(...circles([m]));
+    if (K) {
+      for (let j = K === 1 ? 1 : m; j <= m; j++) for (let i = 0; i < j; i++) B.push(extBis(P[i], P[j]));
+      for (let j = b0; j < B.length; j++) for (let i = 0; i < j; i++) if (extSameLine(B[i], B[j], big)) { yield* axis(B[i]); if (late()) return { k: null, lo: K, hi: best }; }
+      F.push(...B.slice(b0));
+    }
+    for (let j = f0; j < F.length; j++) for (let i = 0; i < j; i++) {
+      if (F[i].k === 'c' && F[j].i === F[i].i) continue;
+      meet(F[i], F[j]).forEach(test);
+      if (++ops % 1024 === 0) { if (late()) return { k: null, lo: K, hi: best }; yield; t = performance.now(); }
+    }
+    if (best <= K || K >= n - 2) break;
+  }
+  const cx = P.reduce((s, p) => s + p.x, 0) / n, cy = P.reduce((s, p) => s + p.y, 0) / n;
+  hits.sort((a, b) => { const u = Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy); return Math.abs(u) > 1e-7 * big ? u : Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx); });
+  const res = { k: best, pts: hits, ways: [{ list: hits.map((_, i) => [i]) }], max: hits.length ? 1 : 0, maxKnown: true };
+  if (best === 0 && hits.length > 1) {
+    const N = hits.length, adj = hits.map(a => hits.map(b => { const v = Math.hypot(a.x - b.x, a.y - b.y); return v >= sep && extIndex(D, v, tol) >= 0; }));
+    for (let s = 2; ; s++) {
+      const w = { list: [], more: false }; let stop = false;
+      const go = function* (sel, C) {
+        if (sel.length === s) { w.list.push(sel); if (w.list.length >= EXT_CAP) { w.more = true; stop = true; } return; }
+        // a proper colouring of the graph on C bounds how many more can join
+        const col = []; for (const v of C) { const c = col.find(q => q.every(u => !adj[u][v])); if (c) c.push(v); else col.push([v]); }
+        if (sel.length + col.length < s) return;
+        for (let i = 0; i < C.length && !stop; i++) {
+          if (++ops % 256 === 0) { if (late()) { stop = true; w.late = true; return; } yield; t = performance.now(); }
+          yield* go(sel.concat(C[i]), C.slice(i + 1).filter(v => adj[C[i]][v]));
+        }
+      };
+      yield* go([], hits.map((_, i) => i));
+      if (w.late) { res.maxKnown = false; w.more = true; }
+      if (!w.list.length) break;
+      res.ways.push(w); res.max = s;
+      if (w.late) break;
+    }
+  }
+  // which ways give the same shape (similar sets, mirror images included)
+  const t1 = used + 1500; late();
+  for (const w of res.ways) {
+    if (w.list.length > 500 || n + 1 > 60) continue;
+    const shapes = [];
+    let ok = true;
+    for (const sel of w.list) {
+      const c = canon(P.concat(sel.map(i => hits[i]))), i = shapes.findIndex(x => sameCanon(x.c, c));
+      if (i < 0) shapes.push({ c, first: sel, num: 1 }); else shapes[i].num++;
+      late(); if (used > t1) { ok = false; break; } yield; t = performance.now();
+    }
+    if (ok) w.shapes = shapes.map(x => ({ sel: x.first, num: x.num }));
+  }
+  return res;
+}
+const extSameLine = (L, M, big) => Math.abs(M.dx * L.dy - M.dy * L.dx) < 1e-8 && Math.abs((L.px - M.px) * M.dy - (L.py - M.py) * M.dx) < 1e-8 * big;
+/* ---- extend: the search ends here ---- */
+/* ---- the Extend section of the panel ----
+   EXT: null while closed, else { key (the set it speaks of), busy, res, size (how many points at once), at (which way), hov } */
+let EXT = null, extTimer = 0, extJob = 0;
+const extKey = st => st.P.map(p => p.x + ',' + p.y).join(' ') + (st.prov ? '~' : '');
+function toggleExtend(on) {
+  if (VIEW) return;
+  on = on === undefined ? !EXT : on;
+  if (on === !!EXT) return;
+  $('#b-ext').setAttribute('aria-pressed', on); $('#ext').hidden = !on; $('#ext').scrollTop = 0;
+  if (!on) { EXT = null; clearTimeout(extTimer); extJob++; draw(); return; }
+  if (!ANALYSIS) setAnalysis(true, true);
+  if (!showCons) setCons(true);
+  setTool('mark');
+  EXT = { key: null, busy: false, res: null, size: 1, at: 0, hov: null };
+  extRefresh();
+}
+/* called whenever the set is analysed: the answer belongs to one set, so another one starts a new search */
+function extRefresh() {
+  if (!EXT) return;
+  const st = status, ok = st && st.dc && !st.coincide, key = ok ? extKey(st) : '';
+  if (key === EXT.key) return;
+  Object.assign(EXT, { key, busy: !!ok, res: null, size: 1, at: 0, hov: null });
+  clearTimeout(extTimer); const job = ++extJob;
+  if (!ok) { renderExt(); return; }
+  extTimer = setTimeout(() => {              // not at every step of a drag
+    renderExt();
+    const run = extendGen(st.P, st.dc, st.prov > 0);
+    const slice = () => {
+      if (job !== extJob || !EXT) return;
+      const t = performance.now(); let r;
+      do r = run.next(); while (!r.done && performance.now() - t < 25);
+      if (!r.done) { extTimer = setTimeout(slice, 0); return; }
+      EXT.busy = false; EXT.res = r.value; renderExt(); extShow(); draw();
+    };
+    slice();
+  }, 120);
+}
+const extList = () => { const w = EXT && EXT.res && EXT.res.ways && EXT.res.ways[EXT.size - 1]; return !w ? [] : w.shapes ? w.shapes.map(s => s.sel) : w.list; };
+/* the places now in the foreground: the one under the pointer, or the way being shown */
+const extSel = () => { if (!EXT || !EXT.res || !EXT.res.pts) return []; return (EXT.hov !== null ? [EXT.hov] : extList()[EXT.at] || []).map(i => EXT.res.pts[i]); };
+const extMany = () => EXT.res.pts.length > 300;       // too many places to draw them all
+function extShow() {                    // zoom out if a place being shown is off the canvas
+  const q = extSel(); if (!q.length || !status) return;
+  if (q.every(p => { const [x, y] = toS(p.x, p.y); return x > 14 && y > 14 && x < W - 14 && y < H - 14; })) return;
+  const P = status.P.concat(q), xs = P.map(p => p.x), ys = P.map(p => p.y), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys);
+  view.cx = (a + b) / 2; view.cy = (c + d) / 2; view.s = Math.min(view.s, (W - 110) / Math.max(b - a, 1e-9), (H - 110) / Math.max(d - c, 1e-9));
+}
+const extN = (k, one, many) => k + ' ' + (k === 1 ? one : many || one + 's');
+function renderExt() {
+  if (!EXT) return;
+  const box = $('#ext-body'), st = status, r = EXT.res;
+  if (!r) { box.innerHTML = `<p class="dh-facts">${EXT.busy ? 'Searching…' : st && st.coincide ? 'Two marked points coincide.' : 'Mark at least two points.'}</p>`; return; }
+  const here = st.prov === 2 || st.flex > 0 ? ' This is about the set as it stands now; other members of its family may differ.' : '';
+  if (r.k === null) {
+    box.innerHTML = `<p class="dh-facts">${r.lo ? '<b>No.</b> Every other point of the plane adds a new distance' : 'Not settled'}. The search ran out of time: the fewest new distances is between <b>${r.lo}</b> and <b>${r.hi}</b>.${here}</p>`; return;
+  }
+  const w = r.ways[EXT.size - 1], L = extList(), num = w.list.length + (w.more ? '+' : ''), nw = r.k;
+  let h;
+  if (!nw) {
+    h = `<b>Yes.</b> ` + (r.max === 1 ? `One more point fits with no new distance${r.pts.length > 1 ? ', but no two together' : ''}.`
+      : `${r.maxKnown ? 'Up to' : 'At least'} <b>${r.max}</b> more points fit together with no new distance.`);
+  } else h = `<b>No.</b> Every other point of the plane adds a new distance. ${nw === 1 ? "<b>One</b> is enough" : `The fewest is <b>${nw}</b>`}, for <i>d</i> = ${st.d + nw}.`;
+  const seg = r.max > 1 ? `<div class="ext-seg"><span class="am-seg">${r.ways.map((_, i) => i).filter(i => r.max <= 6 || i < 4 || i === r.max - 1 || i === EXT.size - 1).map(i => `<button class="am-btn" data-size="${i + 1}" aria-pressed="${EXT.size === i + 1}" title="${extN(i + 1, 'point')} at once">+${i + 1}</button>`).join('')}</span></div>` : '';
+  const cnt = `${w.list.length === 1 && !w.more ? '1 way' : num + ' ways'}${w.shapes ? ', ' + extN(w.shapes.length, 'shape') : ''}`;
+  box.innerHTML = `<p class="dh-facts">${h}${here}</p>${seg}
+    <div class="ext-row"><span class="am-seg"><button class="am-btn" data-step="-1" aria-label="Previous" title="Previous"${L.length < 2 ? ' disabled' : ''}>‹</button><button class="am-btn ext-no" disabled>${EXT.at + 1} / ${L.length}</button><button class="am-btn" data-step="1" aria-label="Next" title="Next"${L.length < 2 ? ' disabled' : ''}>›</button></span>
+    <button class="am-btn is-primary" data-add title="Add ${EXT.size > 1 ? 'these points' : 'this point'} to the set, with the lines and circles that construct ${EXT.size > 1 ? 'them' : 'it'}">Add ${EXT.size > 1 ? EXT.size + ' points' : 'point'}</button></div>
+    <div class="ext-note" title="${w.shapes ? 'Ways that give similar sets, mirror images included, are one shape; the arrows go through the shapes.' : ''}">${cnt}${extMany() ? '' : ' · click a ring to add it'}</div>`;
+}
+$('#ext').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !EXT) return;
+  if (b.id === 'ext-x') { toggleExtend(false); return; }
+  if (!EXT.res) return;
+  if (b.dataset.size) { EXT.size = +b.dataset.size; EXT.at = 0; }
+  else if (b.dataset.step) { const n = extList().length; EXT.at = (EXT.at + +b.dataset.step + n) % n; }
+  else if ('add' in b.dataset) { EXT.hov = null; extAdd(extSel()); return; }
+  EXT.hov = null; renderExt(); extShow(); draw();
+});
+$('#b-ext').addEventListener('click', () => toggleExtend());
+function extAt(sx, sy) {
+  if (!EXT || !EXT.res || !EXT.res.pts || tool !== 'mark' || extMany()) return null;
+  let best = null, bd = 11;
+  EXT.res.pts.forEach((q, i) => { const [x, y] = toS(q.x, q.y), d = Math.hypot(x - sx, y - sy); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+cv.addEventListener('pointermove', e => {
+  if (!EXT || drag) return;
+  const r = cv.getBoundingClientRect(), i = extAt(e.clientX - r.left, e.clientY - r.top);
+  if (i !== EXT.hov) { EXT.hov = i; draw(); }
+});
+cv.addEventListener('pointerleave', () => { if (EXT && EXT.hov !== null) { EXT.hov = null; draw(); } });
+/* the places as rings; the ones in the foreground with the distances they would bring, new ones dashed */
+function drawExtend() {
+  if (!EXT || VIEW || !EXT.res || !EXT.res.pts) return;
+  const st = status, sel = extSel(), D = st.dc.cls.map(c => c.d);
+  const line = (a, b) => {
+    const v = Math.hypot(a.x - b.x, a.y - b.y), c = extIndex(D, v, 1e-8), [x1, y1] = toS(a.x, a.y), [x2, y2] = toS(b.x, b.y);
+    ctx.strokeStyle = c < 0 ? C.ink : clsColor(c); ctx.lineWidth = c < 0 ? 1.4 : 1.8; ctx.setLineDash(c < 0 ? [2, 4] : []); ctx.globalAlpha = c < 0 ? 0.8 : 0.6;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  };
+  if (st.n <= 24) sel.forEach((q, i) => { st.P.forEach(p => line(p, q)); for (let j = 0; j < i; j++) line(sel[j], q); });
+  ctx.setLineDash([]); ctx.globalAlpha = 1;
+  const ring = (q, r, w, a) => { const [x, y] = toS(q.x, q.y); ctx.globalAlpha = a; ctx.fillStyle = C.paper; ctx.strokeStyle = C.accent; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke(); ctx.globalAlpha = 1; };
+  if (!extMany()) for (const q of EXT.res.pts) if (!sel.includes(q)) ring(q, 4.5, 1.2, 0.75);
+  for (const q of sel) ring(q, 6.5, 2.6, 1);
+}
+/* Put the points q into the construction, as steps: an existing point is just marked, a point of the lattice on show is taken
+   from it, and otherwise each is where two lines or circles meet, preferring those already drawn. */
+function extAdd(qs) {
+  if (!qs.length || !status || !status.dc) return;
+  pushUndo();
+  const ids = status.ids.slice(), dc = status.dc; let bad = 0;
+  for (const q of qs) { const id = extBuild(q, ids, dc); if (id === null) bad++; else if (!S.marked.includes(id)) S.marked.push(id); }
+  if (bad) { restore(undoStack.pop()); updateUndo(); toast('This point could not be constructed from the set.', 4000); return; }
+  commit();
+}
+function extBuild(q, ids, dc) {
+  const big = dc.cls[dc.cls.length - 1].d, tol = 1e-8 * big, at = p => Math.hypot(p.x - q.x, p.y - q.y) < tol;
+  const ex = pointList().find(at); if (ex) return ex.id;
+  for (const L of activeLattices()) {
+    const [s, t] = latCoords(L, q.x, q.y), i = Math.round(s), j = Math.round(t);
+    if (at({ x: L.ax + i * L.v[0] + j * L.v[2], y: L.ay + i * L.v[1] + j * L.v[3] })) return materialize({ kind: 'lat', lk: L.lk, a: L.a, b: L.b, i, j, x: q.x, y: q.y });
+  }
+  // the lines and circles through q, with what each costs in new objects; t is its direction there
+  const opt = [], P = ids.map(id => V.get(id));
+  const put = (n, cost) => {
+    const v = n.id !== undefined ? V.get(n.id) : curveVal(n, id => V.get(id), V); if (!v || !v.k || curveDist({ ...v, len: 0 }, q) > tol) return;
+    opt.push({ n, cost, t: v.k === 'l' ? [v.dx, v.dy] : [(v.cy - q.y) / v.r, (q.x - v.cx) / v.r] });
+  };
+  for (const n of S.nodes) if (CURVE.has(n.t)) put(n, n.seg ? 0.5 : 0);
+  const D = dc.cls.map(c => c.d), far = P.map(p => Math.hypot(p.x - q.x, p.y - q.y));
+  P.forEach((p, i) => {
+    const c = extIndex(D, far[i], 1e-8); if (c < 0) return;
+    const pr = dc.cls[c].pairs, own = pr.find(e => e.i === i || e.j === i);
+    if (own) put({ t: 'circ', c: ids[i], p: ids[own.i === i ? own.j : own.i] }, 1);
+    else put({ t: 'comp', p: ids[pr[0].i], q: ids[pr[0].j], c: ids[i] }, 1.6);
+  });
+  for (let i = 0, m = 0; i < P.length && m < 400; i++) for (let j = i + 1; j < P.length; j++) {
+    if (Math.abs(far[i] - far[j]) < tol) { put({ t: 'bis', a: ids[i], b: ids[j] }, 1.3); m++; }
+    if (Math.abs((P[i].x - q.x) * (P[j].y - q.y) - (P[i].y - q.y) * (P[j].x - q.x)) < tol * Math.hypot(P[i].x - P[j].x, P[i].y - P[j].y)) { put({ t: 'line', a: ids[i], b: ids[j] }, 1.2); m++; }
+  }
+  opt.sort((a, b) => a.cost - b.cost); opt.length = Math.min(opt.length, 80);
+  const two = [];
+  for (let i = 0; i < opt.length; i++) for (let j = 0; j < i; j++) {
+    const s = Math.abs(opt[i].t[0] * opt[j].t[1] - opt[i].t[1] * opt[j].t[0]); if (s < 0.02) continue;       // nearly touching: too inexact
+    two.push({ a: opt[j].n, b: opt[i].n, cost: opt[i].cost + opt[j].cost + Math.max(0, 0.35 - s) * 3 });
+  }
+  two.sort((a, b) => a.cost - b.cost);
+  for (const { a, b } of two.slice(0, 12)) {
+    const n0 = S.nodes.length, next0 = S.next, id = n => n.id !== undefined ? n.id : addNode({ ...n }), c1 = id(a), c2 = id(b), val = evaluate(S.nodes);
+    const m = meet(val.get(c1), val.get(c2)), k = m.findIndex(at);
+    if (k >= 0) { const x = addNode({ t: 'x', c1, c2, k }); recompute(); return x; }
+    S.nodes.length = n0; S.next = next0;
+  }
+  return null;
+}
+/* ---- extend END ---- */
 
 /* ---------------- collection ---------------- */
 function recipeFor(markedIds) {
@@ -3170,6 +3502,7 @@ addEventListener('keydown', e => {
   if (k === 'enter') { if (!$('#b-keep').disabled) keep(); return; }
   if (k === 'g') { toggleLat('tri'); return; }
   if (k === 'q') { toggleLat('sq'); return; }
+  if (k === 'a') { toggleExtend(); return; }
   if (k === 'd') { setAnalysis(!ANALYSIS, true); return; }
   if (k === 'e') { if (ANALYSIS) $('#b-edges').click(); return; }
   if (k === 'm') { if (ANALYSIS) $('#b-min').click(); return; }
@@ -3204,6 +3537,7 @@ function setAnalysis(on, remember) {
   const r0 = cv.getBoundingClientRect();
   ANALYSIS = !!on;
   endMotion();
+  if (!ANALYSIS) toggleExtend(false);
   document.documentElement.classList.toggle('ct-noan', !ANALYSIS);
   $('#b-an').setAttribute('aria-pressed', ANALYSIS);
   if (remember) { try { localStorage.setItem('ct-analysis', ANALYSIS ? '1' : '0'); } catch (e) {} }
@@ -3227,6 +3561,7 @@ $('#m-play').addEventListener('click', () => { if (!VIEW) enterPlay(); });
 /* Play on whatever is in the editor: the same player the catalog cards use, on your own construction */
 function enterPlay() {
   if (VIEW) return;
+  toggleExtend(false);
   stopPlay(); stopFlex();
   const st = status;
   stash = null;
@@ -3244,7 +3579,7 @@ function enterPlay() {
 function enterView(cell, num) {
   if (!cellTotal(cell)) { toast('No card ' + cell + ' no. ' + num + ' in the catalog.'); return; }
   num = Math.max(1, Math.min(cellTotal(cell), num));
-  if (!VIEW) { stash = { nodes: S.nodes, marked: S.marked, next: S.next, cons: S.cons, tri: S.tri, sq: S.sq }; setAnalysis(true); }
+  if (!VIEW) { toggleExtend(false); stash = { nodes: S.nodes, marked: S.marked, next: S.next, cons: S.cons, tri: S.tri, sq: S.sq }; setAnalysis(true); }
   else if (VIEW.user) { document.documentElement.classList.remove('ct-user'); stash = { nodes: S.nodes, marked: S.marked, next: S.next, cons: VIEW.cons, tri: S.tri, sq: S.sq }; }
   stopPlay(); stopFlex();
   document.documentElement.classList.add('ct-view');
