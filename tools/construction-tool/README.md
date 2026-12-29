@@ -37,10 +37,14 @@ compass and another regular polygon, 4 sliders / free points pinned by equalitie
     python3 apply_verdicts.py                           # verdicts for edit mode: catalog.json, catalogs/<cell>.verdicts.json
     python3 hp_verify.py ../recipes                     # replay every construction without equalities at 50 digits
     node check_flex.js                                  # the page's rigid / flexible verdict (flexVerdict) on every card (6 s)
+    node check_extend.js [per-cell] [cells...]          # the page's Extend search: takes points out of catalog sets and must find them again (about 2 min)
 
 `check_flex.js` on 2026-12-29: all 2,375 families come out flexible with the catalog's dimension (743 with independent
 equations, 1,632 by following a motion), and 75,025 of the 75,026 rigid sets rigid (75 of them by the second-order test);
 (7,7) no. 2314 stays undecided, and the page calls it rigid because the catalog does.
+
+`check_extend.js` on 2026-12-29 (25 sets per cell, every point, and runs of two and three neighbours in the list): 18,940 searches, no failure; the
+point taken out was found among the best places in 18,145 of them, and in the rest a place with fewer new distances was found.
 
 The search compares in doubles; `construct.js` rejects a construction whose equal distances differ by more than 1e-12
 (relative) or whose different ones differ by less than 1e-7, and `hp_verify.py` replays every construction without
