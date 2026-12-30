@@ -301,6 +301,9 @@ input[type=range] { accent-color:var(--accent); }
 .fd-fsum button:disabled{ color:var(--ink-faint); cursor:default; }
 @media (max-width:640px){ .fd-frow{ grid-template-columns:1fr; gap:3px; } .fd-filter{ padding:6px 8px 8px; } }
 .fd-more p{ margin:0 0 8px; }
+.fd-earlier{ margin:0 auto 18px; }
+.fd-earlier[hidden]{ display:none; }
+.fd-earlier .am-btn + .am-btn{ margin-left:8px; }
 .fd-empty{ max-width:1100px; margin:0 auto; font-size:15px; color:var(--ink-soft); }
 #fd-back[hidden]{ display:none; }
 #fd-where{ font-family:var(--mono); font-size:12px; color:var(--ink); }
@@ -350,7 +353,7 @@ input[type=range] { accent-color:var(--accent); }
       <h3>The cards</h3>
       <p>Each card is drawn from a construction of its set, exactly as the <a href="https://affinemess.com/#applets/construction-tool" target="_top">Construction Tool</a> shows it: segments coloured by length (shortest first), and the line under the ratios says which tools build it: a piece of a <em>lattice</em>, <em>straightedge &amp; compass</em>, a <em>regular polygon</em> that straightedge and compass cannot draw, or the <em>equalizer</em> (sliders pinned by equalities). The cards draw every point alike; the Construction Tool also marks which points of a family are free or slide on a line or circle. If the family contains a set whose points all lie on a line, the card says so, and its motion first runs to the line, stops there for a second and comes back. On nine cards every way from the drawing to the line passes through states where points merge (<a href="https://github.com/alonamit1729/planar-distance-sets/blob/main/collinear/branches.pdf" target="_blank" rel="noopener">proof</a>). Such a state is not a valid set, since it has fewer points, so the families of valid sets on its two sides are separate; the card pauses there and rings the merged points. No such set is rigid in the plane: bent into a circular arc, a collinear set keeps its pattern of equal distances. The link button in a card’s corner opens it in the Construction Tool, where you can play the construction step by step, drag the free points, or edit it.</p>
       <h3>Filters</h3>
-      <p>The bar above each catalog narrows its cards down. Click a chip once to show only those cards, again to hide them, a third time to let them be. Within a row the chips you pick are alternatives (5-gon or 7-gon); the rows combine (rigid, and built with the equalizer, and symmetric under a mirror). The numbers on the chips count the cards that the other rows let through; where the page shows only a selection of the known sets, a line above the chips says so. <b>Shape</b>: rigid, or a family with one, two or three free parameters. <b>Built with</b>: the simplest tools the construction search found. <b>Polygon</b>: the regular polygon the construction starts from. <b>Uses</b>: a start from lattice points; helper points (crossings that are not points of the set). <b>Includes</b>: families that contain a collinear set (shown in the cells that have one). <b>Needs</b>: what the set itself requires, from the Galois analysis of its distances (a set built with straightedge and compass needs nothing more); so “built with the equalizer” and “needs: not solvable” together are the sets for which the equalizer is unavoidable. <b>Symmetry</b>: none, a single mirror, or the rotation group C<sub>n</sub> or dihedral group D<sub>n</sub> of the set. Fewest steps first sorts by the length of the construction. The address keeps the filter, so a filtered view can be shared.</p>
+      <p>The bar above each catalog narrows its cards down. Click a chip once to show only those cards, again to hide them, a third time to let them be. Within a row the chips you pick are alternatives (5-gon or 7-gon); the rows combine (rigid, and built with the equalizer, and symmetric under a mirror). The numbers on the chips count the cards that the other rows let through; where the page shows only a selection of the known sets, a line above the chips says so. <b>Shape</b>: rigid, or a family with one, two or three free parameters. <b>Built with</b>: the simplest tools the construction search found. <b>Polygon</b>: the regular polygon the construction starts from. <b>Uses</b>: a start from lattice points; helper points (crossings that are not points of the set). <b>Includes</b>: families that contain a collinear set (shown in the cells that have one). <b>Needs</b>: what the set itself requires, from the Galois analysis of its distances (a set built with straightedge and compass needs nothing more); so “built with the equalizer” and “needs: not solvable” together are the sets for which the equalizer is unavoidable. <b>Symmetry</b>: none, a single mirror, or the rotation group C<sub>n</sub> or dihedral group D<sub>n</sub> of the set. Fewest steps first sorts by the length of the construction. The address keeps the filter, so a filtered view can be shared; a link to one card keeps that card as well.</p>
       <h3>Why the dimensions</h3>
       <p>Modulo similarity, <em>n</em> points have 2<em>n</em> − 4 degrees of freedom and C(<em>n</em>,2) distances. Asking for exactly <em>d</em> values imposes C(<em>n</em>,2) − <em>d</em> coincidences, so one expects a solution set of dimension 2<em>n</em> − 4 − C(<em>n</em>,2) + <em>d</em>. No component can be smaller than that, but symmetric configurations give bigger ones, which is why some cells mix rigid configurations with families (three and four points are the only cases where that never happens).</p>
       <h3>What is known</h3>
@@ -963,7 +966,7 @@ const MEET = __MEET__;
     if(from&&here!==key&&!back) TRAIL.push([here,+from.dataset.card+1]);
     ARRIVE={key,num,ref,until:performance.now()+8000};
     if(here===key&&showCard(num)) arrive(catEl.querySelector(`.fd-card[data-card="${num-1}"]`));
-    else { setHash('#'+'n'+key.replace(',','d')); pendingCard=num; pendingFilter=''; open(key); }
+    else { setHash('#n'+key.replace(',','d')+'c'+num); pendingCard=num; pendingFilter=''; open(key); }
     showTrail();
   }
   function showTrail(){ const t=TRAIL[TRAIL.length-1]; prevBtn.hidden=!t||catEl.hidden; if(t) prevBtn.textContent=`← ${t[0].replace(',',' points, ')} distances, card ${t[1]}`; }
@@ -981,6 +984,7 @@ const MEET = __MEET__;
     const files=await Promise.all(nums.map(k=>recChunk(key,k*1000)));
     const F=new Map(nums.map((k,i)=>[k,files[i]]));
     for(const card of cards){
+      if(!card.isConnected) continue;            // the list was rebuilt while the file loaded
       const i=+card.dataset.card, it=cat.items[i], f=F.get(Math.floor((i+1)/1000)), item=f&&f.items[i+1];
       const old=card.querySelector('svg[role="img"]');   // the drawing (not the link button's icon)
       const m=item&&typeof CT!=='undefined'?recipeModel(it,item,i+1):null;
@@ -997,7 +1001,8 @@ const MEET = __MEET__;
   /* ---- filters: the cell's index (recipes/<n>_<d>/index.json, written by the construction pipeline), one
      10-character code per card: kind/dimension, construction level, polygon, lattice, helper points, verdict,
      rotation order, mirror, steps. Each chip cycles any -> only -> hide. Within a row the "only" chips are
-     alternatives; rows combine. The state rides in the address: #n<n>d<d>;f=<chips> ---- */
+     alternatives; rows combine. The state rides in the address: #n<n>d<d>;f=<chips> (open() writes it; apply gets
+     the cards that pass, the ;f=… part, and whether the reader has just changed something) ---- */
   const indexes=new Map();
   function loadIndex(key){
     if(!indexes.has(key)) indexes.set(key,fetch(REC+key.replace(',','_')+'/index.json').then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(j=>{
@@ -1037,14 +1042,16 @@ const MEET = __MEET__;
       ? `<p class="fd-fscope">The numbers below count only the ${num(C.length)} cards on this page: ${[known[0]&&part(0,'rigid sets'),known[1]&&part(1,'families')].filter(Boolean).join(' and ')}.</p>` : '';
     const st={}; rows.forEach(r=>{ st[r.id]={}; });
     let sort='n';
-    for(const t of (fstate||'').split('.')){ const m=/^([kbmulrvs])(\w+)([+~])$/.exec(t); if(m&&st[m[1]]) st[m[1]][m[2]]=m[3]==='+'?1:-1; else if(t==='Os') sort='s'; }
     const test=(r,c,v)=>r.pred?!!r.vals.find(x=>x[0]===v)[2](c):r.get(c)===v;
+    // the chips named in the address; one that this entry does not show (no card has the value) is ignored
+    for(const t of (fstate||'').split('.')){ const m=/^([kbmulrvs])(\w+)([+~])$/.exec(t), r=m&&rows.find(q=>q.id===m[1]);
+      if(r){ if(r.vals.some(x=>x[0]===m[2])&&C.some(c=>test(r,c,m[2]))) st[r.id][m[2]]=m[3]==='+'?1:-1; } else if(t==='Os') sort='s'; }
     function passRow(r,c){
       const S=st[r.id], on=Object.keys(S).filter(v=>S[v]>0), off=Object.keys(S).filter(v=>S[v]<0);
       if(on.length&&!on.some(v=>test(r,c,v))) return false;
       return !off.some(v=>test(r,c,v));
     }
-    function render(){
+    function render(edited){
       // counts per chip among the cards that pass every other row
       const passOthers=rows.map(r=>C.map(c=>rows.every(q=>q===r||passRow(q,c))));
       let h=scope;
@@ -1063,18 +1070,16 @@ const MEET = __MEET__;
         <button type="button" data-reset ${any?'':'disabled'}>clear filters</button></div>`;
       el.innerHTML=h; el.hidden=false;
       const tok=[]; rows.forEach(r=>Object.entries(st[r.id]).forEach(([v,s])=>tok.push(r.id+v+(s>0?'+':'~')))); if(sort==='s') tok.push('Os');
-      const [n0,d0]=key.split(','); const hk='#n'+n0+'d'+d0+(tok.length?';f='+tok.join('.'):'');
-      if(location.hash!==hk) setHash(hk);
-      apply(idx);
+      apply(idx,tok.length?';f='+tok.join('.'):'',edited);
     }
     el.onclick=e=>{
       const b=e.target.closest('button'); if(!b) return;
       if(b.dataset.r){ const S=st[b.dataset.r], v=b.dataset.v, s=S[v]||0; if(s===0) S[v]=1; else if(s>0) S[v]=-1; else delete S[v]; }
       else if(b.dataset.sort) sort=b.dataset.sort;
       else if(b.hasAttribute('data-reset')){ rows.forEach(r=>{ st[r.id]={}; }); }
-      render();
+      render(true);
     };
-    render();
+    render(false);
   }
   /* ---- downloads: the entry's configurations as JSON (exact data) or CSV (decimal coordinates), built here from the
      data the page already holds; the schema is described inside the JSON file itself ---- */
@@ -1141,8 +1146,9 @@ const MEET = __MEET__;
     return new URL('construction-tool.html#'+tail,location.href).href;   // a local copy
   }
   // permanent link to a cell's page: on the site it opens the applet in the homepage viewer at this entry
-  function entryLink(n,d){
-    const tail='n'+String(n).replace('–','-')+'d'+d;
+  // (view: the card and the filters of the address, c<num>;f=<chips>)
+  function entryLink(n,d,view=''){
+    const tail='n'+String(n).replace('–','-')+'d'+d+view;
     if(/(^|\.)affinemess\.com$/.test(location.hostname)) return 'https://affinemess.com/#applets/fixed-distances/'+tail;
     return location.href.split('#')[0]+'#'+tail;
   }
@@ -1163,8 +1169,8 @@ const MEET = __MEET__;
   });
   let pendingCard=0, pendingFilter='', keeping=()=>{};
   /* a card named in the address (#n<n>d<d>c<num>) is scrolled to and outlined until the reader clicks or types. It is
-     re-applied after the filter bar rebuilds the list (the cell's index loads a moment after the first render and
-     replaces every card, which used to wipe the outline before anyone saw it). */
+     re-applied when the filter bar rebuilds the list (the cell's index loads a moment after the first render). The
+     address keeps the card after the outline has gone: see open(). */
   let hlIdx=-1, hlOn=false;
   function setHash(h){ /* best effort: some previewers (sandboxed srcdoc or blob frames, notably on iOS) forbid history edits */
     try{ history.replaceState(null,'',h||(location.pathname+location.search)); }catch(_){}
@@ -1207,13 +1213,25 @@ const MEET = __MEET__;
     const nLabel=c.n, dLabel=c.d;
     let st= cat.complete?'<span class="st complete">complete list</span>':c.status==='exact'?'<span class="st complete">classified · a selection shown</span>':'<span class="st">known configurations · lower bounds</span>';
     // title, then the notes, then the filter bar (filled once the cell's index loads), then the cards
-    let h=`<div class="fd-cathead"><h2>${esc(ABOUT[key].title)}</h2><span class="fd-hright">${st}<button class="fd-plink" type="button" title="Copy a permanent link to this entry">${LINKSVG}<span>copy link</span></button>${cat.items.length?`<span class="fd-dls"><button class="fd-plink" type="button" data-dl="json" title="Download every configuration of this entry as JSON: distance patterns, exact coordinates (minimal polynomial and isolating interval) where known, decimal coordinates, family dimensions">${DLSVG}<span>json</span></button><button class="fd-plink" type="button" data-dl="csv" title="Download the decimal coordinates of every configuration as CSV (config_id, point_index, x, y), for plotting">${DLSVG}<span>csv</span></button></span>`:''}</span></div>${aboutHTML(ABOUT[key])}${cat.items.length?'<div class="fd-filter" hidden></div>':''}`;
+    let h=`<div class="fd-cathead"><h2>${esc(ABOUT[key].title)}</h2><span class="fd-hright">${st}<button class="fd-plink" type="button" title="Copy a permanent link to this entry as it is open here: with the filters, and with the card when a link to a card brought you here">${LINKSVG}<span>copy link</span></button>${cat.items.length?`<span class="fd-dls"><button class="fd-plink" type="button" data-dl="json" title="Download every configuration of this entry as JSON: distance patterns, exact coordinates (minimal polynomial and isolating interval) where known, decimal coordinates, family dimensions">${DLSVG}<span>json</span></button><button class="fd-plink" type="button" data-dl="csv" title="Download the decimal coordinates of every configuration as CSV (config_id, point_index, x, y), for plotting">${DLSVG}<span>csv</span></button></span>`:''}</span></div>${aboutHTML(ABOUT[key])}${cat.items.length?'<div class="fd-filter" hidden></div>':''}`;
     if(!cat.items.length){ h+=`<div class="fd-empty">No configuration is known in this range.</div>`; }
     else{
-      h+='<div class="fd-cards"></div><div class="fd-more"></div>';
+      h+='<div class="fd-more fd-earlier" hidden></div><div class="fd-cards"></div><div class="fd-more"></div>';
     }
-    here=key; showCard=num=>{ if(!order.includes(num-1)) return false; hlIdx=num-1; markCard(); return true; };
-    const PAGE=600; let shown=0;
+    /* Besides the entry, the address names the card that a link pointed at (c<num>) and the chips of the filter bar (;f=…).
+       Both stay there after the outline has faded, so that a reload, the entry's "copy link" and the site's "Copy link" and
+       "New tab" (which read this address) all give the same view. The card leaves the address when the reader changes a
+       filter or the order, or goes to the start of the list: each of these rebuilds the list from its top. */
+    const fstate=cat.items.length?pendingFilter:''; pendingFilter='';
+    let linked=pendingCard>0&&pendingCard<=cat.items.length?pendingCard:0, ftail=fstate?';f='+fstate:''; pendingCard=0;
+    const viewTail=()=>(linked?'c'+linked:'')+ftail;
+    const sync=()=>{ const hk='#n'+key.replace(',','d')+viewTail(); if(location.hash!==hk) setHash(hk); };
+    here=key; showCard=num=>{ if(!order.includes(num-1)) return false; linked=num; sync(); hlIdx=num-1; markCard(); return true; };
+    /* The page holds the stretch order[first..shown) of the list. It grows at its end, 600 cards at a time. It starts at the
+       top of the list, unless a link names a card far down: then it starts at that card's own stretch and can grow upward
+       as well. (Drawing every card before it froze the page: minutes for card 30,000 of the six-point, six-distance entry.) */
+    const PAGE=600; let first=0, shown=0;
+    const nice=v=>v.toLocaleString('en-US');
     const base=cat.items.map((_,i)=>i); if(base.length>PAGE) base.sort((a,b)=>(cat.items[a].kind==='family'?0:1)-(cat.items[b].kind==='family'?0:1)||a-b);   // long catalogs: families first
     let order=base;      // the cards to page through: base, filtered and sorted by the filter bar
     function collHTML(it,i){
@@ -1253,26 +1271,29 @@ const MEET = __MEET__;
       else { const sel=window.getSelection(); const rg=document.createRange(); rg.selectNodeContents(pre); sel.removeAllRanges(); sel.addRange(rg); }
     }); });
     }
-    /* scroll a card to the middle and hold it there. The cards above it still grow while the page loads (their constructions
-       and pictures arrive later) and would push it off the screen; a ResizeObserver runs before the browser paints, so the
-       reader sees no jump. Ends when the reader does something, or when the highlight goes */
-    function keepInView(el){
+    /* scroll a card to the middle and hold it there (stay: hold it where it is now instead). The cards above it still grow
+       while the page loads (their constructions and pictures arrive later) and would push it off the screen; a ResizeObserver
+       runs before the browser paints, so the reader sees no jump. Ends when the reader does something, or when the highlight
+       goes. Returns the step that puts the card back, for a caller that has just changed the page itself */
+    function keepInView(el,stay){
       keeping(); let box=catEl; while(box.parentElement&&!/auto|scroll/.test(getComputedStyle(box).overflowY)) box=box.parentElement;
       const page=!box.parentElement; if(page) box=document.scrollingElement;
       const at=()=>el.getBoundingClientRect().top-(page?0:box.getBoundingClientRect().top), room=()=>box.clientHeight;
-      let top;
+      let top=stay?at():undefined;
       const settle=()=>{
         if(!el.isConnected) return stop();
         const h=el.offsetHeight; if(!h) return;
-        if(top===undefined||top<0||top+h>room()) top=Math.max(0,(room()-h)/2);
+        if(!stay&&(top===undefined||top<0||top+h>room())) top=Math.max(0,(room()-h)/2);
         const off=at()-top; if(Math.abs(off)>=1) box.scrollTop+=off;
       };
       const ro=new ResizeObserver(settle), on=['wheel','touchstart','pointerdown','keydown'];
       const stop=keeping=()=>{ keeping=()=>{}; ro.disconnect(); on.forEach(e=>removeEventListener(e,stop,true)); };
       [box,el,...catEl.children].forEach(x=>ro.observe(x)); on.forEach(e=>addEventListener(e,stop,{capture:true,passive:true}));
+      return settle;
     }
     function markCard(){
       if(hlIdx<0) return; const pos=order.indexOf(hlIdx); if(pos<0) return;
+      if(pos<first||pos>=shown+PAGE) restart();          // far from the cards on the page: start again at its stretch
       while(shown<=pos) showMore();
       const el=catEl.querySelector(`.fd-card[data-card="${hlIdx}"]`); if(!el) return;
       catEl.querySelectorAll('.fd-card.hl').forEach(x=>{ if(x!==el) x.classList.remove('hl'); });
@@ -1283,21 +1304,41 @@ const MEET = __MEET__;
       setTimeout(()=>{ if(hlOn) off(); },20000);
     }
 
-    function showMore(){
-      const box=catEl.querySelector('.fd-cards'); if(!box) return;
-      const from=shown, to=Math.min(order.length,from+PAGE); let hh='';
+    function draw(from,to,above){                // the cards order[from..to), after the ones on the page or above them
+      const box=catEl.querySelector('.fd-cards'), had=box.children.length; let hh='';
       for(let k=from;k<to;k++){ const i=order[k]; hh+=cardHTML(cat.items[i],i); }   // cards keep their catalog numbers (i+1); only the order of paging differs
-      box.insertAdjacentHTML('beforeend',hh); shown=to; Array.from(box.children).slice(from).forEach(c=>linkRefs(c)); wireCards(); drawFromRecipes(key,cat);
-      Array.from(box.children).slice(from).forEach(c=>{ c._it=cat.items[+c.dataset.card]; if(c.querySelector('.fd-meets')){ if(mio) mio.observe(c); else fillMeets(c); } });
-      const more=catEl.querySelector('.fd-more');
-      if(shown<order.length){
-        more.innerHTML=`<p>Showing ${shown} of ${order.length}${order.length<cat.items.length?' matching cards':''}. </p><button class="am-btn" type="button">Show ${Math.min(PAGE,order.length-shown)} more</button>`;
-        more.querySelector('button').addEventListener('click',showMore);
-      } else more.innerHTML='';
+      box.insertAdjacentHTML(above?'afterbegin':'beforeend',hh);
+      const fresh=above?Array.from(box.children).slice(0,box.children.length-had):Array.from(box.children).slice(had);
+      fresh.forEach(c=>linkRefs(c)); wireCards(); drawFromRecipes(key,cat);
+      fresh.forEach(c=>{ c._it=cat.items[+c.dataset.card]; if(c.querySelector('.fd-meets')){ if(mio) mio.observe(c); else fillMeets(c); } });
+    }
+    function showMore(){
+      if(!catEl.querySelector('.fd-cards')) return;
+      const to=Math.min(order.length,shown+PAGE); draw(shown,to,false); shown=to; pager();
+    }
+    function showBefore(){                       // the reader's place is the card that was first: it stays where it is
+      const box=catEl.querySelector('.fd-cards'), was=box&&box.firstElementChild; if(!was||!first) return;
+      const hold=keepInView(was,true), from=Math.max(0,first-PAGE);
+      draw(from,first,true); first=from; pager(); hold();
+    }
+    function restart(){                          // empty the page; it will start at the stretch of the linked card, or at the top
+      const box=catEl.querySelector('.fd-cards'); if(!box) return false;
+      const at=hlIdx<0?linked-1:hlIdx, pos=at<0?-1:order.indexOf(at);       // (linked: its outline may have gone by now)
+      keeping(); box.innerHTML=''; delete box.dataset.wait; LIVE.clear(); first=shown=pos<0?0:pos-pos%PAGE;
+      return true;
+    }
+    function build(){ if(restart()){ showMore(); markCard(); } }
+    function pager(){
+      const up=catEl.querySelector('.fd-earlier'), more=catEl.querySelector('.fd-cards + .fd-more'), all=order.length;
+      up.hidden=!first;
+      up.innerHTML=first?`<p>${nice(first)} ${first===1?'card comes':'cards come'} before these in the list.</p><button class="am-btn" type="button" data-up="more">Show ${nice(Math.min(PAGE,first))} before</button><button class="am-btn" type="button" data-up="top">Start of the list</button>`:'';
+      up.querySelectorAll('button').forEach(b=>b.addEventListener('click',b.dataset.up==='top'?()=>{ linked=0; hlIdx=-1; sync(); build(); }:showBefore));   // back to the top: the reader has left the linked card
+      more.innerHTML=shown<all?`<p>Showing ${nice(shown-first)} of ${nice(all)}${all<cat.items.length?' matching cards':''}. </p><button class="am-btn" type="button">Show ${nice(Math.min(PAGE,all-shown))} more</button>`:'';
+      if(shown<all) more.querySelector('button').addEventListener('click',showMore);
     }
     catEl.innerHTML=h; catEl.querySelectorAll('.fd-cathead, .fd-about').forEach(e=>linkRefs(e)); if(catEl.querySelector('.fd-about [data-tex]')) typeset(catEl.querySelector('.fd-about')); catEl.scrollTop=0;
     { const pb=catEl.querySelector('.fd-plink'); if(pb) pb.addEventListener('click',async()=>{
-        const ok=await copyText(entryLink(c.n,c.d)); const t=pb.querySelector('span');
+        const ok=await copyText(entryLink(c.n,c.d,viewTail())); const t=pb.querySelector('span');
         t.textContent=ok?'link copied':'copy failed'; setTimeout(()=>{ t.textContent='copy link'; },1600); }); }
     catEl.querySelectorAll('.fd-plink[data-dl]').forEach(b=>b.addEventListener('click',()=>{
       const fmt=b.dataset.dl, t=b.querySelector('span'); b.disabled=true; t.textContent='preparing…';
@@ -1306,22 +1347,26 @@ const MEET = __MEET__;
         catch(err){ t.textContent='failed'; setTimeout(()=>{ t.textContent=fmt; },1600); }
         b.disabled=false; },30);
     }));
-    stopAll(); shown=0; setRoom(0);
-    const fstate=pendingFilter; pendingFilter='';
-    if(fstate){ pendingCard=0; catEl.querySelector('.fd-cards')&&(catEl.querySelector('.fd-cards').dataset.wait='1'); } else showMore();
+    stopAll(); setRoom(0);
+    tableEl.hidden=true; catEl.hidden=false; backBtn.hidden=false; hintEl.hidden=true;
+    whereEl.hidden=false; whereEl.innerHTML=`n = ${esc(nLabel)}, d = ${dLabel}`;
+    hlIdx=linked-1;      // #n<n>d<d>c<num>: the list starts at the stretch that holds the card; it is scrolled to and outlined briefly
+    // with filters in the address the cards wait for the cell's index; otherwise they are drawn at once
+    if(fstate) catEl.querySelector('.fd-cards').dataset.wait='1'; else build();
     // the filter bar, once the cell's index has loaded (tools/construction-tool/recipes/<n>_<d>/index.json)
     if(cat.items.length) loadIndex(key).then(ix=>{
       if(request!==openRequest) return;
       const wait=catEl.querySelector('.fd-cards[data-wait]');
-      if(!ix||cats[key]!==cat||!catEl.querySelector('.fd-filter')){ if(wait){ delete wait.dataset.wait; showMore(); markCard(); } return; }
-      setupFilter(catEl.querySelector('.fd-filter'),ix,cat,base,fstate,(o)=>{ order=o; const box=catEl.querySelector('.fd-cards'); box.innerHTML=''; delete box.dataset.wait; LIVE.clear(); shown=0; showMore(); markCard(); },key);
+      if(!ix||cats[key]!==cat||!catEl.querySelector('.fd-filter')){ if(wait) build(); return; }
+      setupFilter(catEl.querySelector('.fd-filter'),ix,cat,base,fstate,(o,tail,edited)=>{
+        ftail=tail;
+        if(edited||(linked&&!o.includes(linked-1))){ linked=0; hlIdx=-1; }      // a card that the filters hide leaves the address too
+        sync();
+        const same=!catEl.querySelector('.fd-cards[data-wait]')&&o.length===order.length&&o.every((v,k)=>v===order[k]);
+        order=o; if(!same) build();              // the cards already drawn stay when the list is the same (the usual case when the index arrives)
+      },key);
     });
-    if(pendingCard){   // #n<n>d<d>c<num>: page far enough to show the card, scroll to it and highlight it briefly
-      hlIdx=pendingCard-1; pendingCard=0; markCard();
-    }
-    tableEl.hidden=true; catEl.hidden=false; backBtn.hidden=false; hintEl.hidden=true;
-    whereEl.hidden=false; whereEl.innerHTML=`n = ${esc(nLabel)}, d = ${dLabel}`;
-    const hk='n'+String(nLabel).replace('–','-')+'d'+dLabel; if(location.hash!=='#'+hk&&!location.hash.startsWith('#'+hk+';f=')) setHash('#'+hk);
+    sync();
   }
   function closeCat(){ setRoom(0); TRAIL.length=0; ARRIVE=null; prevBtn.hidden=true; ++openRequest; pendingCard=0; pendingFilter=''; catEl.hidden=true; tableEl.hidden=false; backBtn.hidden=true; whereEl.hidden=true; hintEl.hidden=false; if(location.hash&&location.hash!=='#about') setHash(''); }
   backBtn.addEventListener('click',closeCat);
