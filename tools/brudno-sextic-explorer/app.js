@@ -6,7 +6,7 @@ const $ = id => document.getElementById(id);
 const R = String.raw;
 const SOLS = DATA.sols;                       // {i, t (signed frame), c: V|S|X|O, h, C: [|C|...], q?: [m,n], d7?: [m,n]}
 const BYI = new Map(SOLS.map(s => [s.i, s]));
-const onY = (s, C) => s.c !== 'O' && !!s.C && s.C.indexOf(C) >= 0;   // Y_C = W ∩ H_C, so points off M_2 are not on it
+const onY = (s, C) => s.c !== 'O' && (s.C || cvals(s.t, 60)).includes(C);   // Y_C = W ∩ H_C, so points off M_2 are not on it
 const Y7X = (DATA.y7extra || []).map((s, k) => Object.assign({ i: 'Y' + (k + 1), C: null, extra: true }, s));
 const COLOR = { V: '#3F7A6E', S: '#B85820', X: '#7D4B6B', O: '#8A7D66' };
 const CLASSNODE = { V: 'v', S: 's', X: 'x', O: 'off' };
@@ -71,7 +71,7 @@ function sides(t) {
 }
 function solTex(t) { const [a, b] = sides(t); return a.map(x => num(x) + '^6').join('+') + '=' + b.map(x => num(x) + '^6').join('+'); }
 function solShort(t) { const [a, b] = sides(t); return a.join(' ') + ' | ' + b.join(' '); }
-function cvals(t, cmax) {
+function cvals(t, cmax, frames) {
   const out = new Set(), L = t.slice(0, 3), Rr = t.slice(3);
   const perms = a => [[a[0], a[1], a[2]], [a[0], a[2], a[1]], [a[1], a[0], a[2]], [a[1], a[2], a[0]], [a[2], a[0], a[1]], [a[2], a[1], a[0]]];
   const sg = [[1, 1, 1], [1, 1, -1], [1, -1, 1], [1, -1, -1], [-1, 1, 1], [-1, 1, -1], [-1, -1, 1], [-1, -1, -1]];
@@ -79,7 +79,16 @@ function cvals(t, cmax) {
     for (const pa of perms(A)) for (const pb of perms(B)) for (const sa of sg) for (const sb of sg) {
       const x = pa[0] * sa[0], y = pa[1] * sa[1], z = pa[2] * sa[2], u = pb[0] * sb[0], v = pb[1] * sb[1], w = pb[2] * sb[2];
       const d = z - w; if (d === 0) continue;
-      const n = u + v - x - y; if (n % d === 0 && Math.abs(n / d) <= cmax) out.add(Math.abs(n / d));
+      const n = u + v - x - y;
+      if (n % d || Math.abs(n / d) > cmax) continue;
+      const c = Math.abs(n / d); out.add(c);
+      if (frames) {
+        // Flipping z and w together lets us display the nonnegative C.
+        const sign = n / d < 0 ? -1 : 1;
+        const a = [x,y,sign*z,u,v,sign*w], prior = frames.get(c);
+        const negatives = v => v.filter(h => h < 0).length;
+        if (!prior || negatives(a) < negatives(prior)) frames.set(c, a);
+      }
     }
   return [...out].sort((p, q) => p - q);
 }
@@ -131,7 +140,7 @@ const S = { node: 'm6', B: 100000, hl: 'none', sel: null, C: 7, tab: 'F', q: '',
 const NODES = {
   m6: {
     crumb: '$M_6$', title: R`Where the solutions of $x^6+y^6+z^6=u^6+v^6+w^6$ live`,
-    lead: R`Each dot is one primitive non-trivial solution. All $1003$ with terms up to $10^5$ are known; the slider in the heading lowers that bound. Click a region’s name to go inside it; click a dot to show that solution in the side panel. Pause over anything to see what a click will do.`,
+    lead: R`Each dot is one primitive non-trivial solution. All $1003$ with terms up to $10^5$ are known; the slider changes the counts and fades dots above your bound. Charts and the Points list keep the full census. Click a region’s name to go inside it; click a dot to show that solution in the side panel. Pause over anything to see what a click will do.`,
     viz: vizMap, ptsWhat: 'all solutions with terms $\\le10^5$', pts: () => true,
     facts: [
       ['P', R`$M_6$ is a smooth sextic fourfold in $\mathbb P^5$, so a Calabi–Yau fourfold. Its symmetry group (signed permutations of each side, swapping the sides, modulo $\pm1$) has order $2304$.`],
@@ -463,11 +472,26 @@ const pic = $('pic'), pane = $('pane'), crumbs = $('crumbs');
 let waffles = [];          // live dot plots, re-laid out on resize
 
 const BACK = [];          // views visited in this session, for the Back button
+const FAMILIES = { quartic: 'q', d6: 'd6', d7: 'd7', brudno: null };
+function familyDefault(node) {
+  return node === 'd6' ? [7, 2] : node === 'd7' ? [-3, 2] : [1, 3];
+}
+// A full decimal integer, including zero and negatives. Reject fractional
+// values, scientific notation, whitespace and other partial inputs.
+function parameter(raw) {
+  const n = Number(raw);
+  return /^[+-]?\d+$/.test(raw) && Math.abs(n) <= 1000000 ? n : null;
+}
 function go(node, opts) {
   if (!NODES[node]) node = 'm6';
-  if (!(opts && opts.back) && (node !== S.node || S.node === 'yc')) { BACK.push({ node: S.node, C: S.C }); if (BACK.length > 200) BACK.shift(); }
+  if (!(opts && opts.back) && (node !== S.node || S.node === 'yc')) { BACK.push({ node: S.node, C: S.C, mn: S.mn.slice(), sec: S.sec }); if (BACK.length > 200) BACK.shift(); }
+  if (opts && opts.C != null) S.C = opts.C;
+  if (Object.hasOwn(FAMILIES, node)) {
+    if (opts && opts.mn) S.mn = opts.mn.slice();
+    else if (node !== S.node) S.mn = familyDefault(node);
+    if (opts && opts.sec != null) S.sec = opts.sec;
+  }
   S.node = node;
-  if (!opts || !opts.keepSel) { /* keep selection across views: it is the reader's thread */ }
   writeHash(); render();
   pic.scrollTop = 0;
 }
@@ -475,19 +499,29 @@ function writeHash() {
   let h = '#' + S.node;
   if (S.node === 'yc') h += '/C' + S.C;
   if (S.sel != null) h += '/p' + S.sel;
+  if (Object.hasOwn(FAMILIES, S.node)) h += '/mn' + S.mn.join(',');
+  if (S.node === 'brudno') h += '/s' + S.sec;
   try { history.replaceState(null, '', h); } catch (_) {}
+  const link = $('familyLink');
+  if (link && !link.hidden) link.href = 'https://affinemess.com/#applets/brudno-sextic-explorer/' + h.slice(1);   // the claude.ai copy has no file of this name
 }
 function readHash() {
   const h = (location.hash || '').slice(1).split('/');
-  if (NODES[h[0]]) S.node = h[0];
+  S.node = Object.hasOwn(NODES, h[0]) ? h[0] : 'm6';
+  S.sel = null; S.C = 7; S.mn = familyDefault(S.node); S.sec = 6;
   for (const p of h.slice(1)) {
     if (/^C\d+$/.test(p)) S.C = Math.min(60, +p.slice(1));
-    if (/^p(\d+|Y\d)$/.test(p)) { const v = p.slice(1); S.sel = /^\d+$/.test(v) ? +v : v; }
+    if (/^p(\d+|Y\d)$/.test(p)) { const v = p.slice(1); const id = /^\d+$/.test(v) ? +v : v; if (getPt(id)) S.sel = id; }
+    if (Object.hasOwn(FAMILIES, S.node) && /^mn-?\d+,-?\d+$/.test(p)) {
+      const pair = p.slice(2).split(',').map(parameter);
+      if (!pair.includes(null) && pair.some(Boolean)) S.mn = pair;
+    }
+    if (S.node === 'brudno' && /^s\d+$/.test(p) && +p.slice(1) < DATA.sections.length) S.sec = +p.slice(1);
   }
 }
 function goBack() {
   hideTip();
-  while (BACK.length) { const b = BACK.pop(); if (b.node !== S.node || b.C !== S.C) { S.C = b.C; go(b.node, { back: true }); return; } }
+  while (BACK.length) { const b = BACK.pop(); if (b.node !== S.node || b.C !== S.C) { go(b.node, { ...b, back: true }); return; } }
   if (NODES[S.node].parent) go(NODES[S.node].parent, { back: true });
 }
 function trail(node) { const t = []; for (let n = node; n; n = NODES[n].parent) t.unshift(n); return t; }
@@ -544,7 +578,7 @@ function renderPane() {
     if (!pts) { pane.innerHTML = h + '<p class="note">' + T(S.node === 'planes' ? 'The points of the planes are the trivial solutions, which the census leaves out.' : 'This view has no list of its own. The census points are listed in the views of the surfaces that carry them.') + '</p>'; return; }
     const what = typeof N.ptsWhat === 'function' ? N.ptsWhat() : N.ptsWhat;
     h += '<div class="pl-what"><span class="am-label">Listing</span><span>' + T(what) + ': <b>' + pts.length + '</b></span>' + (S.node === 'yc' ? '<span class="note">' + T('Change $C$ on the left.') + '</span>' : '') + '</div>';
-    h += '<div class="pl-ctl"><input class="am-input" id="plq" type="search" placeholder="search within these: a term, or #49" value="' + esc(S.q) + '" aria-label="Search within these solutions"></div><div id="plbody"></div>';
+    h += '<div class="pl-ctl"><input class="am-input" id="plq" type="search" placeholder="term prefix or number, e.g. #49" value="' + esc(S.q) + '" aria-label="Search within these solutions"></div><div id="plbody"></div>';
     pane.innerHTML = h;
     fillList(pts);
     $('plq').addEventListener('input', e => { S.q = e.target.value.trim(); fillList(pts); });
@@ -555,39 +589,72 @@ function fillList(pts) {
   let a = pts;
   if (q.charAt(0) === '#') a = pts.filter(s => String(s.i) === q.slice(1).trim());   // #49 means solution number 49 only
   else if (q) a = pts.filter(s => String(s.i) === q || s.t.some(x => String(Math.abs(x)).indexOf(q) === 0));
-  const lim = 1100;
   const tag = s => [s.q ? 'q' : '', s.d6 ? '6c' : '', s.d7 ? '7c' : '', onY(s, 7) ? 'Y7' : ''].filter(Boolean).join(' ');
-  const body = '<p class="pl-count">' + T((q ? a.length + ' of ' : '') + pts.length + ' solution' + (pts.length === 1 ? '' : 's') + ', smallest first. q: on Brudno’s quartic; 6c, 7c: on the curves of degree 6 and 7 on $S$; Y7: on $Y_7$.') + '</p><div class="plist">' +
-    a.slice(0, lim).map(s => '<div class="prow' + (S.sel === s.i ? ' sel' : '') + '" data-pt="' + s.i + '"><span class="pi">' + (s.extra ? '>10⁵' : '#' + s.i) + '</span><span>' + solShort(s.t) + '<span class="tg">' + tag(s) + '</span></span><span class="pd" style="background:' + COLOR[s.c] + '"></span></div>').join('') + '</div>';
+  const body = '<p class="pl-count" role="status">' + T((q ? a.length + ' of ' : '') + pts.length + ' solution' + (pts.length === 1 ? '' : 's') + ', smallest first.' + ' q: on Brudno’s quartic; 6c, 7c: on the curves of degree 6 and 7 on $S$; Y7: on $Y_7$.') + '</p><div class="plist">' +
+    a.map(s => '<button type="button" class="prow' + (S.sel === s.i ? ' sel' : '') + '" data-pt="' + s.i + '"><span class="pi">' + (s.extra ? '>10⁵' : '#' + s.i) + '</span><span>' + solShort(s.t) + '<span class="tg">' + tag(s) + '</span></span><span class="pd" style="background:' + COLOR[s.c] + '"></span></button>').join('') + '</div>';
   $('plbody').innerHTML = body;
 }
 const HCTIP = {
   H_C: '$H_C$ is the hyperplane $x+y+Cz=u+v+Cw$ of $\\mathbb P^5$, one for each $C$. A solution is on it when some rearrangement of its terms satisfies this equation: permute each side, change signs, or swap the two sides. Click to open the pencil $Y_C$.',
   Y_C: '$Y_C=W\\cap H_C$: the part of $W$ on the hyperplane $H_C\\colon x+y+Cz=u+v+Cw$. A solution is on it when it lies on $W$ and some rearrangement of its terms (permuting, changing signs, swapping sides) satisfies this equation. Click to open the pencil $Y_C$.',
 };
-const hcLink = (t, c) => '<span class="cl" data-yc="' + c + '" data-tip="' + esc(HCTIP[t]) + '">' + m(t) + '</span>';
+const hcLink = (t, c) => '<button type="button" class="cl" data-yc="' + c + '" data-tip="' + esc(HCTIP[t]) + '">' + m(t) + '</button>';
 function getPt(i) { return typeof i === 'number' ? BYI.get(i) : Y7X.find(s => s.i === i); }
+function vFrame(t) {
+  // The two points above the census are stored in H_7 coordinates.
+  // Recover an actual V witness instead of assuming both frames coincide.
+  const Q = (a, b) => a*a + a*b - b*b;
+  const fits = ([x,y,z,u,v,w]) => Q(x,u) === Q(w,z) && Q(y,v) === Q(u,x) && Q(z,w) === Q(v,y);
+  if (fits(t)) return t;
+  function* frames([a,b,c]) {
+    for (const [p,q,r] of [[a,b,c],[a,c,b],[b,a,c],[b,c,a],[c,a,b],[c,b,a]]) {
+      for (const x of [p,-p]) for (const y of [q,-q]) for (const z of [r,-r]) yield [x,y,z];
+    }
+  }
+  for (const l of frames(t.slice(0,3))) for (const r of frames(t.slice(3))) {
+    if (fits(l.concat(r))) return l.concat(r);
+    if (fits(r.concat(l))) return r.concat(l);
+  }
+  return null;
+}
 function cardHtml(i) {
   const s = getPt(i); if (!s) return '';
   const v = s.t.map(BigInt), [ok, sum] = checkSix(v);
   const sq = v[0] * v[0] + v[1] * v[1] + v[2] * v[2], sq2 = v[3] * v[3] + v[4] * v[4] + v[5] * v[5];
   const [x, y, z, u, w_, ww] = s.t;
-  const Qf = (a, b) => a * a + a * b - b * b;
-  const onV = Qf(x, u) === Qf(ww, z) && Qf(y, w_) === Qf(u, x) && Qf(z, ww) === Qf(w_, y);
+  const witness = s.c === 'V' && vFrame(s.t);
   const onS = x + y + z === u + w_ + ww;
-  const Cs = s.C || cvals(s.t, 60);
+  const activeC = S.node === 'yc' ? S.C : S.node === 'y7' ? 7 : null;
+  const frames = activeC == null ? null : new Map();
+  const Cs = cvals(s.t, 60, frames);
   let h = '<div class="card"><button class="am-btn x" type="button" data-unsel="1" aria-label="Close">×</button><h4>' +
     (s.extra ? 'A point of $Y_7$ above $10^5$'.replace(/\$([^$]+)\$/g, (_, t) => m(t)) : 'Solution #' + s.i) + '</h4>';
   h += '<div class="sol">' + m(solTex(s.t)) + '</div><dl>';
   h += '<dt>sum</dt><dd class="mono">' + big(sum) + (ok ? ' <span class="ok">✓ checked</span>' : ' <span class="bad">✗</span>') + '</dd>';
   h += '<dt>squares</dt><dd>' + (sq === sq2 ? T('on $M_2$: both sides have $\\sum x^2=' + num(Number(sq)) + '$') : T('off $M_2$: $' + num(Number(sq)) + '\\ne' + num(Number(sq2)) + '$')) + '</dd>';
-  h += '<dt>where</dt><dd><span class="cl" data-go="' + CLASSNODE[s.c] + '">' + T(CLASSNAME[s.c]) + '</span></dd>';
-  if (s.c === 'V' && onV) h += '<dt>frame</dt><dd>' + T('$(x,y,z\\mid u,v,w)=(' + s.t.slice(0, 3).join(',') + '\\mid ' + s.t.slice(3).join(',') + ')$ satisfies the three quadrics of $V$ <span class="ok">✓</span>') + '</dd>';
+  h += '<dt>where</dt><dd><button type="button" class="cl" data-go="' + CLASSNODE[s.c] + '">' + T(CLASSNAME[s.c]) + '</button></dd>';
+  if (witness) h += '<dt>frame</dt><dd>' + T('$(x,y,z\\mid u,v,w)=(' + witness.slice(0, 3).join(',') + '\\mid ' + witness.slice(3).join(',') + ')$ satisfies the three quadrics of $V$ <span class="ok">✓</span>') + '</dd>';
+  if ((s.c === 'V' && !witness) || (s.c === 'S' && !onS))
+    h += '<dt>frame</dt><dd class="bad">Surface label unverified. No valid frame found.</dd>';
+  if (s.C && String(Cs) !== String(s.C)) h += '<dt>warning</dt><dd class="bad">Pencil tags differ from the computed values below.</dd>';
   if (s.c === 'S' && onS) h += '<dt>frame</dt><dd>' + T('$(' + s.t.slice(0, 3).join(',') + '\\mid ' + s.t.slice(3).join(',') + ')$: also $x+y+z=u+v+w$ <span class="ok">✓</span>') + '</dd>';
-  if (s.q) h += '<dt>family</dt><dd><span class="cl" data-go="quartic">Brudno’s quartic</span> ' + T('at $(m:n)=(' + s.q[0] + ':' + s.q[1] + ')$') + '</dd>';
-  if (s.d7) h += '<dt>family</dt><dd><span class="cl" data-go="d7">the degree-7 curve on S</span> ' + T('at $(m:n)=(' + s.d7[0] + ':' + s.d7[1] + ')$') + '</dd>';
-  if (s.d6) h += '<dt>family</dt><dd><span class="cl" data-go="d6">the degree-6 curve on S</span> ' + T('at $(m:n)=(' + s.d6[0] + ':' + s.d6[1] + ')$') + '</dd>';
-  h += '<dt>pencil</dt><dd>' + (Cs.length ? (s.c === 'O' ? T('on the hyperplane ') + hcLink('H_C', Cs[0]) + T(' (but not on ') + hcLink('Y_C', Cs[0]) + T(', which lies in $W$) for $|C|=$ ') : T('on ') + hcLink('Y_C', Cs[0]) + T(' for $|C|=$ ')) + Cs.map(c => '<span class="cl" data-yc="' + c + '">' + c + '</span>').join(', ') : T('on no $Y_C$ with $|C|\\le60$')) + '</dd>';
+  for (const [node, title] of [['quartic','Brudno’s quartic'], ['d7','degree-7 curve on S'], ['d6','degree-6 curve on S']]) {
+    const pair = s[FAMILIES[node]];
+    if (pair) h += '<dt>family</dt><dd><button type="button" class="cl" data-family="1" data-go="' + node + '">Load ' + title + ' ' + T('at $(m:n)=(' + pair.join(':') + ')$') + '</button></dd>';
+  }
+  h += '<dt>pencil</dt><dd>' + (Cs.length ? (s.c === 'O' ? T('on the hyperplane ') + hcLink('H_C', Cs[0]) + T(' (but not on ') + hcLink('Y_C', Cs[0]) + T(', which lies in $W$) for these $|C|\\le60$ values ') : T('on ') + hcLink('Y_C', Cs[0]) + T(' for these $|C|\\le60$ values ')) + Cs.map(c => '<button type="button" class="cl" data-yc="' + c + '">' + c + '</button>').join(', ') : T('no matching hyperplane for $|C|\\le60$')) + '</dd>';
+  if (frames && frames.has(activeC)) {
+    const [a,b,d,e,f,g] = frames.get(activeC);
+    const total = a + b + activeC*d;
+    const term = (p, k) => (p < 0 ? '-' : '+') + (k == null ? '' : k + '\\cdot ') + Math.abs(p);
+    if (total === e + f + activeC*g) {
+      h += '<dt>check</dt><dd>' + T('A signed rearrangement for $C=' + activeC + '$') +
+        '<br>' + m(a + term(b) + term(d,activeC) + '=' + total) +
+        '<br>' + m(e + term(f) + term(g,activeC) + '=' + total) + ' <span class="ok">✓</span></dd>';
+    }
+  } else if (frames) {
+    h += '<dt>check</dt><dd>' + T('The selected point has no rearrangement for $C=' + activeC + '$.') + '</dd>';
+  }
   h += '<dt>height</dt><dd>' + m(num(s.h)) + '</dd>';
   if (s.i === 49) h += '<dt>note</dt><dd>' + T('On no smooth rational curve of degree $\\le12$ of $V$, but on a smooth rational curve of degree $50$. Whether $50$ is the least degree is open.') + '</dd>';
   if (s.i === 62) h += '<dt>note</dt><dd>' + T('A signed $(3,6)$-multigrade: $(492,752,-1055\\mid86,801,-1046)$ has equal sums of cubes and of sixth powers. No rational curve through it is known.') + '</dd>';
@@ -599,7 +666,11 @@ function select(i) {
   document.querySelectorAll('.dt.sel').forEach(e => e.classList.remove('sel'));
   if (S.sel != null) document.querySelectorAll('.dt[data-pt="' + S.sel + '"]').forEach(e => e.classList.add('sel'));
   renderPane();
-  if (S.sel != null) pane.scrollTop = 0;
+  if (S.sel != null) {
+    pane.scrollTop = 0;
+    const close = pane.querySelector('[data-unsel]');
+    if (close) close.focus({ preventScroll: true });
+  } else if ($('plq')) $('plq').focus({ preventScroll: true });
 }
 
 /* ---------------- dot plots ---------------- */
@@ -772,7 +843,7 @@ function censusBars(el, classes, cmax, hl, onBar) {
   const series = classes.map(c => ({ name: names[c], lab: labs[c], color: COLOR[c], vals: cats.map(C => SOLS.filter(s => s.c === c && s.C.indexOf(C) >= 0).length) }));
   if (classes.length === 1 && classes[0] === 'X') series[0].colorAt = i => i === hl ? '#35598F' : '#B79AAD';
   const xleg = classes.length === 1 && classes[0] === 'X' && hl != null ? [['#B79AAD', 'points of $X$'], ['#35598F', '$C=' + hl + '$']] : null;
-  barChart(el, { cats, series, legend: xleg, hl: classes.length === 1 ? null : hl, labelTop: classes.length === 1, xlab: '|C|', onBar: onBar || (i => { S.C = i; go('yc'); }),
+  barChart(el, { cats, series, legend: xleg, hl: classes.length === 1 ? null : hl, labelTop: classes.length === 1, xlab: '|C|', onBar: onBar || (i => { go('yc', { C: i }); }),
     barTip: i => '$|C|=' + i + '$: ' + series.map((sr, k) => sr.vals[i] + ' ' + { V: 'on $V$', S: 'on $S$', X: 'in $X$', O: 'off $M_2$' }[classes[k]]).join(', ') + '. ' + (onBar ? 'Click to set $C=' + i + '$: the census solutions on $Y_{' + i + '}$ are then listed in the Points tab on the right.' : 'Click to open the pencil $Y_C$ at $C=' + i + '$.') });
 }
 function vizM2(el) {
@@ -814,22 +885,26 @@ function vizV(el) {
 }
 function evaluator(el, o) {
   // o: {forms() -> forms, title, extra(htmlBefore), note(v) -> html}
-  let h = '<div class="ev">' + (o.pre || '') + '<div class="ev-row"><label for="evm">' + m('m') + '</label><input class="am-input" id="evm" type="number" value="' + S.mn[0] + '"><label for="evn">' + m('n') + '</label><input class="am-input" id="evn" type="number" value="' + S.mn[1] + '"><button class="am-btn" id="evr" type="button">Random</button></div><div class="ev-out" id="evo"></div></div>';
+  let h = '<div class="ev">' + (o.pre || '') + '<div class="ev-row"><label for="evm">' + m('m') + '</label><input class="am-input" id="evm" type="text" spellcheck="false" aria-describedby="evo" value="' + S.mn[0] + '"><label for="evn">' + m('n') + '</label><input class="am-input" id="evn" type="text" spellcheck="false" aria-describedby="evo" value="' + S.mn[1] + '"><button class="am-btn" id="evr" type="button">Random</button><a class="cl" id="familyLink" target="_blank" rel="noopener" title="Open in a new tab or copy this link to share the parameters">Link to this calculation ↗</a></div><div class="ev-out" id="evo" role="status"></div></div>';
   el.insertAdjacentHTML('beforeend', h);
   const run = () => {
-    const mm = parseInt($('evm').value, 10), nn = parseInt($('evn').value, 10);
-    if (!Number.isFinite(mm) || !Number.isFinite(nn) || Math.abs(mm) > 1e6 || Math.abs(nn) > 1e6) { $('evo').innerHTML = '<span class="note">' + T('Enter integers $m,n$ with $|m|,|n|\\le10^6$.') + '</span>'; return; }
-    S.mn = [mm, nn];
+    $('familyLink').hidden = true;
+    const mm = parameter($('evm').value), nn = parameter($('evn').value);
+    $('evm').setAttribute('aria-invalid', mm === null);
+    $('evn').setAttribute('aria-invalid', nn === null);
+    if (mm === null || nn === null) { $('evo').innerHTML = '<span class="note">' + T('Use whole numbers written in digits, with $|m|,|n|\\le10^6$.') + '</span>'; return; }
     const v = evalForms(o.forms(), mm, nn);
-    if (v.every(x => x === 0n)) { $('evo').innerHTML = '<span class="note">' + T('$(m,n)=(0,0)$ is not a point.') + '</span>'; return; }
+    if (v.every(x => x === 0n)) { $('evo').innerHTML = '<span class="note">' + T(mm || nn ? 'All six coordinates vanish. These parameters do not define a projective point.' : '$(m,n)=(0,0)$ is not a point.') + '</span>'; return; }
+    S.mn = [mm, nn];
     const [ok] = checkSix(v), sq = v[0] * v[0] + v[1] * v[1] + v[2] * v[2] === v[3] * v[3] + v[4] * v[4] + v[5] * v[5];
     const trivial = isTrivial(v), k = bigKey(v), hit = k && BYKEY.get(k);
     const a = v.slice(0, 3).map(absB), b = v.slice(3).map(absB);
     let r = '<div class="big">(' + v.slice(0, 3).map(String).join(', ') + ' | ' + v.slice(3).map(String).join(', ') + ')</div>';
     r += '<div style="margin-top:6px">' + (ok ? '<span class="ok">✓</span> ' + T('$\\sum x^6=\\sum u^6$') : '<span class="bad">✗ not a solution</span>') + (sq ? ' &nbsp;<span class="ok">✓</span> ' + T('$\\sum x^2=\\sum u^2$') : '') + (o.extraCheck ? o.extraCheck(v) : '') + '</div>';
-    r += '<div style="margin-top:4px">' + (trivial ? T('A trivial solution (the two sides agree up to order and sign).') : hit ? 'In the census: <span class="cl" data-pt="' + hit.i + '">solution #' + hit.i + '</span>' + T(', height $' + num(hit.h) + '$.') : T('Height ' + (a.concat(b).some(x => x > 100000n) ? 'above $10^5$, beyond the census.' : 'within the census.'))) + '</div>';
+    r += '<div style="margin-top:4px">' + (trivial ? T('A trivial solution (the two sides agree up to order and sign).') : hit ? 'In the census: <button type="button" class="cl" data-pt="' + hit.i + '">solution #' + hit.i + '</button>' + T(', height $' + num(hit.h) + '$.') : T('Height ' + (a.concat(b).some(x => x > 100000n) ? 'above $10^5$, beyond the census.' : 'within the census.'))) + '</div>';
     if (o.after) r += o.after(mm, nn);
     $('evo').innerHTML = r;
+    $('familyLink').hidden = false;
     writeHash();
   };
   $('evm').addEventListener('input', run); $('evn').addEventListener('input', run);
@@ -865,14 +940,12 @@ function vizQuartic(el) {
   growth($('qg'), ['V', 'q'], [{ name: 'B^1/2', color: '#24584E', f: B => 219 * Math.sqrt(B / 1e5) }]);
 }
 function vizD6(el) {
-  if (S.mn[0] === 1 && S.mn[1] === 3) S.mn = [7, 2];
   evaluator(el, {
     forms: () => D6,
     extraCheck: v => (v[0] + v[1] + v[2] === v[3] + v[4] + v[5]) ? ' &nbsp;<span class="ok">✓</span> ' + T('$x+y+z=u+v+w$') : '',
   });
 }
 function vizD7(el) {
-  if (S.mn[0] === 1 && S.mn[1] === 3) S.mn = [-3, 2];
   evaluator(el, {
     forms: () => D7,
     extraCheck: v => (v[0] + v[1] + v[2] === v[3] + v[4] + v[5]) ? ' &nbsp;<span class="ok">✓</span> ' + T('$x+y+z=u+v+w$') : '',
@@ -910,7 +983,7 @@ function vizE1(el) {
       (isTrivial(v) ? 'trivial' : hit ? '<span class="cl" data-pt="' + hit.i + '">#' + hit.i + '</span>' : (digits > 6 ? 'beyond the census' : '')) + '</td><td>' + (ok ? '<span class="ok">✓</span>' : '<span class="bad">✗</span>') + '</td><td class="l mono" style="word-break:break-all">' + (digits <= 24 ? v.map(absB).join(' ') : '') + '</td></tr>';
   }
   el.innerHTML = '<div class="tblwrap"><table class="tbl"><thead><tr><th></th><th class="l">T</th><th>digits</th><th class="l">census</th><th>check</th><th class="l">solution (absolute values)</th></tr></thead><tbody>' + rows + '</tbody></table></div><p class="cap">' +
-    T('Each row is computed here by the chord-and-tangent law and checked in exact arithmetic. The number of digits grows like $n^2$, because the canonical height of $nP$ is $n^2\hat h(P)$: points of an elliptic curve are far sparser than those of a polynomial family, whose height grows only like a fixed power of the parameter.') + '</p>';
+    T('Each row is computed here by the chord-and-tangent law and checked in exact arithmetic. The number of digits grows like $n^2$, because the canonical height of $nP$ is $n^2\\hat h(P)$: points of an elliptic curve are far sparser than those of a polynomial family, whose height grows only like a fixed power of the parameter.') + '</p>';
 }
 function vizPhi(el) {
   el.innerHTML = '<div class="sl">Rank of the fibre over t</div><div class="chart" id="phc"></div><p class="cap">' + T('Ranks of $E_t(\\mathbb Q)$ for the small integers $t$ that were computed. The generic rank is $2$; $t=7$ (where $Y_7$ lives) drops to $1$.') + '</p>';
@@ -960,8 +1033,8 @@ function vizX(el) {
   growth($('xg'), ['X'], [{ name: 'B^0.4', color: COLOR.X, f: B => 81 * Math.pow(B / 1e5, .4) }]);
 }
 function vizYC(el) {
-  el.innerHTML = '<div class="ev-row" style="margin-bottom:6px"><span class="am-label">Choose</span><label for="cin">' + m('|C|=') + '</label><input class="am-input" id="cin" type="number" min="0" max="60" value="' + S.C + '" style="width:74px"><input type="range" id="crng" min="0" max="30" value="' + Math.min(30, S.C) + '" aria-label="C"><span id="csum" class="note"></span></div>' +
-    '<div class="sl">Census points on Y_C, by |C|</div><div class="chart" id="ycc"></div><p class="cap">' + T('Bars are stacked by kind of point. $C=1$ is $S$ itself; on $V$, $C=3$ gives Brudno’s quartic, which lies on $3x+y+z=3u+v+w$, plus $8$ more points. Click a bar to choose $C$.') + '</p>' +
+  el.innerHTML = '<div class="ev-row" style="margin-bottom:6px"><span class="am-label">Choose</span><label for="cin">' + m('|C|=') + '</label><input class="am-input" id="cin" type="number" min="0" max="60" value="' + S.C + '" style="width:74px"><input type="range" id="crng" min="0" max="60" value="' + S.C + '" aria-label="C"><span id="csum" role="status" class="note"></span></div>' +
+    '<div class="sl">Census points on Y_C, by |C|</div><div class="chart" id="ycc"></div><p class="cap">' + T('The chart covers $0$ through $30$. The controls and point list go to $60$. Bars are stacked by kind of point. $C=1$ is $S$ itself; on $V$, $C=3$ gives Brudno’s quartic, which lies on $3x+y+z=3u+v+w$, plus $8$ more points. Click a bar to choose $C$.') + '</p>' +
     '<div class="sl">How H_C meets V</div><div class="tblwrap"><table class="tbl"><thead><tr><th>positions</th><th class="l">components</th><th>genus</th><th class="l">rational points of the main curve</th></tr></thead><tbody>' +
     '<tr><td>96</td><td class="l">smooth octic</td><td>5</td><td class="l">' + T(badge('P') + ' finitely many on the octic') + '</td></tr><tr><td>96</td><td class="l">conic + sextic</td><td>2</td><td class="l">' + T(badge('P') + ' finitely many on the sextic') + '</td></tr><tr><td>48</td><td class="l">line + septic</td><td>3</td><td class="l">' + T(badge('P') + ' finitely many on the septic') + '</td></tr><tr><td>48</td><td class="l">line + conic + quintic</td><td>1</td><td class="l">' + T(badge('P') + ' a fibre of $\\varphi$: rank $\\ge2$ for almost all $C$') + '</td></tr></tbody></table></div>';
   el.querySelectorAll('.sl').forEach(e => { e.innerHTML = T(e.textContent.replace('Y_C', '$Y_C$').replace('|C|', '$|C|$').replace('H_C', '$H_C$').replace(' V', ' $V$')); });
@@ -970,8 +1043,13 @@ function vizYC(el) {
     const on = SOLS.filter(s => onY(s, S.C)), c = k => on.filter(s => s.c === k).length;
     $('csum').innerHTML = T('$' + on.length + '$ census points on $Y_{' + S.C + '}$: $' + c('V') + '$ on $V$, $' + c('S') + '$ on $S$, $' + c('X') + '$ in $X$.');
   };
-  const setC = c => { S.C = Math.max(0, Math.min(60, c | 0)); $('cin').value = S.C; $('crng').value = Math.min(30, S.C); draw(); writeHash(); renderPane(); };
-  $('cin').addEventListener('input', e => { if (e.target.value !== '') setC(+e.target.value); });
+  const setC = c => { S.C = c; $('cin').value = S.C; $('cin').setAttribute('aria-invalid', 'false'); $('crng').value = S.C; draw(); writeHash(); renderPane(); };
+  $('cin').addEventListener('input', e => { const n = parameter(e.target.value);
+    if (n !== null && n >= 0 && n <= 60) setC(n);
+    else {
+      e.target.setAttribute('aria-invalid', 'true');
+      $('csum').textContent = 'Use 0 to 60 in whole numbers. The chart and list still show |C| = ' + S.C + '.';
+    } });
   $('crng').addEventListener('input', e => setC(+e.target.value));
   draw();
 }
@@ -1029,15 +1107,20 @@ document.addEventListener('mousedown', hideTip);
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-pt],[data-go],[data-yc],[data-hl],[data-unsel]');
   if (!t) return;
-    if (t.dataset.unsel) { select(S.sel); return; }
+  if (t.dataset.unsel) { select(S.sel); return; }
   if (t.dataset.pt) { e.stopPropagation(); const v = t.dataset.pt; select(/^\d+$/.test(v) ? +v : v); return; }
-  if (t.dataset.yc) { S.C = +t.dataset.yc; go('yc'); return; }
+  if (t.dataset.yc) { go('yc', { C: +t.dataset.yc }); return; }
   if (t.dataset.hl) { S.hl = t.dataset.hl; render(); return; }
-  if (t.dataset.go) { go(t.dataset.go); }
+  if (t.dataset.go) {
+    const node = t.dataset.go, point = t.dataset.family && getPt(S.sel);
+    const mn = point && point[FAMILIES[node]];
+    go(node, { mn });
+    if (mn) $('evm').focus({ preventScroll: true });
+  }
 });
 document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.rg[data-go],.whead')) { e.preventDefault(); go(e.target.dataset.go); }
-  if (e.key === 'Enter' && e.target.matches('.yclane')) { e.preventDefault(); S.C = 7; go('yc'); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.yclane')) { e.preventDefault(); go('yc', { C: 7 }); }
   if (e.key === 'Backspace' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && !$('backBtn').disabled) { e.preventDefault(); goBack(); }
 });
 $('tabF').addEventListener('click', () => setTab('F'));
