@@ -13,7 +13,7 @@ PDS='https://github.com/alonamit1729/planar-distance-sets/'
 HEX='https://hexagonmath.org/2610.00534'
 SEVEN='A. Amit and Claude (Anthropic), Hexagon 2610.00534, 2026.'
 SMALLER=PDS+'blob/main/eight-distances/ranks/smaller-sets.pdf'
-EIGHT=PDS+'blob/main/eight-distances/paper/eight-distances.pdf'
+EIGHT='https://hexagonmath.org/2612.12529'
 
 def link(t,u,d): return {'t':t,'u':u,'d':d}
 def group(name,*items): return {'group':name,'items':list(items)}
@@ -324,7 +324,7 @@ A['16,8']=cell(['**The usual lattice distances:** 127 of the pieces of the trian
  proof=('The proof','Computer-assisted, in 2 steps.',[BASE,LARGE+'leaves only subsets of the regular 16-gon and 17-gon.']),data=ranks(', Theorem 2'),**PAPERS)
 A['17,8']=cell(['**The lattice pieces** all have '+USUAL+'. Each is one of the 5 sets of 18 points minus a point.',RIGID(17,8)],parts=[(26,'pieces of the triangular lattice'),(1,'regular 17-gon')],
  proof=('The proof','Computer-assisted, in 2 steps.',[BASE,LARGE+'leaves only subsets of the regular 16-gon and 17-gon.']),data=ranks(', Theorem 1'),**PAPERS)
-def eight(thm): return [group('Papers',link('The largest planar eight-distance set',EIGHT,f'A. Amit and Claude (Anthropic), December 2026, Theorem {thm} (PDF).')),group('Data and programs',link('Programs and data',PDS+'tree/main/eight-distances','On GitHub.'))]
+def eight(thm): return [group('Papers',link('The largest planar eight-distance set',EIGHT,f'A. Amit and Claude (Anthropic), Hexagon 2612.12529, 2026, Theorem {thm}.')),group('Data and programs',link('Programs and data',PDS+'tree/main/eight-distances','On GitHub.'))]
 def core8(k): return f'**Find a core.** At most 7 points meet all the pairs at the largest distance, so every such set contains {k} points with at most 7 distances. This is an argument about the graph of the largest distances. Its one exception, 15 points whose largest distances form a 15-cycle, is excluded by hand.'
 A['18,8']=cell(['**The hexagon** is the one of side 2 in the triangular lattice, the only 19-point set. All 5 sets are pieces of this lattice.','**In no larger set:** the piece with rows of 4, 5, 4, 3 and 2 points lies in no 19-point set with 8 distances.',RIGID(18,8)],
  parts=[(1,'hexagon minus its centre'),(1,'hexagon minus a corner'),(1,'hexagon minus the midpoint of a side'),(1,'hexagon minus a point next to the centre'),(1,'piece with rows of 4, 5, 4, 3 and 2 points')],
