@@ -285,6 +285,16 @@ a.dh-catlink:hover { color:var(--accent-deep); text-decoration-color:var(--accen
 @media (max-width:900px) {
   .dh-side { width:260px; }
 }
+/* A phone in Edit with Distances on: the panel goes under the canvas, beside the rail, and scrolls as a whole. (Side by
+   side it took 260 of a phone's 390 pixels and left the drawing 72.) View mode has its own rule below. */
+@media (max-width:700px) {
+  html:not(.ct-view):not(.ct-noan) .dh-main { display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:minmax(0,3fr) minmax(0,2fr); }   /* 60 : 40, as in view mode */
+  html:not(.ct-view):not(.ct-noan) .dh-tools { grid-area:1 / 1 / 3 / 2; }
+  html:not(.ct-view):not(.ct-noan) .dh-canvas-wrap { grid-area:1 / 2 / 2 / 3; min-height:0; }
+  html:not(.ct-view):not(.ct-noan) .dh-side { grid-area:2 / 2 / 3 / 3; width:auto; display:block; overflow-y:auto; border-left:0; border-top:1px solid var(--line); }
+  /* Save & share opens over the lower right corner of the screen: under its button it would start left of the screen's edge */
+  html:not(.ct-view):not(.ct-noan) .dh-pop { position:fixed; top:auto; right:8px; bottom:8px; width:min(300px, calc(100vw - 16px)); max-height:70vh; overflow-y:auto; }
+}
 /* ---- view mode: a catalog card as a playable construction ---- */
 .ct-view-only { display:none !important; }
 html.ct-view .ct-view-only { display:revert !important; }
@@ -2997,7 +3007,8 @@ function extShow() {                    // zoom out if a place being shown is of
   const q = extSel(); if (!q.length || !status) return;
   if (q.every(p => { const [x, y] = toS(p.x, p.y); return x > 14 && y > 14 && x < W - 14 && y < H - 14; })) return;
   const P = status.P.concat(q), xs = P.map(p => p.x), ys = P.map(p => p.y), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys);
-  view.cx = (a + b) / 2; view.cy = (c + d) / 2; view.s = Math.min(view.s, (W - 110) / Math.max(b - a, 1e-9), (H - 110) / Math.max(d - c, 1e-9));
+  const mx = Math.min(110, 0.4 * W), my = Math.min(110, 0.4 * H);   // the margins; on a small canvas W - 110 could be negative
+  view.cx = (a + b) / 2; view.cy = (c + d) / 2; view.s = Math.min(view.s, (W - mx) / Math.max(b - a, 1e-9), (H - my) / Math.max(d - c, 1e-9));
 }
 const extN = (k, one, many) => k + ' ' + (k === 1 ? one : many || one + 's');
 function renderExt() {
@@ -3578,12 +3589,10 @@ function setAnalysis(on, remember) {
   if (remember) { try { localStorage.setItem('ct-analysis', ANALYSIS ? '1' : '0'); } catch (e) {} }
   if (!status) return;
   /* the side panel takes its width from the canvas: move the view's centre along with the canvas's, so that the drawing
-     stays where it was on the screen */
+     stays where it was on the screen. Where the panel goes under the canvas instead (a phone), the drawing stays in the
+     middle of what is left of the canvas: kept in place, its lower part would be behind the panel */
   const r1 = cv.getBoundingClientRect();
-  if (r0.width && r1.width) {
-    view.cx += (r1.left + r1.width / 2 - r0.left - r0.width / 2) / view.s;
-    view.cy -= (r1.top + r1.height / 2 - r0.top - r0.height / 2) / view.s;
-  }
+  if (r0.width && r1.width) view.cx += (r1.left + r1.width / 2 - r0.left - r0.width / 2) / view.s;
   resize();
 }
 $('#b-an').addEventListener('click', () => setAnalysis(!ANALYSIS, true));
