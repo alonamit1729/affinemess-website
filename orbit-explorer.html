@@ -1347,6 +1347,23 @@ function isolate(p, l, h) {
   })(l, h, cnt(l, h), 0);
   return out;
 }
+/* The one zero of p in (a, b), named: the point itself if it is rational and simple enough to recognise, otherwise an
+   isolating interval narrow enough that its midpoint can be shown (isolate stops at any interval with one zero in it,
+   as wide as [-3, 3] for the pole 1 of 1/(1 - x)). */
+function pinZero(p, a, b) {
+  const s = sqfree(p);   // the zero is simple in s, so s changes sign there
+  if (s.length === 2) return Q.neg(Q.div(s[0], s[1]));
+  const sa = qsgn(pEval(s, a));
+  for (let k = 0; k < 200; k++) {
+    const m = qmid(a, b), sm = qsgn(pEval(s, m));
+    if (sm === 0) return m;
+    if (sm === sa) a = m; else b = m;
+    const w = Q.toNumber(Q.sub(b, a));
+    if (w <= 1e-14 * Math.max(Math.abs(Q.toNumber(a)), Math.abs(Q.toNumber(b)))) break;
+  }
+  const q = ratNear(Q.toNumber(qmid(a, b)), 1e-12);
+  return q && Q.cmp(a, q) < 0 && Q.cmp(q, b) < 0 && pEval(s, q).n === 0n ? q : [a, b];
+}
 /* a zero of p in the closed [l, h] (a point or an isolating interval), or null */
 function zeroIn(p, l, h) {
   if (!p.length) return l;
@@ -1355,13 +1372,13 @@ function zeroIn(p, l, h) {
   if (pEval(p, h).n === 0n) return h;
   if (p.length === 1) return null;
   const it = isolate(p, l, h)[0];
-  return it ? (it.x || [it.a, it.b]) : null;
+  return it ? (it.x || pinZero(p, it.a, it.b)) : null;
 }
 function zeroOpen(p, l, h) {
   if (!p.length) return qmid(l, h);
   if (p.length === 1) return null;
   const it = isolate(p, l, h)[0];
-  return it ? (it.x || [it.a, it.b]) : null;
+  return it ? (it.x || pinZero(p, it.a, it.b)) : null;
 }
 /* signs taken by p on [l, h] (or on (l, h) if open): a rational witness for each of neg / zero / pos */
 function chart(p, l, h, open) {

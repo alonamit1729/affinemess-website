@@ -20,7 +20,8 @@
 //   state    Engine cases: the state the function returns ('proved', 'unknown', ...) for the points in unit.n;
 //            censusDegree: the degree as a string, or 'null'
 //   seq      Engine cases with unit.n a list of point arrays: makeRefuter's answers in order (true: dropped as
-//            proved false), or exactCycle's exact degrees per point (0: not named)
+//            proved false), or exactCycle's exact degrees per point (0: not named), or
+//            the point certifyContinuity names, as a string if exact, else [value, 'approx']
 //   status   {p: 'proved' | 'not certified' | 'provisional' | 'discontinuous'}  certification shown for period p
 //   sharkBest p | null      strongest period with a proved cycle and proved continuity on its span
 //   sharkCond p | null      strongest period that would force others if Sharkovsky's hypotheses hold (not proved)
@@ -715,6 +716,18 @@ export const CASES = [
     math: '2 sqrt(1/4) = 1 (a perfect square): 1/(1 - x), trace 1 = 2cos(pi/3), f^3 = id.',
     basis: 'proved', diagram: '–',
     expect: { ids: [false, false, true, false, false, true, false, false] } },
+  { id: 'E-pole-mobius', group: 'Engine', unit: { fn: 'certifyContinuity', src: '1/(1 - x)', n: [-3, 3] },
+    math: 'Undefined at x = 1. The panel used to say x ≈ 0, the midpoint of the interval [-3, 3] that isolates the pole.', basis: 'proved', diagram: '(no diagram: engine check)', expect: { seq: ['1'] } },
+  { id: 'E-pole-third', group: 'Engine', unit: { fn: 'certifyContinuity', src: '1/(3x - 1)', n: [-3, 3] },
+    math: 'Undefined at x = 1/3.', basis: 'proved', diagram: '(no diagram: engine check)', expect: { seq: ['1/3'] } },
+  { id: 'E-pole-rational-pair', group: 'Engine', unit: { fn: 'certifyContinuity', src: '1/((7x - 2)(x^2 + 1))', n: [-3, 3] },
+    math: 'Undefined at x = 2/7 only.', basis: 'proved', diagram: '(no diagram: engine check)', expect: { seq: ['2/7'] } },
+  { id: 'E-pole-double', group: 'Engine', unit: { fn: 'certifyContinuity', src: '1/(3x - 1)^2', n: [-3, 3] },
+    math: 'A double pole at x = 1/3: the denominator does not change sign.', basis: 'proved', diagram: '(no diagram: engine check)', expect: { seq: ['1/3'] } },
+  { id: 'E-pole-sqrt2', group: 'Engine', unit: { fn: 'certifyContinuity', src: '1/(x^2 - 2)', n: [0, 3] },
+    math: 'Undefined at sqrt 2 = 1.414213562..., irrational, so shown as an approximation.', basis: 'proved', diagram: '(no diagram: engine check)', expect: { seq: [1.414213562, 'approx'] } },
+  { id: 'E-pole-log', group: 'Engine', unit: { fn: 'certifyContinuity', src: 'log(1 + 1/(x - 1/3))', n: [0, 1] },
+    math: 'Inside a function: 1/(x - 1/3) is undefined at 1/3, though log(1 + 1/(x - 1/3)) is also undefined on (-2/3, 1/3).', basis: 'proved', diagram: '(no diagram: engine check)', expect: { seq: ['1/3'] } },
   { id: 'E-degree-cancel', group: 'Engine', unit: { fn: 'censusDegree', src: 'x^2 - x^2 + x', n: null },
     math: 'the squares cancel; reading the degree off the formula gave 2', basis: 'proved', diagram: '(no diagram: engine check)', expect: { state: '1' } },
   { id: 'E-degree-cancel-complex', group: 'Engine', unit: { fn: 'censusDegree', src: '(x + i)^2 - x^2', n: null },

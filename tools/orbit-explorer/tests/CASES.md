@@ -184,7 +184,7 @@ Basis: **proved** = theorem, exact computation or brute force; **numerical** = e
 | 136 | C-z2-quarter-half-i | `z^2 + 0.25 + 0.5i` | ℂ, window ±1.8 | cycles 1: 2, 2: 1, 3: 2<br><sub>Formal cycle counts of a quadratic polynomial do not depend on c: nu(n)/n = 2, 1, 2 (all roots simple here).</sub> | proved | a filled Julia set; counts complete |
 | 137 | C-complex-coefficients | `z^2 + i/2` | ℂ, window ±2 | cycles 1: 2, 2: 1, 3: 2, 4: 3<br><sub>A quadratic whose coefficient is not rational still has the formal counts 2, 1, 2, 3.</sub> | proved | the cycles over the Julia set |
 
-## Engine (30)
+## Engine (36)
 
 | # | case | map | where | expected | basis | diagram |
 |---|---|---|---|---|---|---|
@@ -210,11 +210,17 @@ Basis: **proved** = theorem, exact computation or brute force; **numerical** = e
 | 166 | E-sqrt2-order-4 | `1/(sqrt(2) - x)` | `DynEngine.certifyIterateIdentity`, n = 8 | f^k = id exactly for k = 4, 8 (k ≤ 8)<br><sub>Trace sqrt 2 = 2cos(pi/4), determinant 1: f^4 = id and no lower iterate is.</sub> | proved | – |
 | 167 | E-sqrt8-order-4 | `1/(sqrt(8)/2 - x)` | `DynEngine.certifyIterateIdentity`, n = 8 | f^k = id exactly for k = 4, 8 (k ≤ 8)<br><sub>sqrt 8/2 = sqrt 2 (sqrt 8 = 2 sqrt 2: a square factor taken out): the same map as above.</sub> | proved | – |
 | 168 | E-sqrt-square-order-3 | `1/(2sqrt(1/4) - x)` | `DynEngine.certifyIterateIdentity`, n = 8 | f^k = id exactly for k = 3, 6 (k ≤ 8)<br><sub>2 sqrt(1/4) = 1 (a perfect square): 1/(1 - x), trace 1 = 2cos(pi/3), f^3 = id.</sub> | proved | – |
-| 169 | E-degree-cancel | `x^2 - x^2 + x` | `DynEngine.censusDegree`, n = null | state 1<br><sub>the squares cancel; reading the degree off the formula gave 2</sub> | proved | (no diagram: engine check) |
-| 170 | E-degree-cancel-complex | `(x + i)^2 - x^2` | `DynEngine.censusDegree`, n = null | state 1<br><sub>= 2ix - 1</sub> | proved | (no diagram: engine check) |
-| 171 | E-degree-i | `i x^2` | `DynEngine.censusDegree`, n = null | state 2<br><sub>the leading coefficient i is not 0</sub> | proved | (no diagram: engine check) |
-| 172 | E-degree-logistic-complex | `(1 + i) x (1 - x)` | `DynEngine.censusDegree`, n = null | state 2<br><sub>leading coefficient -(1 + i)</sub> | proved | (no diagram: engine check) |
-| 173 | E-degree-pi | `pi x (1 - x)` | `DynEngine.censusDegree`, n = null | state 2<br><sub>leading coefficient -pi</sub> | proved | (no diagram: engine check) |
-| 174 | E-degree-siegel | `e^(2 pi i/3) x + x^2` | `DynEngine.censusDegree`, n = null | state 2<br><sub>a constant power is a constant</sub> | proved | (no diagram: engine check) |
-| 175 | E-degree-undecided | `x + (e^(i pi) + 1) x^2` | `DynEngine.censusDegree`, n = null | state null<br><sub>e^(i pi) + 1 = 0, but doubles give about 1e-16: neither degree 1 nor 2 can be claimed</sub> | proved | (no diagram: engine check) |
-| 176 | E-degree-not-poly | `x + 1/x` | `DynEngine.censusDegree`, n = null | state null<br><sub>not a polynomial</sub> | proved | (no diagram: engine check) |
+| 169 | E-pole-mobius | `1/(1 - x)` | `DynEngine.certifyContinuity`, n = [-3,3] | answers ["1"], in order<br><sub>Undefined at x = 1. The panel used to say x ≈ 0, the midpoint of the interval [-3, 3] that isolates the pole.</sub> | proved | (no diagram: engine check) |
+| 170 | E-pole-third | `1/(3x - 1)` | `DynEngine.certifyContinuity`, n = [-3,3] | answers ["1/3"], in order<br><sub>Undefined at x = 1/3.</sub> | proved | (no diagram: engine check) |
+| 171 | E-pole-rational-pair | `1/((7x - 2)(x^2 + 1))` | `DynEngine.certifyContinuity`, n = [-3,3] | answers ["2/7"], in order<br><sub>Undefined at x = 2/7 only.</sub> | proved | (no diagram: engine check) |
+| 172 | E-pole-double | `1/(3x - 1)^2` | `DynEngine.certifyContinuity`, n = [-3,3] | answers ["1/3"], in order<br><sub>A double pole at x = 1/3: the denominator does not change sign.</sub> | proved | (no diagram: engine check) |
+| 173 | E-pole-sqrt2 | `1/(x^2 - 2)` | `DynEngine.certifyContinuity`, n = [0,3] | answers [1.414213562,"approx"], in order<br><sub>Undefined at sqrt 2 = 1.414213562..., irrational, so shown as an approximation.</sub> | proved | (no diagram: engine check) |
+| 174 | E-pole-log | `log(1 + 1/(x - 1/3))` | `DynEngine.certifyContinuity`, n = [0,1] | answers ["1/3"], in order<br><sub>Inside a function: 1/(x - 1/3) is undefined at 1/3, though log(1 + 1/(x - 1/3)) is also undefined on (-2/3, 1/3).</sub> | proved | (no diagram: engine check) |
+| 175 | E-degree-cancel | `x^2 - x^2 + x` | `DynEngine.censusDegree`, n = null | state 1<br><sub>the squares cancel; reading the degree off the formula gave 2</sub> | proved | (no diagram: engine check) |
+| 176 | E-degree-cancel-complex | `(x + i)^2 - x^2` | `DynEngine.censusDegree`, n = null | state 1<br><sub>= 2ix - 1</sub> | proved | (no diagram: engine check) |
+| 177 | E-degree-i | `i x^2` | `DynEngine.censusDegree`, n = null | state 2<br><sub>the leading coefficient i is not 0</sub> | proved | (no diagram: engine check) |
+| 178 | E-degree-logistic-complex | `(1 + i) x (1 - x)` | `DynEngine.censusDegree`, n = null | state 2<br><sub>leading coefficient -(1 + i)</sub> | proved | (no diagram: engine check) |
+| 179 | E-degree-pi | `pi x (1 - x)` | `DynEngine.censusDegree`, n = null | state 2<br><sub>leading coefficient -pi</sub> | proved | (no diagram: engine check) |
+| 180 | E-degree-siegel | `e^(2 pi i/3) x + x^2` | `DynEngine.censusDegree`, n = null | state 2<br><sub>a constant power is a constant</sub> | proved | (no diagram: engine check) |
+| 181 | E-degree-undecided | `x + (e^(i pi) + 1) x^2` | `DynEngine.censusDegree`, n = null | state null<br><sub>e^(i pi) + 1 = 0, but doubles give about 1e-16: neither degree 1 nor 2 can be claimed</sub> | proved | (no diagram: engine check) |
+| 182 | E-degree-not-poly | `x + 1/x` | `DynEngine.censusDegree`, n = null | state null<br><sub>not a polynomial</sub> | proved | (no diagram: engine check) |

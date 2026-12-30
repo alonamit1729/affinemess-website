@@ -191,6 +191,11 @@ export async function runUnit(page, u) {
       return { kind: 'unit', ms: Math.round(performance.now() - t0), seq: E.exIsolate(o) };
     }
     if (fn === 'exactCycle') { const X = E.makeExact(E.polyQ(ast, {})); return { kind: 'unit', ms: Math.round(performance.now() - t0), seq: n.map(p => X.cycle(p, 64).map(o => o ? o.deg : -1)) }; }
+    // where f fails to be continuous on [n[0], n[1]]: the point as a number, or an isolating interval's midpoint and width
+    if (fn === 'certifyContinuity') {
+      const r = E.certifyContinuity(ast, {}, [E.Q.int(n[0]), E.Q.int(n[1])]), N = E.Q.toNumber, at = r.at;
+      return { kind: 'unit', ms: Math.round(performance.now() - t0), state: r.state, seq: !at ? [] : Array.isArray(at) ? [+((N(at[0]) + N(at[1])) / 2).toFixed(9), 'approx'] : [E.Q.str(at)] };
+    }
     // the degree of f as a polynomial, or 'null'
     if (fn === 'censusDegree') return { kind: 'unit', ms: Math.round(performance.now() - t0), state: String(E.censusDegree(ast, {}, {})) };
     const r = E[fn](ast, {}, n);
