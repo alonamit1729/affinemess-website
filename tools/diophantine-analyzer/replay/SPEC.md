@@ -1,4 +1,4 @@
-# Diophantine Analyzer proof cards, schema version 1.8
+# Diophantine Analyzer proof cards, schema version 1.9
 
 A proof card is a JSON file that the [Diophantine Analyzer](https://affinemess.com/diophantine-analyzer.html) downloads for
 one verdict. It records the problem as it was analyzed, the solutions found, and each claim the verdict rests on, with
@@ -8,10 +8,10 @@ The format is our own, not a standard.
 
 ## Versioning
 
-- `schema_version` is `"MAJOR.MINOR"`, now `"1.8"`. `schema` is the schema's URL. 1.1 added `verdict.relies_on`; 1.2 added the
+- `schema_version` is `"MAJOR.MINOR"`, now `"1.9"`. `schema` is the schema's URL. 1.1 added `verdict.relies_on`; 1.2 added the
   `conditional` basis and the `congruent-number` claim; 1.3 added the `bounded-region`, `form-split` and
   `two-isogeny-descent` claims; 1.4 added the `order-bound` and `product-split` claims and the `quartic` field of
-  `two-isogeny-descent`; 1.5 added the `family` claim; 1.6 added the `padic-descent` and `runge` claims; 1.7 added the `proof-rule` claim; 1.8 added `verdict.status`.
+  `two-isogeny-descent`; 1.5 added the `family` claim; 1.6 added the `padic-descent` and `runge` claims; 1.7 added the `proof-rule` claim; 1.8 added `verdict.status`; 1.9 added `problem.free_variables` and the `free-variables` claim.
 - A minor bump adds optional fields or new claim kinds. A 1.x reader ignores fields it does not know and reports an unknown
   claim kind as not replayable.
 - A major bump means a 1.x reader could misread the card (a field renamed, its meaning changed). `replay_card.py` refuses
@@ -43,6 +43,12 @@ solutions), `list` (the listed solutions are all of them), `general` (a descript
 `finsome` (finitely many; none found, some found), `inf` and `inf0` (infinitely many, without a description of all of
 them), `unk0` and `unksome` (nothing proven beyond the listed solutions). `kind` cannot tell `list`, `general` and `inf`
 apart (all three are `complete`), and the replay needs to: a family proves `inf`, not `general`.
+
+**`problem.free_variables`** (since 1.9): `names`, `all_variables`, `constraints`, `denominators_nonzero`. A variable of the
+input that is in no equation after simplification (it cancelled, as `z` in `y^2 + z = x^3 - 2 + z`, or it occurs only in
+a denominator) is free. The card's `variables`, `equations`, `constraints` and `solutions` are then those of the other
+variables, without `primitive` (the gcd is taken over the full tuple), and the verdict is about the full tuple
+`all_variables`. The `free-variables` claim lists, for each solution, how it is completed.
 
 ## What a replay amounts to
 
@@ -95,6 +101,7 @@ Every claim has `basis`, `kind` and `statement`; `replayed` (optional) says what
 | `runge` (1.6) | `x`, `y`, `k`, `a`, `b`, `T` (rational coefficients, constant first), `d`, `X0` | the equation is aY² + bY + G(x) = 0 with Y = y^k, so W = 2aY + b has W² = Q(x) = b² − 4aG(x); dT has integer coefficients and Rm = d²Q − (dT)² has degree below deg T; (dT)² − Rm² has a positive leading coefficient and no real root beyond X0, so |dW| ≠ |dT| is impossible for \|x\| > X0 and |dW| = |dT| forces Rm(x) = 0; every x with \|x\| ≤ X0 or Rm(x) = 0 is checked (integer k-th roots taken exactly), and the solutions meeting the constraints are exactly the card's |
 | `padic-descent` (1.6) | `p`, `K`, `T` | no equation has a constant term; F_t multiplies each term of degree d by p^(t(d − d_min)), so F_t(p·x) = p^(d_min)·F_(t+1)(x); for t = 0..T (from T on, F_t mod p^K no longer changes) every solution of F_t ≡ 0 mod p^K has all coordinates divisible by p, so a nonzero solution would be divisible by every power of p: only the zero solution exists, and the card lists exactly it (or nothing, if the constraints exclude it) |
 | `proof-rule` (1.7) | `rule` (`triangle-area`), `certificate` {`a`, `b`, `c`, `q` (polynomials as terms `{c, e}`), `delta`, `d`, `r`, `pyth`, `area` (one multiplier polynomial per equation), `tunnell`}, `zero_one_of` | a² + b² − c² = Σ pyth_r·E_r and ab − 2δq² = Σ area_r·E_r identically (E_r the card's equations), \|δ\| = d·r² with d squarefree, Tunnell's counts for d are unequal, and q is a monomial in exactly the variables of `zero_one_of`. Cited: if d is not congruent such rationals force q = 0 (Fermat for d = 1; Tunnell 1983 with Coates–Wiles 1977). What follows from the zero is rechecked through the listed solutions |
+| `free-variables` (1.9) | `free`, `all_variables`, `completions` (one per solution: `values`, `kind` `none` / `finite` / `infinite` / `unsure`, `witnesses` as full tuples) | every witness extends its solution and meets the equations, the constraints of `problem.free_variables` and every denominator; that the kinds are right is not replayed, so such a card ends with status 2 at best |
 | `computation`, `reference`, `literature` | `refs` (literature) | printed, not replayed |
 
 Polynomials are strings in SymPy syntax over the card's variables (`^` and `**` both mean a power). In certificates, `x`

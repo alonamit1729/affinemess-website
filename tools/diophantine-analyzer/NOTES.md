@@ -273,6 +273,9 @@ an API key behind a small server.
   family does not settle the question, and the search goes on.
 - Sign obstruction: with Positive (or Nonnegative and a nonzero constant), an equation whose coefficients all have
   the same sign has no solutions.
+- (Superseded 2026-12-30 by "Free variables" at the end of this file: the problem is now solved in the other variables
+  and lifted, for every solver. `liftFree`, `freeDemote` and the `freeOK` flag are no longer reached with a free
+  variable next to a used one, and can be deleted.)
 - A variable that occurs in no equation, only in a denominator, is "free". `liftFree` (app.js) turns a complete
   list for the other variables into the exact answer (each listed tuple, with any value of the free variables that
   keeps the denominators nonzero and meets the constraints). Wired in for the cubic slices and the bounded/finite
@@ -1858,3 +1861,65 @@ of this engine's rational code, and the Analyzer now uses it instead of carrying
   `hashchange` loads a link pasted into a tab that already shows the Analyzer.
 - `tests/link_test.py` (both builds, framed, in-Claude stub, all examples round-trip).
 
+## Free variables: a variable that cancels, or occurs only in a denominator (2026-12-30, Alon, after a review by ChatGPT)
+
+The fault. `x + y = y + 2` with gcd 1 was answered "no solutions, proven": `y` cancelled, the problem became `x = 2`
+in one unknown, and gcd(2) is not 1. Likewise `y^2 + z = x^3 - 2 + z` was "complete list, 2 solutions" with `z`
+forgotten, and `x = x` was "unknown, search to height 0". ChatGPT's patch kept the cancelled variable among the
+unknowns, which fixed those, but every finiteness result for the curve in the other variables was then stated for
+the whole tuple ("finitely many solutions, proven" for `y^2 + z = x^3 - 2 + z`). The live page already had that
+second fault for a variable that occurs only in a denominator (`(y^2 - x^3 + 2)/z = 0`), through the class's
+`status: 'finite'` in the status label.
+
+What is done now, for every solver at once:
+
+- `buildProblem` (engine.js) keeps every variable that was typed: one that cancels joins `P.vars` and `P.cancelled`,
+  with a step saying so. An equation that simplifies to 0 = 0 next to real ones is dropped (its denominators stay).
+- A variable in no equation is free. `DE.reduceProblem(P)` gives the problem in the other variables (`P.lifted` holds
+  the full problem): sign constraints and "distinct" stay, since they are necessary for those coordinates; gcd = 1 is
+  switched off, and the denominators that involve a free variable are set aside. `run()` analyzes that problem, so
+  no solver ever sees a free variable. While it runs with gcd = 1 selected, `S.cons` (which the solvers read) has it
+  off and `S.ucons` holds the selection; everything that shows or saves the constraints reads `userCons()`.
+- `DE.liftTuple(R, t)` says how a solution `t` of the reduced problem is completed: `none` (a denominator vanishes at
+  `t` for every value of the free variables), `finite` (`t = 0`, one free variable, gcd 1: only ±1), or `infinite`
+  (every remaining case: the denominators and "distinct" exclude the zeros of a nonzero polynomial, and the values
+  allowed by the signs and by gcd 1 are not confined to such a set). It returns witnesses, each substituted into the
+  full problem as entered. `allSolutions` drops a tuple that cannot be completed and keeps the lift with the others.
+- `liftVerdict` (app.js) turns the graded verdict for the other variables into the one for the full tuple:
+  none stays none; a complete list or general solution gives "Settled: general solution" (each listed tuple with any
+  allowed value of the free variables), or a complete finite list when every tuple extends finitely; anything else
+  gives "Partial: infinitely many solutions, proven; no description of all of them" as soon as one found tuple
+  extends, and Unknown otherwise. "Finitely many" is never inherited from the curve in the other variables.
+- An identity (every equation 0 = 0, every variable free) is answered in `quickSolvers`: every allowed tuple, or ±1
+  for one unknown with gcd 1.
+- The report: Unknowns lists every variable; "Analyzed as" gives the reduced equation and says which variable is free
+  and why; the solution list shows the tuples of the other variables under a note on the free ones. No renaming to
+  standard letters when a standard letter is the name of a free variable. A denominator with a free variable can
+  remove one tuple of a symmetric pair, so the ± and ordering groups are off then (`liftSkew`).
+- `__dio.state()` gives full tuples (the witnesses) in `sols`, with `vars`, `free` and `reduced`; `n` counts them.
+- Proof cards (schema 1.9): the card's problem is the reduced one, `problem.free_variables` records the rest, and a
+  `free-variables` claim lists the completions. `replay_card.py` substitutes them into the full problem and marks the
+  step to the full tuple NOT REPLAYED, so such a card ends with status 2 at best. `eqKey` of a reduced problem carries
+  the free variables, so the log, cached reports and certificates of `y^2 = x^3 - 2` are not shared with it.
+- Variables in exponents: `2^x + y = y + 8` is refused with the reason (a cancelled variable may have been restricted
+  by standing in an exponent). Not done: carrying it through that pipeline.
+
+Also from the patch, kept as written and checked in a browser:
+
+- `DE.parseAssignment` reads a typed solution whole: `(x,y)=(2,3)`, tuples and named values; `x=2^2`, `2e5`, a
+  duplicate or an unexpected variable are errors (before, `x=2^2, y=3` was "Verified: (2, 3)"). With a free variable
+  the full tuple is asked for and checked against the full problem.
+- Settings changed while the equation is being edited wait in `S.pendingSettings` until Analyze, so the report keeps
+  the settings it was made with, and a sticky "Earlier result · Inputs have changed" bar with "Analyze changes" marks
+  it. A solution is not checked against an analysis that is out of date.
+
+Tests: `node tests/free_var_test.js` (engine: reduction, lifts, the typed-solution reader),
+`python3 tests/free_var_test.py` (page: every row of the review's table, the denominator versions, constraints on the
+whole tuple, the checker, the banner), five `free-*.json` cards and six tampered ones in `tests/replay_test.py`,
+benchmark regime 32 (28 cases).
+
+
+Found while running every test for this change: `binomialThue` kept searching to its bound after it had found the one
+positive solution Bennett's theorem allows (4.6 s for $n(n-1) = 2y^{46}$, against the coprime split's 4 s limit, so on a
+busy machine the proof was lost and `tests/aa_additions_ui_test.js` failed, on main as well). It now stops 1000 past the
+solution found: 0.1 s. `tests/ui_regress.py` expects the new wording for a denominator-only variable.

@@ -628,7 +628,7 @@ const CONS = [
 const S = { searchSec: 5, lines: ['y^2 = x^3 - 5'], domain: 'Z', cons: { positive: false, nonneg: false, nonzero: false, distinct: false, primitive: false }, bound: 60,
   P: null, cls: null, code: null, res: {}, kb: [], claude: null, claudeBusy: false, idLog: [], runId: 0, claudeVerified: new Set(), dbChecked: false };
 try { const saved = JSON.parse(localStorage.getItem('dio-state') || 'null'); if (saved && Array.isArray(saved.lines) && saved.lines.length) { S.lines = saved.lines; S.domain = saved.domain === 'Q' ? 'Q' : 'Z'; Object.assign(S.cons, saved.cons || {}); S.searchSec = [5, 15, 60].includes(+saved.searchSec) ? +saved.searchSec : 5; } } catch (e) { /* no storage */ }
-const save = () => { try { localStorage.setItem('dio-state', JSON.stringify({ lines: S.lines, domain: S.domain, cons: S.cons, searchSec: S.searchSec })); } catch (e) { /* ignore */ } };
+const save = () => { try { localStorage.setItem('dio-state', JSON.stringify({ lines: S.lines, domain: S.domain, cons: userCons(), searchSec: S.searchSec })); } catch (e) { /* ignore */ } };
 // A problem travels in the URL as #q-<hex of UTF-8 JSON>: claude.ai passes only a plain #name (letters, digits,
 // hyphens) from the artifact's link to the page, so the site's "Open in Claude" link encodes the equation this way.
 const CLAUDE_URL = 'https://claude.ai/artifact/WzG9t4ZVeRQUVnFyGM7j9A';
@@ -701,7 +701,7 @@ function syncAddress() {
 /* ---------------- editor ---------------- */
 function loadExample(i) {
   const x = EXAMPLES[i]; if (!x) return;
-  S.lines = x.e.slice(); S.domain = x.d || 'Z'; for (const k in S.cons) S.cons[k] = !!(x.c && x.c[k]);
+  S.lines = x.e.slice(); loadSettings(x.d || 'Z', x.c || {});
   if (V.mode !== (x.v || 'shape')) setView(x.v || 'shape'); buildRows(); syncControls(); schedule(0);
 }
 function buildRows() {
@@ -732,22 +732,59 @@ $('#rows').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.
 $('#rows').addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (!d) return; S.lines.splice(+d.dataset.del, 1); buildRows(); markDirty(); });
 $('#goBtn').addEventListener('click', go);
 /* The engine runs only on Enter / Analyze (or an example pick). Settings re-run at once, unless the equation is being edited. */
-function markDirty() { S.dirty = S.lines.join('\n') !== S.ranLines; syncGo(); }
-function syncGo() { const b = $('#goBtn'); b.classList.toggle('is-on', !!S.dirty); $('#dirtyNote').textContent = S.dirty ? 'Edited: press Enter or Analyze to update the report.' : ''; }
+function markDirty() {
+  const draft = S.pendingSettings || { cons: userCons(), domain: S.domain, searchSec: S.searchSec };
+  const settingsMatch = S.ran && draft.domain === S.ran.d &&
+    S.ranSec === draft.searchSec && Object.keys(draft.cons).every(k => !!draft.cons[k] === S.ran.c.includes(k));
+  if (settingsMatch) S.pendingSettings = null;
+  S.dirty = !settingsMatch || S.lines.join('\n') !== S.ranLines;
+  syncGo();
+}
+function syncGo() {
+  $('#goBtn').classList.toggle('is-on', !!S.dirty);
+  $('#dirtyNote').textContent = S.dirty ? 'Edited: press Enter or Analyze to update the report.' : '';
+  $('#earlierReport').hidden = !(S.dirty && S.ran);
+}
+$('#updateReport').addEventListener('click', () => {
+  go();
+  $('#report').scrollTop = 0;
+  $('#goBtn').focus({ preventScroll: true });
+});
 function go() { clearTimeout(timer); run(); }
-function settingChanged() { if (S.dirty) { $('#dirtyNote').textContent = 'Settings changed: they apply when you press Enter or Analyze.'; return; } schedule(0); }
+// Worker callbacks, report renderers and exports use S.cons, S.domain and
+// S.searchSec. Do not relabel an earlier result with uncommitted controls.
+function editSettings() {
+  if (!S.pendingSettings) S.pendingSettings = { cons: { ...userCons() }, domain: S.domain, searchSec: S.searchSec };
+  return S.pendingSettings;
+}
+function loadSettings(domain, cons) {
+  const draft = editSettings();
+  draft.domain = domain;
+  for (const k in draft.cons) draft.cons[k] = !!cons[k];
+}
+function commitSettings() {
+  if (S.ucons) { S.cons = S.ucons; S.ucons = null; } // back to the constraints as selected (see userCons)
+  if (S.pendingSettings) { Object.assign(S, S.pendingSettings); S.pendingSettings = null; }
+}
+/* The constraints as the user selected them. They are S.cons, except while a problem with a free variable is analyzed
+   with gcd = 1 selected: the equations are then solved in the other variables without that constraint (S.cons, which
+   every solver reads, has it off), and the gcd of the whole solution is settled when the free variables are put back
+   (liftVerdict). S.ucons holds the selection meanwhile; controls, saved state, links and exports read userCons(). */
+function userCons() { return S.ucons || S.cons; }
+function settingChanged() { if (S.dirty) { markDirty(); if (!S.dirty) return; $('#dirtyNote').textContent = 'Settings changed: they apply when you press Enter or Analyze.'; return; } schedule(0); }
 $('#addEq').addEventListener('click', () => { S.lines.push(''); buildRows(); markDirty(); const ins = document.querySelectorAll('input.eq'); ins[ins.length - 1].focus(); });
 $('#chips').innerHTML = CONS.map(c => `<button class="am-btn" data-c="${c.k}" aria-pressed="false">${esc(c.l)}</button>`).join('');
-$('#chips').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const k = b.dataset.c; S.cons[k] = !S.cons[k]; if (k === 'positive' && S.cons.positive) S.cons.nonneg = false; if (k === 'nonneg' && S.cons.nonneg) S.cons.positive = false; syncControls(); settingChanged(); });
-function setDomain(d) { S.domain = d; syncControls(); settingChanged(); }
+$('#chips').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const k = b.dataset.c, draft = editSettings(); draft.cons[k] = !draft.cons[k]; if (k === 'positive' && draft.cons.positive) draft.cons.nonneg = false; if (k === 'nonneg' && draft.cons.nonneg) draft.cons.positive = false; syncControls(); settingChanged(); });
+function setDomain(d) { editSettings().domain = d; syncControls(); settingChanged(); }
 $('#domZ').addEventListener('click', () => setDomain('Z'));
 $('#domQ').addEventListener('click', () => setDomain('Q'));
-document.addEventListener('click', e => { if (e.target && e.target.id === 'bqMore') { S.searchSec = 60; syncControls(); run(); } });
-$('#secSeg').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (!b) return; S.searchSec = +b.dataset.sec; syncControls(); settingChanged(); });
+document.addEventListener('click', e => { if (e.target && e.target.id === 'bqMore' && !S.dirty) { editSettings().searchSec = 60; syncControls(); go(); } });
+$('#secSeg').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (!b) return; editSettings().searchSec = +b.dataset.sec; syncControls(); settingChanged(); });
 function syncControls() {
-  for (const [id, d] of [['domZ', 'Z'], ['domQ', 'Q']]) { const b = $('#' + id); b.classList.toggle('is-on', S.domain === d); b.setAttribute('aria-pressed', S.domain === d); }
-  document.querySelectorAll('[data-c]').forEach(b => { const on = !!S.cons[b.dataset.c]; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); b.disabled = S.domain === 'Q' && b.dataset.c === 'primitive'; });
-  document.querySelectorAll('[data-sec]').forEach(b => { const on = +b.dataset.sec === S.searchSec; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
+  const draft = S.pendingSettings || { cons: userCons(), domain: S.domain, searchSec: S.searchSec };
+  for (const [id, d] of [['domZ', 'Z'], ['domQ', 'Q']]) { const b = $('#' + id); b.classList.toggle('is-on', draft.domain === d); b.setAttribute('aria-pressed', draft.domain === d); }
+  document.querySelectorAll('[data-c]').forEach(b => { const on = !!draft.cons[b.dataset.c]; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); b.disabled = draft.domain === 'Q' && b.dataset.c === 'primitive'; });
+  document.querySelectorAll('[data-sec]').forEach(b => { const on = +b.dataset.sec === draft.searchSec; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
 }
 let timer = null;
 function schedule(ms = 450) { clearTimeout(timer); timer = setTimeout(run, ms); }
@@ -1506,11 +1543,15 @@ function cvFqCode(P, sh) {
 }
 /* ---------------- pipeline ---------------- */
 function run() {
-  save(); S.ranLines = S.lines.join('\n'); S.dirty = false; syncGo();
+  commitSettings();
+  save(); S.ranSec = S.searchSec; S.ranLines = S.lines.join('\n'); S.dirty = false; syncGo();
   S.ran = { l: S.lines.filter(l => l.trim()), d: S.domain, c: Object.keys(S.cons).filter(k => S.cons[k]) }; // the analyzed snapshot (Ask Claude link)
   const lines = S.lines.filter(l => l.trim());
-  const P = DE.buildProblem(lines, { domain: S.domain, constraints: S.cons });
-  S.P = P; S.res = {}; S.claude = null; S.idLog = []; S.runId++; jobs.cancel(); S.X = null;
+  let P = DE.buildProblem(lines, { domain: S.domain, constraints: S.cons });
+  // A variable in no equation (it cancelled, or occurs only in a denominator) is free: the problem is solved in the other
+  // variables, and every answer is lifted to the full tuple afterwards (liftVerdict, liftOf).
+  { const Rp = P.ok ? DE.reduceProblem(P) : null; if (Rp) { if (S.cons.primitive) { S.ucons = S.cons; S.cons = Object.assign({}, S.cons, { primitive: false }); } P = Rp; } }
+  S.P = P; S.res = {}; S.claude = null; S.idLog = []; S.runId++; jobs.cancel(); S.X = null; S.liftMemo = null;
   syncAddress();
   if ((S.rt && S.rt.state === 'run') || (S.nf && S.nf.state === 'run') || (S.cv && S.cv.state === 'run') || (S.er && S.er.state === 'run') || (S.pq && S.pq.state === 'run') || (S.cong && S.cong.pari && S.cong.pari.state === 'run')) pariStop('a new analysis started'); // a runtime computation of the previous problem
   if (S.rtLong && S.rtLongFor !== S.lines.join('\n') + S.domain) S.rtLong = false; S.rtLongFor = S.lines.join('\n') + S.domain; S.rt = null; S.rtWait = false; S.nf = null; S.nfWait = false; S.cv = null; S.cvWait = false; S.er = null; S.erWait = false; S.pq = null; S.pqWait = false; S.cnWait = false; S.cnStep = ''; S.proofTab = 0;
@@ -1520,6 +1561,7 @@ function run() {
   // Standard names (x, y, z) are for problems entered with other letters. When the letters are already these and
   // only their roles differ (x^2 + 19 = y^5), the problem is analyzed as entered: the answer must be in the user's x and y.
   let std = DE.standardNames(P, S.cls); if (std && Object.values(std.map).every(v => P.vars.includes(v))) std = null;
+  if (std && P.lifted && Object.values(std.map).some(v => P.lifted.names.includes(v))) std = null; // a standard letter is already the name of a free variable
   const P2 = std && DE.renameProblem(P, std.map); S.P0 = P; S.back = P2 ? std.map : null;
   if (P2) {
     const pairs = Object.entries(std.map).filter(([u, v]) => u !== v);
@@ -2736,6 +2778,38 @@ function quickSolvers() {
   const eq = P.eqs[0];
   if (fam('contradiction')) { Object.assign(C, { final: true, verdict: 'none', text: 'No solutions: the equation simplifies to a nonzero constant.' }); }
   if (P.eqs.length === 1 && eq && DE.noRealSolutions(eq)) Object.assign(C, { final: true, verdict: 'none', cert: 'No real solutions: a sum of even powers with the same sign as the constant term cannot vanish.' });
+  // Every equation simplifies to 0 = 0: every tuple that meets the constraints and keeps the denominators nonzero is a solution.
+  if (!C.final && P.vars.length && P.eqs.length && P.eqs.every(e => !e.terms.length)) {
+    const n = P.vars.length, Q = P.domain === 'Q', prim = S.cons.primitive && !Q, V = P.vars.map(DE.varTex);
+    const okV = w => { try { return DE.verify(P, rationalTuple(w)).ok; } catch (e) { return false; } };
+    const what = n === 1 ? `$${V[0]}$` : `$(${V.join(', ')})$`;
+    const lead = `${P.eqs.length > 1 ? 'Every equation' : 'The equation'} simplifies to $0 = 0$${P.exclusions.length ? ' once the denominators are cleared' : ''}, so it holds for every ${what} that meets the constraints${P.exclusions.length ? ' and keeps the denominators nonzero' : ''}.`;
+    if (prim && n === 1) { // one integer with gcd 1: it is 1 or -1
+      const sols = [['1'], ['-1']].filter(okV);
+      Object.assign(C, { final: true, freeOK: true, noSearch: true, denExact: true, verdict: sols.length ? 'complete' : 'none', solutions: sols,
+        cert: `${lead} With a single unknown, gcd 1 means $${V[0]} = \\pm 1$; both values were checked against the constraints and the denominators.` });
+    } else {
+      const cand = []; for (let a = 1; a <= 12; a++) cand.push(String(a), String(-a)); cand.push('0');
+      const sols = []; const idx = P.vars.map(() => 0); let tries = 0;
+      for (let sum = 0; sum <= (cand.length - 1) * n && sols.length < 8 && tries < 20000; sum++) { // small tuples first
+        const walk = (j, left) => { if (sols.length >= 8 || tries >= 20000) return;
+          if (j === n - 1) { if (left >= cand.length) return; idx[j] = left; tries++; const w = idx.map(k => cand[k]); if (okV(w)) sols.push(w); return; }
+          for (let k = 0; k <= Math.min(left, cand.length - 1); k++) { idx[j] = k; walk(j + 1, left - k); } };
+        walk(0, sum);
+      }
+      if (sols.length) { // a witness was substituted; then infinitely many exist
+        const adj = ['positive', 'nonneg', 'nonzero'].filter(k => S.cons[k]).map(k => ({ positive: 'positive', nonneg: 'nonnegative', nonzero: 'nonzero' })[k]).join(' ');
+        const implied = ex => (S.cons.positive || S.cons.nonzero) && ex.length === 1 && ex[0].e.filter(Boolean).length === 1;
+        const exT = P.exclusions.filter(ex => !implied(ex)).map(ex => `$${DE.termsTex(ex, P.vars)} \\ne 0$`);
+        const extra = [S.cons.distinct && n > 1 ? 'all distinct' : '', prim ? `with $\\gcd(${V.join(', ')}) = 1$` : '', exT.length ? 'with ' + exT.join(' and ') : ''].filter(Boolean).join(', ');
+        const noun = n === 1 ? `${adj ? adj + ' ' : ''}${Q ? 'rational number' : 'integer'} $${V[0]}$` : `${n === 2 ? 'pair' : n === 3 ? 'triple' : 'tuple'} $(${V.join(', ')})$ of ${adj ? adj + ' ' : ''}${Q ? 'rational numbers' : 'integers'}`;
+        Object.assign(C, { final: true, freeOK: true, noSearch: true, denExact: true, verdict: 'infinite', order: 'sample', certAlways: true, solutions: sols,
+          vtext: 'Infinitely many solutions: the equation holds for every value allowed.',
+          param: [`P:Every ${noun}${extra ? (/^with/.test(extra) ? ' ' : ', ') + extra + (/^with/.test(extra) ? '' : ',') : ''} is a solution, and these are all the solutions.`],
+          cert: `${lead} There are infinitely many: ${P.exclusions.length || S.cons.distinct ? 'the denominators and "distinct" exclude only the zeros of a nonzero polynomial, ' : ''}${prim ? 'and tuples with gcd 1 (for instance with one coordinate equal to 1) are not confined to such a set.' : 'and the allowed values are not confined to such a set.'}`.replace('many: and ', 'many: ') });
+      }
+    }
+  }
   S.gg = null;
   if (!C.final && P.eqs.length === 1 && P.vars.length === 2 && P.domain === 'Z') { // a quadratic certificate from the catalog, verified by the Analyzer
     try { S.gg = DE.grechukMatch(P); } catch (e) { console.warn('certificate', e); }
@@ -3455,12 +3529,78 @@ function allSolutions() {
    was answered with x and y exchanged: each solver had checked its tuples, but against the renamed problem). */
 function enteredTuple(vals) { const P = S.P, P0 = S.P0; if (!S.back || !P0) return vals; return P0.vars.map(v => vals[P.vars.indexOf(S.back[v] || v)]); }
 function satisfiesEntered(vals) { const P0 = S.P0 || S.P; try { return !!DE.verify(P0, rationalTuple(enteredTuple(vals))).ok; } catch (e) { return false; } }
+/* A problem with free variables (S.P.lifted): S.P is the problem in the other variables, and a tuple of S.P is a solution
+   only together with values of the free ones. liftOf gives those values (DE.liftTuple: none, finitely many, or infinitely
+   many, with witnesses that were substituted into the full problem as entered). */
+function liftOf(vals) {
+  const P0 = S.P0; if (!P0 || !P0.lifted || S.X) return null;
+  if (!S.liftMemo || S.liftMemo.P !== P0) S.liftMemo = { P: P0, m: new Map() };
+  const key = vals.join(','), m = S.liftMemo.m;
+  if (!m.has(key)) { let out; try { out = DE.liftTuple(P0, rationalTuple(enteredTuple(vals))); } catch (e) { console.warn('lift', e); out = { kind: 'unsure', witnesses: [] }; } m.set(key, out); }
+  return m.get(key);
+}
+function liftWords() { // the free variables in words, for the verdict, the solution list and the exports
+  const P = S.P, L = P.lifted, PF = L.full, UC = userCons(), Q = PF.domain === 'Q', prim = !!UC.primitive && !Q;
+  const fN = L.names, uN = (S.P0 || P).vars, many = fN.length > 1;
+  const texF = fN.map(n => '$' + DE.varTex(n) + '$').join(' and '), texU = uN.length === 1 ? '$' + DE.varTex(uN[0]) + '$' : '$(' + uN.map(DE.varTex).join(', ') + ')$';
+  const plainF = fN.join(' and '), plainU = uN.length === 1 ? uN[0] : '(' + uN.join(', ') + ')', plainAll = '(' + PF.vars.join(', ') + ')';
+  const adj = ['positive', 'nonneg', 'nonzero'].filter(k => UC[k]).map(k => ({ positive: 'positive', nonneg: 'nonnegative', nonzero: 'nonzero' })[k]);
+  const implied = ex => (UC.positive || UC.nonzero) && ex.length === 1 && ex[0].e.filter(Boolean).length === 1; // z ≠ 0 already follows
+  const exS = L.exFree.filter(ex => !implied(ex));
+  const other = (withPrim) => [UC.distinct ? (uN.length + fN.length > 2 ? 'all values distinct' : 'distinct from the other value') : '', prim && withPrim ? 'keeping the gcd of the whole solution equal to 1' : ''].filter(Boolean);
+  const any = (withPrim) => `${plainF} can be any ${adj.join(' ')}${adj.length ? ' ' : ''}${Q ? 'rational number' : 'integer'}${many ? 's' : ''}${exS.length ? ' with ' + exS.map(ex => DE.termsText(ex, PF.vars).replace(/\*\*/g, '^') + ' ≠ 0').join(' and ') : ''}${other(withPrim).length ? ' (' + other(withPrim).join(', ') + ')' : ''}`;
+  const how = L.cancelled.length === fN.length ? `${many ? 'cancel' : 'cancels'} when the ${PF.src.length > 1 ? 'equations are' : 'equation is'} simplified` : L.cancelled.length ? `${many ? 'are' : 'is'} in no equation after simplification` : `${many ? 'occur' : 'occurs'} only in a denominator`;
+  return { L, PF, UC, Q, prim, fN, uN, many, texF, texU, plainF, plainU, plainAll, any, how, exS };
+}
+/* The verdict for the full tuple, from the verdict v for the other variables (graded: v.g).
+   - No solution in the other variables: none at all.
+   - A solution t that extends in infinitely many ways (DE.liftTuple) gives infinitely many solutions, whatever is known about
+     the other t. So "finitely many" is never inherited from the curve in the other variables.
+   - The description is complete exactly when the one for the other variables is: every solution is such a t together with
+     free values meeting the constraints and the denominators, which is what the sentence says.
+   - A finite answer needs every t to extend in finitely many ways: only t = 0 with one free variable and gcd = 1. */
+function liftVerdict(v) {
+  const P = S.P; if (!v || !v.b || !P || !P.lifted) return v;
+  const W = liftWords(), { L, fN, uN, prim } = W, sols = allSolutions();
+  const inf = sols.filter(x => x.lift && x.lift.kind === 'infinite'), unsure = sols.some(x => !x.lift || x.lift.kind === 'unsure');
+  const finW = sols.filter(x => x.lift && x.lift.kind === 'finite').flatMap(x => x.lift.witnesses);
+  const tupT = t => t.length === 1 ? t[0] : '(' + t.join(', ') + ')';
+  const gOf = t => t.reduce((a, x) => { let u = a, w = (() => { try { const r = DE.rParse(x); return r.n < 0n ? -r.n : r.n; } catch (e) { return 0n; } })(); while (w) [u, w] = [w, u % w]; return u; }, 0n);
+  const copr = t => { if (!prim) return ''; const g = gOf(t); return g === 1n ? '' : g === 0n ? `, with gcd(${fN.join(', ')}) = 1` : fN.length === 1 ? `, with ${fN[0]} coprime to ${g}` : `, with gcd(${g}, ${fN.join(', ')}) = 1`; };
+  const intro = `${W.texF} ${W.how}, so ${W.many ? 'they are' : 'it is'} free: the ${P.eqs.length > 1 ? 'equations were' : 'equation was'} solved in ${W.texU}, and a solution there is completed by every value of ${W.texF} that meets the constraints${L.exFree.length ? ' and keeps the denominators nonzero' : ''}.`;
+  const rest = v.cert ? ` For ${W.texU}: ${v.cert}` : '';
+  const out = o => Object.assign({ basis: v.basis, relies: v.relies, reliesOn: v.reliesOn, table: v.table, basisHow: v.basisHow, domainNote: v.domainNote, open: false, lifted: true }, o);
+  const zeroAlso = finW.length ? `; also ${W.plainAll} = ${finW.map(tupT).join(' and ')}, where the other coordinates are all 0 and gcd 1 forces ${W.plainF} = ±1` : '';
+  const infWhy = ` ${prim ? `Infinitely many values do: the denominators and "distinct" exclude only the zeros of a nonzero polynomial, and the values that keep the gcd equal to 1 (those congruent to 1 modulo the gcd of ${W.texU}) are not confined to such a set.` : 'Infinitely many values do, since the constraints and the denominators exclude only the zeros of a nonzero polynomial.'}`;
+  if (v.g === 'none') return Object.assign({}, v, { lifted: true, cert: `${intro} ${S.unlifted ? `None of the ${S.unlifted} solution${S.unlifted === 1 ? '' : 's'} in ${W.texU} can be completed: no value of ${W.texF} meets the constraints and the denominators there.` : 'There is no solution there to complete.'}${S.unlifted ? '' : rest}` });
+  const settled = (v.g === 'list' || v.g === 'general') && !unsure;
+  if (inf.length) {
+    if (settled && v.g === 'list') { const show = inf.map(x => enteredTuple(x.vals));
+      return out({ b: 'complete', g: 'general', liftKind: 'exact', cert: intro + infWhy + rest,
+        t: show.length <= 12 ? (() => { const notes = show.map(copr), same = notes.every(x => x === notes[0]); // one condition for all, or one per tuple
+            const tail = same && notes[0] ? (fN.length === 1 ? notes[0].replace(/^, with \S+ coprime to /, ', coprime to ') : notes[0]) : '';
+            return `Infinitely many solutions: every solution has ${same ? `${W.plainU} = ${show.map(tupT).join(' or ')}` : show.map((t, i) => `${W.plainU} = ${tupT(t)}${notes[i]}`).join('; or ')}; and ${W.any(false)}${tail}${zeroAlso}.`; })()
+          : `Infinitely many solutions: every solution has ${W.plainU} among the ${show.length} listed below, and ${W.any(true)}${zeroAlso}.` }); }
+    if (settled) {       return out({ b: 'complete', g: 'general', liftKind: 'exact', cert: intro + infWhy + rest,
+        t: `Infinitely many solutions: ${W.any(true)}, and ${W.plainU} is any solution of the equation${P.eqs.length > 1 ? 's' : ''} in ${uN.join(', ')}${zeroAlso}. For ${W.plainU}: ${v.t}` }); }
+    return out({ b: 'complete', g: 'inf', liftKind: 'some', basis: 'verified', relies: undefined, reliesOn: [], table: false, basisHow: '', cert: intro + infWhy + rest,
+      t: `Infinitely many solutions: ${W.any(true)}, with each ${W.plainU} that solves the equation${P.eqs.length > 1 ? 's' : ''} in ${uN.join(', ')}. For ${W.plainU}: ${String(v.t || '').replace(/^Complete: /, '')}` });
+  }
+  if (settled && v.g === 'list') return finW.length
+    ? out({ b: 'complete', g: 'list', liftKind: 'list', t: `Complete: ${finW.length} solution${finW.length === 1 ? '' : 's'}, ${W.plainAll} = ${finW.map(tupT).join(' and ')}.`, cert: `${intro} Here the other coordinates are all 0, so gcd 1 forces ${W.texF} $= \\pm 1$; each was checked.${rest}` })
+    : out({ b: 'none', g: 'none', liftKind: 'list', t: 'No solutions.', cert: `${intro} None of the solutions in ${W.texU} can be completed.${rest}` });
+  // nothing found that extends in infinitely many ways, and no complete answer in the other variables
+  if ((v.g === 'inf' || v.g === 'inf0') && !L.exFree.length && !sols.length) return Object.assign({}, v, { lifted: true, liftKind: 'some', cert: intro + rest });
+  return out({ b: v.b === 'open' ? 'open' : 'partial', g: finW.length ? 'unksome' : 'unk0', open: !!v.open, liftKind: 'list', basis: v.basis === 'cited' && v.b === 'open' ? 'cited' : 'searched',
+    t: finW.length ? `${finW.length} solution${finW.length === 1 ? '' : 's'} found, ${W.plainAll} = ${finW.map(tupT).join(' and ')}; completeness not established.` : v.b === 'open' ? v.t : 'No solutions found; completeness not established.', cert: intro + rest });
+}
 function allSolutions0() {
   const P = S.P; if (!P || !P.ok) return [];
-  S.rejected = 0; const bad = new Set();
+  S.rejected = 0; S.unlifted = 0; const bad = new Set();
   const seen = new Map(); const add = (vals, src, extra = {}) => { const key = vals.join(','); if (seen.has(key)) { seen.get(key).src.add(src); return; } if (bad.has(key)) return;
     if (!satisfiesEntered(vals)) { bad.add(key); S.rejected++; console.error('A tuple failed the check against the equation as entered and is not shown:', key, src); return; }
-    seen.set(key, Object.assign({ vals, src: new Set([src]) }, extra)); };
+    const lift = liftOf(vals); if (lift && lift.kind === 'none') { bad.add(key); S.unlifted++; return; } // no value of the free variables completes it: not a solution
+    seen.set(key, Object.assign({ vals, src: new Set([src]) }, extra, lift ? { lift } : {})); };
   const C = S.res.complete; if (C && C.solutions) C.solutions.forEach(v => add(v.map(String), C.src || (C.final ? 'complete' : 'engine')));
   { const o = S.res.local && S.res.local.obstruction; if (o && o.primitive && P.eqs.every(e => DE.isHomog(e))) { const z = P.vars.map(() => '0'); try { if (DE.verify(P, rationalTuple(z)).ok) add(z, 'complete'); } catch (e) { /* no */ } } } // "only the trivial solution": list it
   { const ek = DE.eqKey(P); const lists = (S.sessionCerts || []).concat(kbView().filter(k => k.kind === 'certificate' && Array.isArray(k.values))).filter(c => c.eqKey === ek).map(c => c.values).concat((S.sessionSols || []).filter(x => x.eqKey === ek).map(x => [x.values]));
@@ -3477,7 +3617,7 @@ function allSolutions0() {
   if (ed) { const all = [...seen.values()]; const triv = all.filter(s => DE.eslpKey(ed, s.vals).trivial); S.trivialCount = triv.length; return S.showTrivial ? all : all.filter(s => !DE.eslpKey(ed, s.vals).trivial); }
   S.trivialCount = 0;
   const pg = permGroupOn(); let list = [...seen.values()];
-  if (pg && list.length * pg.perms.length <= 30000) for (const s of list) for (const p of pg.perms) { const w = DE.applyPerm(s.vals, p); const k = w.join(','); if (!seen.has(k) && satisfiesEntered(w)) seen.set(k, Object.assign({}, s, { vals: w, src: new Set(s.src) })); }
+  if (pg && list.length * pg.perms.length <= 30000) for (const s of list) for (const p of pg.perms) { const w = DE.applyPerm(s.vals, p); const k = w.join(','); if (!seen.has(k) && satisfiesEntered(w)) { const lw = liftOf(w); if (lw && lw.kind === 'none') continue; seen.set(k, Object.assign({}, s, { vals: w, src: new Set(s.src) }, lw ? { lift: lw } : {})); } }
   return [...seen.values()];
 }
 function eslpFam() { const f = S.cls && S.cls.fam.find(f => f.id === 'eslp'); return f ? f.data : null; }
@@ -3508,9 +3648,10 @@ function certFor(P) { // a certificate of completeness for exactly this problem 
   return (S.sessionCerts || []).find(c => keys.includes(c.problemKey) && c.complete) || kbView().find(k => k.kind === 'certificate' && keys.includes(k.problemKey) && k.complete && Array.isArray(k.values)) || null;
 }
 /* ± symmetry: variables that occur only to even powers, and a joint sign flip of the rest */
-function symmetry() { if (!S.P || !S.P.ok || S.cons.positive || S.cons.nonneg) return null; const s = DE.signSymmetry(S.P); return (s.even.length || s.joint) ? s : null; }
+const liftSkew = () => !!(S.P && S.P.lifted && S.P.lifted.exFree.length); // a denominator with a free variable can remove one tuple of a symmetric pair
+function symmetry() { if (!S.P || !S.P.ok || S.cons.positive || S.cons.nonneg || liftSkew()) return null; const s = DE.signSymmetry(S.P); return (s.even.length || s.joint) ? s : null; }
 function symBlocks() { return S.pg && S.pg.blocks.length ? S.pg.blocks : undefined; }
-function permGroupOn() { return S.pg && S.pg.perms.length > 1 && !eslpFam() ? S.pg : null; }
+function permGroupOn() { return S.pg && S.pg.perms.length > 1 && !eslpFam() && !liftSkew() ? S.pg : null; }
 const rcmp = (x, y) => { const l = x.n * y.d, r = y.n * x.d; return l < r ? -1 : l > r ? 1 : 0; };
 function groupInfo(sols) {
   const ed = eslpFam();
@@ -3910,7 +4051,7 @@ function congruentCard() {
 }
 
 /* ---------------- verdict ---------------- */
-function verdict() { const v = verdictA(); if (v) Object.assign(v, gradeOf(v)); return v; }
+function verdict() { const v = verdictA(); if (v) Object.assign(v, gradeOf(v)); return v && S.P && S.P.lifted && !S.X ? liftVerdict(v) : v; }
 function verdictA() { let v = verdict1(); const C0 = S.res && S.res.complete;
   if (v && S.nf && S.nf.state === 'conflict') v = { b: 'partial', t: 'Two of the Analyzer\'s methods disagree about this equation, so no complete list is claimed.', cert: '', basis: 'searched' };
   if (v && !v.basis && C0 && C0.final && C0.basis && ['none', 'complete'].includes(v.b)) { v.basis = C0.basis; if (!v.relies) v.relies = C0.relies; } // a solver that rests on a cited theorem says so
@@ -3978,6 +4119,7 @@ const GRADES = {
 const EXACT_RE = /all of them are|every solution is|exactly the multiples|, all of the form /i; // sentences that describe every solution in words
 function infKind(v) {
   const X = !!S.X, C = S.res && S.res.complete;
+  if (v.liftKind) return v.liftKind === 'list' ? '' : v.liftKind; // a verdict lifted over free variables says which it is
   if (!(/^Infinitely many/.test(v.t || '') || v.b === 'infinite' || (C && C.verdict === 'infinite'))) return '';
   if ((C && C.param && !C.familyOnly) || (X && S.X.cat && S.X.cat.settles) || /the general solution is below/.test(v.t || '')) return 'general';
   return EXACT_RE.test(v.t || '') ? 'exact' : 'some';
@@ -4243,19 +4385,19 @@ const BG_ALSO = `Also checked against the independent table of <a href="${'https
 function restsRows(v) {
   const X = !!S.X, r = S.res, C = r.complete, rows = [];
   const n = (X ? expoSolutions() : allSolutions()).length;
-  const eqw = !X && S.P.eqs.length > 1 ? 'equations' : 'equation', anyCons = Object.values(S.cons).some(Boolean);
-  if (n) rows.push(['proven', 'Proven', n === 1 ? `The solution shown satisfies the ${eqw}${anyCons ? ' and the constraints' : ''}.` : `Every solution shown satisfies the ${eqw}${anyCons ? ' and the constraints' : ''}.`, 'By the Analyzer: exact substitution into the equation as entered.']);
+  const eqw = !X && S.P.eqs.length > 1 ? 'equations' : 'equation', anyCons = Object.values(userCons()).some(Boolean);
+  if (n) rows.push(['proven', 'Proven', n === 1 ? `The solution shown satisfies the ${eqw}${anyCons ? ' and the constraints' : ''}.` : `Every solution shown satisfies the ${eqw}${anyCons ? ' and the constraints' : ''}.`, S.P && S.P.lifted && !X ? `By the Analyzer: exact substitution into the equation as entered, with a value of ${stripP(rich(liftWords().texF))} chosen for each.` : 'By the Analyzer: exact substitution into the equation as entered.']);
   if (!v || !v.b) return rows;
   const notes = !X && r.known ? r.known.notes.slice() : [], noteHtml = nt => proseHtml(nt.html) + ((nt.refs || []).length ? `<ul class="refs">${nt.refs.map(refItem).join('')}</ul>` : '');
   const relies = (v.reliesOn || []).map(x => stripP(rich(x))).join('; ');
   const table = !!v.table;
   const s = X ? S.X.search : r.search;
   const cover = s ? (X ? expoCover(s) : coverText(s)) : '';
-  const fin = !X && S.cls && S.cls.fam.find(f => f.status === 'finite');
+  const fin = !X && !(S.P && S.P.lifted) && S.cls && S.cls.fam.find(f => f.status === 'finite'); // with a free variable, finiteness in the other variables says nothing about the whole
   if (settledB(v.b)) {
     const inf = /^Infinitely many/.test(v.t || '') || v.b === 'infinite' || (C && C.verdict === 'infinite');
-    const gen = infKind(v) === 'general';
-    const claim = v.b === 'none' ? 'There are no solutions.' : inf ? (gen ? 'The general solution above gives every solution.' : EXACT_RE.test(v.t || '') ? 'The solutions are exactly the ones described above.' : 'There are infinitely many solutions.') : n ? 'There are no other solutions.' : stripP(rich(v.t));
+    const gen = infKind(v) === 'general' && !v.liftKind;
+    const claim = v.b === 'none' ? 'There are no solutions.' : inf ? (gen ? 'The general solution above gives every solution.' : EXACT_RE.test(v.t || '') || v.liftKind === 'exact' ? 'The solutions are exactly the ones described above.' : 'There are infinitely many solutions.') : n ? 'There are no other solutions.' : stripP(rich(v.t));
     const hasArg = !!(v.cert || (C && C.cert));
     if (v.basis === 'cited') rows.push(['cited', 'Proven, cited', claim, `Relies on ${relies || 'a cited result'}.${hasArg ? ' The argument is under How it was obtained.' : ''}`, 'basis-cited']);
     else if (v.basis === 'conditional') rows.push(['conditional', 'Conditional', claim, `${/GRH/.test(relies) ? 'This assumes the generalized Riemann hypothesis' : 'This follows from the Birch–Swinnerton-Dyer conjecture'}; it is not proven.${relies ? ' Relies on ' + relies + '.' : ''}`, 'basis-conditional']);
@@ -4277,12 +4419,12 @@ function renderVerdict() {
   const P = S.P; const off = !P || !P.ok; $('#answer').classList.toggle('off', off);
   if (off) { $('#problem').innerHTML = `<div class="verdict"><div class="vline">${P && P.error ? `<i>${esc(P.error)}</i>` : 'Type an equation on the left.'}</div></div>`; for (const id of ['answerHead', 'vhead', 'general', 'rests', 'nextHead', 'offersA', 'offersB', 'keep']) $('#' + id).innerHTML = ''; return; }
   const v = verdict();
-  const cons = Object.entries(S.cons).filter(([k, on]) => on && !(S.domain === 'Q' && k === 'primitive')).map(([k]) => CONS.find(c => c.k === k).l.toLowerCase());
+  const cons = Object.entries(userCons()).filter(([k, on]) => on && !(S.domain === 'Q' && k === 'primitive')).map(([k]) => CONS.find(c => c.k === k).l.toLowerCase());
   const fm = (S.famous || [])[0], f0 = (S.cls.fam || [])[0];
   $('#problem').innerHTML = problemHtml({ dom: `${S.domain === 'Z' ? 'Integer' : 'Rational'} solutions of`, eqTex: P.src.length > 1 ? `\\left\\{\\begin{array}{l}${P.src.join('\\\\')}\\end{array}\\right.` : P.src[0],
-    unknowns: tex((S.back && S.P0 ? S.P0 : P).vars.map(DE.varTex).join(', ')), domain: S.domain === 'Z' ? `integers ${tex('\\mathbb{Z}')}` : `rationals ${tex('\\mathbb{Q}')}`, cons: cons.length ? mathText(cons.join(', ')) : 'none',
+    unknowns: tex((P.lifted ? P.lifted.full : S.back && S.P0 ? S.P0 : P).vars.map(DE.varTex).join(', ')), domain: S.domain === 'Z' ? `integers ${tex('\\mathbb{Z}')}` : `rationals ${tex('\\mathbb{Q}')}`, cons: cons.length ? mathText(cons.join(', ')) : 'none',
     kind: fm ? mathText(fm.f.name) : f0 ? mathText(f0.title) : 'no special structure recognized',
-    as: S.back && S.P0 ? `${tex(P.eqs.map(e => DE.eqTex(e, P.vars)).join(',\\ '))}, with ${tex(S.P0.vars.filter(v => S.back[v] && S.back[v] !== v).map(v => `${DE.varTex(S.back[v])} = ${DE.varTex(v)}`).join(',\\ '))}. Everything below uses ${tex(P.vars.map(DE.varTex).join(', '))}.` : '' });
+    as: [P.lifted ? (() => { const W = liftWords(); return `${tex(S.P0.eqs.map(e => DE.eqTex(e, S.P0.vars)).join(',\\ '))} in ${stripP(rich(W.texU))} alone. ${stripP(rich(W.texF))} ${W.how}, so ${W.many ? 'they are' : 'it is'} free: any value allowed by the constraints${W.L.exFree.length ? ' and the denominators' : ''} completes a solution. The answer below is for the full ${stripP(rich('$(' + W.PF.vars.map(DE.varTex).join(', ') + ')$'))}.`; })() : '', S.back && S.P0 ? `${tex(P.eqs.map(e => DE.eqTex(e, P.vars)).join(',\\ '))}, with ${tex(S.P0.vars.filter(v => S.back[v] && S.back[v] !== v).map(v => `${DE.varTex(S.back[v])} = ${DE.varTex(v)}`).join(',\\ '))}. Everything below uses ${tex(P.vars.map(DE.varTex).join(', '))}.` : ''].filter(Boolean).join(' ') });
   $('#answerHead').innerHTML = secHead(1, 'Answer', 'eq');
   $('#vhead').innerHTML = headHtml(v);
   const C = S.res.complete;
@@ -4294,13 +4436,15 @@ function renderVerdict() {
    where it can), 'cited' (a published proof or an outside computation; the card gives the reference), 'searched' (a
    search up to a bound, not a proof). tools/diophantine-analyzer/replay/replay_card.py replays a card (Python 3, SymPy). */
 const CARD_REPLAY = 'https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py';
-const CARD_SCHEMA = 'https://affinemess.com/tools/diophantine-analyzer/replay/proof-card.schema.json', CARD_SCHEMA_VERSION = '1.8'; // replay/SPEC.md
+const CARD_SCHEMA = 'https://affinemess.com/tools/diophantine-analyzer/replay/proof-card.schema.json', CARD_SCHEMA_VERSION = '1.9'; // replay/SPEC.md
 const plainCert = s => String(s || '').replace(/<[^>]+>/g, '').replace(/\$\$?([^$]+)\$\$?/g, '$1').replace(/\\text\{([^}]*)\}/g, '$1').replace(/\\pm\b/g, '±').replace(/\\le(q)?\b/g, '≤').replace(/\\ge(q)?\b/g, '≥').replace(/\\cdot\b/g, '·').replace(/\\sqrt\{([^}]*)\}/g, '√($1)').replace(/\\langle\b/g, '⟨').replace(/\\rangle\b/g, '⟩').replace(/\\(mathbb|mathrm)\{([^}]*)\}/g, '$2').replace(/\\[,;! ]/g, ' ').replace(/\s+/g, ' ').trim();
 function proofCard() { // built from the analyzed snapshot (S.ran), never from settings or text edited since
   if (!S.ran) return null;
   const keep = { cons: S.cons, domain: S.domain };
-  S.cons = Object.fromEntries(Object.keys(S.cons).map(k => [k, S.ran.c.includes(k)])); S.domain = S.ran.d;
-  try { return proofCard0(); } finally { S.cons = keep.cons; S.domain = keep.domain; }
+  const uc = S.ucons; // a problem with a free variable was solved without gcd = 1 (userCons): the card is built the same way
+  S.cons = Object.fromEntries(Object.keys(S.cons).map(k => [k, S.ran.c.includes(k) && !(k === 'primitive' && S.P && S.P.lifted)])); S.domain = S.ran.d;
+  if (S.P && S.P.lifted) S.ucons = Object.fromEntries(Object.keys(S.cons).map(k => [k, S.ran.c.includes(k)]));
+  try { return proofCard0(); } finally { S.cons = keep.cons; S.domain = keep.domain; S.ucons = uc; }
 }
 // what the verdict asserts, in the grades of the status label (GRADES): the replay script needs it to tell "infinitely many" from "every solution"
 const cardStatus = v => (v.g && GRADES[v.g] ? { status: v.g, status_meaning: (v.open ? 'Open problem' : GRADES[v.g][1]) + ': ' + GRADES[v.g][2] } : {});
@@ -4374,6 +4518,12 @@ function proofCard0() {
   else if (r.box && r.box.res && r.box.box.kind === 'split') claims.push({ basis: 'verified', kind: 'form-split', statement: plainCert(v.cert), factor: r.box.box.factor, m: r.box.box.m, lines: r.box.box.lines });
   else if (v.basis === 'searched' && r.search && r.search.kind !== 'eslp') { const s = r.search; claims.push({ basis: 'searched', kind: 'search', statement: plainCert(v.cert) || 'A search up to a bound.', bound: s.radius, bounded: s.others, solvedFor: s.solvedFor, rational: !!s.rational, projective: !!s.projective, theory: (S.cls.fam || []).filter(f => f.status === 'finite').map(f => f.title) }); }
   else if (v.cert || (C && C.cert)) claims.push({ basis: v.basis || 'verified', kind: v.basis === 'cited' ? 'reference' : 'computation', statement: plainCert(v.cert || C.cert), replayed: v.basis === 'cited' ? 'the reference is given; the proof is not rechecked' : v.table ? "the Analyzer's own table of Mordell curves (precomputed in Sage) gives the list; this card records the argument, not a replay" : 'rerun the Analyzer on the problem; this card records the argument, not a replay' });
+  // Free variables: the problem below is the one in the other variables; this claim records the step back to the full tuple.
+  const Lf = P.lifted, free = Lf ? { names: Lf.names, all_variables: Lf.full.vars, constraints: S.ran.c.filter(k => !(P.domain === 'Q' && k === 'primitive')), denominators_nonzero: Lf.exFree.map(ex => DE.termsText(ex, Lf.full.vars)),
+    note: 'These variables are in no equation after simplification. The equations, variables, constraints and solutions of this card are those of the other variables; the verdict is about the full tuple.' } : null;
+  if (Lf) claims.push({ basis: 'verified', kind: 'free-variables', statement: plainCert((W => `${W.texF} ${W.how}. Every solution is a solution in ${W.texU} of this card's problem, completed by values of the free variables: ${W.any(true)}.`)(liftWords())), free: Lf.names, all_variables: Lf.full.vars,
+    completions: allSolutions().slice(0, 200).map(x => ({ values: enteredTuple(x.vals).map(String), kind: x.lift ? x.lift.kind : 'unsure', witnesses: x.lift ? x.lift.witnesses : [] })),
+    replayed: 'not replayed: the step from the other variables to the full tuple (which values of the free variables complete each solution) is checked by the Analyzer only' });
   (r.known ? r.known.notes : []).filter(x => x.text).slice(0, 6).forEach(x => claims.push({ basis: 'cited', kind: 'literature', statement: plainCert(x.title + ': ' + x.text), refs: (x.refs || []).map(id => REFS[id] ? REFS[id].c : id) }));
   return {
     schema_version: CARD_SCHEMA_VERSION, schema: CARD_SCHEMA,
@@ -4381,7 +4531,7 @@ function proofCard0() {
     created: new Date().toISOString(), page: 'https://affinemess.com/diophantine-analyzer.html',
     replay: `python3 replay_card.py card.json   (script: ${CARD_REPLAY}; needs Python 3 and SymPy)`,
     bases: { verified: 'computed on the Analyzer page; the replay script rechecks what it can independently', cited: 'proved in a cited source or by an outside computation; not rechecked', searched: 'searched up to a bound; not a proof', conditional: 'follows from a named conjecture (the Birch–Swinnerton-Dyer conjecture); not proven' },
-    problem: { input: S.ran.l, domain: P.domain, constraints: cons, variables: P.vars, equations: P.eqs.map(e => T(e.terms) + ' = 0'), denominators_nonzero: P.exclusions.map(T) },
+    problem: { input: S.ran.l, domain: P.domain, constraints: cons, variables: P.vars, equations: P.eqs.map(e => T(e.terms) + ' = 0'), denominators_nonzero: P.exclusions.map(T), ...(free ? { free_variables: free } : {}) },
     verdict: { kind: v.b, ...cardStatus(v), text: v.t, basis: v.basis || '', basis_meaning: basisLabel(v), relies_on: (v.reliesOn || []).map(plainCert), argument: plainCert(v.cert) },
     solutions: sols, claims };
 }
@@ -4712,7 +4862,7 @@ function renderChecks() {
   else if (s) { const k = allSolutions().filter(x => x.src.has('search')).length; steps.push({ title: 'Searched for solutions', out: k ? 'found ' + k : 'found nothing', body: `<p>${settledV || !coverText(s) ? richInline(coverText(s) || 'A bounded search.') : `A bounded search${s.stopped === 'time' ? ', stopped by the time limit' : ''}. The range it covered is stated under What this rests on.`}</p>` }); }
   else if (settledV) unused.push({ title: 'Search', why: 'not needed: the answer is proven.' });
   if (!settledV && v.basis === 'searched' && !r.solving && !r.searching && !S.cubicPending && !r.bqTimeout && !(S.rt && ['timeout', 'toobig', 'nopari'].includes(S.rt.state))) unused.push({ title: 'Exact solver', why: 'the Analyzer has no complete method for this equation.' });
-  if (n) steps.push({ title: n === 1 ? 'Verified the solution' : 'Verified every solution', out: `${n} of ${n}`, body: `<p>Exact substitution into the ${P.eqs.length > 1 ? 'equations' : 'equation'} as typed${Object.values(S.cons).some(Boolean) ? ', with the constraints' : ''}${P.exclusions.length ? ' and the denominators' : ''}.</p>` });
+  if (n) steps.push({ title: n === 1 ? 'Verified the solution' : 'Verified every solution', out: `${n} of ${n}`, body: `<p>Exact substitution into the ${P.eqs.length > 1 ? 'equations' : 'equation'} as typed${Object.values(userCons()).some(Boolean) ? ', with the constraints' : ''}${P.exclusions.length ? ' and the denominators' : ''}.</p>` });
   setHtml(el, howHtml(steps, unused));
 }
 const nOf = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -4725,7 +4875,7 @@ function readStep(P) {
   const facts = (S.cls.facts || []).map(f => `<span>${f.link ? esc(f.k).replace(esc(f.link.text), `<a href="${esc(f.link.u)}" target="_blank" rel="noopener" title="${esc(f.link.title)}">${esc(f.link.text)}</a>`) : esc(f.k)} <b>${esc(f.v)}</b></span>`).join('');
   const excl = P.exclusions.length ? `<li>Excluded: ${P.exclusions.map(x => tex(DE.termsTex(x, P.vars) + ' = 0')).join(', ')} (zeros of denominators).</li>` : '';
   const lis = `${normSame(P) ? '' : `<li>Normal form: ${tex(P.eqs.length > 1 ? `\\left\\{\\begin{array}{l}${eqs}\\end{array}\\right.` : eqs)}</li>`}${P.steps.map(st => `<li>${st.includes('$') ? stripP(rich(st)) : proseHtml(st)}</li>`).join('')}${excl}`;
-  return { title: 'Read the equation', body: `<p>${nOf(P.vars.length, 'unknown')}, ${S.domain === 'Z' ? 'integer' : 'rational'} solutions wanted${Object.values(S.cons).some(Boolean) ? ', with the constraints shown above' : ', no constraints'}.</p>${lis ? `<ul class="steps">${lis}</ul>` : ''}<div class="facts">${facts}</div>` };
+  return { title: 'Read the equation', body: `<p>${nOf((P.lifted ? P.lifted.full : P).vars.length, 'unknown')}, ${S.domain === 'Z' ? 'integer' : 'rational'} solutions wanted${Object.values(userCons()).some(Boolean) ? ', with the constraints shown above' : ', no constraints'}.</p>${lis ? `<ul class="steps">${lis}</ul>` : ''}<div class="facts">${facts}</div>` };
 }
 function kindStep() {
   const fam = S.cls.fam || [], names = [...(S.famous || []).map(m => mathText(m.f.name)), ...fam.map(f => mathText(f.title))];
@@ -4762,7 +4912,7 @@ function groupChip(g, sym) {
   }
   const srcs = [...g.src]; const lit = g.by ? ` · ${g.by}` : '';
   if (g.rep.some(v => v.length > 30)) { const cut = g.rep.some(v => v.replace('-', '').length > 120); let btn = '';
-    if (cut) { const P = S.P, bm = S.bm && S.bm.exact && S.bm.exact.slice().sort().join() === S.bm.used.map(i => g.rep[i]).sort().join() ? S.bm : null; const eqText = S.lines.filter(Boolean).join('; ');
+    if (cut) { const P = S.P, bm = S.bm && S.bm.exact && S.bm.exact.slice().sort().join() === S.bm.used.map(i => g.rep[i]).sort().join() ? S.bm : null; const eqText = S.ran.l.join('; ');
       btn = ' ' + fullBtn('sol:' + g.rep.map(v => v.slice(0, 16) + v.length).join(), bm ? `bremner-macleod-N${bm.N}.txt` : 'solution.txt', () => fullText([...(bm ? [bm.certd ? `The smallest positive integer solution of ${eqText}: the one with the least largest entry (reorderings count once).` : `A positive integer solution of ${eqText} (a candidate for the smallest, not certified).`, `It comes from the point ${bm.kTex.replace(/[{}_]/g, '')} on the elliptic curve ${bm.E.replace(/[{}]/g, '')}.`] : [`A solution of ${eqText} (${P.domain === 'Q' ? 'rationals' : 'integers'}).`]), 'Checked by substitution (exact arithmetic).', FULL_BY], P.vars.map((n, i) => [n, g.rep[i]]))); }
     return `<span class="sol longsol"><span class="longnums">(${g.rep.map(v => esc(longNum(v))).join(', ')})</span>${chipSmall(chipSrc(g), g.pc > 1 ? `${g.pc} orderings` : '', g.rep.map(v => v.replace('-', '').split('/').map(t => t.length.toLocaleString('en-US')).join('/')).join(', ') + ' digits')}${btn}</span>`; }
   return `<span class="sol${srcs.includes('literature') ? ' lit' : ''}">${tex(groupTex(g, sym))}${chipSmall(chipSrc(g), g.pc > 1 ? `${g.pc} orderings` : '')}</span>`;
@@ -4793,6 +4943,8 @@ function renderSolutions() {
   if (s && s.families && s.families.length) body += `<p class="note">On these fibers the remaining variable is free: ${esc(s.families.join('; '))}.</p>`;
   if (sols.some(x => x.by)) body += `<ul class="refs">${[...new Set(sols.filter(x => x.ref).map(x => x.ref))].map(refItem).join('')}</ul>`;
   if (S.back && S.P0 && sols.length) body = `<div class="note rich entered" data-map="${esc(S.P0.vars.filter(v => S.back[v] && S.back[v] !== v).map(v => v + '=' + S.back[v]).join(','))}">${rich(`In the letters you entered, $${S.P0.vars.filter(v => S.back[v] && S.back[v] !== v).map(v => `${DE.varTex(v)} = ${DE.varTex(S.back[v])}`).join(',\\ ')}$.`)}</div>` + body;
+  if (P.lifted && sols.length) { const W = liftWords(), zero = sols.filter(x => x.lift && x.lift.kind === 'finite'), tupT = t => t.length === 1 ? t[0] : '(' + t.join(', ') + ')';
+    body = `<div class="note rich freevar" data-free="${esc(W.fN.join(','))}">${rich(`Listed are the values of ${W.texU}. ${W.texF} ${W.many ? 'are' : 'is'} free: with each of them, ${W.any(true)}.${zero.length ? ` With ${W.plainU} = ${zero.map(x => tupT(enteredTuple(x.vals))).join(', ')} the other coordinates are all 0, so gcd 1 forces ${W.plainF} = ±1.` : ''}`)}</div>` + body; }
   body += rejectedNote();
   el.innerHTML = body ? (sols.length || bmHuge ? label : '') + body : '';
 }
@@ -5037,7 +5189,7 @@ function expoCover(s) {
 function renderExpo() {
   const E = S.X, X = E.X, r = S.res, v = verdict(), V = X.vars.map(DE.varTex);
   const evs = X.vars.filter((_, i) => X.ev[i]).map(DE.varTex), others = X.vars.filter((_, i) => !X.ev[i]).map(DE.varTex);
-  const cons = Object.entries(S.cons).filter(([k, on]) => on).map(([k]) => CONS.find(c => c.k === k).l.toLowerCase());
+  const cons = Object.entries(userCons()).filter(([k, on]) => on).map(([k]) => CONS.find(c => c.k === k).l.toLowerCase());
   const same = squash(X.tex) === squash(X.src[0]) && !X.steps.length;
   const overQ = !!(S.ran && S.ran.d === 'Q' && E.cop && E.cop.done && E.cop.qNote); // the coprime-factors proof covers rational values of the variable
   $('#answer').classList.remove('off');
@@ -5394,16 +5546,17 @@ function engineSummary() {
 }
 function buildPrompt() {
   const P = S.P;
-  const cons = Object.entries(S.cons).filter(([k, on]) => on && !(S.domain === 'Q' && k === 'primitive')).map(([k]) => k).join(', ') || 'none';
+  const cons = Object.entries(userCons()).filter(([k, on]) => on && !(S.domain === 'Q' && k === 'primitive')).map(([k]) => k).join(', ') || 'none';
   return `You are the research assistant inside "Diophantine Analyzer", an educational tool by a mathematician (strong in number theory and combinatorics). A deterministic engine has already analyzed the problem. Your job: go deeper. Classify it precisely, look for transformations that simplify it (factoring, substitutions, completing squares, reduction to a known family), connect it to the literature, find solutions, and give an honest account of what is proved.
 
 PROBLEM
 Domain: ${S.domain === 'Z' ? 'integers' : 'rational numbers'}
 Constraints: ${cons}
-As typed: ${S.lines.filter(l => l.trim()).join(' ; ')}
+As typed: ${S.ran.l.join(' ; ')}
 Normalized (each line = 0):
 ${DE.problemText(P)}
-Variables: ${P.vars.join(', ')}
+Variables: ${P.vars.join(', ')}${P.lifted ? `
+Free variables: ${P.lifted.names.join(', ')} (in no equation after simplification; each solution of the normalized problem is completed by any value of them that meets the constraints as selected${P.lifted.exFree.length ? ' and keeps these nonzero: ' + P.lifted.exFree.map(x => DE.termsText(x, P.lifted.full.vars)).join(' ; ') : ''}. The normalized problem is solved without gcd = 1; that constraint is on the full tuple.)` : ''}
 ${P.exclusions.length ? 'Denominators that must not vanish: ' + P.exclusions.map(x => DE.termsText(x, P.vars)).join(' ; ') : ''}
 
 ENGINE FINDINGS
@@ -5681,8 +5834,8 @@ function autoLog() { // store Claude's verified solutions that nothing else had 
     addKB({ kind: 'solution', eqKey: key, eqTex: eqLabel(P), domain: S.domain, values: s.vals, status: 'verified', by: 'Claude', text: `${today()}: Claude found ${S.domain === 'Z' ? 'an integer' : 'a rational'} solution (${s.vals.join(', ')}), verified by exact substitution.`, source: 'Claude (' + S.tier + ' tier)' }).catch(() => {});
   }
 }
-async function saveReport(o) { if (!db) return; try { await db.doc('reports/' + DE.hashKey(DE.eqKey(S.P) + '|' + S.domain + '|' + JSON.stringify(S.cons))).set({ created: today(), tier: S.tier, eq: DE.problemText(S.P), json: JSON.stringify(o).slice(0, 200000) }); } catch (e) { /* non-fatal */ } }
-async function loadCachedReport() { S.cachedReport = null; if (!db || !S.P || !S.P.ok) return; const id = S.runId; try { const snap = await db.doc('reports/' + DE.hashKey(DE.eqKey(S.P) + '|' + S.domain + '|' + JSON.stringify(S.cons))).get(); if (id === S.runId && snap.exists) { S.cachedReport = snap.data(); renderClaudePanel(); } } catch (e) { /* ignore */ } }
+async function saveReport(o) { if (!db) return; try { await db.doc('reports/' + DE.hashKey(DE.eqKey(S.P) + '|' + S.domain + '|' + JSON.stringify(userCons()))).set({ created: today(), tier: S.tier, eq: DE.problemText(S.P), json: JSON.stringify(o).slice(0, 200000) }); } catch (e) { /* non-fatal */ } }
+async function loadCachedReport() { S.cachedReport = null; if (!db || !S.P || !S.P.ok) return; const id = S.runId; try { const snap = await db.doc('reports/' + DE.hashKey(DE.eqKey(S.P) + '|' + S.domain + '|' + JSON.stringify(userCons()))).get(); if (id === S.runId && snap.exists) { S.cachedReport = snap.data(); renderClaudePanel(); } } catch (e) { /* ignore */ } }
 
 /* ---------------- disagree / contribute ---------------- */
 function renderContribute() { // keeps what the visitor is typing across re-renders (a search finishing re-renders the report)
@@ -5693,13 +5846,29 @@ function renderContribute() { // keeps what the visitor is typing across re-rend
   if (key0 === S.contribKey) { for (const [id, v] of keep) { const x = $('#' + id); if (x) x.value = v; } const m1 = $('#cMsg'); if (m1 && msg) { m1.className = msg[0]; m1.innerHTML = msg[1]; } }
 }
 // "Submit a solution or a comment": on every result, settled ones too (Alon, 2026-12-10)
+// The visitor types the variable names and order shown under Unknowns.
+// The solver can store a permutation under standard names.
+function submittedTuple(text) {
+  const P = S.P, entered = S.P0 || P;
+  let v;
+  if (P.lifted) { const PF = P.lifted.full, w = DE.parseAssignment(PF, text), chk = DE.verify(PF, w); // typed for every unknown, free ones included
+    if (!chk.ok) { const e = new Error(chk.why.join('; ')); e.fails = true; throw e; }
+    v = P.lifted.keep.map(i => w[i]); S.lastSubmitted = w.map(DE.rstr); }
+  else v = DE.parseAssignment(entered, text);
+  if (!S.back) return v;
+  const names = entered.vars.map(n => S.back[n] || n);
+  return P.vars.map(n => v[names.indexOf(n)]);
+}
 function renderContribute0() {
   const P = S.P, el = $('#contribute'); if (!S.X && !(P && P.ok)) { el.innerHTML = ''; return; }
+  const vars = (S.X ? S.X.X : P.lifted ? P.lifted.full : S.P0 || P).vars;
+  const hint = 'Values in order (' + vars.join(', ') + ') or ' + vars.map((v, i) => v + '=' + (2*i+3)).join(', ');
   if (!IN_CLAUDE || S.X) { // no shared log here (affinemess.com), or variables in exponents: a solution is checked on the spot
     el.innerHTML = offer({ x: 'contribute', title: 'Submit a solution', get: 'An exact check of your solution by substitution. A verified solution joins the list for this visit.',
       why: `The Analyzer may have missed a solution, and a list it did not prove complete can always grow.${IN_CLAUDE ? '' : ' Comments and references can be sent from the Analyzer inside Claude, which keeps a shared log.'}`,
       body: `<div class="form"><input type="hidden" id="cKind" value="solution"><input type="hidden" id="cSrc" value="">
-    <textarea class="am-input" id="cText" placeholder="e.g. (x, y) = (3, 5), or x=3, y=5"></textarea>
+    <label for="cText">Values in order (${esc(vars.join(', '))}) or named assignments</label>
+    <textarea class="am-input" id="cText" placeholder="${esc(hint)}"></textarea>
     <div class="btns"><button class="am-btn" id="cSubmit">Check my solution</button><span class="msg" id="cMsg"></span></div></div>` });
     return;
   }
@@ -5707,7 +5876,7 @@ function renderContribute0() {
   el.innerHTML = offer({ x: 'contribute', title: 'Submit a solution or a comment', get: 'A solution is checked on the spot by exact substitution and joins the list. A reference, an argument or any other comment is logged for this equation and can be sent to Claude for an assessment.',
     why: 'You may know something the Analyzer does not: a solution it missed, a paper, a proof that there are no more.',
     body: `<div class="form"><div class="row"><select class="am-input" id="cKind"><option value="solution">A solution</option><option value="reference">A reference</option><option value="argument">An argument / proof</option><option value="other">Something else</option></select></div>
-    <textarea class="am-input" id="cText" placeholder="e.g. (x, y) = (3, 5), or a citation, or an argument"></textarea>
+    <textarea class="am-input" id="cText" aria-label="Solution or comment" placeholder="${esc(hint)}, or a comment"></textarea>
     <input class="am-input wide" id="cSrc" placeholder="Source (optional): a link or citation">
     <div class="btns"><button class="am-btn" id="cSubmit">Check &amp; save</button>${sample ? '<button class="am-btn" id="cAsk">Ask Claude to assess</button>' : ''}<span class="msg" id="cMsg"></span></div></div>
     ${mine.length ? `<span class="am-label lab">Logged for this equation</span>${mine.map(k => `<div class="logentry"><span class="d">${esc(k.created)}</span> ${badge(k.status === 'supported' ? 'ok' : k.status === 'refuted' ? 'bad' : 'open', k.status)}<br>${esc(k.text)}${k.assessment ? `<div class="note rich">Claude: ${rich(k.assessment)}</div>` : ''}</div>`).join('')}` : ''}` });
@@ -5717,12 +5886,14 @@ document.addEventListener('click', async e => {
   const P = S.P; const kind = $('#cKind').value, text = $('#cText').value.trim(), src = $('#cSrc').value.trim(), msg = $('#cMsg');
   if (!text) return;
   const say = (t, bad) => { msg.textContent = t; msg.className = 'msg' + (bad ? ' bad' : ''); };
+  if (S.dirty && kind === 'solution') { say('Analyze your edited equation before checking a solution.', true); return; }
   if (S.X) { // variables in exponents: checked against the equation as analyzed, kept for this visit
     const X = S.X.X; let vals;
-    const named = [...text.matchAll(/([A-Za-z][A-Za-z0-9_]*)\s*=\s*([+\-−]?[0-9]+)/g)];
-    if (named.length) { const o = {}; for (const m of named) o[m[1].replace('_', '')] = m[2].replace('−', '-'); vals = X.vars.map(n => o[n]); }
-    else vals = text.replace(/^[(\[]|[)\]]$/g, '').replace(/−/g, '-').split(/[,\s]+/).filter(Boolean);
-    if (vals.length !== X.vars.length || vals.some(x => !/^[+-]?\d+$/.test(x || ''))) { say(`Could not read the values: expected ${X.vars.length} integers (${X.vars.join(', ')}). Try (3, 5) or x=3, y=5.`, true); return; }
+    try {
+      const tuple = DE.parseAssignment(X, text);
+      if (!tuple.every(DE.rIsInt)) throw new Error('expected integers');
+      vals = tuple.map(DE.rstr);
+    } catch (err) { say('Could not read the values: ' + err.message + '.', true); return; }
     const res = DE.xVerify(X, vals.map(BigInt));
     if (!res.ok) { say(`That does not check out: ${res.why.join('; ') || 'the two sides differ'}.`, true); return; }
     (S.X.user = S.X.user || []).push(vals.map(x => BigInt(x).toString())); const shown = vals.map(x => BigInt(x).toString()).join(', ');
@@ -5730,10 +5901,10 @@ document.addEventListener('click', async e => {
   }
   const key = DE.eqKey(P);
   if (kind === 'solution' && e.target.id === 'cSubmit') {
-    let vals; try { vals = DE.parseAssignment(P, text); } catch (err) { say('Could not read the values: ' + err.message + '. Try (3, 5) or x=3, y=5.', true); return; }
+    let vals; try { vals = submittedTuple(text); } catch (err) { say(err.fails ? `That does not check out: ${err.message}.` : 'Could not read the values: ' + err.message + '. Try (3, 5) or x=3, y=5.', true); return; }
     const v = DE.verify(P, vals); const tup = vals.map(DE.rstr);
     if (!v.ok) { say(`That does not check out: ${v.why.join('; ')}.`, true); return; }
-    say(`Verified: (${tup.join(', ')}) is a solution.${IN_CLAUDE ? '' : ' Added to the list for this visit.'}`);
+    say(`Verified: (${(P.lifted ? S.lastSubmitted : enteredTuple(tup)).join(', ')}) is a solution.${IN_CLAUDE ? '' : ' Added to the list for this visit.'}`);
     try { const r = await addKB({ kind: 'solution', eqKey: key, eqTex: eqLabel(P), domain: S.domain, values: tup, status: 'verified', by: 'user', text: `${today()}: added ${S.domain === 'Z' ? 'an integer' : 'a rational'} solution (${tup.join(', ')}), verified by exact substitution.`, source: src }); if (r && r.pending) say(`Verified: (${tup.join(', ')}) is a solution, and it was sent to the log for approval.`); } catch (err) { say('Verified, but not saved: ' + err.message, true); }
     renderSolutions(); plotDraw(); return;
   }
@@ -5742,7 +5913,7 @@ document.addEventListener('click', async e => {
   if (e.target.id === 'cAsk' && sample) {
     say('Asking Claude…');
     try {
-      const prompt = `A user of the Diophantine Analyzer disagrees with or adds to the analysis. Assess the claim carefully and honestly.\n\nPROBLEM (${S.domain === 'Z' ? 'integers' : 'rationals'}; constraints: ${Object.keys(S.cons).filter(k => S.cons[k]).join(', ') || 'none'}):\n${DE.problemText(P)}\n\nENGINE FINDINGS:\n${engineSummary()}\n\nCLAIM (${kind}): ${text}\nSOURCE: ${src || 'none given'}\n\nUse verify_solution for any concrete solution and check_identity for algebra. Reply with only JSON: {"verdict": "supported|refuted|uncertain", "reasoning": "2-6 sentences, LaTeX in $...$", "verified_solutions": [{"values": {}}]}`;
+      const prompt = `A user of the Diophantine Analyzer disagrees with or adds to the analysis. Assess the claim carefully and honestly.\n\nPROBLEM (${S.domain === 'Z' ? 'integers' : 'rationals'}; constraints: ${Object.keys(userCons()).filter(k => userCons()[k]).join(', ') || 'none'}):\n${DE.problemText(P)}\n\nENGINE FINDINGS:\n${engineSummary()}\n\nCLAIM (${kind}): ${text}\nSOURCE: ${src || 'none given'}\n\nUse verify_solution for any concrete solution and check_identity for algebra. Reply with only JSON: {"verdict": "supported|refuted|uncertain", "reasoning": "2-6 sentences, LaTeX in $...$", "verified_solutions": [{"values": {}}]}`;
       const out = await sample.json(prompt, { tools: claudeTools(), modelTier: S.tier });
       const vd = ['supported', 'refuted', 'uncertain'].includes(out.verdict) ? out.verdict : 'uncertain';
       msg.className = 'msg rich' + (vd === 'refuted' ? ' bad' : ''); msg.innerHTML = `<b>Claude: ${esc(vd)}.</b> ` + rich(out.reasoning || '').replace(/^<p>|<\/p>$/g, '');
@@ -6057,7 +6228,7 @@ function fmt(v) {
 /* ---------------- 3D view: one equation in three unknowns (or homogeneous in four, chart w = 1) ---------------- */
 const V3 = { on: false, chart: -1, B: 1, mode: '', key: '', rotX: -0.42, rotY: 0.75, dist: 6.9, auto: true, raf: 0, dirty: true, pts: [], hoverI: -1 };
 window.__V3 = V3; // for tests
-window.__dio = { cert: () => !!certFor(S.P), view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), general: () => ((S.res && S.res.complete && S.res.complete.param) || []).map(String), noCite: on => { S.noCite = !!on; }, rtBudget: ms => { S.rtTest = ms || 0; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, link: { linkHash, parseLink, readLink, shareUrl, siteUrl, LINK_MAX, parse: s => DE.parseEquation(s) }, examples: () => EXAMPLES.map(x => ({ t: x.t, e: x.e, d: x.d || 'Z', c: Object.keys(x.c || {}).filter(k => x.c[k]), g: x.g })), example: loadExample, load: (lines, d, cons) => { S.lines = lines.slice(); S.domain = d || 'Z'; for (const k in S.cons) S.cons[k] = (cons || []).includes(k); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, g: v && v.g, open: !!(v && v.open), t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: allSolutions().length, sols: allSolutions().slice(0, 400).map(s => s.vals), busy: !!(S.res && (S.res.searching || S.res.solving)) || !!S.fibPending || !S.res || !S.res.local || !!(S.ec && (S.ec.status === 'pending' || S.ec.busy)) || MTX.pending > 0 || !!S.rtWait || !!S.nfWait || !!S.cvWait || !!S.erWait || !!S.pqWait || !!S.cnWait, pq: S.pq ? S.pq.state : null, pqResult: S.pq ? S.pq.result || null : null, cn: S.cong && S.cong.pari ? S.cong.pari.state : null, er: S.er ? S.er.state : null, cv: S.cv ? S.cv.state : null, cvResult: S.cv ? S.cv.result || null : null, nf: S.nf ? S.nf.state : null, nfRole: S.nf ? S.nf.role : null, timeout: S.res && S.res.bqTimeout, rt: S.rt ? S.rt.state : null }; } }; // for the benchmark
+window.__dio = { cert: () => !!certFor(S.P), view: () => S.lastView || null, holes: () => (S.drawnHoles || []).map(p => p.map(v => Math.round(v * 1e6) / 1e6)), debug: () => ({ complete: S.res && S.res.complete ? Object.fromEntries(Object.entries(S.res.complete).filter(([k]) => typeof S.res.complete[k] !== 'object' || k === 'solutions').map(([k, v]) => [k, k === 'solutions' ? (v || []).length : v])) : null, sub: !!S.sub, box: !!(S.res && S.res.box) }), card: () => proofCard(), general: () => ((S.res && S.res.complete && S.res.complete.param) || []).map(String), noCite: on => { S.noCite = !!on; }, rtBudget: ms => { S.rtTest = ms || 0; }, handoff: { encodeProblem, decodeProblem, HANDOFF_MAX }, link: { linkHash, parseLink, readLink, shareUrl, siteUrl, LINK_MAX, parse: s => DE.parseEquation(s) }, examples: () => EXAMPLES.map(x => ({ t: x.t, e: x.e, d: x.d || 'Z', c: Object.keys(x.c || {}).filter(k => x.c[k]), g: x.g })), example: loadExample, load: (lines, d, cons) => { S.lines = lines.slice(); loadSettings(d || 'Z', Object.fromEntries((cons || []).map(k => [k, true]))); buildRows(); syncControls(); schedule(0); }, claude: o => { S.claude = processClaude(o, false); renderAll(); renderClaudePanel(); }, state: () => { const v = verdict(); return { b: v && v.b, g: v && v.g, open: !!(v && v.open), t: v && v.t, basis: v && v.basis, relies: v && v.reliesOn, n: S.P && S.P.lifted && !S.X ? allSolutions().reduce((k, s) => k + ((s.lift && s.lift.witnesses.length) || 0), 0) : allSolutions().length, sols: S.P && S.P.lifted && !S.X ? allSolutions().flatMap(s => (s.lift && s.lift.witnesses) || []).slice(0, 400) : allSolutions().slice(0, 400).map(s => s.vals), vars: S.P && S.P.ok ? (S.P.lifted ? S.P.lifted.full.vars : (S.P0 || S.P).vars) : [], free: S.P && S.P.lifted ? S.P.lifted.names : [], reduced: S.P && S.P.lifted ? allSolutions().slice(0, 400).map(s => enteredTuple(s.vals)) : null, busy: !!(S.res && (S.res.searching || S.res.solving)) || !!S.fibPending || !S.res || !S.res.local || !!(S.ec && (S.ec.status === 'pending' || S.ec.busy)) || MTX.pending > 0 || !!S.rtWait || !!S.nfWait || !!S.cvWait || !!S.erWait || !!S.pqWait || !!S.cnWait, pq: S.pq ? S.pq.state : null, pqResult: S.pq ? S.pq.result || null : null, cn: S.cong && S.cong.pari ? S.cong.pari.state : null, er: S.er ? S.er.state : null, cv: S.cv ? S.cv.state : null, cvResult: S.cv ? S.cv.result || null : null, nf: S.nf ? S.nf.state : null, nfRole: S.nf ? S.nf.role : null, timeout: S.res && S.res.bqTimeout, rt: S.rt ? S.rt.state : null }; } }; // for the benchmark
 const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 function loadThree() {
   if (window.THREE) return Promise.resolve(window.THREE);

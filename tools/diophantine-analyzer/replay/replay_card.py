@@ -808,7 +808,47 @@ def check_order_bound(c):  # bounding by size: rerun the whole case tree with Sy
     report(exact, f'{cases} cases rechecked with SymPy; the solutions they give (with the block symmetries) are exactly the card\'s {len(listed)}' if exact else f'missing from the card: {missing[:5]}' if missing else f'the card lists {len(listed)} solutions, the cases give {len(allf)}')
     if fails == f0: proved.add('exact')
 
-HANDLERS = {'congruence': check_congruence, 'quadratic-certificate': check_quadratic, 'reciprocity-certificate': check_reciprocity,
+def check_free(c):
+    """Free variables (since 1.9): variables that are in no equation after simplification (they cancelled, or occur only in
+    a denominator). The card's problem is the one in the other variables; the verdict is about the full tuple. Rechecked
+    here: every listed completion extends a listed solution and meets the constraints and denominators of the full
+    problem. Not rechecked: that the listed completions are of the stated kind (none, finitely or infinitely many
+    values of the free variables), which is the step from the other variables to the verdict. So a card with this claim
+    never ends with status 0."""
+    if not need(c, 'free', 'all_variables', 'completions'): return
+    fv = prob.get('free_variables') or {}
+    allv, free = [str(v) for v in c['all_variables']], [str(v) for v in c['free']]
+    if any(not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]*', v) for v in allv) or len(set(allv)) != len(allv) or not free or not set(free) <= set(allv) or [v for v in allv if v not in free] != sorted(names, key=allv.index if set(names) <= set(allv) else None):
+        report(False, f'the free variables {free} and the variables {names} of the card do not make up {allv}'); return
+    fcons = set(fv.get('constraints', []))
+    if not fcons <= {'positive', 'nonneg', 'nonzero', 'distinct', 'primitive'}: report(False, f'unknown constraints {sorted(fcons)}'); return
+    syms = {v: sp.Symbol(v) for v in allv}
+    fdens = [sp.expand(sp.sympify(safe(d, allv), locals=syms)) for d in fv.get('denominators_nonzero', [])]
+    if any(e.free_symbols & {syms[v] for v in free} for e in eqs): report(False, 'an equation of the card contains a variable that is called free'); return
+    bad, n = [], 0
+    for comp in c['completions']:
+        base = [sp.Rational(Fraction(v)) for v in comp['values']]
+        if len(base) != len(names): bad.append((comp['values'], 'wrong length')); continue
+        for w in comp.get('witnesses', []):
+            n += 1
+            if len(w) != len(allv): bad.append((w, 'wrong length')); continue
+            vals = [sp.Rational(Fraction(v)) for v in w]; sub = dict(zip([syms[v] for v in allv], vals))
+            why = None
+            if [sub[syms[v]] for v in names] != base: why = 'does not extend the solution it is listed under'
+            elif any(e.subs({X[i]: base[i] for i in range(len(X))}) != 0 for e in eqs): why = 'an equation fails'
+            elif any(d.subs({X[i]: base[i] for i in range(len(X))}) == 0 for d in dens) or any(d.subs(sub) == 0 for d in fdens): why = 'a denominator vanishes'
+            elif dom == 'Z' and any(v.q != 1 for v in vals): why = 'not an integer'
+            elif 'positive' in fcons and any(v <= 0 for v in vals): why = 'not positive'
+            elif 'nonneg' in fcons and any(v < 0 for v in vals): why = 'negative'
+            elif 'nonzero' in fcons and any(v == 0 for v in vals): why = 'a zero'
+            elif 'distinct' in fcons and len(set(vals)) < len(vals): why = 'not distinct'
+            elif 'primitive' in fcons and dom == 'Z' and math.gcd(*[int(v) for v in vals]) != 1: why = 'not primitive'
+            if why: bad.append((w, why))
+        if comp.get('kind') in ('infinite', 'finite') and not comp.get('witnesses'): bad.append((comp['values'], 'said to extend, but no completion is listed'))
+    report(not bad, f"{n} completion(s) in ({', '.join(allv)}) substituted exactly, with the constraints {sorted(fcons) or 'none'} on the full tuple" + (f'; failing: {bad[:5]}' if bad else ''))
+    report(None, f"the verdict is about ({', '.join(allv)}), and the problem above is the one in ({', '.join(names)}): which values of {', '.join(free)} complete each solution (none, finitely many, infinitely many) is not replayed")
+
+HANDLERS = {'free-variables': check_free, 'congruence': check_congruence, 'quadratic-certificate': check_quadratic, 'reciprocity-certificate': check_reciprocity,
             'classification': check_classification, 'search': check_search, 'congruent-number': check_congruent,
             'bounded-region': check_bounded_region, 'two-isogeny-descent': check_descent, 'order-bound': check_order_bound, 'product-split': check_product_split,
             'padic-descent': check_padic, 'proof-rule': check_proof_rule, 'runge': check_runge, 'family': check_family, 'form-split': check_form_split}

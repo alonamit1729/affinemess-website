@@ -68,13 +68,20 @@ t = copy.deepcopy(cards['y-2-x-3-11x-descent.json']); t['problem']['equations'] 
 # a claim that is cited cannot confirm a verdict, whatever its replay shows
 t = copy.deepcopy(cards['runge-216.json']); next(x for x in t['claims'] if x['kind'] == 'runge')['basis'] = 'cited'; expect('a cited claim does not confirm', t, 2)
 t = copy.deepcopy(cards['runge-216.json']); t['problem']['input'] = ['y^2 = x^6 + 2']; expect('typed line differs from the equation', t, 2, 'as typed')
+# free variables (schema 1.9): the completions are rechecked against the full problem; such a card never reaches status 0
+t = copy.deepcopy(cards['free-mordell-z.json']); f = next(x for x in t['claims'] if x['kind'] == 'free-variables'); f['completions'][0]['witnesses'][0][1] = '4'; expect('a completion that does not extend its solution', t, 1, 'does not extend')
+t = copy.deepcopy(cards['free-gcd-x2.json']); f = next(x for x in t['claims'] if x['kind'] == 'free-variables'); f['completions'][0]['witnesses'][0] = ['2', '4']; expect('a completion with gcd 2 under gcd = 1', t, 1, 'not primitive')
+t = copy.deepcopy(cards['free-ellipse-denominator.json']); f = next(x for x in t['claims'] if x['kind'] == 'free-variables'); w = f['completions'][0]['witnesses'][0]; w[2] = w[0]; expect('a completion on a zero of the denominator', t, 1, 'denominator vanishes')
+t = copy.deepcopy(cards['free-mordell-z.json']); f = next(x for x in t['claims'] if x['kind'] == 'free-variables'); f['free'] = ['y']; expect('a "free" variable that is in the equation', t, 1)
+t = copy.deepcopy(cards['free-mordell-z.json']); f = next(x for x in t['claims'] if x['kind'] == 'free-variables'); f['completions'][0]['witnesses'] = []; expect('a solution said to extend, with no completion listed', t, 1, 'no completion')
+t = copy.deepcopy(cards['free-gcd-zero.json']); t['verdict']['status'] = 'list'; expect('a free-variable card is never confirmed in full', t, 2)
 # the schema (replay/proof-card.schema.json, replay/SPEC.md): every sample card validates; malformed cards and a
 # future major version are refused before any claim is read
 import jsonschema
 schema = json.load(open(os.path.join(here, '..', 'replay', 'proof-card.schema.json')))
 jsonschema.Draft202012Validator.check_schema(schema); V = jsonschema.Draft202012Validator(schema)
 for n, c in cards.items():
-    e = list(V.iter_errors(c)); v = c.get('schema_version'); print(('ok  ' if not e and v in ('1.0', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8') else 'FAIL'), n, f'matches the schema, version {v}'); bad += bool(e) or v not in ('1.0', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8')
+    e = list(V.iter_errors(c)); v = c.get('schema_version'); print(('ok  ' if not e and v in ('1.0', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9') else 'FAIL'), n, f'matches the schema, version {v}'); bad += bool(e) or v not in ('1.0', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9')
 c0 = cards['x-3-y-3-z-3-5.json']
 for what, mod in [('version 2.0', lambda t: t.update(schema_version='2.0')), ('domain R', lambda t: t['problem'].update(domain='R')),
                   ('solution 1.5', lambda t: t['solutions'].append({'values': ['1.5', '0', '0']})), ('congruence without modulus', lambda t: t['claims'][0].pop('modulus'))]:

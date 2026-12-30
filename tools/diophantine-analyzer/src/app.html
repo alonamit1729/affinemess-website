@@ -221,6 +221,12 @@ a.xref { color:var(--accent-deep); text-decoration:underline; text-decoration-st
 a.xref:hover { color:var(--accent); text-decoration-style:solid; }
 .xflash { animation:xflash 2s ease-out; }
 #report .card, #report .sec { scroll-margin-top:12px; }
+#earlierReport:not([hidden]) {
+  position:sticky; top:0; z-index:4; display:flex; align-items:center; flex-wrap:wrap;
+  gap:8px; justify-content:space-between; margin-bottom:12px; padding:9px 12px;
+  border:1px solid var(--accent-deep); border-radius:4px; background:var(--paper-card);
+  color:var(--accent-deep); font-size:15px;
+}
 @keyframes xflash { 0%, 35% { box-shadow:0 0 0 3px var(--accent); background-color:var(--paper-hover); } 100% { box-shadow:0 0 0 3px transparent; } }
 .card p { margin:0 0 8px; font-size:15.5px; }
 .tablewrap { overflow-x:auto; max-width:100%; } table.rt { border-collapse:collapse; font-size:14.5px; margin:4px 0 2px; } table.rt th { font-family:var(--mono); font-weight:400; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-faint); } table.rt th, table.rt td { text-align:left; padding:5px 18px 5px 0; border-bottom:1px solid var(--line-soft); vertical-align:top; }
@@ -412,6 +418,9 @@ h3.sub .katex { text-transform:none; letter-spacing:0; margin-left:6px; }
         </div>
       </div>
       <main class="report" id="report" aria-live="polite">
+        <div id="earlierReport" hidden><strong>Earlier result · Inputs have changed</strong>
+          <button type="button" class="am-btn" id="updateReport">Analyze changes</button>
+        </div>
         <!-- The report: the problem as read, 1 Answer, 2 How it was obtained, 3 What you can do next. Background on the
              class of equation (#classes) sits in the side column under the picture on wide windows, else at the end. -->
         <section id="problem" aria-label="Problem"></section>

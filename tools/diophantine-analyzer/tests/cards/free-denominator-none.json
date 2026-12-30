@@ -1,0 +1,75 @@
+{
+ "schema_version": "1.9",
+ "schema": "https://affinemess.com/tools/diophantine-analyzer/replay/proof-card.schema.json",
+ "format": "Diophantine Analyzer proof card",
+ "created": "2026-12-30T00:00:00.000Z",
+ "page": "https://affinemess.com/diophantine-analyzer.html",
+ "replay": "python3 replay_card.py card.json   (script: https://affinemess.com/tools/diophantine-analyzer/replay/replay_card.py; needs Python 3 and SymPy)",
+ "bases": {
+  "verified": "computed on the Analyzer page; the replay script rechecks what it can independently",
+  "cited": "proved in a cited source or by an outside computation; not rechecked",
+  "searched": "searched up to a bound; not a proof",
+  "conditional": "follows from a named conjecture (the Birch–Swinnerton-Dyer conjecture); not proven"
+ },
+ "problem": {
+  "input": [
+   "(x-2)/(z*(x-2))=0"
+  ],
+  "domain": "Z",
+  "constraints": [],
+  "variables": [
+   "x"
+  ],
+  "equations": [
+   "x - 2 = 0"
+  ],
+  "denominators_nonzero": [],
+  "free_variables": {
+   "names": [
+    "z"
+   ],
+   "all_variables": [
+    "x",
+    "z"
+   ],
+   "constraints": [],
+   "denominators_nonzero": [
+    "x*z - 2*z"
+   ],
+   "note": "These variables are in no equation after simplification. The equations, variables, constraints and solutions of this card are those of the other variables; the verdict is about the full tuple."
+  }
+ },
+ "verdict": {
+  "kind": "none",
+  "status": "none",
+  "status_meaning": "Settled: no solutions, proven",
+  "text": "No solutions.",
+  "basis": "verified",
+  "basis_meaning": "proven by the Analyzer",
+  "relies_on": [],
+  "argument": "z occurs only in a denominator, so it is free: the equation was solved in x, and a solution there is completed by every value of z that meets the constraints and keeps the denominators nonzero. None of the solutions in x can be completed. For x: Rational root theorem: every candidate p/q (p | constant term, q | leading coefficient) was tested exactly."
+ },
+ "solutions": [],
+ "claims": [
+  {
+   "basis": "verified",
+   "kind": "computation",
+   "statement": "z occurs only in a denominator, so it is free: the equation was solved in x, and a solution there is completed by every value of z that meets the constraints and keeps the denominators nonzero. None of the solutions in x can be completed. For x: Rational root theorem: every candidate p/q (p | constant term, q | leading coefficient) was tested exactly.",
+   "replayed": "rerun the Analyzer on the problem; this card records the argument, not a replay"
+  },
+  {
+   "basis": "verified",
+   "kind": "free-variables",
+   "statement": "z occurs only in a denominator. Every solution is a solution in x of this card's problem, completed by values of the free variables: z can be any integer with x*z - 2*z ≠ 0.",
+   "free": [
+    "z"
+   ],
+   "all_variables": [
+    "x",
+    "z"
+   ],
+   "completions": [],
+   "replayed": "not replayed: the step from the other variables to the full tuple (which values of the free variables complete each solution) is checked by the Analyzer only"
+  }
+ ]
+}

@@ -10549,6 +10549,368 @@
      "1000000000000000000"
     ]
    ]
+  },
+  {
+   "r": 32,
+   "eq": [
+    "x+y=y+2"
+   ],
+   "cons": [
+    "primitive"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "2",
+     "1"
+    ]
+   ],
+   "note": "was \"no solutions, proven\": y cancels, and gcd(2) is not 1",
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "x+y=y"
+   ],
+   "cons": [
+    "primitive"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "must": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "note": "(0, 1) and (0, -1)",
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "x*y=y*x"
+   ],
+   "cons": [
+    "primitive"
+   ],
+   "truth": "infinite",
+   "note": "every coprime pair",
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "x=x"
+   ],
+   "truth": "infinite",
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "x=x"
+   ],
+   "cons": [
+    "primitive"
+   ],
+   "truth": "finite",
+   "n": 2,
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "x/x=1"
+   ],
+   "truth": "infinite",
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "(x-1)/(x-1)=1"
+   ],
+   "cons": [
+    "primitive"
+   ],
+   "truth": "finite",
+   "n": 1,
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "(x-1)/(x-1)=1"
+   ],
+   "d": "Q",
+   "truth": "infinite",
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "x^3+y^3+z=z+9"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "1",
+     "2",
+     "1"
+    ]
+   ],
+   "note": "(1, 2), (2, 1) with any z",
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "y^2+z=x^3-2+z"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "3",
+     "5",
+     "1"
+    ]
+   ],
+   "note": "(3, ±5, z): finitely many (x, y), infinitely many solutions",
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "x^4+y^4+z=z+17"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "1",
+     "2",
+     "1"
+    ]
+   ],
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "x^2+z=2*y^2+1+z"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "3",
+     "2",
+     "1"
+    ]
+   ],
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "x+y+z=y+z+2"
+   ],
+   "cons": [
+    "primitive"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "2",
+     "1",
+     "1"
+    ]
+   ],
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "y^2+z=x^5+1+z"
+   ],
+   "truth": "infinite",
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "x^3+2*y^3+z=3+z"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "1",
+     "1",
+     "1"
+    ]
+   ],
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "x^2+x+z=y^3+z"
+   ],
+   "truth": "infinite",
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "(y^2-x^3+2)/z=0"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "3",
+     "5",
+     "1"
+    ]
+   ],
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "(x^4+y^4-17)/z=0"
+   ],
+   "truth": "infinite",
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "(y^2-x^5-1)/z=0"
+   ],
+   "truth": "infinite",
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "x^2+y^2+z=z+8"
+   ],
+   "cons": [
+    "primitive"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "2",
+     "2",
+     "1"
+    ]
+   ],
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "x^2+z=x+z"
+   ],
+   "cons": [
+    "primitive"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "0",
+     "1"
+    ],
+    [
+     "1",
+     "2"
+    ]
+   ],
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "(x^2-4)/(z*(x-2))=0"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "2",
+     "1"
+    ]
+   ],
+   "note": "x = -2 only: x = 2 kills the denominator for every z",
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "(x-2)/(z*(x-2))=0"
+   ],
+   "truth": "none",
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "x^2+z=2+z"
+   ],
+   "truth": "none",
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "x+1+y=x+y"
+   ],
+   "truth": "none",
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "x^3+y^3+z=z+9"
+   ],
+   "cons": [
+    "positive",
+    "distinct"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "1",
+     "2",
+     "3"
+    ]
+   ],
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "x^3+y^3+z^3+w=114+w"
+   ],
+   "truth": "open",
+   "note": "three cubes = 114 with a free w",
+   "src": "free variables (review of 2026-12-30)"
+  },
+  {
+   "r": 32,
+   "eq": [
+    "x+w=x+w",
+    "y^2=x^3-2"
+   ],
+   "truth": "infinite",
+   "must": [
+    [
+     "1",
+     "3",
+     "5"
+    ]
+   ],
+   "src": "free variables (review of 2026-12-30)"
   }
  ],
  "regimes": {
@@ -10582,6 +10944,7 @@
   "28": "Descents on genus-1 covers; ranks and integral points computed at run time (Cohen, Number Theory I, Ch. 6)",
   "29": "Andreescu–Andrica, Quadratic Diophantine Equations, Ch. 5: power substitution, Bennett–Skinner, coprime split, four cubes",
   "30": "Squares in Pell sequences: quartics w^2 = a u^4 + b u^2 + c by integral points (Andreescu–Andrica, Quadratic Diophantine Equations, 5.1)",
-  "31": "Shared exact engine: reducible binary forms (factoring over Q), one-variable equations with huge roots"
+  "31": "Shared exact engine: reducible binary forms (factoring over Q), one-variable equations with huge roots",
+  "32": "Free variables: a variable that cancels when the equation is simplified, or occurs only in a denominator (ChatGPT review, 2026-12-30)"
  }
 }

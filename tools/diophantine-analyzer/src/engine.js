@@ -313,13 +313,27 @@ function buildProblem(lines, opts = {}) {
   const parsed = lines.map(parseEquation).filter(p => !p.empty);
   const bad = parsed.find(p => !p.ok); if (bad) return { ok: false, error: bad.error, scope: bad.scope };
   if (!parsed.length) return { ok: false, empty: true };
+  // Dropping y from x+y=2+y changes both the solution set and gcd(x,y)=1.
+  const entered = new Set();
+  function collect(n) {
+    if (n.t === 'var') entered.add(n.name);
+    if (n.a) collect(n.a);
+    if (n.b) collect(n.b);
+  }
+  for (const p of parsed) { collect(p.lhs); collect(p.rhs); }
   if (parsed.some(p => p.expo)) {
     if (parsed.length > 1) return { ok: false, error: 'Equations with variables in exponents are analyzed one at a time.', scope: true };
     const X = buildExpo(parsed[0], { domain, constraints: opts.constraints });
+    // A discarded exponent may carry a sign restriction.
+    if (X.ok && [...entered].some(v => !X.vars.includes(v))) { const gone = [...entered].filter(v => !X.vars.includes(v));
+      return { ok: false, scope: true, error: `${gone.join(', ')} ${gone.length === 1 ? 'cancels' : 'cancel'} when this equation is simplified. With a variable in an exponent the Analyzer does not carry a cancelled variable through (it may have been restricted by standing in an exponent): enter the equation without ${gone.length === 1 ? 'it' : 'them'}; ${gone.length === 1 ? 'that variable is' : 'those variables are'} then free, within any such restriction.` }; }
     return X.ok ? { ok: false, expo: X } : { ok: false, error: X.error }; // ok: false keeps the polynomial pipeline away
   }
   const varSet = new Set(); const steps = [];
   const rawPolys = parsed.map(pq => { let num = pq.rf.n; for (const v of pVars(num)) varSet.add(v); for (const d of pq.dens) for (const v of pVars(d)) varSet.add(v); return { num, dens: pq.dens, latex: pq.latex, hadDen: pq.dens.length > 0, denRF: pq.rf.d }; });
+  const cancelled = [...entered].filter(v => !varSet.has(v)).sort((a, b) => a.length - b.length || a.localeCompare(b));
+  for (const v of cancelled) varSet.add(v);
+  if (cancelled.length) steps.push(`$${cancelled.map(varTex).join(', ')}$ ${cancelled.length === 1 ? 'cancels' : 'cancel'} when the equation${parsed.length > 1 ? 's are' : ' is'} simplified. ${cancelled.length === 1 ? 'It is' : 'They are'} still part of every solution: free to take any value, and counted in the constraints.`);
   const vars = [...varSet].sort((a, b) => a.length - b.length || a.localeCompare(b));
   const eqs = []; const exclusions = [];
   rawPolys.forEach((rp, idx) => {
@@ -341,7 +355,76 @@ function buildProblem(lines, opts = {}) {
       if (n) steps.push(`Equation ${idx + 1} still had the factor $${termsTex(ex, vars)}$ after clearing denominators; divided it out${n > 1 ? ` (${n} times)` : ''}. Its zeros stay excluded, since it is a denominator, so no solution is lost or gained.`);
     }
   });
-  return { ok: true, vars, eqs, exclusions, steps, domain, constraints, src: rawPolys.map(r => r.latex) };
+  // An equation that simplifies to 0 = 0 says nothing next to the others: it is dropped (its denominators stay excluded).
+  if (eqs.some(e => !e.terms.length) && eqs.some(e => e.terms.length)) {
+    const gone = eqs.map((e, i) => e.terms.length ? 0 : i + 1).filter(Boolean);
+    steps.push(`Equation${gone.length > 1 ? 's' : ''} ${gone.join(', ')} ${gone.length > 1 ? 'simplify' : 'simplifies'} to $0 = 0$ and ${gone.length > 1 ? 'are' : 'is'} left out${exclusions.length ? '; the denominators stay excluded' : ''}.`);
+    for (let i = eqs.length - 1; i >= 0; i--) if (!eqs[i].terms.length) eqs.splice(i, 1);
+  }
+  return { ok: true, vars, eqs, exclusions, steps, domain, constraints, cancelled, src: rawPolys.map(r => r.latex) };
+}
+/* ---- Free variables: in no equation after simplification (they cancelled, or occur only in a denominator) ----
+   The equations are solved in the other variables, and each solution is then lifted to the full tuple (Alon, 2026-12-30,
+   after x + y = y + 2 with gcd 1 was answered "no solutions": y had been forgotten, and gcd(2) is not 1).
+   reduceProblem(P): the problem in the variables that the equations use. Sign constraints and "distinct" stay (they are
+   necessary for those coordinates); gcd = 1 and the denominators that involve a free variable are left to the lift.
+   liftTuple(R, t): the values of the free variables that extend a solution t of the reduced problem:
+     kind 'none'      no value does (a denominator vanishes at t whatever they are, or the constraints rule every value out);
+     kind 'finite'    exactly the listed witnesses (all other coordinates are 0, there is one free variable, and gcd = 1
+                      forces it to be 1 or -1);
+     kind 'infinite'  infinitely many: every denominator is a nonzero polynomial in the free variables at t, so it vanishes on a
+                      proper closed set, while the integer points allowed by the signs, by "distinct" and by gcd = 1 (free
+                      values congruent to 1 modulo the gcd g of t, or coprime to each other when t = 0) are Zariski dense;
+     kind 'unsure'    infinitely many by that argument, but no witness was found in the tries (not expected). */
+function freeVarIdx(P) { const u = new Set(); P.eqs.forEach(e => usedVars(e).forEach(i => u.add(i))); return P.vars.map((_, i) => i).filter(i => !u.has(i)); }
+function reduceProblem(P) {
+  const free = freeVarIdx(P); if (!free.length || free.length === P.vars.length) return null;
+  const keep = P.vars.map((_, i) => i).filter(i => !free.includes(i));
+  const cut = ts => ts.map(t => ({ c: t.c, e: keep.map(i => t.e[i]) }));
+  const exFree = P.exclusions.filter(ex => ex.some(t => free.some(i => t.e[i])));
+  const names = free.map(i => P.vars[i]), denOnly = names.filter(v => !(P.cancelled || []).includes(v)), steps = P.steps.slice();
+  if (denOnly.length) steps.push(`$${denOnly.map(varTex).join(', ')}$ ${denOnly.length === 1 ? 'occurs' : 'occur'} only in a denominator: no equation restricts ${denOnly.length === 1 ? 'it' : 'them'}, beyond keeping that denominator nonzero.`);
+  steps.push(`Solved in $${keep.map(i => varTex(P.vars[i])).join(', ')}$; every solution found there is then completed by the free variable${free.length > 1 ? 's' : ''} $${names.map(varTex).join(', ')}$, with the constraints applied to the whole solution.`);
+  return Object.assign({}, P, { vars: keep.map(i => P.vars[i]), eqs: P.eqs.map(eq => Object.assign({}, eq, { terms: cut(eq.terms) })),
+    exclusions: P.exclusions.filter(ex => !exFree.includes(ex)).map(cut), steps,
+    constraints: Object.assign({}, P.constraints, { primitive: false }),
+    lifted: { full: P, free, keep, names, exFree, cancelled: (P.cancelled || []).slice() } });
+}
+function liftTuple(Rp, t, want = 3) {
+  const L = Rp.lifted, P = L.full, f = L.free.length, c = P.constraints;
+  if (t.length !== L.keep.length || !verify(Rp, t).ok) return { kind: 'none', why: 'reduced', witnesses: [] };
+  const full = P.vars.map(() => R(0n)); L.keep.forEach((i, j) => { full[i] = t[j]; });
+  let maxDeg = 0;
+  for (const ex of L.exFree) { // the denominator at t, as a polynomial in the free variables
+    const m = new Map(); let deg = 0;
+    for (const term of ex) { let v = R(term.c); for (const i of L.keep) if (term.e[i]) v = rmul(v, rpow(full[i], term.e[i])); const k = L.free.map(i => term.e[i]).join(','); m.set(k, radd(m.get(k) || R(0n), v)); }
+    for (const [k, v] of m) if (v.n !== 0n) deg = Math.max(deg, k.split(',').reduce((a, x) => a + (+x), 0));
+    if ([...m.values()].every(v => v.n === 0n)) return { kind: 'none', why: 'denominator', witnesses: [] };
+    maxDeg += deg;
+  }
+  const prim = c.primitive && P.domain === 'Z';
+  const g = prim ? t.reduce((a, v) => bgcd(a, v.n), 0n) : 1n;
+  const at = w => { const x = full.slice(); L.free.forEach((i, j) => { x[i] = R(w[j]); }); return x; };
+  const witnesses = [];
+  if (prim && g === 0n && f === 1) { // (0, ..., 0, z): gcd = |z|
+    for (const w of [[1n], [-1n]]) if (verify(P, at(w)).ok) witnesses.push(at(w).map(rstr));
+    return { kind: witnesses.length ? 'finite' : 'none', why: 'gcd', g: '0', witnesses };
+  }
+  // candidates per free variable: small values, and with gcd g > 1 the values 1 + k g (coprime to g)
+  const room = maxDeg + P.vars.length + 2, cand = [];
+  for (let a = 1n; a <= BigInt(room); a++) cand.push(a, -a);
+  if (prim && g > 1n) for (let k = 1n; k <= BigInt(room); k++) cand.push(1n + k * g, -1n - k * g);
+  const idx = L.free.map(() => 0); let tries = 0;
+  // by increasing index sum, so that small values come first
+  for (let sum = 0; sum <= (cand.length - 1) * f && witnesses.length < want && tries < 20000; sum++) {
+    const walk = (j, left) => {
+      if (witnesses.length >= want || tries >= 20000) return;
+      if (j === f - 1) { if (left >= cand.length) return; idx[j] = left; tries++; const x = at(idx.map(k => cand[k])); if (verify(P, x).ok) witnesses.push(x.map(rstr)); return; }
+      for (let k = 0; k <= Math.min(left, cand.length - 1); k++) { idx[j] = k; walk(j + 1, left - k); }
+    };
+    walk(0, sum);
+  }
+  return { kind: witnesses.length ? 'infinite' : 'unsure', g: g.toString(), witnesses };
 }
 function sameTerms(a, b) { if (a.length !== b.length) return false; const s = new Set(a.map(t => t.c + ':' + t.e.join(','))); return b.every(t => s.has(t.c + ':' + t.e.join(','))) || b.every(t => s.has(-t.c + ':' + t.e.join(','))); }
 
@@ -395,12 +478,44 @@ function verify(P, x) {
   return { ok: !why.length, why };
 }
 function parseAssignment(P, input) {
-  // accepts {x:"3",y:"-5"}, [3,-5], "(3,-5)", "x=3, y=-5"
+  // Accept a tuple, named assignments or the labelled tuple in the UI.
+  // Each token must be consumed whole. A numeric prefix is not a value.
   if (typeof input === 'string') {
-    const s = input.trim();
-    const named = [...s.matchAll(/([A-Za-z][A-Za-z0-9_]*)\s*=\s*([+\-−]?[0-9./]+)/g)];
-    if (named.length) { const o = {}; for (const m of named) o[m[1].replace('_', '')] = m[2]; input = o; }
-    else input = s.replace(/^[(\[]|[)\]]$/g, '').split(/[,\s]+/).filter(Boolean);
+    const name = /^[A-Za-zα-ω](?:_?\d+)?$/;
+    const number = /^[+\-−–]?(?:\d+(?:\s*\/\s*\d+)?|\d*\.\d+)$/;
+    const fail = () => { throw new Error('use one number per variable, with no expressions or extra text'); };
+    const value = s => { if (!number.test(s)) fail(); return s; };
+    const stripList = s => {
+      s = s.trim();
+      if ((s.startsWith('(') && s.endsWith(')')) || (s.startsWith('[') && s.endsWith(']'))) s = s.slice(1, -1).trim();
+      return s;
+    };
+    const list = s => stripList(s).replace(/\s*\/\s*/g, '/').split(/\s*,\s*|\s+/);
+    const raw = input.trim(), labelled = raw.match(/^(\([^()]*\)|\[[^\[\]]*\])\s*=\s*(\([^()]*\)|\[[^\[\]]*\])$/);
+    if (!raw.includes('=')) input = list(raw).map(value);
+    else {
+      const out = Object.create(null);
+      function put(k, v) {
+        if (!name.test(k)) fail();
+        const n = k.replace('_', '');
+        if (!P.vars.includes(n)) throw new Error('unexpected variable ' + k);
+        if (n in out) throw new Error('duplicate variable ' + k);
+        out[n] = value(v);
+      }
+      if (labelled) {
+        const keys = list(labelled[1]), values = list(labelled[2]);
+        if (keys.length !== values.length) fail();
+        keys.forEach((k, i) => put(k, values[i]));
+      } else {
+        const parts = stripList(raw).split(/\s*[,;]\s*|\s+(?=[A-Za-zα-ω](?:_?\d+)?\s*=)/);
+        for (const part of parts) {
+          const pair = part.split(/\s*=\s*/);
+          if (pair.length !== 2) fail();
+          put(...pair);
+        }
+      }
+      input = out;
+    }
   }
   if (Array.isArray(input)) { if (input.length !== P.vars.length) throw new Error(`expected ${P.vars.length} values (${P.vars.join(', ')})`); return input.map(rParse); }
   return P.vars.map(v => { if (!(v in input)) throw new Error('missing value for ' + v); return rParse(input[v]); });
@@ -1501,7 +1616,8 @@ function binomialThue(P, maxY = 200000) {
   A /= g; B /= g; m /= g; if (m !== 1n && m !== -1n) return null;
   const a = ab(A), b = ab(B), N = BigInt(n);
   const pos = []; // positive X, Y with |a X^n - b Y^n| = 1
-  if (!(a === 1n && b === 1n)) for (let Y = 1n; Y <= BigInt(maxY) && pos.length < 2; Y++) { const bY = b * Y ** N;
+  // Bennett: at most one positive solution, so once one is found the search only double-checks a little further (it used to run on to maxY, seconds for n = 46)
+  let stopY = BigInt(maxY); if (!(a === 1n && b === 1n)) for (let Y = 1n; Y <= stopY && pos.length < 2; Y++) { const bY = b * Y ** N; if (pos.length === 1 && stopY > pos[0][1] + 1000n) stopY = pos[0][1] + 1000n;
     for (const r of [bY + 1n, bY - 1n]) { if (r <= 0n || r % a) continue; const X = iroot(r / a, n); if (X > 0n && X ** N === r / a) pos.push([X, Y]); } }
   if (pos.length > 1) return null; // cannot happen by Bennett's theorem; refuse rather than guess
   if (!pos.length && !(a === 1n && b === 1n)) return null; // none found: the one allowed solution could lie beyond the search
@@ -4911,7 +5027,7 @@ function ellipticQuadratic(P, dat, cap = 4000000) {
   }
   return { complete: true, solutions: sols, raw, range: [lo.toString(), hi.toString()] };
 }
-function eqKey(P) { return P.vars.join(',') + '|' + P.eqs.map(e => e.terms.map(t => t.c + ':' + t.e.join('.')).sort().join(';')).sort().join('#'); }
+function eqKey(P) { return P.vars.join(',') + '|' + P.eqs.map(e => e.terms.map(t => t.c + ':' + t.e.join('.')).sort().join(';')).sort().join('#') + (P.lifted ? '|free:' + P.lifted.names.join(',') + (P.lifted.exFree.length ? ':' + P.lifted.exFree.map(ex => termsText(ex, P.lifted.full.vars)).join(';') : '') : ''); } // a problem with free variables is not the problem without them
 function hashKey(s) { let h1 = 0xdeadbeef ^ s.length, h2 = 0x41c6ce57 ^ s.length; for (let i = 0; i < s.length; i++) { const ch = s.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (h2 >>> 0).toString(36) + (h1 >>> 0).toString(36); }
 function solTex(vals) { // breakable after each comma: \bigl( \bigr), not \left( \right), around fractions
   const fr = vals.some(v => rParse(v).d !== 1n);
@@ -7369,7 +7485,7 @@ return {
   // parsing & problems
   parseEquation, buildProblem, eqTex, termsTex, termsText, varTex, tdeg, isHomog, grechukSize, formPlusConst, usedVars,
   // analysis
-  classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, definiteBox, formSplit, sturmAbove, realRootBound, twoIsogenyDescent, evenQuartic, orderBound, lineFamily, prodSplit, familyFinder, upResultant, xFamily, fpToTerms, binomialThue, bennettSkinner, coprimeSplit, fourCubesFamily, pellSquareShape, pellSquareSolve, xLebesgueNagell, xStormer, xParityFactor, xCoprime, copTwoUnit, linSplit, qrProductObstruction, padicDescent, discSquare, rungeSquares, vietaDescent, twoQuadricShape, bgcd, isqrt, gfShape, gfStatus, gfCandidates, verify, parseAssignment, checkConstraints,
+  classify, localCheck, noRealSolutions, search, boundedBox, enumerateBox, definiteBox, formSplit, sturmAbove, realRootBound, twoIsogenyDescent, evenQuartic, orderBound, lineFamily, prodSplit, familyFinder, upResultant, xFamily, fpToTerms, binomialThue, bennettSkinner, coprimeSplit, fourCubesFamily, pellSquareShape, pellSquareSolve, xLebesgueNagell, xStormer, xParityFactor, xCoprime, copTwoUnit, linSplit, qrProductObstruction, padicDescent, discSquare, rungeSquares, vietaDescent, twoQuadricShape, bgcd, isqrt, gfShape, gfStatus, gfCandidates, verify, parseAssignment, checkConstraints, freeVarIdx, reduceProblem, liftTuple,
   solveLinearZ, pellFundamental, pellBySquare, log10Big, cattleHerd, CATTLE_V, sumTwoSquares, uIntRoots, uRatRoots, isSquarefree, evalTermsInt, evalTermsRat, collectIn, degIn,
   xFactBound, xFactNotes, xFactSum, factBig, kempner,
   KNOWN, codeFor, GP_LIB_VERSION, identityCheck, checkMod, ellipticQuadratic, eqKey, hashKey, solTex, problemText, evalNumber, homogenize, signSymmetry, eslpData, eslpKey, eslpSearch, standardNames, renameProblem, matchFamous, splitBranches, solveBinQuad, bqAt, quadricSolve, quadricEval, localIsotropic, diagZero, quadricSurfaceFamily, qsFamilyAt, qsFamilyPolys, permGroup, applyPerm, blocksSorted, unitFractionForm, egyptianSolve, matchIdentities, exprEval, linearElim, smithForm, bmCurve, bmPoint, jAdd, jMul, bmTriple, bmOnEgg, bmEval, bmEvalA, bmTorsion,
