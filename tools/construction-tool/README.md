@@ -35,6 +35,7 @@ compass and another regular polygon, 4 sliders / free points pinned by equalitie
     python3 classify.py /tmp/galois ../recipes --write    # verdicts into ../verdicts.json (where null), then write_recipes.js again
     node fold_verdicts.js                               # or, without the search results in /tmp/out: new verdicts into ../recipes/ only
     python3 apply_verdicts.py                           # verdicts for edit mode: catalog.json, catalogs/<cell>.verdicts.json
+    python3 sync_cells.py                               # the table of cells in catalog.json (cards per cell, complete or not), see below
     python3 hp_verify.py ../recipes                     # replay every construction without equalities at 50 digits
     node check_flex.js                                  # the page's rigid / flexible verdict (flexVerdict) on every card (6 s)
     node check_extend.js [per-cell] [cells...]          # the page's Extend search: takes points out of catalog sets and must find them again (about 2 min)
@@ -101,6 +102,15 @@ may shift between versions; compare before publishing):
     cp catalog.json /tmp/catalog.old.json
     python3 canon.py ../fixed-distances/data/applet_data.json catalog.json /tmp/catalog.old.json
 (`applet_data.json` is slim since 2026-11-07: `canon.py` restores the big cells' items from `../fixed-distances/data/catalogs/` through `datautil.py`; the result is identical.)
+
+`catalog.json` also holds the table of cells: for each cell the number of rigid cards, whether its list is complete, and the
+number of family cards. View mode opens a cell's cards up to that number, so it must follow the fixed-distances catalog.
+`canon.py` writes the table, but run alone it drops the verdicts that later steps add; when a cell only gains family cards
+(families have no fingerprint) or its list is completed, `python3 pipeline/sync_cells.py` refreshes the table and nothing
+else. It stops if rigid cards changed (then `canon.py` and the steps after it must run). `build.py` stops when a cell's
+number of cards differs from that of its recipes: until 2026-12-30 the table still gave (6,7) the 2,300 cards it had
+before nine family cards were added (their recipes were made without `canon.py`), so links to cards 2301 to 2309 opened
+card 2300.
 
 `canon.py` polishes each catalog set by Newton's method on its distance pattern (`refine.py`;
 nine (6,3) entries of the source data are off by ~1e-8) and computes the canonical form:
