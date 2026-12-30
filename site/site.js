@@ -417,6 +417,19 @@
     root.querySelectorAll('.tile .title').forEach(title => {
       tileNames.set(title, title.dataset.plain || title.textContent.trim());
     });
+    /* A tile with math gets a plain spoken name, taken before KaTeX adds its second (MathML) copy of each formula. */
+    const SPOKEN = { 'x^n': 'x to the power n', '10^5': '100,000', '10^{10}': '10 billion', '\\mathbb{R}': 'the real line', '\\mathbb{Z}': 'the integers',
+      '\\mathbb{Z}/n': 'the integers modulo n', '\\mathbb{Q}': 'the rationals', '\\mathbb{C}': 'the complex plane' };
+    root.querySelectorAll('.tile').forEach(tile => {
+      if (!tile.querySelector('.tex')) return;
+      tile.setAttribute('aria-label', ['.title', '.desc'].map(sel => {
+        const el = tile.querySelector(sel);
+        if (!el) return '';
+        const copy = el.cloneNode(true);
+        copy.querySelectorAll('.tex').forEach(t => { t.textContent = SPOKEN[t.dataset.tex] || t.textContent; });
+        return copy.textContent.trim();
+      }).filter(Boolean).join('. '));
+    });
     let currentKey = null;      // "<tab>/<slug>" of the open item
     let currentTab = null;
     let viewerPushed = false;   // true if WE pushed a history entry for the open viewer
@@ -537,17 +550,42 @@
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
         e.preventDefault();
         openViewer(tile, true);
+        if (e.detail === 0) vBack.focus({ preventScroll: true });   // opened from the keyboard
       });
     });
 
     vNote.addEventListener('click', () => vNote.classList.toggle('open'));   // phone: tap to expand
+
+    /* Copy link and New tab keep what is open inside the applet, for the applets whose #hash names a public view
+       (a card, a prepared report, an atlas page). Anything else in the hash, such as pasted Lean code or a drawing,
+       is never put in a link: only hashes that match the pattern here are used. */
+    const VIEW_HASH = {
+      'applets/fixed-distances': /^n\d+(?:-\d+)?d\d+(?:c\d+)?(?:;f=[\w.+~-]*)?$/,
+      'applets/construction-tool': /^n\d+(?:-\d+)?d\d+c\d+$/,
+      'applets/brudno-sextic-explorer': /^[a-z0-9_]+(?:\/(?:C\d+|p(?:\d+|Y\d)|mn-?\d+,-?\d+|s\d+))*$/i,
+      'applets/lean-proof-reader': /^(?!narrat|n-)[a-z][a-z0-9_]{0,39}$/i
+    };
+    function openView() {
+      const re = VIEW_HASH[currentKey];
+      if (!re || !frame) return '';
+      try {
+        const at = frame.contentWindow.location, home = new URL(lastTile.getAttribute('href'), document.baseURI);
+        const h = at.hash.slice(1);
+        return at.origin === location.origin && at.pathname === home.pathname && re.test(h) ? h : '';
+      } catch (_) { return ''; }   // a frame on another site
+    }
+    ['pointerenter', 'pointerdown', 'focus'].forEach(ev => vOpen.addEventListener(ev, () => {
+      if (!lastTile || !VIEW_HASH[currentKey]) return;
+      const v = openView();
+      vOpen.href = lastTile.getAttribute('href') + (v ? '#' + v : '');
+    }));
 
     viewer.addEventListener('click', e => {
       const b = e.target.closest('[data-viewer]');
       if (!b) return;
       if (b.dataset.viewer === 'back') closeViewer();
       if (b.dataset.viewer === 'copy') {
-        const url = location.origin + location.pathname + '#' + currentKey;
+        const url = location.origin + location.pathname + '#' + currentKey + (openView() ? '/' + openView() : '');
         const done = () => {
           vCopy.textContent = 'Copied ✓';
           setTimeout(() => { vCopy.textContent = 'Copy link'; }, 1600);
