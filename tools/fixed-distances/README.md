@@ -15,7 +15,8 @@ Everything is reproducible from this folder; the page is `fixed-distances.templa
     cd tools/fixed-distances
     python3 build_data2.py      # assembles data/applet_data.json from the results below (~10 min)
     python3 build_exact_alg.py  # data/exact_alg.json: minimal polynomial + isolating interval of every closed-form
-                                # coordinate (rerun when the closed forms change; sympy)
+                                # coordinate (rerun when the closed forms change; sympy). It stops if a closed form
+                                # disagrees with the decimal coordinate printed beside it
     python3 build_html.py       # writes ../../fixed-distances.html (the applet), from any folder; it also pastes in the
                                 # Construction Tool's geometry (cut from its template), which draws the cards from
                                 # tools/construction-tool/recipes/
@@ -44,6 +45,11 @@ inside this folder after copying `data/*` here (or symlink).
 - `extend.py`, `examples.py`, `lattice.py` — one-point extensions, regular-polygon subsets, lattice pieces.
 - `line.py n` — collinear case (flats of the difference arrangement), used for the table of mixed dimensions.
 - `exactify.py` — natural frames and exact coordinate strings for the catalog.
+- `reframe_exact.py` — closed forms that were entered in the frame of a larger set (the (7,4) subsets of the nine-point
+  set, of the square with four apexes and of the two pentagons, and one more: cards 7 to 18 and 41), moved into the
+  frame of the card's own decimal coordinates, so that the two agree point by point. Exact: each new string is checked
+  to equal the moved point. `build_data2.py` calls it; run by itself it repairs `data/applet_data.json` in place (run
+  `build_exact_alg.py` after it).
 - `lat16.py` — clique search in the triangular lattice for 16-point 7-distance pieces (`data/lattice_16_7.json`, the two
   Erdős–Fishburn examples); the same search with distance set {1,√3,2,√7,3} gives `data/lattice_11_5.json` (Wei's three).
 - `d7/` — the sets of column d = 7 for n = 6 … 13 (lower bounds; n = 11, 12 and 13 are proved complete in `planar-distance-sets/seven-distances/eleven`, `twelve` and `thirteen`): exhaustive subset search in exact lattice and root-of-unity point sets, a

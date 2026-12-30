@@ -1079,7 +1079,6 @@ const MEET = __MEET__;
   /* ---- downloads: the entry's configurations as JSON (exact data) or CSV (decimal coordinates), built here from the
      data the page already holds; the schema is described inside the JSON file itself ---- */
   const DLSVG='<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8"/><path d="M4.8 7.4 8 10.6l3.2-3.2"/><path d="M3 13.5h10"/></svg>';
-  const OWNFRAME=new Set(ALG.own_frame);
   const unlink=s=>String(s||'').replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'$1 ($2)');
   function download(name,text,type){
     const url=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}));
@@ -1099,10 +1098,7 @@ const MEET = __MEET__;
     const configs=cat.items.map((it,i)=>{
       const o={ id:i+1, label:it.label, kind:it.kind, dimension:it.dim, distance_pattern:patternOf(it), frame:it.frame,
         points_decimal:it.coords.map(q=>[+q[0],+q[1]]), points_exact:null };
-      if(it.exact){
-        o.points_exact=it.exact.map(P=>P?[use(P[0]),use(P[1])]:null);
-        if(OWNFRAME.has(key+'#'+(i+1))) o.exact_frame='The exact coordinates describe a similar copy of points_decimal (same point labels and distance pattern) in their own frame; their decimal values are given beside them.';
-      }
+      if(it.exact) o.points_exact=it.exact.map(P=>P?[use(P[0]),use(P[1])]:null);
       if(it.kind==='family') o.family={ dimension:it.dim, points_decimal_is:'one member of the family', parameters:'see the label; the Construction Tool link shows the family moving, with its free parameters as sliders and free points' };
       if(it.strat) o.stratum=it.strat;
       if(it.second) o.rigidity='isolated up to similarity, but not infinitesimally rigid';

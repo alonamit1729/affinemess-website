@@ -10,10 +10,10 @@ an algebraic number in the usual exact form, once:
 coefficient positive); `iso` is an interval with rational endpoints that contains exactly one real root of
 `poly`, the coordinate (sympy's exact real-root isolation, refined to width below 1e-6; a rational number gets
 the degenerate interval [r, r]).  Every string is checked against the decimal coordinate stored beside it in
-every item that uses it (a few hand-entered items give their closed forms for a similar copy of the decimal
-coordinates, with the same point labels: they are listed under `own_frame`, after checking that the closed forms
-realize the item's distance pattern).  `v` is the value as a double.  The result, data/exact_alg.json, is embedded in the page by build_html.py and used by
-the page's JSON export.
+every item that uses it, and the script stops if one disagrees: the page prints the two side by side, so closed
+forms given in another frame (a similar copy of the decimals) must first be moved into the item's frame, which
+reframe_exact.py does.  `v` is the value as a double.  The result, data/exact_alg.json, is embedded in the page by
+build_html.py and used by the page's JSON export.
 
     python3 tools/fixed-distances/build_exact_alg.py          (needs sympy)
 """
@@ -59,36 +59,24 @@ def main():
     for s in strings:
         alg_of[s], val[s] = alg(s)
         alg_of[s]['v'] = repr(val[s])
-    # every item: the closed forms either agree with the decimal coordinates point by point, or (a few hand-entered
-    # items) describe a similar copy with the same point labels; the second kind is listed, and checked to have the
-    # same distance pattern as the item
+    # every item: the closed forms agree with the decimal coordinates point by point (the page prints them together)
     mismatch = []
     for key, cat in data['cats'].items():
         for i, it in enumerate(cat['items']):
             if not it.get('exact'): continue
             agree = all(abs(val[e] - float(q)) <= 1e-6 * max(1, abs(val[e]))
                         for P, Q in zip(it['exact'], it['coords']) if P for e, q in zip(P, Q) if e is not None)
-            if agree: continue
-            assert all(P and None not in P for P in it['exact']), (key, i + 1, 'partial closed forms in another frame')
-            E = [(val[a], val[b]) for a, b in it['exact']]
-            assert pattern(E) == it['cls'], (key, i + 1, 'closed forms do not realize the distance pattern')
-            mismatch.append(f'{key}#{i + 1}')
-    out = {'alg': alg_of, 'own_frame': mismatch}
+            if not agree: mismatch.append(f'{key}#{i + 1}')
+    if mismatch:
+        raise SystemExit('closed forms that disagree with their decimal coordinates (another frame?): ' + ', '.join(mismatch)
+                         + '\nrun reframe_exact.py, which moves them into the frame of the decimals')
+    out = {'alg': alg_of}
     fn = os.path.join(HERE, 'data', 'exact_alg.json')
     new = json.dumps(out, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
     if not os.path.exists(fn) or open(fn, encoding='utf-8').read() != new:
         open(fn, 'w', encoding='utf-8').write(new)
-    print(len(alg_of), 'closed forms,', len(mismatch), 'items with closed forms in their own frame ->', fn, os.path.getsize(fn),
+    print(len(alg_of), 'closed forms, all in the frame of their decimal coordinates ->', fn, os.path.getsize(fn),
           'bytes; max degree', max(len(a['poly']) - 1 for a in alg_of.values()))
-
-def pattern(P):
-    """distance classes of the pairs (i, j), i < j, in lexicographic order, numbered by increasing distance"""
-    import itertools, math
-    D = [math.dist(P[i], P[j]) for i, j in itertools.combinations(range(len(P)), 2)]
-    u = []
-    for x in sorted(D):
-        if not u or x - u[-1] > 1e-6 * max(1, x): u.append(x)
-    return [min(range(len(u)), key=lambda k: abs(u[k] - x)) for x in D]
 
 if __name__ == '__main__':
     main()
