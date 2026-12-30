@@ -400,11 +400,23 @@ function collapse(x, mode, b, cap) {
   }
   return progFrom(splits);
 }
-/* sigma(x) >= max(nu, 2 floor(x) + ceil(nu/3)) for fusible x > 0 (On Fusible Numbers, shared programs) */
+/* On Fusible Numbers, “The largest output at a prescribed precision”.
+   With k = nu(x), m gates imply x <= z_k + (m-k)/2, where
+   z_k = k/3 + (1-(-1/2)^k)/9. The budget m is also at least k.
+   For k = 0,1 the ceiling below is simply ceil(2x).
+   Evaluate ceil(2x + k/3 - 2(1-(-1/2)^k)/9) over denominator 9*2^k. */
+function sigmaLowerExact(x) {
+  if (x.n <= 0n) return 0n;
+  if (!isDyadic(x)) throw new RangeError('Expected a dyadic value');
+  const k = BigInt(expo(x)), sign = k % 2n === 0n ? 1n : -1n;
+  const num = 18n * x.n + 3n * k * x.d - 2n * (x.d - sign), den = 9n * x.d;
+  const lower = (num + den - 1n) / den;
+  return lower > k ? lower : k;
+}
 function sigmaLower(x) {
-  if (x.n <= 0n) return 0;
-  const k = expo(x), n = Number(floorQ(x));
-  return Math.max(k, 2 * n + Math.ceil(k / 3));
+  // Search budgets are Numbers. Saturation only weakens the lower bound.
+  const n = sigmaLowerExact(x);
+  return n > BigInt(Number.MAX_SAFE_INTEGER) ? Number.MAX_SAFE_INTEGER : Number(n);
 }
 /* A program for x with as few gates as the search can find.
    Returns {prog, lower, exact}: sigma(x) lies between lower and prog.length, and exact means they are equal.
@@ -530,6 +542,8 @@ function deficitBits(r, strict, count) {
 /* ---------- parsing ---------- */
 function parse(src, maxBits) {
   maxBits = maxBits || 20000;
+  // Never concatenate separate numeric tokens (e.g. a pasted mixed fraction).
+  if (/[0-9.]\s+[0-9.]/.test(src)) throw new Error('Put an operator between numbers. For example, write 1 + 1/2.');
   const s = src.replace(/\s+/g, '').replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/÷/g, '/');
   if (!s) throw new Error('empty');
   if (s.length > 4000) throw new Error('The input is too long.');
@@ -569,7 +583,7 @@ function parse(src, maxBits) {
 const api = { Q, add, sub, mul, div, cmp, eq, key, floorQ, bitLen, isPow2, isDyadic, expo, pow2, fuse, legal,
   floorGrid, ceilGrid, ceilLog2, LimitError, makeBudget, DEFAULTS, weakDyadic, isFusible, ceiling, weakSucc, strictSucc,
   lastWeight, isLimit, floorWithGap, maxHeight, minHeight, meekSplit, shortSplit, trace, deficitBits, parse,
-  isqrt, floorFus, allSplits, TreeSpace, collapse, sigmaLower, fewest,
+  isqrt, floorFus, allSplits, TreeSpace, collapse, sigmaLower, sigmaLowerExact, fewest,
   ZEROQ, ONE, HALF };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Fus = api;
 })(typeof self !== 'undefined' ? self : this);

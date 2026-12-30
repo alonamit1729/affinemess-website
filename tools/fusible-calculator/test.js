@@ -56,6 +56,8 @@ ok(F.maxHeight(p('2'), big()).h === 9 && F.maxHeight(p('5/2'), big()).h === 50 &
   e = null; try { F.strictSucc(p('7/2'), F.makeBudget({ maxBits: 1e9, maxRecords: 2e5 })); } catch (x) { e = x; }
   ok(e instanceof F.LimitError && e.kind === 'work', 'work limit');
   ok(F.maxHeight(p('3'), F.makeBudget({ maxBits: 3000 })).atLeast === 3000, 'hmax(3) lower bound');
+  e = null; try { F.parse('1 1/2'); } catch (x) { e = x; } ok(e && /operator/.test(e.message), 'a pasted mixed number must not become 11/2');
+  ok(key(p('1 + 1 / 2')) === '3/2', 'spaces around operators');
   e = null; try { F.parse('2^(10^9)'); } catch (x) { e = x; } ok(e, 'parser refuses towers');
   e = null; try { F.parse('7^99999'); } catch (x) { e = x; } ok(e, 'parser refuses huge powers');
   e = null; try { F.weakSucc(p('10^9+1/3')); } catch (x) { e = x; } ok(e instanceof F.LimitError && e.kind === 'integer', 'integer-part limit');
@@ -257,6 +259,8 @@ console.log('audit regressions:', ncert, 'successor certificates');
     if (c) { nmeek++; ok(valid(c, x) && c.length >= s, 'meek program of ' + k); }
   }
   ok(F.fewest(p('3/2'), big()).prog.length === 3 && F.collapse(p('3/2'), 'short', big()).length === 3, '3/2 takes three fusions');
+  ok(F.sigmaLower(p('15/8')) === 5 && F.minHeight(p('15/8')) === 4n, 'shared count can exceed shortest height');
+  ok(F.sigmaLowerExact(p('2^90+1/2')) === (1n << 91n) + 1n, 'exact shared bound above the safe integer range');
   ok(nmeek > 40, 'enough meek programs listed');
   for (let n = 1; n <= 6; n++) ok(F.fewest(Q(BigInt(n)), big()).prog.length === 2 * n, 'sigma(n) = 2n');
   { const r = F.fewest(p('2+341/1024'), big()); ok(r.exact && r.prog.length === 10 && valid(r.prog, p('2+341/1024')), 'sigma(2389/1024) = 10'); }

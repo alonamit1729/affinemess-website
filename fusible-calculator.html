@@ -109,6 +109,16 @@ body[data-mode="calc"] .fc-game-only, body[data-mode="game"] .fc-calc-only { dis
 #customIn { width:min(150px, 40vw); }
 a { color:var(--accent-deep); }
 
+.am-btn:focus-visible, .am-input:focus-visible, .fc-chip:focus-visible {
+  outline:2px solid var(--accent-deep); outline-offset:-3px;
+}
+.am-btn[aria-pressed="true"]:focus-visible, .fc-chip.hit:focus-visible { outline-color:var(--paper-card); }
+@media (max-width:600px) {
+  .fc-group .am-input { font-size:16px; }
+  #tabSeg { flex-wrap:wrap; gap:4px; overflow:visible; border:0; max-width:100%; }
+  #tabSeg .am-btn { border:1px solid var(--line); border-radius:3px; }
+}
+
 /* calculator */
 .fc-calc { position:absolute; inset:0; display:grid; grid-template-columns:minmax(300px, 400px) 1fr; }
 @media (min-width:1400px) { .fc-calc { grid-template-columns:460px 1fr; } }
@@ -149,6 +159,11 @@ a { color:var(--accent-deep); }
   background:var(--paper-card); border:1px solid var(--line); border-radius:16px;
   padding:3px 9px; font-size:15px; line-height:1.25; min-width:30px; text-align:center;
   transition:transform .7s cubic-bezier(.3,.9,.3,1), opacity .45s, border-color .2s, box-shadow .2s;
+}
+button.tv-node { font-family:inherit; color:inherit; }
+button.tv-node:focus-visible { outline:3px solid var(--accent-deep); outline-offset:2px; }
+@media (prefers-reduced-motion:reduce) {
+  .tv-pan, .tv-pan *, .tv-node { transition:none !important; animation:none !important; }
 }
 .tv-node:hover { border-color:var(--accent); }
 .tv-node.leaf { color:var(--ink-faint); border-color:var(--line-soft); padding:1px 7px; font-size:13px; }
@@ -260,7 +275,7 @@ a { color:var(--accent-deep); }
 <div class="am-app">
   <header class="am-bar">
     <a class="am-home" href="https://affinemess.com/#applets/fusible-calculator" target="_top">affine<span class="sep">·</span>mess</a>
-    <span class="am-seg" role="tablist" aria-label="Mode">
+    <span class="am-seg" role="group" aria-label="Mode">
       <button class="am-btn" data-mode="calc" aria-pressed="true">Calculator</button>
       <button class="am-btn" data-mode="game" aria-pressed="false">Game</button>
     </span>
@@ -303,7 +318,7 @@ a { color:var(--accent-deep); }
       </section>
     </div>
     <div class="fc-game fc-game-only">
-      <div class="fc-status" id="status"><span class="say" id="say"></span><span class="goal" id="goal"></span></div>
+      <div class="fc-status" id="status"><span class="say" id="say" role="status" aria-atomic="true"></span><span class="goal" id="goal"></span></div>
       <div class="fc-pane am-dots" id="gpane"></div>
       <div class="fc-shelf" id="shelf" aria-label="Numbers you have made"></div>
       <svg class="fc-nl" id="nl" aria-hidden="true"></svg>
@@ -322,14 +337,14 @@ a { color:var(--accent-deep); }
         <li>its <em>meek tree</em>, which follows the splitting rule that Erickson, Nivasch and Xu conjectured always works. <a href="https://github.com/alonamit1729/fusible-numbers/blob/main/papers/On-Fusible-Numbers.pdf" target="_blank" rel="noopener">On Fusible Numbers</a> proves the conjecture (Theorem 1.1);</li>
         <li>its shortest and tallest trees. Efficiency here means height: by Theorem 1.4 of <a href="https://github.com/alonamit1729/fusible-numbers/blob/main/papers/On-Fusible-Numbers.pdf" target="_blank" rel="noopener">On Fusible Numbers</a> the heights of the trees of <span class="tex" data-tex="z">z</span> are exactly the integers from <span class="tex" data-tex="h_0(z)=\max\{\nu(z),\lceil 2z\rceil\}">h0(z)</span> to <span class="tex" data-tex="h_{\max}(z)">hmax(z)</span>, where <span class="tex" data-tex="2^{\nu(z)}">2^ν</span> is the denominator of <span class="tex" data-tex="z">z</span>, and the meek tree is a tallest one. So the least efficient tree shown is the meek tree;</li>
         <li>all its trees (the <em>All trees</em> tab), as bare shapes or with every value written in. Two trees that differ only by swapping the two children of a node count as one. The meek tree is marked; there is exactly one, because the meek rule fixes both children at every node, although it is usually not the only tallest tree. The shortest tree marked is the one the Shortest tab shows. The number of trees grows very quickly, so the count runs in the background under a time limit that you can raise to five minutes, and the trees are drawn a page at a time;</li>
-        <li>its <em>shared programs</em> (the <em>Shared</em> tab). A tree repeats work: the tree of <span class="tex" data-tex="\tfrac32">3/2</span> with eight leaves makes <span class="tex" data-tex="\tfrac12">1/2</span> four times. If every value is made once and then reused, three fusions are enough. The picture puts each value at its true place on the number line, one row for each fusion, lowest first. Two arrows enter every value: the one from the smaller input arrives from the left and the one from the larger input from below, so a number fused with itself sends both. Point at a value or at a line of the listing to see where it comes from. <em>Fewest</em> looks for a program with the least possible number of fusions, <span class="tex" data-tex="\sigma(r)">σ(r)</span>; when the search does not finish in time it shows the best program found and the bounds it has proved. <em>Shortest</em> and <em>Meek</em> merge the equal values of those two trees. The lower bound <span class="tex" data-tex="\sigma(r)\ge\max\{\nu(r),\,2\lfloor r\rfloor+\lceil\nu(r)/3\rceil\}">σ(r) ≥ max{ν(r), 2⌊r⌋+⌈ν(r)/3⌉}</span> is from the sections on shared fusion programs of <a href="https://github.com/alonamit1729/fusible-numbers/blob/main/papers/On-Fusible-Numbers.pdf" target="_blank" rel="noopener">On Fusible Numbers</a>;</li>
+        <li>its <em>shared programs</em> (the <em>Shared</em> tab). A tree repeats work: the tree of <span class="tex" data-tex="\tfrac32">3/2</span> with eight leaves makes <span class="tex" data-tex="\tfrac12">1/2</span> four times. If every value is made once and then reused, three fusions are enough. The picture puts each value at its true place on the number line, one row for each fusion, lowest first. Two arrows enter every value: the one from the smaller input arrives from the left and the one from the larger input from below, so a number fused with itself sends both. Point at a value or at a line of the listing to see where it comes from. <em>Fewest</em> looks for a program with the least possible number of fusions, <span class="tex" data-tex="\sigma(r)">σ(r)</span>; when the search does not finish in time it shows the best program found and the bounds it has proved. <em>Shortest</em> and <em>Meek</em> merge the equal values of those two trees. For precision <span class="tex" data-tex="k=\nu(r)">k = ν(r)</span>, a program of <span class="tex" data-tex="m">m</span> fusions needs <span class="tex" data-tex="m\ge k">m ≥ k</span> and can reach at most <span class="tex" data-tex="z_k+(m-k)/2">zₖ+(m−k)/2</span>, where <span class="tex" data-tex="z_k=k/3+(1-(-1/2)^k)/9">zₖ = k/3 + (1−(−1/2)ᵏ)/9</span>. Shared and Game use both bounds from “The largest output at a prescribed precision” in <a href="https://github.com/alonamit1729/fusible-numbers/blob/main/papers/On-Fusible-Numbers.pdf" target="_blank" rel="noopener">On Fusible Numbers</a>;</li>
         <li>the <em>digit test</em>: write <span class="tex" data-tex="r=N+1-D">r = N+1−D</span> with <span class="tex" data-tex="0<D\le 1">0 &lt; D ≤ 1</span> and read the binary digits of <span class="tex" data-tex="D">D</span> while a pointer walks left from <span class="tex" data-tex="N">N</span> through smaller fusible numbers (Definition 3.1 of the paper).</li>
       </ul>
-      <p>Click a tree node to open or close it. Drag to move the picture, scroll or pinch to zoom.</p>
+      <p>Click a tree node or use Tab and Enter to open or close it. Drag to move the picture, scroll or pinch to zoom.</p>
       <h3>Enormous answers</h3>
       <p>Some answers cannot be written down. The gap after <span class="tex" data-tex="3">3</span> is <span class="tex" data-tex="2^{-d_3}">2^(−d3)</span> where <span class="tex" data-tex="d_3">d3</span> has far more digits than there are atoms. The page therefore works under limits you can see: a bit limit for outputs (the Limit menu), a work limit and a time limit of a few seconds for each question. When a limit is reached it stops and tells you what it has proved so far, for example <span class="tex" data-tex="r<s(r)<r+2^{-100000}">r &lt; s(r) &lt; r+2^(−100000)</span>. Trees open a few levels at a time for the same reason.</p>
       <h3>The game</h3>
-      <p>You start with <span class="tex" data-tex="0">0</span>. Click two numbers, in the tree or in the row of numbers below it, to fuse them. Clicking the same number twice fuses it with itself. The tree of the new number grows out of the two trees you chose. Try to reach the target; the Target menu has some good ones, and you can type your own.</p>
+      <p>You start with <span class="tex" data-tex="0">0</span>. Click two numbers, in the tree or in the row of numbers below it, to fuse them. Clicking the same number twice fuses it with itself. The tree of the new number grows out of the two trees you chose. The counter tracks all the values you make. The score for a target counts only the fusions it uses, each once. Choosing a target from Calculator keeps your current numbers. Try to reach the target; the Target menu has some good ones, and you can type your own.</p>
       <h3>Sources</h3>
       <p>The algorithms are those of <a href="https://github.com/alonamit1729/fusible-numbers/blob/main/python/FusibleDigits.py" target="_blank" rel="noopener">FusibleDigits.py</a>, the companion program of <a href="https://github.com/alonamit1729/fusible-numbers/blob/main/papers/On-Fusible-Numbers.pdf" target="_blank" rel="noopener">On Fusible Numbers</a> by Alon Amit and GPT-6.3 Astra. The definitions of fusible and meek numbers are from <a href="https://arxiv.org/abs/2003.14342" target="_blank" rel="noopener">Erickson, Nivasch and Xu</a>, <i>Fusible numbers and Peano Arithmetic</i>. The page's engine is tested against an independent enumeration of all legal trees up to height 11.</p>
 <!-- am-license-about v1 BEGIN -->
@@ -781,11 +796,23 @@ function collapse(x, mode, b, cap) {
   }
   return progFrom(splits);
 }
-/* sigma(x) >= max(nu, 2 floor(x) + ceil(nu/3)) for fusible x > 0 (On Fusible Numbers, shared programs) */
+/* On Fusible Numbers, “The largest output at a prescribed precision”.
+   With k = nu(x), m gates imply x <= z_k + (m-k)/2, where
+   z_k = k/3 + (1-(-1/2)^k)/9. The budget m is also at least k.
+   For k = 0,1 the ceiling below is simply ceil(2x).
+   Evaluate ceil(2x + k/3 - 2(1-(-1/2)^k)/9) over denominator 9*2^k. */
+function sigmaLowerExact(x) {
+  if (x.n <= 0n) return 0n;
+  if (!isDyadic(x)) throw new RangeError('Expected a dyadic value');
+  const k = BigInt(expo(x)), sign = k % 2n === 0n ? 1n : -1n;
+  const num = 18n * x.n + 3n * k * x.d - 2n * (x.d - sign), den = 9n * x.d;
+  const lower = (num + den - 1n) / den;
+  return lower > k ? lower : k;
+}
 function sigmaLower(x) {
-  if (x.n <= 0n) return 0;
-  const k = expo(x), n = Number(floorQ(x));
-  return Math.max(k, 2 * n + Math.ceil(k / 3));
+  // Search budgets are Numbers. Saturation only weakens the lower bound.
+  const n = sigmaLowerExact(x);
+  return n > BigInt(Number.MAX_SAFE_INTEGER) ? Number.MAX_SAFE_INTEGER : Number(n);
 }
 /* A program for x with as few gates as the search can find.
    Returns {prog, lower, exact}: sigma(x) lies between lower and prog.length, and exact means they are equal.
@@ -911,6 +938,8 @@ function deficitBits(r, strict, count) {
 /* ---------- parsing ---------- */
 function parse(src, maxBits) {
   maxBits = maxBits || 20000;
+  // Never concatenate separate numeric tokens (e.g. a pasted mixed fraction).
+  if (/[0-9.]\s+[0-9.]/.test(src)) throw new Error('Put an operator between numbers. For example, write 1 + 1/2.');
   const s = src.replace(/\s+/g, '').replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/÷/g, '/');
   if (!s) throw new Error('empty');
   if (s.length > 4000) throw new Error('The input is too long.');
@@ -950,7 +979,7 @@ function parse(src, maxBits) {
 const api = { Q, add, sub, mul, div, cmp, eq, key, floorQ, bitLen, isPow2, isDyadic, expo, pow2, fuse, legal,
   floorGrid, ceilGrid, ceilLog2, LimitError, makeBudget, DEFAULTS, weakDyadic, isFusible, ceiling, weakSucc, strictSucc,
   lastWeight, isLimit, floorWithGap, maxHeight, minHeight, meekSplit, shortSplit, trace, deficitBits, parse,
-  isqrt, floorFus, allSplits, TreeSpace, collapse, sigmaLower, fewest,
+  isqrt, floorFus, allSplits, TreeSpace, collapse, sigmaLower, sigmaLowerExact, fewest,
   ZEROQ, ONE, HALF };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Fus = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -1071,7 +1100,7 @@ function TreeView(host) {
   const el = this.el = document.createElement('div'); el.className = 'tv';
   this.pan = document.createElement('div'); this.pan.className = 'tv-pan'; el.appendChild(this.pan);
   const tools = document.createElement('div'); tools.className = 'tv-tools';
-  tools.innerHTML = '<button class="am-btn" data-z="-">−</button><button class="am-btn" data-z="+">+</button><button class="am-btn" data-z="fit">Fit</button>';
+  tools.innerHTML = '<button class="am-btn" aria-label="Zoom out" data-z="-">−</button><button class="am-btn" aria-label="Zoom in" data-z="+">+</button><button class="am-btn" data-z="fit">Fit</button>';
   host.appendChild(el); host.appendChild(tools);
   this.tx = 0; this.ty = 0; this.s = 1; this.pos = new Map(); this.els = new Map(); this.items = []; this.layer = null;
   this.onNode = null; this.onBg = null;
@@ -1153,7 +1182,19 @@ TreeView.prototype.render = function (items, opts) {
   svg.innerHTML = (opts.svg || '') + lines;
   const T = (x, y) => 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%)';
   for (const it of items) {
-    const d = document.createElement('div');
+    const d = document.createElement(it.toggle ? 'button' : 'div');
+    if (it.toggle) {
+      d.type = 'button';
+      d.setAttribute('aria-label', (it.expanded ? 'Collapse ' : 'Expand ') + it.label);
+      d.setAttribute('aria-expanded', String(it.expanded));
+      // Pointer activation already runs on pointerup.
+      d.addEventListener('click', e => {
+        if (e.detail !== 0 || !this.onNode) return;
+        this.onNode(it.key, d);
+        const next = this.els.get(it.key);
+        if (next && next.tagName === 'BUTTON') next.focus({ preventScroll: true });
+      });
+    }
     d.className = 'tv-node ' + (it.cls || ''); d.setAttribute('data-key', it.key);
     if (it.title) d.title = it.title;
     d.innerHTML = it.html;
@@ -1169,6 +1210,7 @@ TreeView.prototype.render = function (items, opts) {
   if (anim) svg.style.opacity = 0;
   this.pan.appendChild(layer);
   if (oldLayer) {
+    oldLayer.inert = true;
     if (anim) { oldLayer.style.transition = 'opacity .25s'; oldLayer.style.opacity = 0; oldLayer.style.pointerEvents = 'none'; setTimeout(() => oldLayer.remove(), 280); }
     else oldLayer.remove();
   }
@@ -1187,8 +1229,18 @@ const res = $('res'), pane = $('pane'), cap = $('cap');
 
 function compute(src) {
   clearInterval(C.timer); allStop(); A.key = null; A.data = null; shStop(); S.progs = {}; S.key = null; S.state = 'idle';
+  // Also invalidate a list sent after its worker finished counting.
+  A.job++; S.job++; S.cur = null;
+  C.dtotal = 0;
+  document.querySelector('.fc-calc').scrollTop = 0;
   let r;
-  try { r = F.parse(src); } catch (e) { res.innerHTML = '<h3>Number</h3><p class="fc-err">' + esc(e.message === 'empty' ? 'Type a number, for example 21/16.' : e.message) + '</p>' + tryRow(); return; }
+  try { r = F.parse(src); } catch (e) {
+    C.r = C.c = null; C.roots = {};
+    cap.innerHTML = '';
+    message('Correct the input and press Compute to see the result.');
+    res.scrollTop = 0;
+    res.innerHTML = '<h3>Number</h3><p class="fc-err">' + esc(e.message === 'empty' ? 'Type a number, for example 21/16.' : e.message) + '</p>' + tryRow(); return; }
+  res.scrollTop = 0;
   const c = { r, src }; C.r = r; C.c = c; C.roots = {}; C.dstep = Infinity;
   try {
     c.fus = F.isFusible(r, bud());
@@ -1225,7 +1277,11 @@ function renderRes() {
   let h = '<h3>Number</h3><p class="fc-big">' + m('r=' + fmt(r).tex, 'r = ' + fmt(r).plain) + (ap ? ' <span class="fc-note">' + m(ap.tex, ap.plain) + '</span>' : '') + '</p>';
   h += '<h3>Is it fusible?</h3>';
   if (c.fusErr) h += '<p class="fc-limit">' + limitText(c.fusErr) + '</p>' + raise(c.fusErr);
-  else if (c.fus) h += '<p class="fc-verdict">Yes, it is fusible.</p>';
+  else if (c.fus) {
+    h += '<p class="fc-verdict">Yes, it is fusible.</p>';
+    if (r.n > 0n && F.bitLen(r.d) <= 200 && cmp(r, Q(40)) <= 0)
+      h += '<p><button class="am-btn" data-challenge>Use as game target</button></p>';
+  }
   else {
     h += '<p class="fc-verdict no">No.</p><p>';
     if (r.n < 0n) h += 'Fusible numbers are never negative.';
@@ -1328,6 +1384,7 @@ function calcItems(root) {
     if (n.sym) { it.html = m(n.sym.tex, n.sym.plain); it.cls = 'sym'; it.title = n.title; continue; }
     it.html = mq(n.v);
     const leaf = n.v.n === 0n, has = !leaf && (n.kids === undefined || n.kids.length > 0);
+    if (has) { it.toggle = true; it.expanded = n.open; it.label = fmt(n.v).plain; }
     it.cls = (leaf ? 'leaf' : has && !n.open ? 'closed' : '') + (it.key === '' ? ' root' : '') + (n.err ? ' sym' : '');
     it.title = n.err ? n.err : leaf ? 'A leaf' : small(n.v) ? key(n.v) + (n.open ? ' (click to close)' : ' (click to open)') : '';
   }
@@ -1742,6 +1799,8 @@ function shClick(t) {
 /* ----- digit test ----- */
 const MAXROWS = 300;
 function renderDigits() {
+  C.dtotal = 0;
+  if (!C.c) return;
   const c = C.c, r = c.r;
   if (r.n < 0n) return message('Negative numbers have no digit test: the next fusible number is ' + m('0') + '.');
   const n = F.floorQ(r);
@@ -1752,7 +1811,7 @@ function renderDigits() {
     '<button class="am-btn" data-dm="strict" aria-pressed="' + strict + '">Strict successor</button></span>' +
     '<button class="am-btn" data-ds="back">Back</button><button class="am-btn" data-ds="step">Step</button><button class="am-btn" data-ds="play">Play</button><button class="am-btn" data-ds="all">All</button></div>';
   if (!strict && r.d === 1n) {
-    pane.innerHTML = h + '<p>Every nonnegative integer is fusible: ' + m('n=(n-\\tfrac12)\\sim(n-\\tfrac12)') + ', so membership needs no digits here. Choose <em>Strict successor</em> to see the digits at work.</p></div>';
+    pane.innerHTML = h + '<p>Start from ' + m('0') + '. Every positive integer is fusible since ' + m('n=(n-\\tfrac12)\\sim(n-\\tfrac12)') + ', so membership needs no digits here. Choose <em>Strict successor</em> to see the digits at work.</p></div>';
     return;
   }
   const N = Number(n), pos = F.deficitBits(r, strict, MAXROWS + 1);
@@ -1844,9 +1903,14 @@ function gRender(fromA, fromB) {
   gMarks(); gLine();
 }
 function gMarks() {
+  const focused = shelf.contains(document.activeElement) ? document.activeElement.closest('[data-i]') : null;
+  const previousIndex = focused && focused.getAttribute('data-i');
   if (G.view) G.view.els.forEach((el, k) => el.classList.toggle('pick', !!G.pick && G.pick.path === k));
   const order = G.items.map((it, i) => i).sort((a, b) => cmp(G.items[a].v, G.items[b].v));
   shelf.innerHTML = '<span class="am-label">Yours</span>' + order.map(i => '<button class="fc-chip' + (G.pick && G.pick.i === i ? ' pick' : '') + (G.target && eq(G.items[i].v, G.target) ? ' hit' : '') + '" data-i="' + i + '">' + mq(G.items[i].v) + '</button>').join('');
+  if (previousIndex !== null) {
+    const again = shelf.querySelector('[data-i="' + previousIndex + '"]'); if (again) again.focus();
+  }
   const n = G.items.length - 1;
   goal.innerHTML = (G.target ? 'Target ' + mq(G.target) + ' · ' : '') + n + (n === 1 ? ' fusion' : ' fusions');
   $('undoBtn').disabled = n === 0;
@@ -1867,18 +1931,26 @@ function gPick(i, path) {
   if (G.idx.has(k)) { gSay(eqn + ', which you already have.'); gMarks(); return; }
   if (F.bitLen(nv.d) > 400) { gSay('That number would need more than 400 binary places. The game stops there.'); gMarks(); return; }
   G.items.push({ v: nv, L: a.i, R: i }); G.idx.set(k, G.items.length - 1); G.cur = G.items.length - 1;
-  gSay(eqn + '.'); gRender(a.path, bpath); gCheckWin();
+  gSay(eqn + '.'); gRender(a.path, bpath);
+  if (G.target && eq(nv, G.target)) gCheckWin();
 }
 function gCheckWin() {
   if (!G.target || !G.idx.has(key(G.target))) return;
-  /* two lower bounds on the number of fusions: Theorem 1.9, and the height of the shortest tree
-     (the numbers along a branch grow strictly, so a tree of height h takes at least h fusions) */
-  const n = G.items.length - 1, t = G.target, lb9 = 2 * Number(F.floorQ(t)) + Math.floor(F.expo(t) / 3), h0 = Number(F.minHeight(t)), lb = Math.max(lb9, h0);
-  gSay('You made ' + mq(t) + ' with ' + n + (n === 1 ? ' fusion' : ' fusions') + '. ' + (n <= lb ? 'That is the fewest possible.' : 'At least ' + lb + ' are needed, ' +
-    (h0 > lb9 ? 'because every tree for it has height at least ' + lb + ' (' + paper('Theorem 1.4') + ').' : 'by ' + paper('Theorem 1.9') + '.')), true);
+  // Each stored result has one producer. Count just the distinct producers
+  // reachable from the target, even after a detour or a later target change.
+  const t = G.target, goalIndex = G.idx.get(key(t)), used = new Set(), stack = [goalIndex];
+  while (stack.length) {
+    const i = stack.pop();
+    if (i === 0 || used.has(i)) continue;
+    used.add(i);
+    stack.push(G.items[i].L, G.items[i].R);
+  }
+  const n = used.size, lb = F.sigmaLower(t);
+  gSay('Your construction of ' + mq(t) + ' uses ' + n + (n === 1 ? ' fusion' : ' fusions') + '. ' +
+    (n === lb ? 'That is the fewest possible.' : 'At least ' + lb + ' are needed by the precision bound in ' + paper('On Fusible Numbers') + '.'), true);
 }
 function gSetTarget(t, quiet) {
-  G.target = t; if (!G.ready) return;
+  G.target = t; G.pick = null; if (!G.ready) return;
   gRender();
   if (G.idx.has(key(t))) gCheckWin(); else if (!quiet) gSay('New target: ' + mq(t) + '. Pick two numbers to fuse.');
 }
@@ -1926,11 +1998,26 @@ $('goBtn').addEventListener('click', run);
 numIn.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
 $('limSel').addEventListener('change', e => { LIMIT = Number(e.target.value); run(); });
 document.querySelector('.fc-calc').addEventListener('click', e => {
-  const t = e.target.closest('[data-go],[data-tab],[data-raise],[data-dm],[data-ds],[data-all],[data-sh]'); if (!t) return;
-  if (t.hasAttribute('data-all')) allClick(t);
+  const t = e.target.closest('[data-challenge],[data-go],[data-tab],[data-raise],[data-dm],[data-ds],[data-all],[data-sh]'); if (!t) return;
+  if (t.hasAttribute('data-challenge') && C.c && C.c.fus) {
+    const x = C.c.r, k = key(x);
+    tgtSel.value = TARGETS.some(a => a[0] === k) ? k : 'custom';
+    customIn.hidden = tgtSel.value !== 'custom';
+    if (!customIn.hidden) customIn.value = k;
+    setMode('game'); gSetTarget(x);
+    const first = shelf.querySelector('[data-i="0"]'); if (first) first.focus();
+  }
+  else if (t.hasAttribute('data-all')) allClick(t);
   else if (t.hasAttribute('data-sh')) shClick(t);
   else if (t.hasAttribute('data-go')) { numIn.value = t.getAttribute('data-go'); run(); }
-  else if (t.hasAttribute('data-tab')) setTab(t.getAttribute('data-tab'));
+  else if (t.hasAttribute('data-tab')) {
+    setTab(t.getAttribute('data-tab'));
+    if (t.closest('.fc-res') && window.matchMedia('(max-width:899px)').matches) {
+      const active = document.querySelector('#tabSeg [aria-pressed="true"]');
+      if (active) active.focus({ preventScroll:true });
+      document.querySelector('.fc-view').scrollIntoView({ block:'start' });
+    }
+  }
   else if (t.hasAttribute('data-raise')) { LIMIT = Math.min(1000000, LIMIT * 10); $('limSel').value = String(LIMIT); run(); }
   else if (t.hasAttribute('data-dm')) { C.dmode = t.getAttribute('data-dm'); C.dstep = Infinity; clearInterval(C.timer); renderDigits(); }
   else if (t.hasAttribute('data-ds')) {
@@ -1945,7 +2032,7 @@ document.querySelector('.fc-calc').addEventListener('click', e => {
 });
 pane.addEventListener('change', e => { if (e.target.id === 'allMs') { A.ms = Number(e.target.value); if (A.state !== 'done') { allStart(); allPaint(); } } });
 addEventListener('keydown', e => {
-  if (document.body.getAttribute('data-mode') === 'calc' && C.tab === 'digits' && document.activeElement !== numIn && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+  if (C.c && document.body.getAttribute('data-mode') === 'calc' && C.tab === 'digits' && document.activeElement !== numIn && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
     const tot = C.dtotal || 0, cur = Math.min(C.dstep, tot); clearInterval(C.timer);
     C.dstep = e.key === 'ArrowLeft' ? Math.max(0, cur - 1) : Math.min(tot, cur + 1); renderDigits();
   }

@@ -112,7 +112,7 @@ function TreeView(host) {
   const el = this.el = document.createElement('div'); el.className = 'tv';
   this.pan = document.createElement('div'); this.pan.className = 'tv-pan'; el.appendChild(this.pan);
   const tools = document.createElement('div'); tools.className = 'tv-tools';
-  tools.innerHTML = '<button class="am-btn" data-z="-">−</button><button class="am-btn" data-z="+">+</button><button class="am-btn" data-z="fit">Fit</button>';
+  tools.innerHTML = '<button class="am-btn" aria-label="Zoom out" data-z="-">−</button><button class="am-btn" aria-label="Zoom in" data-z="+">+</button><button class="am-btn" data-z="fit">Fit</button>';
   host.appendChild(el); host.appendChild(tools);
   this.tx = 0; this.ty = 0; this.s = 1; this.pos = new Map(); this.els = new Map(); this.items = []; this.layer = null;
   this.onNode = null; this.onBg = null;
@@ -194,7 +194,19 @@ TreeView.prototype.render = function (items, opts) {
   svg.innerHTML = (opts.svg || '') + lines;
   const T = (x, y) => 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%)';
   for (const it of items) {
-    const d = document.createElement('div');
+    const d = document.createElement(it.toggle ? 'button' : 'div');
+    if (it.toggle) {
+      d.type = 'button';
+      d.setAttribute('aria-label', (it.expanded ? 'Collapse ' : 'Expand ') + it.label);
+      d.setAttribute('aria-expanded', String(it.expanded));
+      // Pointer activation already runs on pointerup.
+      d.addEventListener('click', e => {
+        if (e.detail !== 0 || !this.onNode) return;
+        this.onNode(it.key, d);
+        const next = this.els.get(it.key);
+        if (next && next.tagName === 'BUTTON') next.focus({ preventScroll: true });
+      });
+    }
     d.className = 'tv-node ' + (it.cls || ''); d.setAttribute('data-key', it.key);
     if (it.title) d.title = it.title;
     d.innerHTML = it.html;
@@ -210,6 +222,7 @@ TreeView.prototype.render = function (items, opts) {
   if (anim) svg.style.opacity = 0;
   this.pan.appendChild(layer);
   if (oldLayer) {
+    oldLayer.inert = true;
     if (anim) { oldLayer.style.transition = 'opacity .25s'; oldLayer.style.opacity = 0; oldLayer.style.pointerEvents = 'none'; setTimeout(() => oldLayer.remove(), 280); }
     else oldLayer.remove();
   }
@@ -228,8 +241,18 @@ const res = $('res'), pane = $('pane'), cap = $('cap');
 
 function compute(src) {
   clearInterval(C.timer); allStop(); A.key = null; A.data = null; shStop(); S.progs = {}; S.key = null; S.state = 'idle';
+  // Also invalidate a list sent after its worker finished counting.
+  A.job++; S.job++; S.cur = null;
+  C.dtotal = 0;
+  document.querySelector('.fc-calc').scrollTop = 0;
   let r;
-  try { r = F.parse(src); } catch (e) { res.innerHTML = '<h3>Number</h3><p class="fc-err">' + esc(e.message === 'empty' ? 'Type a number, for example 21/16.' : e.message) + '</p>' + tryRow(); return; }
+  try { r = F.parse(src); } catch (e) {
+    C.r = C.c = null; C.roots = {};
+    cap.innerHTML = '';
+    message('Correct the input and press Compute to see the result.');
+    res.scrollTop = 0;
+    res.innerHTML = '<h3>Number</h3><p class="fc-err">' + esc(e.message === 'empty' ? 'Type a number, for example 21/16.' : e.message) + '</p>' + tryRow(); return; }
+  res.scrollTop = 0;
   const c = { r, src }; C.r = r; C.c = c; C.roots = {}; C.dstep = Infinity;
   try {
     c.fus = F.isFusible(r, bud());
@@ -266,7 +289,11 @@ function renderRes() {
   let h = '<h3>Number</h3><p class="fc-big">' + m('r=' + fmt(r).tex, 'r = ' + fmt(r).plain) + (ap ? ' <span class="fc-note">' + m(ap.tex, ap.plain) + '</span>' : '') + '</p>';
   h += '<h3>Is it fusible?</h3>';
   if (c.fusErr) h += '<p class="fc-limit">' + limitText(c.fusErr) + '</p>' + raise(c.fusErr);
-  else if (c.fus) h += '<p class="fc-verdict">Yes, it is fusible.</p>';
+  else if (c.fus) {
+    h += '<p class="fc-verdict">Yes, it is fusible.</p>';
+    if (r.n > 0n && F.bitLen(r.d) <= 200 && cmp(r, Q(40)) <= 0)
+      h += '<p><button class="am-btn" data-challenge>Use as game target</button></p>';
+  }
   else {
     h += '<p class="fc-verdict no">No.</p><p>';
     if (r.n < 0n) h += 'Fusible numbers are never negative.';
@@ -369,6 +396,7 @@ function calcItems(root) {
     if (n.sym) { it.html = m(n.sym.tex, n.sym.plain); it.cls = 'sym'; it.title = n.title; continue; }
     it.html = mq(n.v);
     const leaf = n.v.n === 0n, has = !leaf && (n.kids === undefined || n.kids.length > 0);
+    if (has) { it.toggle = true; it.expanded = n.open; it.label = fmt(n.v).plain; }
     it.cls = (leaf ? 'leaf' : has && !n.open ? 'closed' : '') + (it.key === '' ? ' root' : '') + (n.err ? ' sym' : '');
     it.title = n.err ? n.err : leaf ? 'A leaf' : small(n.v) ? key(n.v) + (n.open ? ' (click to close)' : ' (click to open)') : '';
   }
@@ -783,6 +811,8 @@ function shClick(t) {
 /* ----- digit test ----- */
 const MAXROWS = 300;
 function renderDigits() {
+  C.dtotal = 0;
+  if (!C.c) return;
   const c = C.c, r = c.r;
   if (r.n < 0n) return message('Negative numbers have no digit test: the next fusible number is ' + m('0') + '.');
   const n = F.floorQ(r);
@@ -793,7 +823,7 @@ function renderDigits() {
     '<button class="am-btn" data-dm="strict" aria-pressed="' + strict + '">Strict successor</button></span>' +
     '<button class="am-btn" data-ds="back">Back</button><button class="am-btn" data-ds="step">Step</button><button class="am-btn" data-ds="play">Play</button><button class="am-btn" data-ds="all">All</button></div>';
   if (!strict && r.d === 1n) {
-    pane.innerHTML = h + '<p>Every nonnegative integer is fusible: ' + m('n=(n-\\tfrac12)\\sim(n-\\tfrac12)') + ', so membership needs no digits here. Choose <em>Strict successor</em> to see the digits at work.</p></div>';
+    pane.innerHTML = h + '<p>Start from ' + m('0') + '. Every positive integer is fusible since ' + m('n=(n-\\tfrac12)\\sim(n-\\tfrac12)') + ', so membership needs no digits here. Choose <em>Strict successor</em> to see the digits at work.</p></div>';
     return;
   }
   const N = Number(n), pos = F.deficitBits(r, strict, MAXROWS + 1);
@@ -885,9 +915,14 @@ function gRender(fromA, fromB) {
   gMarks(); gLine();
 }
 function gMarks() {
+  const focused = shelf.contains(document.activeElement) ? document.activeElement.closest('[data-i]') : null;
+  const previousIndex = focused && focused.getAttribute('data-i');
   if (G.view) G.view.els.forEach((el, k) => el.classList.toggle('pick', !!G.pick && G.pick.path === k));
   const order = G.items.map((it, i) => i).sort((a, b) => cmp(G.items[a].v, G.items[b].v));
   shelf.innerHTML = '<span class="am-label">Yours</span>' + order.map(i => '<button class="fc-chip' + (G.pick && G.pick.i === i ? ' pick' : '') + (G.target && eq(G.items[i].v, G.target) ? ' hit' : '') + '" data-i="' + i + '">' + mq(G.items[i].v) + '</button>').join('');
+  if (previousIndex !== null) {
+    const again = shelf.querySelector('[data-i="' + previousIndex + '"]'); if (again) again.focus();
+  }
   const n = G.items.length - 1;
   goal.innerHTML = (G.target ? 'Target ' + mq(G.target) + ' · ' : '') + n + (n === 1 ? ' fusion' : ' fusions');
   $('undoBtn').disabled = n === 0;
@@ -908,18 +943,26 @@ function gPick(i, path) {
   if (G.idx.has(k)) { gSay(eqn + ', which you already have.'); gMarks(); return; }
   if (F.bitLen(nv.d) > 400) { gSay('That number would need more than 400 binary places. The game stops there.'); gMarks(); return; }
   G.items.push({ v: nv, L: a.i, R: i }); G.idx.set(k, G.items.length - 1); G.cur = G.items.length - 1;
-  gSay(eqn + '.'); gRender(a.path, bpath); gCheckWin();
+  gSay(eqn + '.'); gRender(a.path, bpath);
+  if (G.target && eq(nv, G.target)) gCheckWin();
 }
 function gCheckWin() {
   if (!G.target || !G.idx.has(key(G.target))) return;
-  /* two lower bounds on the number of fusions: Theorem 1.9, and the height of the shortest tree
-     (the numbers along a branch grow strictly, so a tree of height h takes at least h fusions) */
-  const n = G.items.length - 1, t = G.target, lb9 = 2 * Number(F.floorQ(t)) + Math.floor(F.expo(t) / 3), h0 = Number(F.minHeight(t)), lb = Math.max(lb9, h0);
-  gSay('You made ' + mq(t) + ' with ' + n + (n === 1 ? ' fusion' : ' fusions') + '. ' + (n <= lb ? 'That is the fewest possible.' : 'At least ' + lb + ' are needed, ' +
-    (h0 > lb9 ? 'because every tree for it has height at least ' + lb + ' (' + paper('Theorem 1.4') + ').' : 'by ' + paper('Theorem 1.9') + '.')), true);
+  // Each stored result has one producer. Count just the distinct producers
+  // reachable from the target, even after a detour or a later target change.
+  const t = G.target, goalIndex = G.idx.get(key(t)), used = new Set(), stack = [goalIndex];
+  while (stack.length) {
+    const i = stack.pop();
+    if (i === 0 || used.has(i)) continue;
+    used.add(i);
+    stack.push(G.items[i].L, G.items[i].R);
+  }
+  const n = used.size, lb = F.sigmaLower(t);
+  gSay('Your construction of ' + mq(t) + ' uses ' + n + (n === 1 ? ' fusion' : ' fusions') + '. ' +
+    (n === lb ? 'That is the fewest possible.' : 'At least ' + lb + ' are needed by the precision bound in ' + paper('On Fusible Numbers') + '.'), true);
 }
 function gSetTarget(t, quiet) {
-  G.target = t; if (!G.ready) return;
+  G.target = t; G.pick = null; if (!G.ready) return;
   gRender();
   if (G.idx.has(key(t))) gCheckWin(); else if (!quiet) gSay('New target: ' + mq(t) + '. Pick two numbers to fuse.');
 }
@@ -967,11 +1010,26 @@ $('goBtn').addEventListener('click', run);
 numIn.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
 $('limSel').addEventListener('change', e => { LIMIT = Number(e.target.value); run(); });
 document.querySelector('.fc-calc').addEventListener('click', e => {
-  const t = e.target.closest('[data-go],[data-tab],[data-raise],[data-dm],[data-ds],[data-all],[data-sh]'); if (!t) return;
-  if (t.hasAttribute('data-all')) allClick(t);
+  const t = e.target.closest('[data-challenge],[data-go],[data-tab],[data-raise],[data-dm],[data-ds],[data-all],[data-sh]'); if (!t) return;
+  if (t.hasAttribute('data-challenge') && C.c && C.c.fus) {
+    const x = C.c.r, k = key(x);
+    tgtSel.value = TARGETS.some(a => a[0] === k) ? k : 'custom';
+    customIn.hidden = tgtSel.value !== 'custom';
+    if (!customIn.hidden) customIn.value = k;
+    setMode('game'); gSetTarget(x);
+    const first = shelf.querySelector('[data-i="0"]'); if (first) first.focus();
+  }
+  else if (t.hasAttribute('data-all')) allClick(t);
   else if (t.hasAttribute('data-sh')) shClick(t);
   else if (t.hasAttribute('data-go')) { numIn.value = t.getAttribute('data-go'); run(); }
-  else if (t.hasAttribute('data-tab')) setTab(t.getAttribute('data-tab'));
+  else if (t.hasAttribute('data-tab')) {
+    setTab(t.getAttribute('data-tab'));
+    if (t.closest('.fc-res') && window.matchMedia('(max-width:899px)').matches) {
+      const active = document.querySelector('#tabSeg [aria-pressed="true"]');
+      if (active) active.focus({ preventScroll:true });
+      document.querySelector('.fc-view').scrollIntoView({ block:'start' });
+    }
+  }
   else if (t.hasAttribute('data-raise')) { LIMIT = Math.min(1000000, LIMIT * 10); $('limSel').value = String(LIMIT); run(); }
   else if (t.hasAttribute('data-dm')) { C.dmode = t.getAttribute('data-dm'); C.dstep = Infinity; clearInterval(C.timer); renderDigits(); }
   else if (t.hasAttribute('data-ds')) {
@@ -986,7 +1044,7 @@ document.querySelector('.fc-calc').addEventListener('click', e => {
 });
 pane.addEventListener('change', e => { if (e.target.id === 'allMs') { A.ms = Number(e.target.value); if (A.state !== 'done') { allStart(); allPaint(); } } });
 addEventListener('keydown', e => {
-  if (document.body.getAttribute('data-mode') === 'calc' && C.tab === 'digits' && document.activeElement !== numIn && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+  if (C.c && document.body.getAttribute('data-mode') === 'calc' && C.tab === 'digits' && document.activeElement !== numIn && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
     const tot = C.dtotal || 0, cur = Math.min(C.dstep, tot); clearInterval(C.timer);
     C.dstep = e.key === 'ArrowLeft' ? Math.max(0, cur - 1) : Math.min(tot, cur + 1); renderDigits();
   }

@@ -109,6 +109,16 @@ body[data-mode="calc"] .fc-game-only, body[data-mode="game"] .fc-calc-only { dis
 #customIn { width:min(150px, 40vw); }
 a { color:var(--accent-deep); }
 
+.am-btn:focus-visible, .am-input:focus-visible, .fc-chip:focus-visible {
+  outline:2px solid var(--accent-deep); outline-offset:-3px;
+}
+.am-btn[aria-pressed="true"]:focus-visible, .fc-chip.hit:focus-visible { outline-color:var(--paper-card); }
+@media (max-width:600px) {
+  .fc-group .am-input { font-size:16px; }
+  #tabSeg { flex-wrap:wrap; gap:4px; overflow:visible; border:0; max-width:100%; }
+  #tabSeg .am-btn { border:1px solid var(--line); border-radius:3px; }
+}
+
 /* calculator */
 .fc-calc { position:absolute; inset:0; display:grid; grid-template-columns:minmax(300px, 400px) 1fr; }
 @media (min-width:1400px) { .fc-calc { grid-template-columns:460px 1fr; } }
@@ -149,6 +159,11 @@ a { color:var(--accent-deep); }
   background:var(--paper-card); border:1px solid var(--line); border-radius:16px;
   padding:3px 9px; font-size:15px; line-height:1.25; min-width:30px; text-align:center;
   transition:transform .7s cubic-bezier(.3,.9,.3,1), opacity .45s, border-color .2s, box-shadow .2s;
+}
+button.tv-node { font-family:inherit; color:inherit; }
+button.tv-node:focus-visible { outline:3px solid var(--accent-deep); outline-offset:2px; }
+@media (prefers-reduced-motion:reduce) {
+  .tv-pan, .tv-pan *, .tv-node { transition:none !important; animation:none !important; }
 }
 .tv-node:hover { border-color:var(--accent); }
 .tv-node.leaf { color:var(--ink-faint); border-color:var(--line-soft); padding:1px 7px; font-size:13px; }
@@ -260,7 +275,7 @@ a { color:var(--accent-deep); }
 <div class="am-app">
   <header class="am-bar">
     <a class="am-home" href="https://affinemess.com/#applets/fusible-calculator" target="_top">affine<span class="sep">·</span>mess</a>
-    <span class="am-seg" role="tablist" aria-label="Mode">
+    <span class="am-seg" role="group" aria-label="Mode">
       <button class="am-btn" data-mode="calc" aria-pressed="true">Calculator</button>
       <button class="am-btn" data-mode="game" aria-pressed="false">Game</button>
     </span>
@@ -303,7 +318,7 @@ a { color:var(--accent-deep); }
       </section>
     </div>
     <div class="fc-game fc-game-only">
-      <div class="fc-status" id="status"><span class="say" id="say"></span><span class="goal" id="goal"></span></div>
+      <div class="fc-status" id="status"><span class="say" id="say" role="status" aria-atomic="true"></span><span class="goal" id="goal"></span></div>
       <div class="fc-pane am-dots" id="gpane"></div>
       <div class="fc-shelf" id="shelf" aria-label="Numbers you have made"></div>
       <svg class="fc-nl" id="nl" aria-hidden="true"></svg>
@@ -322,14 +337,14 @@ a { color:var(--accent-deep); }
         <li>its <em>meek tree</em>, which follows the splitting rule that Erickson, Nivasch and Xu conjectured always works. <a href="https://github.com/alonamit1729/fusible-numbers/blob/main/papers/On-Fusible-Numbers.pdf" target="_blank" rel="noopener">On Fusible Numbers</a> proves the conjecture (Theorem 1.1);</li>
         <li>its shortest and tallest trees. Efficiency here means height: by Theorem 1.4 of <a href="https://github.com/alonamit1729/fusible-numbers/blob/main/papers/On-Fusible-Numbers.pdf" target="_blank" rel="noopener">On Fusible Numbers</a> the heights of the trees of <span class="tex" data-tex="z">z</span> are exactly the integers from <span class="tex" data-tex="h_0(z)=\max\{\nu(z),\lceil 2z\rceil\}">h0(z)</span> to <span class="tex" data-tex="h_{\max}(z)">hmax(z)</span>, where <span class="tex" data-tex="2^{\nu(z)}">2^ν</span> is the denominator of <span class="tex" data-tex="z">z</span>, and the meek tree is a tallest one. So the least efficient tree shown is the meek tree;</li>
         <li>all its trees (the <em>All trees</em> tab), as bare shapes or with every value written in. Two trees that differ only by swapping the two children of a node count as one. The meek tree is marked; there is exactly one, because the meek rule fixes both children at every node, although it is usually not the only tallest tree. The shortest tree marked is the one the Shortest tab shows. The number of trees grows very quickly, so the count runs in the background under a time limit that you can raise to five minutes, and the trees are drawn a page at a time;</li>
-        <li>its <em>shared programs</em> (the <em>Shared</em> tab). A tree repeats work: the tree of <span class="tex" data-tex="\tfrac32">3/2</span> with eight leaves makes <span class="tex" data-tex="\tfrac12">1/2</span> four times. If every value is made once and then reused, three fusions are enough. The picture puts each value at its true place on the number line, one row for each fusion, lowest first. Two arrows enter every value: the one from the smaller input arrives from the left and the one from the larger input from below, so a number fused with itself sends both. Point at a value or at a line of the listing to see where it comes from. <em>Fewest</em> looks for a program with the least possible number of fusions, <span class="tex" data-tex="\sigma(r)">σ(r)</span>; when the search does not finish in time it shows the best program found and the bounds it has proved. <em>Shortest</em> and <em>Meek</em> merge the equal values of those two trees. The lower bound <span class="tex" data-tex="\sigma(r)\ge\max\{\nu(r),\,2\lfloor r\rfloor+\lceil\nu(r)/3\rceil\}">σ(r) ≥ max{ν(r), 2⌊r⌋+⌈ν(r)/3⌉}</span> is from the sections on shared fusion programs of <a href="https://github.com/alonamit1729/fusible-numbers/blob/main/papers/On-Fusible-Numbers.pdf" target="_blank" rel="noopener">On Fusible Numbers</a>;</li>
+        <li>its <em>shared programs</em> (the <em>Shared</em> tab). A tree repeats work: the tree of <span class="tex" data-tex="\tfrac32">3/2</span> with eight leaves makes <span class="tex" data-tex="\tfrac12">1/2</span> four times. If every value is made once and then reused, three fusions are enough. The picture puts each value at its true place on the number line, one row for each fusion, lowest first. Two arrows enter every value: the one from the smaller input arrives from the left and the one from the larger input from below, so a number fused with itself sends both. Point at a value or at a line of the listing to see where it comes from. <em>Fewest</em> looks for a program with the least possible number of fusions, <span class="tex" data-tex="\sigma(r)">σ(r)</span>; when the search does not finish in time it shows the best program found and the bounds it has proved. <em>Shortest</em> and <em>Meek</em> merge the equal values of those two trees. For precision <span class="tex" data-tex="k=\nu(r)">k = ν(r)</span>, a program of <span class="tex" data-tex="m">m</span> fusions needs <span class="tex" data-tex="m\ge k">m ≥ k</span> and can reach at most <span class="tex" data-tex="z_k+(m-k)/2">zₖ+(m−k)/2</span>, where <span class="tex" data-tex="z_k=k/3+(1-(-1/2)^k)/9">zₖ = k/3 + (1−(−1/2)ᵏ)/9</span>. Shared and Game use both bounds from “The largest output at a prescribed precision” in <a href="https://github.com/alonamit1729/fusible-numbers/blob/main/papers/On-Fusible-Numbers.pdf" target="_blank" rel="noopener">On Fusible Numbers</a>;</li>
         <li>the <em>digit test</em>: write <span class="tex" data-tex="r=N+1-D">r = N+1−D</span> with <span class="tex" data-tex="0<D\le 1">0 &lt; D ≤ 1</span> and read the binary digits of <span class="tex" data-tex="D">D</span> while a pointer walks left from <span class="tex" data-tex="N">N</span> through smaller fusible numbers (Definition 3.1 of the paper).</li>
       </ul>
-      <p>Click a tree node to open or close it. Drag to move the picture, scroll or pinch to zoom.</p>
+      <p>Click a tree node or use Tab and Enter to open or close it. Drag to move the picture, scroll or pinch to zoom.</p>
       <h3>Enormous answers</h3>
       <p>Some answers cannot be written down. The gap after <span class="tex" data-tex="3">3</span> is <span class="tex" data-tex="2^{-d_3}">2^(−d3)</span> where <span class="tex" data-tex="d_3">d3</span> has far more digits than there are atoms. The page therefore works under limits you can see: a bit limit for outputs (the Limit menu), a work limit and a time limit of a few seconds for each question. When a limit is reached it stops and tells you what it has proved so far, for example <span class="tex" data-tex="r<s(r)<r+2^{-100000}">r &lt; s(r) &lt; r+2^(−100000)</span>. Trees open a few levels at a time for the same reason.</p>
       <h3>The game</h3>
-      <p>You start with <span class="tex" data-tex="0">0</span>. Click two numbers, in the tree or in the row of numbers below it, to fuse them. Clicking the same number twice fuses it with itself. The tree of the new number grows out of the two trees you chose. Try to reach the target; the Target menu has some good ones, and you can type your own.</p>
+      <p>You start with <span class="tex" data-tex="0">0</span>. Click two numbers, in the tree or in the row of numbers below it, to fuse them. Clicking the same number twice fuses it with itself. The tree of the new number grows out of the two trees you chose. The counter tracks all the values you make. The score for a target counts only the fusions it uses, each once. Choosing a target from Calculator keeps your current numbers. Try to reach the target; the Target menu has some good ones, and you can type your own.</p>
       <h3>Sources</h3>
       <p>The algorithms are those of <a href="https://github.com/alonamit1729/fusible-numbers/blob/main/python/FusibleDigits.py" target="_blank" rel="noopener">FusibleDigits.py</a>, the companion program of <a href="https://github.com/alonamit1729/fusible-numbers/blob/main/papers/On-Fusible-Numbers.pdf" target="_blank" rel="noopener">On Fusible Numbers</a> by Alon Amit and GPT-6.3 Astra. The definitions of fusible and meek numbers are from <a href="https://arxiv.org/abs/2003.14342" target="_blank" rel="noopener">Erickson, Nivasch and Xu</a>, <i>Fusible numbers and Peano Arithmetic</i>. The page's engine is tested against an independent enumeration of all legal trees up to height 11.</p>
 <!-- am-license-about v1 BEGIN -->
