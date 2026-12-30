@@ -140,7 +140,25 @@ input[type=range] { accent-color:var(--accent); }
 .x-preview.err { color: var(--accent-deep); }
 .range-field { display: flex; align-items: center; gap: 6px; }
 .range-field input { width: 64px; }
-#compute-btn { }
+.am-btn:focus-visible, .am-input:focus-visible, .chip:focus-visible {
+  outline:2px solid var(--accent-deep); outline-offset:-3px;
+}
+.am-btn[aria-pressed="true"]:focus-visible, .am-btn.is-on:focus-visible { outline-color:var(--paper-card); }
+#inspector:not([hidden]) {
+  display:flex; align-items:center; flex-wrap:wrap; gap:5px 10px; padding:6px 14px;
+  font:12px/1.45 var(--mono); border-top:1px solid var(--line); background:var(--paper-card);
+  max-height:30%; overflow:auto; flex-shrink:0;
+}
+#log-help { padding:0 14px; font-size:14px; color:var(--ink-soft); }
+#inspect-n { width:82px; font-size:16px; }
+#inspect-tip { color:var(--ink-soft); font-size:11px; }
+#inspect-value { flex:1 1 300px; overflow-wrap:anywhere; }
+.fp-feedback { display:flex; flex-wrap:wrap; gap:3px 14px; padding:8px 14px 0; }
+.fp-feedback #precision-info { color:var(--ink-soft); }
+@media (max-height:510px) {
+  #inspect-tip, #precision-info { display:none; }
+  #inspect-value { flex-basis:150px; }
+}
 .section-label { font-family: var(--mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 6px; }
 .am-seg { display: flex; }
 .am-seg .tog { flex: 1; font-size: 10px; padding: 8px 4px; }
@@ -228,9 +246,9 @@ input[type=range] { accent-color:var(--accent); }
   </div>
   <div class="range-field">
     <label class="am-label var" for="a-input"><span class="tex" data-tex="n">n</span></label>
-    <input class="am-input" type="number" id="a-input" value="0" min="0" max="999" step="1" aria-label="from n">
+    <input class="am-input" type="number" id="a-input" value="0" min="0" max="1000" step="1" aria-label="from n">
     <span class="am-label">to</span>
-    <input class="am-input" type="number" id="b-input" value="100" min="1" max="1000" step="1" aria-label="to n">
+    <input class="am-input" type="number" id="b-input" value="100" min="0" max="1000" step="1" aria-label="to n">
   </div>
   <button class="am-btn is-on" id="compute-btn" onclick="doCompute()">Compute</button>
   <button class="am-btn" id="opts-btn" type="button" aria-expanded="false" aria-controls="sidebar">Options</button>
@@ -242,55 +260,63 @@ input[type=range] { accent-color:var(--accent); }
     <div>
       <div class="section-label">Color dots by</div>
       <div class="am-seg" id="color-group">
-        <button class="am-btn tog active" onclick="setColorMode('value')">Value</button>
-        <button class="am-btn tog" onclick="setColorMode('mod2')">Parity</button>
-        <button class="am-btn tog" onclick="setColorMode('mod3')">Mod 3</button>
+        <button class="am-btn tog active" aria-pressed="true" onclick="setColorMode('value')">Value</button>
+        <button class="am-btn tog" aria-pressed="false" onclick="setColorMode('mod2')">Parity</button>
+        <button class="am-btn tog" aria-pressed="false" onclick="setColorMode('mod3')">Mod 3</button>
       </div>
     </div>
     <div>
       <div class="section-label">Y axis shows</div>
       <div class="am-seg" id="y-group">
-        <button class="am-btn tog active" onclick="setYMode('frac')">Frac. part</button>
-        <button class="am-btn tog" onclick="setYMode('dist')">Dist. to <span class="tex" data-tex="\mathbb{Z}">ℤ</span></button>
+        <button class="am-btn tog active" aria-pressed="true" onclick="setYMode('frac')">Frac. part</button>
+        <button class="am-btn tog" aria-pressed="false" onclick="setYMode('dist')">Dist. to <span class="tex" data-tex="\mathbb{Z}">ℤ</span></button>
+        <button class="am-btn tog" aria-pressed="false" onclick="setYMode('log')" title="Negative base-10 logarithm of the distance to the nearest integer"><span class="tex" data-tex="-\log_{10} d">−log₁₀ d</span></button>
       </div>
-    </div>
-    <div>
-      <div id="status"></div>
-      <div id="precision-info"></div>
     </div>
     <div class="divider"></div>
     <div>
       <div class="section-label">Examples</div>
       <div class="examples-grid">
-        <span class="chip" onclick="setEx('(1+sqrt(5))/2')"><span class="tex" data-tex="\varphi = (1+\sqrt{5})/2">φ=(1+√5)/2</span></span>
-        <span class="chip" onclick="setEx('cbrt((9+sqrt(69))/18)+cbrt((9-sqrt(69))/18)')"><span class="tex" data-tex="\rho\ (\text{plastic})">ρ (plastic)</span></span>
-        <span class="chip" onclick="setEx('3+sqrt(11)')"><span class="tex" data-tex="3+\sqrt{11}">3+√11</span></span>
-        <span class="chip" onclick="setEx('4+2*cbrt(7)+cbrt(49)')"><span class="tex" data-tex="4+2\sqrt[3]{7}+\sqrt[3]{49}">4+2∛7+∛49</span></span>
-        <span class="chip" onclick="setEx('1+2*cos(2*pi/7)')"><span class="tex" data-tex="1+2\cos(2\pi/7)">1+2cos(2π/7)</span></span>
-        <span class="chip" onclick="setEx('1+2*cos(pi/9)')"><span class="tex" data-tex="1+2\cos(\pi/9)">1+2cos(π/9)</span></span>
-        <span class="chip" onclick="setEx('1+sqrt(2)')"><span class="tex" data-tex="1+\sqrt{2}">1+√2</span></span>
-        <span class="chip" onclick="setEx('sqrt(2)')"><span class="tex" data-tex="\sqrt{2}">√2</span></span>
-        <span class="chip" onclick="setEx('sqrt(3)')"><span class="tex" data-tex="\sqrt{3}">√3</span></span>
-        <span class="chip" onclick="setEx('cbrt(2)')"><span class="tex" data-tex="\sqrt[3]{2}">∛2</span></span>
-        <span class="chip" onclick="setEx('3/2')"><span class="tex" data-tex="3/2">3/2</span></span>
-        <span class="chip" onclick="setEx('4/3')"><span class="tex" data-tex="4/3">4/3</span></span>
-        <span class="chip" onclick="setEx('32/17')"><span class="tex" data-tex="32/17">32/17</span></span>
-        <span class="chip" onclick="setEx('e')"><span class="tex" data-tex="e">e</span></span>
-        <span class="chip" onclick="setEx('pi')"><span class="tex" data-tex="\pi">π</span></span>
-        <span class="chip" onclick="setEx('(sqrt(2)+sqrt(3))/2')"><span class="tex" data-tex="(\sqrt{2}+\sqrt{3})/2">(√2+√3)/2</span></span>
-        <span class="chip" onclick="setEx('root(5,2)')"><span class="tex" data-tex="\sqrt[5]{2}">2^(1/5)</span></span>
+        <button type="button" class="chip" onclick="setEx('(1+sqrt(5))/2')"><span class="tex" data-tex="\varphi = (1+\sqrt{5})/2">φ=(1+√5)/2</span></button>
+        <button type="button" class="chip" onclick="setEx('cbrt((9+sqrt(69))/18)+cbrt((9-sqrt(69))/18)')"><span class="tex" data-tex="\rho\ (\text{plastic})">ρ (plastic)</span></button>
+        <button type="button" class="chip" onclick="setEx('3+sqrt(11)')"><span class="tex" data-tex="3+\sqrt{11}">3+√11</span></button>
+        <button type="button" class="chip" onclick="setEx('4+2*cbrt(7)+cbrt(49)')"><span class="tex" data-tex="4+2\sqrt[3]{7}+\sqrt[3]{49}">4+2∛7+∛49</span></button>
+        <button type="button" class="chip" onclick="setEx('1+2*cos(2*pi/7)')"><span class="tex" data-tex="1+2\cos(2\pi/7)">1+2cos(2π/7)</span></button>
+        <button type="button" class="chip" onclick="setEx('1+2*cos(pi/9)')"><span class="tex" data-tex="1+2\cos(\pi/9)">1+2cos(π/9)</span></button>
+        <button type="button" class="chip" onclick="setEx('1+sqrt(2)')"><span class="tex" data-tex="1+\sqrt{2}">1+√2</span></button>
+        <button type="button" class="chip" onclick="setEx('sqrt(2)')"><span class="tex" data-tex="\sqrt{2}">√2</span></button>
+        <button type="button" class="chip" onclick="setEx('sqrt(3)')"><span class="tex" data-tex="\sqrt{3}">√3</span></button>
+        <button type="button" class="chip" onclick="setEx('cbrt(2)')"><span class="tex" data-tex="\sqrt[3]{2}">∛2</span></button>
+        <button type="button" class="chip" onclick="setEx('3/2')"><span class="tex" data-tex="3/2">3/2</span></button>
+        <button type="button" class="chip" onclick="setEx('4/3')"><span class="tex" data-tex="4/3">4/3</span></button>
+        <button type="button" class="chip" onclick="setEx('32/17')"><span class="tex" data-tex="32/17">32/17</span></button>
+        <button type="button" class="chip" onclick="setEx('e')"><span class="tex" data-tex="e">e</span></button>
+        <button type="button" class="chip" onclick="setEx('pi')"><span class="tex" data-tex="\pi">π</span></button>
+        <button type="button" class="chip" onclick="setEx('(sqrt(2)+sqrt(3))/2')"><span class="tex" data-tex="(\sqrt{2}+\sqrt{3})/2">(√2+√3)/2</span></button>
+        <button type="button" class="chip" onclick="setEx('root(5,2)')"><span class="tex" data-tex="\sqrt[5]{2}">2^(1/5)</span></button>
       </div>
     </div>
     <div class="divider"></div>
     <div class="syntax-hint">
       Ops: <b>+ − * / ^</b> · <b>sqrt(x)</b> <b>cbrt(x)</b> <b>root(n,x)</b> <b>cos(x)</b><br>
-      Constants: <b>pi</b>, <b>e</b>, <b>phi</b>. Enter computes.
+      Constants: <b>pi</b>, <b>e</b>, <b>phi</b>. Powers come first, so <b>-2^2</b> means <b>-(2^2)</b>. Enter computes.
     </div>
   </div>
   <div id="main">
+    <div class="fp-feedback">
+      <div id="status" role="status" aria-atomic="true">Loading arithmetic…</div>
+      <div id="precision-info"></div>
+    </div>
     <div class="plot-head"><div class="plot-title" id="plot-title"></div><div class="plot-legend" id="plot-legend"></div></div>
+    <div id="log-help" hidden>A rise of 1 means ten times closer to an integer.</div>
     <div class="plot-wrap"><div id="plot"></div>
       <div class="axis-tex y" id="ax-y"></div><div class="axis-tex x" id="ax-x"></div><div class="axis-tex cb" id="ax-cb"></div>
+    </div>
+    <div id="inspector" hidden>
+      <label for="inspect-n">Inspect <span class="tex" data-tex="n">n</span></label>
+      <input class="am-input" type="number" step="1" id="inspect-n" inputmode="numeric" aria-describedby="inspect-tip">
+      <span id="inspect-tip">Use arrows or tap a dot.</span>
+      <output id="inspect-value" for="inspect-n"></output>
     </div>
   </div>
   <aside class="am-about" id="am-about" aria-hidden="true">
@@ -303,10 +329,11 @@ input[type=range] { accent-color:var(--accent); }
     <p>$\sqrt{2}$ and $\sqrt[3]{2}$ are not equidistributed: $(\sqrt{2})^{2k} = (\sqrt[3]{2})^{3k} = 2^k$, so half (a third) of the dots sit exactly at $0$. Colour by parity (mod 3) to see them line up. The other powers, $2^k\sqrt{2}$ or $2^k\sqrt[3]{2}$ and $2^k\sqrt[3]{4}$, look evenly spread, which again is not proved.</p>
     <h3>Sometimes: not at all</h3>
     <p>Try $\varphi$, $1+\sqrt{2}$, $3+\sqrt{11}$, $4+2\sqrt[3]{7}+\sqrt[3]{49}$, $1+2\cos\tfrac{2\pi}{7}$, $1+2\cos\tfrac{\pi}{9}$ or the plastic ratio $\rho$. The dots collapse onto $0$ and $1$, because $x^n$ gets closer and closer to an integer. These are <em>Pisot numbers</em>: algebraic integers whose other conjugates all have absolute value below $1$, so their contribution to $x^n$ dies away. Switch the y-axis to "Dist. to $\mathbb{Z}$" to watch it go to zero, and colour by parity to see which side it approaches from.</p>
+    <p>Try $\varphi$ with the y-axis "$-\log_{10} d$". The distance $d$ to the nearest integer soon looks like zero on the ordinary scale. The new scale reveals a straight line. For $n\ge2$, the sum of the two conjugate powers is an integer and the other power has magnitude $\varphi^{-n} &lt; 1/2$. Thus $-\log_{10}d=n\log_{10}\varphi$. Compare $\sqrt{2}$, where the even powers really are integers. Diamonds in the strip below the plot mark these exact hits. Zero distance has no finite logarithm.</p>
     <h3>And nobody knows</h3>
     <p>For $\tfrac{3}{2}$, $e$ or $\pi$, nobody can prove anything of the kind. It is not even known whether the fractional parts of $\left(\tfrac{3}{2}\right)^n$ are dense in $[0, 1]$. The picture looks perfectly random; the theorem is wide open.</p>
     <h3>Under the hood</h3>
-    <p>Rational bases, and radicals of rationals such as $\sqrt[3]{3}$ or $\sqrt[3]{2}\cdot\sqrt[3]{4}$, are handled exactly: an integer power is recognised as one (fractional part $0$), and a rational base gets its exact fractional part. Other algebraic numbers, built from rationals and $\varphi$ with the four operations, roots, and the cosine, sine or tangent of a rational multiple of $\pi$, go to the site's exact algebraic-number engine, which finds the minimal polynomial $f$ of $x$ (with resultants and factoring over $\mathbb{Q}$) and an interval that singles out the root. Then $x^n$ is an integer exactly when $T^n \bmod f$ is a constant integer, and never, for $n \ge 1$, when $f$ isn't monic. So $(\sqrt{2}+\sqrt{8})^2 = 18$ shows as an exact $0$ and $\sqrt[3]{2+\sqrt{5}}+\sqrt[3]{2-\sqrt{5}}$ is recognised as $1$. This stops at degree 64 or after 2 seconds. Everything else is computed with decimal.js in ball arithmetic, where every number carries a bound on its error, and the precision is doubled until each power lies certainly between two integers. A power that can't be separated from an integer within the time limit is shown as a hollow dot marked unresolved; its tooltip says when it is proved not to be an integer. Plot positions are rounded for display; the tooltip says which values are exact. Plot by Plotly, math by KaTeX.</p>
+    <p>Rational bases, and radicals of rationals such as $\sqrt[3]{3}$ or $\sqrt[3]{2}\cdot\sqrt[3]{4}$, are handled exactly: an integer power is recognised as one (fractional part $0$), and a rational base gets its exact fractional part within the integer size budget. Other algebraic numbers, built from rationals and $\varphi$ with the four operations, roots, and the cosine, sine or tangent of a rational multiple of $\pi$, go to the site's exact algebraic-number engine, which finds the minimal polynomial $f$ of $x$ (with resultants and factoring over $\mathbb{Q}$) and an interval that singles out the root. Then $x^n$ is an integer exactly when $T^n \bmod f$ is a constant integer, and never, for $n \ge 1$, when $f$ isn't monic. So $(\sqrt{2}+\sqrt{8})^2 = 18$ shows as an exact $0$ and $\sqrt[3]{2+\sqrt{5}}+\sqrt[3]{2-\sqrt{5}}$ is recognised as $1$. This stops at degree 64 or after 2 seconds. Everything else is computed with decimal.js in ball arithmetic, where every number carries a bound on its error, and the precision is doubled until each power lies certainly between two integers. A power that can't be separated from an integer within the time limit is shown as a hollow dot marked unresolved; its tooltip says when it is proved not to be an integer. A hollow dot sits in its own row below the plot. Select a dot or use Inspect n to read the result. The plot rounds coordinates for display. Short fractions appear in full and the ≈ sign marks rounded decimals. Plot by Plotly, math by KaTeX.</p>
 <!-- am-license-about v1 BEGIN -->
 <h3>License</h3>
 <p>&copy; 2026 Alon Amit. The text, figures and mathematics here are licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>: you may share and adapt them for non-commercial purposes, crediting <em>Alon Amit, affinemess.com</em>, and share your version under the same license. The code is under the <a href="https://github.com/alonamit1729/affinemess-website/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>. Libraries the page loads keep their own licenses.</p>
@@ -364,9 +391,9 @@ const FONT_SERIF = 'Fraunces, Georgia, serif';
 // ─────────────────────────────────────────────────────────────────────────────
 // Expression → syntax tree.
 //   expr    = term   (('+' | '-') term)*
-//   term    = power  (('*' | '/') power)*
-//   power   = unary  ('^' unary)?
-//   unary   = '-' unary | '+' unary | primary
+//   term    = unary  (('*' | '/') unary)*
+//   power   = primary ('^' unary)?
+//   unary   = '-' unary | '+' unary | power
 //   primary = '(' expr ')' | number | constant | function '(' args ')'
 // The tree is kept (not a rounded value), so each evaluator below can go back to
 // the exact input: decimal literals are exact rationals.
@@ -405,16 +432,16 @@ class Parser {
     return v;
   }
   term() {
-    let v = this.power();
+    let v = this.unary();
     for (;;) {
       const c = this.peek();
       if (c !== '*' && c !== '/') break;
-      this.eat(); v = { k: 'bin', op: c, a: v, b: this.power() };
+      this.eat(); v = { k: 'bin', op: c, a: v, b: this.unary() };
     }
     return v;
   }
   power() {
-    const base = this.unary();
+    const base = this.primary();
     if (this.peek() !== '^') return base;
     this.eat();
     return { k: 'bin', op: '^', a: base, b: this.unary() };
@@ -422,7 +449,7 @@ class Parser {
   unary() {
     if (this.peek() === '-') { this.eat(); return { k: 'neg', a: this.unary() }; }
     if (this.peek() === '+') { this.eat(); return this.unary(); }
-    return this.primary();
+    return this.power();
   }
   primary() {
     const c = this.peek();
@@ -439,7 +466,7 @@ class Parser {
       while (this.i < this.src.length && /[a-zA-Z0-9_]/.test(this.src[this.i])) this.i++;
       const name = this.src.slice(start, this.i).toLowerCase();
       if (CONSTS.includes(name)) return { k: 'const', name };
-      if (!(name in FUNCS)) this.err(`Unknown constant or function: '${name}'`);
+      if (!Object.prototype.hasOwnProperty.call(FUNCS, name)) this.err(`Unknown constant or function: '${name}'`);
       this.need('(');
       const args = [this.expr()];
       if (FUNCS[name] === 2) { this.need(','); args.push(this.expr()); }
@@ -580,6 +607,8 @@ function exactPowerInteger(v, n) {
   if (v.s === 0) return 0n;
   if (v.R.d !== 1n) return null;
   const g = numGcd(n, v.K), K1 = v.K / g, n1 = n / g;
+  // A K1-th power of an integer >= 2 has at least K1+1 bits.
+  if (v.R.n > 1n && K1 >= bits(v.R.n)) return null;
   const c = iroot(v.R.n, K1);
   if (c ** BigInt(K1) !== v.R.n) return null;
   if (bits(c) * n1 > EXACT_BITS) return undefined;          // an integer, too big to write out
@@ -680,6 +709,12 @@ function algebraicPowers(tree, B) {
 // r a short Decimal rounded upwards, and every operation adds both the propagated
 // error and its own rounding error, so the exact value always lies in the ball.
 // ─────────────────────────────────────────────────────────────────────────────
+if (typeof Decimal === 'undefined') {
+  document.getElementById('status').textContent = 'The decimal arithmetic library did not load. Check your connection and reload.';
+  document.getElementById('compute-btn').disabled = true;
+  document.querySelectorAll('.chip, .tog, .am-input').forEach(el => { el.disabled = true; });
+  throw new Error('decimal.js is required for Fractional Parts');
+}
 const RU = Decimal.clone({ precision: 20, rounding: Decimal.ROUND_UP });     // radii, upwards
 const RDn = Decimal.clone({ precision: 20, rounding: Decimal.ROUND_DOWN });  // lower bounds
 let W = 60, ULP = new RU('1e-59');
@@ -1010,12 +1045,19 @@ function analyseBase(xStr, maxW = 2560) {
   const tree = parseExpr(xStr);
   let ex = null;
   try { ex = exactEval(tree); } catch (e) { if (e instanceof DomainError) throw e; }
+  // Round an exact rational only after cancellation. For example,
+  // (10^80 + 3/2) - 10^80 loses every significant digit at 40 places.
+  if (ex && ex.K === 1) {
+    if (ex.s <= 0) throw new Error('x must be positive');
+    setW(40);
+    const d = decRatio(ex.R.n, ex.R.d);
+    return { tree, ex, approx: ball(d, ulp(d)) };
+  }
   let x = null;
   for (let w = 40; w <= maxW; w *= 2) {      // the sign of x, and an approximate value
     setW(w);
     try {
       x = ballEval(tree);
-      if (ex) break;
       if (sign3(x) !== 0) { if (up(x.m).gt(0) && x.r.lt(up(x.m).times('1e-12'))) break; }
     } catch (e) { if (e instanceof DomainError) throw e; x = null; }
   }
@@ -1038,7 +1080,6 @@ function computeFracParts(xStr, A, B) {
   const W0 = Math.max(60, Math.ceil(B * lg) + 40);
   const pts = new Array(B - A + 1).fill(null);
   const pending = [];
-  let Q = null, P = null;                    // exact rational: numerator and denominator powers
   const rational = ex && ex.K === 1;
   for (let n = A; n <= B; n++) {
     const i = n - A;
@@ -1055,7 +1096,10 @@ function computeFracParts(xStr, A, B) {
       let r = ex.R.n ** BigInt(n) % q;
       if (ex.s < 0 && n % 2) r = (q - r) % q;
       const near = 2n * r < q ? r : q - r;
-      pts[i] = { st: 'exact', fr: decRatio(r, q), dist: decRatio(near, q), side: 2n * r < q ? 'above' : 'below' };
+      // Keep small fractions as the source of exact *text*. Decimal quotients
+      // can be rounded at both the working and the display precision.
+      const ratio = q < 10n ** 18n ? { fr: r + '/' + q, dist: near + '/' + q } : null;
+      pts[i] = { st: 'exact', ratio, fr: decRatio(r, q), dist: decRatio(near, q), side: 2n * r < q ? 'above' : 'below' };
       continue;
     }
     pending.push(n);
@@ -1113,30 +1157,34 @@ const sci = (d, sd, exact) => {
 function fmtSmall(d, sd, exact) { return d.isZero() ? '0' : d.gte('1e-6') ? d.toSignificantDigits(sd).toString() : sci(d, exact ? 12 : Math.min(sd, 4), exact); }
 function plotData(res) {
   const ns = [], fracs = [], dists = [], hover = [], unres = [];
+  // Convert only the significand of d to Number. The exponent survives
+  // even if the plotted linear distance would underflow (e.g. 10^-400).
+  const logs = res.pts.map(p => p.st === 'unres' || p.isInt ? null : -log10Dec(p.dist));
   res.pts.forEach((p, i) => {
     const n = res.A + i;
     let h = `<i>n</i> = ${n}<br>`;
     if (p.st === 'unres') {
-      h += 'unresolved' + (p.near ? `: within ${sci(new Decimal(p.within.toString()), 2)} of ${p.near.abs().lt('1e20') ? p.near.toFixed(0) : 'an integer'}` : '') +
+      h += 'unresolved' + (p.near ? `: within ${sci(new Decimal(p.within.toString()).toSignificantDigits(2, Decimal.ROUND_CEIL), 2)} of ${p.near.abs().lt('1e20') ? p.near.toFixed(0) : 'an integer'}` : '') +
            `<br>at ${p.w} digits (${p.why === 'time' ? 'time limit' : 'precision limit'})` +
-           (p.nonInt ? '<br>not an integer (proved), side undecided' : '');
-      ns.push(n); fracs.push(0); dists.push(0); hover.push(h); unres.push(true);
+           (p.nonInt ? '<br>not an integer (proved)' : '');
+      ns.push(n); fracs.push(null); dists.push(null); hover.push(h); unres.push(true);
       return;
     }
     const sd = p.st === 'exact' ? 12 : p.digits;
-    const tag = p.st === 'exact' ? ' (exact)' : '';
     if (p.isInt) {
       h += 'fractional part = 0 (exact)<br>' +
            (p.int === undefined ? 'this power is an integer' : `this power is the integer ${String(p.int).length <= 24 ? p.int : 'with ' + String(p.int).length + ' digits'}`);
     } else {
       const near1 = p.side === 'below' && p.dist.lt('1e-6');
-      h += 'fractional part ' + (tag ? '= ' : '≈ ') + (near1 ? '1 − ' + (tag ? sci(p.dist, 12, true) : sci(p.dist, Math.min(sd, 4))) : fmtSmall(p.fr, sd, !!tag)) + tag +
-           '<br>distance to integer ' + (tag ? '= ' : '≈ ') + fmtSmall(p.dist, sd, !!tag) +
+      const exact = p.st === 'exact';
+      const fracText = near1 ? '1 − ' + fmtSmall(p.dist, sd, exact) : fmtSmall(p.fr, sd, exact);
+      h += 'fractional part ' + (p.ratio ? '= ' + p.ratio.fr + ' (exact) ' : '') + '≈ ' + fracText +
+           '<br>distance to integer ' + (p.ratio ? '= ' + p.ratio.dist + ' ' : '') + '≈ ' + fmtSmall(p.dist, sd, exact) +
            (p.dist.lt('1e-6') ? ` (${p.side === 'below' ? 'just below' : 'just above'} an integer)` : '');
     }
     ns.push(n); fracs.push(p.fr.toNumber()); dists.push(p.dist.toNumber()); hover.push(h); unres.push(false);
   });
-  return { ns, fracs, dists, hoverTexts: hover, unres, nUnres: unres.filter(Boolean).length };
+  return { ns, fracs, dists, logs, hoverTexts: hover, unres, nUnres: unres.filter(Boolean).length };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1144,7 +1192,7 @@ function plotData(res) {
 // ─────────────────────────────────────────────────────────────────────────────
 let state     = null;
 let colorMode = 'value';  // 'value' | 'mod2' | 'mod3'
-let yMode     = 'frac';   // 'frac'  | 'dist'
+let yMode     = 'frac';   // 'frac'  | 'dist' | 'log'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Render
@@ -1168,22 +1216,27 @@ const NARROW = window.matchMedia('(max-width: 700px)');
 function renderPlot() {
   if (!state) return;
   const narrow = NARROW.matches;
-  const { ns: nsAll, fracs: frAll, dists: dsAll, hoverTexts: hvAll, unres, xStr } = state;
-  const keep = (arr, u) => arr.filter((_, i) => unres[i] === u);
-  const ns = keep(nsAll, false), fracs = keep(frAll, false), dists = keep(dsAll, false), hoverTexts = keep(hvAll, false);
+  const { ns: nsAll, fracs: frAll, dists: dsAll, logs, hoverTexts: hvAll, unres, xStr } = state;
+  const log = yMode === 'log';
+  document.getElementById('log-help').hidden = !log;
+  const integer = (_, i) => log && !unres[i] && logs[i] === null;
+  const keep = (arr, u) => arr.filter((_, i) => unres[i] === u && !integer(null, i));
+  const ns = keep(nsAll, false), hoverTexts = keep(hvAll, false), hits = nsAll.filter(integer);
   const N    = nsAll.length;
   const sz   = narrow ? Math.max(5, Math.round(markerSize(N) * 0.65)) : markerSize(N);
-  const yVals = yMode === 'frac' ? fracs : dists;
-  const yRange = yMode === 'frac' ? [-0.04, 1.04]  : [-0.02, 0.54];
-  const yDtick = yMode === 'frac' ? 0.25           : 0.1;
-  const yTex = yMode === 'frac' ? '\\{x^n\\}' : '\\operatorname{dist}(x^n, \\mathbb{Z})';
+  const yVals = keep(log ? logs : yMode === 'frac' ? frAll : dsAll, false);
+  const ymax = log ? Math.max(1, ...yVals) : yMode === 'frac' ? 1 : 0.5;
+  const yRange = log ? [-0.02 * ymax, 1.06 * ymax] : yMode === 'frac' ? [-0.04, 1.04] : [-0.02, 0.54];
+  const yDtick = log ? undefined : yMode === 'frac' ? 0.25 : 0.1;
+  const yTex = log ? '-\\log_{10} d' : yMode === 'frac' ? '\\{x^n\\}' : '\\operatorname{dist}(x^n, \\mathbb{Z})';
+  const prefix = log ? '-\\log_{10}\\,' : '';
   const pw = powerTex(xStr);
-  const titleTex = pw && (yMode === 'frac' ? '\\left\\{' + pw + '\\right\\}'
+  const titleTex = pw && prefix + (yMode === 'frac' ? '\\left\\{' + pw + '\\right\\}'
                                            : '\\operatorname{dist}\\!\\left(' + pw + ', \\mathbb{Z}\\right)');
   document.getElementById('plot-title').innerHTML =
-    (titleTex ? m(titleTex, (yMode === 'frac' ? '{' : 'dist(') + `(${xStr})^n` + (yMode === 'frac' ? '}' : ', ℤ)'))
+    (titleTex ? m(titleTex, (log ? '−log₁₀ dist(' : yMode === 'frac' ? '{' : 'dist(') + `(${xStr})^n` + (yMode === 'frac' ? '}' : ', ℤ)'))
               : '<span class="mv">' + esc(xStr) + '</span>') +
-    (narrow ? '' : '<span class="sub"> — ' + (yMode === 'frac' ? 'fractional parts' : 'distance to the nearest integer') + '</span>');
+    (narrow ? '' : '<span class="sub"> — ' + (log ? m('d', 'd') + ' = distance to the nearest integer' : yMode === 'frac' ? 'fractional parts' : 'distance to the nearest integer') + '</span>');
   document.getElementById('plot-title').title = 'x = ' + xStr;
 
   let traces = [];
@@ -1198,8 +1251,8 @@ function renderPlot() {
         color: yVals,
         colorscale: VALUE_COLORSCALE,
         cmin: 0,
-        cmax: yMode === 'frac' ? 1 : 0.5,
-        showscale: !narrow,
+        cmax: ymax,
+        showscale: !narrow && ns.length > 0,
         colorbar: {
           tickfont: { color: '#8A7D66', size: 10, family: FONT_MONO },
           thickness: 14, len: 0.75, x: 1.01,
@@ -1230,11 +1283,19 @@ function renderPlot() {
     }));
   }
 
-  // unresolved powers: hollow dots on the axis, explained on hover
+  // Missing values have a separate, unnumbered row. They are never y=0 on the data axis.
   if (state.nUnres) traces.push({
     x: keep(nsAll, true), y: keep(nsAll, true).map(() => 0), text: keep(hvAll, true),
-    mode: 'markers', type: 'scatter', showlegend: false, name: 'unresolved',
+    mode: 'markers', type: 'scatter', showlegend: false, name: 'unresolved', yaxis: 'y2',
     marker: { size: sz, color: 'rgba(0,0,0,0)', line: { color: '#8A7D66', width: 1.5 } },
+    hovertemplate: '%{text}<extra></extra>', cliponaxis: false,
+  });
+
+  if (hits.length) traces.push({
+    x: hits, y: hits.map(() => 0), text: hvAll.filter(integer),
+    mode: 'markers', type: 'scatter', showlegend: false, name: 'integer', yaxis: 'y2',
+    marker: { size: sz * 0.8, symbol: 'diamond', color: hits.map(n =>
+      colorMode === 'mod2' ? MOD2_COLORS[n % 2] : colorMode === 'mod3' ? MOD3_COLORS[n % 3] : '#1E1810') },
     hovertemplate: '%{text}<extra></extra>', cliponaxis: false,
   });
 
@@ -1266,21 +1327,39 @@ function renderPlot() {
     dragmode: false,
   };
 
+  if (state.nUnres || hits.length) {
+    layout.yaxis.domain = [0.14, 1];
+    layout.yaxis2 = { domain: [0, 0.12], range: [-1, 1], visible: false, fixedrange: true };
+    Object.assign(layout.xaxis, { anchor: 'free', position: 0 });
+  }
+
   // legend (mod modes) beside the title, in KaTeX
   document.getElementById('plot-legend').innerHTML = colorMode === 'value' ? '' :
     (colorMode === 'mod2' ? MOD2_NAMES : MOD3_NAMES).map((t, r) =>
       `<span><i style="background:${(colorMode === 'mod2' ? MOD2_COLORS : MOD3_COLORS)[r]}"></i>${m(t)}</span>`).join('');
   if (state.nUnres) document.getElementById('plot-legend').insertAdjacentHTML('beforeend',
     '<span><i class="hollow"></i>unresolved</span>');
-  axisTex = { y: m(yTex), x: m('n'), cb: colorMode === 'value' && !narrow ? m(yTex) : '' };
+  if (hits.length) document.getElementById('plot-legend').insertAdjacentHTML('beforeend',
+    '<span>◆ exact integer</span>');
+  axisTex = { y: ns.length ? m(yTex) : '', x: m('n'), cb: colorMode === 'value' && !narrow && ns.length ? m(yTex) : '' };
 
+  if (!window.Plotly) {
+    document.getElementById('plot').textContent = 'The graph library did not load. Use Inspect n below to read the computed values, or reload to retry.';
+    return;
+  }
   Plotly.react('plot', traces, layout, {
     responsive: true,
     displaylogo: false,
     displayModeBar: false,
     scrollZoom: false,
     doubleClick: false,
-  }).then(placeAxisTex);
+  }).then(plot => {
+    placeAxisTex();
+    if (!plot._fpInspectBound) {
+      plot.on('plotly_click', event => inspectPoint(event.points[0].x));
+      plot._fpInspectBound = true;
+    }
+  });
 }
 
 // Axis titles are KaTeX overlays placed from Plotly's plot-area box (Plotly can't typeset them)
@@ -1300,25 +1379,36 @@ function placeAxisTex() {
 // ─────────────────────────────────────────────────────────────────────────────
 // Toggle helpers
 // ─────────────────────────────────────────────────────────────────────────────
-function activateBtn(groupId, value, modePrefix) {
-  document.querySelectorAll(`#${groupId} .tog`).forEach(btn => {
-    btn.classList.toggle('active', btn.textContent.trim() === value ||
-      btn.getAttribute('onclick').includes(`'${modePrefix === 'color' ? value : value}'`));
+function activateBtn(groupId, mode) {
+  document.querySelectorAll('#' + groupId + ' .tog').forEach(btn => {
+    const active = btn.getAttribute('onclick').includes("'" + mode + "'");
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
   });
 }
-
 function setColorMode(mode) {
   colorMode = mode;
-  document.querySelectorAll('#color-group .tog').forEach(b =>
-    b.classList.toggle('active', b.getAttribute('onclick').includes(`'${mode}'`)));
+  activateBtn('color-group', mode);
+  renderPlot();
+}
+function setYMode(mode) {
+  yMode = mode;
+  activateBtn('y-group', mode);
   renderPlot();
 }
 
-function setYMode(mode) {
-  yMode = mode;
-  document.querySelectorAll('#y-group .tog').forEach(b =>
-    b.classList.toggle('active', b.getAttribute('onclick').includes(`'${mode}'`)));
-  renderPlot();
+function inspectPoint(n) {
+  if (!state) return;
+  const field = document.getElementById('inspect-n');
+  const value = document.getElementById('inspect-value');
+  const i = n - state.ns[0];
+  if (!Number.isInteger(i) || i < 0 || i >= state.ns.length) {
+    value.textContent = 'Choose a whole number from ' + field.min + ' to ' + field.max + '.';
+    return;
+  }
+  field.value = n;
+  // Only formatted numeric results and fixed labels from plotData.
+  value.innerHTML = state.hoverTexts[i].replace(/^.*?<br>/, '').replace(/<br>/g, ' · ');
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1336,6 +1426,7 @@ function updatePreview() {
   const el = document.getElementById('x-preview');
   try {
     const { approx } = analyseBase(document.getElementById('x-input').value.trim(), 320);
+    if (!approx.m.isFinite() || approx.r.gte(up(approx.m).times('1e-16'))) throw new Error('Preview needs more precision');
     el.innerHTML = m('\\approx ' + approx.m.toSignificantDigits(16).toString().replace(/e\+?(-?\d+)/, '\\times 10^{$1}'));
     el.className = 'x-preview';
   } catch(e) {
@@ -1357,39 +1448,53 @@ function setEx(expr) {
 // ─────────────────────────────────────────────────────────────────────────────
 // Main computation
 // ─────────────────────────────────────────────────────────────────────────────
+function readRange(a, b) {
+  const A = Number(a), B = Number(b);
+  if (!a.trim() || !b.trim() || !Number.isInteger(A) || !Number.isInteger(B) || A < 0 || B > 1000 || A > B)
+    throw new Error('Use whole exponents with 0 ≤ from ≤ to ≤ 1000.');
+  return [A, B];
+}
+let pendingCompute = 0;
+function edited() {
+  clearTimeout(pendingCompute);
+  document.getElementById('compute-btn').disabled = false;
+  setStatus(state ? 'Showing the previous plot. Compute to update.' : 'Compute to plot.');
+}
 function doCompute() {
+  clearTimeout(pendingCompute);
+  const btn = document.getElementById('compute-btn');
+  btn.disabled = false;
   const xStr = document.getElementById('x-input').value.trim();
-  let A = parseInt(document.getElementById('a-input').value, 10);
-  let B = parseInt(document.getElementById('b-input').value, 10);
-
-  if (isNaN(A) || A < 0) A = 0;
-  if (isNaN(B) || B < 1) B = 100;
-  B = Math.min(B, 1000);
-  document.getElementById('a-input').value = A;
-  document.getElementById('b-input').value = B;
-
-  if (A >= B) { setStatus('The range of n is empty: make “to” larger than “from”', 'err'); return; }
+  const fail = e => setStatus(e.message + (state ? ' Showing the previous plot.' : ''), 'err');
+  let A, B;
+  try { [A, B] = readRange(document.getElementById('a-input').value, document.getElementById('b-input').value); }
+  catch (e) { fail(e); return; }
 
   setStatus('Computing…');
   setPrecInfo('');
   document.getElementById('compute-btn').disabled = true;
 
-  setTimeout(() => {
+  pendingCompute = setTimeout(() => {
     try {
       const t0 = performance.now();
       const res = computeFracParts(xStr, A, B);
       const ms = (performance.now() - t0).toFixed(0);
       state = Object.assign(plotData(res), { xStr });
+      const field = document.getElementById('inspect-n');
+      field.min = A; field.max = B;
+      document.getElementById('inspector').hidden = false;
+      inspectPoint(A === 0 && B > 0 ? 1 : A);
 
       renderPlot();
-      setStatus(`${state.ns.length} points computed in ${ms} ms` +
+      const nInt = res.pts.filter(p => p.isInt).length;
+      setStatus(state.ns.length + (window.Plotly ? ' plotted · ' : ' computed · ') + nInt + (nInt === 1 ? ' integer power' : ' integer powers') + ' confirmed · ' + ms + ' ms' +
         (state.nUnres ? `, ${state.nUnres} unresolved (hollow)` : ''), 'ok');
       const algTxt = res.algDeg > 1 ? `Algebraic of degree ${res.algDeg} (minimal polynomial known). ` :
                      res.algWhy ? `Algebraic check stopped (${res.algWhy}). ` : '';
       setPrecInfo(algTxt + (res.usedW ? `Working precision: ${res.W0}` + (res.usedW > res.W0 ? `–${res.usedW}` : '') +
-        ' decimal digits, with error bounds' : 'Exact arithmetic'));
+        ' decimal digits, with error bounds' : state.nUnres ? 'Precision or time limit reached' : 'Exact arithmetic'));
     } catch(e) {
-      setStatus('Error: ' + e.message, 'err');
+      fail(e);
     } finally {
       document.getElementById('compute-btn').disabled = false;
     }
@@ -1399,6 +1504,9 @@ function doCompute() {
 // ─────────────────────────────────────────────────────────────────────────────
 // Event wiring
 // ─────────────────────────────────────────────────────────────────────────────
+const inspectInput = document.getElementById('inspect-n');
+inspectInput.addEventListener('input', () => inspectPoint(inspectInput.valueAsNumber));
+['x-input', 'a-input', 'b-input'].forEach(id => document.getElementById(id).addEventListener('input', edited));
 document.getElementById('x-input').addEventListener('input', updatePreview);
 document.getElementById('x-input').addEventListener('keydown', e => { if (e.key === 'Enter') doCompute(); });
 ['a-input', 'b-input'].forEach(id =>
@@ -1410,10 +1518,15 @@ document.getElementById('x-input').addEventListener('keydown', e => { if (e.key 
 // phones: Options button slides the controls panel over the plot
 (function () {
   const btn = document.getElementById('opts-btn'), side = document.getElementById('sidebar');
-  btn.addEventListener('click', () => {
-    const open = !side.classList.contains('open');
+  const toggle = open => {
     side.classList.toggle('open', open); btn.setAttribute('aria-expanded', open);
     btn.classList.toggle('is-on', open);
+  };
+  btn.addEventListener('click', () => toggle(!side.classList.contains('open')));
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && side.classList.contains('open')) {
+      toggle(false); btn.focus();
+    }
   });
 })();
 // keep Plotly sized to its box (iframe resizes, phone rotation, drawer)
