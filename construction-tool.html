@@ -285,6 +285,16 @@ a.dh-catlink:hover { color:var(--accent-deep); text-decoration-color:var(--accen
 @media (max-width:900px) {
   .dh-side { width:260px; }
 }
+/* A phone in Edit with Distances on: the panel goes under the canvas, beside the rail, and scrolls as a whole. (Side by
+   side it took 260 of a phone's 390 pixels and left the drawing 72.) View mode has its own rule below. */
+@media (max-width:700px) {
+  html:not(.ct-view):not(.ct-noan) .dh-main { display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:minmax(0,3fr) minmax(0,2fr); }   /* 60 : 40, as in view mode */
+  html:not(.ct-view):not(.ct-noan) .dh-tools { grid-area:1 / 1 / 3 / 2; }
+  html:not(.ct-view):not(.ct-noan) .dh-canvas-wrap { grid-area:1 / 2 / 2 / 3; min-height:0; }
+  html:not(.ct-view):not(.ct-noan) .dh-side { grid-area:2 / 2 / 3 / 3; width:auto; display:block; overflow-y:auto; border-left:0; border-top:1px solid var(--line); }
+  /* Save & share opens over the lower right corner of the screen: under its button it would start left of the screen's edge */
+  html:not(.ct-view):not(.ct-noan) .dh-pop { position:fixed; top:auto; right:8px; bottom:8px; width:min(300px, calc(100vw - 16px)); max-height:70vh; overflow-y:auto; }
+}
 /* ---- view mode: a catalog card as a playable construction ---- */
 .ct-view-only { display:none !important; }
 html.ct-view .ct-view-only { display:revert !important; }
@@ -1607,6 +1617,38 @@ function addEquality(s1, s2) {
     banner(res === 'degenerate' ? 'These two become equal only where points of the set land on top of each other, so nothing was changed.' : U.length ? 'No position nearby makes these two equal. Move the free points closer and try again.' : 'These lengths are fixed by the construction and differ; add a free point or a slider first.', false, 5000);
     recompute(); renderEqs(); draw();
   }
+}
+/* Do the equalities hold here? Judged as the panel judges lengths (DTOL), which is also how well the catalog's own
+   constructions meet theirs. A group with a point that does not exist here has nothing to compare. */
+function consHold(val) {
+  return S.cons.every(g => {
+    let lo = Infinity, hi = 0;
+    for (const [i, j] of g) {
+      const a = val.get(i), b = val.get(j); if (!a || !b || a.x === undefined || b.x === undefined) return true;
+      const d = Math.hypot(a.x - b.x, a.y - b.y); lo = Math.min(lo, d); hi = Math.max(hi, d);
+    }
+    return hi - lo <= DTOL * hi;
+  });
+}
+/* The tool adds an equality only by solving it, so everything else takes for granted that the equalities hold. A file
+   written by hand or by another program may break that (an example of our own did, until 2026-12-30: the panel called
+   two different lengths equal). So a construction that arrives with equalities that do not hold is moved to the nearest
+   position where they do. Where there is none, or only one that puts points of the set on top of each other, it loses its
+   equalities if drop says so. Needs V and status (recompute()). Returns '', 'moved' or 'dropped'. */
+function healCons(drop) {
+  if (!S.cons.length || consHold(V)) return '';
+  const L = varLayout(consUnknowns()), x0 = getX(L);
+  const r = L.length ? project(L, x0, L.map((_, k) => k)) : null;
+  if (r) {
+    const val = evaluate(S.nodes, overrideFor(L, r.x)), P = S.marked.map(id => val.get(id)).filter(q => q && q.x !== undefined);
+    if ((status && status.coincide) || !(P.length >= 2 && coincident(distClasses(P)))) { setX(L, r.x); return 'moved'; }
+  }
+  if (!drop) return '';
+  S.cons = []; return 'dropped';
+}
+function healNote(h) {
+  if (h) banner(h === 'moved' ? 'The equalities of this construction did not hold where it was saved. Its free points and sliders have moved to the nearest position where they do.'
+    : 'The equalities of this construction do not hold, and no position nearby makes them hold. It is open without them.', false, 9000);
 }
 function removeGroup(i) {
   pushUndo(); S.cons.splice(i, 1); alts = []; settle(); recompute(); renderEqs(); draw(); persist();
@@ -2965,7 +3007,8 @@ function extShow() {                    // zoom out if a place being shown is of
   const q = extSel(); if (!q.length || !status) return;
   if (q.every(p => { const [x, y] = toS(p.x, p.y); return x > 14 && y > 14 && x < W - 14 && y < H - 14; })) return;
   const P = status.P.concat(q), xs = P.map(p => p.x), ys = P.map(p => p.y), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys);
-  view.cx = (a + b) / 2; view.cy = (c + d) / 2; view.s = Math.min(view.s, (W - 110) / Math.max(b - a, 1e-9), (H - 110) / Math.max(d - c, 1e-9));
+  const mx = Math.min(110, 0.4 * W), my = Math.min(110, 0.4 * H);   // the margins; on a small canvas W - 110 could be negative
+  view.cx = (a + b) / 2; view.cy = (c + d) / 2; view.s = Math.min(view.s, (W - mx) / Math.max(b - a, 1e-9), (H - my) / Math.max(d - c, 1e-9));
 }
 const extN = (k, one, many) => k + ' ' + (k === 1 ? one : many || one + 's');
 function renderExt() {
@@ -3193,8 +3236,10 @@ let persistTimer = null, askedPersist = false;
 function persist(now) {
   clearTimeout(persistTimer);
   if (VIEW) return;              // a card on view is not the user's construction
+  // taken now, not when the timer fires: by then a catalog card may have replaced S, and would be saved as the user's work
+  const work = { nodes: S.nodes, marked: S.marked, next: S.next, tri: S.tri, sq: S.sq, cons: S.cons };
   const go = () => {
-    try { localStorage.setItem(LS_KEY, JSON.stringify({ v: SAVE_V, cards, work: { nodes: S.nodes, marked: S.marked, next: S.next, tri: S.tri, sq: S.sq, cons: S.cons } })); if (!storageOK) { storageOK = true; renderCollection(); } }
+    try { localStorage.setItem(LS_KEY, JSON.stringify({ v: SAVE_V, cards, work })); if (!storageOK) { storageOK = true; renderCollection(); } }
     catch (e) { if (storageOK) { storageOK = false; renderCollection(); } }
     if (cards.length && !askedPersist) { askedPersist = true; try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {} }
   };
@@ -3521,7 +3566,8 @@ const REC_BASE = 'tools/construction-tool/recipes/';
 const recFiles = new Map();
 function recipeFile(cell, num) {
   const key = cell.replace(',', '_') + '/' + Math.floor(num / 1000);
-  if (!recFiles.has(key)) recFiles.set(key, fetch(REC_BASE + key + '.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }));
+  if (!recFiles.has(key)) recFiles.set(key, fetch(REC_BASE + key + '.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .catch(e => { recFiles.delete(key); throw e; }));          // a file that failed is asked for again next time
   return recFiles.get(key);
 }
 const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3543,12 +3589,10 @@ function setAnalysis(on, remember) {
   if (remember) { try { localStorage.setItem('ct-analysis', ANALYSIS ? '1' : '0'); } catch (e) {} }
   if (!status) return;
   /* the side panel takes its width from the canvas: move the view's centre along with the canvas's, so that the drawing
-     stays where it was on the screen */
+     stays where it was on the screen. Where the panel goes under the canvas instead (a phone), the drawing stays in the
+     middle of what is left of the canvas: kept in place, its lower part would be behind the panel */
   const r1 = cv.getBoundingClientRect();
-  if (r0.width && r1.width) {
-    view.cx += (r1.left + r1.width / 2 - r0.left - r0.width / 2) / view.s;
-    view.cy -= (r1.top + r1.height / 2 - r0.top - r0.height / 2) / view.s;
-  }
+  if (r0.width && r1.width) view.cx += (r1.left + r1.width / 2 - r0.left - r0.width / 2) / view.s;
   resize();
 }
 $('#b-an').addEventListener('click', () => setAnalysis(!ANALYSIS, true));
@@ -3614,6 +3658,7 @@ function setupCard(cell, num, it, labels) {
 }
 function leaveView() {
   if (!VIEW) return;
+  ++viewReq;                     // a card still on its way must not arrive now: it would replace the drawing and empty Undo
   stopPlay(); stopFlex();
   const user = !!VIEW.user, ready = !VIEW.loading && VIEW.steps;
   const card = ready && !user ? { nodes: JSON.parse(JSON.stringify(S.nodes)), marked: S.marked.slice(), cons: JSON.parse(JSON.stringify(VIEW.cons)), tri: S.tri, sq: S.sq } : null;
@@ -3930,6 +3975,7 @@ function fileText() {
   ].join(',\n') + '\n}\n';
 }
 async function saveAs() {
+  if (VIEW && !VIEW.steps) { toast('This card has not loaded, so there is nothing to save yet.', 3500); return; }   // its file would not parse
   const text = fileText(), name = (DOC.name || 'construction') + '.json';
   if (window.showSaveFilePicker) {
     try {
@@ -3968,18 +4014,20 @@ function loadDoc(o, name) {
   S.next = Math.max(...S.nodes.map(n => n.id)) + 1;
   S.tri = o.lattice === 'tri'; S.sq = o.lattice === 'sq';
   picks = []; eqPick = null; eqPt = null; alts = [];
-  try { reindex(); settle(); recompute(); if (!status) throw new Error('x'); }
+  let healed = '';
+  try { reindex(); recompute(); healed = healCons(true); settle(); recompute(); if (!status) throw new Error('x'); }
   catch (e) { restore(undoStack.pop()); updateUndo(); throw new Error('The construction in this file could not be evaluated.'); }
   $('#b-tri').setAttribute('aria-pressed', S.tri); $('#b-sq').setAttribute('aria-pressed', S.sq);
   setCons(true); setTool('mark'); setAnalysis(o.analysis === true);
   renderEqs(); renderCollection(); updateUndo(); resize();
   const v = o.view; if (v && isFinite(v.cx) && isFinite(v.cy) && v.scale > 0) { view.cx = v.cx; view.cy = v.cy; view.s = v.scale; draw(); } else fit();
   setDocName(name); persist(); syncMode();
+  return healed;
 }
 function openText(txt, name) {
   let o; try { o = JSON.parse(txt); } catch (e) { toast('That file is not a construction.', 3500); return; }
   if (o && o.app === 'construction-tool' && Array.isArray(o.cards)) { importText(txt); return; }   // a collection file from Save & share
-  try { loadDoc(o, name); closeDlg(); toast('Opened ' + name); } catch (e) { toast(e.message, 4000); }
+  try { const healed = loadDoc(o, name); closeDlg(); toast('Opened ' + name); healNote(healed); } catch (e) { toast(e.message, 4000); }
 }
 $('#b-saveas').addEventListener('click', saveAs);
 $('#f-open').addEventListener('change', e => { const f = e.target.files[0]; if (f) f.text().then(t => openText(t, f.name)); e.target.value = ''; });
@@ -3999,7 +4047,7 @@ const EXAMPLES = [
   { name: 'A slider on a circle', desc: 'One free parameter, and what follows from it.', doc: { format: FILE_FORMAT, version: 1, nodes: [
     { id: 0, t: 'base', x: 0, y: 0 }, { id: 1, t: 'base', x: 1, y: 0 }, { id: 2, t: 'circ', c: 0, p: 1 }, { id: 3, t: 'glide', on: 2, u: 1.2 }], marked: [0, 1, 3], equalities: [], lattice: null } },
   { name: 'Equalizer: make two segments equal', desc: 'Drag the free points; the equality keeps holding.', doc: { format: FILE_FORMAT, version: 1, nodes: [
-    { id: 0, t: 'base', x: 0, y: 0 }, { id: 1, t: 'base', x: 1, y: 0 }, { id: 2, t: 'free', x: 0.35, y: 0.9 }, { id: 3, t: 'free', x: 1.45, y: 0.75 }], marked: [0, 1, 2, 3], equalities: [[[0, 2], [1, 3]]], lattice: null } },
+    { id: 0, t: 'base', x: 0, y: 0 }, { id: 1, t: 'base', x: 1, y: 0 }, { id: 2, t: 'free', x: 0.35, y: 0.9 }, { id: 3, t: 'free', x: 1.26, y: 0.93 }], marked: [0, 1, 2, 3], equalities: [[[0, 2], [1, 3]]], lattice: null, analysis: true } },
   { name: 'The regular pentagon', desc: 'From the catalog: five points, two distances.', cat: ['5,2', 1] },
   { name: 'A flexible five-point family', desc: 'From the catalog: n = 5, d = 6, no. 194. Drag it.', cat: ['5,6', 194] },
   { name: 'A flexible six-point set', desc: 'From the catalog: n = 6, d = 4, no. 150.', cat: ['6,4', 150] },
@@ -4075,8 +4123,9 @@ function openCatalogCard(cell, num) { closeDlg(); if (VIEW && VIEW.user) leaveVi
 function openExample(i) {
   const e = EXAMPLES[i]; if (!e) return;
   if (e.cat) { openCatalogCard(e.cat[0], e.cat[1]); return; }
-  try { loadDoc(JSON.parse(JSON.stringify(e.doc)), e.name); } catch (err) { toast(err.message, 4000); return; }
-  closeDlg(); enterPlay(); setDocName('');
+  let healed;
+  try { healed = loadDoc(JSON.parse(JSON.stringify(e.doc)), e.name); } catch (err) { toast(err.message, 4000); return; }
+  closeDlg(); enterPlay(); setDocName(''); healNote(healed);
 }
 $('#dlg').addEventListener('click', e => {
   const t = e.target.closest('[data-tab],[data-ex],[data-cell],[data-filter],[data-num],#dlg-go,#dlg-file'); if (!t) return;
@@ -4100,8 +4149,12 @@ $('#b-sq').setAttribute('aria-pressed', S.sq);
 if (!Array.isArray(S.cons)) S.cons = [];
 try { setAnalysis(localStorage.getItem('ct-analysis') === '1'); } catch (e) { setAnalysis(false); }
 rematchCards();
-recompute(); renderEqs(); renderCollection(); updateUndo(); setTool('mark');
+recompute();
+const healed0 = healCons(false);                 // a working copy from before 2026-12-30 may hold the old equalizer example
+if (healed0) { settle(); recompute(); persist(); }
+renderEqs(); renderCollection(); updateUndo(); setTool('mark');
 resize(); fit(); scanSpan = null; renderEqs();   // the solutions listed depend on the size of the view
+healNote(healed0);
 readLinkHash();
 { const vh = parseViewHash(location.hash); if (vh) enterView(vh.cell, vh.num); }
 window.DH = { get S() { return S; }, get status() { return status; }, get cards() { return cards; }, get alts() { return alts; }, get sols() { return sols; }, V: () => V, keep, recompute, addEquality, solveCons, consUnknowns, freedom: () => { const L = varLayout(consUnknowns()); return L.length ? freedom(L, getX(L)) : 0; }, loadCard, makeLink, importText, canon, setTool, clickWorld: (x, y) => { const [sx, sy] = toS(x, y); clickTool(sx, sy); }, view };

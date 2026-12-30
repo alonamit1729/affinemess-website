@@ -6,6 +6,7 @@ from build_data import item, poly, SRC, same, dvals, pd
 import examples as EX
 import symfam as SF
 from extend import extensions
+import reframe_exact
 S3=math.sqrt(3)
 def local_dim(P):
     P=[tuple(map(float,p)) for p in P]
@@ -452,7 +453,7 @@ def main():
         elif src=='lw741': ex=LW741_EX; lab='distances 1, √(2+√3), 1+√3, √(5+2√3) (Lan–Wei fig. 741; maximal)'
         elif src=='lw742': ex=LW742_EX; lab='distances 1, √2, √(2+√3), √(4+√3) (Lan–Wei fig. 742; maximal)'
         it=item(P,lab,Nhint=N) if N else item(P,lab)
-        if ex: it['exact']=ex
+        if ex: it['exact']=reframe_exact.to_item_frame(ex,it['coords'],it['frame'])   # entered in the frame of the larger set; the item's decimals have their own frame
         items74.append(it)
     cell(7,4,{0:E(42)},'exact',marks='†',note='Lan and Wei (2013, Theorem 8): exactly 42 seven-point four-distance sets, all drawn in their Fig. 4. The list here was reconstructed from their descriptions (four versions of the nonagon minus two vertices, the octagon minus a vertex, the heptagon-with-centre minus a vertex, nine subsets of the nine-point set of three concentric triangles, twenty pieces of the triangular lattice, two subsets of the square with four apexes, two subsets of the ten-point five-distance set, a square-lattice piece, and two sets given by their distance patterns), each verified to have exactly four distances; the count 42 is reproduced. Five are maximal (not contained in a larger four-distance set). Re-verified by exact computation: the 34 four-colour candidate patterns of K₇ (certified list), solved exactly, give exactly these 42 sets.',finite=True)
     cat(7,4,items74,True,'The 42 seven-point four-distance sets',sources=('LW13','rev'))
