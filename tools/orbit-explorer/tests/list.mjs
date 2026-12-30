@@ -40,6 +40,8 @@ function expText(e) {
   if (e.state) out.push('state ' + e.state);
   if ('seq' in e) out.push('answers ' + JSON.stringify(e.seq) + ', in order');
   if (e.ids) { const k = e.ids.map((b, i) => b ? i + 1 : 0).filter(Boolean); out.push(k.length ? `f^k = id exactly for k = ${k.join(', ')} (k ≤ ${e.ids.length})` : `no f^k = id for k ≤ ${e.ids.length}`); }
+  if (e.text) out.push('panel says ' + e.text.map(t => `"${t}"`).join(', '));
+  if (e.notText) out.push('panel does not say ' + e.notText.map(t => `"${t}"`).join(', '));
   if (e.error) out.push(`refuses: "${e.error}…"`);
   return out.join('; ');
 }

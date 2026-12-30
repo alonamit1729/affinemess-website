@@ -47,6 +47,8 @@ function check(c, out, ex) {
     else if (JSON.stringify(out.ids) !== JSON.stringify(ex.ids)) fail(`f^k = id for k = [${out.ids.map((b, i) => b ? i + 1 : 0).filter(Boolean)}], expected [${ex.ids.map((b, i) => b ? i + 1 : 0).filter(Boolean)}]`);
     return F;
   }
+  for (const t of ex.text || []) if (!out.text.includes(t)) fail(`the panel does not say "${t}"`);
+  for (const t of ex.notText || []) if (out.text.includes(t)) fail(`the panel says "${t}"`);
   const P = p => out.periods.find(q => q.p === +p) || { p: +p, n: 0, proved: 0, kinds: [] };
   for (const [p, want] of Object.entries(ex.cycles || {})) {
     const q = P(p);

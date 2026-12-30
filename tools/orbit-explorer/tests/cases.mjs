@@ -17,7 +17,8 @@
 //             '?' (numerically id), '?' and proved not exactly id
 //   ids      Engine cases: [bool...], ids[k-1] = DynEngine.certifyIterateIdentity proves f^k = id (state 'proved')
 //   refute   Engine cases: 'disproved' | 'unknown', the state DynEngine.refuteCycle returns for the points in unit.n
-//   state    Engine cases: the state the function returns ('proved', 'unknown', ...) for the points in unit.n
+//   state    Engine cases: the state the function returns ('proved', 'unknown', ...) for the points in unit.n;
+//            censusDegree: the degree as a string, or 'null'
 //   seq      Engine cases with unit.n a list of point arrays: makeRefuter's answers in order (true: dropped as
 //            proved false), or exactCycle's exact degrees per point (0: not named)
 //   status   {p: 'proved' | 'not certified' | 'provisional' | 'discontinuous'}  certification shown for period p
@@ -35,6 +36,7 @@
 //   escape   true: some orbits are proved to escape; escWhy: the reason the tool gives
 //   formal   C: the column "of", nu(n)/n;  attracting {p: k};  absorbed {p: '>0'}
 //   julia    C: {bounded: {name: [re, im]}, escapes: {...}, area: [x0, x1, y0, y1], areaFraction: [lo, hi]}
+//   text / notText  [strings] the panel contains / does not contain
 //   error    the tool must refuse with a message containing this text
 //   fitted   true: the view fits and centres the diagram (it fills at least 80% of the canvas, centre within 5%)
 //   then     (beside input) {params: {name: 'value'}}: after loading, type these parameter values into the bar
@@ -417,6 +419,21 @@ export const CASES = [
     math: 'x^2 - x - 1: no integer fixed point (x^2 - 2x - 1), the 2-cycle 1 ↔ -1 (f(1) = -1, f(-1) = 1), 0 → -1, and the rest escapes.',
     basis: 'proved', diagram: 'the 2-cycle {−1, 1}',
     expect: { cycles: { 2: 1 }, only: true, has: { 2: [['1', '-1']] } } },
+  { id: 'Z-rounding-cos', group: 'Z', input: Z('2*cos(pi/3)*x + 1', 20, 6),
+    math: 'f = x + 1 has no cycle. Rounding (3.0000000000000004) must not make the tool refuse f, and orbits cut off by the step limit must not be reported as a complete search.',
+    basis: 'proved', diagram: 'no cycle',
+    expect: { cycles: {}, only: true, text: ['Provisional', 'remain unresolved'], notText: ['Every cycle that meets the window'] } },
+  { id: 'Z-float-overflow', group: 'Z', input: Z('round(sqrt(2)*x)', 20, 6),
+    math: '|round(sqrt(2) x)| > |x| for |x| >= 2, while -1, 0, 1 are fixed (round(1.414) = 1). The other orbits outgrow the doubles; that ends the orbit, not the whole map.',
+    basis: 'proved', diagram: 'three fixed points',
+    expect: { cycles: { 1: 3 }, only: true, has: { 1: [['-1'], ['0'], ['1']] } } },
+  { id: 'Z-float-resolution', group: 'Z', input: Z('sqrt(2)^2*x', 20, 6),
+    math: 'f = 2x: only 0 is periodic. Once values pass about 4 million, a rounding error exceeds the absolute tolerance; the orbit is then lost, but the map is not refused.',
+    basis: 'proved', diagram: 'one fixed point',
+    expect: { cycles: { 1: 1 }, only: true, has: { 1: [['0']] } } },
+  { id: 'Z-not-an-integer', group: 'Z', input: Z('10^9 + sqrt(2)', 5, 6),
+    math: '10^9 + sqrt 2 is irrational, so f does not map Z to Z.',
+    basis: 'proved', diagram: 'none', expect: { error: 'Cannot establish an integer value' } },
 
   // ======================= integers mod n (brute force over all residues) =======================
   { id: 'ZN-x+1', group: 'Z/n', input: ZN('x + 1', 12, 16),
@@ -455,6 +472,25 @@ export const CASES = [
   { id: 'ZN-trivial', group: 'Z/n', input: ZN('x^3', 1, 4),
     math: 'Z/1 has one element, a fixed point.', basis: 'proved', diagram: 'a single fixed point',
     expect: { cycles: { 1: 1 }, only: true } },
+  { id: 'ZN-long-cycle', group: 'Z/n', input: ZN('x + 1', 20001, 6),
+    math: 'f^k(x) = x + k, so every residue has least period 20001 and there is one cycle. The step limit used to stop every orbit at 20000 steps, and the panel still called a census of 0 cycles complete.',
+    basis: 'proved', diagram: 'one ring',
+    expect: { cycles: { 20001: 1 }, only: true, stats: { cycles: 1, onCyc: 20001, image: 20001, eden: 0, perm: true }, text: ['Complete census'] } },
+  { id: 'ZN-max-modulus', group: 'Z/n', input: ZN('x + 1', 200000, 6),
+    math: 'The largest modulus allowed: one cycle through all 200000 residues.',
+    basis: 'proved', diagram: 'one ring',
+    expect: { cycles: { 200000: 1 }, only: true, stats: { cycles: 1, onCyc: 200000, perm: true } } },
+  { id: 'ZN-not-an-integer', group: 'Z/n', input: ZN('10^9 + sqrt(2)', 11, 6),
+    math: '10^9 + sqrt 2 is irrational. A tolerance proportional to the value took it for an integer.',
+    basis: 'proved', diagram: 'none', expect: { error: 'Cannot establish an integer value' } },
+  { id: 'ZN-rounding-cos', group: 'Z/n', input: ZN('2*cos(pi/3)*x + 1', 11, 6),
+    math: '2cos(pi/3) = 1, so f = x + 1: one 11-cycle. In doubles f(2) = 3.0000000000000004, which must count as 3, provisionally.',
+    basis: 'proved', diagram: 'one ring',
+    expect: { cycles: { 11: 1 }, only: true, stats: { cycles: 1, onCyc: 11, perm: true }, text: ['Provisional'], notText: ['Complete census'] } },
+  { id: 'ZN-rounding-sqrt', group: 'Z/n', input: ZN('sqrt(2)^2*x', 11, 6),
+    math: 'f = 2x, and 2 is a primitive root mod 11: the fixed point 0 and one 10-cycle. In doubles sqrt(2)^2 = 2.0000000000000004.',
+    basis: 'proved', diagram: 'a loop and a 10-cycle',
+    expect: { cycles: { 1: 1, 10: 1 }, only: true, stats: { cycles: 2, onCyc: 11, perm: true }, text: ['Provisional'] } },
 
   // ======================= the rationals =======================
   { id: 'Q-x2-3/4', group: 'Q', input: Qd('x^2 - 3/4', 16, 2, 4),
@@ -490,6 +526,10 @@ export const CASES = [
   { id: 'Q-mobius-4-pole', group: 'Q', input: Qd('(x + 1)/(1 - x)', 6, 2, 4),
     math: '(x + 1)/(1 - x) is undefined at 1, so it is not a map of Q to itself; the tool must refuse.', basis: 'proved', diagram: 'an error message',
     expect: { error: 'f(1)' } },
+  { id: 'Q-window-edge', group: 'Q', input: Qd('x', 49, '1/49', 6),
+    math: 'The fractions with denominator at most 49 and |x| <= 1/49 are -1/49, 0 and 1/49, all fixed by the identity. In doubles 49 * (1/49) < 1, which used to drop the two at the edge.',
+    basis: 'proved', diagram: 'three loops',
+    expect: { cycles: { 1: 3 }, only: true, has: { 1: [['-1/49'], ['0/1'], ['1/49']] } } },
 
   // ======================= the complex plane (Julia sets) =======================
   { id: 'C-z2-disk', group: 'C', input: C('z^2', 3, 4),
@@ -556,6 +596,10 @@ export const CASES = [
     math: 'Formal cycle counts of a quadratic polynomial do not depend on c: nu(n)/n = 2, 1, 2 (all roots simple here).',
     basis: 'proved', diagram: 'a filled Julia set; counts complete',
     expect: { cycles: full2(3), formal: full2(3) } },
+  { id: 'C-complex-coefficients', group: 'C', input: C('z^2 + i/2', 4, 4),
+    math: 'A quadratic whose coefficient is not rational still has the formal counts 2, 1, 2, 3.',
+    basis: 'proved', diagram: 'the cycles over the Julia set',
+    expect: { cycles: { 1: 2, 2: 1, 3: 2, 4: 3 }, formal: { 1: 2, 2: 1, 3: 2, 4: 3 } } },
 
   // ======================= the exact engine, called directly =======================
   // A value redefined at one point, or a hole in the formula, is invisible to floating point: the sign change of the
@@ -670,5 +714,21 @@ export const CASES = [
   { id: 'E-sqrt-square-order-3', group: 'Engine', unit: { fn: 'certifyIterateIdentity', src: '1/(2sqrt(1/4) - x)', n: 8 },
     math: '2 sqrt(1/4) = 1 (a perfect square): 1/(1 - x), trace 1 = 2cos(pi/3), f^3 = id.',
     basis: 'proved', diagram: '–',
-    expect: { ids: [false, false, true, false, false, true, false, false] } }
+    expect: { ids: [false, false, true, false, false, true, false, false] } },
+  { id: 'E-degree-cancel', group: 'Engine', unit: { fn: 'censusDegree', src: 'x^2 - x^2 + x', n: null },
+    math: 'the squares cancel; reading the degree off the formula gave 2', basis: 'proved', diagram: '(no diagram: engine check)', expect: { state: '1' } },
+  { id: 'E-degree-cancel-complex', group: 'Engine', unit: { fn: 'censusDegree', src: '(x + i)^2 - x^2', n: null },
+    math: '= 2ix - 1', basis: 'proved', diagram: '(no diagram: engine check)', expect: { state: '1' } },
+  { id: 'E-degree-i', group: 'Engine', unit: { fn: 'censusDegree', src: 'i x^2', n: null },
+    math: 'the leading coefficient i is not 0', basis: 'proved', diagram: '(no diagram: engine check)', expect: { state: '2' } },
+  { id: 'E-degree-logistic-complex', group: 'Engine', unit: { fn: 'censusDegree', src: '(1 + i) x (1 - x)', n: null },
+    math: 'leading coefficient -(1 + i)', basis: 'proved', diagram: '(no diagram: engine check)', expect: { state: '2' } },
+  { id: 'E-degree-pi', group: 'Engine', unit: { fn: 'censusDegree', src: 'pi x (1 - x)', n: null },
+    math: 'leading coefficient -pi', basis: 'proved', diagram: '(no diagram: engine check)', expect: { state: '2' } },
+  { id: 'E-degree-siegel', group: 'Engine', unit: { fn: 'censusDegree', src: 'e^(2 pi i/3) x + x^2', n: null },
+    math: 'a constant power is a constant', basis: 'proved', diagram: '(no diagram: engine check)', expect: { state: '2' } },
+  { id: 'E-degree-undecided', group: 'Engine', unit: { fn: 'censusDegree', src: 'x + (e^(i pi) + 1) x^2', n: null },
+    math: 'e^(i pi) + 1 = 0, but doubles give about 1e-16: neither degree 1 nor 2 can be claimed', basis: 'proved', diagram: '(no diagram: engine check)', expect: { state: 'null' } },
+  { id: 'E-degree-not-poly', group: 'Engine', unit: { fn: 'censusDegree', src: 'x + 1/x', n: null },
+    math: 'not a polynomial', basis: 'proved', diagram: '(no diagram: engine check)', expect: { state: 'null' } },
 ];

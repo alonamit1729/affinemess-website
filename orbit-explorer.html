@@ -361,13 +361,13 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
         <p>The height of $p/q$ is $\max(|p|, q)$. An orbit whose height passes the bound is reported as escaping only when that is proven; otherwise as having exceeded the search bound.</p>
       </div>
       <div class="oc-opt" data-for="ZN">
-        <p>Every point of $\mathbb{Z}/n$ is eventually periodic, so the census here is complete: every cycle is found, of every length. Trees are drawn when $n \le 4000$.</p>
+        <p>An exact map on a finite set gives a complete census, including periods beyond the slider. If any value requires floating point, the result is provisional. Trees are drawn when $n \le 4000$.</p>
       </div>
     </aside>
     <aside class="am-about" id="am-about" aria-hidden="true">
       <button class="am-btn am-close">Close</button>
       <h2>Orbit Explorer</h2>
-      <p>This applet finds all the cycles of a map. Pick a space $X$ ($\mathbb{R}$, an interval $[a, b]$, $\mathbb{Z}$, $\mathbb{Z}/n$, $\mathbb{Q}$ or $\mathbb{C}$) and type a map $f\colon X \to X$. Draw an arrow from every point $x$ to $f(x)$. Following the arrows from any starting point, you either close up into a <em>cycle</em> or run on forever. A point on a cycle of length $n$ is a <em>periodic point</em> of least period $n$, and a cycle of length 1 is a fixed point. The applet lists every cycle up to the length you set with <b>periods</b> $\le$, and the panel counts them by period. Click a row of its table to highlight those cycles.</p>
+      <p>This applet looks for all the cycles of a map. On a finite space, with a formula that can be evaluated exactly, the census is complete; elsewhere the search has limits, and the panel says which. Pick a space $X$ ($\mathbb{R}$, an interval $[a, b]$, $\mathbb{Z}$, $\mathbb{Z}/n$, $\mathbb{Q}$ or $\mathbb{C}$) and type a map $f\colon X \to X$. Draw an arrow from every point $x$ to $f(x)$. Following the arrows from any starting point, you either close up into a <em>cycle</em> or run on forever. A point on a cycle of length $n$ is a <em>periodic point</em> of least period $n$, and a cycle of length 1 is a fixed point. The applet lists the cycles it finds up to the length you set with <b>periods</b> $\le$, and the panel counts them by period. Click a row of its table to highlight those cycles.</p>
       <p>The fastest way in is the menu of examples in the top bar: try the logistic map's period-3 window, the Collatz map on $\mathbb{Z}$, or the Douady rabbit on $\mathbb{C}$.</p>
 
       <h3>Reading the picture</h3>
@@ -401,9 +401,9 @@ ul.oc-orbits { list-style:none; margin:0; padding:0; }
       <p>All points of a cycle generate the same field, so a cycle is all rational, all quadratic, or all of higher degree. Going up a tree the degree can only grow, since a preimage has at least the degree of its image: for $x^2 - 2$ the chain $2 \leftarrow -2 \leftarrow 0 \leftarrow \sqrt{2} \leftarrow \sqrt{2+\sqrt{2}}$ is rational, rational, rational, quadratic, quartic. Cycle points of degree 3 or more come from factoring $f^n(x) - x$ over $\mathbb{Q}$ with the site's shared algebraic-number engine: each point gets its minimal polynomial and an isolating interval found by a Sturm sequence. This runs while the degree of $f^n$ is at most 16 as the picture is drawn, and up to 64 when you click a point. For example, $2\cos(2\pi/7)$, on a 3-cycle of $x^2 - 2$, has minimal polynomial $x^3 + x^2 - 2x - 1$. Such points are shown as decimals in the picture, and pre-periodic points of degree 3 or more are not named. The example $x^2 - 29/16$ has a rational 3-cycle, $-1/4 \to -7/4 \to 5/4$, next to the fixed points $(2 \pm \sqrt{33})/4$ and the 2-cycle $(-2 \pm \sqrt{17})/4$.</p>
 
       <h3>On $\mathbb{Z}$, $\mathbb{Z}/n$ and $\mathbb{Q}$</h3>
-      <p>Here arithmetic is exact (big integers and fractions), and the picture is the functional graph itself: cycles as rings, trees of preimages hanging off them.</p>
-      <p><b>$\mathbb{Z}/n$.</b> The formula is evaluated as an exact rational at $x = 0, 1, \ldots, n-1$ and reduced mod $n$ (a denominator must be invertible mod $n$). Since $X$ is finite, every orbit ends in a cycle and the census is complete. The panel also reports the size of the image $f(X)$ and the number of points with no preimage.</p>
-      <p><b>$\mathbb{Z}$.</b> Every orbit starting in the window $|x| \le M$ is followed exactly until it closes a cycle, joins an orbit already seen, or passes the search bound. Every cycle that meets the window and stays within the bound is therefore found. Points outside the window are not drawn; a dashed arrow labeled $+k$ means the orbit spent $k-1$ steps outside before coming back. Passing the bound is not the same as escaping: $f(x) = 10^{100} - x$ passes any smaller bound at once, yet $f(f(x)) = x$. So an orbit that passes the bound is called <em>escaping</em>, and flows into the node $\infty$, only when escape is proven: when $f$ is a polynomial of degree $d \ge 2$ with leading coefficient $a_d$, $|f(x)| \ge 2|x|$ as soon as $|x| > \max\bigl(1, (2 + \sum_{i<d} |a_i|)/|a_d|\bigr)$, and similarly for $ax + b$ with $|a| > 1$ or $a = 1$. Otherwise it flows into the node $\uparrow$, <em>exceeded search bound</em>. When these orbits would crowd out the picture, only a few typical ones are drawn step by step and the rest are counted. The <b>basin</b> column counts the starting points that end up in each cycle. The Collatz map has exactly five known cycles on $\mathbb{Z}$, of lengths 1, 2, 3, 5 and 18, and the conjecture is that there are no others.</p>
+      <p>Here arithmetic uses big integers and fractions where possible (floating-point results are marked provisional), and the picture is the functional graph itself: cycles as rings, trees of preimages hanging off them.</p>
+      <p><b>$\mathbb{Z}/n$.</b> The formula is evaluated as an exact rational at $x = 0, 1, \ldots, n-1$ and reduced mod $n$ (a denominator must be invertible mod $n$). The search covers every residue. A complete census requires exact evaluation throughout. The panel also reports the size of the image $f(X)$ and the number of points with no preimage.</p>
+      <p><b>$\mathbb{Z}$.</b> Each orbit starting in the window $|x| \le M$ is followed until it closes, joins a known orbit, crosses a bound or runs out of steps. Unresolved starts can conceal cycles. Points outside the window are not drawn; a dashed arrow labeled $+k$ means the orbit spent $k-1$ steps outside before coming back. Passing the bound is not the same as escaping: $f(x) = 10^{100} - x$ passes any smaller bound at once, yet $f(f(x)) = x$. So an orbit that passes the bound is called <em>escaping</em>, and flows into the node $\infty$, only when escape is proven: when $f$ is a polynomial of degree $d \ge 2$ with leading coefficient $a_d$, $|f(x)| \ge 2|x|$ as soon as $|x| > \max\bigl(1, (2 + \sum_{i<d} |a_i|)/|a_d|\bigr)$, and similarly for $ax + b$ with $|a| > 1$ or $a = 1$. Otherwise it flows into the node $\uparrow$, <em>exceeded search bound</em>. When these orbits would crowd out the picture, only a few typical ones are drawn step by step and the rest are counted. The <b>basin</b> column counts the starting points that end up in each cycle. The Collatz map has exactly five known cycles on $\mathbb{Z}$, of lengths 1, 2, 3, 5 and 18, and the conjecture is that there are no others.</p>
       <p><b>$\mathbb{Q}$.</b> The starting points are the fractions $p/q$ with $q$ up to the bound and $|p/q| \le$ the window. For a polynomial with rational coefficients, Northcott's theorem says the rational periodic points have bounded height, so an orbit whose height blows up is genuinely wandering. As on $\mathbb{Z}$, passing the height bound counts as escaping only when that is proven: $|x|$ passes the radius above, or some prime $\ell$ divides the denominator of $x$ so often that the leading term $a_d x^d$ dominates the other terms $\ell$-adically. Then the power of $\ell$ in the denominator grows at every step, so the orbit never repeats. (For $x^2 - 29/16$ that covers every odd denominator, and every multiple of 8.) For $x^2 + c$ one can have rational cycles of length 1, 2 and 3 (try $c = -29/16$). Poonen conjectured that no other lengths occur; lengths 4 and 5 are proven impossible, and length 6 is impossible under standard conjectures.</p>
 
       <h3>On $\mathbb{C}$</h3>
@@ -632,33 +632,6 @@ function holomorphicCheck(ast) {
     else if (n.t === 'call' && !HOLO_FUNCS.has(n.f)) bad = n.f + '()';
   });
   return bad; // null if fine
-}
-/* degree if f is a polynomial in x with constant coefficients, else null */
-function polyDegree(ast) {
-  function d(n) {
-    switch (n.t) {
-      case 'num': return 0;
-      case 'atom': return (n.s === 'x' || n.s === 'z') ? 1 : 0;
-      case 'neg': return d(n.a);
-      case 'bin': {
-        const a = d(n.a), b = d(n.b);
-        if (a === null || b === null) return null;
-        if (n.op === '+' || n.op === '-') return Math.max(a, b);
-        if (n.op === '*') return a + b;
-        if (n.op === '/') return b === 0 ? a : null;
-        if (n.op === '^') {
-          if (b !== 0) return null;
-          if (a === 0) return 0;
-          const e = constValue(n.b);
-          if (e === null || !Number.isInteger(e) || e < 0 || e > 64) return null;
-          return a * e;
-        }
-        return null;
-      }
-      default: return null;
-    }
-  }
-  return d(ast);
 }
 function constValue(n) {
   if (n.t === 'num') return n.v;
@@ -2744,6 +2717,12 @@ function exactOrNull(ast, P) {
 }
 function realOrNull(ast, P) { try { return compileReal(ast, P); } catch (e) { return null; } }
 
+/* The integer a floating-point value y stands for, or null. The tolerance is absolute: it absorbs rounding, as in
+   2cos(pi/3) + 2 = 3.0000000000000004, and must not grow with y (scaled to y it takes 10^9 + sqrt(2) for an integer). */
+function nearInt(y) { const k = Math.round(y); return Math.abs(y - k) < 1e-9 ? k : null; }
+/* Is y so large that its distance from an integer is only a few units in the last place? Then doubles cannot tell. */
+function blurred(y) { return Math.abs(y - Math.round(y)) <= 4 * Number.EPSILON * Math.abs(y); }
+
 function makeZMap(ast, Pq, Pf) {
   const fe = exactOrNull(ast, Pq), fr = realOrNull(ast, Pf);
   const LIM = 9007199254740991n;
@@ -2764,9 +2743,11 @@ function makeZMap(ast, Pq, Pf) {
     usedFloat = true;
     const y = fr(Number(x));
     if (!isFinite(y)) throw new DynErr('undef', '$f(' + x + ')$ is undefined.', { x });
-    const k = Math.round(y);
-    if (Math.abs(y - k) > 1e-9 * Math.max(1, Math.abs(y))) throw new DynErr('notinX', 'f(' + x + ') ≈ ' + y.toPrecision(8) + ' is not an integer, so f does not map ℤ to ℤ.', { x });
-    if (Math.abs(k) > 9007199254740991) throw new DynErr('overflow', 'beyond floating-point range');
+    // too large for doubles to resolve: this orbit is lost, but that says nothing against f
+    if (Math.abs(y) > Number.MAX_SAFE_INTEGER) throw new DynErr('overflow', 'beyond floating-point range');
+    const k = nearInt(y);
+    if (k === null && blurred(y)) throw new DynErr('overflow', 'beyond floating-point resolution');
+    if (k === null) throw new DynErr('notinX', 'Cannot establish an integer value at $x = ' + x + '$ (numerical value $' + y + '$). Use an exact formula or round explicitly.', { x });
     return BigInt(k);
   };
   F.usedFloat = () => usedFloat;
@@ -2796,8 +2777,8 @@ function makeZnMap(ast, Pq, Pf, n) {
     usedFloat = true;
     const y = fr(Number(x));
     if (!isFinite(y)) throw new DynErr('undef', '$f(' + x + ')$ is undefined.', { x });
-    const k = Math.round(y);
-    if (Math.abs(y - k) > 1e-9 * Math.max(1, Math.abs(y)) || Math.abs(k) > 9007199254740991) throw new DynErr('notinX', 'f(' + x + ') ≈ ' + y.toPrecision(8) + ' is not an integer, so it has no value mod ' + n + '.', { x });
+    const k = nearInt(y);
+    if (k === null || !Number.isSafeInteger(k)) throw new DynErr('notinX', 'Cannot establish an integer value at $x = ' + x + '$ (numerical value $' + y + '$), so $f(' + x + ')$ has no value mod $' + n + '$. Use an exact formula or round explicitly.', { x });
     return ((BigInt(k) % N) + N) % N;
   };
   F.usedFloat = () => usedFloat;
@@ -2823,12 +2804,17 @@ function makeQMap(ast, Pq) {
   F.usedFloat = () => false;
   return F;
 }
-function rationalStarts(maxDen, W) {
+function rationalStarts(maxDen, W, limit = 60000) {
+  const w = typeof W === 'number' ? Q.lit(String(W)) : W;
+  const tooMany = () => { throw new DynErr('input', 'More than ' + limit.toLocaleString('en-US') + ' starting fractions. Lower the denominator bound or the window.'); };
+  // Denominator 1 alone may exceed the budget. Reject before allocating.
+  if (2n * (w.n / w.d) + 1n > BigInt(limit)) tooMany();
   const out = [];
   for (let q = 1; q <= maxDen; q++) {
-    const B = Math.floor(W * q);
+    const B = Number(w.n * BigInt(q) / w.d);
     for (let p = -B; p <= B; p++) {
       if (bgcd(BigInt(p), BigInt(q)) !== 1n) continue;
+      if (out.length >= limit) tooMany();
       out.push({ n: BigInt(p), d: BigInt(q), h: Math.max(Math.abs(p), q), v: p / q });
     }
   }
@@ -2857,18 +2843,21 @@ function primesOf(n) {   // the prime factors of |n| (a BigInt), or null if one 
 }
 function escapeProof(co) {
   if (!co || co.length < 2) return null;
-  const d = co.length - 1, num = q => Number(q.n) / Number(q.d);
-  const ad = Math.abs(num(co[d]));
+  const d = co.length - 1, abs = q => ({ n: babs(q.n), d: q.d });
+  const ad = abs(co[d]);
   let R = null;
-  if (d >= 2) {
-    let sum = 0; for (let i = 0; i < d; i++) sum += Math.abs(num(co[i]));
-    const r = Math.max(1, (2 + sum) / ad);
-    if (isFinite(r)) R = BigInt(Math.ceil(r * (1 + 1e-9))) + 1n;
-  } else {
-    const a = co[1], b = co[0];
-    if (a.n === a.d && b.n !== 0n) R = -1n;
-    else if (ad > 1) { const r = (Math.abs(num(b)) + 1) / (ad - 1); if (isFinite(r)) R = BigInt(Math.ceil(r * (1 + 1e-9))) + 1n; }
-  }
+  try {
+    if (d >= 2) {
+      let sum = Q.int(2);
+      for (let i = 0; i < d; i++) sum = Q.add(sum, abs(co[i]));
+      const r = Q.ceil(Q.div(sum, ad)).n;
+      R = r > 1n ? r : 1n;
+    } else {
+      const a = co[1], b = co[0];
+      if (a.n === a.d && b.n !== 0n) R = -1n;
+      else if (ad.n > ad.d) R = Q.ceil(Q.div(Q.add(abs(b), Q.ONE), Q.sub(ad, Q.ONE))).n;
+    }
+  } catch (e) { if (e.kind !== 'overflow') throw e; } // no radius on overflow
   let denEsc = null;
   if (d >= 2) {
     const S = new Set();
@@ -2967,6 +2956,11 @@ async function analyzeDiscrete(F, starts, keyOf, tooBig, opt) {
     else if (nd.term === 'esc') counts.esc++;
     else if (nd.term === 'bound') counts.bound++;
     else counts.unres++;
+  }
+  // A global work cap can leave a start with no node. Account for it, too.
+  if (!error && counts.starts < starts.length) {
+    counts.unres += starts.length - counts.starts;
+    counts.starts = starts.length;
   }
   return { nodes, cycles, terms, error, total, counts };
 }
@@ -3170,8 +3164,8 @@ function layoutGraph(G, aspectHint) {
       queue.push([id, a0, a1, rad]);
     }
     let maxD = rc;
-    while (queue.length) {
-      const [u, a0, a1, rad] = queue.shift();
+    for (let qi = 0; qi < queue.length; qi++) {   // not shift(): on a ring of 200,000 points that takes 15 s
+      const [u, a0, a1, rad] = queue[qi];
       // the items sharing u's wedge: its children, the components hung from it, the arrow to the parent group
       const items = children[u].filter(c => !onCycle[c]).map(c => ({ c, w: weight.get(c) }));
       for (const b of down.get(u) || []) items.push({ b, w: phW(b, u) });
@@ -3852,7 +3846,7 @@ function buildRealGraph(A, opt) {
    the check succeeds. Cycles of any degree come from factoring f^n(x) - x over Q (algebraicCycleObjects, with
    lib/algebraic.js) while its degree is small; preimages are named only when rational or quadratic. */
 const XP = 384, XPb = BigInt(XP), XONE = 1n << XPb;
-function polyQ(ast, P) {
+function polyQ(ast, P, includeConstants = false) {
   const trim = a => { while (a.length && a[a.length - 1].n === 0n) a.pop(); return a; };
   const add = (a, b) => { const r = []; for (let i = 0; i < Math.max(a.length, b.length); i++) r.push(Q.add(a[i] || Q.ZERO, b[i] || Q.ZERO)); return trim(r); };
   const scale = (a, c) => trim(a.map(v => Q.mul(v, c)));
@@ -3888,7 +3882,61 @@ function polyQ(ast, P) {
       default: return null;
     }
   }
-  try { const r = g(ast); return r && r.length >= 2 ? r : null; } catch (e) { return null; }
+  try { const r = g(ast); return r && (includeConstants || r.length >= 2) ? r : null; } catch (e) { return null; }
+}
+/* The degree of f if f is a polynomial, else null. Terms may cancel (x^2 - x^2 + x), so the degree is read off the
+   collected coefficients: exact ones over Q, otherwise complex doubles [re, im, err] with a running error bound
+   (i z^2, z^2 + i/2, pi x(1 - x)). The leading coefficient must exceed its error; if it does not, null. */
+function censusDegree(ast, Pq, Pf) {
+  const c = polyQ(ast, Pq, true);
+  if (c) return Math.max(0, c.length - 1);
+  const EPS = Number.EPSILON, NO = new DynErr('nonexact', 'not a polynomial');
+  const abs = a => Math.hypot(a[0], a[1]);
+  const whole = (...as) => as.every(a => a[2] === 0 && Number.isSafeInteger(a[0]) && Number.isSafeInteger(a[1]));   // exact so far
+  const real = v => [v, 0, Number.isSafeInteger(v) ? 0 : EPS * Math.abs(v)];
+  const cadd = (a, b) => { const r = [a[0] + b[0], a[1] + b[1], 0]; if (!whole(a, b, r)) r[2] = a[2] + b[2] + 2 * EPS * (abs(a) + abs(b)); return r; };
+  const cmul = (a, b) => { const r = [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0], 0]; if (!whole(a, b, r)) r[2] = abs(a) * b[2] + abs(b) * a[2] + a[2] * b[2] + 8 * EPS * abs(a) * abs(b); return r; };
+  const cinv = a => { const m = abs(a); if (!(m > 2 * a[2])) throw NO; return [a[0] / m / m, -a[1] / m / m, 2 * a[2] / m / m + 8 * EPS / m]; };
+  // a^b = exp(b log a) for constants with b not a whole number, such as e^(2 pi i/3)
+  const cpow = (a, b) => {
+    const m = abs(a); if (!(m > 2 * a[2])) throw NO;
+    const l = [Math.log(m), Math.atan2(a[1], a[0]), 2 * a[2] / m + 8 * EPS * (1 + Math.abs(Math.log(m)))], t = cmul(b, l), r = Math.exp(t[0]);
+    if (!(t[2] < 1e-3)) throw NO;
+    return [r * Math.cos(t[1]), r * Math.sin(t[1]), r * (2 * t[2] + 8 * EPS * (1 + abs(t)))];
+  };
+  const ZERO = [0, 0, 0];
+  const add = (a, b) => Array.from({ length: Math.max(a.length, b.length) }, (_, i) => cadd(a[i] || ZERO, b[i] || ZERO));
+  const mul = (a, b) => { if (a.length + b.length > 258) throw NO; const r = Array.from({ length: a.length + b.length - 1 }, () => ZERO); a.forEach((x, i) => b.forEach((y, j) => { r[i + j] = cadd(r[i + j], cmul(x, y)); })); return r; };
+  const neg = a => a.map(x => [-x[0], -x[1], x[2]]);
+  function g(n) {   // coefficients, constant first; never empty
+    if (n.t === 'num') return [real(n.v)];
+    if (n.t === 'atom') {
+      if (n.s === 'x' || n.s === 'z') return [ZERO, [1, 0, 0]];
+      if (n.s === 'i') return [[0, 1, 0]];
+      if (n.s === 'pi') return [real(Math.PI)];
+      if (n.s === 'e') return [real(Math.E)];
+      if (Object.hasOwn(Pf, n.s)) return [real(Pf[n.s])];
+    }
+    if (n.t === 'neg') return neg(g(n.a));
+    if (n.t !== 'bin') throw NO;
+    const a = g(n.a), b = g(n.b);
+    if (n.op === '+') return add(a, b);
+    if (n.op === '-') return add(a, neg(b));
+    if (n.op === '*') return mul(a, b);
+    if (b.length > 1) throw NO;
+    if (n.op === '/') return mul(a, [cinv(b[0])]);
+    if (n.op !== '^') throw NO;
+    const k = constValue(n.b);
+    if (Number.isInteger(k) && k >= 0 && k <= 64) { let r = [[1, 0, 0]]; for (let i = 0; i < k; i++) r = mul(r, a); return r; }
+    if (a.length > 1) throw NO;
+    return [cpow(a[0], b[0])];
+  }
+  try {
+    const r = g(ast);
+    while (r.length > 1 && r[r.length - 1].every(v => v === 0)) r.pop();
+    const top = r[r.length - 1];
+    return r.length === 1 || abs(top) > top[2] ? r.length - 1 : null;   // NaN compares false
+  } catch (e) { if (e instanceof DynErr) return null; throw e; }
 }
 /* ---------- algebraic cycles of f in Q[x], with the shared engine lib/algebraic.js ---------- */
 /* The shared engine (global Algebraic) supplies integer polynomials, gcds, Sturm sequences and factoring over Q.
@@ -4415,9 +4463,9 @@ function exIsolate(o) {
 }
 
 G.DynEngine = {
-  polyQ, makeExact, exLabel, exLabelTex, exQuadParts, exMinPoly, exIsolate, fxDec, fxToNum,
+  polyQ, censusDegree, makeExact, exLabel, exLabelTex, exQuadParts, exMinPoly, exIsolate, fxDec, fxToNum,
   makePreimageFinder, analyzeRealOrbits, buildRealGraph, exactOrNull, qOfFloat,
-  DynErr, parse, tokenize, structurallyContinuous, holomorphicCheck, polyDegree,
+  DynErr, parse, tokenize, structurallyContinuous, holomorphicCheck,
   compileReal, compileComplex, compileExact, HC, Q, parseParamValue,
   sharkKey, sharkCmp, sharkForces, sharkDescribe, sharkSilent, v2,
   continuityOn: scanForDiscontinuities, scanForDiscontinuities, findRealCycles, sharkovskyAnalysis: numericalSharkovsky, numericalSharkovsky,
@@ -5376,7 +5424,7 @@ async function recompute() {
     await new Promise(r => setTimeout(r, 0));
     if (my !== job) return;
     if (S.space === 'R' || S.space === 'I') res = await computeReal(Pf, tick, Pq);
-    else if (S.space === 'C') res = await computeComplex(Pf, tick);
+    else if (S.space === 'C') res = await computeComplex(Pf, tick, Pq);
     else res = await computeDiscrete(Pf, Pq, tick);
   } catch (e) {
     if (e === CANCEL) return;
@@ -5481,7 +5529,7 @@ async function computeReal(Pf, tick, Pq) {
   }
   const shark = await E.certifiedSharkovsky(ast, Pq, periods, { domain: domain ? dQ : null, tick });
   shark.cond = conditionalShark(periods, shark, f, structCont);
-  const deg = E.polyDegree(ast);
+  const deg = E.censusDegree(ast, Pq, Pf);
   // exact values when f is in Q[x]: short cycles first, within a time budget (the rest on demand)
   let EX = null;
   if (S.exact) {
@@ -5560,11 +5608,11 @@ function exLab(o) {
   return o.lab;
 }
 
-async function computeComplex(Pf, tick) {
+async function computeComplex(Pf, tick, Pq) {
   const ast = S.parsed.ast;
   const fc = E.compileComplex(ast, Pf);
   const T = contView();
-  const deg = E.polyDegree(ast);
+  const deg = E.censusDegree(ast, Pq, Pf);
   const r = await E.findComplexCycles(fc, { x0: T.x0, x1: T.x1, y0: T.y0, y1: T.y1, N: S.N, deg, density: S.eff, tick });
   return { kind: 'complex', fc, periods: r.periods, notes: r.notes, deg, rect: [T.x0, T.x1, T.y0, T.y1] };
 }
@@ -5578,7 +5626,7 @@ async function computeDiscrete(Pf, Pq, tick) {
     if (!(v >= lo && v <= hi) || !/^\s*\d+\s*$/.test(String(t))) throw new E.DynErr('input', name + ' must be a whole number from ' + numStr(lo) + ' to ' + numStr(hi) + '.');
     return v;
   };
-  const stepCap = intIn(S.stepCap, 'Max steps', 10, 1000000);
+  let stepCap = sp === 'ZN' ? 0 : intIn(S.stepCap, 'Max steps', 10, 1000000);
   if (sp === 'Z') {
     const M = intIn(S.zM, 'The window', 0, 50000);
     const ek = intIn(S.zEsc, 'The search bound exponent', 2, 2000);
@@ -5593,6 +5641,8 @@ async function computeDiscrete(Pf, Pq, tick) {
     header = { sig: 'f\\colon \\mathbb{Z} \\to \\mathbb{Z}', scope: 'Starting points: every integer with $|x| \\le ' + M + '$ (' + numStr(starts.length) + ' of them). Search bound: $|x| \\le 10^{' + ek + '}$.', ek };
   } else if (sp === 'ZN') {
     const n = intIn(S.mod, '$n$', 1, 200000);
+    // Check for revisits before the cap. A path on n residues needs at most n evaluations.
+    stepCap = n;
     F = E.makeZnMap(ast, Pq, Pf, n);
     starts = []; for (let k = 0; k < n; k++) starts.push(BigInt(k));
     keyOf = v => v.toString(); tooBig = () => false;
@@ -5601,7 +5651,7 @@ async function computeDiscrete(Pf, Pq, tick) {
   } else {
     const D = intIn(S.qDen, 'The denominator bound', 1, 400);
     const Wq = E.parseParamValue(S.qW);
-    if (!Wq || !(Wq.v > 0)) throw new E.DynErr('input', 'The starting window $|x| \\le w$ needs a positive number.');
+    if (!Wq || Wq.q.n <= 0n) throw new E.DynErr('input', 'The starting window $|x| \\le w$ needs a positive number.');
     const ek = intIn(S.qEsc, 'The height exponent', 2, 2000);
     const B = 10n ** BigInt(ek);
     F = E.makeQMap(ast, Pq);
@@ -5612,8 +5662,7 @@ async function computeDiscrete(Pf, Pq, tick) {
       return !!pf.denEsc && v.d > 1n && pf.denEsc(v.d);                            // denominators keep growing
     };
     escWhy = pf ? 'Q' : null; escR = pf && pf.R;
-    starts = E.rationalStarts(D, Wq.v);
-    if (starts.length > 60000) throw new E.DynErr('input', 'That is ' + numStr(starts.length) + ' starting fractions; lower the denominator bound or the window.');
+    starts = E.rationalStarts(D, Wq.q);
     keyOf = v => v.n + '/' + v.d;
     tooBig = v => v.d > B || v.n > B || v.n < -B;
     label = nd => fmtVal(nd.v);
@@ -5621,6 +5670,9 @@ async function computeDiscrete(Pf, Pq, tick) {
   }
   const res = await E.analyzeDiscrete(F, starts, keyOf, tooBig, { tick, stepCap, totalCap: 4000000, proveEsc });
   if (res.error) throw new E.DynErr('notinX', res.error.message);
+  if (sp === 'ZN' && (res.nodes.size !== starts.length || res.counts.bound || res.counts.unres)) {
+    throw new E.DynErr('input', 'Incomplete modular search. An evaluation exceeded a limit. Simplify the formula or reduce the modulus.');
+  }
   await tick('layout');
   const tooMany = starts.length > 4000;
   const cyclePts = res.cycles.reduce((t, c) => t + c.len, 0);
@@ -5820,8 +5872,10 @@ const ivTex = (a, b, d) => '[' + rT(a, d) + ', ' + rT(b, d) + ']';
 function panelReal(R) {
   const isI = S.space === 'I';
   const iv = ivTex(R.lo, R.hi, 5), where = isI ? 'the interval' : 'the window';
-  let h = '<section><div class="oc-sig">' + mt(isI ? 'f\\colon ' + iv + ' \\to ' + iv : 'f\\colon \\mathbb{R} \\to \\mathbb{R}') + '<span class="fx">' + mt(fTex('x')) + '</span></div>';
+  const sig = isI && R.invCert && R.invCert.state === 'proved' ? 'f\\colon ' + iv + ' \\to ' + iv : 'x \\in ' + (isI ? iv : '\\mathbb{R}');
+  let h = '<section><div class="oc-sig">' + mt(sig) + '<span class="fx">' + mt(fTex('x')) + '</span></div>';
   const note = (t, warn) => '<p class="oc-note' + (warn ? ' warn' : '') + '">' + txb(t) + '</p>';
+  h += note('Numerical search through period ' + S.N + '. A count of zero means none found. Proofs of existence are marked separately.');
   const cc = R.contCert, inv = R.invCert;
   if (isI) {
     if (inv && inv.state === 'proved') h += note('$f$ maps $' + iv + '$ into itself (proved).');
@@ -5973,7 +6027,7 @@ function panelComplex(R) {
   let h = '<section><div class="oc-sig">' + mt('f\\colon \\mathbb{C} \\to \\mathbb{C}') + '<span class="fx">' + mt(fTex('z')) + '</span></div>';
   h += '<p class="oc-note">' + tx('Newton’s method started across the visible window $' + ivTex(T[0], T[1], 4) + ' \\times ' + ivTex(T[2], T[3], 4) + 'i$. Drag or zoom to search elsewhere.') + '</p>';
   if (R.deg >= 2) h += '<p class="oc-note">' + tx('$f$ is a polynomial of degree ' + R.deg + '. The column “of” is the formal count $\\nu(n)/n$: the roots of $f^n(z) - z$ that do not come from lower periods, counted with multiplicity, divided by $n$. It is the number of cycles of least period $n$ in all of $\\mathbb{C}$ when every root is simple. A parabolic cycle of lower period (multiplier a root of unity) takes some of these roots, so there can be fewer distinct cycles.') + '</p>';
-  else h += '<p class="oc-note">' + tx('$f$ is not a polynomial, so there is no exact count to compare against.') + '</p>';
+  else h += '<p class="oc-note">' + tx(R.deg == null ? 'No exact degree established. Counts below are numerical.' : 'Degree at most one. The nonlinear polynomial count does not apply.') + '</p>';
   R.notes.forEach(t => { h += '<p class="oc-note warn">' + tx(t) + '</p>'; });
   const mergedP = R.periods.filter(P => P.merged).map(P => P.p);
   if (mergedP.length) h += '<p class="oc-note">' + tx('At period' + (mergedP.length === 1 ? ' ' + mergedP[0] + ', $f^{' + mergedP[0] + '}(z) - z$' : 's ' + mergedP.join(', ') + ', $f^n(z) - z$') + ' has roots that double precision cannot separate from points of lower period (a multiple root). A small residual there does not establish the least period, so they are not counted.') + '</p>';
@@ -5990,7 +6044,8 @@ function panelComplex(R) {
     const short = R.periods.filter(P => P.expected != null && P.orbits.length * P.p + P.absorbed < P.expected);
     const abs = R.periods.filter(P => P.absorbed);
     if (abs.length) h += '<p class="oc-note" style="margin-top:8px">' + tx('* The formal count at period' + (abs.length === 1 ? ' ' : 's ') + abs.map(P => P.p).join(', ') + ' includes roots that sit on a parabolic cycle (a multiple root of $f^n(z) - z$), not on distinct cycles of least period $n$. For example, for $z^2 - 3/4$, $f^2(z) - z = (f(z) - z)(z + 1/2)^2$ and $-1/2$ is already fixed, so there is no 2-cycle at all.') + '</p>';
-    if (!short.length) h += '<p class="oc-note" style="margin-top:8px">Every periodic point up to period ' + Math.max(...R.periods.filter(P => P.expected != null).map(P => P.p)) + ' accounted for' + (abs.length ? ', counting multiple roots' : '') + '.</p>';
+    if (!R.periods.some(P => P.expected != null)) h += '<p class="oc-note">All formal counts exceed the search budget.</p>';
+    else if (!short.length) h += '<p class="oc-note" style="margin-top:8px">Numerical totals match the formal count through period ' + Math.max(...R.periods.filter(P => P.expected != null).map(P => P.p)) + (abs.length ? ', counting multiple roots' : '') + '.</p>';
     else h += '<p class="oc-note" style="margin-top:8px">Missing a few at period ' + short.map(P => P.p).join(', ') + ' (outside the window, coincident, or just elusive). More effort in Options.</p>';
   }
   h += '</section>';
@@ -6010,17 +6065,17 @@ function panelDiscrete(R) {
   if (R.header.scope) h += '<p class="oc-note">' + tx(R.header.scope) + '</p>';
   if (sp === 'ZN') {
     const st = R.stats;
-    h += '<p class="oc-note">' + tx('Every point is eventually periodic, so this census is complete.' + (st.perm ? ' $f$ is a bijection: the whole graph is cycles.' : '')) + '</p>';
+    h += '<p class="oc-note">' + tx(R.usedFloat ? 'All residues visited. Counts depend on numerical evaluation.' : 'All residues evaluated exactly. Complete census.' + (st.perm ? ' $f$ is a bijection: the whole graph is cycles.' : '')) + '</p>';
     h += '<dl class="oc-stats"><dt>cycles</dt><dd>' + numStr(st.cycles) + '</dd><dt>periodic points</dt><dd>' + numStr(st.onCyc) + '</dd><dt>' + tx('image size $|f(X)|$') + '</dt><dd>' + numStr(st.image) + '</dd><dt>no preimage</dt><dd>' + numStr(st.eden) + '</dd><dt>longest tail</dt><dd>' + numStr(st.maxTail) + '</dd></dl>';
   } else {
     const c = res.counts;
     h += '<dl class="oc-stats"><dt>periodic</dt><dd>' + numStr(c.periodic) + '</dd><dt>pre-periodic</dt><dd>' + numStr(c.pre) + '</dd>' + (c.esc || !c.bound ? '<dt>escaping (proven)</dt><dd>' + numStr(c.esc) + '</dd>' : '') + (c.bound ? '<dt>exceeded search bound</dt><dd>' + numStr(c.bound) + '</dd>' : '') + (c.unres ? '<dt>undecided</dt><dd>' + numStr(c.unres) + '</dd>' : '') + '</dl>';
     if (c.esc) h += '<p class="oc-note">' + tx('Escape is proven: ' + escProofText(R) + '.') + '</p>';
     if (c.bound) h += '<p class="oc-note warn">' + tx(numStr(c.bound) + ' starting point' + (c.bound === 1 ? '' : 's') + ' reached ' + (sp === 'Z' ? '$|x| > 10^{' + R.header.ek + '}$' : 'height $> 10^{' + R.header.ek + '}$') + '. That alone does not mean escape (for $f(x) = 10^{100} - x$, $f(f(x)) = x$), so they are reported as exceeding the search bound, not as escaping. Raise the bound in Options to follow them further.') + '</p>';
-    if (sp === 'Z') h += '<p class="oc-note">Every cycle that meets the window and stays within the search bound is found.</p>';
-    if (c.unres) h += '<p class="oc-note warn">' + c.unres + ' starting points neither cycled nor left the search bound within the step limit.</p>';
+    if (sp === 'Z' && !c.unres && !c.bound && !R.usedFloat) h += '<p class="oc-note">Every cycle that meets the window and stays within the search bound is found.</p>';
+    if (c.unres) h += '<p class="oc-note warn">' + c.unres + ' starts remain unresolved within the work limits. Cycles may be missing.</p>';
   }
-  if (R.usedFloat) h += '<p class="oc-note warn">' + tx('Some values were computed in floating point (the formula is not exact over $\\mathbb{Z}$) and checked to be integers.') + '</p>';
+  if (R.usedFloat) h += '<p class="oc-note warn">' + tx('Provisional. Some numerical evaluations produced integer values in floating point. This does not prove exact integrality or the reported cycles.') + '</p>';
   if (R.tooMany) h += '<p class="oc-note">Too many points to draw trees; the picture shows the cycles only.</p>';
   else if (R.hideEsc && (R.res.counts.esc || R.res.counts.bound)) {
     const ce = R.res.counts.esc, cb = R.res.counts.bound;

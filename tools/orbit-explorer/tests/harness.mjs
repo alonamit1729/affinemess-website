@@ -150,7 +150,8 @@ export async function runCase(page, c) {
       out.counts = R.res.counts; out.stats = R.stats; out.drawnCycles = R.graph.cycles.length; out.nodes = R.graph.nodes.length;
       out.escWhy = R.escWhy;
     }
-    if (R.graph && R.layout) out.crossings = countCrossings(R.graph, R.layout);
+    // (counting takes time quadratic in the nodes: skipped for the huge rings of Z/n, n > 4500, drawn without trees)
+    if (R.graph && R.layout && R.graph.nodes.length <= 4500) out.crossings = countCrossings(R.graph, R.layout);
     // the view on the diagram: how much of the canvas the laid-out picture fills (its larger side, as a fraction of
     // the canvas side) and how far its centre sits from the canvas centre (fractions of width and height)
     if (R.graph && R.layout && T.state.views.G) {
@@ -190,6 +191,8 @@ export async function runUnit(page, u) {
       return { kind: 'unit', ms: Math.round(performance.now() - t0), seq: E.exIsolate(o) };
     }
     if (fn === 'exactCycle') { const X = E.makeExact(E.polyQ(ast, {})); return { kind: 'unit', ms: Math.round(performance.now() - t0), seq: n.map(p => X.cycle(p, 64).map(o => o ? o.deg : -1)) }; }
+    // the degree of f as a polynomial, or 'null'
+    if (fn === 'censusDegree') return { kind: 'unit', ms: Math.round(performance.now() - t0), state: String(E.censusDegree(ast, {}, {})) };
     const r = E[fn](ast, {}, n);
     return { kind: 'unit', ms: Math.round(performance.now() - t0), state: r.state, ids: r.ids || null, reason: r.reason || null };
   }, u);
