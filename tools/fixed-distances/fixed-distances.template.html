@@ -232,6 +232,7 @@ input[type=range] { accent-color:var(--accent); }
 .fd-card .lab .num{ font-family:var(--mono); font-size:11px; color:var(--ink-faint); margin-right:5px; }
 .fd-card .rat{ font-family:var(--mono); font-size:11px; color:var(--ink-soft); overflow-wrap:anywhere; }
 .fd-card .rat span{ font-weight:500; }
+.fd-card .rat i{ font-style:normal; color:var(--ink-faint); }
 .fd-card .strat{ font-size:11.5px; line-height:1.35; color:var(--ink-soft); white-space:pre-line; }
 .fd-meets[hidden], .fd-meets h4[hidden], .fd-sets[hidden]{ display:none; }
 .fd-meets .fd-sets+h4{ margin-top:8px; }
@@ -503,9 +504,9 @@ const MEET = __MEET__;
     s+='</g>';
     return s+'</g></svg>';
   }
-  function coordsHTML(it){
+  function coordsHTML(it,fam){        // fam: a family card, whose coordinates are one member's
     const L='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    let lines=[`<span class="fr">${esc(it.frame)}</span>`];
+    let lines=[`<span class="fr">${fam?'one member of the family · ':''}${esc(it.frame)}</span>`];
     it.coords.forEach((c,i)=>{
       if(it.exact && it.exact[i]){ lines.push(esc(`${L[i]}  (${it.exact[i][0]}, ${it.exact[i][1]})`)); const nm=t=>t.replace('−','-'); if(nm(it.exact[i][0])!==nm(c[0])||nm(it.exact[i][1])!==nm(c[1])) lines.push(esc(`   ≈ (${c[0]}, ${c[1]})`)); }
       else lines.push(esc(`${L[i]}  (${c[0]}, ${c[1]})`));
@@ -1247,7 +1248,7 @@ const MEET = __MEET__;
           const r=it.ratios.map((v,k)=>`<span style="color:${COL[k%COL.length]}">${v}</span>`).join(' : ');
           const fx=it.kind==='family'&&it.dim>=1;
           const strat=it.strat&&!/\barcs?\b/.test(it.strat)?it.strat:'';         // the arc lists: now the pictures (meetsHTML)
-          return `<div class="fd-card${fx?' flex dim-'+Math.min(it.dim,4):''}" data-card="${i}"><button class="fd-link" type="button" data-n="${it.n}" data-d="${it.d}" data-num="${i+1}" title="Open this card as a construction in the Construction Tool (also copies the link)" aria-label="Open this card in the Construction Tool in a new tab">${LINKSVG}</button>${svg(it).replace('<svg ','<svg class="pending" ')}<div class="lab"><span class="num">${i+1}</span>${esc(it.label)}</div>${fx?`<div class="fam"><span>${it.dim}-parameter family</span><span class="play">${HOVER?'hover to flex':'tap to flex, again to restart'}</span></div>`:''}${collHTML(it,i)}${mergeHTML(it,i)}<div class="rat">${r}</div><div class="lv" hidden></div>${meetsHTML(it,i)}${strat?`<div class="strat">${esc(strat)}</div>`:''}${it.alg?algLine(it.alg):''}${it.second?'<div class="strat">Isolated, but not infinitesimally rigid</div>':''}<div class="fd-btns"><button class="am-btn opens" data-i="${i}" aria-expanded="false">Coordinates</button></div><pre class="fd-coords" hidden data-i="${i}" title="click to copy as JSON">${coordsHTML(it)}</pre>${it.alg?`<div class="fd-alg" hidden data-i="${i}"></div>`:''}</div>`;
+          return `<div class="fd-card${fx?' flex dim-'+Math.min(it.dim,4):''}" data-card="${i}"><button class="fd-link" type="button" data-n="${it.n}" data-d="${it.d}" data-num="${i+1}" title="Open this card as a construction in the Construction Tool (also copies the link)" aria-label="Open this card in the Construction Tool in a new tab">${LINKSVG}</button>${svg(it).replace('<svg ','<svg class="pending" ')}<div class="lab"><span class="num">${i+1}</span>${esc(it.label)}</div>${fx?`<div class="fam"><span>${it.dim}-parameter family</span><span class="play">${HOVER?'hover to flex':'tap to flex, again to restart'}</span></div>`:''}${collHTML(it,i)}${mergeHTML(it,i)}<div class="rat">${fx?'<i title="These ratios, and the coordinates below, are those of one member of the family.">e.g.</i> ':''}${r}</div><div class="lv" hidden></div>${meetsHTML(it,i)}${strat?`<div class="strat">${esc(strat)}</div>`:''}${it.alg?algLine(it.alg):''}${it.second?'<div class="strat">Isolated, but not infinitesimally rigid</div>':''}<div class="fd-btns"><button class="am-btn opens" data-i="${i}" aria-expanded="false">Coordinates</button></div><pre class="fd-coords" hidden data-i="${i}" title="click to copy as JSON">${coordsHTML(it,fx)}</pre>${it.alg?`<div class="fd-alg" hidden data-i="${i}"></div>`:''}</div>`;
     }
     function wireCards(){
     catEl.querySelectorAll('.fd-card.flex').forEach(card=>{
