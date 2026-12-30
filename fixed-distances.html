@@ -1226,7 +1226,11 @@ const MEET = {"f":{"3,2":[1],"4,3":[1,1,1,1,1,1,1,1,1],"5,4":[469,1,1,1,1,1,1,1,
       if(b.dataset.r){ const S=st[b.dataset.r], v=b.dataset.v, s=S[v]||0; if(s===0) S[v]=1; else if(s>0) S[v]=-1; else delete S[v]; }
       else if(b.dataset.sort) sort=b.dataset.sort;
       else if(b.hasAttribute('data-reset')){ rows.forEach(r=>{ st[r.id]={}; }); }
+      // render() redraws every button of the bar: the one that had the focus gets it back, so that the keyboard stays where it
+      // was ("clear filters" is disabled once it has been used: from there the focus goes to the sort button that is pressed)
+      const a=document.activeElement, had=a&&a.tagName==='BUTTON'&&el.contains(a)?(a.dataset.r?`[data-r="${CSS.escape(a.dataset.r)}"][data-v="${CSS.escape(a.dataset.v)}"]`:a.dataset.sort?`[data-sort="${a.dataset.sort}"]`:'[data-reset]:enabled'):'';
       render(true);
+      if(had){ const nb=el.querySelector(had)||el.querySelector('[data-sort][aria-pressed="true"]'); if(nb) nb.focus({preventScroll:true}); }
     };
     render(false);
   }
