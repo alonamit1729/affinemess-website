@@ -581,7 +581,7 @@ html.ct-view .dh-hint { display:none; }
       <p>With sliders and equalities (below), every set in the catalog of the <a href="https://affinemess.com/#applets/fixed-distances" target="_top">n points, d distances</a> explorer can be built; each catalog card shows one way.</p>
       <h3>Sliders and equalities</h3>
       <p>Some sets cannot be constructed at all. For 75 of the 468 rigid five-point four-distance sets, the distances solve equations whose Galois groups (S₅, S₆, S₇) are not solvable, so no straightedge, compass, angle divider or regular polygon will ever reach them.</p>
-      <p>For those, say what you want and let the tool solve it. Put a <b>slider</b> on a line or circle, build the rest of the set from it (circles and intersections follow the slider as it moves), then use <b>Equal</b> to ask for two segments to have the same length. A slider has one unknown and an equality is one equation, so the slider is pinned: the game finds every position along its line or circle where the two lengths agree, moves there, and shows them all as blue rings, each with the number of distances there. Positions where points of your set would land on top of each other are left out. Click a ring to choose it, or press N to step through them. The rings go away once you choose or carry on building; to switch later, press N or turn on <b>Distances</b> and click <em>solutions</em> under the equalities in the panel. A free point has two unknowns and needs two equalities; several sliders and free points can be solved together. Until everything is pinned, dragging keeps the equalities you asked for. The panel counts equations and unknowns, and lists the equalities (hover one to see its segments, × to remove it).</p>
+      <p>For those, say what you want and let the tool solve it. Put a <b>slider</b> on a line or circle, build the rest of the set from it (circles and intersections follow the slider as it moves), then use <b>Equal</b> to ask for two segments to have the same length. A slider has one unknown and an equality is one equation, so the slider is pinned: the game looks along its line or circle for the positions where the two lengths agree, moves to the nearest, and shows the ones it found as blue rings, each with the number of distances there. Positions where points of your set would land on top of each other are left out. The search is numerical: it looks for a change of sign between 1,400 places, so it can miss a position where the two lengths touch without crossing, or two positions very close together. On a circle it goes all the way round; on a line it covers about three screens around the slider, so zooming out widens it. Click a ring to choose it, or press N to step through them. The rings go away once you choose or carry on building; to switch later, press N or turn on <b>Distances</b> and click <em>solutions</em> under the equalities in the panel. A free point has two unknowns and needs two equalities; several sliders and free points can be solved together. Until everything is pinned, dragging keeps the equalities you asked for. The panel counts equations and unknowns, and lists the equalities (hover one to see its segments, × to remove it).</p>
       <p>One slider and one equality are enough for all but three of the catalog's sets that ordinary construction cannot reach; the remaining three ((5,4) nos. 461, 463 and 466) need three sliders solved together. Pinned points are exact to machine precision rather than by construction, and their cards say <em>snapped</em>.</p>
       <p><b>Pinned</b> and <b>flexible</b> are different things. Pinned is about your construction: its equalities leave the sliders and free points no freedom. Flexible is about the set itself: all its points can move together, with every pair of equal distances staying equal, and the result is not just the same shape turned or resized. A pinned construction can well give a flexible set. The panel then says how many parameters the family has, and <b>Show how it moves</b> plays the motion on the canvas; press it again, or click the canvas, to go back.</p>
       <p>The verdict comes from the equations that keep the equal distances equal. If they are independent, the directions they leave open are real motions, by the implicit function theorem; if they leave none, the set is rigid. When they are dependent, a second-order test can still show that the set is rigid, and otherwise the tool looks for a motion by following one numerically, and says so. If all of this fails, it says <em>undecided</em>. The ranks are computed in floating point.</p>
@@ -1052,12 +1052,12 @@ function flexDim(P, dc) {
   }
   return 2 * n - 4 - rank(rows, 2 * n);
 }
-function rank(rows, m) {
+function rank(rows, m, tol) {      // tol: what counts as zero; without it, 1e-8 of the largest entry
   const A = rows.map(r => Array.from(r)); let rk = 0;
-  const big = A.reduce((s, r) => Math.max(s, ...r.map(Math.abs)), 0) || 1;
+  const big = A.reduce((s, r) => Math.max(s, ...r.map(Math.abs)), 0) || 1, zero = tol || 1e-8 * big;
   for (let c = 0; c < m && rk < A.length; c++) {
     let p = rk; for (let i = rk + 1; i < A.length; i++) if (Math.abs(A[i][c]) > Math.abs(A[p][c])) p = i;
-    if (Math.abs(A[p][c]) < 1e-8 * big) continue;
+    if (Math.abs(A[p][c]) < zero) continue;
     [A[rk], A[p]] = [A[p], A[rk]];
     for (let i = rk + 1; i < A.length; i++) {
       const f = A[i][c] / A[rk][c]; if (f) for (let k = c; k < m; k++) A[i][k] -= f * A[rk][k];
@@ -1595,7 +1595,7 @@ function animateTo(L, x0, x1, quiet) {
 function reportSolve(st) {
   if (st.pinned) {
     const off = alts.filter(a => { const [x, y] = toS(a.tx, a.ty); return x < 0 || y < 0 || x > W || y > H; }).length;
-    const more = alts.length > 1 ? ` · ${alts.length} solutions on this slider${off ? ` (${off} off screen)` : ''}: click a blue ring or press N for the next` : '';
+    const more = alts.length > 1 ? ` · ${alts.length} solutions found on this slider${off ? ` (${off} off screen)` : ''}: click a blue ring or press N for the next` : '';
     banner(`<b>Pinned: n = ${status.n} · ${status.coincide ? 'two points coincide' : 'd = ' + status.d}</b>${status.cat ? ' · ' + catLink(status.cat) + (verdictShort(status.cat.v) ? ' · ' + verdictShort(status.cat.v) : '') : ''}${more}`, true, 6000);
   } else banner(`Equal now. <b>${st.k} free direction${st.k > 1 ? 's' : ''} left</b>: drag a free point (the equalities hold), or add another equality`, false, 6000);
 }
@@ -1614,7 +1614,7 @@ function addEquality(s1, s2) {
   if (res !== true) {
     S.cons = JSON.parse(before); undoStack.pop(); updateUndo();
     const U = consUnknowns();
-    banner(res === 'degenerate' ? 'These two become equal only where points of the set land on top of each other, so nothing was changed.' : U.length ? 'No position nearby makes these two equal. Move the free points closer and try again.' : 'These lengths are fixed by the construction and differ; add a free point or a slider first.', false, 5000);
+    banner(res === 'degenerate' ? 'The only positions found where these two are equal put points of the set on top of each other, so nothing was changed.' : U.length ? 'No position nearby makes these two equal. Move the free points closer and try again.' : 'These lengths are fixed by the construction and differ; add a free point or a slider first.', false, 5000);
     recompute(); renderEqs(); draw();
   }
 }
@@ -2674,18 +2674,64 @@ function applyLegendHL() {
   });
 }
 function setHover(k) { if (k === hlHover) return; hlHover = k; applyLegendHL(); draw(); }
+/* How many parameters the shapes have that the construction sweeps as its free points and sliders move, with its
+   equalities holding. Counted to first order at this position and up to similarity, as families are counted everywhere
+   else here: moving, turning or resizing the marked set does not change it. (Counting 2 per free point and 1 per slider
+   called a triangle on three free points a 6-parameter family, and an equilateral triangle built on two free points a
+   flexible 4-parameter one.) With J_F the Jacobian of the equalities, J_P that of the marked points, and π the projection
+   that removes the four similarity directions at P, the number is rank [J_F; π J_P] − rank J_F.
+   Null when a derivative cannot be taken (a point stops existing nearby) or the construction is too big to redo per frame. */
+function shapeFreedom(st) {
+  const seen = new Set(), U = [];
+  const walk = id => { if (seen.has(id)) return; seen.add(id); const n = byId.get(id); if (!n) return; if (n.t === 'free' || n.t === 'glide') U.push({ id, k: n.t }); deps(n).forEach(walk); };
+  st.ids.forEach(walk);
+  for (const g of S.cons) for (const sg of g) { walk(sg[0]); walk(sg[1]); }
+  const L = varLayout(U), u = L.length, n2 = 2 * st.ids.length;
+  if (!u) return 0;
+  if (u * S.nodes.length > 200000) return null;
+  const x = getX(L), sc = st.dc.cls[st.dc.cls.length - 1].d || 1;        // sc: the size of the set
+  const JF = S.cons.length ? jac(L, x, L.map((_, k) => k)) : [];
+  if (!JF) return null;
+  const at = xx => {
+    const val = evaluate(S.nodes, overrideFor(L, xx)), out = [];
+    for (const id of st.ids) { const p = val.get(id); if (!p || p.x === undefined) return null; out.push(p.x, p.y); }
+    return out;
+  };
+  const h = 1e-5 * sc, JP = Array.from({ length: n2 }, () => new Array(u).fill(0));
+  for (let k = 0; k < u; k++) {
+    const xp = x.slice(), xm = x.slice(); xp[k] += h; xm[k] -= h;
+    const a = at(xp), b = at(xm); if (!a || !b) return null;
+    for (let i = 0; i < n2; i++) JP[i][k] = (a[i] - b[i]) / (2 * h);
+  }
+  // the similarity directions at P (two shifts, the turn and the scaling about the centre), orthonormalised
+  const P = st.P, cx = P.reduce((t, p) => t + p.x, 0) / P.length, cy = P.reduce((t, p) => t + p.y, 0) / P.length, Q = [];
+  for (const v of [P.flatMap(() => [1, 0]), P.flatMap(() => [0, 1]), P.flatMap(p => [cy - p.y, p.x - cx]), P.flatMap(p => [p.x - cx, p.y - cy])]) {
+    for (const q of Q) { const d = q.reduce((t, c, i) => t + c * v[i], 0); for (let i = 0; i < n2; i++) v[i] -= d * q[i]; }
+    const len = Math.hypot(...v); if (len > 1e-9 * (1 + sc)) Q.push(v.map(c => c / len));
+  }
+  for (let k = 0; k < u; k++) for (const q of Q) {
+    let d = 0; for (let i = 0; i < n2; i++) d += q[i] * JP[i][k];
+    for (let i = 0; i < n2; i++) JP[i][k] -= d * q[i];
+  }
+  /* Both blocks have entries of size about 1 now, so "zero" can be a fixed 1e-6, well above what the differences leave
+     behind. (Relative to the largest entry would not do: where the shape is fixed, all of π J_P is rounding noise.) */
+  const F = JF.map(r => r.map(v => v / sc));
+  return Math.max(0, rank(F.concat(JP), u, 1e-6) - rank(F, u, 1e-6));
+}
 /* the editor's wording for a set that still has free points or sliders: the same words as a flexible catalog card */
 function freeFamilyText(st) {
   const seen = new Set(), U = [];
   const walk = id => { if (seen.has(id)) return; seen.add(id); const n = byId.get(id); if (!n) return; if (n.t === 'free' || n.t === 'glide') U.push(n); deps(n).forEach(walk); };
   st.ids.forEach(walk);
   const nf = U.filter(n => n.t === 'free').length, ng = U.length - nf;
-  const L = varLayout(consUnknowns()), pinned = L.length ? L.length - freedom(L, getX(L)) : 0;   // independent equations
-  const k = Math.max(1, 2 * nf + ng - pinned);
+  const k = shapeFreedom(st), drag = `Drag the ${nf ? 'ring' : 'diamond'}${U.length > 1 ? 's' : ''}`;
+  // the free points and sliders only carry the set about: there is no family to move along, and no equality can pin a similarity
+  if (k === 0) return `${drag}: the set moves, turns or changes size, but its shape stays the same. To have it counted and identified, build it on the two starting points.`;
   const unk = [ng ? ng + ' slider' + (ng > 1 ? 's' : '') : '', nf ? nf + ' free point' + (nf > 1 ? 's' : '') : ''].filter(Boolean).join(' and ');
   const eq = eqCount();
   const how = eq ? `${unk}, held to the family by ${eq} equalit${eq > 1 ? 'ies' : 'y'}` : `${unk} and straightedge and compass`;
-  return `<em>Flexible</em>: a ${k}-parameter family. Built from ${how}. Drag the ${nf ? 'ring' : 'diamond'}${U.length > 1 ? 's' : ''} to move along it. ` +
+  const fam = k === null ? 'a family' : `a <span title="Counted as everywhere here: the same shape moved, turned or resized is the same set.">${k}-parameter</span> family`;
+  return `<em>Flexible</em>: ${fam}. Built from ${how}. ${drag} to move along it. ` +
     (eq ? 'The segments you made equal stay equal.' : 'The distances shown are those of this position; use <b>Equal</b> to say which ones must stay equal along the family.') +
     ' Pin it down (more equalities) to count and identify the set.';
 }
@@ -3022,11 +3068,11 @@ function renderExt() {
   const w = r.ways[EXT.size - 1], L = extList(), num = w.list.length + (w.more ? '+' : ''), nw = r.k;
   let h;
   if (!nw) {
-    h = `<b>Yes.</b> ` + (r.max === 1 ? `One more point fits with no new distance${r.pts.length > 1 ? ', but no two together' : ''}.`
+    h = `<b>Yes.</b> ` + (r.max === 1 ? (r.maxKnown ? `One more point fits with no new distance${r.pts.length > 1 ? ', but no two together' : ''}.` : 'One more point fits with no new distance. The search ran out of time before it could tell whether two fit together.')
       : `${r.maxKnown ? 'Up to' : 'At least'} <b>${r.max}</b> more points fit together with no new distance.`);
   } else h = `<b>No.</b> Every other point of the plane adds a new distance. ${nw === 1 ? "<b>One</b> is enough" : `The fewest is <b>${nw}</b>`}, for <i>d</i> = ${st.d + nw}.`;
   const seg = r.max > 1 ? `<div class="ext-seg"><span class="am-seg">${r.ways.map((_, i) => i).filter(i => r.max <= 6 || i < 4 || i === r.max - 1 || i === EXT.size - 1).map(i => `<button class="am-btn" data-size="${i + 1}" aria-pressed="${EXT.size === i + 1}" title="${extN(i + 1, 'point')} at once">+${i + 1}</button>`).join('')}</span></div>` : '';
-  const cnt = `${w.list.length === 1 && !w.more ? '1 way' : num + ' ways'}${w.shapes ? ', ' + extN(w.shapes.length, 'shape') : ''}`;
+  const cnt = `${w.list.length === 1 && !w.more ? '1 way' : num + ' ways'}${w.shapes ? ', ' + (w.more ? 'at least ' : '') + extN(w.shapes.length, 'shape') : ''}`;
   box.innerHTML = `<p class="dh-facts">${h}${here}</p>${seg}
     <div class="ext-row"><span class="am-seg"><button class="am-btn" data-step="-1" aria-label="Previous" title="Previous"${L.length < 2 ? ' disabled' : ''}>‹</button><button class="am-btn ext-no" disabled>${EXT.at + 1} / ${L.length}</button><button class="am-btn" data-step="1" aria-label="Next" title="Next"${L.length < 2 ? ' disabled' : ''}>›</button></span>
     <button class="am-btn is-primary" data-add title="Add ${EXT.size > 1 ? 'these points' : 'this point'} to the set, with the lines and circles that construct ${EXT.size > 1 ? 'them' : 'it'}">Add ${EXT.size > 1 ? EXT.size + ' points' : 'point'}</button></div>
@@ -4089,7 +4135,7 @@ function renderDlg() {
   $('#dlg-tabs').innerHTML = tabs.map(([id, l]) => `<button class="am-btn" data-tab="${id}" aria-pressed="${dlgTab === id}">${l}</button>`).join('');
   const body = $('#dlg-body');
   if (dlgTab === 'mine') {
-    body.innerHTML = `<p class="ct-lede">Your own constructions are plain files on your computer, written by <em>Save as…</em> and read back from whichever folder you keep them in. Nothing is stored in the browser. Mine opens in Edit.</p>
+    body.innerHTML = `<p class="ct-lede">Your own constructions are plain files on your computer, written by <em>Save as…</em> and read back from whichever folder you keep them in. The browser itself keeps only the construction you are working on and your collection. Mine opens in Edit.</p>
       <div class="ct-drop"><button class="am-btn is-ink" id="dlg-file">Open file…</button><span>or drop a .json file here</span></div>`;
   } else if (dlgTab === 'examples') {
     body.innerHTML = `<p class="ct-lede">A short, curated shelf. Examples open in Play, and Edit turns them into your own copy.</p><div class="ct-ex">` +
