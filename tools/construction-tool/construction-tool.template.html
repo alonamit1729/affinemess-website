@@ -3225,8 +3225,10 @@ let persistTimer = null, askedPersist = false;
 function persist(now) {
   clearTimeout(persistTimer);
   if (VIEW) return;              // a card on view is not the user's construction
+  // taken now, not when the timer fires: by then a catalog card may have replaced S, and would be saved as the user's work
+  const work = { nodes: S.nodes, marked: S.marked, next: S.next, tri: S.tri, sq: S.sq, cons: S.cons };
   const go = () => {
-    try { localStorage.setItem(LS_KEY, JSON.stringify({ v: SAVE_V, cards, work: { nodes: S.nodes, marked: S.marked, next: S.next, tri: S.tri, sq: S.sq, cons: S.cons } })); if (!storageOK) { storageOK = true; renderCollection(); } }
+    try { localStorage.setItem(LS_KEY, JSON.stringify({ v: SAVE_V, cards, work })); if (!storageOK) { storageOK = true; renderCollection(); } }
     catch (e) { if (storageOK) { storageOK = false; renderCollection(); } }
     if (cards.length && !askedPersist) { askedPersist = true; try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {} }
   };
@@ -3553,7 +3555,8 @@ const REC_BASE = 'tools/construction-tool/recipes/';
 const recFiles = new Map();
 function recipeFile(cell, num) {
   const key = cell.replace(',', '_') + '/' + Math.floor(num / 1000);
-  if (!recFiles.has(key)) recFiles.set(key, fetch(REC_BASE + key + '.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }));
+  if (!recFiles.has(key)) recFiles.set(key, fetch(REC_BASE + key + '.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .catch(e => { recFiles.delete(key); throw e; }));          // a file that failed is asked for again next time
   return recFiles.get(key);
 }
 const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3646,6 +3649,7 @@ function setupCard(cell, num, it, labels) {
 }
 function leaveView() {
   if (!VIEW) return;
+  ++viewReq;                     // a card still on its way must not arrive now: it would replace the drawing and empty Undo
   stopPlay(); stopFlex();
   const user = !!VIEW.user, ready = !VIEW.loading && VIEW.steps;
   const card = ready && !user ? { nodes: JSON.parse(JSON.stringify(S.nodes)), marked: S.marked.slice(), cons: JSON.parse(JSON.stringify(VIEW.cons)), tri: S.tri, sq: S.sq } : null;
@@ -3962,6 +3966,7 @@ function fileText() {
   ].join(',\n') + '\n}\n';
 }
 async function saveAs() {
+  if (VIEW && !VIEW.steps) { toast('This card has not loaded, so there is nothing to save yet.', 3500); return; }   // its file would not parse
   const text = fileText(), name = (DOC.name || 'construction') + '.json';
   if (window.showSaveFilePicker) {
     try {
