@@ -581,7 +581,7 @@ html.ct-view .dh-hint { display:none; }
       <p>With sliders and equalities (below), every set in the catalog of the <a href="https://affinemess.com/#applets/fixed-distances" target="_top">n points, d distances</a> explorer can be built; each catalog card shows one way.</p>
       <h3>Sliders and equalities</h3>
       <p>Some sets cannot be constructed at all. For 75 of the 468 rigid five-point four-distance sets, the distances solve equations whose Galois groups (S₅, S₆, S₇) are not solvable, so no straightedge, compass, angle divider or regular polygon will ever reach them.</p>
-      <p>For those, say what you want and let the tool solve it. Put a <b>slider</b> on a line or circle, build the rest of the set from it (circles and intersections follow the slider as it moves), then use <b>Equal</b> to ask for two segments to have the same length. A slider has one unknown and an equality is one equation, so the slider is pinned: the game looks along its line or circle for the positions where the two lengths agree, moves to the nearest, and shows the ones it found as blue rings, each with the number of distances there. Positions where points of your set would land on top of each other are left out. The search is numerical: it looks for a change of sign between 1,400 places, so it can miss a position where the two lengths touch without crossing, or two positions very close together. On a circle it goes all the way round; on a line it covers about three screens around the slider, so zooming out widens it. Click a ring to choose it, or press N to step through them. The rings go away once you choose or carry on building; to switch later, press N or turn on <b>Distances</b> and click <em>solutions</em> under the equalities in the panel. A free point has two unknowns and needs two equalities; several sliders and free points can be solved together. Until everything is pinned, dragging keeps the equalities you asked for. The panel counts equations and unknowns, and lists the equalities (hover one to see its segments, × to remove it).</p>
+      <p>For those, say what you want and let the tool solve it. Put a <b>slider</b> on a line or circle, build the rest of the set from it (circles and intersections follow the slider as it moves), then use <b>Equal</b> to ask for two segments to have the same length. One equality can pin a slider. The tool searches its line or circle for positions where the lengths agree, moves to the nearest one it finds, and shows the ones it found as blue rings, each with the number of distances there. Positions where points of your set would land on top of each other are left out. The tool uses formulas for simple constructions. For others it checks for crossings, turning points and positions where intersections appear or disappear. It can find touching or nearby solutions, but is not guaranteed to find every solution (especially very close roots or short defined branches). On a circle it goes all the way round; on a line it covers about three screens around the slider, so zooming out widens it. Click a ring to choose it, or press N to step through them. The rings go away once you choose or carry on building; to switch later, press N or turn on <b>Distances</b> and click <em>solutions</em> under the equalities in the panel. A free point has two unknowns and needs two equalities; several sliders and free points can be solved together. Until everything is pinned, dragging keeps the equalities you asked for. The panel counts equations and unknowns, and lists the equalities (hover one to see its segments, × to remove it).</p>
       <p>One slider and one equality are enough for all but three of the catalog's sets that ordinary construction cannot reach; the remaining three ((5,4) nos. 461, 463 and 466) need three sliders solved together. Pinned points are exact to machine precision rather than by construction, and their cards say <em>snapped</em>.</p>
       <p><b>Pinned</b> and <b>flexible</b> are different things. Pinned is about your construction: its equalities leave the sliders and free points no freedom. Flexible is about the set itself: all its points can move together, with every pair of equal distances staying equal, and the result is not just the same shape turned or resized. A pinned construction can well give a flexible set. The panel then says how many parameters the family has, and <b>Show how it moves</b> plays the motion on the canvas; press it again, or click the canvas, to go back.</p>
       <p>The verdict comes from the equations that keep the equal distances equal. If they are independent, the directions they leave open are real motions, by the implicit function theorem; if they leave none, the set is rigid. When they are dependent, a second-order test can still show that the set is rigid, and otherwise the tool looks for a motion by following one numerically, and says so. If all of this fails, it says <em>undecided</em>. The ranks are computed in floating point.</p>
@@ -852,8 +852,10 @@ function fixRoots() {
   recompute();
 }
 /* evaluate a node list; override: optional Map id -> {x,y} for free points */
-function evaluate(nodes, override) {
-  const val = new Map();
+// For a slider sweep the caller may supply private scratch storage with
+// fixed ancestors already evaluated. Each listed node is overwritten, even
+// if it disappears. Normal evaluations always start with a fresh map.
+function evaluate(nodes, override, val = new Map()) {
   const P = id => { const v = val.get(id); return v && v.x !== undefined ? v : null; };
   for (const n of nodes) {
     let v = null;
@@ -1474,8 +1476,19 @@ function gauss(A, b) {
 function freedom(L, x) {
   if (!L.length) return 0;
   const J = jac(L, x, L.map((_, k) => k));
-  if (!J) return L.length;
-  return L.length - (J.length ? rank(J, L.length) : 0);
+  const k = !J ? L.length : L.length - (J.length ? rank(J, L.length) : 0);
+  if (k === 1 && L.length === 1 && L[0].f === 'u') {
+    const n = byId.get(L[0].id), t = x[0]/L[0].sc;
+    const val = evaluate(S.nodes, overrideFor(L,x)), c = val.get(n.on), F = sliderResidual(val);
+    if (c && F && F.every(v=>Math.abs(v)<=2*DTOL)) {
+      const span = c.k==='c' ? Math.PI : 1;
+      const ts = sliderAnalytic(n,c,t-span,t+span,val);
+      const nearRoot = r => c.k==='c' ? Math.abs(Math.atan2(Math.sin(r-t),Math.cos(r-t))) :
+        Math.abs(r-t);
+      if (ts && ts.some(r=>nearRoot(r)<1e-7)) return 0;
+    }
+  }
+  return k;
 }
 function eqCount() { return S.cons.reduce((s, g) => s + g.length - 1, 0); }
 /* mark the unknowns exact when the equalities pin them down */
@@ -1487,65 +1500,400 @@ function settle() {
   if (pinned) for (const u of U) byId.get(u.id).snap = true;
   return { L, k, pinned };
 }
-/* every solution along a single slider: scan its curve, refine sign changes */
-function scanSlider(L) {
-  const n = byId.get(L[0].id), c = V.get(n.on); if (!c) return [];
-  const out = [];
-  const N = 1400;
-  let lo, hi;
-  if (c.k === 'c') { lo = n.u - Math.PI; hi = n.u + Math.PI; }
-  else {
-    if (!scanSpan || scanSpan.n !== n || n.u < scanSpan.lo || n.u > scanSpan.hi) { const span = Math.max(W, H, 600) / view.s * 1.5; scanSpan = { n, lo: n.u - span, hi: n.u + span }; }
-    ({ lo, hi } = scanSpan);
-  }
-  const g = t => { const F = Fx(L, [t * L[0].sc]); return F && F.length ? F : null; };
-  // the first equation that actually depends on the slider
-  let eqi = 0;
-  { const F0 = g(n.u), F1 = g(n.u + 1e-4); if (F0 && F1) { let best = -1; F0.forEach((v, i) => { const d = Math.abs(F1[i] - v); if (d > best) { best = d; eqi = i; } }); } }
-  const root = (a, b, fa) => {   // bisection between a (value fa) and b, opposite signs
-    for (let it = 0; it < 80; it++) {
-      const m = (a + b) / 2, fm = g(m); if (!fm) return null;
-      if (Math.sign(fm[eqi]) === Math.sign(fa)) { a = m; fa = fm[eqi]; } else b = m;
+/* A normalized squared-distance residual has the same zeros and signs as the
+   original. Unlike an absolute 1e-9 test, it scales with the construction. */
+function sliderResidual(val, floor = 0) {
+  const F = [];
+  const d2 = ([i, j]) => {
+    const a = val.get(i), b = val.get(j);
+    if (!a || !b || !Number.isFinite(a.x) || !Number.isFinite(a.y) ||
+        !Number.isFinite(b.x) || !Number.isFinite(b.y)) return NaN;
+    return (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+  };
+  for (const group of S.cons) {
+    if (group.length < 2) continue;
+    const a = d2(group[0]);
+    for (let k = 1; k < group.length; k++) {
+      const b = d2(group[k]);
+      if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+      F.push(a === b ? 0 : (b - a) / Math.max(a, b, floor));
     }
-    const tm = (a + b) / 2, Fm = g(tm);
-    return Fm && Fm.every(v => Math.abs(v) < 1e-9) ? tm : null;
-  };
-  const add = t => { if (t !== null && !out.some(o => Math.abs(o - t) < 1e-7)) out.push(t); };
-  // where a point stops existing (two circles part), find the edge and look for a root right next to it
-  const edge = (a, b) => {          // g(a) defined, g(b) not
-    for (let it = 0; it < 80; it++) { const m = (a + b) / 2; if (g(m)) a = m; else b = m; }
-    return a;
-  };
-  let tp = lo, fp = g(lo);
-  for (let i = 1; i <= N; i++) {
-    const t = lo + (hi - lo) * i / N, f = g(t);
-    if (f && fp && Math.sign(f[eqi]) !== Math.sign(fp[eqi])) add(root(tp, t, fp[eqi]));
-    else if (fp && !f) { const e = edge(tp, t), fe = g(e); if (fe && Math.sign(fe[eqi]) !== Math.sign(fp[eqi])) add(root(tp, e, fp[eqi])); }
-    else if (!fp && f) { const e = edge(t, tp), fe = g(e); if (fe && Math.sign(fe[eqi]) !== Math.sign(f[eqi])) add(root(e, t, fe[eqi])); }
-    tp = t; fp = f;
   }
-  return out.map(t => {
-    const val = evaluate(S.nodes, overrideFor(L, [t * L[0].sc]));
-    const P = S.marked.map(id => val.get(id)).filter(q => q && q.x !== undefined);
-    const dc = P.length >= 2 ? distClasses(P) : null;
-    const q = val.get(L[0].id);
-    // degenerate: points of the set on top of each other, one of them gone, or lengths equal because both are zero
-    const zero = S.cons.some(g => g.some(([i, j]) => { const a = val.get(i), b = val.get(j); return Math.hypot(a.x - b.x, a.y - b.y) < 1e-6; }));
-    const bad = zero || (!!dc && coincident(dc)) || P.length < (status ? status.n : 0);
-    return { x: [t * L[0].sc], d: dc ? dc.cls.length : 0, tx: q.x, ty: q.y, bad };
-  });
+  return F.length ? F : null;
+}
+/* Structural fast path. With a fixed carrier, the moving point is A+B*w,
+   w=(t-mid)/half on a line or exp(i*t) on a circle. Lattice points are
+   complex-affine combinations. Static subgraphs are evaluated once.
+   Any other moving operation influencing an equality declines this path.
+   Exact real arithmetic would give a complete finite candidate list for
+   a nonconstant residual; this implementation uses floating-point geometry
+   and is NOT a certified isolator. */
+function sliderAnalytic(n, c, lo, hi, fixed = V) {
+  const circle = c.k === 'c', mid = lo + (hi - lo) / 2, half = (hi - lo) / 2;
+  const movable = new Set(), form = new Map();
+  const finite = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
+  // [Ax, Ay, Bx, By] represents A+B*w, as complex numbers.
+  for (const p of S.nodes) {
+    if (p.id === n.id) {
+      movable.add(p.id);
+      form.set(p.id, circle ? [c.cx, c.cy, c.r, 0] :
+        [c.px + mid * c.dx, c.py + mid * c.dy, half * c.dx, half * c.dy]);
+    } else if (!deps(p).some(id => movable.has(id))) {
+      const v = fixed.get(p.id);
+      if (finite(v)) form.set(p.id, [v.x, v.y, 0, 0]);
+    } else {
+      movable.add(p.id);
+      if (p.t !== 'lat') continue;
+      const a = form.get(p.a), b = form.get(p.b);
+      if (!a || !b) continue;
+      const re = p.i + p.j * (p.kind === 'sq' ? 0 : 0.5);
+      const im = p.j * (p.kind === 'sq' ? 1 : Math.sqrt(3) / 2);
+      const q = [];
+      for (let k = 0; k < 4; k += 2) {
+        const x = b[k] - a[k], y = b[k+1] - a[k+1];
+        q.push(a[k] + re*x - im*y, a[k+1] + im*x + re*y);
+      }
+      form.set(p.id, q);
+    }
+  }
+  const seg = ([i,j]) => {
+    const a = form.get(i), b = form.get(j);
+    return a && b ? a.map((v,k) => v-b[k]) : null;
+  };
+  const coeff = p => {
+    const [x,y,u,v] = p;
+    const aa = x*x+y*y, bb = u*u+v*v, ab = 2*(x*u+y*v);
+    return circle ? [aa+bb, ab, 2*(y*u-x*v)] : [aa, ab, bb];
+  };
+  const mag = p => (Math.hypot(p[0],p[1])+Math.hypot(p[2],p[3])) ** 2;
+  let best = null, score = 0;
+  for (const group of S.cons) {
+    if (group.length < 2) continue;
+    const p = seg(group[0]); if (!p) return null;
+    for (let k = 1; k < group.length; k++) {
+      const q = seg(group[k]); if (!q) return null;
+      const h = coeff(p), f = coeff(q).map((v,i) => v-h[i]);
+      const scale = Math.max(mag(p),mag(q));
+      if (!f.every(Number.isFinite) || !Number.isFinite(scale)) return null;
+      const s = Math.hypot(f[1],f[2]) / scale;
+      if (s > score) { score = s; best = {p,q,f,scale}; }
+    }
+  }
+  // Constant or numerically indeterminate equations: use the general path.
+  if (!best || score < 128*Number.EPSILON) return null;
+  const {p,q,f,scale} = best;
+  let [d,b,a] = f, roots;
+  if (circle) {
+    const r = Math.hypot(b,a), z = -d/r;
+    const tol = 32*Number.EPSILON*scale/r;
+    if (tol>1e-6) return null; // ill-conditioned harmonic coefficients
+    if (Math.abs(z) > 1+tol) return [];
+    // Clamp only a roundoff-sized excursion at a tangent.
+    const theta = Math.acos(Math.max(-1,Math.min(1,
+      Math.abs(Math.abs(z)-1) <= tol ? Math.sign(z) : z)));
+    const phase = Math.atan2(a,b);
+    roots = [phase-theta, phase+theta];
+  } else {
+    if (a === 0) roots = [-d/b];
+    else {
+      const h = -b/(2*a);
+      if (Number.isFinite(h) && Math.abs(h) <= 2) {
+        // Recenter at the vertex rather than subtracting b*b-4*a*d
+        // (catastrophic cancellation for close roots).
+        const sq = v => (v[0]+h*v[2])**2 + (v[1]+h*v[3])**2;
+        const qp = sq(q), pp = sq(p), y = qp-pp;
+        const tol = 32*Number.EPSILON*Math.max(qp,pp);
+        if (Math.abs(y) <= tol) roots = [h];
+        else if (-y/a < 0) roots = [];
+        else { const delta = Math.sqrt(-y/a); roots = [h-delta,h+delta]; }
+      } else {
+        const disc = b*b-4*a*d;
+        if (!Number.isFinite(disc)) return null;
+        if (disc < 0) roots = [];
+        else {
+          const v = -0.5*(b+(b < 0 ? -1 : 1)*Math.sqrt(disc));
+          roots = v === 0 ? [-b/(2*a)] : [v/a,d/v];
+        }
+      }
+    }
+    roots = roots.map(w => mid+half*w);
+  }
+  return roots.filter(Number.isFinite);
+}
+/* Bounded numerical search for general recipes. Sample the entire range
+   first, choose a varying equation globally, and find extrema as well as
+   transverse zeros. No finite sampler can certify completeness here. */
+function sliderNumerical(sample, lo, hi, period) {
+  const N = 1400, roots = [], mesh = [];
+  // Separate the threshold for treating entire intervals as numerically
+  // flat from the much stricter test for accepting an individual contact.
+  const flat = DTOL/100;
+  const eps = 64*Number.EPSILON, xtol = 8*Number.EPSILON*Math.max(1,Math.abs(lo),Math.abs(hi));
+  for (let i=0;i<=N;i++) mesh.push(sample(i===N ? hi : lo+(hi-lo)*i/N));
+  // Probe undefined/undefined cells once. A very short branch can still hide.
+  const mids = [];
+  for (let i=0;i<N;i++) if (!mesh[i].f && !mesh[i+1].f)
+    mids.push(sample((mesh[i].t+mesh[i+1].t)/2));
+  if (mids.length) { mesh.push(...mids); mesh.sort((a,b)=>a.t-b.t); }
+  const ref = mesh.find(p => p.f);
+  if (!ref) return roots;
+  function chooseEquation(points) {
+    const mn=ref.f.slice(), mx=ref.f.slice();
+    for (const p of points) if (p.f) p.f.forEach((v,i)=> {
+      mn[i]=Math.min(mn[i],v); mx[i]=Math.max(mx[i],v);
+    });
+    let eq=0;
+    for (let i=1;i<mn.length;i++) if (mx[i]-mn[i]>mx[eq]-mn[eq]) eq=i;
+    return mx[eq]-mn[eq]>eps?eq:-1;
+  }
+  let eq=chooseEquation(mesh);
+  if (eq<0) {
+    // A newly discovered island might have only ONE defined mesh point.
+    // Probe its edges before deciding whether any equation varies.
+    const extra=[];
+    for (let i=1;i<mesh.length;i++) {
+      const a=mesh[i-1], b=mesh[i];
+      if (!!a.f!==!!b.f) extra.push(edge(a.f?a:b,a.f?b:a));
+    }
+    mesh.push(...extra); mesh.sort((a,b)=>a.t-b.t);
+    eq=chooseEquation(mesh);
+    if (eq<0) return roots; // constant to roundoff: not isolated rings
+  }
+  const val = p => p.f[eq];
+  const opposite = (a,b) => (a<0 && b>0) || (a>0 && b<0);
+  const add = p => { if (p && p.f && p.f.every(v=>Math.abs(v)<=2*DTOL)) roots.push(p.t); };
+  function bracket(a,b) {
+    if (!a.f || !b.f) return;
+    if (Math.abs(val(a))<=flat && Math.abs(val(b))<=flat) return;
+    if (val(a)===0) add(a);
+    if (val(b)===0) add(b);
+    if (!opposite(val(a),val(b))) return;
+    for (let i=0;i<55 && Math.abs(b.t-a.t)>xtol;i++) {
+      const m=sample(a.t+(b.t-a.t)/2);
+      if (!m.f) return; // never bridge a sampled hole or exhausted budget
+      if (val(m)===0) { add(m); return; }
+      if (opposite(val(a),val(m))) b=m; else a=m;
+    }
+    const p=Math.abs(val(a))<Math.abs(val(b))?a:b;
+    // Reject a jump or pole: its sign bracket is not a root certificate.
+    add(p);
+  }
+  function edge(a,b) {
+    // Refine a defined/undefined boundary, from its defined side.
+    for (let i=0;i<44 && Math.abs(b.t-a.t)>xtol;i++) {
+      const m=sample(a.t+(b.t-a.t)/2);
+      if (m.exhausted) break;
+      if (m.f) a=m; else b=m;
+    }
+    return a;
+  }
+  // Give ordinary crossings priority over more expensive tangency probes.
+  const brackets=[];
+  for (let i=1;i<mesh.length;i++) {
+    const a=mesh[i-1], b=mesh[i];
+    if (a.f && b.f && (opposite(val(a),val(b)) || val(a)===0 || val(b)===0)) {
+      brackets.push([a,b]);
+    }
+  }
+  brackets.sort((p,q)=>Math.max(Math.abs(val(q[0])),Math.abs(val(q[1])))-
+    Math.max(Math.abs(val(p[0])),Math.abs(val(p[1]))));
+  for (const [a,b] of brackets) bracket(a,b);
+  // One-sided roots need not change sign within the line window.
+  if (!period) for (const p of [mesh[0],mesh[mesh.length-1]]) {
+    if (p.f && Math.abs(val(p))<=eps) add(p);
+  }
+  const enriched = mesh.slice();
+  for (let i=1;i<mesh.length;i++) {
+    const a=mesh[i-1], b=mesh[i];
+    if (!!a.f===!!b.f) continue;
+    const p=a.f?a:b, e=edge(p,a.f?b:a);
+    // A narrow last piece of a branch can contain two crossings with
+    // matching signs at the mesh point and the edge. Subdivide that piece
+    // before testing for crossings and extrema (e.g. (6,6) card 16434).
+    if (e.t!==p.t) {
+      let prev=p;
+      for (let j=1;j<=8;j++) {
+        const q=j===8?e:sample(p.t+(e.t-p.t)*(1-Math.cos(Math.PI*j/8))/2);
+        if (q.t===prev.t) continue;
+        enriched.push(q);
+        bracket(prev,q);
+        prev=q;
+      }
+    }
+    // Where an intersection ends in a tangency its points move like the square root of the distance to the end, so even
+    // the last representable position is off by about 1e-8 in length. meet() treats a band beyond the end as tangent:
+    // e may lie in it. Offer the end itself, and the two positions around it, to the usual test.
+    if (Math.abs(val(e))<=1e-5) {
+      let q=e, h=1e-7*Math.max(1,Math.abs(e.t));
+      const s=Math.sign(p.t-e.t)||1;
+      for (let j=0;j<60;j++) { const c=sample(e.t+s*h*(1-j/60)); if (c.f && Math.abs(val(c))<Math.abs(val(q))) q=c; }
+      add(q);
+    }
+  }
+  enriched.sort((a,b)=>a.t-b.t);
+  // On a circle, inspect the local extremum straddling the seam too.
+  if (period && enriched.length>2 && enriched[0].f && enriched[enriched.length-1].f) {
+    const p=enriched[enriched.length-2], q=enriched[1];
+    enriched.unshift({...p,t:p.t-period});
+    enriched.push({...q,t:q.t+period});
+  }
+  for (let i=1;i+1<enriched.length;i++) {
+    const a=enriched[i-1], m=enriched[i], b=enriched[i+1];
+    if (!a.f || !m.f || !b.f || !(a.t<m.t && m.t<b.t)) continue;
+    const fa=val(a), fm=val(m), fb=val(b);
+    if (Math.max(Math.abs(fa),Math.abs(fm),Math.abs(fb))<=flat) continue;
+    // Strict at least on one side, to avoid refining flat plateaux.
+    if (!((fm<=fa && fm<=fb && (fm<fa || fm<fb)) ||
+          (fm>=fa && fm>=fb && (fm>fa || fm>fb)))) continue;
+    const sign=(fm<=fa && fm<=fb)?1:-1;
+    // An extremum on the wrong side of zero can hide TWO crossings.
+    if (opposite(fa,fm) && opposite(fm,fb)) continue;
+    // A turning point well away from zero relative to both neighbours
+    // is unpromising; this is a heuristic, not an exclusion proof.
+    if (Math.abs(fm)>4*Math.max(Math.abs(fm-fa),Math.abs(fm-fb)) && fa*fb>0) continue;
+    // Quadratic interpolation is particularly effective for close roots.
+    const l=(fm-fa)/(m.t-a.t), r=(fb-fm)/(b.t-m.t);
+    const curv=(r-l)/(b.t-a.t), t=m.t-(l+curv*(m.t-a.t))/(2*curv);
+    let best=m;
+    if (t>a.t && t<b.t) {
+      const p=sample(t);
+      if (p.f && sign*val(p)<sign*val(best)) best=p;
+    }
+    // Golden-section minimization of the SIGNED residual, not |residual|.
+    // Stop on undefined evaluations: the three-point interval is not known
+    // to be a continuous defined branch.
+    let x=a.t,y=b.t, valid=true;
+    const phi=(Math.sqrt(5)-1)/2;
+    let u=sample(y-phi*(y-x)), v=sample(x+phi*(y-x));
+    for (let j=0;j<48;j++) {
+      if (!u.f || !v.f) { valid=false; break; }
+      for (const p of [u,v]) if (sign*val(p)<sign*val(best)) best=p;
+      if (y-x<=xtol || u.t===v.t) break;
+      if (sign*val(u)<sign*val(v)) { y=v.t; v=u; u=sample(y-phi*(y-x)); }
+      else { x=u.t; u=v; v=sample(x+phi*(y-x)); }
+    }
+    if (!valid) continue;
+    // An extremum indistinguishable from zero at roundoff is a contact
+    // candidate, not evidence for two distinct crossings.
+    if (Math.abs(val(best))<=eps && !opposite(fa,fb)) { add(best); continue; }
+    const left=opposite(fa,val(best)), right=opposite(val(best),fb);
+    if (left) bracket(a,best);
+    if (right) bracket(best,b);
+    if (!left && !right && Math.abs(val(best))<=eps) add(best);
+  }
+  return roots;
+}
+/* Candidate validation is deliberately independent of the root generator.
+   No missing/nonfinite marked point or equality endpoint is a good solution. */
+function sliderCandidate(L,t) {
+  const val=evaluate(S.nodes,overrideFor(L,[t*L[0].sc])), F=sliderResidual(val);
+  if (!F || !F.every(v=>Math.abs(v)<=2*DTOL) || !consHold(val)) return null;
+  const finite=q=>q && Number.isFinite(q.x) && Number.isFinite(q.y);
+  const P=S.marked.map(id=>val.get(id)).filter(finite);
+  const dc=P.length>=2?distClasses(P):null, q=val.get(L[0].id);
+  if (!finite(q)) return null;
+  const zero=S.cons.some(g=>g.length>1 && g.some(([i,j])=>{
+    const a=val.get(i), b=val.get(j);
+    return Math.hypot(a.x-b.x,a.y-b.y)<1e-6;
+  }));
+  const missing=P.length!==S.marked.length;
+  const bad=zero || (!!dc && coincident(dc)) || missing;
+  return {x:[t*L[0].sc],d:dc?dc.cls.length:0,tx:q.x,ty:q.y,bad,missing,zero};
+}
+/* Candidate solutions along one fixed line/circle; numerical, not exhaustive
+   for arbitrary constructions. The budget limits extra evaluations and no
+   scan is performed from drawing/animation frames. */
+function scanSlider(L, info) {
+  const n=byId.get(L[0].id), c=V.get(n.on);
+  if (!c || !Number.isFinite(n.u) || !Number.isFinite(L[0].sc) || L[0].sc<=0) return [];
+  const period=c.k==='c'?2*Math.PI:0;
+  let lo,hi;
+  if (period) {lo=n.u-Math.PI; hi=n.u+Math.PI;}
+  else {
+    if (!scanSpan || scanSpan.n!==n || n.u<scanSpan.lo || n.u>scanSpan.hi) {
+      const span=Math.max(W,H,600)/view.s*1.5;
+      scanSpan={n,lo:n.u-span,hi:n.u+span};
+    }
+    ({lo,hi}=scanSpan);
+  }
+  if (!Number.isFinite(lo)||!Number.isFinite(hi)||!(hi>lo)) return [];
+  const wrap=t=>!period || (t>=lo && t<hi) ? t :
+    t===hi ? lo : lo+((t-lo)%period+period)%period;
+  let ts=sliderAnalytic(n,c,lo,hi);
+  if (info) info.method=ts===null?'numerical':'analytic';
+  if (ts===null) {
+    // Only recompute moving ancestors of equality endpoints. Reuse one
+    // private map, never V itself. Node order is topological.
+    const needed=new Set(), stack=S.cons.flat(2);
+    while (stack.length) {
+      const id=stack.pop(); if (needed.has(id)) continue;
+      needed.add(id); const node=byId.get(id); if (node) stack.push(...deps(node));
+    }
+    const moving=new Set([n.id]), nodes=[];
+    for (const p of S.nodes) if (needed.has(p.id) &&
+        (p.id===n.id || deps(p).some(id=>moving.has(id)))) {
+      nodes.push(p); moving.add(p.id);
+    }
+    const scratch=new Map(V), position={u:n.u}, override=new Map([[n.id,position]]);
+    const budget=4200, memo=new Map();
+    let exhausted=false;
+    const sample=t=>{
+      // Keep t unwrapped for interpolation, even across the angular seam.
+      const k=wrap(t);
+      if (memo.has(k)) return {t,f:memo.get(k)};
+      if (memo.size>=budget) { exhausted=true; return {t,f:null,exhausted:true}; }
+      position.u=k*L[0].sc/L[0].sc;
+      // Do not amplify noise on collapsed branches into large sign flips.
+      // Both lengths below 1e-6 are already degenerate. Final validation
+      // uses the unmodified relative test.
+      const f=sliderResidual(evaluate(nodes,override,scratch),1e-12);
+      memo.set(k,f);
+      return {t,f};
+    };
+    ts=sliderNumerical(sample,lo,hi,period);
+    if (info) {info.evaluations=memo.size; info.budgetExhausted=exhausted;}
+  }
+  const out=[];
+  for (let t of ts) {
+    t=wrap(t);
+    const roundoff=32*Number.EPSILON*Math.max(1,Math.abs(lo),Math.abs(hi));
+    if (!Number.isFinite(t) || t<lo-roundoff || t>hi+roundoff) continue;
+    t=Math.max(lo,Math.min(hi,t));
+
+    // Preserve close roots (deduplicate at a much smaller scale than the
+    // old 1e-7 threshold). Circle endpoints denote the same position.
+    const tol=Math.max(1e-9,32*Number.EPSILON*Math.abs(t));
+    if (!out.some(o=>{
+      const d=Math.abs(o.x[0]/L[0].sc-t);
+      return (period?Math.min(d,Math.abs(period-d)):d)<=tol;
+    })) {
+      const a=sliderCandidate(L,t);
+      if (a) out.push(a);
+    }
+  }
+  return out.sort((a,b)=>a.x[0]-b.x[0]);
 }
 /* the solutions along the slider for the construction as it stands, if one slider is all the equalities depend on */
 function currentSols() {
   if (VIEW || anim || !S.cons.length) return [];
   const L = varLayout(consUnknowns());
   if (L.length !== 1 || L[0].f !== 'u') return [];
-  const F = Fx(L, getX(L));
-  if (!F || !F.every(v => Math.abs(v) < 1e-9)) return [];
+  const F = sliderResidual(V);
+  if (!F || !F.every(v => Math.abs(v) <= 2*DTOL) || !consHold(V)) return [];
   const good = scanSlider(L).filter(a => !a.bad);       // only those that keep the points of the set apart
   return good.length > 1 || (good.length === 1 && !solHere(good[0])) ? good : [];
 }
-const solHere = a => { const U = consUnknowns(), c = U.length === 1 ? V.get(U[0].id) : null; return !!c && Math.hypot(c.x - a.tx, c.y - a.ty) < 1e-7; };
+// Use the same parameter resolution as scanSlider so N can cycle even
+// when both solutions lie inside the old spatial hit tolerance.
+function solHere(a) {
+  const U=consUnknowns();
+  if (U.length!==1) return false;
+  const n=byId.get(U[0].id), c=V.get(n.on);
+  if (!c) return false;
+  const dt=a.x[0]/(c.k==='c'?c.r:1)-n.u;
+  const d=c.k==='c'?Math.abs(Math.atan2(Math.sin(dt),Math.cos(dt))):Math.abs(dt);
+  return d<=Math.max(1e-9,32*Number.EPSILON*Math.abs(n.u));
+}
 /* solve after the equalities changed: animate to the nearest solution */
 function solveCons(quiet) {       // true, false (no solution), or 'degenerate' (only solutions that put points of the set together)
   const U = consUnknowns(), L = varLayout(U);
@@ -1557,16 +1905,23 @@ function solveCons(quiet) {       // true, false (no solution), or 'degenerate' 
     if (F && F.every(v => Math.abs(v) < 1e-9)) { settle(); return true; }
     return false;
   }
-  let target = null;
-  if (L.length === 1 && L[0].f === 'u') {
+  let target = null, single = L.length === 1 && L[0].f === 'u';
+  if (single) {
     scanSpan = null;
-    const all = scanSlider(L), good = all.filter(a => !a.bad), found = good.length || !was ? good : all;
+    const info = {};
+    const all = scanSlider(L, info), good = all.filter(a => !a.bad), found = good.length || !was ? good : all.filter(a => !a.missing && !a.zero);
     if (all.length && !found.length) return 'degenerate';
     if (found.length) {
       target = found.reduce((a, b) => Math.abs(b.x[0] - x0[0]) < Math.abs(a.x[0] - x0[0]) ? b : a).x; alts = found.length > 1 ? found : [];
     }
   }
-  if (!target) { const r = project(L, x0, L.map((_, k) => k)); if (r) target = r.x; }
+  if (!target) {
+    const r = project(L, x0, L.map((_, k) => k));
+    if (r && single) {
+      const a = sliderCandidate(L, r.x[0]/L[0].sc);
+      if (a && (was || !a.bad) && !a.missing && !a.zero) target = a.x;
+    } else if (r) target = r.x;
+  }
   if (!target) return false;
   if (!was) {
     const val = evaluate(S.nodes, overrideFor(L, target)), P = S.marked.map(id => val.get(id)).filter(q => q && q.x !== undefined);
@@ -1597,6 +1952,8 @@ function reportSolve(st) {
     const off = alts.filter(a => { const [x, y] = toS(a.tx, a.ty); return x < 0 || y < 0 || x > W || y > H; }).length;
     const more = alts.length > 1 ? ` · ${alts.length} solutions found on this slider${off ? ` (${off} off screen)` : ''}: click a blue ring or press N for the next` : '';
     banner(`<b>Pinned: n = ${status.n} · ${status.coincide ? 'two points coincide' : 'd = ' + status.d}</b>${status.cat ? ' · ' + catLink(status.cat) + (verdictShort(status.cat.v) ? ' · ' + verdictShort(status.cat.v) : '') : ''}${more}`, true, 6000);
+  } else if (st.L.length === 1 && st.L[0].f === 'u') {
+    banner('Equal now. The first-order test is singular; the slider may still be isolated.', false, 6000);
   } else banner(`Equal now. <b>${st.k} free direction${st.k > 1 ? 's' : ''} left</b>: drag a free point (the equalities hold), or add another equality`, false, 6000);
 }
 function addEquality(s1, s2) {
@@ -1614,7 +1971,7 @@ function addEquality(s1, s2) {
   if (res !== true) {
     S.cons = JSON.parse(before); undoStack.pop(); updateUndo();
     const U = consUnknowns();
-    banner(res === 'degenerate' ? 'The only positions found where these two are equal put points of the set on top of each other, so nothing was changed.' : U.length ? 'No position nearby makes these two equal. Move the free points closer and try again.' : 'These lengths are fixed by the construction and differ; add a free point or a slider first.', false, 5000);
+    banner(res === 'degenerate' ? 'Only degenerate positions were found. Points would coincide, disappear or give a zero length, so nothing was changed.' : U.length ? 'No solution was found nearby. Move the free points closer or zoom out and try again.' : 'These lengths are fixed by the construction and differ; add a free point or a slider first.', false, 5000);
     recompute(); renderEqs(); draw();
   }
 }
@@ -1675,7 +2032,7 @@ function renderEqs() {
   box.hidden = false;
   const len = g => { const a = V.get(g[0][0]), b = V.get(g[0][1]); return a && b && a.x !== undefined && b.x !== undefined ? Math.hypot(a.x - b.x, a.y - b.y).toFixed(5) : '?'; };
   box.innerHTML = S.cons.map((g, i) => `<div class="row" data-g="${i}" title="hover to see the segments${sols.length ? ' and the solutions' : ''}"><span class="tk">${'|'.repeat(i + 1)}</span><span>${g.length} segments · length ${len(g)}</span><button data-rm="${i}" title="Remove this equality">×</button></div>`).join('')
-    + `<div class="sum">${eqCount()} equation${eqCount() > 1 ? 's' : ''} · ${L.length} unknown${L.length !== 1 ? 's' : ''}${what ? ' (' + what + ')' : ''} · <b title="${k === 0 ? 'With the other points held where they are, the equalities leave no freedom. The set as a whole may still be flexible: see above.' : ''}">${k === 0 ? 'pinned' : k + ' free direction' + (k > 1 ? 's' : '') + ' left'}</b>${sols.length ? ` · <button data-sols title="Show the solutions on the canvas, then click one (or press N for the next)">${sols.length === 1 ? '1 other solution' : sols.length + ' solutions'}</button>` : ''}</div>`;
+    + `<div class="sum">${eqCount()} equation${eqCount() > 1 ? 's' : ''} · ${L.length} unknown${L.length !== 1 ? 's' : ''}${what ? ' (' + what + ')' : ''} · <b title="${k === 0 ? 'With the other points held where they are, the equalities leave no freedom. The set as a whole may still be flexible: see above.' : ''}">${k === 0 ? 'pinned' : L.length === 1 && L[0].f === 'u' ? 'freedom undecided' : k + ' free direction' + (k > 1 ? 's' : '') + ' left'}</b>${sols.length ? ` · <button data-sols title="Show the solutions on the canvas, then click one (or press N for the next)">${sols.length === 1 ? '1 other solution' : sols.length + ' solutions'}</button>` : ''}</div>`;
 }
 let eqHover = null;
 $('#s-eqs').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { removeGroup(+b.dataset.rm); return; }
@@ -2675,48 +3032,115 @@ function applyLegendHL() {
 }
 function setHover(k) { if (k === hlHover) return; hlHover = k; applyLegendHL(); draw(); }
 /* How many parameters the shapes have that the construction sweeps as its free points and sliders move, with its
-   equalities holding. Counted to first order at this position and up to similarity, as families are counted everywhere
-   else here: moving, turning or resizing the marked set does not change it. (Counting 2 per free point and 1 per slider
-   called a triangle on three free points a 6-parameter family, and an equilateral triangle built on two free points a
-   flexible 4-parameter one.) With J_F the Jacobian of the equalities, J_P that of the marked points, and π the projection
-   that removes the four similarity directions at P, the number is rank [J_F; π J_P] − rank J_F.
-   Null when a derivative cannot be taken (a point stops existing nearby) or the construction is too big to redo per frame. */
+   equalities holding. Counted up to similarity, as families are counted everywhere else here: moving, turning or resizing
+   the marked set does not change it. With J_F the Jacobian of the equalities, J_P that of the marked points, and π the
+   projection that removes the four similarity directions at P, the first-order count is k = rank [J_F; π J_P] − rank J_F.
+   Where the solutions of the equalities are a smooth family of dimension u − rank J_F (u unknowns), k is never too high,
+   and it is the answer except on a thin set of positions: |cos t| has k = 0 at t = 0, but it is a 1-parameter family. So
+   the largest k over a few random solutions around is taken (in exact arithmetic right with probability 1).
+   Independent equalities give a smooth family by the implicit function theorem. With dependent ones it is tested whether a
+   random direction allowed to first order is the start of a real motion; it is not at u² = v² or t² = 0. There the count is
+   made on smooth solutions close by. The ranks and that test are floating point: a check, not a proof.
+   Returns the count, null when undecided, 'big' when the construction is too big to redo per frame.
+   pipeline/check_shape.js tests it. */
 function shapeFreedom(st) {
-  const seen = new Set(), U = [];
-  const walk = id => { if (seen.has(id)) return; seen.add(id); const n = byId.get(id); if (!n) return; if (n.t === 'free' || n.t === 'glide') U.push({ id, k: n.t }); deps(n).forEach(walk); };
+  const seen = new Set(), U = [], bases = [];
+  const walk = id => { if (seen.has(id)) return; seen.add(id); const n = byId.get(id); if (!n) return; if (n.t === 'free' || n.t === 'glide') U.push({ id, k: n.t }); if (n.t === 'base') bases.push(n); deps(n).forEach(walk); };
   st.ids.forEach(walk);
   for (const g of S.cons) for (const sg of g) { walk(sg[0]); walk(sg[1]); }
-  const L = varLayout(U), u = L.length, n2 = 2 * st.ids.length;
+  const L = varLayout(U), u = L.length, nP = st.ids.length, m = eqCount();
+  if (st.ids.length !== S.marked.length) return null;
   if (!u) return 0;
-  if (u * S.nodes.length > 200000) return null;
-  const x = getX(L), sc = st.dc.cls[st.dc.cls.length - 1].d || 1;        // sc: the size of the set
-  const JF = S.cons.length ? jac(L, x, L.map((_, k) => k)) : [];
-  if (!JF) return null;
-  const at = xx => {
-    const val = evaluate(S.nodes, overrideFor(L, xx)), out = [];
-    for (const id of st.ids) { const p = val.get(id); if (!p || p.x === undefined) return null; out.push(p.x, p.y); }
-    return out;
+  if (!m && st.ids.every(id => byId.get(id).t === 'free')) return 2 * nP - 4;      // free points: every shape there is
+  if (u * S.nodes.length > 200000) return 'big';
+  const x0 = getX(L), sc = st.dc.cls[st.dc.cls.length - 1].d || 1, nodes = S.nodes.filter(n => seen.has(n.id));
+  // similarities of the plane that fix the starting points used: they move the unknowns without changing the shape
+  const b = !bases.length ? 4 : bases.every(p => p.x === bases[0].x && p.y === bases[0].y) ? 2 : 0;
+  const top = 2 * nP - 4, TOL = 1e-6;                 // entries are of size about 1, so zero can be a fixed number
+  const at = x => {                                   // equalities (scaled), then marked points (scaled)
+    const val = evaluate(nodes, overrideFor(L, x)), F = consEqs(val); if (!F) return null;
+    const o = F.map(v => v / (sc * sc));
+    for (const id of st.ids) { const p = val.get(id); if (!p || p.x === undefined) return null; o.push(p.x / sc, p.y / sc); }
+    return o;
   };
-  const h = 1e-5 * sc, JP = Array.from({ length: n2 }, () => new Array(u).fill(0));
-  for (let k = 0; k < u; k++) {
-    const xp = x.slice(), xm = x.slice(); xp[k] += h; xm[k] -= h;
-    const a = at(xp), b = at(xm); if (!a || !b) return null;
-    for (let i = 0; i < n2; i++) JP[i][k] = (a[i] - b[i]) / (2 * h);
+  const DF = (x, h) => {                              // rows: derivatives per unit sc
+    const J = Array.from({ length: m + 2 * nP }, () => new Array(u));
+    for (let k = 0; k < u; k++) {
+      const p = x.slice(), q = x.slice(); p[k] += h * sc; q[k] -= h * sc;
+      const A = at(p), B = at(q); if (!A || !B) return null;
+      for (let i = 0; i < J.length; i++) J[i][k] = (A[i] - B[i]) / (2 * h);
+    }
+    return J;
+  };
+  const dot = (a, c) => { let t = 0; for (let i = 0; i < a.length; i++) t += a[i] * c[i]; return t; };
+  const orth = (rows, tol) => {                       // pivoted Gram-Schmidt
+    const R = rows.map(r => r.slice()), Q = [];
+    while (Q.length < u) {
+      let p = -1, best = tol * tol; R.forEach((r, i) => { const d = dot(r, r); if (d > best) { best = d; p = i; } });
+      if (p < 0) break;
+      const l = Math.sqrt(best), q = R[p].map(v => v / l); Q.push(q);
+      for (const r of R) { const d = dot(r, q); for (let i = 0; i < u; i++) r[i] -= d * q[i]; }
+    }
+    return Q;
+  };
+  const measure = x => {                              // rank of the equalities and first-order count at x
+    const J = DF(x, 1e-5); if (!J) return null;
+    const v0 = at(x), Px = []; for (let i = 0; i < nP; i++) Px.push({ x: v0[m + 2 * i], y: v0[m + 2 * i + 1] });
+    const cx = Px.reduce((t, p) => t + p.x, 0) / nP, cy = Px.reduce((t, p) => t + p.y, 0) / nP, Q = [];
+    for (const v of [Px.flatMap(() => [1, 0]), Px.flatMap(() => [0, 1]), Px.flatMap(p => [cy - p.y, p.x - cx]), Px.flatMap(p => [p.x - cx, p.y - cy])]) {
+      for (const q of Q) { const d = dot(q, v); for (let i = 0; i < v.length; i++) v[i] -= d * q[i]; }
+      const l = Math.hypot(...v); if (l > 1e-9) Q.push(v.map(c => c / l));
+    }
+    const G = J.slice(m);
+    for (let k = 0; k < u; k++) for (const q of Q) { let d = 0; for (let i = 0; i < G.length; i++) d += q[i] * G[i][k]; for (let i = 0; i < G.length; i++) G[i][k] -= d * q[i]; }
+    const QF = orth(J.slice(0, m), TOL);
+    const G2 = G.map(r => { r = r.slice(); for (const q of QF) { const d = dot(r, q); for (let i = 0; i < u; i++) r[i] -= d * q[i]; } return r; });
+    return { r: QF.length, k: orth(G2, TOL).length, QF };
+  };
+  // back onto the equalities: Gauss-Newton steps x -= J^+ F
+  const onto = x => {
+    if (!m) return at(x) ? x : null;
+    for (let it = 0; it < 40; it++) {
+      const v = at(x); if (!v) return null;
+      const F = v.slice(0, m); if (Math.max(...F.map(Math.abs)) < 1e-13) return x;
+      const J = DF(x, 1e-6); if (!J) return null; const JF = J.slice(0, m);
+      const A = JF.map((r, i) => JF.map((s, j) => dot(r, s) + (i === j ? 1e-12 : 0)));
+      const y = gauss(A, F); if (!y) return null;
+      x = x.map((t, k) => { let d = 0; for (let i = 0; i < m; i++) d += JF[i][k] * y[i]; return t - d * sc; });
+    }
+    const v = at(x); return v && Math.max(...v.slice(0, m).map(Math.abs)) < 1e-12 ? x : null;
+  };
+  let seed = 1; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 2 ** 31 - 1; };
+  const len = L.map(v => v.f === 'u' && v.sc !== 1 ? Math.min(1, v.sc / sc) : 1);     // no wild turns on small circles
+  // a random direction the equations allow to first order
+  const dir = M => { const v = L.map((_, k) => rnd() * len[k]); for (const q of M.QF) { const d = dot(v, q); for (let i = 0; i < u; i++) v[i] -= d * q[i]; } const l = Math.hypot(...v); return l > 1e-6 ? v.map(t => t / l) : null; };
+  /* smooth at x? A random allowed direction must be the start of a real motion: going s along it, the nearest solution
+     is off by O(s^2). (If the solutions were a thinner set than the equations suggest, a random direction would miss.) */
+  const smooth = (x, M, s) => {
+    if (M.r === m) return true;
+    const v = dir(M); if (!v) return true;
+    const off = t => { const y = x.map((c, k) => c + t * sc * v[k]), z = onto(y); return z ? Math.hypot(...z.map((c, k) => c - y[k])) / (t * sc) : NaN; };
+    const a = off(s), c = off(s / 4);
+    return a < 0.3 && c < 0.45 * a + 1e-6;
+  };
+  const best = (x, M, steps) => {                     // largest count at x and at random solutions around it
+    const cap = Math.min(top, u - M.r - b); let k = M.k;
+    for (const s of steps) { if (k >= cap) break; const v = dir(M); if (!v) break; const z = onto(x.map((c, i) => c + s * sc * v[i])), N = z && measure(z); if (N && N.r === M.r && N.k > k) k = N.k; }
+    return Math.min(k, cap);
+  };
+  const f0 = at(x0); if (!f0 || f0.slice(0, m).some(v => Math.abs(v) > 1e-8)) return null;
+  const M = measure(x0);
+  if (M) {
+    if (Math.min(top, u - M.r - b) <= 0) return 0;
+    if (smooth(x0, M, 0.01)) return best(x0, M, [0.03, -0.03, 0.1, -0.1, 0.25]);
   }
-  // the similarity directions at P (two shifts, the turn and the scaling about the centre), orthonormalised
-  const P = st.P, cx = P.reduce((t, p) => t + p.x, 0) / P.length, cy = P.reduce((t, p) => t + p.y, 0) / P.length, Q = [];
-  for (const v of [P.flatMap(() => [1, 0]), P.flatMap(() => [0, 1]), P.flatMap(p => [cy - p.y, p.x - cx]), P.flatMap(p => [p.x - cx, p.y - cy])]) {
-    for (const q of Q) { const d = q.reduce((t, c, i) => t + c * v[i], 0); for (let i = 0; i < n2; i++) v[i] -= d * q[i]; }
-    const len = Math.hypot(...v); if (len > 1e-9 * (1 + sc)) Q.push(v.map(c => c / len));
+  // singular here (branches cross, or a derivative does not exist): count on solutions close by that are smooth
+  let k = -1;
+  for (let i = 0; i < 6; i++) {
+    const z = onto(x0.map((c, j) => c + 0.02 * sc * rnd() * len[j])); if (!z || Math.hypot(...z.map((c, j) => c - x0[j])) < 1e-4 * sc) continue;
+    const N = measure(z); if (N && smooth(z, N, 0.0005)) k = Math.max(k, best(z, N, [0.002, -0.002]));
   }
-  for (let k = 0; k < u; k++) for (const q of Q) {
-    let d = 0; for (let i = 0; i < n2; i++) d += q[i] * JP[i][k];
-    for (let i = 0; i < n2; i++) JP[i][k] -= d * q[i];
-  }
-  /* Both blocks have entries of size about 1 now, so "zero" can be a fixed 1e-6, well above what the differences leave
-     behind. (Relative to the largest entry would not do: where the shape is fixed, all of π J_P is rounding noise.) */
-  const F = JF.map(r => r.map(v => v / sc));
-  return Math.max(0, rank(F.concat(JP), u, 1e-6) - rank(F, u, 1e-6));
+  return k < 0 ? null : k;
 }
 /* the editor's wording for a set that still has free points or sliders: the same words as a flexible catalog card */
 function freeFamilyText(st) {
@@ -2727,10 +3151,12 @@ function freeFamilyText(st) {
   const k = shapeFreedom(st), drag = `Drag the ${nf ? 'ring' : 'diamond'}${U.length > 1 ? 's' : ''}`;
   // the free points and sliders only carry the set about: there is no family to move along, and no equality can pin a similarity
   if (k === 0) return `${drag}: the set moves, turns or changes size, but its shape stays the same. To have it counted and identified, build it on the two starting points.`;
+  if (k === null) return `Flexible or not: <em>undecided</em> at this position. ${drag} a little and look again.`;
+  if (k === 'big') return 'Flexible or not: <em>not tested</em>, the construction is too big.';
   const unk = [ng ? ng + ' slider' + (ng > 1 ? 's' : '') : '', nf ? nf + ' free point' + (nf > 1 ? 's' : '') : ''].filter(Boolean).join(' and ');
   const eq = eqCount();
   const how = eq ? `${unk}, held to the family by ${eq} equalit${eq > 1 ? 'ies' : 'y'}` : `${unk} and straightedge and compass`;
-  const fam = k === null ? 'a family' : `a <span title="Counted as everywhere here: the same shape moved, turned or resized is the same set.">${k}-parameter</span> family`;
+  const fam = `a <span title="Counted as everywhere here: the same shape moved, turned or resized is the same set.">${k}-parameter</span> family`;
   return `<em>Flexible</em>: ${fam}. Built from ${how}. ${drag} to move along it. ` +
     (eq ? 'The segments you made equal stay equal.' : 'The distances shown are those of this position; use <b>Equal</b> to say which ones must stay equal along the family.') +
     ' Pin it down (more equalities) to count and identify the set.';

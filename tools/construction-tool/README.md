@@ -40,6 +40,7 @@ compass and another regular polygon, 4 sliders / free points pinned by equalitie
     node check_flex.js                                  # the page's rigid / flexible verdict (flexVerdict) on every card (6 s)
     node check_extend.js [per-cell] [cells...]          # the page's Extend search: takes points out of catalog sets and must find them again (about 2 min)
     node check_examples.js                              # the examples of the Open dialog: each evaluates and opens with its equalities holding
+    node check_shape.js                                 # the editor's count of the parameters of a free drawing (shapeFreedom): constructions with a known count, and every family card (1 s)
 
 `check_flex.js` on 2026-12-29: all 2,375 families come out flexible with the catalog's dimension (743 with independent
 equations, 1,632 by following a motion), and 75,025 of the 75,026 rigid sets rigid (75 of them by the second-order test);
