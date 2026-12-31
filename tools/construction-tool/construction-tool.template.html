@@ -206,23 +206,31 @@ input[type=range] { accent-color:var(--accent); }
 .dh-flexrow .am-btn { padding:6px 9px; min-width:172px; text-align:center; }
 .dh-actions { display:flex; flex-wrap:wrap; gap:6px; }
 .dh-actions .am-btn { padding:6px 9px; }
-.dh-actions .am-btn.is-primary { color:var(--paper-card); background:var(--accent); border-color:var(--accent); }
-.dh-actions .am-btn.is-primary:hover { background:var(--accent-deep); border-color:var(--accent-deep); color:var(--paper-card); }
-.dh-actions .am-btn.is-primary:disabled { background:transparent; color:var(--ink-soft); border-color:var(--line); }
+/* Filled means on. An action is never filled, the main one only has the accent colour; a mode with a word on it carries a
+   switch (.ct-sw), so that it reads as a mode when it is off too. */
+.dh-side .am-btn.is-primary:not(:disabled) { color:var(--accent-deep); border-color:var(--accent); }
+.dh-side .am-btn.is-primary:not(:disabled):hover { color:var(--accent); background:var(--paper-hover); }
+.am-btn.ct-sw { display:inline-flex; align-items:center; gap:7px; }
+.ct-sw::before { content:''; flex:none; width:20px; height:11px; border:1px solid var(--ink-faint); border-radius:6px;
+  background:radial-gradient(circle at 4.5px 50%, var(--ink-faint) 0 2.8px, transparent 3.4px); }
+.am-btn.ct-sw[aria-pressed="true"] { color:var(--ink); background:var(--paper-hover); border-color:var(--ink); }
+.ct-sw[aria-pressed="true"]::before { border-color:var(--ink); background:radial-gradient(circle at 13.5px 50%, var(--paper-card) 0 2.8px, transparent 3.4px) var(--ink); }
+.am-btn.ct-sw:hover, .am-btn.ct-sw:focus-visible { color:var(--accent); border-color:var(--accent); }
 
-.ext { flex:0 1 auto; min-height:128px; overflow-y:auto; padding:10px 16px 12px; border-bottom:1px solid var(--line); background:var(--paper-card); }
+.ext { flex:0 1 auto; min-height:128px; overflow-y:auto; padding:0 16px 12px; border-bottom:1px solid var(--line); background:var(--paper-card); }
 .ext[hidden] { display:none; }
-.ext-head { display:flex; justify-content:space-between; align-items:center; }
-.ext-head button { border:0; background:none; cursor:pointer; padding:0 2px; font-family:var(--mono); font-size:14px; color:var(--ink-faint); }
-.ext-head button:hover { color:var(--accent-deep); }
+/* the heading of the Extend section is its switch */
+.am-btn.ext-head { flex:none; width:100%; flex-direction:row-reverse; justify-content:space-between; padding:11px 16px;
+  border:0; border-bottom:1px solid var(--line); border-radius:0; background:var(--paper-card); }
+.am-btn.ext-head[aria-pressed="true"] { border-bottom-color:transparent; background:var(--paper-card); }
+.am-btn.ext-head:hover, .am-btn.ext-head:focus-visible { background:var(--paper-hover); }
+.am-btn.ext-head:not([aria-pressed="true"]):is(:hover, :focus-visible) { border-bottom-color:var(--line); }
 .ext .dh-facts { margin:4px 0 8px; }
 .ext .dh-facts b { font-weight:500; color:var(--ink); }
 .ext-seg { margin-bottom:6px; }
 .ext .am-btn { padding:6px 9px; }
 .ext-row { display:flex; gap:8px; align-items:center; }
 .ext-row .ext-no:disabled { opacity:1; min-width:66px; }
-.ext .am-btn.is-primary { color:var(--paper-card); background:var(--accent); border-color:var(--accent); }
-.ext .am-btn.is-primary:hover { background:var(--accent-deep); border-color:var(--accent-deep); }
 .ext-note { margin-top:7px; font-family:var(--mono); font-size:10.5px; color:var(--ink-soft); }
 .dh-coll { flex:1 1 auto; min-height:0; overflow-y:auto; padding:10px 12px 18px; }
 .dh-coll-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin:2px 4px 8px; }
@@ -446,7 +454,7 @@ html.ct-view .dh-hint { display:none; }
     <span class="am-seg">
       <button class="am-btn dh-ib" id="b-cons" aria-pressed="true" aria-label="Construction (H)" data-tip="Construction" data-key="H" data-desc="Show or hide the lines, circles, polygons and unmarked points."><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="13" r="7"/><path d="M3 20.5L21.5 3"/><circle class="f" cx="10" cy="13" r="1.6"/></svg></button>
     </span>
-    <button class="am-btn" id="b-an" aria-pressed="false" title="Distances: colour and count the distinct distances of the marked points (D)">Distances</button>
+    <button class="am-btn ct-sw" id="b-an" aria-pressed="false" title="Distances: colour and count the distinct distances of the marked points (D)">Distances</button>
     <span class="am-seg ct-an-only">
       <button class="am-btn dh-ib" id="b-edges" aria-pressed="true" aria-label="All distances (E)" data-tip="All distances" data-key="E" data-desc="Every segment between marked points, coloured by its length (sets of up to 24 points)."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5H19V19H5ZM5 5L19 19M19 5L5 19" stroke-width="1.3"/><circle class="f" cx="5" cy="5" r="2.1"/><circle class="f" cx="19" cy="5" r="2.1"/><circle class="f" cx="19" cy="19" r="2.1"/><circle class="f" cx="5" cy="19" r="2.1"/></svg></button>
       <button class="am-btn dh-ib" id="b-min" aria-pressed="false" aria-label="Shortest distances (M)" data-tip="Shortest distances" data-key="M" data-desc="Only the segments of the shortest distance in the set: the clearest view of a big set."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5H19V19H5Z" stroke-width="1.3"/><circle class="f" cx="5" cy="5" r="2.1"/><circle class="f" cx="19" cy="5" r="2.1"/><circle class="f" cx="19" cy="19" r="2.1"/><circle class="f" cx="5" cy="19" r="2.1"/></svg></button>
@@ -485,7 +493,7 @@ html.ct-view .dh-hint { display:none; }
       </div>
       <div class="dh-coord" id="coord" hidden></div>
       <div class="ct-player ct-view-only" id="player">
-        <button class="am-btn" id="v-cons" aria-pressed="false" title="Show the construction (H)">Show construction</button>
+        <button class="am-btn ct-sw" id="v-cons" aria-pressed="false" title="Show or hide the construction (H)">Construction</button>
         <span class="am-seg">
           <button class="am-btn" id="v-back" title="Step back (←, with the construction shown)" aria-label="Step back">‹</button>
           <button class="am-btn" id="v-play" title="Play the construction (Space)">▶ Play</button>
@@ -524,7 +532,6 @@ html.ct-view .dh-hint { display:none; }
         <div class="dh-eqs" id="s-eqs" hidden></div>
         <div class="dh-actions ct-edit-only">
           <button class="am-btn is-primary" id="b-keep" title="Add to the collection (Enter)">Keep</button>
-          <button class="am-btn" id="b-ext" aria-pressed="false" title="Can more points join the set without a new distance? If not, how many new distances does one more point need? (A)">Extend</button>
           <span class="dh-menu">
             <button class="am-btn" id="b-save" aria-expanded="false">Save &amp; share</button>
             <div class="dh-pop" id="pop-save">
@@ -541,8 +548,8 @@ html.ct-view .dh-hint { display:none; }
           </span>
         </div>
       </section>
+      <button class="am-btn ct-sw ext-head ct-edit-only" id="b-ext" aria-pressed="false" title="Can more points join the set without a new distance? If not, how many new distances does one more point need? (A)">Extend the set</button>
       <section class="ext ct-edit-only" id="ext" hidden>
-        <div class="ext-head"><span class="am-label">Extend the set</span><button id="ext-x" title="Close" aria-label="Close">×</button></div>
         <div id="ext-body"></div>
       </section>
       <section class="dh-coll ct-edit-only" id="coll"></section>
@@ -553,11 +560,11 @@ html.ct-view .dh-hint { display:none; }
       <h2>Construction Tool</h2>
       <p>How many points can you put in the plane so that only <em>d</em> different distances occur between them? Five points can have just two distances (the regular pentagon), seven points need three, and sixteen points need seven. This tool lets you build such sets with straightedge, compass and a few friends, keeps the ones you find, and shows how every set in the catalog can be built. (It used to be called Distance Hunt; a game of that name may come back later.)</p>
       <h3>Catalog cards</h3>
-      <p>Every card of the <a href="https://affinemess.com/#applets/fixed-distances" target="_top">n points, d distances</a> catalog opens here as a construction. The card shows the set; <b>Show construction</b> draws the lines and circles, <b>Play</b> builds it step by step (or step with ‹ ›, or click a step in the list), and <b>Edit</b> makes it your own construction, with every tool, so you can change it or build on it (Undo brings back what you had). ‹ › in the top bar move through the cell's cards.</p>
+      <p>Every card of the <a href="https://affinemess.com/#applets/fixed-distances" target="_top">n points, d distances</a> catalog opens here as a construction. The card shows the set; the <b>Construction</b> switch draws the lines and circles, <b>Play</b> builds it step by step (or step with ‹ ›, or click a step in the list), and <b>Edit</b> makes it your own construction, with every tool, so you can change it or build on it (Undo brings back what you had). ‹ › in the top bar move through the cell's cards.</p>
       <p>Each construction uses the simplest tools that the search found, in this order: a piece of the triangular or square lattice (nothing to construct); straightedge and compass (a regular polygon counts when straightedge and compass can draw it, as for 3, 4, 5, 6, 8, 10, 12, 15, 17, 20, 24 or 30 sides); straightedge, compass and a regular polygon of another kind (7, 9, 11, 13, 14, 18 or 36 sides); and, when nothing else was found, sliders and free points pinned by equalities. A construction found shows that a set needs <em>at most</em> those tools; where the Galois analysis is known, the card also says what is actually needed. The search uses only points of the set (and of its starting lattice or polygon) as stepping stones, so for some sets that straightedge and compass could build, it settles for an equality.</p>
       <p>Sets that flex (families) are built with free points: a <em>diamond</em> is a slider, locked to its line or circle; a <em>ring</em> is a point free in the whole plane. They swing by themselves to show the family, and you can drag them: the distances that are equal stay equal.</p>
       <h3>Play and Edit</h3>
-      <p>Everything opens in one of two modes, and you can switch freely. <b>Edit</b> is for building: the tools, undo, the lattices. <b>Play</b> is for watching: <b>Show construction</b> draws the lines and circles, and the arrows step through them one point at a time. Catalog cards and examples open in Play; your own files open in Edit. Play works on any construction, yours included.</p>
+      <p>Everything opens in one of two modes, and you can switch freely. <b>Edit</b> is for building: the tools, undo, the lattices. <b>Play</b> is for watching: the <b>Construction</b> switch draws the lines and circles, and the arrows step through them one point at a time. Catalog cards and examples open in Play; your own files open in Edit. Play works on any construction, yours included.</p>
       <p>The <b>Distances</b> button turns the analysis on or off: the side panel with the number of points and distinct distances, the coloured and counted segments, and the catalog lookup. It is on for catalog cards and off otherwise, since the tool is useful for any construction, not only for sets with few distances.</p>
       <h3>Building your own</h3>
       <ul>
@@ -585,7 +592,7 @@ html.ct-view .dh-hint { display:none; }
       <p><b>Pinned</b> and <b>flexible</b> are different things. Pinned is about your construction: its equalities leave the sliders and free points no freedom. Flexible is about the set itself: all its points can move together, with every pair of equal distances staying equal, and the result is not just the same shape turned or resized. A pinned construction can well give a flexible set. The panel then says how many parameters the family has, and <b>Show how it moves</b> plays the motion on the canvas; press it again, or click the canvas, to go back.</p>
       <p>The verdict comes from the equations that keep the equal distances equal. If they are independent, the directions they leave open are real motions, by the implicit function theorem; if they leave none, the set is rigid. When they are dependent, a second-order test can still show that the set is rigid, and otherwise the tool looks for a motion by following one numerically, and says so. If all of this fails, it says <em>undecided</em>. The ranks are computed in floating point.</p>
       <h3>Extending a set</h3>
-      <p><b>Extend</b> (A), in the Distances panel, asks whether another point can join your set without a new distance. If so, it says how many can join <em>together</em>, and goes through the ways to add 1, 2, 3 or more. If not, it finds the smallest number of new distances that one more point needs, and the places that achieve it. The places are rings on the canvas, and the one in the foreground shows the distances it would bring: old ones in their colours, new ones dotted. Click a ring, or press <b>Add</b>, and the point joins the set together with the lines and circles that construct it.</p>
+      <p><b>Extend the set</b> (A), a switch in the Distances panel, asks whether another point can join your set without a new distance. If so, it says how many can join <em>together</em>, and goes through the ways to add 1, 2, 3 or more. If not, it finds the smallest number of new distances that one more point needs, and the places that achieve it. The places are rings on the canvas, and the one in the foreground shows the distances it would bring: old ones in their colours, new ones dotted. Click a ring, or press <b>Add</b>, and the point joins the set together with the lines and circles that construct it.</p>
       <p>The whole plane is covered, not just the points drawn. If a point adds no distance, it lies on a circle around each point of the set, with one of the radii you already have, so it is among the finitely many points where such circles around two chosen points meet. If it adds at most <em>k</em> new distances, take any <em>k</em> + 2 points of the set: at least two conditions fall on them, each an old radius about a point or an equal distance from two points, and the place is where those circles and bisectors meet (when the bisectors coincide, that line is searched against the whole set). Several points fit together exactly when each fits alone and the distances between them are old too. The distances themselves are compared numerically, not algebraically.</p>
       <h3>The catalog</h3>
       <p>Every set is compared with the 75,026 rigid sets catalogued in the explorer (the cells with more than a thousand sets are fetched when a rigid set first appears there; (6,6) alone holds 44,242 sets, about 8 MB). A matching card shows the catalog's number and name (the numbers are the explorer's card numbers in that cell), and each (<em>n</em>, <em>d</em>) heading shows how many of that cell's rigid sets you have found; "+" marks cells whose list is not known to be complete.</p>
@@ -3506,7 +3513,6 @@ function renderExt() {
 }
 $('#ext').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !EXT) return;
-  if (b.id === 'ext-x') { toggleExtend(false); return; }
   if (!EXT.res) return;
   if (b.dataset.size) { EXT.size = +b.dataset.size; EXT.at = 0; }
   else if (b.dataset.step) { const n = extList().length; EXT.at = (EXT.at + +b.dataset.step + n) % n; }
@@ -4253,14 +4259,14 @@ function animateVov() {
 function setViewCons(on) {
   if (!VIEW || !VIEW.steps) return;
   stopPlay();
-  setCons(on); $('#v-cons').setAttribute('aria-pressed', on); $('#v-cons').textContent = on ? 'Hide construction' : 'Show construction';
+  setCons(on); $('#v-cons').setAttribute('aria-pressed', on);
   showStep(VIEW.steps.length);
   if (on) fit(); else fitView();
 }
 function play() {
   if (!VIEW || !VIEW.steps) return;
   if (playT) { stopPlay(); return; }
-  if (!showCons) { setCons(true); $('#v-cons').setAttribute('aria-pressed', 'true'); $('#v-cons').textContent = 'Hide construction'; fit(); }
+  if (!showCons) { setCons(true); $('#v-cons').setAttribute('aria-pressed', 'true'); fit(); }
   let k = VIEW.k >= VIEW.steps.length ? 0 : VIEW.k;
   const next = () => {
     if (!VIEW) return;
@@ -4275,7 +4281,7 @@ function stopPlay() { if (playT) { if (playT > 0) clearTimeout(playT); playT = n
 function stepBy(dk) {
   if (!VIEW || !VIEW.steps) return;
   stopPlay();
-  if (!showCons) { setCons(true); $('#v-cons').setAttribute('aria-pressed', 'true'); $('#v-cons').textContent = 'Hide construction'; fit(); if (dk > 0) { showStep(0); return; } }
+  if (!showCons) { setCons(true); $('#v-cons').setAttribute('aria-pressed', 'true'); fit(); if (dk > 0) { showStep(0); return; } }
   showStep(VIEW.k + dk);
 }
 function updatePlayer() {
@@ -4378,7 +4384,7 @@ function renderViewInfo() {
   linkRefs($('#v-info'));
   renderCellNav();
 }
-$('#v-info').addEventListener('click', e => { if (e.target.closest('a[href]')) return; const li = e.target.closest('li[data-k]'); if (!li) return; stopPlay(); if (!showCons) { setCons(true); $('#v-cons').setAttribute('aria-pressed', 'true'); $('#v-cons').textContent = 'Hide construction'; fit(); } showStep(+li.dataset.k); });
+$('#v-info').addEventListener('click', e => { if (e.target.closest('a[href]')) return; const li = e.target.closest('li[data-k]'); if (!li) return; stopPlay(); if (!showCons) { setCons(true); $('#v-cons').setAttribute('aria-pressed', 'true'); fit(); } showStep(+li.dataset.k); });
 
 /* ---- families flex by themselves, along the loop the pipeline computed (pipeline/animate.js), the same one the
    catalog card plays: x_j(t) = x_j + a_j (sin(w_j t + p_j) − sin p_j), or keyframes when equalities tie the unknowns.
