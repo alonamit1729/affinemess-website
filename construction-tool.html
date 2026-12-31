@@ -3061,22 +3061,24 @@ function renderExt() {
   if (!EXT) return;
   const box = $('#ext-body'), st = status, r = EXT.res;
   if (!r) { box.innerHTML = `<p class="dh-facts">${EXT.busy ? 'Searching…' : st && st.coincide ? 'Two marked points coincide.' : 'Mark at least two points.'}</p>`; return; }
-  const here = st.prov === 2 || st.flex > 0 ? ' This is about the set as it stands now; other members of its family may differ.' : '';
+  const here = st.prov === 2 || st.flex > 0 ? ' If the set moves, the answer may change.' : '';
   if (r.k === null) {
-    box.innerHTML = `<p class="dh-facts">${r.lo ? '<b>No.</b> Every other point of the plane adds a new distance' : 'Not settled'}. The search ran out of time: the fewest new distances is between <b>${r.lo}</b> and <b>${r.hi}</b>.${here}</p>`; return;
+    box.innerHTML = `<p class="dh-facts">${r.lo ? '<b>You can’t add a point without creating a new distance.</b> The search ran out of time before finding the best you can do' : '<b>Not settled:</b> the search ran out of time before finding whether you can add a point without creating a new distance. The best you can do'}${r.lo ? ', which' : ''} is between <b>${r.lo}</b> and <b>${r.hi}</b> new distances.${here}</p>`; return;
   }
   const w = r.ways[EXT.size - 1], L = extList(), num = w.list.length + (w.more ? '+' : ''), nw = r.k;
   let h;
   if (!nw) {
-    h = `<b>Yes.</b> ` + (r.max === 1 ? (r.maxKnown ? `One more point fits with no new distance${r.pts.length > 1 ? ', but no two together' : ''}.` : 'One more point fits with no new distance. The search ran out of time before it could tell whether two fit together.')
-      : `${r.maxKnown ? 'Up to' : 'At least'} <b>${r.max}</b> more points fit together with no new distance.`);
-  } else h = `<b>No.</b> Every other point of the plane adds a new distance. ${nw === 1 ? "<b>One</b> is enough" : `The fewest is <b>${nw}</b>`}, for <i>d</i> = ${st.d + nw}.`;
+    const late = ' The search ran out of time before it could tell whether more fit.';
+    h = r.max === 1 ? `<b>You can add a point without creating a new distance</b>${!r.maxKnown ? '.' + late : r.pts.length > 1 ? ', but not two points together.' : '.'}`
+      : `<b>You can add ${r.maxKnown ? 'up to' : 'at least'} ${r.max} points without creating a new distance.</b>${r.maxKnown ? '' : late}`;
+  } else h = `<b>You can’t add a point without creating a new distance.</b> The best you can do is <b>${nw === 1 ? 'one new distance' : nw + ' new distances'}</b>, making <i>d</i> = ${st.d + nw}.`;
   const seg = r.max > 1 ? `<div class="ext-seg"><span class="am-seg">${r.ways.map((_, i) => i).filter(i => r.max <= 6 || i < 4 || i === r.max - 1 || i === EXT.size - 1).map(i => `<button class="am-btn" data-size="${i + 1}" aria-pressed="${EXT.size === i + 1}" title="${extN(i + 1, 'point')} at once">+${i + 1}</button>`).join('')}</span></div>` : '';
-  const cnt = `${w.list.length === 1 && !w.more ? '1 way' : num + ' ways'}${w.shapes ? ', ' + (w.more ? 'at least ' : '') + extN(w.shapes.length, 'shape') : ''}`;
+  const one = w.list.length === 1 && !w.more, cnt = (EXT.size === 1 ? `${num} position${one ? '' : 's'}` : `${num} way${one ? '' : 's'} to add ${EXT.size} points`) +
+    (w.shapes && !one ? ', ' + (w.more ? 'at least ' : '') + (w.shapes.length === 1 ? 'all the same shape' : w.shapes.length + ' different shapes') : '');
   box.innerHTML = `<p class="dh-facts">${h}${here}</p>${seg}
     <div class="ext-row"><span class="am-seg"><button class="am-btn" data-step="-1" aria-label="Previous" title="Previous"${L.length < 2 ? ' disabled' : ''}>‹</button><button class="am-btn ext-no" disabled>${EXT.at + 1} / ${L.length}</button><button class="am-btn" data-step="1" aria-label="Next" title="Next"${L.length < 2 ? ' disabled' : ''}>›</button></span>
     <button class="am-btn is-primary" data-add title="Add ${EXT.size > 1 ? 'these points' : 'this point'} to the set, with the lines and circles that construct ${EXT.size > 1 ? 'them' : 'it'}">Add ${EXT.size > 1 ? EXT.size + ' points' : 'point'}</button></div>
-    <div class="ext-note" title="${w.shapes ? 'Ways that give similar sets, mirror images included, are one shape; the arrows go through the shapes.' : ''}">${cnt}${extMany() ? '' : ' · click a ring to add it'}</div>`;
+    <div class="ext-note" title="${w.shapes ? 'Two results have the same shape if they are similar, mirror images included. The arrows step through the shapes.' : ''}">${cnt}${extMany() ? '' : '<br>click a ring to add that point'}</div>`;
 }
 $('#ext').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !EXT) return;
