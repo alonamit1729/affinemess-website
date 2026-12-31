@@ -43,6 +43,10 @@ inside this folder after copying `data/*` here (or symlink).
 - `five.py`, `five_brute.py`, `five_id.py`, `gen5.py` — the 34 five-point and 9 six-point three-distance sets.
 - `symfam.py` — symmetric constructions (cyclic/dihedral orbit structures + extra coincidences): `data/symfam_*.json`.
 - `extend.py`, `examples.py`, `lattice.py` — one-point extensions, regular-polygon subsets, lattice pieces.
+  `examples.rows_text` describes a lattice piece by its rows: the numbers of points on the successive lattice lines, in
+  their order (never sorted), for each of the three lattice directions; `build_data2.py` uses it for the two cards of (16,7).
+  After changing the wording of a card's label (in `build_data2.py` and in `data/applet_data.json`), run `build_html.py`,
+  then `../construction-tool/pipeline/sync_labels.py` and `../construction-tool/build.py`: the Construction Tool shows its own copies.
 - `line.py n` — collinear case (flats of the difference arrangement), used for the table of mixed dimensions.
 - `exactify.py` — natural frames and exact coordinate strings for the catalog.
 - `reframe_exact.py` — closed forms that were entered in the frame of a larger set (the (7,4) subsets of the nine-point

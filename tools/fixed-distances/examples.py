@@ -84,8 +84,39 @@ def ef16():
     P=[tri(*p) for p in S]
     assert len(P)==16 and len(ndist(P))==7, (len(P),len(ndist(P)))
     return P,S
+def lattice_rows(P):
+    """A piece P of the triangular lattice, cut into parallel rows along each of its three lattice directions (those
+    of the pairs at the smallest distance): for each direction the numbers of points on the successive lattice lines,
+    in the order in which the lines lie. A row sequence and its reverse are the same rows read from the other side;
+    the smaller of the two is returned. Three tuples, in the order of the directions' angles."""
+    n=len(P); m=min(math.dist(P[i],P[j]) for i,j in itertools.combinations(range(n),2))
+    dirs=[]
+    for i in range(n):
+        for j in range(n):
+            if i!=j and abs(math.dist(P[i],P[j])-m)<1e-6*m:
+                a=math.atan2(P[j][1]-P[i][1],P[j][0]-P[i][0])%math.pi
+                if not any(min(abs(a-b),math.pi-abs(a-b))<1e-6 for b in dirs): dirs.append(a)
+    assert len(dirs)==3,'not a piece of the triangular lattice with its shortest distance in all three directions'
+    out=[]
+    for a in sorted(dirs):
+        t=[(-math.sin(a)*x+math.cos(a)*y)/(m*S3/2) for x,y in P]       # which lattice line of this direction each point is on
+        k=[round(v-min(t)) for v in t]
+        assert all(abs(v-min(t)-q)<1e-6 for v,q in zip(t,k)),'not a piece of the triangular lattice'
+        r=tuple(k.count(q) for q in range(max(k)+1)); out.append(min(r,r[::-1]))
+    return out
+def rows_text(P):
+    """The rows of a lattice piece in words: 'rows of 2, 4, 4, 4, 2 points in all three lattice directions', or, when
+    the directions differ, 'rows of 2, 4, 4, 4, 2 points in one lattice direction, and of 1, 4, 4, 4, 3 points in the
+    other two'. The counts are in the order of the rows, never sorted: sorted counts describe several different sets."""
+    R=lattice_rows(P); say=lambda r: ', '.join(map(str,r))
+    kinds=sorted(set(R),key=lambda r:(R.count(r),r))
+    if len(kinds)==1: return 'rows of %s points in all three lattice directions'%say(kinds[0])
+    if len(kinds)==2: return 'rows of %s points in one lattice direction, and of %s points in the other two'%(say(kinds[0]),say(kinds[1]))
+    return 'rows of %s points, of %s points and of %s points in the three lattice directions'%tuple(say(r) for r in R)
 if __name__=='__main__':
     P,S=ef16(); print('EF16 ok',[round(v,4) for v in ndist(P)])
+    assert sorted(lattice_rows(P))==[(1,4,4,4,3),(1,4,4,4,3),(2,4,4,4,2)]; print('EF16',rows_text(P))
+    H=[tri(*p) for p in hexagon_side(2)]; assert lattice_rows(H)==[(3,4,5,4,3)]*3; print('hexagon of side 2:',rows_text(H))
     for n,d in [(8,4),(7,4),(6,4),(10,5),(11,5),(12,6),(14,7),(16,7),(6,7),(7,7)]:
         ex=polygon_examples(n,d)
         print(n,d,[(e[0],len(ndist(e[1]))) for e in ex])

@@ -519,9 +519,8 @@ def main():
                 for e in EXACT[key]:
                     if not e['label'].startswith('distances'): pool.add(e['pts'],e['label'],'pat')
             if (n,d)==(16,7):
-                for P in uniq(json.load(open('lattice_16_7.json'))):
-                    rows=sorted(Counter(round(y*2/S3) for x,y in P).values(),reverse=True)
-                    pool.add(P,'piece of the triangular lattice with distances 1, √3, 2, √7, 3, √12, √13 (Erdős–Fishburn, Fig. 4): rows of '+', '.join(map(str,rows))+' points','ef')
+                for P in uniq(json.load(open('lattice_16_7.json'))):   # the rows in their order and in all three directions (EX.rows_text): that tells the two sets apart
+                    pool.add(P,'piece of the triangular lattice with distances 1, √3, 2, √7, 3, √12, √13 (Erdős–Fishburn, Fig. 4): '+EX.rows_text(P),'ef')
             if (n,d)==(14,7): pool.add(R13C,'regular 13-gon with its centre','poly')
             # extension-built rigid sets
             for P in EXT.get(f'{n}{d}',[]): pool.add(P,'built by one-point extension of a smaller set','ext')
