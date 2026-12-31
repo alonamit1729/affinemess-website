@@ -279,6 +279,13 @@ CSS_KIT = (ROOT / '16-7-proof.html').read_text().split('/* am-kit v1 BEGIN */')[
 JS_KIT = (ROOT / '16-7-proof.html').read_text().split('/* am-kit v1 BEGIN */')[2].split('/* am-kit v1 END */')[0]
 
 PAGE_CSS = r"""
+/* a mode with a word on it carries a switch, and its label never changes (filled means on) */
+.am-btn.am-sw { display:inline-flex; align-items:center; gap:7px; }
+.am-btn.am-sw::before { content:''; flex:none; width:20px; height:11px; border:1px solid var(--ink-faint); border-radius:6px;
+  background:radial-gradient(circle at 4.5px 50%, var(--ink-faint) 0 2.8px, transparent 3.4px); }
+.am-btn.am-sw[aria-pressed="true"] { color:var(--ink); background:var(--paper-hover); border-color:var(--ink); }
+.am-btn.am-sw[aria-pressed="true"]::before { border-color:var(--ink); background:radial-gradient(circle at 13.5px 50%, var(--paper-card) 0 2.8px, transparent 3.4px) var(--ink); }
+.am-btn.am-sw:not(:disabled):hover, .am-btn.am-sw:not(:disabled):focus-visible { color:var(--accent); border-color:var(--accent); }
 /* ---- this applet: a notebook as a scrolling document ---- */
 :root { --code-key:#8A3F12; --code-str:#35598F; }
 a.am-btn { text-decoration:none; display:inline-block; }
@@ -350,7 +357,7 @@ ABOUT = r"""
       <h3>Run it yourself</h3>
       <p><em>Notebook</em> downloads the Sage notebook with all the cells on this page. It needs SageMath (installed locally, or on <a href="https://cocalc.com" target="_blank" rel="noopener">CoCalc</a>). A few cells were lightly edited for this page (variable names) after the original run.</p>
       <h3>Hide the code</h3>
-      <p>The <em>Code</em> button hides the code cells and leaves the text and the outputs.</p>
+      <p>The <em>Code</em> switch hides the code cells and leaves the text and the outputs.</p>
 """
 
 JS_PAGE = r"""
@@ -429,7 +436,7 @@ def build_html():
   <header class="am-bar">
     <a class="am-home" href="https://affinemess.com/#applets/{SLUG}" target="_top">affine<span class="sep">·</span>mess</a>
     <select class="am-input" id="jump" aria-label="Jump to a section">{options}</select>
-    <button class="am-btn" id="codeBtn" aria-pressed="true" title="Show or hide the code cells">Code</button>
+    <button class="am-btn am-sw" id="codeBtn" aria-pressed="true" title="Show or hide the code cells">Code</button>
     <span class="am-spacer"></span>
     <a class="am-btn" href="tools/{SLUG}/{SLUG}.ipynb" download title="Download the Sage notebook">Notebook</a>
     <button class="am-btn" data-am-about aria-expanded="false" aria-controls="am-about">About</button>

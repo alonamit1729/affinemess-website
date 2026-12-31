@@ -97,6 +97,13 @@ input[type=range] { accent-color:var(--accent); }
   .am-about { width:100%; border-left:0; padding:16px 18px 24px; }
 }
 /* am-kit v1 END */
+/* a mode with a word on it carries a switch, and its label never changes (filled means on) */
+.am-btn.am-sw { display:inline-flex; align-items:center; gap:7px; }
+.am-btn.am-sw::before { content:''; flex:none; width:20px; height:11px; border:1px solid var(--ink-faint); border-radius:6px;
+  background:radial-gradient(circle at 4.5px 50%, var(--ink-faint) 0 2.8px, transparent 3.4px); }
+.am-btn.am-sw[aria-pressed="true"] { color:var(--ink); background:var(--paper-hover); border-color:var(--ink); }
+.am-btn.am-sw[aria-pressed="true"]::before { border-color:var(--ink); background:radial-gradient(circle at 13.5px 50%, var(--paper-card) 0 2.8px, transparent 3.4px) var(--ink); }
+.am-btn.am-sw:not(:disabled):hover, .am-btn.am-sw:not(:disabled):focus-visible { color:var(--accent); border-color:var(--accent); }
 /* ---- this applet: a notebook as a scrolling document ---- */
 :root { --code-key:#8A3F12; --code-str:#35598F; }
 a.am-btn { text-decoration:none; display:inline-block; }
@@ -163,7 +170,7 @@ pre.out { padding:8px 14px 2px; color:var(--ink-soft); white-space:pre-wrap; ove
   <header class="am-bar">
     <a class="am-home" href="https://affinemess.com/#applets/solvable-sextic" target="_top">affine<span class="sep">·</span>mess</a>
     <select class="am-input" id="jump" aria-label="Jump to a section"><option value="top">Top</option><option value="s1">1. The polynomial</option><option value="s2">2. The splitting field</option><option value="s3">3. The Galois group</option><option value="s4">4. Normal subgroups and their fields</option><option value="s5">5. Climbing the tower</option><option value="s6">6. The roots in radicals</option><option value="s7">Postscript: which PM1 sextics are solvable, and why</option></select>
-    <button class="am-btn" id="codeBtn" aria-pressed="true" title="Show or hide the code cells">Code</button>
+    <button class="am-btn am-sw" id="codeBtn" aria-pressed="true" title="Show or hide the code cells">Code</button>
     <span class="am-spacer"></span>
     <a class="am-btn" href="tools/solvable-sextic/solvable-sextic.ipynb" download title="Download the Sage notebook">Notebook</a>
     <button class="am-btn" data-am-about aria-expanded="false" aria-controls="am-about">About</button>
@@ -281,7 +288,7 @@ q1 = t^3+22*t^2+121*t+199
       <h3>Run it yourself</h3>
       <p><em>Notebook</em> downloads the Sage notebook with all the cells on this page. It needs SageMath (installed locally, or on <a href="https://cocalc.com" target="_blank" rel="noopener">CoCalc</a>). A few cells were lightly edited for this page (variable names) after the original run.</p>
       <h3>Hide the code</h3>
-      <p>The <em>Code</em> button hides the code cells and leaves the text and the outputs.</p>
+      <p>The <em>Code</em> switch hides the code cells and leaves the text and the outputs.</p>
 <!-- am-license-about v1 BEGIN -->
 <h3>License</h3>
 <p>&copy; 2026 Alon Amit. The text, figures and mathematics here are licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>: you may share and adapt them for non-commercial purposes, crediting <em>Alon Amit, affinemess.com</em>, and share your version under the same license. The code is under the <a href="https://github.com/alonamit1729/affinemess-website/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>. Libraries the page loads keep their own licenses.</p>

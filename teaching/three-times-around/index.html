@@ -139,8 +139,16 @@ input[type=range] { accent-color:var(--accent); }
 .lx-chip .k{ display:inline-block; min-width:6.6em; letter-spacing:.1em; text-transform:uppercase; font-size:10px; }
 .lx-chip b{ color:var(--ink); font-weight:500; }
 .lx-chip .hot b{ color:var(--accent-deep); }
-.am-btn.lx-primary{ color:var(--paper-card); background:var(--ink); border-color:var(--ink); min-width:74px; }
-.am-btn.lx-primary:hover, .am-btn.lx-primary:focus-visible{ background:var(--accent-deep); border-color:var(--accent-deep); color:var(--paper-card); }
+/* filled means on: the main action has the accent outline, never a fill */
+.am-btn.lx-primary{ color:var(--accent-deep); border-color:var(--accent); min-width:74px; }
+.am-btn.lx-primary:hover, .am-btn.lx-primary:focus-visible{ color:var(--accent); }
+/* a mode with a word on it carries a switch, and its label never changes (filled means on) */
+.am-btn.am-sw { display:inline-flex; align-items:center; gap:7px; }
+.am-btn.am-sw::before { content:''; flex:none; width:20px; height:11px; border:1px solid var(--ink-faint); border-radius:6px;
+  background:radial-gradient(circle at 4.5px 50%, var(--ink-faint) 0 2.8px, transparent 3.4px); }
+.am-btn.am-sw[aria-pressed="true"] { color:var(--ink); background:var(--paper-hover); border-color:var(--ink); }
+.am-btn.am-sw[aria-pressed="true"]::before { border-color:var(--ink); background:radial-gradient(circle at 13.5px 50%, var(--paper-card) 0 2.8px, transparent 3.4px) var(--ink); }
+.am-btn.am-sw:not(:disabled):hover, .am-btn.am-sw:not(:disabled):focus-visible { color:var(--accent); border-color:var(--accent); }
 .lx-scrub{ flex:1 1 200px; min-width:120px; margin:0; }
 .lx-time{ font-family:var(--mono); font-size:11px; color:var(--ink-faint); min-width:84px; text-align:right; font-variant-numeric:tabular-nums; }
 .lx-style{ font-family:var(--mono); font-size:11px; padding:6px 8px; max-width:180px; cursor:pointer; }
@@ -198,7 +206,7 @@ html[data-style=neon]{
 html[data-style=neon] .lx-lab{ text-shadow:0 0 7px currentColor; }
 html[data-style=neon] .lx-caption{ background:rgba(12,14,26,.8); border-color:#2C3466; box-shadow:0 0 0 1px rgba(255,60,172,.12), 0 0 26px -6px rgba(45,226,230,.35); backdrop-filter:blur(4px); }
 html[data-style=neon] .lx-step{ color:#2DE2E6; text-shadow:0 0 8px rgba(45,226,230,.7); }
-html[data-style=neon] .am-btn.lx-primary{ background:#FF3CAC; border-color:#FF3CAC; color:#06070D; box-shadow:0 0 14px rgba(255,60,172,.55); }
+html[data-style=neon] .am-btn.lx-primary{ border-color:#FF3CAC; color:#FF3CAC; box-shadow:0 0 14px rgba(255,60,172,.55); }
 html[data-style=neon] .am-about h2{ text-shadow:0 0 14px rgba(255,60,172,.5); }
 html[data-style=neon] .lx-chip .hot b{ text-shadow:0 0 8px currentColor; }
 

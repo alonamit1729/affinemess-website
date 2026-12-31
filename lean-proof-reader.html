@@ -97,6 +97,13 @@ input[type=range] { accent-color:var(--accent); }
   .am-about { width:100%; border-left:0; padding:16px 18px 24px; }
 }
 /* am-kit v1 END */
+/* a mode with a word on it carries a switch, and its label never changes (filled means on) */
+.am-btn.am-sw { display:inline-flex; align-items:center; gap:7px; }
+.am-btn.am-sw::before { content:''; flex:none; width:20px; height:11px; border:1px solid var(--ink-faint); border-radius:6px;
+  background:radial-gradient(circle at 4.5px 50%, var(--ink-faint) 0 2.8px, transparent 3.4px); }
+.am-btn.am-sw[aria-pressed="true"] { color:var(--ink); background:var(--paper-hover); border-color:var(--ink); }
+.am-btn.am-sw[aria-pressed="true"]::before { border-color:var(--ink); background:radial-gradient(circle at 13.5px 50%, var(--paper-card) 0 2.8px, transparent 3.4px) var(--ink); }
+.am-btn.am-sw:not(:disabled):hover, .am-btn.am-sw:not(:disabled):focus-visible { color:var(--accent); border-color:var(--accent); }
 /* ---- this applet ---- */
 .katex, .mv { text-transform:none; letter-spacing:0; }
 .mv { font-style:italic; font-family:var(--serif); }
@@ -255,8 +262,9 @@ ul.notes li { margin:0 0 8px; font-size:15px; max-width:75ch; }
 .nopt { margin-top:10px; } .nopt summary { cursor:pointer; } .nopt[open] { display:grid; gap:6px; }
 .nform textarea { min-height:0; height:auto; }
 #nin { min-height:84px; white-space:pre-wrap; font:13px/1.5 var(--mono); }
-.am-btn.primary { color:var(--paper-card); background:var(--ink); border-color:var(--ink); }
-.am-btn.primary:hover, .am-btn.primary:focus-visible { color:var(--paper-card); background:var(--accent-deep); border-color:var(--accent-deep); }
+/* filled means on: the main action has the accent outline, never a fill */
+.am-btn.primary { color:var(--accent-deep); border-color:var(--accent); }
+.am-btn.primary:hover, .am-btn.primary:focus-visible { color:var(--accent); background:var(--paper-hover); }
 .nsrc { max-height:320px; overflow:auto; font:12px/1.5 var(--mono); background:var(--paper-card); border:1px solid var(--line-soft); padding:10px; margin:6px 0 0; white-space:pre; }
 #nfst a { color:var(--accent-deep); }
 .ec .dots i { margin-right:0; width:17px; height:17px; font-size:10px; }
@@ -703,7 +711,7 @@ function explainBox(c) {
 const tierSeg = () => '<span class="am-seg">' + [['quick', 'Quick'], ['default', 'Standard'], ['complex', 'Deep']].map(([k, l]) => '<button class="am-btn' + (NARR.tier === k ? ' is-on' : '') + '" data-tier="' + k + '" aria-pressed="' + (NARR.tier === k) + '">' + l + '</button>').join('') + '</span>';
 const TIERNOTE = '<p class="sub">Runs on your own Claude usage. Quick: an outline in seconds. Standard: about a minute. Deep: the most capable model, a few minutes.</p>';
 const walkUI = steps => '<div class="walk"><ol id="stepl">' + steps.map((x, i) => '<li><button data-step="' + i + '"><span class="n">' + (i + 1) + '</span>' + prose(x.t) + '</button></li>').join('') + '</ol><div class="stepbody" id="stepb"></div></div>' +
-  '<div class="walkbar"><button class="am-btn" id="back">Back</button><button class="am-btn" id="next">Step</button><button class="am-btn" id="say" aria-pressed="false">Read aloud</button><span class="prog" id="prog"></span></div>';
+  '<div class="walkbar"><button class="am-btn" id="back">Back</button><button class="am-btn" id="next">Step</button><button class="am-btn am-sw" id="say" aria-pressed="false">Read aloud</button><span class="prog" id="prog"></span></div>';
 function walkHTML(c) {
   const st = stepsOf(c), g = GEN[c.id] || {};
   let h = '<section class="blk" id="walk">';
@@ -855,7 +863,7 @@ function speak() {
     speechSynthesis.speak(u);
   } catch (_) { setSay(false); document.getElementById('prog').textContent = 'Narration is not available in this browser'; }
 }
-function setSay(on) { speaking = on; const b = document.getElementById('say'); if (b) { b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.textContent = on ? 'Stop' : 'Read aloud'; } }
+function setSay(on) { speaking = on; const b = document.getElementById('say'); if (b) { b.setAttribute('aria-pressed', on ? 'true' : 'false'); } }
 function toggleSay() { if (speaking) { setSay(false); try { speechSynthesis.cancel(); } catch (_) {} } else { setSay(true); speak(); } }
 
 /* any other input: show the pipeline the real applet would run (not live) */

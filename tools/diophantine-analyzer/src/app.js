@@ -741,7 +741,7 @@ function markDirty() {
   syncGo();
 }
 function syncGo() {
-  $('#goBtn').classList.toggle('is-on', !!S.dirty);
+  $('#goBtn').classList.toggle('am-main', !!S.dirty);
   $('#dirtyNote').textContent = S.dirty ? 'Edited: press Enter or Analyze to update the report.' : '';
   $('#earlierReport').hidden = !(S.dirty && S.ran);
 }
@@ -773,7 +773,7 @@ function commitSettings() {
 function userCons() { return S.ucons || S.cons; }
 function settingChanged() { if (S.dirty) { markDirty(); if (!S.dirty) return; $('#dirtyNote').textContent = 'Settings changed: they apply when you press Enter or Analyze.'; return; } schedule(0); }
 $('#addEq').addEventListener('click', () => { S.lines.push(''); buildRows(); markDirty(); const ins = document.querySelectorAll('input.eq'); ins[ins.length - 1].focus(); });
-$('#chips').innerHTML = CONS.map(c => `<button class="am-btn" data-c="${c.k}" aria-pressed="false">${esc(c.l)}</button>`).join('');
+$('#chips').innerHTML = CONS.map(c => `<button class="am-btn am-sw" data-c="${c.k}" aria-pressed="false">${esc(c.l)}</button>`).join('');
 $('#chips').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const k = b.dataset.c, draft = editSettings(); draft.cons[k] = !draft.cons[k]; if (k === 'positive' && draft.cons.positive) draft.cons.nonneg = false; if (k === 'nonneg' && draft.cons.nonneg) draft.cons.positive = false; syncControls(); settingChanged(); });
 function setDomain(d) { editSettings().domain = d; syncControls(); settingChanged(); }
 $('#domZ').addEventListener('click', () => setDomain('Z'));
@@ -4355,7 +4355,7 @@ function normSame(P) { return P.src.length === P.eqs.length && P.eqs.every((e, i
    (numbered steps in the order they happened, then "Not used" with the reason for each method that was skipped);
    3 What you can do next (offers grouped Verify / Discover / Understand / Keep and contribute, each saying what you get
    and why). Background on the class of equation is kept apart: in the side column on wide windows, at the end otherwise.
-   Rules: a fact appears once; a filled button is an action and every action is a filled button; a named work is a link. */
+   Rules: a fact appears once; filled means on, so no action is filled; a named work is a link. */
 const secHead = (n, title, scope, x) => `<div class="sec"${x ? ` data-x="${x}"` : ''}>${n ? `<span class="n">${n}</span>` : ''}<h2>${title}</h2>${scope === 'eq' ? '<span class="scope">This equation</span>' : scope === 'cls' ? '<span class="scope cls">The class, not your equation</span>' : ''}</div>`;
 const GOALS = { verify: ['Verify', 'confirm what is claimed above, independently'], discover: ['Discover', 'find something the Analyzer does not have yet'], understand: ['Understand', 'learn why'], keep: ['Keep and contribute', ''] };
 const goalHead = g => `<h3 class="goal">${GOALS[g][0]}${GOALS[g][1] ? `<span>${GOALS[g][1]}</span>` : ''}</h3>`;
@@ -4937,7 +4937,7 @@ function renderSolutions() {
       ? `<div class="sols"><span class="sol longsol"><span class="longnums">(${sm.head.map((h, i) => `${h}…${sm.tail[i]}`).join(', ')})</span><small>table (Sage) · 6 orderings · ${sm.digits.map(x => x.toLocaleString('en-US')).join(', ')} digits</small> ${bmFileLink(b)} ${bmPyBtn(b)}</span></div>`
       : `<p class="note">It has ${b.about || ''}${b.digits.toLocaleString('en-US')} digits, too many to write out here. ${bmPyBtn(b)}</p>`); }
   let body = bmHuge && !sols.length ? bmHuge : sols.length ? `${bmHuge}${lead1 ? `<div class="note rich">${rich(lead1)}</div>` : ''}<div class="sols">${G.groups.slice(0, 160).map(g => groupChip(g, G.sym)).join('')}</div>` + (G.groups.length > 160 ? `<p class="note">…and ${G.groups.length - 160} more.</p>` : '') : r.searching ? '<p class="note">Searching…</p>' : '';
-  if (eslpFam()) body += S.trivialCount || S.showTrivial ? `<p class="note">${S.showTrivial ? 'Trivial solutions are shown.' : `${S.trivialCount} trivial solution${S.trivialCount === 1 ? '' : 's'} hidden (the two sides are the same numbers rearranged).`} <button class="am-btn" id="toggleTrivial">${S.showTrivial ? 'Hide trivial' : 'Show them'}</button></p>` : `<p class="note">Trivial solutions, where the two sides are the same numbers rearranged, are left out.</p>`;
+  if (eslpFam()) body += S.trivialCount || S.showTrivial ? `<p class="note">${S.showTrivial ? 'Trivial solutions are shown.' : `${S.trivialCount} trivial solution${S.trivialCount === 1 ? '' : 's'} hidden (the two sides are the same numbers rearranged).`} <button class="am-btn am-sw" id="toggleTrivial" aria-pressed="${!!S.showTrivial}">Trivial solutions</button></p>` : `<p class="note">Trivial solutions, where the two sides are the same numbers rearranged, are left out.</p>`;
   if (proj && S.domain === 'Z' && !eslpFam()) body += `<p class="note">Homogeneous equation: listed up to sign are the primitive solutions (gcd 1); every solution is an integer multiple of one of these, and (0, …, 0) is trivial.</p>`;
   if (s && s.rational) body += `<p class="note">Rational points are found by searching integer points on the homogenized equation; a point is listed once, in lowest terms.</p>`;
   if (s && s.families && s.families.length) body += `<p class="note">On these fibers the remaining variable is free: ${esc(s.families.join('; '))}.</p>`;
@@ -5337,7 +5337,7 @@ document.addEventListener('click', async e => {
   if (e.target.id === 'loadPy') { loadPython(); return; }
   if (e.target.id === 'moreSearch') { keepSearching(); return; }
   if (e.target.id === 'cardBtn') { downloadCard(); return; }
-  if (e.target.id === 'toggleTrivial') { S.showTrivial = !S.showTrivial; renderSolutions(); renderVerdict(); return; }
+  if (e.target.id === 'toggleTrivial') { S.showTrivial = !S.showTrivial; renderSolutions(); renderVerdict(); $('#toggleTrivial')?.focus({ preventScroll: true }); return; }
   if (e.target.id === 'certify') { certifyFromSage(); return; }
   if (e.target.id === 'runSage') { runInSage(); return; }
   if (e.target.id === 'runSagePlain') { runSagePlain(); return; }

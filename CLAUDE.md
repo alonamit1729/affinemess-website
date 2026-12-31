@@ -64,6 +64,14 @@ then delete the branch. Don't leave branches behind.
   and run it. Builders keep the notice (stamped templates, or `stamp()` on the output). Lessons get it from the
   lesson kit in `affinemess-lessons`. The check `license notice` flags a page without it.
 
+## Buttons: filled means on (Alon, 2026-12-31)
+
+- A mode (it stays on and changes what is shown until switched off) with a word on its button carries a small on/off
+  switch, class `am-sw` with `aria-pressed`, and its label never changes: no "Show / Hide". Copy the CSS from any page
+  that has it, such as `regular-polygon-polynomials.html`. Icon toggles keep the dark fill when on.
+- A filled button always means "on", as in a pick-one group. One-time actions are never filled; the main one has the
+  accent outline (class `am-main`, `lx-primary` in lessons). Play / Pause may change its label.
+
 ## Artifact copies stay in sync (since 2026-12-18)
 
 - Pages listed in `tools/artifact-sync/pairs.json` also exist as claude.ai artifacts. The site is the master copy.

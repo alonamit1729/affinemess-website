@@ -266,6 +266,13 @@ input[type=range] { accent-color:var(--accent); }
   .am-about { width:100%; border-left:0; padding:16px 18px 24px; }
 }
 /* am-kit v1 END */
+/* a mode with a word on it carries a switch, and its label never changes (filled means on) */
+.am-btn.am-sw { display:inline-flex; align-items:center; gap:7px; }
+.am-btn.am-sw::before { content:''; flex:none; width:20px; height:11px; border:1px solid var(--ink-faint); border-radius:6px;
+  background:radial-gradient(circle at 4.5px 50%, var(--ink-faint) 0 2.8px, transparent 3.4px); }
+.am-btn.am-sw[aria-pressed="true"] { color:var(--ink); background:var(--paper-hover); border-color:var(--ink); }
+.am-btn.am-sw[aria-pressed="true"]::before { border-color:var(--ink); background:radial-gradient(circle at 13.5px 50%, var(--paper-card) 0 2.8px, transparent 3.4px) var(--ink); }
+.am-btn.am-sw:not(:disabled):hover, .am-btn.am-sw:not(:disabled):focus-visible { color:var(--accent); border-color:var(--accent); }
 """
 
 APPLET_CSS = r"""
@@ -459,7 +466,7 @@ def page(body, sections):
   <header class="am-bar">
     <a class="am-home" href="https://affinemess.com/#applets/{SLUG}" target="_top">affine<span class="sep">·</span>mess</a>
     <select class="am-input" id="jump" aria-label="Jump to a section">{options}</select>
-    <button class="am-btn" id="codeBtn" aria-pressed="true" title="Show or hide the code cells">Code</button>
+    <button class="am-btn am-sw" id="codeBtn" aria-pressed="true" title="Show or hide the code cells">Code</button>
     <span class="am-spacer"></span>
     <a class="am-btn" href="{LIVE}" target="_blank" rel="noopener" title="Open the notebook in your browser and run it (JupyterLite; nothing to install)">Run live</a>
     <a class="am-btn" href="tools/{SLUG}/{BUNDLE}.zip" download title="Download the notebook, its module and data">Notebook</a>

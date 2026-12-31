@@ -103,6 +103,16 @@ input[type=range] { accent-color:var(--accent); }
   .am-about { width:100%; border-left:0; padding:16px 18px 24px; }
 }
 /* am-kit v1 END */
+/* a mode with a word on it carries a switch, and its label never changes (filled means on) */
+.am-btn.am-sw { display:inline-flex; align-items:center; gap:7px; }
+.am-btn.am-sw::before { content:''; flex:none; width:20px; height:11px; border:1px solid var(--ink-faint); border-radius:6px;
+  background:radial-gradient(circle at 4.5px 50%, var(--ink-faint) 0 2.8px, transparent 3.4px); }
+.am-btn.am-sw[aria-pressed="true"] { color:var(--ink); background:var(--paper-hover); border-color:var(--ink); }
+.am-btn.am-sw[aria-pressed="true"]::before { border-color:var(--ink); background:radial-gradient(circle at 13.5px 50%, var(--paper-card) 0 2.8px, transparent 3.4px) var(--ink); }
+.am-btn.am-sw:not(:disabled):hover, .am-btn.am-sw:not(:disabled):focus-visible { color:var(--accent); border-color:var(--accent); }
+/* filled means on: the main action has the accent outline, never a fill */
+.am-btn.am-main:not(:disabled) { color:var(--accent-deep); border-color:var(--accent); }
+.am-btn.am-main:not(:disabled):hover, .am-btn.am-main:not(:disabled):focus-visible { color:var(--accent); background:var(--paper-hover); }
 /* am-kit tip v1 BEGIN: <button class="am-tip" data-tip="key" aria-label="…">i</button> opens a short popover */
 .am-tip { position:relative; display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; padding:0; margin:0 0 0 5px;
   border:1px solid var(--line); border-radius:50%; background:transparent; color:var(--ink-faint); cursor:pointer; vertical-align:middle; flex:none;
@@ -339,9 +349,10 @@ h3.goal span { text-transform:none; letter-spacing:0; font-family:var(--serif); 
 .act .tool { padding-top:10px; margin-top:10px; border-top:1px solid var(--line-soft); }
 .act .tool:first-of-type { border-top:0; margin-top:0; padding-top:0; }
 .act .tool > .am-label { display:block; margin-bottom:6px; }
-/* in the report a filled button is an action, and every action is a filled button (toggles keep the kit's look) */
-#report .am-btn:not(.am-seg .am-btn) { color:var(--paper-card); background:var(--ink); border-color:var(--ink); text-decoration:none; display:inline-block; }
-#report .am-btn:not(.am-seg .am-btn):hover, #report .am-btn:not(.am-seg .am-btn):focus-visible { background:var(--accent-deep); border-color:var(--accent-deep); color:var(--paper-card); }
+/* filled means on, so no action in the report is filled: the main one of each row (its first button) has the accent outline */
+#report a.am-btn { text-decoration:none; display:inline-block; }
+#report .btns > .am-btn:first-child:not([data-copy], #stopClaude, :disabled) { color:var(--accent-deep); border-color:var(--accent); }
+#report .btns > .am-btn:first-child:not([data-copy], #stopClaude, :disabled):is(:hover, :focus-visible) { color:var(--accent); }
 #report .am-btn:disabled { opacity:.4; }
 .codefold { margin-top:6px; } .codefold > summary { cursor:pointer; font-size:14.5px; color:var(--ink-soft); } .codefold > pre { margin-top:6px; }
 .act .sharelink { font-family:var(--mono); font-size:12.5px; overflow-wrap:anywhere; user-select:all; }
@@ -402,7 +413,7 @@ h3.sub .katex { text-transform:none; letter-spacing:0; margin-left:6px; }
         <div class="editor">
           <span class="am-label lab">Equation</span>
           <div id="rows"></div>
-          <div class="row"><button class="am-btn is-on" id="goBtn" title="Or press Enter">Analyze</button><button class="am-btn" id="addEq">+ Add equation</button></div>
+          <div class="row"><button class="am-btn am-main" id="goBtn" title="Or press Enter">Analyze</button><button class="am-btn" id="addEq">+ Add equation</button></div>
           <div class="note" id="dirtyNote" style="min-height:1.2em;margin-top:6px"></div>
           <span class="am-label lab">Constraints <button type="button" class="am-tip" data-tip="constraints" aria-label="What the constraints mean" aria-expanded="false">i</button></span>
           <div class="chips" id="chips"></div>
@@ -471,7 +482,7 @@ h3.sub .katex { text-transform:none; letter-spacing:0; margin-left:6px; }
     <aside class="am-about" id="am-about" aria-hidden="true">
       <button class="am-btn am-close">Close</button>
       <h2>Diophantine Analyzer</h2>
-      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-30 · df5ed4</p>
+      <p class="am-build" id="am-build" title="This changes with every update of the Analyzer. If it is not the build you expect, reload the page.">Build 2026-12-31 · 18d92f</p>
       <p>Type an equation (or a system) and choose whether you want <em>integer</em> or <em>rational</em> solutions. The Analyzer normalizes the equation, classifies it, looks for local obstructions, runs exact searches and, where a complete algorithm exists, solves it outright.<span data-claude-only> Then you can ask Claude to go further.</span></p>
       <h3>What counts as an answer</h3>
       <p>Every solution the Analyzer shows has been substituted back into the equations with exact integer arithmetic, whoever proposed it: the search, a published table, <span data-claude-only>Claude, </span>or you. A "no solutions" verdict comes with a certificate: a modulus with no solutions, an empty real locus, or a finite region enumerated completely. When the Analyzer only searched, it says how far.</p>
@@ -9570,7 +9581,7 @@ function markDirty() {
   syncGo();
 }
 function syncGo() {
-  $('#goBtn').classList.toggle('is-on', !!S.dirty);
+  $('#goBtn').classList.toggle('am-main', !!S.dirty);
   $('#dirtyNote').textContent = S.dirty ? 'Edited: press Enter or Analyze to update the report.' : '';
   $('#earlierReport').hidden = !(S.dirty && S.ran);
 }
@@ -9602,7 +9613,7 @@ function commitSettings() {
 function userCons() { return S.ucons || S.cons; }
 function settingChanged() { if (S.dirty) { markDirty(); if (!S.dirty) return; $('#dirtyNote').textContent = 'Settings changed: they apply when you press Enter or Analyze.'; return; } schedule(0); }
 $('#addEq').addEventListener('click', () => { S.lines.push(''); buildRows(); markDirty(); const ins = document.querySelectorAll('input.eq'); ins[ins.length - 1].focus(); });
-$('#chips').innerHTML = CONS.map(c => `<button class="am-btn" data-c="${c.k}" aria-pressed="false">${esc(c.l)}</button>`).join('');
+$('#chips').innerHTML = CONS.map(c => `<button class="am-btn am-sw" data-c="${c.k}" aria-pressed="false">${esc(c.l)}</button>`).join('');
 $('#chips').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const k = b.dataset.c, draft = editSettings(); draft.cons[k] = !draft.cons[k]; if (k === 'positive' && draft.cons.positive) draft.cons.nonneg = false; if (k === 'nonneg' && draft.cons.nonneg) draft.cons.positive = false; syncControls(); settingChanged(); });
 function setDomain(d) { editSettings().domain = d; syncControls(); settingChanged(); }
 $('#domZ').addEventListener('click', () => setDomain('Z'));
@@ -13184,7 +13195,7 @@ function normSame(P) { return P.src.length === P.eqs.length && P.eqs.every((e, i
    (numbered steps in the order they happened, then "Not used" with the reason for each method that was skipped);
    3 What you can do next (offers grouped Verify / Discover / Understand / Keep and contribute, each saying what you get
    and why). Background on the class of equation is kept apart: in the side column on wide windows, at the end otherwise.
-   Rules: a fact appears once; a filled button is an action and every action is a filled button; a named work is a link. */
+   Rules: a fact appears once; filled means on, so no action is filled; a named work is a link. */
 const secHead = (n, title, scope, x) => `<div class="sec"${x ? ` data-x="${x}"` : ''}>${n ? `<span class="n">${n}</span>` : ''}<h2>${title}</h2>${scope === 'eq' ? '<span class="scope">This equation</span>' : scope === 'cls' ? '<span class="scope cls">The class, not your equation</span>' : ''}</div>`;
 const GOALS = { verify: ['Verify', 'confirm what is claimed above, independently'], discover: ['Discover', 'find something the Analyzer does not have yet'], understand: ['Understand', 'learn why'], keep: ['Keep and contribute', ''] };
 const goalHead = g => `<h3 class="goal">${GOALS[g][0]}${GOALS[g][1] ? `<span>${GOALS[g][1]}</span>` : ''}</h3>`;
@@ -13766,7 +13777,7 @@ function renderSolutions() {
       ? `<div class="sols"><span class="sol longsol"><span class="longnums">(${sm.head.map((h, i) => `${h}…${sm.tail[i]}`).join(', ')})</span><small>table (Sage) · 6 orderings · ${sm.digits.map(x => x.toLocaleString('en-US')).join(', ')} digits</small> ${bmFileLink(b)} ${bmPyBtn(b)}</span></div>`
       : `<p class="note">It has ${b.about || ''}${b.digits.toLocaleString('en-US')} digits, too many to write out here. ${bmPyBtn(b)}</p>`); }
   let body = bmHuge && !sols.length ? bmHuge : sols.length ? `${bmHuge}${lead1 ? `<div class="note rich">${rich(lead1)}</div>` : ''}<div class="sols">${G.groups.slice(0, 160).map(g => groupChip(g, G.sym)).join('')}</div>` + (G.groups.length > 160 ? `<p class="note">…and ${G.groups.length - 160} more.</p>` : '') : r.searching ? '<p class="note">Searching…</p>' : '';
-  if (eslpFam()) body += S.trivialCount || S.showTrivial ? `<p class="note">${S.showTrivial ? 'Trivial solutions are shown.' : `${S.trivialCount} trivial solution${S.trivialCount === 1 ? '' : 's'} hidden (the two sides are the same numbers rearranged).`} <button class="am-btn" id="toggleTrivial">${S.showTrivial ? 'Hide trivial' : 'Show them'}</button></p>` : `<p class="note">Trivial solutions, where the two sides are the same numbers rearranged, are left out.</p>`;
+  if (eslpFam()) body += S.trivialCount || S.showTrivial ? `<p class="note">${S.showTrivial ? 'Trivial solutions are shown.' : `${S.trivialCount} trivial solution${S.trivialCount === 1 ? '' : 's'} hidden (the two sides are the same numbers rearranged).`} <button class="am-btn am-sw" id="toggleTrivial" aria-pressed="${!!S.showTrivial}">Trivial solutions</button></p>` : `<p class="note">Trivial solutions, where the two sides are the same numbers rearranged, are left out.</p>`;
   if (proj && S.domain === 'Z' && !eslpFam()) body += `<p class="note">Homogeneous equation: listed up to sign are the primitive solutions (gcd 1); every solution is an integer multiple of one of these, and (0, …, 0) is trivial.</p>`;
   if (s && s.rational) body += `<p class="note">Rational points are found by searching integer points on the homogenized equation; a point is listed once, in lowest terms.</p>`;
   if (s && s.families && s.families.length) body += `<p class="note">On these fibers the remaining variable is free: ${esc(s.families.join('; '))}.</p>`;
@@ -14166,7 +14177,7 @@ document.addEventListener('click', async e => {
   if (e.target.id === 'loadPy') { loadPython(); return; }
   if (e.target.id === 'moreSearch') { keepSearching(); return; }
   if (e.target.id === 'cardBtn') { downloadCard(); return; }
-  if (e.target.id === 'toggleTrivial') { S.showTrivial = !S.showTrivial; renderSolutions(); renderVerdict(); return; }
+  if (e.target.id === 'toggleTrivial') { S.showTrivial = !S.showTrivial; renderSolutions(); renderVerdict(); $('#toggleTrivial')?.focus({ preventScroll: true }); return; }
   if (e.target.id === 'certify') { certifyFromSage(); return; }
   if (e.target.id === 'runSage') { runInSage(); return; }
   if (e.target.id === 'runSagePlain') { runSagePlain(); return; }

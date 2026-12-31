@@ -1,6 +1,6 @@
-# Alon's rule (2026-12-10, repeated 2026-12-15): white text on a black fill means a clickable action. A badge, tag or
-# status label is never filled. This loads a few results and fails if anything with the ink fill is not clickable
-# (a button, a link, a summary, or inside one). It also requires that the badges it is about were on the page.
+# Alon's rule (2026-12-31): a filled button means "on". An action is never filled, and neither is a badge, tag or status
+# label (2026-12-10). This loads a few results and fails if anything with the ink fill is not a choice that is on
+# (aria-pressed or aria-selected "true"). It also requires that the badges it is about were on the page.
 # From the repo root: python3 tools/diophantine-analyzer/src/build.py --site; python3 -m http.server 8765 &; then
 # python3 tools/diophantine-analyzer/tests/fill_rule_test.py
 import asyncio, glob, os, sys
@@ -16,7 +16,7 @@ JS = r"""() => {
   for (const el of document.querySelectorAll('body *')) {
     const cs = getComputedStyle(el);
     if (cs.backgroundColor !== dark || !el.getClientRects().length) continue;
-    if (el.closest('button, a[href], summary, input, select, label, [role=button], [onclick]')) continue;
+    if (el.closest('[aria-pressed="true"], [aria-selected="true"]')) continue;
     bad.push((el.className || el.tagName) + ': ' + el.textContent.trim().slice(0, 50));
   }
   return { dark, bad, strong: [...document.querySelectorAll('.badge.complete, .badge.ok')].map(e => e.textContent.trim()) };
@@ -32,7 +32,7 @@ async def main():
             for d in await pg.query_selector_all('#report details:not([open]) > summary'): await d.evaluate('e => e.parentElement.open = true')
             r = await pg.evaluate(JS); seen += len(r['strong'])
             if r['bad']: fails += 1
-            print('ok  ' if not r['bad'] else 'FAIL', eq, '| badges:', r['strong'], '| filled, not clickable:', r['bad'])
+            print('ok  ' if not r['bad'] else 'FAIL', eq, '| badges:', r['strong'], '| filled, not on:', r['bad'])
         await b.close()
     if not seen: fails += 1; print('FAIL no .badge.complete / .badge.ok was shown: the cases no longer exercise the rule')
     print('fill rule:', 'all passed' if not fails else f'{fails} FAILED'); sys.exit(1 if fails else 0)

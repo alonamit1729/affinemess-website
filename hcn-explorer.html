@@ -118,6 +118,9 @@ input[type=range] { accent-color:var(--accent); }
   .am-about { width:100%; border-left:0; padding:16px 18px 24px; }
 }
 /* am-kit v1 END */
+/* filled means on: the main action has the accent outline, never a fill */
+.am-btn.am-main:not(:disabled) { color:var(--accent-deep); border-color:var(--accent); }
+.am-btn.am-main:not(:disabled):hover, .am-btn.am-main:not(:disabled):focus-visible { color:var(--accent); background:var(--paper-hover); }
 
 /* ---- this applet ---- */
 
@@ -165,7 +168,7 @@ input[type=range] { accent-color:var(--accent); }
 <div class="am-app viz-root">
 <header class="am-bar">
   <a class="am-home" href="https://affinemess.com/#applets/hcn-explorer" target="_top">affine<span class="sep">·</span>mess</a>
-  <button class="am-btn is-on" id="play">▶ Play</button>
+  <button class="am-btn am-main" id="play">▶ Play</button>
   <span class="am-seg"><button class="am-btn" id="back" aria-label="previous">−1</button><button class="am-btn" id="fwd" aria-label="next">+1</button></span>
   <select id="speed" aria-label="speed"><option value="0.25">0.25×</option><option value="1" selected>1×</option>
    <option value="4">4×</option><option value="16">16×</option><option value="64">64×</option></select>

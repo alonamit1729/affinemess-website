@@ -103,6 +103,16 @@ input[type=range] { accent-color:var(--accent); }
   .am-about { width:100%; border-left:0; padding:16px 18px 24px; }
 }
 /* am-kit v1 END */
+/* a mode with a word on it carries a switch, and its label never changes (filled means on) */
+.am-btn.am-sw { display:inline-flex; align-items:center; gap:7px; }
+.am-btn.am-sw::before { content:''; flex:none; width:20px; height:11px; border:1px solid var(--ink-faint); border-radius:6px;
+  background:radial-gradient(circle at 4.5px 50%, var(--ink-faint) 0 2.8px, transparent 3.4px); }
+.am-btn.am-sw[aria-pressed="true"] { color:var(--ink); background:var(--paper-hover); border-color:var(--ink); }
+.am-btn.am-sw[aria-pressed="true"]::before { border-color:var(--ink); background:radial-gradient(circle at 13.5px 50%, var(--paper-card) 0 2.8px, transparent 3.4px) var(--ink); }
+.am-btn.am-sw:not(:disabled):hover, .am-btn.am-sw:not(:disabled):focus-visible { color:var(--accent); border-color:var(--accent); }
+/* filled means on: the main action has the accent outline, never a fill */
+.am-btn.am-main:not(:disabled) { color:var(--accent-deep); border-color:var(--accent); }
+.am-btn.am-main:not(:disabled):hover, .am-btn.am-main:not(:disabled):focus-visible { color:var(--accent); background:var(--paper-hover); }
 /* am-kit tip v1 BEGIN: <button class="am-tip" data-tip="key" aria-label="…">i</button> opens a short popover */
 .am-tip { position:relative; display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; padding:0; margin:0 0 0 5px;
   border:1px solid var(--line); border-radius:50%; background:transparent; color:var(--ink-faint); cursor:pointer; vertical-align:middle; flex:none;
@@ -339,9 +349,10 @@ h3.goal span { text-transform:none; letter-spacing:0; font-family:var(--serif); 
 .act .tool { padding-top:10px; margin-top:10px; border-top:1px solid var(--line-soft); }
 .act .tool:first-of-type { border-top:0; margin-top:0; padding-top:0; }
 .act .tool > .am-label { display:block; margin-bottom:6px; }
-/* in the report a filled button is an action, and every action is a filled button (toggles keep the kit's look) */
-#report .am-btn:not(.am-seg .am-btn) { color:var(--paper-card); background:var(--ink); border-color:var(--ink); text-decoration:none; display:inline-block; }
-#report .am-btn:not(.am-seg .am-btn):hover, #report .am-btn:not(.am-seg .am-btn):focus-visible { background:var(--accent-deep); border-color:var(--accent-deep); color:var(--paper-card); }
+/* filled means on, so no action in the report is filled: the main one of each row (its first button) has the accent outline */
+#report a.am-btn { text-decoration:none; display:inline-block; }
+#report .btns > .am-btn:first-child:not([data-copy], #stopClaude, :disabled) { color:var(--accent-deep); border-color:var(--accent); }
+#report .btns > .am-btn:first-child:not([data-copy], #stopClaude, :disabled):is(:hover, :focus-visible) { color:var(--accent); }
 #report .am-btn:disabled { opacity:.4; }
 .codefold { margin-top:6px; } .codefold > summary { cursor:pointer; font-size:14.5px; color:var(--ink-soft); } .codefold > pre { margin-top:6px; }
 .act .sharelink { font-family:var(--mono); font-size:12.5px; overflow-wrap:anywhere; user-select:all; }
@@ -402,7 +413,7 @@ h3.sub .katex { text-transform:none; letter-spacing:0; margin-left:6px; }
         <div class="editor">
           <span class="am-label lab">Equation</span>
           <div id="rows"></div>
-          <div class="row"><button class="am-btn is-on" id="goBtn" title="Or press Enter">Analyze</button><button class="am-btn" id="addEq">+ Add equation</button></div>
+          <div class="row"><button class="am-btn am-main" id="goBtn" title="Or press Enter">Analyze</button><button class="am-btn" id="addEq">+ Add equation</button></div>
           <div class="note" id="dirtyNote" style="min-height:1.2em;margin-top:6px"></div>
           <span class="am-label lab">Constraints <button type="button" class="am-tip" data-tip="constraints" aria-label="What the constraints mean" aria-expanded="false">i</button></span>
           <div class="chips" id="chips"></div>

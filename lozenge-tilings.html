@@ -162,6 +162,7 @@ input[type=range] { accent-color:var(--accent); }
     <button id="scrambleBtn" class="am-btn" type="button">Scramble</button>
   </span>
   <span class="am-seg" role="group" aria-label="Perspective">
+    <button id="perspectiveFlatBtn" class="am-btn" type="button" aria-pressed="true">Flat</button>
     <button id="perspectiveRedBtn" class="am-btn persp" data-color="red" style="--c:#C0492F" type="button"><i class="sw"></i><span class="lbl">Red</span></button>
     <button id="perspectiveGreenBtn" class="am-btn persp" data-color="green" style="--c:#5E8A4A" type="button"><i class="sw"></i><span class="lbl">Green</span></button>
     <button id="perspectiveBlueBtn" class="am-btn persp" data-color="blue" style="--c:#3A64A8" type="button"><i class="sw"></i><span class="lbl">Blue</span></button>
@@ -293,11 +294,13 @@ input[type=range] { accent-color:var(--accent); }
   const orientationTargetEl = document.getElementById("orientationTarget");
   const solveBtn = document.getElementById("solveBtn");
   const scrambleBtn = document.getElementById("scrambleBtn");
+  const perspectiveFlatBtn = document.getElementById("perspectiveFlatBtn");
   const perspectiveRedBtn = document.getElementById("perspectiveRedBtn");
   const perspectiveBlueBtn = document.getElementById("perspectiveBlueBtn");
   const perspectiveGreenBtn = document.getElementById("perspectiveGreenBtn");
   const perspectiveStatusEl = document.getElementById("perspectiveStatus");
   const perspectiveButtons = [
+    perspectiveFlatBtn,
     perspectiveRedBtn,
     perspectiveBlueBtn,
     perspectiveGreenBtn,
@@ -896,6 +899,9 @@ input[type=range] { accent-color:var(--accent); }
     perspectiveBlueBtn.dataset.active = visualMode === "blue" ? "true" : "false";
     perspectiveGreenBtn.dataset.active =
       visualMode === "green" ? "true" : "false";
+    for (const button of perspectiveButtons) {
+      button.setAttribute("aria-pressed", (button.dataset.color || "flat") === visualMode ? "true" : "false");
+    }
 
     if (state.cameraAnimation) {
       if (visualMode === "flat") {
@@ -909,7 +915,7 @@ input[type=range] { accent-color:var(--accent); }
     if (visualMode === "flat") {
       perspectiveStatusEl.textContent = "Flat view. Click a lozenge to turn it, drag to move it.";
     } else {
-      perspectiveStatusEl.textContent = `Looking down the ${visualMode} axis: only ${visualMode} faces are visible. Click ${capitalize(visualMode)} again to go back.`;
+      perspectiveStatusEl.textContent = `Looking down the ${visualMode} axis: only ${visualMode} faces are visible. Click Flat to go back.`;
     }
   }
 
@@ -924,11 +930,10 @@ input[type=range] { accent-color:var(--accent); }
     }
   }
 
-  function togglePerspective(mode) {
+  function setPerspective(endMode) {
     if (state.cameraAnimation || state.animation) {
       return;
     }
-    const endMode = state.cameraMode === mode ? "flat" : mode;
     if (endMode === state.cameraMode) {
       return;
     }
@@ -1669,14 +1674,17 @@ input[type=range] { accent-color:var(--accent); }
       scramble(true);
     });
 
+    perspectiveFlatBtn.addEventListener("click", () => {
+      setPerspective("flat");
+    });
     perspectiveRedBtn.addEventListener("click", () => {
-      togglePerspective("red");
+      setPerspective("red");
     });
     perspectiveBlueBtn.addEventListener("click", () => {
-      togglePerspective("blue");
+      setPerspective("blue");
     });
     perspectiveGreenBtn.addEventListener("click", () => {
-      togglePerspective("green");
+      setPerspective("green");
     });
 
     window.addEventListener("resize", resizeCanvas);

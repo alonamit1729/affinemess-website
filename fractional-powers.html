@@ -122,6 +122,9 @@ input[type=range] { accent-color:var(--accent); }
   .am-about { width:100%; border-left:0; padding:16px 18px 24px; }
 }
 /* am-kit v1 END */
+/* filled means on: the main action has the accent outline, never a fill */
+.am-btn.am-main:not(:disabled) { color:var(--accent-deep); border-color:var(--accent); }
+.am-btn.am-main:not(:disabled):hover, .am-btn.am-main:not(:disabled):focus-visible { color:var(--accent); background:var(--paper-hover); }
 
 /* ---- this applet ---- */
 
@@ -250,7 +253,7 @@ input[type=range] { accent-color:var(--accent); }
     <span class="am-label">to</span>
     <input class="am-input" type="number" id="b-input" value="100" min="0" max="1000" step="1" aria-label="to n">
   </div>
-  <button class="am-btn is-on" id="compute-btn" onclick="doCompute()">Compute</button>
+  <button class="am-btn am-main" id="compute-btn" onclick="doCompute()">Compute</button>
   <button class="am-btn" id="opts-btn" type="button" aria-expanded="false" aria-controls="sidebar">Options</button>
   <span class="am-spacer"></span>
   <button class="am-btn" data-am-about aria-expanded="false" aria-controls="am-about">About</button>

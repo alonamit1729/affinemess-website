@@ -96,6 +96,13 @@ input[type=range] { accent-color:var(--accent); }
   .am-about { width:100%; border-left:0; padding:16px 18px 24px; }
 }
 /* am-kit v1 END */
+/* a mode with a word on it carries a switch, and its label never changes (filled means on) */
+.am-btn.am-sw { display:inline-flex; align-items:center; gap:7px; }
+.am-btn.am-sw::before { content:''; flex:none; width:20px; height:11px; border:1px solid var(--ink-faint); border-radius:6px;
+  background:radial-gradient(circle at 4.5px 50%, var(--ink-faint) 0 2.8px, transparent 3.4px); }
+.am-btn.am-sw[aria-pressed="true"] { color:var(--ink); background:var(--paper-hover); border-color:var(--ink); }
+.am-btn.am-sw[aria-pressed="true"]::before { border-color:var(--ink); background:radial-gradient(circle at 13.5px 50%, var(--paper-card) 0 2.8px, transparent 3.4px) var(--ink); }
+.am-btn.am-sw:not(:disabled):hover, .am-btn.am-sw:not(:disabled):focus-visible { color:var(--accent); border-color:var(--accent); }
 /* ---- this applet ---- */
 .ctl { display:inline-flex; align-items:center; gap:8px; }
 .ctl input[type=range] { width:130px; }
@@ -144,7 +151,7 @@ input[type=range] { accent-color:var(--accent); }
 .status { font-size:15px; line-height:1.45; margin:8px 0 14px; }
 .status b { font-weight:500; font-style:italic; }
 .status .rigid { color:var(--accent-deep); }
-.status .lim { display:inline-block; margin:6px 0 0; padding:5px 9px; }
+.status .lim { display:inline-flex; margin:6px 0 0; padding:5px 9px; }
 .norot { font-size:14px; color:var(--ink-soft); margin:0 0 14px; line-height:1.45; }
 .am-label .katex, .chk .katex { text-transform:none; letter-spacing:0; font-size:1.25em; }
 .nval .katex, .caption .katex { font-size:1.12em; }
@@ -574,15 +581,15 @@ function texts() {
     if (atC) st = '<span class="rigid"><b>Rigid.</b></span> The Chebyshev position: ' + tx("P'\\propto T_{" + k + "}") + '. Degree ' + r.deg + ' is the least any polynomial with ' + k + ' extrema can have, and in that degree this is the only rotation of the ' + NAMES[k] + ' that works (up to mirroring in the x-axis), realized by exactly this one polynomial. Turn the polygon to climb the staircase.';
     else if (isEnd(r)) {
       const nf = (r.flat || []).length, fl = (['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][nf] || nf) + ' more point' + (nf === 1 ? '' : 's'), tt = tx('t=' + (r.t < 0 ? '-' : '') + Math.abs(r.t).toFixed(4));
-      const sq = k === 4 && Math.abs(r.t + 0.6) < 1e-9, btn = (lab) => ' <button class="am-btn lim" id="limbtn" type="button">' + lab + '</button>';
+      const sq = k === 4 && Math.abs(r.t + 0.6) < 1e-9, btn = ' <button class="am-btn am-sw lim" id="limbtn" type="button" aria-pressed="' + showLim + '">Degree-' + r.deg + ' limit</button>';
       if (cu.nx) st = '<span class="rigid"><b>End of a step.</b></span> At ' + tt + ' degree ' + r.deg + ' just fails: its family has shrunk to a single polynomial, and that one is flat at ' + fl + ' besides the vertices. So this rotation needs degree ' + cu.deg + '; the curve shown is one such polynomial' +
-        (sq ? ', and an exact one: on the unit circle it is the degree-7 limit plus ' + tx('\\tfrac12\\,xQ^2') + ' with ' + tx('Q=T_4(x)+\\tfrac35') + ', whose derivative is ' + tx('Q\\,(36x^4+\\tfrac{205}{16}x^2+\\tfrac45)') + '.' : ' (one member of a ' + dim + '-parameter family).') + btn('Show the degree-' + r.deg + ' limit');
+        (sq ? ', and an exact one: on the unit circle it is the degree-7 limit plus ' + tx('\\tfrac12\\,xQ^2') + ' with ' + tx('Q=T_4(x)+\\tfrac35') + ', whose derivative is ' + tx('Q\\,(36x^4+\\tfrac{205}{16}x^2+\\tfrac45)') + '.' : ' (one member of a ' + dim + '-parameter family).') + btn;
       else st = '<span class="rigid"><b>The degree-' + r.deg + ' limit.</b></span> The end of the degree-' + r.deg + ' step: the family has collapsed to this one polynomial, which is also flat at ' + fl + ' (ringed), so it does not realize the polygon on its own.' +
-        (r.nx ? ' This rotation needs degree ' + r.nx.deg + '.' + btn('Show degree ' + r.nx.deg) : ' This rotation needs more than degree ' + r.deg + ', beyond the computed range.');
+        (r.nx ? ' This rotation needs degree ' + r.nx.deg + '.' + btn : ' This rotation needs more than degree ' + r.deg + ', beyond the computed range.');
     }
     else st = 'Degree ' + r.deg + ' is the least possible here (' + tx('t=' + (r.t < 0 ? '-' : '') + Math.abs(r.t).toFixed(4)) + '), and the solutions of that degree form a <b>' + dim + '-parameter family</b>.';
     $('status').innerHTML = st; texIn($('status'));
-    const lb = $('limbtn'); if (lb) lb.addEventListener('click', () => { showLim = !showLim; render(); });
+    const lb = $('limbtn'); if (lb) lb.addEventListener('click', () => { showLim = !showLim; render(); $('limbtn').focus({ preventScroll: true }); });
   }
   if (!atC) {
     const mono = monoScaled(cu.c);
