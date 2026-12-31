@@ -36,6 +36,7 @@ compass and another regular polygon, 4 sliders / free points pinned by equalitie
     node fold_verdicts.js                               # or, without the search results in /tmp/out: new verdicts into ../recipes/ only
     python3 apply_verdicts.py                           # verdicts for edit mode: catalog.json, catalogs/<cell>.verdicts.json
     python3 sync_cells.py                               # the table of cells in catalog.json (cards per cell, complete or not), see below
+    python3 sync_labels.py                              # only the wording of a card's description changed: the tool's copies of it, see below (6 s)
     python3 hp_verify.py ../recipes                     # replay every construction without equalities at 50 digits
     node check_flex.js                                  # the page's rigid / flexible verdict (flexVerdict) on every card (6 s)
     node check_extend.js [per-cell] [cells...]          # the page's Extend search: takes points out of catalog sets and must find them again (about 2 min)
@@ -112,6 +113,12 @@ else. It stops if rigid cards changed (then `canon.py` and the steps after it mu
 number of cards differs from that of its recipes: until 2026-12-30 the table still gave (6,7) the 2,300 cards it had
 before nine family cards were added (their recipes were made without `canon.py`), so links to cards 2301 to 2309 opened
 card 2300.
+
+The descriptions of the cards (their labels) are written in the fixed-distances catalog, and the tool shows its own copies
+of them: in `recipes/` (view mode), and in `catalog.json` and `catalogs/` (edit mode, when a drawing is recognized as a
+catalog set). When only the wording of a description changes, `python3 pipeline/sync_labels.py` rewrites these copies and
+nothing else (then `python3 build.py`); `--check` reports whether any copy is out of date. It was written on 2026-12-31,
+when the two cards of (16,7) got descriptions that tell them apart, and it found every other copy in agreement.
 
 `canon.py` polishes each catalog set by Newton's method on its distance pattern (`refine.py`;
 nine (6,3) entries of the source data are off by ~1e-8) and computes the canonical form:
