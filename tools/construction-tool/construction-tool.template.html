@@ -525,7 +525,6 @@ html.ct-view .dh-hint { display:none; }
         <div class="dh-actions ct-edit-only">
           <button class="am-btn is-primary" id="b-keep" title="Add to the collection (Enter)">Keep</button>
           <button class="am-btn" id="b-ext" aria-pressed="false" title="Can more points join the set without a new distance? If not, how many new distances does one more point need? (A)">Extend</button>
-          <button class="am-btn" id="b-unmark" title="Unmark every point">Clear marks</button>
           <span class="dh-menu">
             <button class="am-btn" id="b-save" aria-expanded="false">Save &amp; share</button>
             <div class="dh-pop" id="pop-save">
@@ -3202,7 +3201,6 @@ function renderStatus() {
   }
   facts.innerHTML = f.join(' ');
   $('#b-keep').disabled = !canKeep;
-  $('#b-unmark').disabled = !S.marked.length;
 }
 /* ---------------- how a flexible set moves ----------------
    The set's own points move through its family (the construction, which pins them, is hidden meanwhile) and come back.
@@ -3978,7 +3976,6 @@ document.querySelectorAll('#region [data-op]').forEach(b => b.addEventListener('
 $('#rg-less').addEventListener('click', () => rgStep(-1));
 $('#rg-more').addEventListener('click', () => rgStep(1));
 $('#b-keep').addEventListener('click', keep);
-$('#b-unmark').addEventListener('click', () => { pushUndo(); const old = S.marked; S.marked = []; dropIdle(old); commit(); });
 $('#b-fit').addEventListener('click', fit);
 $('#b-zin').addEventListener('click', () => zoom(1.4));
 $('#b-zout').addEventListener('click', () => zoom(1 / 1.4));
