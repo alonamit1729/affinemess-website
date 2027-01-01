@@ -76,6 +76,7 @@ html.am-standalone .am-home { display:inline-block; }
 .am-btn:hover, .am-btn:focus-visible {
   color:var(--accent); border-color:var(--accent); background:var(--paper-hover); outline:none;
 }
+.am-btn[aria-disabled="true"] { opacity:.4; cursor:default; }
 .am-btn:disabled { opacity:.4; cursor:default; color:var(--ink-soft); border-color:var(--line); background:transparent; }
 .am-btn[aria-pressed="true"], .am-btn.is-on { color:var(--paper-card); background:var(--ink); border-color:var(--ink); }
 .am-seg { display:inline-flex; border:1px solid var(--line); border-radius:3px; overflow:hidden; }
@@ -926,7 +927,7 @@ input[type=range] { accent-color:var(--accent); }
     scrambleBtn.disabled = editingLocked;
     sideSlider.disabled = editingLocked;
     for (const button of perspectiveButtons) {
-      button.disabled = busy;
+      button.setAttribute("aria-disabled", busy ? "true" : "false"); // not disabled, which would drop keyboard focus
     }
   }
 

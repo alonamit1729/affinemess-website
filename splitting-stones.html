@@ -846,7 +846,10 @@ endBtn.addEventListener('click', () => {
 });
 resetBtn.addEventListener('click', () => { fresh(); });
 addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target === nIn || e.target === aIn || e.target === bIn) return;
+  if (e.key === ' ' && e.target.closest('button, a[href]')) return;   // a focused button or link keeps Space
+  if (e.key !== ' ' && e.target.closest('input')) return;             // the speed slider keeps its arrow keys
   if (e.key === ' ') { e.preventDefault(); playBtn.click(); }
   else if (e.key === 'ArrowRight') { e.preventDefault(); stepBtn.click(); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); backBtn.click(); }

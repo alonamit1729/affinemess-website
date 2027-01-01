@@ -2283,7 +2283,7 @@ function setTool(t) {
   tool = t; picks = []; eqPick = null; eqPt = null; parLine = null; parPt = null; alts = []; rgClear();
   if (t === 'region' && !rgLattice()) { toggleLat('tri'); toast('Here is the triangular lattice. For the square one, press Q.', 3500); }
   eqHint();
-  document.querySelectorAll('.dh-tool').forEach(b => b.classList.toggle('is-on', b.dataset.tool === t));
+  document.querySelectorAll('.dh-tool').forEach(b => { b.classList.toggle('is-on', b.dataset.tool === t); b.setAttribute('aria-pressed', b.dataset.tool === t); });
   updateHint(); draw();
 }
 function updateHint() {
@@ -4001,6 +4001,7 @@ $('#b-link').addEventListener('click', async () => {
 const KEYS = { v: 'mark', f: 'free', l: 'line', i: 'par', t: 'perp', b: 'bis', c: 'circ', k: 'comp', p: 'poly', x: 'erase', '=': 'eq', r: 'region' };
 addEventListener('keydown', e => {
   if (e.target.closest('input, textarea, select, a[href]')) return;
+  if ((e.key === ' ' || e.key === 'Enter') && e.target.closest('button, [role="button"]')) return;   // a focused button keeps Space and Enter
   const k = e.key.toLowerCase();
   if (VIEW && !e.ctrlKey && !e.metaKey && !e.altKey && viewKey(e, k)) return;
   if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
