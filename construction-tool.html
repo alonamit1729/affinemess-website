@@ -4000,6 +4000,7 @@ $('#b-link').addEventListener('click', async () => {
 });
 const KEYS = { v: 'mark', f: 'free', l: 'line', i: 'par', t: 'perp', b: 'bis', c: 'circ', k: 'comp', p: 'poly', x: 'erase', '=': 'eq', r: 'region' };
 addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.isComposing || !$('#dlg').hidden) return;   // the Open dialog has the keyboard (its Escape arrives here already handled)
   if (e.target.closest('input, textarea, select, a[href]')) return;
   if ((e.key === ' ' || e.key === 'Enter') && e.target.closest('button, [role="button"]')) return;   // a focused button keeps Space and Enter
   const k = e.key.toLowerCase();
